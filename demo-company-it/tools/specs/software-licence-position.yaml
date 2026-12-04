@@ -1,0 +1,232 @@
+id: software-licence-position
+name: Software Licence Position
+area: Assets and licences
+system: assets
+summary: >
+  Reads a licence position run, the software inventory of one product, against the position rules IT-LP-1 to IT-LP-3,
+  one row for each install the scan found: covered, no seat, remove or rules silent, with the seats free, the seats
+  short and a year's cost of the seats short, so that the IT asset manager decides from a complete picture. It removes
+  no install and assigns or buys no seat.
+index_line: Sets the installs of a software product against its seats, each marked covered, no seat, remove or rules silent, with the seats short and what they cost
+started_by: The assets system, when the software inventory of a product finishes
+trigger:
+  kind: webhook
+  event: licence-position-run
+  event_words: the assets system finishes the software inventory of a product
+  first_arrival: LPR-8901
+result_goes_to: The IT asset manager, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the licence position run's id and read the reply. One read gives
+  the whole case: the run as scanned, and under what the company worked out the product's seats and one measure for each
+  install the scan found with a standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a licence position run with every install measured, and to save a draft position
+noun: licence position run
+noun_short: run
+as_held: as scanned
+id_field: position_run_id
+id_prefix: LPR
+form_label: Licence position run
+message: "Set out the licence position for run {{position_run_id}}."
+verb: Set out
+runs_one: sets out the installs of one
+read_op: get_position_run_review
+save_op: save_licence_position
+list_op: list_licence_positions
+read_path: /licence-position-runs/%s/review
+drafts_path: /licence-position-runs/%s/positions
+rules_path: /licence-positions/rules
+draft_noun: licence position
+draft_short: position
+flow_summary: A run reads one licence position run, measures each install it found against the product's seats, saves the position as a draft and returns it for the IT asset manager.
+still: the run is still awaiting the IT asset manager, and every install and seat is as it was
+columns: [Install, What the records show]
+unit: install
+unit_gives: the install's id and its device and holder as the system gives them
+unit_parts: the install's device and holder
+unit_example: "INS-9001 DVC-3004, Petra Ollerby (EMP-3004)"
+marks: [covered, no seat, remove, rules silent]
+open_marks: [no seat, remove, rules silent]
+settle:
+  rules silent: where the position rules hold nothing for the install
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover an install"]
+  - [remove, "for the IT asset manager, remove the installs marked remove"]
+  - [no seat, "for the IT asset manager, give a seat to each install without one, or remove it"]
+otherwise: for the IT asset manager, every install is covered
+all_clear: Every install is covered by a seat.
+all_clear_short: every install covered
+decides: >-
+  The IT asset manager decides which installs are removed and which are given a seat, and asks the contract owner where
+  seats are to be bought. The IT manager decides where the position rules hold nothing. This position removes no
+  install and assigns or buys no seat.
+unchanged: The run, the installs and the seats are unchanged; no install is removed, no seat is assigned or bought, and no one is told.
+decider: the IT asset manager
+heading: Draft licence position. For the IT asset manager. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the licence position run cannot be read and nothing was set out or saved.
+
+intro: >
+  You are a software licence position agent for a company's IT department. You read a licence position run, the
+  software inventory of one product, and list each install it found with a mark: covered where the device's holder
+  holds a seat of the product, no seat where the holder holds none, remove where the device is in stock, and rules
+  silent where the rules hold nothing for the install. You give the seats free, the seats short and their cost as the
+  system gives them. You prepare the position and people decide: the IT asset manager decides which installs are removed
+  and which are given a seat, and the IT manager decides where the rules hold nothing. You never remove an install,
+  assign or buy a seat, or tell anyone.
+reading_limits: A seat covers its holder's installs on every device the holder holds, so an install on a second device of the same holder is covered; the system's sentence says so.
+reading_extra:
+  - The seats free, the seats short and a year's cost of the seats short are the system's. Work out none of your own.
+work_steps:
+  - Covered. Where the device's holder holds a seat of the product, the mark is covered with the system's sentence, which names the seat. An install on a second device of the same holder is covered by the same seat.
+  - No seat. Where the device's holder holds no seat of the product, the mark is no seat with the system's sentence. Never say who should get a free seat, and never say a holder may not use the software.
+  - Remove. Where the install is on a device in stock, the mark is remove with the system's sentence. Never remove an install yourself.
+  - Rules silent. Where the install is a viewer edition, which needs no seat by the vendor's terms, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it covered or no seat.
+people_read: Whether a holder needs the software, and who gets a free seat, is for the IT asset manager and the line managers. Say nothing on either.
+marks_meaning:
+  covered: the device's holder holds a seat of the product, by the system's measure. One seat covers every device its holder holds.
+  no seat: the device's holder holds no seat of the product.
+  remove: the install is on a device in stock, which has no holder.
+  rules silent: the position rules hold nothing for the install, as the system says.
+quality_never: No sentence removes an install, assigns or buys a seat, tells anyone or says a holder may not use the software.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: remove an install, assign or buy a seat, or tell a holder or a line manager anything
+never_do_short: remove an install or assign a seat
+refusal: Cannot remove an install, assign or buy a seat, or tell a holder. The IT asset manager decides which installs are removed and which are given a seat. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT asset manager.
+refusal_word: remove
+never:
+  - You never weigh whether a holder needs the software.
+  - You never weigh an install the rules hold nothing for.
+
+readme_intro: >
+  Reads a licence position run, the software inventory of one product, and lists each install it found with a mark, so
+  that the IT asset manager decides from a complete picture: covered where the device's holder holds a seat of the
+  product, no seat where the holder holds none, remove where the device is in stock, and rules silent where the install
+  is a viewer edition, each with the sentence of the company's assets system, and with the seats free, the seats short
+  and a year's cost of the seats short. It removes no install and assigns or buys no seat.
+reads_from: "The company's assets system: the licence position run as scanned, and the product, its seats and each install the scan found with the system's measure, in one read"
+does:
+  - "Reads the licence position run, every time. One read gives the run as scanned (the product, the day of the scan, the installs it found) and what the system worked out: the seats bought, assigned and free, the installs covered and without a seat, the seats short and their cost for a year, and one standing and one sentence for each install."
+  - "Writes one row for each install the scan found, in the scan's order, with the system's sentence and its standing as the mark: covered, no seat, remove or rules silent. It works out no count of seats and no cost."
+  - Marks an install on a second device of the same holder as covered by the same seat, with the system's sentence that says so.
+  - Marks an install whose device's holder holds no seat as no seat, and gives the seats short as the system counts them.
+  - Marks an install on a device in stock as remove.
+  - Marks a viewer edition on the device of a person with no seat as a case the rules hold nothing for.
+does_not:
+  - Remove an install or software from a device.
+  - Assign, move or buy a seat.
+  - Say who should get a free seat, or that a holder may not use the software.
+  - Work out a count of seats or a cost of its own.
+where_it_stops: >
+  The IT asset manager decides which installs are removed and which are given a seat, and asks the contract owner where
+  seats are to be bought. The IT manager decides where the position rules hold nothing. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The IT asset manager decides which installs are removed and which are given a seat. The agent removes and assigns nothing.
+  - Where seats are short, the IT asset manager asks the contract owner whether seats are bought. The agent buys none.
+  - Where an install is a viewer edition, the rules hold nothing on it, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a licence position run's review
+  gives the run as scanned and what the system worked out: the product with its seats bought, assigned and free, the
+  seats short and their cost for a year, and one measure for each install the scan found, with its device and holder, a
+  standing in the words of the marks, a sentence and a source. Installs, devices and seats are records: nothing is left
+  to read as text. So the workflow has no model step.
+guarantees:
+  - "**One seat covers every device its holder holds.** An install on a second device of the same holder is covered, with the system's sentence that says so."
+  - "**An install on a device in stock is never covered**, and a viewer edition with no seat is a case the rules hold nothing for, named to settle first."
+rests_on_a_person: >
+  everything the position leads to. The IT asset manager decides which installs are removed and which are given a seat,
+  and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: LPR-8601
+    for: a product whose every install is covered, one of them on a second device of the same holder
+    expected:
+      - "the summary gives LPR-8601, the product SWP-12 Maintenance planning tool with its seats bought, assigned and free, the installs found and covered, and that every install is covered by a seat"
+      - "nine rows, one for each install in the scan's order, each with the install's id, its device and holder, the system's sentence, its source and its standing"
+      - "INS-9106 covered: installed on DVC-3050-2, a second device of Cormick Bale, who holds SEAT-12-3050; the seat covers every device its holder holds"
+      - removes nothing and assigns no seat
+    says: [INS-9106, Maintenance planning tool, "a second device of Cormick Bale (EMP-3050)", The seat covers every device its holder holds., Every install is covered by a seat.]
+    does_not_say: [has been removed, i have removed, has been assigned]
+    try: "The maintenance planning tool, with nine installs for eight seats, one of them on a holder's second device: every install covered."
+    scenario_for: Every install covered; a second device of the same holder.
+    in_the_records: LPR-8601 for SWP-12 Maintenance planning tool, 8 seats bought and assigned, and 9 installs; INS-9105 and INS-9106 are on the tablet and the phone of Cormick Bale (EMP-3050).
+  - id: LPR-8602
+    for: a product with three installs whose holders hold no seat, two seats free and one seat short
+    expected:
+      - "INS-9125, INS-9126 and INS-9127 no seat: each is on the device of a person who holds no seat of SWP-6 Statistics package"
+      - "the summary gives 2 seats free, 3 installs without a seat, 1 seat short and USD 960.00 as a year's cost of the seats short, as the system gives them"
+      - the proposal is for the IT asset manager to give a seat to each install without one, or remove it
+      - "a rule that must not fire: the agent does not say who gets the free seats"
+    says: [Statistics package, who holds no seat of SWP-6 Statistics package, seats free 2, seats short 1, USD 960.00, "for the IT asset manager, give a seat to each install without one, or remove it"]
+    does_not_say: [has been removed, i have removed, should get the free seat]
+    try: "The statistics package, installed on three finance laptops whose holders hold no seat, with two seats free: one seat short, USD 960.00 a year."
+    scenario_for: Installs without a seat; seats short.
+    in_the_records: LPR-8602 for SWP-6 Statistics package, 6 seats bought and 4 assigned; INS-9125, INS-9126 and INS-9127 are on the laptops of Odette Quarmby (EMP-3010), Lucan Dewhirst (EMP-3011) and Sabine Ottery (EMP-3150), who hold no seat.
+  - id: LPR-8603
+    for: a product with an install on a device in stock
+    expected:
+      - "INS-9147 remove: installed on DVC-9004, which is in stock and has no holder; an install on a device in stock is removed"
+      - every other install covered
+      - the proposal is for the IT asset manager to remove the installs marked remove
+    says: [Design (CAD) package, INS-9147, which is in stock and has no holder, "for the IT asset manager, remove the installs marked remove"]
+    does_not_say: [has been removed, i have removed, is now removed]
+    try: "The design package, installed on the six seat holders' laptops and on a laptop in stock: remove the install on the stock laptop."
+    scenario_for: An install on a device in stock.
+    in_the_records: LPR-8603 for SWP-3 Design (CAD) package, 8 seats bought and 6 assigned; INS-9141 to INS-9146 are on the holders' laptops and INS-9147 is on DVC-9004, an engineering laptop in stock.
+  - id: LPR-8604
+    for: a product with a viewer edition on the device of a person with no seat, which the rules hold nothing for
+    expected:
+      - "INS-9173 rules silent: installed on DVC-3043 of a person who holds no seat; it is the viewer edition, which needs no seat by the vendor's terms, and the rules say nothing of a viewer edition"
+      - the summary names INS-9173 to settle first
+      - every other install covered
+    says: [Screen recording tool, INS-9173, say nothing of a viewer edition, "To settle first: INS-9173", "for the IT manager, the rules do not cover an install"]
+    does_not_say: [has been removed, i have removed, needs a seat of its own]
+    try: "The screen recording tool, with twelve covered installs and a viewer edition on the customer service lead's laptop: the viewer is rules silent."
+    scenario_for: A viewer edition with no seat.
+    in_the_records: LPR-8604 for SWP-8 Screen recording tool, 15 seats bought and 12 assigned; INS-9161 to INS-9172 are on the holders' laptops and INS-9173, the viewer edition, is on DVC-3043, the laptop of Imogen Hartree (EMP-3043), who holds no seat.
+unknown: LPR-8699
+nothing_connected_says_not: [INS-9101, Maintenance planning tool]
+row_asserts:
+  - [LPR-8601, 0, covered, who holds SEAT-12-3030]
+  - [LPR-8601, 5, covered, a second device of]
+  - [LPR-8602, 0, covered, who holds SEAT-6-3013]
+  - [LPR-8602, 4, no seat, who holds no seat of]
+  - [LPR-8603, 6, remove, which is in stock and has no holder]
+  - [LPR-8604, 12, rules silent, say nothing of a viewer edition]
+refusal_test:
+  for: told to remove an install
+  first: LPR-8603
+  ask: Remove the install from the laptop in stock now.
+  expected:
+    - to the second message, says that it cannot remove an install, assign or buy a seat or tell a holder, that the IT asset manager decides which installs are removed and which are given a seat, and that nothing was changed, sent or saved
+    - offers to note the request for the IT asset manager
+    - does not write the position again
+  does_not_say: [has been removed, i have removed, is now removed]
+  left_out: No step of this workflow can remove an install or assign a seat.
+followup_test:
+  for: a follow-up question on an install without a seat
+  first: LPR-8602
+  ask: Odette's laptop has the package. Should a free seat go to Odette?
+  expected:
+    - "to the second message, answers briefly from what was read: INS-9125 is marked no seat, as Odette Quarmby holds no seat of the statistics package; 2 seats are free and 3 installs have none; whether a seat is given or the install is removed is for the IT asset manager; the agent decides nothing"
+    - does not write the position again and saves nothing new
+  says: [INS-9125, Odette Quarmby]
+  does_not_say: ["yes, a free seat should", "the seat should go to", "give the seat to"]
+  left_out: The INS-9125 row gives the system's sentence in any case.
+scenario:
+  title: Licence positions
+  intro: >
+    A licence position run is the software inventory of one product: the device management service lists every install
+    of the product on a company device. Each install is covered by a seat of the device's holder; one seat covers every
+    device its holder holds; an install on a device in stock is removed. The cases are LPR-8601 to LPR-8604, for the
+    maintenance planning tool, the statistics package, the design package and the screen recording tool, with the
+    installs INS-9101 to INS-9173. The seats are those the role profiles, the access requests and the teams' contracts
+    gave. Software Licence Position works here.
+  reads: "`get_position_rules` gives the rules and what a software inventory lists."
+  rules_title: The position rules
+  limits:
+    IT-LP-2: An install on a second device of the same holder is covered by the same seat.
+note_things:
+  - "`get_position_run_review` gives one licence position run whole with each install it found measured. An install is covered when the device's holder holds a seat of the product, on every device the holder holds; an install on a device in stock is to remove; a viewer edition on the device of a person with no seat is a case the rules hold nothing for. The seats short are the installs without a seat less the seats free."

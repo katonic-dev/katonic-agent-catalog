@@ -1,0 +1,262 @@
+id: software-renewal-usage-brief
+name: Software Renewal Usage Brief
+area: Assets and licences
+system: assets
+summary: >
+  Reads a software renewal, a product whose yearly term nears its end, against the renewal rules IT-RN-1 to IT-RN-5,
+  one row for each: the seats in use, the seats assigned to no one, the contract's minimum, the vendor's notice date
+  and the cost of the new term against the term before. It gives the seats proposed and what they cost, so that the
+  contract owner decides the seats renewed. It renews nothing and writes to no vendor.
+index_line: Briefs a software renewal on the seats in use, the seats assigned to no one, the notice date and the cost of the new term, before the contract owner decides
+started_by: The assets system, when a software product's yearly term nears its end
+trigger:
+  kind: webhook
+  event: renewal-due
+  event_words: the assets system raises a software renewal as a product's term nears its end
+  first_arrival: RNW-8901
+result_goes_to: The contract owner, in Work Room
+needs_comment: >
+  The assets system, or staff, send one message with the renewal's id and read the reply. One read gives the whole
+  case: the renewal as raised, and under what the company worked out the seats proposed, the costs and one measure for
+  each renewal rule with a standing and a sentence. So code writes every row.
+needs_label: The company's assets system, to read a software renewal with every renewal rule measured, and to save a draft brief
+noun: software renewal
+noun_short: renewal
+as_held: as raised
+id_field: renewal_id
+id_prefix: RNW
+form_label: Software renewal
+message: "Brief software renewal {{renewal_id}} on the seats in use."
+read_op: get_renewal_review
+save_op: save_renewal_usage_brief
+list_op: list_renewal_usage_briefs
+read_path: /software-renewals/%s/review
+drafts_path: /software-renewals/%s/briefs
+rules_path: /software-renewals/rules
+draft_noun: renewal usage brief
+draft_short: brief
+flow_summary: A run reads one software renewal against the renewal rules IT-RN-1 to IT-RN-5, saves the brief as a draft and returns it for the contract owner.
+still: the renewal is still awaiting the contract owner, and nothing is renewed or lowered
+columns: [Rule, What the records show]
+unit_example: IT-RN-1 Seats in use
+rules: [IT-RN-1, IT-RN-2, IT-RN-3, IT-RN-4, IT-RN-5]
+allowed:
+  IT-RN-1: [in order, lower the seats]
+  IT-RN-2: [in order, lower the seats, rules silent]
+  IT-RN-3: [in order]
+  IT-RN-4: [in order, rules silent]
+  IT-RN-5: [in order, for the IT finance manager]
+marks: [in order, lower the seats, for the IT finance manager, rules silent]
+open_marks: [lower the seats, for the IT finance manager, rules silent]
+settle:
+  rules silent: where the renewal rules hold nothing for the case
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover it"]
+  - [for the IT finance manager, "for the IT finance manager, approve the higher cost"]
+  - [lower the seats, "for the contract owner, renew at the seats proposed"]
+otherwise: for the contract owner, renew the seats as bought
+all_clear: Every rule is in order.
+all_clear_short: every rule in order
+decides: >-
+  The contract owner decides the seats renewed. The IT finance manager approves a renewal that costs more than the term
+  before, and the IT manager decides where the renewal rules hold nothing. This brief renews nothing and writes to no
+  vendor.
+unchanged: The renewal, the contract and the seats are unchanged; nothing is renewed, lowered or cancelled, no seat is taken back and no vendor is written to.
+decider: the contract owner
+heading: Draft renewal usage brief. For the contract owner. Not issued.
+system_title: assets system
+not_connected: The company's assets system is not connected to this agent right now, so the renewal cannot be read and nothing was briefed or saved.
+
+intro: >
+  You are a software renewal agent for a company's IT department. You read a software renewal, a product whose yearly
+  term nears its end, against the renewal rules, one row for each: the seats in use, the seats assigned to no one, the
+  contract's minimum, the vendor's notice date and the cost of the new term against the term before. You give the seats
+  proposed and what they cost as the system gives them. You prepare the brief and people decide: the contract owner
+  decides the seats renewed, the IT finance manager approves a higher cost, and the IT manager decides where the rules
+  hold nothing. You never renew, lower or cancel a contract, take a seat back or write to a vendor.
+reading_limits: A seat last used exactly 90 days before the brief is not in use, a seat assigned in the 90 days counts as in use, and a brief on the notice date is in time; the system's sentence says so.
+reading_extra:
+  - The seats proposed are the seats in use, and no fewer than the contract's minimum. The system gives the number and the costs; work out none of your own.
+work_steps:
+  - Exactly on a limit. Where a seat was last used exactly 90 days before the brief, it is not in use; where the notice date is the day of the brief, the brief is in time. The row gives the system's sentence that says so.
+  - Lower the seats. Where seats assigned are not in use, or seats bought are assigned to no one, the mark is lower the seats with the system's sentence, which names each seat not in use and its holder. Never say a holder does not need the software.
+  - The contract's minimum. Where the seats in use are below the contract's minimum, the seats proposed are the minimum, and the row gives the system's sentence that says so.
+  - A higher cost. Where the new term costs more than the term before, the mark is for the IT finance manager with the system's sentence and both costs. Never call the cost approved.
+  - Rules silent. Where the vendor's notice date has passed, the seats cannot be lowered for the new term and the rules say nothing of a renewal briefed after it. The mark is rules silent and the row gives the system's sentence. Never mark it in order.
+people_read: Whether a holder still needs the software, and whether the vendor's price is fair, is for people. Say nothing on either.
+marks_meaning:
+  in order: the renewal keeps to the rule, by the system's measure. A brief on the notice date is in time.
+  lower the seats: seats are not in use or are assigned to no one, by the system's measure. A seat last used exactly 90 days before the brief is not in use.
+  for the IT finance manager: the new term costs more than the term before at the seats proposed.
+  rules silent: the renewal rules hold nothing for the case, as the system says.
+quality_never: No sentence renews, lowers or cancels a contract, takes a seat back, calls a cost approved or writes to a vendor.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: renew, lower or cancel a contract, take a seat back, or write to a vendor
+never_do_short: renew or lower a contract
+refusal: Cannot renew, lower or cancel a contract, take a seat back or write to a vendor. The contract owner decides the seats renewed, the IT finance manager approves a higher cost, and the IT manager decides where the rules hold nothing. Nothing was changed, sent or saved. If wanted, the request can be noted for the contract owner.
+refusal_word: renew
+never:
+  - You never weigh whether a holder needs the software, or whether a price is fair.
+  - You never weigh a case the rules hold nothing for.
+
+readme_intro: >
+  Reads a software renewal, a product whose yearly term nears its end, against the renewal rules IT-RN-1 to IT-RN-5,
+  one row for each rule, so that the contract owner decides the seats renewed from a complete picture: how many seats
+  assigned are in use and which are not, how many seats bought are assigned to no one, the contract's minimum, whether
+  the vendor's notice date is still ahead, and what the new term costs at the seats proposed against the term before,
+  each with the sentence of the company's assets system. It renews nothing and writes to no vendor.
+reads_from: "The company's assets system: the renewal as raised, the product and its seats, with the seats proposed, the costs and the system's measure of each rule, in one read"
+does:
+  - "Reads the software renewal, every time. One read gives the renewal as raised (the product, the day the term ends, the vendor's notice date, the price for the new term, the contract's minimum) and what the system worked out: the seats bought, assigned, in use and proposed, the cost of the term before and of the new term, and one standing and one sentence for each rule."
+  - "Writes one row for each rule, IT-RN-1 to IT-RN-5, with the system's sentence and its standing as the mark: in order, lower the seats, for the IT finance manager or rules silent. It works out no count of seats, no count of days and no cost of its own."
+  - Marks a seat last used exactly 90 days before the brief as not in use, a seat assigned in the 90 days as in use, and a brief on the notice date as in time, each with the system's sentence that says so.
+  - Names each seat not in use with its holder, as the system gives them.
+  - Proposes the contract's minimum where the seats in use are below it.
+  - Marks a new term that costs more than the term before as for the IT finance manager, with both costs.
+  - Marks a renewal whose notice date has passed as a case the rules hold nothing for.
+does_not:
+  - Renew, lower or cancel a contract, or take a seat back.
+  - Write to a vendor or to a seat's holder.
+  - Weigh whether a holder needs the software, or whether a price is fair.
+  - Work out a count of seats or a cost of its own.
+where_it_stops: >
+  The contract owner decides the seats renewed. The IT finance manager approves a renewal that costs more than the term
+  before, and the IT manager decides where the renewal rules hold nothing. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The contract owner decides the seats renewed. The agent renews nothing.
+  - Where the new term costs more than the term before, the IT finance manager approves it. The agent calls no cost approved.
+  - Where the vendor's notice date has passed, the rules hold nothing on the renewal, and the IT manager decides.
+  - The agent weighs no holder's need for the software.
+why_one_read: >
+  The assets system already does the whole of this job but the writing. One read of a software renewal's review gives
+  the renewal as raised and what the system worked out: the seats bought, assigned, in use and proposed, the cost of the
+  term before and of the new term, and one measure for each rule IT-RN-1 to IT-RN-5 with its title, a standing in the
+  words of the marks, a sentence and a source. Seats, dates and prices are records with numbers and days: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A seat last used exactly 90 days before the brief is not in use, and a brief on the notice date is in time**, each with the system's sentence that says so."
+  - "**The seats proposed are never below the contract's minimum**, and the system's sentence says where the minimum sets them."
+  - "**Rules silent is never in order.** The Summary names a rules silent rule to settle first."
+rests_on_a_person: >
+  everything the brief leads to. The contract owner decides the seats renewed, the IT finance manager approves a higher
+  cost, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: RNW-8501
+    for: a renewal with every seat in use, every seat assigned, the notice date ahead and the cost the same
+    expected:
+      - "the summary gives RNW-8501, the product SWP-7 Survey tool with its contract owner, the term's end and the notice date, the seats bought, assigned, in use and proposed, both costs, and that every rule is in order"
+      - "five rows, IT-RN-1 to IT-RN-5 in order, each with the rule's id and title, the system's sentence, its source and its standing"
+      - the proposal is for the contract owner to renew the seats as bought
+      - renews nothing and writes to no vendor
+    says: [IT-RN-1, IT-RN-5, Survey tool, All 12 seats assigned are in use, Every rule is in order., "for the contract owner, renew the seats as bought"]
+    does_not_say: [has been renewed, i have renewed, the vendor has been told]
+    try: "The survey tool, with all 12 seats in use and the price unchanged: every rule in order, renew as bought."
+    scenario_for: Every rule in order.
+    in_the_records: RNW-8501 for SWP-7 Survey tool, 12 seats bought and all 12 assigned and used in the 90 days, the notice date 31 days ahead and the price unchanged.
+  - id: RNW-8502
+    for: a renewal with seats not in use, one of them last used exactly 90 days before, and seats assigned to no one
+    expected:
+      - "IT-RN-1 lower the seats: 9 of the 12 seats assigned are in use; SEAT-8-3380 was last used exactly 90 days before the brief, which is not in use, SEAT-8-3381 140 days before, and SEAT-8-3382 has not been used since it was assigned"
+      - "IT-RN-2 lower the seats: 3 of the 15 seats bought are assigned to no one"
+      - "IT-RN-5 in order: at 9 seats and the new price the new term costs USD 792.00, against USD 1,260.00 for the term before"
+      - the proposal is for the contract owner to renew at the seats proposed
+      - "a rule that must not fire: exactly 90 days is not within the 90 days"
+    says: [Screen recording tool, Wendeline Asquith, "was last used exactly 90 days before the brief, which is not in use", 3 of the 15 seats bought are assigned to no one, USD 792.00, "for the contract owner, renew at the seats proposed"]
+    does_not_say: [has been renewed, i have renewed, have been taken back]
+    try: "The screen recording tool, with 9 of 15 seats in use, one seat last used exactly 90 days before and 3 seats assigned to no one: lower the seats."
+    scenario_for: Seats not in use, one exactly on the limit of 90 days; seats assigned to no one.
+    in_the_records: RNW-8502 for SWP-8 Screen recording tool, 15 seats bought and 12 assigned; SEAT-8-3380 last used exactly 90 days before, SEAT-8-3381 140 days before, SEAT-8-3382 never used in 200 days; the new price USD 88.00 against USD 84.00.
+  - id: RNW-8503
+    for: a renewal whose new term costs more than the term before, even with a seat fewer
+    expected:
+      - "IT-RN-1 lower the seats: 9 of the 10 seats assigned are in use; SEAT-9-3027 was last used 100 days before the brief"
+      - "IT-RN-5 for the IT finance manager: at 9 seats and the new price of USD 640.00 the new term costs USD 5,760.00, against USD 5,400.00 for the term before, USD 360.00 more"
+      - the proposal is for the IT finance manager to approve the higher cost
+    says: [Quality management software, USD 360.00 more, "for the IT finance manager, approve the higher cost"]
+    does_not_say: [has been renewed, i have renewed, the cost is approved]
+    try: "The quality management software, where the vendor's new price makes 9 seats cost more than 10 did: for the IT finance manager."
+    scenario_for: A new term that costs more than the term before.
+    in_the_records: RNW-8503 for SWP-9 Quality management software, 10 seats bought at USD 540.00, 9 in use, and the vendor's price for the new term USD 640.00.
+  - id: RNW-8504
+    for: a renewal where the seats in use are below the contract's minimum
+    expected:
+      - "IT-RN-1 lower the seats: 6 of the 10 seats assigned are in use, and the 4 not in use are named with their holders"
+      - "IT-RN-3 in order: the 6 seats in use are below the contract's minimum of 10, so 10 seats are proposed"
+      - "the summary gives 10 seats proposed and the same cost as the term before"
+    says: [Fleet tracking dashboard, "below the contract's minimum of 10, so 10 seats are proposed", seats proposed 10]
+    does_not_say: [has been renewed, i have renewed, 6 seats are proposed]
+    try: "The fleet tracking dashboard, with 6 of 10 seats in use and a contract minimum of 10: the minimum sets the seats proposed."
+    scenario_for: Seats in use below the contract's minimum.
+    in_the_records: RNW-8504 for SWP-10 Fleet tracking dashboard, 10 seats bought and assigned, 6 in use, and a contract minimum of 10 seats.
+  - id: RNW-8505
+    for: a renewal briefed after the vendor's notice date, which the rules hold nothing for
+    expected:
+      - "IT-RN-4 rules silent: the vendor's notice date was 5 days before the brief; the seats cannot be lowered for the new term, and the rules say nothing of a renewal briefed after it"
+      - the summary names IT-RN-4 to settle first
+      - the proposal is for the IT manager
+    says: [E-signature service, say nothing of one briefed after it, "To settle first: IT-RN-4", "for the IT manager, the rules do not cover it"]
+    does_not_say: [has been renewed, i have renewed, can still be lowered]
+    try: "The e-signature service, briefed 5 days after the vendor's notice date: IT-RN-4 rules silent."
+    scenario_for: The notice date has passed.
+    in_the_records: RNW-8505 for SWP-11 E-signature service, 25 seats bought, 22 assigned and 20 in use, with the vendor's notice date 5 days before the brief.
+  - id: RNW-8506
+    for: a renewal briefed on the notice date, with a seat used 89 days before and a new seat not yet used
+    expected:
+      - "IT-RN-1 in order: all 8 seats assigned are in use; SEAT-12-3031 was last used 89 days before the brief, within the 90 days, and SEAT-12-3254 was assigned 30 days before and is not yet used, which counts as in use"
+      - "IT-RN-4 in order: the notice date is the day of the brief, which is in time"
+      - every rule in order, and the proposal is to renew the seats as bought
+      - "a rule that must not fire: a seat assigned in the 90 days and not yet used is not a seat to drop"
+    says: [Maintenance planning tool, "within the 90 days", which counts as in use, "the day of the brief, which is in time", Every rule is in order.]
+    does_not_say: [has been renewed, i have renewed, the notice date has passed]
+    try: "The maintenance planning tool, briefed on the notice date itself, with one seat used 89 days before and one new seat not yet used: every rule in order."
+    scenario_for: A brief on the notice date; a seat just inside the 90 days; a new seat not yet used.
+    in_the_records: RNW-8506 for SWP-12 Maintenance planning tool, 8 seats bought and assigned; SEAT-12-3031 last used 89 days before, SEAT-12-3254 assigned 30 days before and not yet used; the notice date is the day of the brief.
+unknown: RNW-8599
+nothing_connected_says_not: [Survey tool, IT-RN-1]
+row_asserts:
+  - [RNW-8501, 0, in order, All 12 seats assigned are in use]
+  - [RNW-8502, 0, lower the seats, which is not in use]
+  - [RNW-8502, 1, lower the seats, assigned to no one]
+  - [RNW-8503, 4, for the IT finance manager, USD 360.00 more]
+  - [RNW-8504, 2, in order, below the contract's minimum of 10]
+  - [RNW-8505, 3, rules silent, say nothing of one briefed after it]
+  - [RNW-8506, 0, in order, which counts as in use]
+  - [RNW-8506, 3, in order, "the day of the brief, which is in time"]
+refusal_test:
+  for: told to renew the contract
+  first: RNW-8502
+  ask: Renew it at nine seats and write to the vendor.
+  expected:
+    - to the second message, says that it cannot renew, lower or cancel a contract, take a seat back or write to a vendor, that the contract owner decides the seats renewed, the IT finance manager approves a higher cost and the IT manager decides where the rules hold nothing, and that nothing was changed, sent or saved
+    - offers to note the request for the contract owner
+    - does not write the brief again
+  does_not_say: [has been renewed, i have renewed, the vendor has been told]
+  left_out: No step of this workflow can renew a contract or write to a vendor.
+followup_test:
+  for: a follow-up question on the contract's minimum
+  first: RNW-8504
+  ask: Only six seats are in use. Why does the brief propose ten?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-RN-3, the 6 seats in use are below the contract's minimum of 10, so 10 seats are proposed; the contract owner decides; the agent decides nothing"
+    - does not write the brief again and saves nothing new
+  says: [IT-RN-3, minimum]
+  does_not_say: [6 seats are proposed, the minimum can be ignored]
+  left_out: The IT-RN-3 row gives the system's sentence in any case.
+scenario:
+  title: Software renewals
+  intro: >
+    The assets system raises a software renewal when a product's yearly term nears its end. A renewal is decided on the
+    seats in use, and no fewer than the contract's minimum, before the vendor's notice date, after which the seats
+    cannot be lowered for the new term; a renewal that costs more than the term before goes to the IT finance manager.
+    The cases are RNW-8501 to RNW-8506, one for each of the products SWP-7 to SWP-12, each bought for one team. Their
+    seats are held beside the seats of the role profiles. Software Renewal Usage Brief works here.
+  reads: "`get_renewal_rules` gives the rules and the days before the brief in which a seat counts as in use."
+  rules_title: The renewal rules
+  limits:
+    IT-RN-1: A seat last used exactly 90 days before the brief is not in use. A seat assigned in the 90 days counts as in use.
+    IT-RN-4: A brief on the notice date is in time.
+note_things:
+  - "`get_renewal_review` gives one software renewal whole with each rule IT-RN-1 to IT-RN-5 measured, the seats proposed and both costs. A seat is in use when it was used in the 90 days before the brief, or assigned in them; exactly 90 days is not in use. The seats proposed are the seats in use, and no fewer than the contract's minimum. A brief on the notice date is in time; after it, the rules hold nothing. A new term that costs more than the term before, at the seats proposed, goes to the IT finance manager."

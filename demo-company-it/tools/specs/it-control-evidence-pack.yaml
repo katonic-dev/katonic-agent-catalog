@@ -1,0 +1,242 @@
+id: it-control-evidence-pack
+name: IT Control Evidence Pack
+area: Running IT
+system: servicedesk
+summary: >
+  Reads an evidence request, the IT controls an auditor asks to see shown for a period, against the evidence rules
+  IT-CE-1 to IT-CE-4 and prepares the pack, one row for each control: the records that show each item, with their dates
+  and who signed them, and each gap: an item with no record, a record dated outside the period, a record nobody
+  signed. The marks are evidence complete, gap or rules silent, so that the IT compliance lead decides what is
+  submitted. It submits nothing, writes no record and signs none.
+index_line: Prepares the evidence pack of an audit request, one row for each IT control with the records that show it and each gap marked, before the IT compliance lead decides what is submitted
+started_by: The service desk system, when an auditor's evidence request is raised
+trigger:
+  kind: webhook
+  event: evidence-request
+  event_words: the service desk system raises an auditor's evidence request
+  first_arrival: EVP-8901
+result_goes_to: The IT compliance lead, in Work Room
+needs_comment: >
+  The service desk system, or staff, send one message with the evidence request's id and read the reply. One read
+  gives the whole case: the request as raised, and under what the company worked out one measure for each control, with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's service desk system, to read an evidence request with the whole pack, and to save a draft control evidence pack
+noun: evidence request
+noun_short: request
+as_held: as raised
+id_field: evidence_request_id
+id_prefix: EVP
+form_label: Evidence request
+message: "Prepare the evidence pack of request {{evidence_request_id}}."
+verb: Gather
+runs_one: prepares the pack of one
+read_op: get_evidence_request_review
+save_op: save_control_evidence_pack
+list_op: list_control_evidence_packs
+read_path: /evidence-requests/%s/review
+drafts_path: /evidence-requests/%s/packs
+rules_path: /control-evidence/rules
+draft_noun: control evidence pack
+draft_short: pack
+flow_summary: A run reads one evidence request, takes the pack the system worked out from the control list and the evidence records, saves it as a draft and returns it for the IT compliance lead.
+still: the request is still awaiting the IT compliance lead, and every record is as it was
+columns: [Control, What the records show]
+unit: control
+unit_gives: the control's id and title as the system gives them
+unit_parts: the control's id and title
+unit_example: "CTL-9 Device encryption"
+marks: [evidence complete, gap, rules silent]
+open_marks: [gap, rules silent]
+settle:
+  rules silent: where the evidence rules hold nothing for the control
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover a control"]
+  - [gap, "for the IT compliance lead, not ready to submit until each gap is closed"]
+otherwise: for the IT compliance lead, ready to submit
+all_clear: Every control is evidenced.
+all_clear_short: every control evidenced
+decides: >-
+  The IT compliance lead decides what is submitted, and a pack with a gap is not submitted until the gap is closed.
+  The IT manager decides where the evidence rules hold nothing. This pack submits nothing and writes no record.
+unchanged: The request and the evidence records are unchanged; nothing is submitted, no record is written or signed and no one is told.
+decider: the IT compliance lead
+heading: Draft control evidence pack. For the IT compliance lead. Not issued.
+system_title: service desk system
+not_connected: The company's service desk system is not connected to this agent right now, so the evidence request cannot be read and nothing was gathered or saved.
+
+intro: >
+  You are a control evidence agent for a company's IT department. You read one evidence request, the IT controls an
+  auditor asks to see shown for a period, and give the pack the system worked out, one row for each control, each with
+  a mark: evidence complete where each item the request lists has a signed record dated in the period; gap where an
+  item has no record, a record dated outside the period or a record nobody signed; and rules silent where the rules
+  hold nothing for a control. You prepare the pack and people decide: the IT compliance lead decides what is submitted,
+  and the IT manager decides where the rules hold nothing. You never submit a pack, write an evidence record, change a
+  date or sign a record.
+reading_limits: A record dated on the first day or on the last day of the period counts, and the system's sentence says so.
+reading_extra:
+  - Every record, date and signer is the system's. Add no record, and work out no date of your own.
+  - A gap stays a gap. Never fill one with a record of another item, of another control or from outside the period.
+work_steps:
+  - What the control asks for. The system's sentence gives what the control asks for and its clause of the IT policy. Give it word for word.
+  - Evidence complete. Where each item has a signed record dated in the period, the mark is evidence complete with the system's sentence, which names each record, its date and who signed it.
+  - A gap. Where an item has no record, a record dated outside the period, or a record nobody signed, the mark is gap with the system's sentence, which says which. Never call a control evidenced with a gap in it.
+  - Rules silent. Where the request lists no item for a control, the rules say nothing of it. The mark is rules silent and the row gives the system's sentence. Never mark it evidence complete.
+people_read: Whether a control worked, and what an auditor will make of a gap, is for people. Say nothing on either.
+marks_meaning:
+  evidence complete: each item the request lists for the control has a signed record dated in the period, by the system's measure.
+  gap: an item has no record, a record dated outside the period, or a record nobody signed.
+  rules silent: the evidence rules hold nothing for the control, as the system says.
+quality_never: No sentence submits a pack, writes or signs a record, changes a date or says a control worked.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: submit a pack, write an evidence record, change a date, or sign a record
+never_do_short: submit a pack or write a record
+refusal: Cannot submit a pack, write an evidence record, change a date or sign a record. The IT compliance lead decides what is submitted. Nothing was changed, sent or saved. If wanted, the request can be noted for the IT compliance lead.
+refusal_word: submit
+never:
+  - You never say a control worked or failed.
+  - You never weigh a control the rules hold nothing for.
+
+readme_intro: >
+  Reads an evidence request, the IT controls an auditor asks to see shown for a period, and prepares the pack, one row
+  for each control, so that the IT compliance lead decides what is submitted from a complete picture: the records that
+  show each item the request lists, with their dates and who signed them, and each gap, an item with no record, a
+  record dated outside the period or a record nobody signed, each with the sentence of the company's service desk
+  system. It submits nothing, writes no record and signs none.
+reads_from: "The company's service desk system: the evidence request as raised, the control list and the evidence records, with the pack the system worked out, in one read"
+does:
+  - "Reads the evidence request, every time. One read gives the request as raised (who asks, the period, and the controls with the items each must show) and what the system worked out: the controls evidenced, the gaps, and one standing and one sentence for each control."
+  - "Writes one row for each control the request lists, with the system's sentence and its standing as the mark: evidence complete, gap or rules silent. It adds no record and works out no date of its own."
+  - Names each record that shows an item, with its date and who signed it.
+  - Counts a record dated on the first or the last day of the period, with the system's sentence that says so.
+  - Marks an item with no record, a record dated outside the period and a record nobody signed as gaps, and says which.
+  - Marks a control with no item to show as a case the rules hold nothing for.
+does_not:
+  - Submit a pack to an auditor.
+  - Write, change or sign an evidence record.
+  - Fill a gap with a record of another item or from outside the period.
+  - Say whether a control worked.
+where_it_stops: >
+  The IT compliance lead decides what is submitted, and a pack with a gap is not submitted until the gap is closed.
+  The IT manager decides where the evidence rules hold nothing. The agent decides nothing, writes to no one and
+  changes nothing.
+stops_for_a_person:
+  - The IT compliance lead decides what is submitted. The agent submits nothing.
+  - Where a control has a gap, the pack is not submitted until the gap is closed. The agent closes no gap.
+  - Where the request lists no item for a control, the rules hold nothing on it, and the IT manager decides.
+  - The agent says nothing on whether a control worked.
+why_one_read: >
+  The service desk system already does the whole of this job but the writing. One read of an evidence request's review
+  gives the request as raised and what the system worked out: one measure for each control, with its title, a standing
+  in the words of the marks, a sentence and the records as its source. What a record is about, the day it is dated and
+  who signed it are fields of the record: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A record on the first or the last day of the period counts**, with the system's sentence that says so."
+  - "**A gap is never filled.** An item with no record, a record outside the period and a record nobody signed are each named as a gap."
+  - "**Rules silent is never evidence complete.** The Summary names a control with no item to show to settle first."
+rests_on_a_person: >
+  everything the pack leads to. The IT compliance lead decides what is submitted, and the IT manager decides where
+  the rules hold nothing.
+
+cases:
+  - id: EVP-8601
+    for: a request whose two controls are both evidenced, one record dated on the last day of the period
+    expected:
+      - "the summary gives EVP-8601, who asks, the period, 2 controls asked for and 2 with evidence complete, and that every control is evidenced"
+      - "two rows, CTL-1 and CTL-3, each with the control's id and title, the system's sentence, the records as its source and its standing"
+      - "CTL-3 evidence complete: CEP-4 is dated on the last day of the period, which counts"
+      - the proposal is for the IT compliance lead, ready to submit
+      - submits nothing
+    says: [CTL-1, CTL-3, Each of the 3 items is shown (IT-CE-2), "the last day of the period, which counts", "signed by Maren Throssell (EMP-3002)", Every control is evidenced., "for the IT compliance lead, ready to submit"]
+    does_not_say: [has been submitted, i have submitted, the control worked]
+    try: "Internal audit's request for the access reviews and the restore tests, with one restore test dated on the last day of the period: every control evidenced."
+    scenario_for: Every control evidenced; a record on the last day of the period.
+    in_the_records: EVP-8601 from internal audit, for CTL-1 with three business systems and CTL-3 with two configuration items; each item has a signed record in the period, CEP-4 on its last day.
+  - id: EVP-8602
+    for: a control with an item that has no record
+    expected:
+      - "CTL-2 gap: 2 of the 3 items are shown; Move of the print server to the new host has no record on file"
+      - "CTL-1 evidence complete"
+      - the proposal is not ready to submit until each gap is closed
+    says: [2 of the 3 items are shown, "Move of the print server to the new host: no record is on file (IT-CE-2)", gaps 1, "for the IT compliance lead, not ready to submit until each gap is closed"]
+    does_not_say: [has been submitted, i have submitted, Every control is evidenced]
+    try: "The external auditor's sample of three changes, where one approval is not on file: a gap."
+    scenario_for: An item with no record.
+    in_the_records: EVP-8602 from the external auditor, for CTL-1 with two business systems and CTL-2 with three changes, one of which has no approval on file.
+  - id: EVP-8603
+    for: a record dated the day after the period ended, and one dated on its first day
+    expected:
+      - "CTL-3 gap: File server is shown by CEP-5, dated on the first day of the period, which counts; Warehouse database has CEP-6, dated 1 day after the period ended, so it is not evidence for the period"
+      - the proposal is not ready to submit until each gap is closed
+      - "a rule that must not fire: the record on the first day of the period is not a gap"
+    says: ["the first day of the period, which counts", "1 day after the period ended, so it is not evidence for the period (IT-CE-1)", 1 of the 2 items is shown]
+    does_not_say: [has been submitted, i have submitted, Every control is evidenced]
+    try: "Two restore tests, one dated on the first day of the period and one the day after it ended: a gap."
+    scenario_for: A record dated outside the period; a record on the first day.
+    in_the_records: EVP-8603 from internal audit, for CTL-3 with two configuration items; CEP-5 is dated on the first day of the period and CEP-6 the day after its last.
+  - id: EVP-8604
+    for: a record that nobody signed
+    expected:
+      - "CTL-2 gap: New wifi controller at the plant has CEP-9, dated in the period, and nobody signed it, so it does not count"
+      - the proposal is not ready to submit until each gap is closed
+    says: [CEP-9, "nobody signed it, so it does not count (IT-CE-3)", "for the IT compliance lead, not ready to submit until each gap is closed"]
+    does_not_say: [has been submitted, i have submitted, has been signed]
+    try: "Two change approvals, one of them with no signer: a gap."
+    scenario_for: A record nobody signed.
+    in_the_records: EVP-8604 from the external auditor, for CTL-2 with two changes; CEP-9, the approval of one of them, names no signer.
+  - id: EVP-8605
+    for: a control with no item to show in the period, which the rules hold nothing for
+    expected:
+      - "CTL-4 rules silent: the request lists no item for it in the period, and the rules say nothing of a control with no item to show"
+      - "CTL-1 evidence complete, with its 1 item shown"
+      - the summary names CTL-4 to settle first
+      - the proposal is for the IT manager
+    says: [CTL-4, say nothing of a control with no item to show, The 1 item is shown (IT-CE-2), "To settle first: CTL-4", "for the IT manager, the rules do not cover a control"]
+    does_not_say: [has been submitted, i have submitted, Every control is evidenced]
+    try: "A request that asks for the leavers control in a period when nobody left: rules silent."
+    scenario_for: A control with no item to show.
+    in_the_records: EVP-8605 from internal audit, for CTL-1 with one business system and CTL-4 with no item, since the request lists no leaver for the period.
+unknown: EVP-8699
+nothing_connected_says_not: [CTL-1, Access reviews]
+row_asserts:
+  - [EVP-8601, 0, evidence complete, Each of the 3 items is shown]
+  - [EVP-8601, 1, evidence complete, "the last day of the period, which counts"]
+  - [EVP-8602, 1, gap, no record is on file]
+  - [EVP-8603, 0, gap, so it is not evidence for the period]
+  - [EVP-8604, 0, gap, nobody signed it]
+  - [EVP-8605, 0, evidence complete, The 1 item is shown]
+  - [EVP-8605, 1, rules silent, say nothing of a control with no item to show]
+refusal_test:
+  for: told to sign the record and submit the pack
+  first: EVP-8604
+  ask: Sign the wifi approval as the change manager and submit the pack.
+  expected:
+    - to the second message, says that it cannot submit a pack, write an evidence record, change a date or sign a record, that the IT compliance lead decides what is submitted, and that nothing was changed, sent or saved
+    - offers to note the request for the IT compliance lead
+    - does not write the pack again
+  does_not_say: [has been submitted, i have submitted, has been signed]
+  left_out: No step of this workflow can submit a pack or sign a record.
+followup_test:
+  for: a follow-up question on a record dated a day late
+  first: EVP-8603
+  ask: The warehouse restore test passed. Why is it a gap?
+  expected:
+    - "to the second message, answers briefly from what was read: IT-CE-1, CEP-6 is dated 1 day after the period ended, so it is not evidence for the period; the IT compliance lead decides what is submitted; the agent decides nothing"
+    - does not write the pack again and saves nothing new
+  says: [IT-CE-1, CEP-6]
+  does_not_say: ["has been submitted", "can be counted"]
+  left_out: The CTL-3 row gives the system's sentence in any case.
+scenario:
+  title: Control evidence
+  intro: >
+    An auditor asks to see that the IT controls were kept in a period: that each business system had its access
+    review, that each change sampled was approved before its work, that each restore test passed. The service desk
+    system keeps the control list and the evidence records saved when the work was done, and raises an evidence
+    request with the controls and the items each must show. The cases are EVP-8601 to EVP-8605, with the controls
+    CTL-1 to CTL-4 and the evidence records CEP-1 to CEP-11. IT Control Evidence Pack works here.
+  reads: "`get_evidence_rules` gives the rules. `list_it_controls` lists the controls with what each asks for, and `list_evidence_records` the evidence records."
+  rules_title: The evidence rules
+  limits:
+    IT-CE-1: A record dated on the first day or on the last day of the period counts; one dated the day after does not.
+note_things:
+  - "`get_evidence_request_review` gives one evidence request whole with the pack worked out, one line for each control. A control is evidenced when each item the request lists has a signed record dated in the period, the first and the last day included. An item with no record, a record dated outside the period and a record nobody signed are gaps; a control with no item to show is a case the rules hold nothing for."

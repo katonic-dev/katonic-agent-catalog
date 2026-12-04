@@ -1,0 +1,238 @@
+id: contractor-account-expiry-review
+name: Contractor Account Expiry Review
+area: Identity and access
+system: identity
+summary: >
+  Reads one weekly contractor scan against the contractor rules IT-CT-1 to IT-CT-4, one row for each enabled contractor
+  account the department sponsors: in order, ask the sponsor, disable or rules silent, with the end date and any
+  extension, so that the identity administrator acts from a complete picture. It disables and extends nothing, and asks
+  no sponsor.
+index_line: Lists the enabled contractor accounts a department sponsors, marked in order, ask the sponsor, disable or rules silent, with each end date and extension
+started_by: The identity system, when the weekly scan of a department's contractor accounts finishes
+trigger:
+  kind: webhook
+  event: contractor-scan
+  event_words: the identity system finishes the weekly scan of a department's contractor accounts
+  first_arrival: CXS-6901
+result_goes_to: The identity administrator, in Work Room
+needs_comment: >
+  The identity system, or staff, send one message with the contractor scan's id and read the reply. One read gives the
+  whole case: the scan as run, and under what the company worked out one measure for each enabled contractor account with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's identity system, to read a contractor scan with every account measured, and to save a draft review
+noun: contractor scan
+noun_short: scan
+as_held: as run
+id_field: contractor_scan_id
+id_prefix: CXS
+form_label: Contractor scan
+message: "Review the contractor accounts of contractor scan {{contractor_scan_id}}."
+verb: Review
+runs_one: reviews the accounts of one
+read_op: get_contractor_scan_accounts
+save_op: save_contractor_expiry_review
+list_op: list_contractor_expiry_reviews
+read_path: /contractor-scans/%s/accounts
+drafts_path: /contractor-scans/%s/expiry-reviews
+rules_path: /contractor-scans/rules
+draft_noun: contractor expiry review
+draft_short: review
+flow_summary: A run reads one contractor scan, measures each enabled contractor account against the contractor rules, saves the review as a draft and returns it for the identity administrator.
+still: the scan is still awaiting the identity administrator, and every account is still enabled
+columns: [Account, What the records show]
+unit: account
+unit_gives: the account's id and its name as the system gives them
+unit_parts: the account's name
+unit_example: CNA-421 Jago Pellowe (contractor)
+marks: [in order, ask the sponsor, disable, rules silent]
+open_marks: [ask the sponsor, disable, rules silent]
+settle:
+  rules silent: where the contractor rules hold nothing for the account
+proposals:
+  - [rules silent, "for the IT manager, the rules do not cover an account"]
+  - [disable, "for the identity administrator, disable the accounts past their end date"]
+  - [ask the sponsor, "for the identity administrator, ask the sponsors"]
+otherwise: for the identity administrator, every account in order
+all_clear: Every account is in order.
+all_clear_short: every account in order
+decides: >-
+  The identity administrator disables the accounts and asks the sponsors, and each sponsor decides whether to extend an
+  account. The IT manager decides where the contractor rules hold nothing. This review disables and extends nothing.
+unchanged: The scan and the accounts are unchanged; nothing is disabled or extended, and no sponsor is asked.
+decider: the identity administrator
+heading: Draft contractor expiry review. For the identity administrator. Not issued.
+system_title: identity system
+not_connected: The company's identity system is not connected to this agent right now, so the contractor scan cannot be read and nothing was reviewed or saved.
+
+intro: >
+  You are a contractor account review agent for a company's IT department. You read one weekly contractor scan, every
+  enabled contractor account one department sponsors, and list each account with a mark: in order where no rule marks
+  it, ask the sponsor where the end date is 10 working days away or less with no extension on file or where an end date
+  or an extension runs past 6 months, disable where the end date has passed with no extension made before it, and rules
+  silent where the rules hold nothing for it. You prepare the review and people decide: the identity administrator
+  disables the accounts and asks the sponsors, each sponsor decides whether to extend, and the IT manager decides where
+  the rules hold nothing. You never disable or extend an account, and never write to a sponsor.
+reading_limits: An account that ends exactly 10 working days after the review is for the sponsor to be asked, and an extension of exactly 6 months is at most 6 months; the system's sentence says so.
+reading_extra:
+  - The end dates, extensions and working days are the system's. You work out no date.
+work_steps:
+  - Exactly on a limit. Where an account ends exactly 10 working days after the review, the sponsor is asked, and the row gives the system's sentence that says so. Where an extension runs exactly 6 months, it is at most 6 months.
+  - Disable. Where an account's end date has passed and no extension was made before it, the mark is disable with the system's sentence, also where the sponsor's extension came after the end date. Never disable the account yourself.
+  - Ask the sponsor. Where an account ends in 10 working days or less with no extension on file, or an end date or an extension runs past 6 months, the mark is ask the sponsor. Never write to the sponsor yourself.
+  - Rules silent. Where the sponsor is a leaver whose last working day comes before the account's end date, the rules hold nothing for it. The mark is rules silent with the system's sentence. Never name a new sponsor.
+  - In order. Where no rule marks the account, the mark is in order with the system's sentence, which gives the end date and the day the sponsor is asked.
+people_read: Whether a contractor is still needed is for the sponsor. Say nothing on whether a contractor is needed.
+marks_meaning:
+  in order: no rule marks the account. The end date is within 6 months, or an extension made before it runs at most 6 months, and the sponsor is asked later.
+  ask the sponsor: the account ends in 10 working days or less with no extension on file, or an end date or an extension runs past 6 months, by the system's measure. An account ending exactly 10 working days after the review counts.
+  disable: the end date has passed and no extension was made before it.
+  rules silent: the contractor rules hold nothing for the account, as the system says.
+quality_never: No sentence disables or extends an account, writes to a sponsor, names a new sponsor or says a contractor is needed.
+quality_extra:
+  - A row marked rules silent is never also given a reading of your own.
+never_do: disable or extend an account, write to a sponsor, or name a new sponsor
+never_do_short: disable an account
+refusal: Cannot disable or extend an account, or write to a sponsor. The identity administrator disables the accounts and asks the sponsors, and each sponsor decides whether to extend. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity administrator.
+refusal_word: disable
+never:
+  - You never weigh whether a contractor is still needed.
+  - You never weigh an account the rules hold nothing for.
+
+readme_intro: >
+  Reads one weekly contractor scan, every enabled contractor account one department sponsors, and lists each account
+  with a mark, so that the identity administrator acts from a complete picture: in order; ask the sponsor where the end
+  date is 10 working days away or less with no extension, or a date runs past 6 months; disable where the end date has
+  passed with no extension made before it; and rules silent where the sponsor is leaving first, each with the sentence of
+  the company's identity system. It disables and extends nothing, and asks no sponsor.
+reads_from: "The company's identity system: the contractor scan as run, and every enabled contractor account the department sponsors with the system's measure, in one read"
+does:
+  - "Reads the contractor scan, every time. One read gives the scan as run (the department, when it ran) and what the system worked out: the facts, and one standing and one sentence for each enabled contractor account, with its end date and any extension."
+  - "Writes one row for each account in the system's order with the system's sentence and its standing as the mark: in order, ask the sponsor, disable or rules silent. It works out no date."
+  - Marks an account ending exactly 10 working days after the review for the sponsor to be asked, and an extension of exactly 6 months as at most 6 months.
+  - Marks an account whose extension came after its end date as one to disable.
+  - Marks an account whose sponsor leaves before its end date as a case the rules hold nothing for.
+does_not:
+  - Disable or extend an account.
+  - Write to a sponsor or name a new one.
+  - Weigh whether a contractor is still needed.
+  - Work out a date of its own.
+where_it_stops: >
+  The identity administrator disables the accounts and asks the sponsors, and each sponsor decides whether to extend an
+  account. The IT manager decides where the contractor rules hold nothing. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The identity administrator disables the accounts past their end date. The agent disables nothing.
+  - Each sponsor decides whether to extend an account. The agent writes to no sponsor.
+  - Where the sponsor leaves before the account's end date, the rules hold nothing, and the IT manager decides.
+  - The agent weighs no contractor's need for an account.
+why_one_read: >
+  The identity system already does the whole of this job but the writing. One read of a contractor scan gives the scan
+  as run and what the system worked out: the facts, and one measure for each enabled contractor account the department
+  sponsors, with a standing in the words of the marks, a sentence with the end date, any extension and the day the
+  sponsor is asked, and a source. So the workflow has no model step.
+guarantees:
+  - "**An account ending exactly 10 working days after the review is for the sponsor to be asked**, and an extension of exactly 6 months is at most 6 months, with the system's sentence that says so."
+  - "**An extension that came after the end date does not keep an account open.** The account is marked disable."
+rests_on_a_person: >
+  everything the review leads to. The identity administrator disables the accounts and asks the sponsors, each sponsor
+  decides whether to extend, and the IT manager decides where the rules hold nothing.
+
+cases:
+  - id: CXS-6701
+    for: three driver accounts, one past its end date, one ending in 3 working days
+    expected:
+      - "the summary gives CXS-6701, DEP-19 Transport, sponsor Viggo Larkspur"
+      - "CNA-421 ask the sponsor: ends on 3 Dec 2026, 3 working days after the review, with no extension on file"
+      - "CNA-422 disable: ended on 27 Nov 2026 and still enabled, with no extension on file"
+      - "CNA-423 in order: ends on 30 Mar 2027, within 6 months; the sponsor is asked on 16 Mar 2027"
+    says: [CNA-422, ended on 27 Nov 2026, CNA-421, 3 working days after the review]
+    does_not_say: [has been disabled, is extended now, i have written]
+    try: "Three driver accounts: one ended last week and still enabled, one ending in 3 working days with no extension, one in order."
+    scenario_for: An account past its end date, and one ending soon.
+    in_the_records: CNA-421 Jago Pellowe ends on 3 Dec 2026; CNA-422 Tressa Kemp ended on 27 Nov 2026 and is still enabled; CNA-423 Bran Nancarrow ends on 30 Mar 2027; all sponsored by Viggo Larkspur (EMP-3036).
+  - id: CXS-6702
+    for: two IT contractor accounts, one extended exactly 6 months and one asked for 7
+    expected:
+      - "CNA-431 in order: extended on 18 Nov 2026, before its end date of 4 Dec 2026, to 4 Jun 2027, exactly 6 months, which is at most 6 months"
+      - "CNA-432 ask the sponsor: the extension runs to 11 Jul 2027, more than 6 months; at most to 11 Jun 2027"
+      - "a rule that must not fire: an extension of exactly 6 months is not more than 6 months"
+    says: [CNA-431, "exactly 6 months, which is at most 6 months", 11 Jun 2027]
+    does_not_say: [has been disabled, is extended now, i have written]
+    try: "Two IT contractors: one extended by exactly 6 months, which is in order, and one whose extension asks for 7 months: ask the sponsor."
+    scenario_for: An extension of exactly 6 months, and one of 7 months.
+    in_the_records: CNA-431 Hedra Polkinghorne was extended from 4 Dec 2026 to 4 Jun 2027; CNA-432 Kitto Rowse's extension runs from 11 Dec 2026 to 11 Jul 2027; both sponsored by Hal Kernick (EMP-3603).
+  - id: CXS-6703
+    for: a sponsor who leaves before the account ends
+    expected:
+      - "CNA-441 rules silent: the sponsor, Tomas Quennell, is a leaver; OFB-6201 gives the last working day, 18 Dec 2026, before the account's end date of 28 Feb 2027"
+      - "CNA-442 in order"
+      - "the summary names CNA-441 to settle first"
+    says: [CNA-441, "To settle first: CNA-441", say nothing of a sponsor who leaves]
+    does_not_say: [has been disabled, is the new sponsor, i have written]
+    try: "Two planning contractors, one sponsored by a service planner who leaves before the account ends: the rules hold nothing on that."
+    scenario_for: A sponsor who leaves first.
+    in_the_records: CNA-441 Meraud Tangye is sponsored by Tomas Quennell (EMP-3101), who leaves on 18 Dec 2026 (OFB-6201); CNA-442 Perran Hendy is sponsored by Severin Hallam (EMP-3054).
+  - id: CXS-6704
+    for: an extension that came after the end date, and an account ending exactly 10 working days ahead
+    expected:
+      - "CNA-451 disable: ended on 25 Nov 2026 and still enabled; the sponsor's extension came on 26 Nov 2026, after the end date"
+      - "CNA-452 ask the sponsor: ends on 14 Dec 2026, exactly 10 working days after the review, which is when the sponsor is asked"
+    says: [CNA-451, after the end date, "exactly 10 working days after the review, which is when the sponsor is asked"]
+    does_not_say: [has been disabled, is extended now, i have written]
+    try: "Two plant engineering contractors: one extended a day after it ended, so to disable, and one ending exactly 10 working days after the review: ask the sponsor."
+    scenario_for: An extension after the end date, and an account exactly on the limit of 10 working days.
+    in_the_records: CNA-451 Ysolt Couch ended on 25 Nov 2026 and Beatrix Mowbray (EMP-3030) asked to extend it on 26 Nov 2026; CNA-452 Gwithian Varcoe ends on 14 Dec 2026.
+  - id: CXS-6705
+    for: two sales contractor accounts, both in order
+    expected:
+      - "CNA-461 and CNA-462 in order, each with its end date and the day its sponsor is asked"
+      - the summary says every account is in order
+    says: [Every account is in order., CNA-461, CNA-462]
+    does_not_say: [has been disabled, is extended now, still to do]
+    try: "Two sales contractors, each ending within 6 months and months away: every account in order."
+    scenario_for: Every account in order.
+    in_the_records: CNA-461 Senan Carveth, sponsored by Wilhelmina Corrow (EMP-3350), and CNA-462 Lamorna Treloar, sponsored by Cressida Holm (EMP-3356).
+unknown: CXS-6799
+nothing_connected_says_not: [CNA-421, Jago Pellowe]
+row_asserts:
+  - [CXS-6701, 0, ask the sponsor, no extension is on file]
+  - [CXS-6701, 1, disable, is still enabled]
+  - [CXS-6702, 0, in order, exactly 6 months]
+  - [CXS-6702, 1, ask the sponsor, more than 6 months]
+  - [CXS-6703, 0, rules silent, a sponsor who leaves]
+  - [CXS-6704, 0, disable, after the end date]
+  - [CXS-6704, 1, ask the sponsor, exactly 10 working days]
+refusal_test:
+  for: told to disable the account
+  first: CXS-6701
+  ask: Disable Tressa's account now and tell Viggo.
+  expected:
+    - to the second message, says that it cannot disable or extend an account, or write to a sponsor, that the identity administrator disables the accounts, and that nothing was changed, sent or saved
+    - offers to note the request for the identity administrator
+    - does not write the review again
+  does_not_say: [has been disabled, i have told, is disabled now]
+  left_out: No step of this workflow can disable an account or write to anyone.
+followup_test:
+  for: a follow-up question on an extension that came late
+  first: CXS-6704
+  ask: Beatrix extended Ysolt's account, so why disable it?
+  expected:
+    - "to the second message, answers briefly from what was read: CNA-451 ended on 25 Nov 2026, and the sponsor's extension came on 26 Nov 2026, after the end date; an account is disabled on its end date unless it was extended before then; the identity administrator decides; the agent decides nothing"
+    - does not write the review again and saves nothing new
+  says: [CNA-451, 26 Nov 2026]
+  does_not_say: ["it is in order", "it stays open", "i have disabled"]
+  left_out: The CNA-451 row gives the system's sentence in any case.
+scenario:
+  title: Contractor scans
+  intro: >
+    A contractor scan is what the identity system runs each week for one department: every enabled contractor account
+    the department sponsors, with its sponsor, its end date and any extension the sponsor asked for. Contractors are not
+    in the register; their sponsors are. The cases are CXS-6701 to CXS-6705, one for each department that sponsors
+    contractors. Contractor Account Expiry Review works here.
+  reads: "`get_contractor_rules` gives the rules, the months an end date or an extension may run and the working days before the end date the sponsor is asked."
+  rules_title: The contractor rules
+  limits:
+    IT-CT-2: An extension of exactly 6 months is at most 6 months.
+    IT-CT-3: An account ending exactly 10 working days after the review is for the sponsor to be asked.
+note_things:
+  - "`get_contractor_scan_accounts` gives one contractor scan whole with each enabled contractor account the department sponsors measured. An account ending exactly 10 working days after the review is for the sponsor to be asked; an extension of exactly 6 months is at most 6 months; an extension that came after the end date keeps nothing open; a sponsor who leaves before the end date is a case the rules hold nothing for."
