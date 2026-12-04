@@ -34,6 +34,7 @@ index:
         - privileged-access-review-preparation
         - dormant-and-ownerless-account-check
         - privileged-group-change-review
+        - non-human-identity-review
     - area: Detection and threat intelligence
       agents:
         - noisy-detection-rule-report

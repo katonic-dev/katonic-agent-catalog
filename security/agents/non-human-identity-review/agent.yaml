@@ -1,0 +1,44 @@
+id: non-human-identity-review
+name: Non-Human Identity Review
+pack: security
+area: Identity security
+summary: >
+  Reads one non-human identity review, a list of app registrations, AI
+  agents or tokens with their owners, last use and granted permissions, and
+  lists each identity with its owner, its last use and its broad grants: no
+  owner, broad and unused, broad grant, unused or in order. A permission is
+  broad where it reaches every mailbox, every file or every calendar; an
+  identity is unused at 90 days. It revokes nothing.
+
+type: workflow
+form: event-triggered
+started_by: Access security, when a non-human identity review is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Access security, or staff, send one message with the review's id and read the reply. One read gives the whole case:
+# the review as held, and under what the company worked out one measure for each identity with a standing and a
+# sentence. So code writes every row.
+needs:
+  - id: access-system
+    kind: api
+    required: true
+    label: The company's access security system, to read a non-human identity review with each identity measured, and to save a draft identity review list
+    operations:
+      - get_identity_review_identities
+      - save_identity_review_list
+
+demo_company_security_systems: [access]
+
+stops_for_a_person:
+  - Each owner says whether a broad grant is needed. The agent revokes nothing.
+  - An owner for an identity with none is found by the identity security engineer.
+
+# Saving an identity review list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_identity_review_list, waits_for_approval: false}
