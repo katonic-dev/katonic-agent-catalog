@@ -38,7 +38,7 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 29 |
+| `Corrowdale demo university: records` | 33 |
 | `Corrowdale demo university: admissions` | 17 |
 | `Corrowdale demo university: timetabling` | 8 |
 | `Corrowdale demo university: finance` | 12 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-16 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+17 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -57,6 +57,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_scholarship_assessment` | Scholarship Eligibility Assessment |
 | `save_integrity_case_file` | Academic Integrity Case Preparation |
 | `save_extension_review` | Assessment Extension Request Review |
+| `save_exam_board_readiness_check` | Exam Board Marks Readiness Check |
 | `save_graduation_audit` | Graduation Requirements Audit |
 | `save_module_registration_check` | Module Registration Prerequisite Check |
 | `save_attendance_review` | Student Attendance Exception Review |
@@ -71,7 +72,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 16 workflows of fixed steps
+## Step 4: the 17 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -84,6 +85,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Scholarship Eligibility Assessment](agents/scholarship-eligibility-assessment/workflow/README.md) | admissions | a call, or by hand | Scholarship application | 7 | no | 9 |
 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/workflow/README.md) | records | a call, or by hand | Academic integrity case | 7 | no | 9 |
 | [Assessment Extension Request Review](agents/extension-request-review/workflow/README.md) | records | a call, or by hand | Extension request | 7 | no | 9 |
+| [Exam Board Marks Readiness Check](agents/exam-board-marks-readiness/workflow/README.md) | records | a call, or by hand | Exam board | 7 | no | 9 |
 | [Graduation Requirements Audit](agents/graduation-requirements-audit/workflow/README.md) | records | a call, or by hand | Graduation application | 7 | no | 9 |
 | [Module Registration Prerequisite Check](agents/module-registration-prerequisite-check/workflow/README.md) | records | a call, or by hand | Module registration request | 7 | no | 9 |
 | [Student Attendance Exception Review](agents/attendance-exception-review/workflow/README.md) | records | a call, or by hand | Month | 7 | no | 7 |
