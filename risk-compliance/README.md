@@ -1,6 +1,6 @@
 # Risk and compliance pack
 
-Two agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Three agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's risk and compliance systems run with their tests in [demo-company-risk-compliance](../demo-company-risk-compliance/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 
 ## Three things to know before you read the table
 
-- **Two workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Three workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's risk and compliance systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -16,10 +16,12 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 
 | # | Agent | What it does | Type and form |
 |---|---|---|---|
+| | **Enterprise and operational risk** | | |
+| 1 | [Risk Self-Assessment Pre-Read](agents/risk-self-assessment-pre-read/) | Prepares the pre-read of a unit's risk and control self-assessment, one row for each risk with its last rating, what changed since and the register's gaps, for the unit head | Workflow, event-triggered |
 | | **Control testing and monitoring** | | |
-| 1 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/) | Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester | Workflow, event-triggered |
+| 2 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/) | Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester | Workflow, event-triggered |
 | | **Third-party risk** | | |
-| 2 | [Third-Party Intake Pre-Screen](agents/third-party-intake-pre-screen/) | Pre-fills the inherent risk questionnaire of a request for a new third party from the request's own answers, and flags a possible duplicate vendor or service, for the third-party risk analyst | Workflow, event-triggered |
+| 3 | [Third-Party Intake Pre-Screen](agents/third-party-intake-pre-screen/) | Pre-fills the inherent risk questionnaire of a request for a new third party from the request's own answers, and flags a possible duplicate vendor or service, for the third-party risk analyst | Workflow, event-triggered |
 
 ## How an agent reaches the company's risk and compliance systems
 

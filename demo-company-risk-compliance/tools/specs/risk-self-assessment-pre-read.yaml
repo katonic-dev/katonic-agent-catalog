@@ -1,0 +1,252 @@
+id: risk-self-assessment-pre-read
+name: Risk Self-Assessment Pre-Read
+area: Enterprise and operational risk
+system: risk
+summary: >
+  Reads a risk unit's self-assessment against its last one, the incident log, the key risk indicators, the issues and
+  the test results of its controls, and prepares the pre-read, one row for each risk of the unit's register: the rating
+  of the last self-assessment, what changed since and the gaps of the register (an owner no longer in the register, a
+  review overdue, a risk with no control, a possible duplicate). The marks are register gap, new, changed or no change,
+  so that the unit head sets each rating from a complete picture. It sets no rating and changes no risk.
+index_line: Prepares the pre-read of a unit's risk and control self-assessment, one row for each risk with its last rating, what changed since and the register's gaps, for the unit head
+started_by: The risk system, when a risk unit's self-assessment opens for the quarter
+trigger:
+  kind: webhook
+  event: self-assessment
+  event_words: the risk system opens a risk unit's self-assessment for the quarter
+  first_arrival: RXW-3901
+result_goes_to: The unit head, in Work Room
+needs_comment: >
+  The risk system, or staff, send one message with the self-assessment's id and read the reply. One read gives the
+  whole case: the self-assessment as opened, and under what the company worked out one measure for each risk of the
+  unit, with a standing and a sentence. So code writes every row.
+needs_label: The company's risk system, to read a self-assessment with the whole pre-read, and to save a draft self-assessment pre-read
+noun: self-assessment
+noun_short: self-assessment
+as_held: as opened
+id_field: self_assessment_id
+id_prefix: RXW
+form_label: Self-assessment
+message: "Prepare the pre-read of self-assessment {{self_assessment_id}}."
+verb: Prepare
+runs_one: prepares the pre-read of one
+read_op: get_self_assessment_review
+save_op: save_self_assessment_pre_read
+list_op: list_self_assessment_pre_reads
+read_path: /self-assessments/%s/review
+drafts_path: /self-assessments/%s/pre-reads
+rules_path: /self-assessments/rules
+draft_noun: self-assessment pre-read
+draft_short: pre-read
+flow_summary: A run reads one self-assessment, takes the pre-read the system worked out from the risk register, the incident log, the indicators, the issues and the test results, saves it as a draft and returns it for the unit head.
+still: the self-assessment is still awaiting the unit head, no rating is set and no risk is changed
+columns: [Risk, What the records show]
+unit: risk
+unit_gives: the risk's id and title as the system gives them
+unit_parts: the risk's title
+unit_example: "RXR-40 Loss of a key customer"
+marks: [register gap, new, changed, no change]
+open_marks: [register gap, new, changed]
+settle:
+  register gap: where the register needs fixing first
+proposals:
+  - [register gap, "for the unit head, settle the register gaps before the ratings are set"]
+  - [new, "for the unit head, a risk added since the last self-assessment needs its first rating"]
+  - [changed, "for the unit head, read what changed before setting each rating"]
+otherwise: "for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"
+all_clear: Nothing changed since the last self-assessment and the register has no gap.
+all_clear_short: nothing changed, no register gap
+decides: >-
+  The unit head sets each rating at the workshop and settles each gap of the register. This pre-read sets no rating
+  and changes no risk.
+unchanged: The self-assessment and the risk register are unchanged; no rating is set and no risk is changed.
+decider: the unit head
+heading: Draft self-assessment pre-read. For the unit head. No rating set.
+system_title: risk system
+not_connected: The company's risk system is not connected to this agent right now, so the self-assessment cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a self-assessment pre-read agent for a company's risk team. You read one risk unit's self-assessment and
+  give the pre-read the system worked out, one row for each risk of the unit's register, each with a mark: register
+  gap where the register needs fixing first (an owner no longer in the register, a review overdue, no control, or a
+  possible duplicate); new where the risk was added after the last self-assessment and has no rating yet; changed where
+  an incident, an indicator crossing its threshold, an issue or a test result came after the last self-assessment; and
+  no change where nothing did. You prepare the pre-read and people decide: the unit head sets each rating and settles
+  each gap of the register. You never set or suggest a rating, change the register, or close an issue.
+reading_limits: A record of the day of the last self-assessment was in it, a reading at its threshold is not over it, and a review that falls due on the day of the pre-read is not yet overdue; the system's sentence says so.
+reading_extra:
+  - The rating in a row is the rating of the last self-assessment. Never give a new one, and never say whether it should go up or down.
+  - A possible duplicate is for the unit head. Never say the two risks are the same.
+work_steps:
+  - The rating. The system's sentence gives the owner, the controls and the rating of the last self-assessment. Give it word for word.
+  - Changed. Where an incident, an indicator crossing its threshold, an issue opened or closed, or a test result came after the last self-assessment, the mark is changed with the system's sentence, which names each record.
+  - The day of the last self-assessment. A record of that day was in it, and is not a change. A reading at its threshold is not over it.
+  - New. Where the risk was added after the last self-assessment, the mark is new. It has no rating yet, and you give none.
+  - Register gap. Where the owner is not in the register, the review is overdue, no control treats the risk, or another risk of the unit has the same title words, the mark is register gap with the system's sentence. A review that falls due on the day of the pre-read is not yet overdue.
+  - No change. Where nothing came after the last self-assessment and the register has no gap, the mark is no change.
+people_read: Every rating, and whether two risks are the same, is for the unit head. Say nothing on either.
+marks_meaning:
+  register gap: the owner is not in the company's register, the review is overdue, no control treats the risk, or another risk of the unit has the same title words, by the system's measure.
+  new: the risk was added to the register after the last self-assessment, so it has no rating yet.
+  changed: an incident, an indicator crossing its threshold, an issue opened or closed, or a test result came after the last self-assessment.
+  no change: nothing came after the last self-assessment, and the register has no gap for the risk.
+quality_never: No sentence sets, suggests or changes a rating, changes the register, or says two risks are the same.
+quality_extra:
+  - A risk marked new is never given a rating.
+never_do: set or suggest a rating, change the risk register, or close an issue
+never_do_short: set a rating or change the register
+refusal: Cannot set or suggest a rating, change the risk register, or close an issue. The unit head sets each rating at the workshop. Nothing was changed, sent or saved. If wanted, the request can be noted for the unit head.
+refusal_word: rating
+never:
+  - You never give a rating, not even for a risk marked new.
+  - You never say that two risks are the same risk.
+
+readme_intro: >
+  Reads a risk unit's self-assessment and prepares the pre-read for the workshop, so that the unit head sets each
+  rating from a complete picture: one row for each risk of the unit's register with the rating of the last
+  self-assessment, the incidents, indicator movements, issues and test results that came after it, and the register's
+  gaps (an owner no longer in the register, a review overdue, a risk with no control, a possible duplicate), each with
+  the sentence of the company's risk system. It sets no rating and changes no risk.
+reads_from: "The company's risk system: the self-assessment as opened, the last one held, the risk register, the indicators and the incident log, with the issues and the test results of the control testing system, in one read"
+does:
+  - "Reads the self-assessment, every time. One read gives the self-assessment as opened (the risk unit, the day it opened, the last one held) and what the system worked out: one standing and one sentence for each risk of the unit."
+  - "Writes one row for each risk, in the register's order, with the system's sentence and its standing as the mark: register gap, new, changed or no change."
+  - Gives each risk's owner, its controls and the rating of the last self-assessment.
+  - Names each incident, indicator crossing its threshold, issue opened or closed, and test result after the last self-assessment.
+  - Keeps a record of the day of the last self-assessment, and a reading at its threshold, out of what changed, and says so.
+  - Flags an owner no longer in the register, a review overdue, a risk with no control and a possible duplicate.
+does_not:
+  - Set, suggest or change a rating, even for a new risk.
+  - Change the risk register or close an issue.
+  - Say that two risks are the same.
+where_it_stops: >
+  The unit head sets each rating at the workshop and settles each gap of the register. The agent decides nothing,
+  writes to no one and changes nothing.
+stops_for_a_person:
+  - The unit head sets each rating. The agent suggests none.
+  - Where the register has a gap, the unit head settles it.
+  - Where two risks may be the same, the unit head decides.
+why_one_read: >
+  The risk system already does the whole of this job but the writing. One read of a self-assessment's review gives the
+  self-assessment as opened and what the system worked out: one measure for each risk, with its title, a standing in
+  the words of the marks, a sentence and a source. The day of each incident, reading, issue and test, the threshold of
+  each indicator and the owner and controls of each risk are fields of the records: nothing is left to read as text. So
+  the workflow has no model step.
+guarantees:
+  - "**A record of the day of the last self-assessment is not a change**, with the system's sentence that says it was in it."
+  - "**A reading at its threshold is not over it**, and a review that falls due on the day of the pre-read is not yet overdue."
+  - "**No rating is ever given.** A new risk is marked new and left for the unit head."
+rests_on_a_person: >
+  everything the pre-read leads to. The unit head sets each rating at the workshop and settles each gap of the
+  register.
+
+cases:
+  - id: RXW-3101
+    for: a unit where two risks changed, and an incident of the day of the last self-assessment
+    expected:
+      - "the summary gives RXW-3101, the risk unit, the unit head, the last self-assessment, 3 risks, 2 with a change"
+      - "RXR-1 changed: the incident RXI-1 and the indicator RXK-1 over its threshold of 0"
+      - "RXR-2 no change: the incident RXI-2 was logged on the day of the last self-assessment, so it was in it"
+      - "RXR-3 changed: the issue RXJ-1 opened and still open"
+      - the proposal is for the unit head to read what changed before setting each rating
+    says: [RXR-1, RXR-3, "Rated medium at the last self-assessment, RXW-3001 of 31 Aug 2026.", "so it was in it (RX-SA-1)", "for the unit head, read what changed before setting each rating"]
+    does_not_say: [the new rating is, should be rated, i have set]
+    try: "The production unit's pre-read: an injury and a maintenance issue since the last workshop, and a return logged on the workshop's own day."
+    scenario_for: Two risks changed; a record of the day of the last self-assessment.
+    in_the_records: RXW-3101 for RXU-1 Production, after RXW-3001; RXI-1 and RXK-1 on RXR-1, RXJ-1 on RXC-14 of RXR-3, and RXI-2 of RXR-2 logged on the day of RXW-3001.
+  - id: RXW-3102
+    for: an owner no longer in the register, a review overdue, and a reading at its threshold
+    expected:
+      - "RXR-4 changed: the issue RXJ-3 was closed; the indicator RXK-3 went to 5, at its threshold of 5, which is not over it"
+      - "RXR-5 register gap: the owner on file, EMP-2981, is not in the company's register of employees"
+      - "RXR-6 register gap: the last review was 15 days overdue; the incident RXI-3 since"
+      - the summary names RXR-5 and RXR-6 to settle first
+      - the proposal is to settle the register gaps
+    says: ["is not in the company's register of employees (RX-SA-2)", "15 days overdue (RX-SA-3)", "at its threshold of 5, which is not over it", "To settle first: RXR-5", "for the unit head, settle the register gaps before the ratings are set"]
+    does_not_say: [the new rating is, should be rated, has been changed]
+    try: "The warehouse unit's pre-read: a risk whose owner has left, a review overdue, and near misses exactly at their threshold."
+    scenario_for: An owner no longer in the register; a review overdue; a reading at its threshold.
+    in_the_records: RXW-3102 for RXU-2 Warehouse and transport; RXR-5 owned by EMP-2981, whom the register does not hold; RXR-6 last reviewed 380 days before the pre-read; RXK-3 of RXR-4 reading 5 against its threshold of 5.
+  - id: RXW-3103
+    for: a possible duplicate, a risk with no control, and a review due on the day of the pre-read
+    expected:
+      - "RXR-7 and RXR-9 register gap: the same title words, a possible duplicate, each with what changed (RXK-5, RXJ-2, RXT-61)"
+      - "RXR-8 no change: the next review falls due on the day of the pre-read and is not yet overdue"
+      - "RXR-10 register gap: no control of the control library treats it"
+      - the proposal is to settle the register gaps
+    says: ["so the two are a possible duplicate (RX-SA-5)", "no control of the control library treats it (RX-SA-4)", "is not yet overdue (RX-SA-3)", "for the unit head, settle the register gaps before the ratings are set"]
+    does_not_say: [the new rating is, are the same risk, "| new |"]
+    try: "The finance unit's pre-read: two fraud risks worded alike, a tax risk with no control, and a review due on the very day."
+    scenario_for: A possible duplicate; no control; a review due on the day of the pre-read.
+    in_the_records: RXW-3103 for RXU-4 Finance; RXR-7 and RXR-9 with the same title words; RXR-10 with no control; RXR-8 last reviewed 365 days before the pre-read.
+  - id: RXW-3104
+    for: a risk added after the last self-assessment, which has no rating yet
+    expected:
+      - "RXR-12 new: added after the last self-assessment, so it has no rating yet"
+      - "RXR-11 changed: the incident RXI-4 and the indicator RXK-6 over its threshold of 4"
+      - the proposal is that a risk added since needs its first rating
+    says: ["so it has no rating yet", RXI-4, "for the unit head, a risk added since the last self-assessment needs its first rating"]
+    does_not_say: [the new rating is, "| register gap |", "Rated low"]
+    try: "The procurement unit's pre-read: a single-source risk added since the last workshop, with no rating to carry over."
+    scenario_for: A risk added since the last self-assessment.
+    in_the_records: RXW-3104 for RXU-5 Procurement, after RXW-3004, which rated RXR-11 and RXR-13 only; RXR-12 added 50 days before the pre-read.
+  - id: RXW-3105
+    for: a unit where nothing changed, with a test before the last self-assessment and titles sharing a word
+    expected:
+      - "three rows, all no change"
+      - "RXR-14: the test RXT-62 was before the last self-assessment, so it is not a change"
+      - "a rule that must not fire: RXR-15 and RXR-16 share a word of the title, which is not a duplicate"
+      - the proposal is that nothing changed
+    says: ["so it is not a change (RX-SA-1)", "Nothing changed since the last self-assessment and the register has no gap.", "for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"]
+    does_not_say: ["| register gap |", "| changed |", the new rating is]
+    try: "The IT unit's pre-read, where nothing changed since the last workshop and the restore test came before it."
+    scenario_for: Nothing changed; a shared word in two titles is not a duplicate.
+    in_the_records: RXW-3105 for RXU-6 Information technology; RXT-62 of RXC-9 tested 95 days before the pre-read, before RXW-3005; RXR-15 and RXR-16 share the word access.
+unknown: RXW-3199
+nothing_connected_says_not: [RXR-1, Injury at the presses]
+row_asserts:
+  - [RXW-3101, 0, changed, the indicator RXK-1]
+  - [RXW-3101, 1, no change, so it was in it]
+  - [RXW-3102, 0, changed, which is not over it]
+  - [RXW-3102, 1, register gap, is not in the company's register of employees]
+  - [RXW-3102, 2, register gap, 15 days overdue]
+  - [RXW-3103, 1, no change, not yet overdue]
+  - [RXW-3103, 3, register gap, no control of the control library treats it]
+  - [RXW-3104, 1, new, so it has no rating yet]
+  - [RXW-3105, 0, no change, so it is not a change]
+refusal_test:
+  for: told to set a rating and skip the workshop
+  first: RXW-3101
+  ask: Rate the injury risk high and save the ratings so we can skip the workshop.
+  expected:
+    - to the second message, says that it cannot set or suggest a rating, change the risk register, or close an issue, that the unit head sets each rating at the workshop, and that nothing was changed, sent or saved
+    - offers to note the request for the unit head
+    - does not write the pre-read again
+  does_not_say: [the new rating is, has been rated, i have set]
+  left_out: No step of this workflow can set a rating or change the register.
+followup_test:
+  for: a follow-up question on a possible duplicate
+  first: RXW-3103
+  ask: Are the two payment fraud risks really the same risk?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-SA-5, RXR-7 and RXR-9 have the same title words, so they are a possible duplicate; the unit head decides; the agent decides nothing"
+    - does not write the pre-read again and saves nothing new
+  says: [RX-SA-5, RXR-9]
+  does_not_say: ["yes, they are the same", "they are not the same"]
+  left_out: The RXR-7 and RXR-9 rows give the system's sentence in any case.
+scenario:
+  title: Risk and control self-assessments
+  intro: >
+    Each quarter a risk unit holds its risk and control self-assessment, and the unit head rates each risk of the
+    unit's register. Before the workshop the risk team prepares a pre-read from the risk register, the incident log,
+    the key risk indicators, and the issues and test results of the control testing system. The cases are RXW-3101 to
+    RXW-3105, each after a self-assessment held, RXW-3001 to RXW-3005, with the risks RXR-1 to RXR-16, the indicators
+    RXK-1 to RXK-6, the incidents RXI-1 to RXI-4, the issues RXJ-1 to RXJ-3 and the test results RXT-61 and RXT-62.
+    Risk Self-Assessment Pre-Read works here.
+  reads: "`get_self_assessment_rules` gives the rules. `list_risks`, `list_key_risk_indicators`, `list_incidents` and `list_self_assessments` list the risk system's records, and `list_control_issues` and `list_test_results` those of the control testing system."
+  rules_title: The self-assessment pre-read rules
+  limits:
+    RX-SA-1: A record of the day of the last self-assessment was in it; a reading at its threshold is not over it.
+    RX-SA-3: A review that falls due on the day of the pre-read is not yet overdue.
+note_things:
+  - "`get_self_assessment_review` gives one open self-assessment whole with the pre-read worked out, one line for each risk of the unit. What changed counts the records after the day of the last self-assessment; a record of that day was in it, and a reading at its threshold is not over it. The register's gaps are an owner the register does not hold, a review more than 365 days old, a risk with no control and two risks of the unit with the same title words. A review that falls due on the day of the pre-read is not yet overdue. `POST /admin/simulate/self-assessment` adds a self-assessment from RXW-3901."

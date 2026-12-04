@@ -1,0 +1,47 @@
+id: risk-self-assessment-pre-read
+name: Risk Self-Assessment Pre-Read
+pack: risk-compliance
+area: Enterprise and operational risk
+summary: >
+  Reads a risk unit's self-assessment against its last one, the incident
+  log, the key risk indicators, the issues and the test results of its
+  controls, and prepares the pre-read, one row for each risk of the unit's
+  register: the rating of the last self-assessment, what changed since and
+  the gaps of the register (an owner no longer in the register, a review
+  overdue, a risk with no control, a possible duplicate). The marks are
+  register gap, new, changed or no change, so that the unit head sets each
+  rating from a complete picture. It sets no rating and changes no risk.
+
+type: workflow
+form: event-triggered
+started_by: The risk system, when a risk unit's self-assessment opens for the quarter
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The risk system, or staff, send one message with the self-assessment's id and read the reply. One read gives the
+# whole case: the self-assessment as opened, and under what the company worked out one measure for each risk of the
+# unit, with a standing and a sentence. So code writes every row.
+needs:
+  - id: risk-system
+    kind: api
+    required: true
+    label: The company's risk system, to read a self-assessment with the whole pre-read, and to save a draft self-assessment pre-read
+    operations:
+      - get_self_assessment_review
+      - save_self_assessment_pre_read
+
+demo_company_risk_compliance_systems: [risk]
+
+stops_for_a_person:
+  - The unit head sets each rating. The agent suggests none.
+  - Where the register has a gap, the unit head settles it.
+  - Where two risks may be the same, the unit head decides.
+
+# Saving a self-assessment pre-read is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_self_assessment_pre_read, waits_for_approval: false}

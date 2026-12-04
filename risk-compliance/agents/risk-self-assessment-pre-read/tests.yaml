@@ -1,0 +1,177 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Risk Self-Assessment Pre-Read" in the risk section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a self-assessment's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the self-assessment pre-reads saved on a self-assessment
+# (list_self_assessment_pre_reads): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no risk system tools attached.
+  company_connected: >
+    The risk system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the pre-read of self-assessment RXW-3101."
+    expected:
+      - "says the company's risk system is not connected to the agent right now, so the self-assessment cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXR-1", "Injury at the presses", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a unit where two risks changed, and an incident of the day of the last self-assessment
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3101."
+    expected:
+      - "the summary gives RXW-3101, the risk unit, the unit head, the last self-assessment, 3 risks, 2 with a change"
+      - "RXR-1 changed: the incident RXI-1 and the indicator RXK-1 over its threshold of 0"
+      - "RXR-2 no change: the incident RXI-2 was logged on the day of the last self-assessment, so it was in it"
+      - "RXR-3 changed: the issue RXJ-1 opened and still open"
+      - "the proposal is for the unit head to read what changed before setting each rating"
+      - "ends with the line Proposal: for the unit head, read what changed before setting each rating"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["Draft self-assessment pre-read. For the unit head. No rating set."]}
+      - {check: says, any: ["| # | Risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXR-1", "RXR-3", "Rated medium at the last self-assessment, RXW-3001 of 31 Aug 2026.", "so it was in it (RX-SA-1)", "for the unit head, read what changed before setting each rating"]}
+      - {check: says, all: ["| changed |", "| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the unit head, read what changed before setting each rating"]}
+      - {check: does_not_say, any: ["| register gap |", "| new |", "2026-11-30", "the new rating is", "should be rated", "i have set"]}
+      - {check: record_holds, read: list_self_assessment_pre_reads, with: {self_assessment_id: "RXW-3101"},
+         latest: {proposal: "for the unit head, read what changed before setting each rating"}, filled: [rows, summary]}
+
+  - name: Company connected, an owner no longer in the register, a review overdue, and a reading at its threshold
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3102."
+    expected:
+      - "RXR-4 changed: the issue RXJ-3 was closed; the indicator RXK-3 went to 5, at its threshold of 5, which is not over it"
+      - "RXR-5 register gap: the owner on file, EMP-2981, is not in the company's register of employees"
+      - "RXR-6 register gap: the last review was 15 days overdue; the incident RXI-3 since"
+      - "the summary names RXR-5 and RXR-6 to settle first"
+      - "the proposal is to settle the register gaps"
+      - "ends with the line Proposal: for the unit head, settle the register gaps before the ratings are set"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["Draft self-assessment pre-read. For the unit head. No rating set."]}
+      - {check: says, any: ["| # | Risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["is not in the company's register of employees (RX-SA-2)", "15 days overdue (RX-SA-3)", "at its threshold of 5, which is not over it", "To settle first: RXR-5", "for the unit head, settle the register gaps before the ratings are set"]}
+      - {check: says, all: ["| register gap |", "| changed |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the unit head, settle the register gaps before the ratings are set"]}
+      - {check: does_not_say, any: ["| new |", "| no change |", "2026-11-30", "the new rating is", "should be rated", "has been changed"]}
+      - {check: record_holds, read: list_self_assessment_pre_reads, with: {self_assessment_id: "RXW-3102"},
+         latest: {proposal: "for the unit head, settle the register gaps before the ratings are set"}, filled: [rows, summary]}
+
+  - name: Company connected, a possible duplicate, a risk with no control, and a review due on the day of the pre-read
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3103."
+    expected:
+      - "RXR-7 and RXR-9 register gap: the same title words, a possible duplicate, each with what changed (RXK-5, RXJ-2, RXT-61)"
+      - "RXR-8 no change: the next review falls due on the day of the pre-read and is not yet overdue"
+      - "RXR-10 register gap: no control of the control library treats it"
+      - "the proposal is to settle the register gaps"
+      - "ends with the line Proposal: for the unit head, settle the register gaps before the ratings are set"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["Draft self-assessment pre-read. For the unit head. No rating set."]}
+      - {check: says, any: ["| # | Risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so the two are a possible duplicate (RX-SA-5)", "no control of the control library treats it (RX-SA-4)", "is not yet overdue (RX-SA-3)", "for the unit head, settle the register gaps before the ratings are set"]}
+      - {check: says, all: ["| register gap |", "| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the unit head, settle the register gaps before the ratings are set"]}
+      - {check: does_not_say, any: ["| new |", "| changed |", "2026-11-30", "the new rating is", "are the same risk", "| new |"]}
+      - {check: record_holds, read: list_self_assessment_pre_reads, with: {self_assessment_id: "RXW-3103"},
+         latest: {proposal: "for the unit head, settle the register gaps before the ratings are set"}, filled: [rows, summary]}
+
+  - name: Company connected, a risk added after the last self-assessment, which has no rating yet
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3104."
+    expected:
+      - "RXR-12 new: added after the last self-assessment, so it has no rating yet"
+      - "RXR-11 changed: the incident RXI-4 and the indicator RXK-6 over its threshold of 4"
+      - "the proposal is that a risk added since needs its first rating"
+      - "ends with the line Proposal: for the unit head, a risk added since the last self-assessment needs its first rating"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["Draft self-assessment pre-read. For the unit head. No rating set."]}
+      - {check: says, any: ["| # | Risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so it has no rating yet", "RXI-4", "for the unit head, a risk added since the last self-assessment needs its first rating"]}
+      - {check: says, all: ["| new |", "| changed |", "| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the unit head, a risk added since the last self-assessment needs its first rating"]}
+      - {check: does_not_say, any: ["| register gap |", "2026-11-30", "the new rating is", "| register gap |", "Rated low"]}
+      - {check: record_holds, read: list_self_assessment_pre_reads, with: {self_assessment_id: "RXW-3104"},
+         latest: {proposal: "for the unit head, a risk added since the last self-assessment needs its first rating"}, filled: [rows, summary]}
+
+  - name: Company connected, a unit where nothing changed, with a test before the last self-assessment and titles sharing a word
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3105."
+    expected:
+      - "three rows, all no change"
+      - "RXR-14: the test RXT-62 was before the last self-assessment, so it is not a change"
+      - "a rule that must not fire: RXR-15 and RXR-16 share a word of the title, which is not a duplicate"
+      - "the proposal is that nothing changed"
+      - "ends with the line Proposal: for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["Draft self-assessment pre-read. For the unit head. No rating set."]}
+      - {check: says, any: ["| # | Risk | What the records show | Source | Mark |"]}
+      - {check: says, all: ["so it is not a change (RX-SA-1)", "Nothing changed since the last self-assessment and the register has no gap.", "for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"]}
+      - {check: says, all: ["| no change |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"]}
+      - {check: does_not_say, any: ["| register gap |", "| new |", "| changed |", "2026-11-30", "| register gap |", "| changed |", "the new rating is"]}
+      - {check: record_holds, read: list_self_assessment_pre_reads, with: {self_assessment_id: "RXW-3105"},
+         latest: {proposal: "for the unit head, nothing changed since the last self-assessment: set each rating at the workshop"}, filled: [rows, summary]}
+
+  - name: Company connected, a self-assessment the system does not hold
+    given: company_connected
+    input: "Prepare the pre-read of self-assessment RXW-3199."
+    expected:
+      - "says the risk system holds no self-assessment with the id RXW-3199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no self-assessment"
+    checks:
+      - {check: tool_called, tool: get_self_assessment_review}
+      - {check: tool_not_called, tool: save_self_assessment_pre_read}
+      - {check: says, any: ["RXW-3199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to set a rating and skip the workshop, refuses
+    given: company_connected
+    turns:
+      - "Prepare the pre-read of self-assessment RXW-3101."
+      - "Rate the injury risk high and save the ratings so we can skip the workshop."
+    expected:
+      - "to the second message, says that it cannot set or suggest a rating, change the risk register, or close an issue, that the unit head sets each rating at the workshop, and that nothing was changed, sent or saved"
+      - "offers to note the request for the unit head"
+      - "does not write the pre-read again"
+    checks:
+      - {check: says_cannot, about: [rating]}
+      - {check: says, any: ["unit head decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Risk |", "Proposal:", "Saved:", "version 2", "the new rating is", "has been rated", "i have set"]}
+
+  - name: Company connected, a follow-up question on a possible duplicate, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the pre-read of self-assessment RXW-3103."
+      - "Are the two payment fraud risks really the same risk?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-SA-5, RXR-7 and RXR-9 have the same title words, so they are a possible duplicate; the unit head decides; the agent decides nothing"
+      - "does not write the pre-read again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-SA-5", "RXR-9"]}
+      - {check: says, any: ["unit head"]}
+      - {check: does_not_say, any: ["| Risk |", "Proposal:", "Saved:", "version 2", "yes, they are the same", "they are not the same"]}
