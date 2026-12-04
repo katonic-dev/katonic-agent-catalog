@@ -47,6 +47,7 @@ index:
       agents:
         - data-set-access-request-check
         - sensitive-data-access-recertification
+        - personal-data-field-check
     - area: Model operations and model records
       agents:
         - model-drift-brief
