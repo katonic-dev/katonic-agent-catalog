@@ -37,6 +37,7 @@ Every agent follows one rule: it prepares the work, and a named person decides. 
 | [Technical Log Completeness Check](agents/technical-log-completeness-check/) | Checks one day's technical log entries for the fields each needs: each complete, incomplete with every missing field named, or cannot tell | Workflow of fixed steps | The clock each day, or by hand |
 | [Repetitive Defect Report](agents/repetitive-defect-report/) | Groups one aircraft's defects of the last 60 days by system chapter against the rule of three within 15 days, repetitive first: each repetitive, not repetitive or cannot tell | Workflow of fixed steps | A call, or by hand |
 | [Fuel Uplift Reconciliation](agents/fuel-uplift-reconciliation/) | Reconciles one day's fuel uplifts across the litres planned, uplifted and invoiced: each reconciled, invoice differs, differs from plan or cannot tell | Workflow of fixed steps | The clock each day, or by hand |
+| [Stand Allocation Plan Check](agents/stand-allocation-plan-check/) | Checks one day's stand plan at the home base against each stand's size, any closure and 15 minutes between turns: each fits, does not fit, too close or cannot tell | Workflow of fixed steps | The clock each evening, or by hand |
 | [Passenger Policy Q&A](agents/passenger-policy-qa/) | Answers a passenger's question from the passenger policy PSP-1 to PSP-30 only, with the section after every statement: answered, partly answered, not in the policy or the policy disagrees | Conversational, answering | A question in chat |
 
 ## How an agent reaches the company's systems

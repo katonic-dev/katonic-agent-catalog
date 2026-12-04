@@ -45,6 +45,8 @@ CASES: list[str] = [
     "RDF-1101", "RDF-1102", "RDF-1111", "RDF-1112", "RDF-1113", "RDF-1121", "RDF-1123", "RDF-1124", "RDF-1126", "RDF-1131",
     # Fuel Uplift Reconciliation
     "FUL-5101", "FUL-5103", "FUL-5111", "FUL-5112", "FUL-5113", "FUL-5121", "FUL-5122",
+    # Stand Allocation Plan Check
+    "SAL-6101", "SAL-6102", "SAL-6111", "SAL-6112", "SAL-6113", "SAL-6114", "SAL-6115", "SAL-6121",
     # Passenger Policy Q&A
     "PSP-3", "PSP-6", "PSP-8", "PSP-14", "PSP-16", "PSP-17", "PSP-19", "PSP-26", "PSP-27", "PSP-31",
 ]
