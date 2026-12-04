@@ -14,7 +14,7 @@ The agents of [the risk and compliance pack](../risk-compliance/README.md) are b
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 28 |
+| compliance | `/compliance` | The compliance system: the business lines of the company's profile, and beside them the regulator publications, the obligations register, the policy library, the attestation campaigns, the declarations and the speak-up and investigation records the agents read | 33 |
 | risk | `/risk` | The risk system: the risk units that keep a risk register, and beside them the risks, the key risk indicators, the self-assessments, the incident log and the notification rules the agents read | 19 |
 | controls | `/controls` | The control testing system: the control library with each control's owner, and beside it the test calendar, the test scripts, the evidence store, the automated control checks and the issue tracker the agents read | 25 |
 | thirdparty | `/thirdparty` | The third-party risk system: the register of third parties with their tier and owner, and beside it the intake requests, the due diligence files, the assessments and the contracts the agents read | 24 |
@@ -41,6 +41,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Compliance system
 
 - A business line's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_assessment_round_review` gives one round whole, one line for each compliance risk: last year's likelihood and impact with the evidence since, nothing new, or a first assessment. `POST /admin/simulate/assessment-round` adds a round from RXCA-9901.
 - `get_ethics_case_review` gives one case whole: the document index as facts, and one line for each allegation with its log entries in date order (any undated last) and its documents. An allegation with no linked document has no document yet. `POST /admin/simulate/ethics-case` adds a case from RXEC-9901.
 - `get_declaration_week_review` gives one week whole, one line for each declaration: the other party as the vendor or customer list holds it, the value against the threshold (USD 100 for a gift, USD 250 for hospitality), the approval on file and any live tender naming the party as a bidder. A conflict always needs approval. `POST /admin/simulate/declaration-week` adds a week from RXGW-9901.
 - `get_mapping_review` gives one review whole, one line for each obligation of the business line (or of the whole group): the controls linked to it, a retired obligation still linked, or, for a live obligation with none, the controls sharing its topic, proposed. The facts list the controls linked to no live obligation. `POST /admin/simulate/mapping-review` adds a review from RXMR-9901.
@@ -128,6 +129,7 @@ These routes need the key.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/action-digest` makes one new item arrive in the controls system and tells every subscriber: `{"message": "...", "event_type": "action-digest", "item_id": "...", "system": "controls", "demo_data": true}`.
+- `POST /admin/simulate/assessment-round` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "assessment-round", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/attestation-follow-up` makes one new item arrive in the compliance system and tells every subscriber: `{"message": "...", "event_type": "attestation-follow-up", "item_id": "...", "system": "compliance", "demo_data": true}`.
 - `POST /admin/simulate/audit-finding` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "audit-finding", "item_id": "...", "system": "audit", "demo_data": true}`.
 - `POST /admin/simulate/closure-request` makes one new item arrive in the audit system and tells every subscriber: `{"message": "...", "event_type": "closure-request", "item_id": "...", "system": "audit", "demo_data": true}`.

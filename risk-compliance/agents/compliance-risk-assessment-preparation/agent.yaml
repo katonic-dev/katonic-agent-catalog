@@ -1,0 +1,46 @@
+id: compliance-risk-assessment-preparation
+name: Compliance Risk Assessment Preparation
+pack: risk-compliance
+area: Enterprise and operational risk
+summary: >
+  Reads the compliance risks of an assessment round, last year's ratings,
+  the obligations each risk covers, the incidents and indicator readings
+  over threshold since last year's rating and the audit findings still open,
+  and prepares the assessment form, one row for each compliance risk: the
+  evidence since last year beside last year's rating, that nothing was
+  logged since, or that the risk is rated for the first time. The marks are
+  new evidence, first assessment or nothing new. The risk owner rates the
+  risk. It suggests no rating.
+
+type: workflow
+form: event-triggered
+started_by: The compliance system, when the compliance officer opens an assessment round
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The compliance system, or staff, send one message with the assessment round's id and read the reply. One read gives
+# the whole case: the round as opened, and under what the company worked out one measure for each compliance risk,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to read an assessment round with every compliance risk measured, and to save a draft compliance risk assessment
+    operations:
+      - get_assessment_round_review
+      - save_compliance_risk_assessment
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - The risk owner rates the risk. The agent suggests nothing.
+  - The compliance officer reviews the ratings.
+
+# Saving a compliance risk assessment is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_compliance_risk_assessment, waits_for_approval: false}
