@@ -1,0 +1,49 @@
+id: audit-engagement-planning-memo
+name: Audit Engagement Planning Memo
+pack: risk-compliance
+area: Internal audit
+summary: >
+  Drafts the planning memo of an audit engagement against the planning rules
+  RX-EP-1 to RX-EP-3, one row for each part: the process in scope and what
+  changed since the last audit, from the area's process documents, and the
+  prior work the engagement could rely on, from the area's prior workpapers.
+  A model picks the passage for each part, or none, with the words it rests
+  on; the internal audit system measures every pick, checks the age, the
+  conclusion and the open issues of prior work, and builds the preliminary
+  risk and control matrix from the risks linked to the area. The engagement
+  lead approves the memo and the scope. It approves nothing.
+
+type: workflow
+form: event-triggered
+started_by: The internal audit system, when an engagement is opened for planning
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The internal audit system, or staff, send one message with the engagement's id and read the reply. The first read
+# gives the process document paragraphs and the prior workpapers' conclusions by label, as the list a model picks from
+# for each of the three parts; the second read gives the engagement with the picks measured, the preliminary matrix
+# and one measure for each rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The company's internal audit system, to read an engagement's question, to read the engagement with an answer measured, and to save a draft planning memo
+    operations:
+      - get_engagement_question
+      - get_engagement_review
+      - save_planning_memo
+
+demo_company_risk_compliance_systems: [audit]
+
+stops_for_a_person:
+  - The engagement lead approves the memo and the scope. The agent approves nothing.
+  - Where prior work cannot be relied on, the lead plans the test.
+
+# Saving a planning memo is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_planning_memo, waits_for_approval: false}
