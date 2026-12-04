@@ -22,6 +22,7 @@ from .seed_ops_delay import build_delay
 from .seed_ops_fuel import build_fuel
 from .seed_ops_slots import build_slots
 from .seed_ops_recovery import build_recovery
+from .seed_ops_quote import build_quote, quote_bookings
 from .seed_ops_schedule import schedule_changes
 
 HOME = "STN-11"
@@ -198,12 +199,13 @@ def build_operations(today: date) -> dict:
         "op_aircraft": _keyed(aircraft_records(today)),
         "op_flights": _keyed(flight_records(today)),
         "op_schedule_changes": _keyed(schedule_changes(today)),
-        "op_cargo_bookings": _keyed(cargo_bookings(today)),
+        "op_cargo_bookings": _keyed(cargo_bookings(today) + quote_bookings(today)),
         "op_catering_days": _keyed(catering_days(today)),
         **build_delay(today),
         **build_fuel(today),
         **build_slots(today),
         **build_recovery(today),
+        **build_quote(today),
     }
 
 

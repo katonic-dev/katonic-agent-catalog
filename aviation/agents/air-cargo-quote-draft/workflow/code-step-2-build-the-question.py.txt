@@ -1,0 +1,67 @@
+# Air Cargo Quote Draft, Code step 2: check the read and print the enquiry's sentences for the model. The same text as checked_read and question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from fractions import Fraction
+
+NOTHING = "Nothing was saved."
+READ_KEYS = ("id", "forwarder", "text")
+WORKED_KEYS = ("headline", "sentences", "stations", "currency", "volume_divisor", "tariff", "surcharges", "dangerous_goods",
+               "flights")
+FLIGHT_KEYS = ("id", "flight_number", "origin", "destination", "departs", "carries_passengers", "cargo_capacity_kg", "kg_free")
+QUESTION_LIMIT = 30000
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked=""):
+    """The read, held to the enquiry asked for and to the parts the quote is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id") or not isinstance(case.get("added_by_the_system"), dict):
+        raise SystemExit("The read did not come back as one cargo enquiry with what a quote is worked out from. %s" % NOTHING)
+    if asked and case["id"] != asked:
+        raise SystemExit("The message names %s and the read is of %s. %s" % (asked, case["id"], NOTHING))
+    worked = case["added_by_the_system"]
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the quote is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    faults = []
+    if not isinstance(worked["sentences"], list) or not worked["sentences"] \
+            or not all(isinstance(s, str) and _plain(s) for s in worked["sentences"]):
+        faults.append("the enquiry's text holds no sentence")
+    if not isinstance(worked["flights"], list):
+        faults.append("the flights are not a list")
+    else:
+        for f in worked["flights"]:
+            lacks = [k for k in FLIGHT_KEYS if k not in f] if isinstance(f, dict) else list(FLIGHT_KEYS)
+            if lacks:
+                faults.append("a flight lacks %s" % ", ".join(lacks))
+    if not isinstance(worked["volume_divisor"], int) or worked["volume_divisor"] <= 0:
+        faults.append("the volume divisor is not a whole number above nothing")
+    if faults:
+        raise SystemExit("The read of %s does not agree with itself: %s. %s" % (case["id"], "; ".join(faults), NOTHING))
+    return case
+
+
+def question(case):
+    """What the model reads: the enquiry's id, the forwarder and the sentences, in order. A text longer than one model
+    step reads stops the run."""
+    case = checked_read(case)
+    out = {"enquiry_id": case["id"], "forwarder": case["forwarder"], "sentences": list(case["added_by_the_system"]["sentences"])}
+    text = json.dumps(out, ensure_ascii=False)
+    if len(text) > QUESTION_LIMIT:
+        raise SystemExit("The text of %s runs to %d characters, more than the %d one model step reads. A person reads the "
+                         "enquiry. %s" % (case["id"], len(text), QUESTION_LIMIT, NOTHING))
+    return out
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_cargo_quote_inputs}}
+print(json.dumps(question(checked_read(case, "$n_find_the_enquiry.result")), ensure_ascii=False), end="")

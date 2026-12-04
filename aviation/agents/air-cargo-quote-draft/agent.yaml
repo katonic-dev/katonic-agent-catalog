@@ -1,0 +1,45 @@
+id: air-cargo-quote-draft
+name: Air Cargo Quote Draft
+pack: aviation
+area: Cargo
+summary: >
+  Reads a forwarder's cargo enquiry for what it asks to carry, and drafts the
+  quote from the cargo tariff: the chargeable weight, the rate, the surcharges
+  and the total, with the space free on each flight of the route on the days
+  asked and any dangerous goods limit. Code works out every figure. It never
+  sends the quote or holds space.
+
+type: workflow
+form: request-response
+started_by: The cargo sales agent from Work Room, when a forwarder's enquiry arrives
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the enquiry's text in sentences, the stations, the tariff, the surcharges, the
+# dangerous goods list and the flights of the coming days with the space free on each. A model step copies from the
+# sentences what the forwarder asks for; code checks that answer against the text and works out the quote. So the agent
+# holds no other operation.
+needs:
+  - id: operations-system
+    kind: api
+    required: true
+    label: The airline's operations system, to read a cargo enquiry with what a quote is worked out from, and to save a draft quote
+    operations:
+      - get_cargo_quote_inputs
+      - save_cargo_quote_draft
+
+demo_airline_systems: [operations]
+
+stops_for_a_person:
+  - The cargo sales agent decides the quote and sends it. The agent sends no quote, holds no space, gives no discount and changes no record.
+  - Where the space free on a flight cannot be told, or a UN number is not on the airline's list, the agent marks it cannot tell. The cargo sales agent has the count completed or the goods classified.
+  - An enquiry that does not give the pieces, the total weight, the size of a piece, the route and a day, or that the model step's answer does not hold to, stops the run with nothing saved. A person reads the enquiry.
+
+# Saving a quote draft is a draft kept with its author, a time and a version number. It leaves the enquiry and the flights as they were.
+changes:
+  - {tool: save_cargo_quote_draft, waits_for_approval: false}

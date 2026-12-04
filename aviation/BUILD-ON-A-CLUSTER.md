@@ -37,7 +37,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Wrenmoor demo airline: operations` | 36 |
+| `Wrenmoor demo airline: operations` | 41 |
 | `Wrenmoor demo airline: passenger` | 18 |
 | `Wrenmoor demo airline: crew` | 14 |
 | `Wrenmoor demo airline: engineering` | 38 |
@@ -79,6 +79,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_recovery_options_brief` | Disruption Recovery Options Brief |
 | `save_rebooking_options_draft` | Passenger Rebooking Options Draft |
 | `save_directive_applicability_pack` | Airworthiness Directive Applicability Pack |
+| `save_cargo_quote_draft` | Air Cargo Quote Draft |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -116,6 +117,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Disruption Recovery Options Brief](agents/disruption-recovery-options-brief/) | operations | `get_recovery_options`, `save_recovery_options_brief` | a call, or by hand | Flight | `Brief the recovery options for flight {{flight_id}}.` | 8 |
 | [Passenger Rebooking Options Draft](agents/passenger-rebooking-options-draft/) | passenger | `get_rebooking_options`, `save_rebooking_options_draft` | a call, or by hand | Cancelled flight | `Draft the rebooking options for cancelled flight {{flight_id}}.` | 7 |
 | [Airworthiness Directive Applicability Pack](agents/airworthiness-directive-applicability-pack/) | engineering | `get_directive_applicability_inputs`, `save_directive_applicability_pack` | by hand | Directive | `Prepare the applicability pack for {{directive_id}}.` | 9 |
+| [Air Cargo Quote Draft](agents/air-cargo-quote-draft/) | operations | `get_cargo_quote_inputs`, `save_cargo_quote_draft` | by hand | Cargo enquiry | `Draft a quote for cargo enquiry {{enquiry_id}}.` | 9 |
 
 Things to know:
 
