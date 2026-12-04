@@ -42,6 +42,11 @@ needs:
       - get_ticket
       - list_tickets
       - save_ticket_triage
+  - id: ticketing-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its tickets in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, HubSpot]
 
 demo_company_systems: [support]
 
