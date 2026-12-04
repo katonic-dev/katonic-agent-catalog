@@ -16,7 +16,7 @@ The agents of [the aviation pack](../aviation/README.md) are built against these
 |---|---|---|---|
 | operations | `/operations` | Operations control: the stations with their slots, curfews and distances, the fleet with its seats and cargo capacity, the flights with their times, status, cause and events, the schedule change requests with their slots, curfews, connections and rotation measured, the cargo bookings with their weight, load, dangerous goods and documents checked, each day's catering uplift measured against the meals ordered, and each week's late departures with their delay codes measured against the delay and its events | 24 |
 | passenger | `/passenger` | The passenger desk: the bookings with their passengers, journeys, rebookings and compensation paid, the compensation and baggage claims with the charter's rules, the bags' tracing records, the open delayed bag files of each station with the next step of the tracing procedure, and the passenger policy PSP-1 to PSP-30, searched by any word | 14 |
-| crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits, and the draft rosters of the months ahead, measured against the same limits before they are published | 10 |
+| crew | `/crew` | Crew management: the crew members, the duty limits DL-1 to DL-3 and the duty records, with each month's duties measured against the limits, and the draft rosters of the months ahead, measured against the same limits before they are published, and each crew member's qualifications measured against a window of 60 days | 14 |
 | engineering | `/engineering` | Maintenance and safety: the deferred defects of each aircraft with the deferral categories and any extension, each aircraft's open deferrals measured against their last days, the maintenance programme with each aircraft's hours, cycles and task history measured against the due window, the planned checks with the job cards, stores and directives that make up each work package, and the safety reports with the triage criteria measured from their fixed fields | 17 |
 | airport | `/airport` | The home base: the ground handling service levels SLA-1 to SLA-5 with the handler's monthly records, each month measured against the targets, the turnaround milestones of each departure measured against the standard times, and the terminal's tenants with their leases, meter readings, turnover statements and invoices | 12 |
 
@@ -46,6 +46,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A month is read as YYYY-MM, or as `last` for the month before the company's month; the read names the month it read. A duty with no end recorded cannot be told, and a value exactly on its limit is at the limit and within it.
 - A draft roster is read as YYYY-MM, or as `next` for the month after the company's month. The rest is measured between planned duties of the month, and a planned duty with no end planned cannot be told.
+- A qualification is valid up to and including its date; it lapses in 60 days when its date falls within 60 days of the review, exactly 60 included, and one with no date recorded cannot be told.
 
 ### Engineering
 

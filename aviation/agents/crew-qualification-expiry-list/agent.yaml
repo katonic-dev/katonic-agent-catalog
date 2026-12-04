@@ -1,0 +1,44 @@
+id: crew-qualification-expiry-list
+name: Crew Qualification Expiry List
+pack: aviation
+area: Crew
+summary: >
+  Lists one crew member's qualifications (the licence or cabin crew
+  attestation, the medical certificate, recurrent training and recency)
+  against a window of 60 days, each with the date it is valid to and the
+  planned duties of the draft rosters that fall after the day it lapses. It
+  prepares the list for the crew training manager. It removes no one from a
+  duty and makes no judgement on fitness.
+
+type: workflow
+form: request-response
+started_by: The crew training manager asking for one crew member, from Work Room or by a call from another system
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the crew member with each qualification measured against the window, and the planned duties after it lapses, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: crew-system
+    kind: api
+    required: true
+    label: The airline's crew system, to read a crew member's qualifications measured against the window, and to save a draft qualification expiry list
+    operations:
+      - get_qualification_expiry_list
+      - save_qualification_expiry_list
+
+demo_airline_systems: [crew]
+
+stops_for_a_person:
+  - The crew training manager decides how each qualification is renewed and whether a roster changes. The agent removes no one from a duty.
+  - Where a qualification has no date recorded, the agent marks it cannot tell. The crew training manager has the record completed.
+  - The agent makes no judgement on a crew member's fitness or health.
+
+# Saving a qualification expiry list is a draft kept with its author, a time and a version number. It leaves the qualifications and the draft rosters as they were.
+changes:
+  - {tool: save_qualification_expiry_list, waits_for_approval: false}

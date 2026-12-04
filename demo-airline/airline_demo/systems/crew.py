@@ -14,13 +14,13 @@ from fastapi import Path
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import hm, long_date, long_month, minutes_between, month_back
 from ..seed_crew import crew_member_of
-from . import cr_roster
+from . import cr_quals, cr_roster
 from .shared import as_received, plural, register_drafts, row, tally
 
 KEY = "crew"
 TITLE = "Crew"
 LINE = "Crew management: crew members, the duty limits and the duty records, with each month's duties measured."
-PARTS: list = [cr_roster]
+PARTS: list = [cr_roster, cr_quals]
 OWN = {"check_drafts": "duty_checks"}
 MARKS = ("within limits", "at the limit", "over a limit", "cannot tell")
 PROPOSALS = ("for the crew control manager, crew over a limit", "for the crew control manager, duty records to complete",
