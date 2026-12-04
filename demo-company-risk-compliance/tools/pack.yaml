@@ -60,6 +60,7 @@ index:
         - audit-engagement-planning-memo
     - area: Privacy and AI governance
       agents:
+        - ai-system-inventory-record
         - ai-system-risk-classification-preparation
         - processing-records-update-check
         - ai-system-technical-file-check
