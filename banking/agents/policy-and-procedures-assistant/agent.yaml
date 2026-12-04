@@ -27,6 +27,11 @@ needs:
     required: true
     label: A knowledge source that holds the bank's policies and procedures
     met_by: [SharePoint, Confluence, Google Drive, Notion, File Upload]
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the bank keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_bank_systems: []
 

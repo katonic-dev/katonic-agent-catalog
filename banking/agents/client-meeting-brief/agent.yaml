@@ -51,6 +51,16 @@ needs:
     required: true
     label: The bank's press archive, to search for public news about a client and read each article found
     operations: [search_news, get_news_article]
+  - id: web-search-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that searches and reads the public web
+    met_by: [Tavily, Brave Search]
+  - id: crm-server
+    kind: server
+    required: false
+    label: Optional. Where the bank keeps its client contacts in a CRM, an MCP server from the Catalog that reads it
+    met_by: [HubSpot]
 
 demo_bank_systems: [crm, core, news]
 
