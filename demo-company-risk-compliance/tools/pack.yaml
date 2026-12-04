@@ -48,6 +48,7 @@ index:
       agents:
         - gifts-and-conflicts-declaration-review
         - ethics-investigation-chronology
+        - speak-up-report-intake
     - area: Internal audit
       agents:
         - audit-request-list-tracker
