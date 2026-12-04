@@ -275,7 +275,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5) and candidate (WIR-1 to WIR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`.
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5), candidate (WIR-1 to WIR-4) and licence (FPR-1 to FPR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`. The field licence TDL-0412, granted from 1 Aug 2026, is listed with `list_licences`; the monthly production returns are drafted from the closed allocations and the flare meter readings.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -452,6 +452,27 @@ Monthly intervention candidate screens (WIS-) of the Tolland Deep field, each wi
 | `WIS-1699` | Not held | The read answers 404: "No intervention screen with id WIS-1699. The hydrocarbons system holds no intervention screen with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-intervention-candidate-list/tests.yaml) give the least a right reply holds.
+
+### Field Production Return Preparation
+
+Monthly production returns of the Tolland Deep field, each drawn from the closed allocation and the flare meter's readings of the month, under the field licence TDL-0412. One read, `get_production_return_case`, gives the month whole with every rule measured; `save_production_return` saves a draft and `list_production_returns` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| FPR-1 | the well lines | Each well has one line, marked drafted, with its allocated oil and producing days from the closed allocation. |
+| FPR-2 | the field total | The wells' total within 0.5% of the fiscal export meter is marked agrees; more is marked does not agree. |
+| FPR-3 | the flared gas | The month's flared gas with every day read is marked drafted; with a day not read it is marked gap, with the days. |
+| FPR-4 | the licence | A month before the licence was granted has one row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | A return ready to review | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 agrees; FPR-3 drafted | for the hydrocarbon accountant, return ready to review |
+| `2026-09` | Flared gas with days not read | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 agrees; FPR-3 gap | for the hydrocarbon accountant, figures to settle before filing |
+| `2026-08` | Well lines that do not agree with the meter | FPR-1 drafted; FPR-1 drafted; FPR-1 drafted; FPR-2 does not agree; FPR-3 drafted | for the hydrocarbon accountant, figures to settle before filing |
+| `2026-07` | A month before the licence was granted | FPR-4 rules silent | for the hydrocarbon accountant, the return rules are silent |
+| `2026-11` | Not held | The read answers 404: "No production return for the period 2026-11. The hydrocarbons system holds no month's production return with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/field-production-return-preparation/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 

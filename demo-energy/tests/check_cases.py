@@ -141,4 +141,10 @@ CHECKS = {
         "ILR-2003": "for the pipeline integrity engineer, anomalies needing immediate response",
         "ILR-2004": "for the pipeline integrity engineer, the anomaly rules are silent",
     }, "ILR-2099"),
+    "production_return": ("/hydrocarbons/returns/%s/draft", {
+        "2026-10": "for the hydrocarbon accountant, return ready to review",
+        "2026-09": "for the hydrocarbon accountant, figures to settle before filing",
+        "2026-08": "for the hydrocarbon accountant, figures to settle before filing",
+        "2026-07": "for the hydrocarbon accountant, the return rules are silent",
+    }, "2026-11"),
 }
