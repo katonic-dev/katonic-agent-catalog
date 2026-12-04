@@ -91,7 +91,7 @@ def install(app, ctx: Ctx):
     def whole(g: dict) -> dict:
         stu = student_of(d(), g["student_id"]) or {}
         prog = programme_of(d(), g["programme_id"]) or {}
-        req = d()["rc_programme_requirements"][g["programme_id"]]
+        req = d()["rc_programme_requirements"]["requirements of " + g["programme_id"]]
         final = [r for r in g["credits"] if r["year"] == req["final_year"]]
         measures = [credit_rule("GRQ-1", g, req["total_credits"], g["credits"], "in all"), grq2(g, req),
                     credit_rule("GRQ-3", g, req["final_year_credits"], final, f"in year {req['final_year']}"), grq4(g)]
