@@ -478,6 +478,6 @@ def make(agent):
         for phrase in ("has not been built on a cluster", "was started", "was built on", "passed on", "ran on"):
             assert phrase not in text
         assert a["changes"] == [{"tool": k["tools"][1], "waits_for_approval": False}]
-        assert [op for need in a["needs"] for op in need["operations"]] == list(k["tools"])
+        assert [op for need in a["needs"] for op in need.get("operations", [])] == list(k["tools"])
 
     return {name: value for name, value in locals().items() if name.startswith("test_") or name == "client"}

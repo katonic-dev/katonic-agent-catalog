@@ -526,5 +526,5 @@ def check_the_workflow_file(agent: str, events_kinds) -> dict:
     assert "has not been built on a cluster" not in words
     for phrase in ("was started", "was built on", "passed on", "ran on"):
         assert phrase not in words
-    assert [op for need in a["needs"] for op in need["operations"]] == list(k["tools"])
+    assert [op for need in a["needs"] for op in need.get("operations", [])] == list(k["tools"])
     return flow

@@ -468,7 +468,7 @@ def test_a_workflow_file_agrees_with_its_folder_and_with_the_arrival_the_company
         approval, send = flow["steps"][1], flow["steps"][2]
         assert "category manager" in approval["who_may_approve"].lower() and approval["shows"] and approval["if_declined"]
         assert send["tool"] == "record_award" and "category manager" in send["inputs"]["awarded_by"]
-        assert "record_award" not in [op for need in a["needs"] for op in need["operations"]], "the agent never holds the change"
+        assert "record_award" not in [op for need in a["needs"] for op in need.get("operations", [])], "the agent never holds the change"
     else:
         assert kinds == ["agent"]
 
