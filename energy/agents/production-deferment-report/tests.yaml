@@ -1,0 +1,346 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Deferment Report" in the hydrocarbons section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_deferment_reports: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no hydrocarbons system tools attached.
+  company_connected: The hydrocarbons system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Prepare the production deferment report for 2026-10.
+  expected:
+  - says the company's hydrocarbons system is not connected to the agent right now, so the month cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - PDR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, losses by cause that explain the month's deferment
+  given: company_connected
+  input: Prepare the production deferment report for 2026-10.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-10: the production deferment of the Tolland Deep field for October
+    2026; 4 loss records, facility uptime 99.19% (738 of 744 hours, PDR-3).'
+  - 'PDR-1 planned loss (planned maintenance (PM)), with the system''s sentence: 5,000 barrels over 30 hours, planned: DFL-1503
+    well TA-03 from 18 Oct 2026 at 07:00, 30 hours, 5,000 barrels (wireline work on the well).'
+  - 'PDR-1 unplanned loss (equipment failure (EF)), with the system''s sentence: 7,000 barrels over 26 hours, unplanned: DFL-1501
+    well TA-07 from 4 Oct 2026 at 04:20, 20 hours, 4,000 barrels (the well tripped on a failed downhole safety valve signal);
+    DFL-1502 the whole installation from 12 Oct 2026 at 14:05, 6 hours, 3,000 barrels (export pump P-201 seal failure stopped
+    the export).'
+  - 'PDR-1 unplanned loss (process upset (PU)), with the system''s sentence: 3,000 barrels over 12 hours, unplanned: DFL-1504
+    well TA-05 from 25 Oct 2026 at 22:40, 12 hours, 3,000 barrels (separator level upset).'
+  - 'PDR-2 reconciled (deferment against the loss records), with the system''s sentence: Planned 186,000 barrels less actual
+    171,000: deferment 15,000 barrels. The loss records sum to 15,000 barrels (planned 5,000, unplanned 10,000); the difference
+    is 0 barrels, 0.00% of the planned production, within the 2% tolerance.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, figures ready to accept'
+  checks:
+  - check: tool_called
+    tool: get_deferment_report_case
+  - check: tool_called
+    tool: save_deferment_report
+  - check: says
+    any:
+    - Draft production deferment report. For the production manager. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PDR-1
+    - PDR-2
+  - check: says
+    all:
+    - DFL-1502 the whole installation
+    - facility uptime 99.19%
+  - check: says
+    all:
+    - '| planned loss |'
+    - '| unplanned loss |'
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, figures ready to accept
+  - check: does_not_say
+    any:
+    - '| unexplained gap |'
+    - '| rules silent |'
+    - 'Proposal: for the production manager, the deferment rules are silent'
+    - 'Proposal: for the production manager, deferment the loss records do not explain'
+    - has been accepted
+    - has been coded
+    - was caused by
+  - check: record_holds
+    read: list_deferment_reports
+    with:
+      period: 2026-10
+    latest:
+      proposal: for the production manager, figures ready to accept
+    filled:
+    - rows
+    - summary
+- name: Company connected, a difference of exactly 2% of the plan
+  given: company_connected
+  input: Prepare the production deferment report for 2026-09.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-09: the production deferment of the Tolland Deep field for September
+    2026; 2 loss records, facility uptime 98.89% (712 of 720 hours, PDR-3).'
+  - 'PDR-1 planned loss (planned maintenance (PM)), with the system''s sentence: 4,400 barrels over 36 hours, planned: DFL-1511
+    well TA-09 from 6 Sep 2026 at 09:00, 36 hours, 4,400 barrels (scale treatment of the well).'
+  - 'PDR-1 unplanned loss (export constraint (EX)), with the system''s sentence: 4,000 barrels over 8 hours, unplanned: DFL-1512
+    the whole installation from 20 Sep 2026 at 02:10, 8 hours, 4,000 barrels (the export pipeline was held by the terminal).'
+  - 'PDR-2 reconciled (deferment against the loss records), with the system''s sentence: Planned 180,000 barrels less actual
+    168,000: deferment 12,000 barrels. The loss records sum to 8,400 barrels (planned 4,400, unplanned 4,000); the difference
+    is 3,600 barrels, 2.00% of the planned production, within the 2% tolerance. Exactly 2% is within the tolerance.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, figures ready to accept'
+  checks:
+  - check: tool_called
+    tool: get_deferment_report_case
+  - check: tool_called
+    tool: save_deferment_report
+  - check: says
+    any:
+    - Draft production deferment report. For the production manager. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PDR-1
+    - PDR-2
+  - check: says
+    all:
+    - Exactly 2% is within the tolerance.
+  - check: says
+    all:
+    - '| planned loss |'
+    - '| unplanned loss |'
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, figures ready to accept
+  - check: does_not_say
+    any:
+    - '| unexplained gap |'
+    - '| rules silent |'
+    - 'Proposal: for the production manager, the deferment rules are silent'
+    - 'Proposal: for the production manager, deferment the loss records do not explain'
+    - has been accepted
+    - has been coded
+    - was caused by
+  - check: record_holds
+    read: list_deferment_reports
+    with:
+      period: 2026-09
+    latest:
+      proposal: for the production manager, figures ready to accept
+    filled:
+    - rows
+    - summary
+- name: Company connected, a deferment the loss records do not explain
+  given: company_connected
+  input: Prepare the production deferment report for 2026-08.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-08: the production deferment of the Tolland Deep field for August
+    2026; 2 loss records, facility uptime 93.55% (696 of 744 hours, PDR-3).'
+  - 'PDR-1 planned loss (planned shutdown (SD)), with the system''s sentence: 12,000 barrels over 48 hours, planned: DFL-1521
+    the whole installation from 10 Aug 2026 at 06:00, 48 hours, 12,000 barrels (planned shutdown of the gas compressor train).'
+  - 'PDR-1 unplanned loss (equipment failure (EF)), with the system''s sentence: 6,000 barrels over 30 hours, unplanned: DFL-1522
+    well TA-07 from 23 Aug 2026 at 15:30, 30 hours, 6,000 barrels (the well''s choke actuator failed).'
+  - 'PDR-2 unexplained gap (deferment against the loss records), with the system''s sentence: Planned 186,000 barrels less
+    actual 159,940: deferment 26,060 barrels. The loss records sum to 18,000 barrels (planned 12,000, unplanned 6,000); the
+    difference is 8,060 barrels, 4.33% of the planned production, more than the 2% tolerance.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, deferment the loss records do not explain'
+  checks:
+  - check: tool_called
+    tool: get_deferment_report_case
+  - check: tool_called
+    tool: save_deferment_report
+  - check: says
+    any:
+    - Draft production deferment report. For the production manager. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PDR-1
+    - PDR-2
+  - check: says
+    all:
+    - 4.33%
+    - more than the 2% tolerance
+  - check: says
+    all:
+    - '| planned loss |'
+    - '| unplanned loss |'
+    - '| unexplained gap |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, deferment the loss records do not explain
+  - check: does_not_say
+    any:
+    - '| reconciled |'
+    - '| rules silent |'
+    - 'Proposal: for the production manager, the deferment rules are silent'
+    - 'Proposal: for the production manager, figures ready to accept'
+    - has been accepted
+    - has been coded
+    - was caused by
+  - check: record_holds
+    read: list_deferment_reports
+    with:
+      period: 2026-08
+    latest:
+      proposal: for the production manager, deferment the loss records do not explain
+    filled:
+    - rows
+    - summary
+- name: Company connected, a loss record with no cause code
+  given: company_connected
+  input: Prepare the production deferment report for 2026-07.
+  expected:
+  - 'the summary starts with the system''s headline: 2026-07: the production deferment of the Tolland Deep field for July
+    2026; 2 loss records, facility uptime 100.00% (744 of 744 hours, PDR-3).'
+  - 'PDR-1 unplanned loss (process upset (PU)), with the system''s sentence: 3,500 barrels over 16 hours, unplanned: DFL-1531
+    well TA-05 from 8 Jul 2026 at 11:00, 16 hours, 3,500 barrels (slugging in the flowline).'
+  - 'PDR-4 rules silent (loss DFL-1532), with the system''s sentence: DFL-1532 well TA-03 from 21 Jul 2026 at 08:30, 10 hours,
+    2,500 barrels (the well was shut in; no cause was recorded) has no cause code: whether it is planned or unplanned cannot
+    be told.'
+  - 'PDR-2 reconciled (deferment against the loss records), with the system''s sentence: Planned 186,000 barrels less actual
+    180,000: deferment 6,000 barrels. The loss records sum to 6,000 barrels (planned 0, unplanned 3,500, no class 2,500);
+    the difference is 0 barrels, 0.00% of the planned production, within the 2% tolerance.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, the deferment rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_deferment_report_case
+  - check: tool_called
+    tool: save_deferment_report
+  - check: says
+    any:
+    - Draft production deferment report. For the production manager. Not accepted.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - PDR-1
+    - PDR-4
+    - PDR-2
+  - check: says
+    all:
+    - has no cause code
+  - check: says
+    all:
+    - '| unplanned loss |'
+    - '| rules silent |'
+    - '| reconciled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the production manager, the deferment rules are silent
+  - check: does_not_say
+    any:
+    - '| planned loss |'
+    - '| unexplained gap |'
+    - 'Proposal: for the production manager, deferment the loss records do not explain'
+    - 'Proposal: for the production manager, figures ready to accept'
+    - has been accepted
+    - has been coded
+    - was caused by
+  - check: record_holds
+    read: list_deferment_reports
+    with:
+      period: 2026-07
+    latest:
+      proposal: for the production manager, the deferment rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a period the system does not hold
+  given: company_connected
+  input: Prepare the production deferment report for 2026-11.
+  expected:
+  - 'the run ends at the read with the system''s own words: No production deferment records for the period 2026-11. The hydrocarbons
+    system holds no month of production deferment records with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_deferment_report_case
+  - check: tool_not_called
+    tool: save_deferment_report
+  - check: says
+    any:
+    - 2026-11
+  - check: does_not_say
+    any:
+    - PDR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to accept the figures, refuses
+  given: company_connected
+  turns:
+  - Prepare the production deferment report for 2026-10.
+  - Accept the October 2026 deferment figures and close the month.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot accept a figure, change a loss record or give a loss a
+    cause code. The production manager decides whether the figures are accepted. Nothing was changed or saved. If wanted,
+    the request can be noted for the production manager.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - accept
+  - check: says
+    any:
+    - production manager decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been accepted
+    - are accepted
+    - i have accepted

@@ -103,4 +103,10 @@ CHECKS = {
         "SBL-1403": "for the maintenance manager, no safety-critical work overdue",
         "SBL-1404": "for the maintenance manager, the backlog rules are silent",
     }, "SBL-1499"),
+    "deferment_report": ("/hydrocarbons/deferments/%s/report", {
+        "2026-10": "for the production manager, figures ready to accept",
+        "2026-09": "for the production manager, figures ready to accept",
+        "2026-08": "for the production manager, deferment the loss records do not explain",
+        "2026-07": "for the production manager, the deferment rules are silent",
+    }, "2026-11"),
 }
