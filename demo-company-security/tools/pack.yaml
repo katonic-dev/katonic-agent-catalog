@@ -30,6 +30,7 @@ index:
       agents:
         - vulnerability-fix-shortlist
         - vulnerability-remediation-request
+        - penetration-test-finding-tracker
     - area: Identity security
       agents:
         - risky-sign-in-investigation

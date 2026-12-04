@@ -1,0 +1,55 @@
+# The steps of the Penetration Test Finding Tracker workflow, for tools/make_workflow_files.py, which writes from them and from
+# security/agents/penetration-test-finding-tracker/workflow/step.py the Code step files. The README of that workflow/ folder gives the
+# same steps as a table, in words. Node ids are the placeholders the Code steps use: n_<the step>.
+
+name: Penetration Test Finding Tracker
+connection: exposure
+result: $n_write_the_reply.result
+nodes:
+- id: n_find_the_test_report
+  kind: code
+  title: Find the test report
+  file: code-step-1-find-the-test-report.py.txt
+  does: the one test report id the message names
+  runs:
+  - find_report
+  tail: |
+    # The message reaches the step as $trigger.message, with the form's field after it.
+    message = r'''$trigger.message'''
+    print(find_report(message), end="")
+- id: n_get_test_report_findings
+  kind: tool
+  title: Read the test report
+  args:
+    report_id: $n_find_the_test_report.result
+- id: n_build_the_tracker
+  kind: code
+  title: Build the tracker
+  file: code-step-2-build-the-tracker.py.txt
+  does: check the read and print every field of the save
+  runs:
+  - checked_read
+  - save_body
+  tail: |
+    case = {{n_get_test_report_findings}}
+    print(json.dumps(save_body(checked_read(case, "$n_find_the_test_report.result"))), end="")
+- id: n_save_finding_tracker
+  kind: tool
+  title: Save the draft
+  args:
+    report_id: $n_build_the_tracker.json.report_id
+    rows: $n_build_the_tracker.json.rows
+    proposal: $n_build_the_tracker.json.proposal
+    summary: $n_build_the_tracker.json.summary
+    drafted_by: $n_build_the_tracker.json.drafted_by
+- id: n_write_the_reply
+  kind: code
+  title: Write the reply
+  file: code-step-3-write-the-reply.py.txt
+  does: write the reply once the system says the draft was saved
+  runs:
+  - render_reply
+  tail: |
+    case = {{n_get_test_report_findings}}
+    saved = {{n_save_finding_tracker}}
+    print(render_reply(case, saved), end="")
