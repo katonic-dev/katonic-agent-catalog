@@ -41,6 +41,11 @@ needs:
     operations:
       - get_referral_triage
       - save_referral_triage
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_health_systems: [access]
 
