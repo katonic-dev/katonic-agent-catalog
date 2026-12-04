@@ -53,4 +53,5 @@ index:
         - audit-sample-selection-proposal
         - internal-audit-plan-preparation
     - area: Privacy and AI governance
-      agents: []
+      agents:
+        - processing-records-update-check

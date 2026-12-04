@@ -1,6 +1,6 @@
 # Risk and compliance pack
 
-Twenty-three agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Twenty-four agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's risk and compliance systems run with their tests in [demo-company-risk-compliance](../demo-company-risk-compliance/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 
 ## Three things to know before you read the table
 
-- **Twenty-three workflows of fixed steps, five of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Twenty-four workflows of fixed steps, five of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's risk and compliance systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -47,6 +47,8 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 | 21 | [Finding Closure Evidence Pack](agents/finding-closure-evidence-pack/) | Sets the evidence an action owner submitted against each part of the agreed action, naming parts with no evidence or evidence from before the agreement, for the auditor | Workflow, event-triggered |
 | 22 | [Audit Sample Selection Proposal](agents/audit-sample-selection-proposal/) | Runs the set rules over every item of an audit test's population, lists the exceptions and proposes the method and count for the rest, for the auditor | Workflow, event-triggered |
 | 23 | [Internal Audit Plan Preparation](agents/internal-audit-plan-preparation/) | Sets each area of the audit universe in or out of next year's plan with the reason (cycle, incidents, open findings) and the audit days against those available, for the chief audit executive | Workflow, event-triggered |
+| | **Privacy and AI governance** | | |
+| 24 | [Processing Records Update Check](agents/processing-records-update-check/) | Lists systems holding personal data with no record of processing, records naming retired systems and processors missing from records, for the data protection officer | Workflow, event-triggered |
 
 ## How an agent reaches the company's risk and compliance systems
 
