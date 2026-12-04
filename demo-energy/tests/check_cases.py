@@ -122,4 +122,11 @@ CHECKS = {
         "WIS-1603": "for the production engineer, the candidate rules are silent",
         "WIS-1604": "for the production engineer, candidate wells to choose from",
     }, "WIS-1699"),
+    "deferral_check": ("/integrity/deferral-requests/%s/check", {
+        "SDR-1801": "for the technical authority, a request complete for the decision",
+        "SDR-1802": "for the technical authority, a repeat or long deferral to weigh",
+        "SDR-1803": "for the technical authority, parts of the request missing",
+        "SDR-1804": "for the technical authority, the deferral procedure is silent",
+        "SDR-1805": "for the technical authority, a repeat or long deferral to weigh",
+    }, "SDR-1899"),
 }

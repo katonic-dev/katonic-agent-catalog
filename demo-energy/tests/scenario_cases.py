@@ -112,4 +112,11 @@ CASES: list[str] = [
     "WIS-1603",
     "WIS-1604",
     "WIS-1699",
+    # maintenance-deferral-request-check
+    "SDR-1801",
+    "SDR-1802",
+    "SDR-1803",
+    "SDR-1804",
+    "SDR-1805",
+    "SDR-1899",
 ]
