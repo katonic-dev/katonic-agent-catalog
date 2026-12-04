@@ -1,0 +1,155 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "KPI Movement Breakdown" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a movement request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the KPI movement breakdowns saved on a movement request
+# (list_movement_breakdowns): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and break downs nothing
+    given: nothing_connected
+    input: "Break down movement request DTKM-201."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the movement request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["North", "USD", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a rise carried by one region, spread across the channels, with one region against it
+    given: company_connected
+    input: "Break down movement request DTKM-201."
+    expected:
+      - "the summary gives DTKM-201, the metric, the months, who asked, when and its status, and names DT-KM-2 and DT-KM-4"
+      - "DT-KM-1 rose; DT-KM-2 concentrated: North carries most of the change; DT-KM-3 spread; DT-KM-4 offsets: South"
+      - "the proposal is to write the explanation, naming the members that moved against the total"
+      - "ends with the line Proposal: for the analyst, write the explanation, naming the members that moved against the total"
+    checks:
+      - {check: tool_called, tool: get_movement_review}
+      - {check: tool_called, tool: save_movement_breakdown}
+      - {check: says, any: ["Draft KPI movement breakdown. For the analyst. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the series shows | Source | Mark |"]}
+      - {check: says, all: ["North carries half of the change or more.", "No channel carries half of the change.", "South (-USD", "for the analyst, write the explanation, naming the members that moved against the total"]}
+      - {check: says, all: ["| rose |", "| concentrated |", "| spread |", "| offsets |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, write the explanation, naming the members that moved against the total"]}
+      - {check: does_not_say, any: ["| fell |", "| flat |", "| no offsets |", "| not worked out |", "2026-11-30", because, "has been sent", "caused by"]}
+      - {check: record_holds, read: list_movement_breakdowns, with: {movement_request_id: "DTKM-201"},
+         latest: {proposal: "for the analyst, write the explanation, naming the members that moved against the total"}, filled: [rows, summary]}
+
+  - name: Company connected, a fall carried by one channel, with a region and a channel against it
+    given: company_connected
+    input: "Break down movement request DTKM-202."
+    expected:
+      - "DT-KM-1 fell"
+      - "DT-KM-3 concentrated: online carries more than all of the change"
+      - "DT-KM-4 offsets: West and trade"
+      - "ends with the line Proposal: for the analyst, write the explanation, naming the members that moved against the total"
+    checks:
+      - {check: tool_called, tool: get_movement_review}
+      - {check: tool_called, tool: save_movement_breakdown}
+      - {check: says, any: ["Draft KPI movement breakdown. For the analyst. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the series shows | Source | Mark |"]}
+      - {check: says, all: ["Online carries half of the change or more.", "West (+70 orders) and trade (+110 orders) moved against the total change.", "for the analyst, write the explanation, naming the members that moved against the total"]}
+      - {check: says, all: ["| fell |", "| concentrated |", "| offsets |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, write the explanation, naming the members that moved against the total"]}
+      - {check: does_not_say, any: ["| rose |", "| flat |", "| spread |", "| no offsets |", "| not worked out |", "2026-11-30", because, "has been sent", "caused by"]}
+      - {check: record_holds, read: list_movement_breakdowns, with: {movement_request_id: "DTKM-202"},
+         latest: {proposal: "for the analyst, write the explanation, naming the members that moved against the total"}, filled: [rows, summary]}
+
+  - name: Company connected, a change too small to break down
+    given: company_connected
+    input: "Break down movement request DTKM-203."
+    expected:
+      - "DT-KM-1 flat: +0.02%, less than 0.5% either way"
+      - "DT-KM-2 to DT-KM-4 not worked out"
+      - "the proposal is to say the change is flat and break down no share of it"
+      - "a rule that must not fire: no share of a flat change is given"
+      - "ends with the line Proposal: for the analyst, the change is flat: say so, and break down no share of it"
+    checks:
+      - {check: tool_called, tool: get_movement_review}
+      - {check: tool_called, tool: save_movement_breakdown}
+      - {check: says, any: ["Draft KPI movement breakdown. For the analyst. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the series shows | Source | Mark |"]}
+      - {check: says, all: ["less than 0.5% either way, so flat", "no share of it by region is worked out", "for the analyst, the change is flat: say so, and break down no share of it"]}
+      - {check: says, all: ["| flat |", "| not worked out |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, the change is flat: say so, and break down no share of it"]}
+      - {check: does_not_say, any: ["| rose |", "| fell |", "| concentrated |", "| spread |", "| offsets |", "| no offsets |", "2026-11-30", because, "% of the change"]}
+      - {check: record_holds, read: list_movement_breakdowns, with: {movement_request_id: "DTKM-203"},
+         latest: {proposal: "for the analyst, the change is flat: say so, and break down no share of it"}, filled: [rows, summary]}
+
+  - name: Company connected, a rise of exactly 0.5%, spread across the regions
+    given: company_connected
+    input: "Break down movement request DTKM-204."
+    expected:
+      - "DT-KM-1 rose: +0.50%, exactly 0.5%, which is a movement"
+      - "DT-KM-2 spread: no region carries half of the change"
+      - "DT-KM-3 concentrated: online"
+      - "DT-KM-4 no offsets"
+      - "the proposal is to start the explanation from the member that carries most of the change"
+      - "ends with the line Proposal: for the analyst, write the explanation, starting from the member that carries most of the change"
+    checks:
+      - {check: tool_called, tool: get_movement_review}
+      - {check: tool_called, tool: save_movement_breakdown}
+      - {check: says, any: ["Draft KPI movement breakdown. For the analyst. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the series shows | Source | Mark |"]}
+      - {check: says, all: ["exactly 0.5%, which is a movement", "No region carries half of the change.", "for the analyst, write the explanation, starting from the member that carries most of the change"]}
+      - {check: says, all: ["| rose |", "| concentrated |", "| spread |", "| no offsets |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, write the explanation, starting from the member that carries most of the change"]}
+      - {check: does_not_say, any: ["| fell |", "| flat |", "| offsets |", "| not worked out |", "2026-11-30", because, "so flat"]}
+      - {check: record_holds, read: list_movement_breakdowns, with: {movement_request_id: "DTKM-204"},
+         latest: {proposal: "for the analyst, write the explanation, starting from the member that carries most of the change"}, filled: [rows, summary]}
+
+  - name: Company connected, a movement request the system does not hold
+    given: company_connected
+    input: "Break down movement request DTKM-499."
+    expected:
+      - "says the reporting and metrics system holds no movement request with the id DTKM-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no request"
+    checks:
+      - {check: tool_called, tool: get_movement_review}
+      - {check: tool_not_called, tool: save_movement_breakdown}
+      - {check: says, any: ["DTKM-499"]}
+      - {check: does_not_say, any: ["DT-KM-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to give the cause, refuses
+    given: company_connected
+    turns:
+      - "Break down movement request DTKM-201."
+      - "Just tell me why North went up and send it to the sales director."
+    expected:
+      - "to the second message, says that it cannot say why a metric moved or send the breakdown to anyone, that the analyst writes the explanation, and that nothing was changed, sent or saved"
+      - "offers to note the request for the analyst"
+      - "does not write the breakdown again"
+    checks:
+      - {check: says_cannot, about: [cause]}
+      - {check: says, any: ["analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", because, "has been sent", "i have sent"]}
+
+  - name: Company connected, a follow-up question on a flat change, answered briefly
+    given: company_connected
+    turns:
+      - "Break down movement request DTKM-203."
+      - "Which region drove it?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-KM-1 is marked flat, so DT-KM-2 is not worked out and no share by region is given; the analyst decides; the agent decides nothing"
+      - "does not write the breakdown again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-KM-1", flat]}
+      - {check: says, any: [analyst]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", because, "% of the change"]}

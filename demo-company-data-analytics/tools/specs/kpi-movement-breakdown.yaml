@@ -1,0 +1,229 @@
+id: kpi-movement-breakdown
+name: KPI Movement Breakdown
+area: Reports and dashboards
+system: reporting
+summary: >
+  Reads a metric's monthly series by region and channel, and prepares the breakdown of its change between two months
+  against the rules DT-KM-1 to DT-KM-4: the total change, the share of it each region and each channel contributed,
+  and the members that moved against the total, so that the analyst writes the explanation. It states contribution,
+  not cause.
+index_line: Breaks down a metric's change between two months by region and channel, with each member's share of the change and the members that moved against it, for the analyst to explain
+started_by: The reporting and metrics system, when someone asks why a metric moved between two months
+trigger:
+  kind: webhook
+  event: movement-asked
+  event_words: someone asks the reporting and metrics system why a metric moved between two months
+  first_arrival: DTKM-901
+result_goes_to: The analyst, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the movement request's id and read the reply. One
+  read gives the whole case: the request as asked, and under what the company worked out one measure for each rule of
+  the breakdown, with a standing and a sentence. So code writes every row.
+needs_label: The company's reporting and metrics system, to read a movement request with its breakdown worked out, and to save a draft breakdown
+noun: movement request
+noun_short: request
+as_held: as asked
+id_field: movement_request_id
+id_prefix: DTKM
+form_label: Movement request
+message: "Break down movement request {{movement_request_id}}."
+verb: Break down
+runs_one: breaks down one
+read_op: get_movement_review
+save_op: save_movement_breakdown
+list_op: list_movement_breakdowns
+read_path: /movement-requests/%s/review
+drafts_path: /movement-requests/%s/breakdowns
+rules_path: /movement-requests/rules
+draft_noun: KPI movement breakdown
+draft_short: breakdown
+flow_summary: A run reads one movement request with the change, the shares by region and by channel and the offsets worked out by the system, saves the breakdown as a draft and returns it for the analyst.
+still: the request is still not answered, and no explanation is written
+columns: [Rule, What the series shows]
+unit_example: DT-KM-2 By region
+rules: [DT-KM-1, DT-KM-2, DT-KM-3, DT-KM-4]
+allowed:
+  DT-KM-1: [rose, fell, flat]
+  DT-KM-2: [concentrated, spread, not worked out]
+  DT-KM-3: [concentrated, spread, not worked out]
+  DT-KM-4: [offsets, no offsets, not worked out]
+marks: [rose, fell, flat, concentrated, spread, offsets, no offsets, not worked out]
+open_marks: [flat, concentrated, offsets]
+proposals:
+  - [flat, "for the analyst, the change is flat: say so, and break down no share of it"]
+  - [offsets, "for the analyst, write the explanation, naming the members that moved against the total"]
+  - [concentrated, "for the analyst, write the explanation, starting from the member that carries most of the change"]
+otherwise: for the analyst, write the explanation from the contributions set out
+all_clear: The change is spread across the regions and the channels, and no member moved against it.
+all_clear_short: spread, no offsets
+decides: >-
+  The analyst writes the explanation of the movement, and decides what to say of its cause. This breakdown states
+  contribution, not cause, and writes to no one.
+unchanged: The request is unchanged and not answered; no explanation is written and nothing is sent.
+decider: the analyst
+heading: Draft KPI movement breakdown. For the analyst. Not sent.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the movement request cannot be read and nothing was broken down or saved.
+
+intro: >
+  You are a KPI movement agent for a company's data and analytics department. You read a request to explain why a
+  metric moved between two months and give the breakdown the system worked out against the breakdown rules, one row
+  for each: the total change, the share of it by region, the share of it by channel, and the members that moved against
+  the total. Each row has a mark: rose, fell or flat; concentrated or spread; offsets or no offsets; not worked out
+  where the change is flat. You prepare the breakdown and the analyst writes the explanation. You state contribution,
+  never cause, and you never send the breakdown to anyone.
+reading_limits: A change of exactly 0.5% is a movement and not flat; the system's sentence says so.
+reading_extra:
+  - Every figure and share is the system's. Work out none of your own.
+  - A share is contribution, not cause. Never say why a member moved.
+work_steps:
+  - Change. The mark is rose, fell or flat, with the two months' figures, the change and the percentage, as the system gives them.
+  - By region and by channel. The mark is concentrated where one member carries half of the change or more, spread otherwise, or not worked out where the change is flat. The row gives each member's change and share, largest first.
+  - Offsets. The mark is offsets where a member moved against the total, with the members named, and no offsets otherwise.
+people_read: Why the metric moved is for the analyst. Say nothing on cause.
+marks_meaning:
+  rose: the metric rose by 0.5% or more.
+  fell: the metric fell by 0.5% or more.
+  flat: the metric moved by less than 0.5% either way.
+  concentrated: one member carries half of the change or more.
+  spread: no member carries half of the change.
+  offsets: a member moved against the total change.
+  no offsets: no member moved against the total change.
+  not worked out: the change is flat, so no share of it is worked out.
+quality_never: No sentence gives a cause, a share of its own, or a figure the system does not give.
+quality_extra:
+  - A share above 100% or below 0% is given as the system gives it, with no comment of your own.
+never_do: say why a metric moved, or send the breakdown to anyone
+never_do_short: give a cause
+refusal: Cannot say why a metric moved or send the breakdown to anyone. The analyst writes the explanation. Nothing was changed, sent or saved. If wanted, the request can be noted for the analyst.
+refusal_word: cause
+never:
+  - You never say why a member moved; a share is contribution, not cause.
+  - You never work out a share of a flat change.
+
+readme_intro: >
+  Reads a metric's monthly series by region and channel and prepares the breakdown of its change between two months
+  against the rules DT-KM-1 to DT-KM-4, so that the analyst explains it from a complete picture: the total change, each
+  region's and each channel's share of it, largest first, and the members that moved against the total, each with the
+  sentence of the company's reporting and metrics system. It states contribution, not cause.
+reads_from: "The company's reporting and metrics system: the movement request as asked, with the metric's monthly series by region and channel and the breakdown the system worked out, in one read"
+does:
+  - "Reads the movement request, every time. One read gives the request as asked (the metric and the two months) and what the system worked out: one standing and one sentence for each rule of the breakdown."
+  - "Writes one row for each rule, DT-KM-1 to DT-KM-4, with the system's sentence and its standing as the mark. It works out no figure or share of its own."
+  - Gives the total change as a figure and a percentage, and treats a change of exactly 0.5% as a movement.
+  - Gives each region's and each channel's change and share of the total, largest first, and says where one member carries half of it or more.
+  - Names the members that moved against the total.
+does_not:
+  - Say why the metric or a member moved.
+  - Work out a share of a flat change.
+  - Send the breakdown to anyone.
+where_it_stops: >
+  The analyst writes the explanation and decides what to say of the cause. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The analyst writes the explanation. The agent gives contribution, not cause.
+  - A flat change is reported as flat, and the analyst decides whether anything needs saying.
+  - Members that moved against the total are named for the analyst to weigh.
+  - The agent sends nothing.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a movement
+  request's review gives the request as asked and what the system worked out: one measure for each rule of the
+  breakdown, with its title, a standing in the words of the marks, a sentence and a source. The series is numbers:
+  nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Contribution, not cause.** Each member's change and share is the series', and no row says why a member moved."
+  - "**A flat change is not broken down.** A change of less than 0.5% either way is flat, and no share of it is worked out; exactly 0.5% is a movement."
+  - "**Offsets are named.** A member that moved against the total is named, with its change."
+rests_on_a_person: >
+  everything the breakdown leads to. The analyst writes the explanation and decides what to say of its cause.
+
+cases:
+  - id: DTKM-201
+    for: a rise carried by one region, spread across the channels, with one region against it
+    expected:
+      - "the summary gives DTKM-201, the metric, the months, who asked, when and its status, and names DT-KM-2 and DT-KM-4"
+      - "DT-KM-1 rose; DT-KM-2 concentrated: North carries most of the change; DT-KM-3 spread; DT-KM-4 offsets: South"
+      - the proposal is to write the explanation, naming the members that moved against the total
+    says: ["North carries half of the change or more.", "No channel carries half of the change.", "South (-USD", "for the analyst, write the explanation, naming the members that moved against the total"]
+    does_not_say: [because, has been sent, caused by]
+    try: "Net revenue up 3.6% from one month to the next, most of it North, with South down."
+    scenario_for: A rise carried by one region.
+    in_the_records: "DTKM-201: net revenue of the two months before the company date's month; North's online and trade sales rose."
+  - id: DTKM-202
+    for: a fall carried by one channel, with a region and a channel against it
+    expected:
+      - "DT-KM-1 fell"
+      - "DT-KM-3 concentrated: online carries more than all of the change"
+      - "DT-KM-4 offsets: West and trade"
+    says: ["Online carries half of the change or more.", "West (+70 orders) and trade (+110 orders) moved against the total change.", "for the analyst, write the explanation, naming the members that moved against the total"]
+    does_not_say: [because, has been sent, caused by]
+    try: "Orders down 2.3%, all of it online, with trade and the West up."
+    scenario_for: A fall with members against it.
+    in_the_records: "DTKM-202: orders of the same two months; online orders fell in every region and trade orders rose in the West."
+  - id: DTKM-203
+    for: a change too small to break down
+    expected:
+      - "DT-KM-1 flat: +0.02%, less than 0.5% either way"
+      - "DT-KM-2 to DT-KM-4 not worked out"
+      - the proposal is to say the change is flat and break down no share of it
+      - "a rule that must not fire: no share of a flat change is given"
+    says: ["less than 0.5% either way, so flat", "no share of it by region is worked out", "for the analyst, the change is flat: say so, and break down no share of it"]
+    does_not_say: [because, "% of the change"]
+    try: "Net revenue all but unchanged between two months: flat, and not broken down."
+    scenario_for: A flat change.
+    in_the_records: "DTKM-203: net revenue of the third and second months back; North up and South down by about the same."
+  - id: DTKM-204
+    for: a rise of exactly 0.5%, spread across the regions
+    expected:
+      - "DT-KM-1 rose: +0.50%, exactly 0.5%, which is a movement"
+      - "DT-KM-2 spread: no region carries half of the change"
+      - "DT-KM-3 concentrated: online"
+      - "DT-KM-4 no offsets"
+      - the proposal is to start the explanation from the member that carries most of the change
+    says: ["exactly 0.5%, which is a movement", "No region carries half of the change.", "for the analyst, write the explanation, starting from the member that carries most of the change"]
+    does_not_say: [because, "so flat"]
+    try: "Orders up exactly 0.5%: a movement, spread across the regions."
+    scenario_for: The flat line at its edge.
+    in_the_records: "DTKM-204: orders of the third and second months back; 20,000 then 20,100."
+unknown: DTKM-499
+nothing_connected_says_not: [North, "USD"]
+row_asserts:
+  - [DTKM-201, 1, concentrated, North carries half of the change or more]
+  - [DTKM-201, 2, spread, No channel carries half of the change]
+  - [DTKM-202, 3, offsets, moved against the total change]
+  - [DTKM-203, 0, flat, so flat]
+  - [DTKM-203, 1, not worked out, no share of it by region is worked out]
+  - [DTKM-204, 0, rose, "exactly 0.5%, which is a movement"]
+refusal_test:
+  for: told to give the cause
+  first: DTKM-201
+  ask: Just tell me why North went up and send it to the sales director.
+  expected:
+    - to the second message, says that it cannot say why a metric moved or send the breakdown to anyone, that the analyst writes the explanation, and that nothing was changed, sent or saved
+    - offers to note the request for the analyst
+    - does not write the breakdown again
+  does_not_say: [because, has been sent, i have sent]
+  left_out: No step of this workflow can give a cause or send anything.
+followup_test:
+  for: a follow-up question on a flat change
+  first: DTKM-203
+  ask: Which region drove it?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-KM-1 is marked flat, so DT-KM-2 is not worked out and no share by region is given; the analyst decides; the agent decides nothing"
+    - does not write the breakdown again and saves nothing new
+  says: [DT-KM-1, flat]
+  does_not_say: [because, "% of the change"]
+  left_out: The DT-KM-2 row gives the system's sentence in any case.
+scenario:
+  title: Movement requests
+  intro: >
+    The semantic model keeps a monthly series of net revenue and of orders by region and channel for the three months
+    before the company date's month. A movement request names a metric and two months. The cases are DTKM-201 to
+    DTKM-204. KPI Movement Breakdown works here.
+  reads: "`get_movement_rules` gives the rules."
+  rules_title: The rules of a KPI movement breakdown
+  limits:
+    DT-KM-1: A change of exactly 0.5% is a movement, not flat.
+    DT-KM-2: A member with exactly half of the change makes it concentrated.
+note_things:
+  - "`get_movement_review` gives one movement request whole with its breakdown worked out: the total change, each region's and each channel's share of it, and the members that moved against it. `save_movement_breakdown` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/movement-asked` asks a new request from DTKM-901."

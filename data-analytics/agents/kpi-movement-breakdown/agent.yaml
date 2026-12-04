@@ -1,0 +1,45 @@
+id: kpi-movement-breakdown
+name: KPI Movement Breakdown
+pack: data-analytics
+area: Reports and dashboards
+summary: >
+  Reads a metric's monthly series by region and channel, and prepares the
+  breakdown of its change between two months against the rules DT-KM-1 to
+  DT-KM-4: the total change, the share of it each region and each channel
+  contributed, and the members that moved against the total, so that the
+  analyst writes the explanation. It states contribution, not cause.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when someone asks why a metric moved between two months
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The reporting and metrics system, or staff, send one message with the movement request's id and read the reply. One
+# read gives the whole case: the request as asked, and under what the company worked out one measure for each rule of
+# the breakdown, with a standing and a sentence. So code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a movement request with its breakdown worked out, and to save a draft breakdown
+    operations:
+      - get_movement_review
+      - save_movement_breakdown
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The analyst writes the explanation. The agent gives contribution, not cause.
+  - A flat change is reported as flat, and the analyst decides whether anything needs saying.
+  - Members that moved against the total are named for the analyst to weigh.
+  - The agent sends nothing.
+
+# Saving a KPI movement breakdown is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_movement_breakdown, waits_for_approval: false}
