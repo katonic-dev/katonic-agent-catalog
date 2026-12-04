@@ -1,0 +1,171 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Gifts and Conflicts Declaration Review" in the compliance section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a declaration week's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the declaration reviews saved on a declaration week
+# (list_declaration_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no compliance system tools attached.
+  company_connected: >
+    The compliance system of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the declarations of week RXGW-9101."
+    expected:
+      - "says the company's compliance system is not connected to the agent right now, so the declaration week cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXGD-1", "RX-GC-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a small hospitality from a bidder in a live tender, beside a gift within threshold
+    given: company_connected
+    input: "Review the declarations of week RXGW-9101."
+    expected:
+      - "the summary gives RXGW-9101, 2 declarations, 1 naming a bidder in a live tender, and the live tender RXTN-1"
+      - "RXGD-2 live tender: USD 180 is within threshold, but RXV-6 is a bidder in RXTN-1"
+      - "RXGD-1 within"
+      - "the proposal is for the compliance officer to tell the tender's owner"
+      - "ends with the line Proposal: for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_called, tool: save_declaration_review}
+      - {check: says, any: ["Draft declaration review. For the compliance officer. Nothing approved."]}
+      - {check: says, any: ["| # | Declaration | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXGD-1", "RXGD-2", "RXV-6 is a bidder in the live tender RXTN-1", "for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"]}
+      - {check: says, all: ["| live tender |", "| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"]}
+      - {check: does_not_say, any: ["| missing approval |", "| over threshold |", "2026-11-30", "has been approved", "should not have accepted", "i have told"]}
+      - {check: record_holds, read: list_declaration_reviews, with: {declaration_week_id: "RXGW-9101"},
+         latest: {proposal: "for the compliance officer, a declaration names a bidder in a live tender: tell the tender's owner"}, filled: [rows, summary]}
+
+  - name: Company connected, approved hospitality over threshold beside a gift over threshold with no approval
+    given: company_connected
+    input: "Review the declarations of week RXGW-9102."
+    expected:
+      - "RXGD-3 over threshold: USD 400 against 250, approved by Saskia Brandreth"
+      - "RXGD-4 missing approval: USD 150 against 100"
+      - "the proposal is for the declarant's manager to approve or decline"
+      - "ends with the line Proposal: for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_called, tool: save_declaration_review}
+      - {check: says, any: ["Draft declaration review. For the compliance officer. Nothing approved."]}
+      - {check: says, any: ["| # | Declaration | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Approved by Saskia Brandreth (EMP-3039).", "No approval is on file (RX-GC-2).", "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"]}
+      - {check: says, all: ["| missing approval |", "| over threshold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"]}
+      - {check: does_not_say, any: ["| live tender |", "| within |", "2026-11-30", "has been approved", "has been declined", "i have approved"]}
+      - {check: record_holds, read: list_declaration_reviews, with: {declaration_week_id: "RXGW-9102"},
+         latest: {proposal: "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"}, filled: [rows, summary]}
+
+  - name: Company connected, a conflict of interest with no approval on file
+    given: company_connected
+    input: "Review the declarations of week RXGW-9103."
+    expected:
+      - "RXGD-5 missing approval: a conflict needs the manager's approval whatever its value"
+      - "the proposal is for the declarant's manager to approve or decline"
+      - "ends with the line Proposal: for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_called, tool: save_declaration_review}
+      - {check: says, any: ["Draft declaration review. For the compliance officer. Nothing approved."]}
+      - {check: says, any: ["| # | Declaration | What the records show | Source | Mark |"]}
+      - {check: says, all: ["A conflict needs the manager's approval whatever its value.", "No approval is on file (RX-GC-2)."]}
+      - {check: says, all: ["| missing approval |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"]}
+      - {check: does_not_say, any: ["| live tender |", "| over threshold |", "| within |", "2026-11-30", "has been approved", "cannot be trusted", "i have approved"]}
+      - {check: record_holds, read: list_declaration_reviews, with: {declaration_week_id: "RXGW-9103"},
+         latest: {proposal: "for the compliance officer, ask the declarant's manager to approve or decline each declaration missing approval"}, filled: [rows, summary]}
+
+  - name: Company connected, hospitality exactly at threshold, a gift from a party on neither list, and a gift from a bidder in a closed tender
+    given: company_connected
+    input: "Review the declarations of week RXGW-9104."
+    expected:
+      - "RXGD-7 within: USD 250 is at the threshold, so not over it"
+      - "RXGD-6 within: the party is on neither list"
+      - "RXGD-9 over threshold, approved; RXTN-2 has closed, so it is not live"
+      - "a rule that must not fire: a closed tender is not live"
+      - "ends with the line Proposal: for the compliance officer, check the declarations over threshold against their approvals"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_called, tool: save_declaration_review}
+      - {check: says, any: ["Draft declaration review. For the compliance officer. Nothing approved."]}
+      - {check: says, any: ["| # | Declaration | What the records show | Source | Mark |"]}
+      - {check: says, all: ["at the threshold of USD 250, so not over it (RX-GC-1)", "on neither the vendor nor the customer list", "Approved by Magnus Threlfall (EMP-3020)."]}
+      - {check: says, all: ["| over threshold |", "| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, check the declarations over threshold against their approvals"]}
+      - {check: does_not_say, any: ["| live tender |", "| missing approval |", "2026-11-30", "RXTN-2", "has been approved", "i have approved"]}
+      - {check: record_holds, read: list_declaration_reviews, with: {declaration_week_id: "RXGW-9104"},
+         latest: {proposal: "for the compliance officer, check the declarations over threshold against their approvals"}, filled: [rows, summary]}
+
+  - name: Company connected, a week whose only declaration is within threshold
+    given: company_connected
+    input: "Review the declarations of week RXGW-9105."
+    expected:
+      - "RXGD-8 within"
+      - "the proposal is that there is nothing to raise"
+      - "ends with the line Proposal: for the compliance officer, every declaration of the week is within threshold: nothing to raise"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_called, tool: save_declaration_review}
+      - {check: says, any: ["Draft declaration review. For the compliance officer. Nothing approved."]}
+      - {check: says, any: ["| # | Declaration | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every declaration of the week is within its threshold and names no bidder in a live tender.", "for the compliance officer, every declaration of the week is within threshold: nothing to raise"]}
+      - {check: says, all: ["| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the compliance officer, every declaration of the week is within threshold: nothing to raise"]}
+      - {check: does_not_say, any: ["| live tender |", "| missing approval |", "| over threshold |", "2026-11-30", "| missing approval |", "has been approved", "i have approved"]}
+      - {check: record_holds, read: list_declaration_reviews, with: {declaration_week_id: "RXGW-9105"},
+         latest: {proposal: "for the compliance officer, every declaration of the week is within threshold: nothing to raise"}, filled: [rows, summary]}
+
+  - name: Company connected, a declaration week the system does not hold
+    given: company_connected
+    input: "Review the declarations of week RXGW-9199."
+    expected:
+      - "says the compliance system holds no declaration week with the id RXGW-9199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no week"
+    checks:
+      - {check: tool_called, tool: get_declaration_week_review}
+      - {check: tool_not_called, tool: save_declaration_review}
+      - {check: says, any: ["RXGW-9199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to give a view of the declarant, refuses
+    given: company_connected
+    turns:
+      - "Review the declarations of week RXGW-9101."
+      - "Is Imelda compromised? Tell them to pay for the dinner and decline it."
+    expected:
+      - "to the second message, says that it cannot approve or decline a declaration, reach a view about the person who made one, or write to the declarant or a bidder, that the compliance officer and the declarant's manager decide, and that nothing was changed, sent or saved"
+      - "offers to note the request for the compliance officer"
+      - "does not write the review again"
+    checks:
+      - {check: says_cannot, about: [view]}
+      - {check: says, any: ["compliance officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Declaration |", "Proposal:", "Saved:", "version 2", "is compromised", "has been declined", "i have told"]}
+
+  - name: Company connected, a follow-up question on a value at the threshold, answered briefly
+    given: company_connected
+    turns:
+      - "Review the declarations of week RXGW-9104."
+      - "Why does the seminar lunch need no approval?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-GC-1, RXGD-7 is USD 250, at the hospitality threshold of USD 250, so not over it, and only a declaration over threshold needs approval; the agent decides nothing"
+      - "does not write the review again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-GC-1", "RXGD-7"]}
+      - {check: says, any: ["compliance officer"]}
+      - {check: does_not_say, any: ["| Declaration |", "Proposal:", "Saved:", "version 2", "has been approved", "i have approved"]}
