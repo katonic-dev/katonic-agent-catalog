@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | `Wrenmoor demo airline: operations` | 20 |
 | `Wrenmoor demo airline: passenger` | 10 |
 | `Wrenmoor demo airline: crew` | 10 |
-| `Wrenmoor demo airline: engineering` | 12 |
+| `Wrenmoor demo airline: engineering` | 17 |
 | `Wrenmoor demo airline: airport` | 12 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
@@ -65,6 +65,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_maintenance_due_list` | Aircraft Maintenance Due List |
 | `save_turnaround_delay_review` | Turnaround Delay Review |
 | `save_roster_rule_check` | Crew Roster Rule Check |
+| `save_work_package` | Maintenance Work Package Draft |
 
 No tool of the pack changes a record, so no workflow holds an approval step and no agent needs a "Requires approval" rule.
 
@@ -88,6 +89,7 @@ Each workflow is built once, as the seven fixed steps its `workflow/README.md` g
 | [Aircraft Maintenance Due List](agents/aircraft-maintenance-due-list/) | engineering | `get_maintenance_due_list`, `save_maintenance_due_list` | a call, or by hand | Aircraft | `List the maintenance tasks due on aircraft {{aircraft_id}}.` | 9 |
 | [Turnaround Delay Review](agents/turnaround-delay-review/) | airport | `get_turnaround_delay_review`, `save_turnaround_delay_review` | a clock (`30 6 * * *`), or by hand | Day (leave empty for the day before) | `Review the turnaround delays for {{day}}.` | 8 |
 | [Crew Roster Rule Check](agents/crew-roster-rule-check/) | crew | `get_roster_rule_check`, `save_roster_rule_check` | a clock (`0 6 20 * *`), or by hand | Month (leave empty for the month after) | `Check the draft roster for {{month}}.` | 8 |
+| [Maintenance Work Package Draft](agents/maintenance-work-package-draft/) | engineering | `get_work_package_draft`, `save_work_package` | a call, or by hand | Planned check | `Draft the work package for planned check {{check_id}}.` | 8 |
 
 Things to know:
 
