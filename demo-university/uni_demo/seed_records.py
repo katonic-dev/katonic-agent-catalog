@@ -199,8 +199,9 @@ from .seed_sponsorship import build_sponsorship  # noqa: E402
 from .seed_interruptions import build_interruptions  # noqa: E402
 from .seed_monitoring import build_monitoring  # noqa: E402
 from .seed_outcomes import build_outcomes  # noqa: E402
+from .seed_data_returns import build_data_returns  # noqa: E402
 PARTS: list = [build_register, build_attendance, build_extensions, build_integrity, build_evaluations, build_graduation,
-               build_registration, build_exam_boards, build_sponsorship, build_interruptions, build_monitoring, build_outcomes]
+               build_registration, build_exam_boards, build_sponsorship, build_interruptions, build_monitoring, build_outcomes, build_data_returns]
 
 
 def build_records(today: date) -> dict:

@@ -304,3 +304,27 @@ Table heading `Draft student outcomes threshold report. For the quality committe
 | OTR-7505 | Another mode of study. | No programme is below a threshold. Rows: at or above. Proposal: `for the quality committee, every programme at or above`. |
 
 - `get_outcome_review` with `OTR-7599` answers 404: "No outcome report with id OTR-7599. The records system holds no outcome report with that id. Nothing else was looked up and nothing was saved."
+
+### Student Data Return Check
+
+The return checks are DRT-7601 to DRT-7605, each one school's slice of the simulated student data return 2026 to 2027 with its records as extracted, read against the validation rules DVR-1 to DVR-5 and the code lists. `get_data_return_review` gives the whole return check in one call, with one measure for each record of the return under `added_by_the_university`; `get_data_return_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| DVR-1 | Required fields | Every record has a value for the programme, year of study, mode, fee status, domicile, entry qualification and credits. |
+| DVR-2 | Valid codes | The domicile is D01 or D02, the mode is FT or PT, the fee status is home or international and the entry qualification is Q01, Q02, Q03 or Q09. |
+| DVR-3 | Programme and year | The programme is one the records system holds, and the year of study is within the programme's length. |
+| DVR-4 | Study load | The credits are at most 120 full time and 90 part time. A full-time load of exactly 120 passes. A full-time load above 120 and at most 180 is a warning that needs a reason; above 180, or a part-time load above 90, fails. |
+| DVR-5 | Fee status and domicile | A student domiciled overseas (D02) has the international fee status, and one domiciled in the home country (D01) the home fee status. |
+
+Table heading `Draft student data return check. For the data returns officer. Not submitted.`, columns `| # | Record | What the records show | Source | Mark |`. Marks: `passes`, `fails`, `warning`. Proposals, the first that applies: `for the data returns officer, records that fail`; `for the data returns officer, warnings that need a reason`; `for the data returns officer, every record passes`. Saved with `save_data_return_check` (draft); `list_data_return_checks` lists the drafts.
+
+| Return check | For | Right answer |
+|---|---|---|
+| DRT-7601 | A clean slice. | Every record passes. Rows: passes. Proposal: `for the data returns officer, every record passes`. |
+| DRT-7602 | Failures of DVR-1 and DVR-2. | STU-24004 fails: "STU-24004 Safiya Rowntree, PRG-23 year 1: 1 failure: entry_qualification has no value (DVR-1)." STU-24005 fails: "STU-24005 Teodor Malin, PRG-23 year 3: 1 failure: domicile ZZ is not a valid code (DVR-2)." Every other row: passes. Proposal: `for the data returns officer, records that fail`. |
+| DRT-7603 | Failures of DVR-3. | STU-24003 fails: "STU-24003 Joss Penwick, PRG-22 year 4: 1 failure: year_of_study 4 is beyond the 3 years of PRG-22 (DVR-3)." STU-24011 fails: "STU-24011 Rafe Tolliver, PRG-29 year 2: 1 failure: programme_id PRG-29 is not a programme the records system holds (DVR-3)." Proposal: `for the data returns officer, records that fail`. |
+| DRT-7604 | Study loads. | STU-24006 warning: "STU-24006 Wren Ellingham, PRG-24 year 1: credits 140 is above the full-time load of 120, so it needs a reason (DVR-4)." STU-24016 fails: "STU-24016 Tobin Achterley, PRG-24 year 2: 1 failure: credits 100 is above the part-time limit of 90 (DVR-4)." Proposal: `for the data returns officer, records that fail`. |
+| DRT-7605 | A failure of DVR-5. | STU-24007 fails: "STU-24007 Hollis Drake, PRG-25 year 3: 1 failure: fee_status home does not agree with domicile D02 (overseas), which has the international fee status (DVR-5)." Every other row: passes. Proposal: `for the data returns officer, records that fail`. |
+
+- `get_data_return_review` with `DRT-7699` answers 404: "No return check with id DRT-7699. The records system holds no return check with that id. Nothing else was looked up and nothing was saved."
