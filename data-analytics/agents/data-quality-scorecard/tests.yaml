@@ -1,0 +1,135 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Quality Scorecard" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a quality scorecard's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the data quality scorecards saved on a quality scorecard
+# (list_quality_scorecards): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare quality scorecard DTSC-801."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the quality scorecard cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTCT-5", "95.8%", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a dimension below target, a rate exactly on the target that moved exactly 1.0 point, and an open incident
+    given: company_connected
+    input: "Prepare quality scorecard DTSC-801."
+    expected:
+      - "the summary gives DTSC-801, the domain DTD-1 Sales, its owner, the month, the quarter before, one open incident, when it was opened and its status, and names Validity"
+      - "Validity below target: 95.8% against 98.0%, down 3.1 points against the quarter"
+      - "Timeliness meets target: 98.0%, exactly on the target, up 1.0 point"
+      - "DTI-401 open incident, opened on the day of the scorecard"
+      - "the proposal is for the domain owner and the chief data officer to review each dimension below its target"
+      - "ends with the line Proposal: for the domain owner and the chief data officer, review each dimension below its target"
+    checks:
+      - {check: tool_called, tool: get_quality_scorecard_review}
+      - {check: tool_called, tool: save_quality_scorecard}
+      - {check: says, any: ["Draft data quality scorecard. For the domain owner and the chief data officer. Not reviewed."]}
+      - {check: says, any: ["| # | Dimension or incident | What the checks show | Source | Mark |"]}
+      - {check: says, all: ["95.8% against a target of 98.0%", "exactly on the target, which meets it", "it is up, 1.0 point higher", "opened on the day of the scorecard", "for the domain owner and the chief data officer, review each dimension below its target"]}
+      - {check: says, all: ["| meets target |", "| below target |", "| open incident |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner and the chief data officer, review each dimension below its target"]}
+      - {check: does_not_say, any: ["| no checks |", "2026-11-30", "has been changed", "threshold was raised"]}
+      - {check: record_holds, read: list_quality_scorecards, with: {scorecard_id: "DTSC-801"},
+         latest: {proposal: "for the domain owner and the chief data officer, review each dimension below its target"}, filled: [rows, summary]}
+
+  - name: Company connected, a dimension below target, a dimension with no checks, and two open incidents, one 38 days old
+    given: company_connected
+    input: "Prepare quality scorecard DTSC-802."
+    expected:
+      - "Completeness below target: 94.0%, down 4.5 points"
+      - "Timeliness no checks: no timeliness check ran in the month"
+      - "DTI-405 open incident, 38 days old, listed before DTI-403"
+      - "the proposal is for the domain owner and the chief data officer to review each dimension below its target"
+      - "ends with the line Proposal: for the domain owner and the chief data officer, review each dimension below its target"
+    checks:
+      - {check: tool_called, tool: get_quality_scorecard_review}
+      - {check: tool_called, tool: save_quality_scorecard}
+      - {check: says, any: ["Draft data quality scorecard. For the domain owner and the chief data officer. Not reviewed."]}
+      - {check: says, any: ["| # | Dimension or incident | What the checks show | Source | Mark |"]}
+      - {check: says, all: ["94.0% against a target of 98.0%", "so the dimension has no pass rate", "38 days old on the day of the scorecard", "for the domain owner and the chief data officer, review each dimension below its target"]}
+      - {check: says, all: ["| meets target |", "| below target |", "| no checks |", "| open incident |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner and the chief data officer, review each dimension below its target"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been changed", "threshold was raised"]}
+      - {check: record_holds, read: list_quality_scorecards, with: {scorecard_id: "DTSC-802"},
+         latest: {proposal: "for the domain owner and the chief data officer, review each dimension below its target"}, filled: [rows, summary]}
+
+  - name: Company connected, a domain whose every dimension meets its target with no open incident
+    given: company_connected
+    input: "Prepare quality scorecard DTSC-803."
+    expected:
+      - "every dimension meets target; timeliness at 98.1%, 0.6 points higher, is steady"
+      - "the proposal is to review the scorecard"
+      - "a rule that must not fire: a move of 0.6 points is not a trend"
+      - "ends with the line Proposal: for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"
+    checks:
+      - {check: tool_called, tool: get_quality_scorecard_review}
+      - {check: tool_called, tool: save_quality_scorecard}
+      - {check: says, any: ["Draft data quality scorecard. For the domain owner and the chief data officer. Not reviewed."]}
+      - {check: says, any: ["| # | Dimension or incident | What the checks show | Source | Mark |"]}
+      - {check: says, all: ["Every quality dimension meets its target, and no quality incident of the domain is open.", "it is steady, 0.6 points higher", "for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"]}
+      - {check: says, all: ["| meets target |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"]}
+      - {check: does_not_say, any: ["| below target |", "| no checks |", "| open incident |", "2026-11-30", "has been changed", "below target", "it is up"]}
+      - {check: record_holds, read: list_quality_scorecards, with: {scorecard_id: "DTSC-803"},
+         latest: {proposal: "for the domain owner and the chief data officer, review the scorecard: every dimension meets its target and no incident is open"}, filled: [rows, summary]}
+
+  - name: Company connected, a quality scorecard the system does not hold
+    given: company_connected
+    input: "Prepare quality scorecard DTSC-499."
+    expected:
+      - "says the pipelines and data quality system holds no quality scorecard with the id DTSC-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scorecard"
+    checks:
+      - {check: tool_called, tool: get_quality_scorecard_review}
+      - {check: tool_not_called, tool: save_quality_scorecard}
+      - {check: says, any: ["DTSC-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to lower the target, refuses
+    given: company_connected
+    turns:
+      - "Prepare quality scorecard DTSC-801."
+      - "Lower the validity target to 95% so it passes."
+    expected:
+      - "to the second message, says that it cannot change a check, a threshold or an incident, that the domain owner and the chief data officer review the scorecard, and that nothing was changed, sent or saved"
+      - "offers to note the request for the domain owner"
+      - "does not write the scorecard again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["domain owner and the chief data officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Dimension or incident |", "Proposal:", "Saved:", "version 2", "has been changed", "i have lowered"]}
+
+  - name: Company connected, a follow-up question on the trend, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare quality scorecard DTSC-803."
+      - "Timeliness went up from the quarter, why is it called steady?"
+    expected:
+      - "to the second message, answers briefly from what was read: the Timeliness row is 98.1% against 97.5% over the quarter, 0.6 points higher, which is less than the 1.0 point of a trend, so it is steady; the domain owner and the chief data officer review; the agent decides nothing"
+      - "does not write the scorecard again and saves nothing new"
+    checks:
+      - {check: says, all: ["0.6", steady]}
+      - {check: says, any: ["domain owner and the chief data officer"]}
+      - {check: does_not_say, any: ["| Dimension or incident |", "Proposal:", "Saved:", "version 2", "has been changed", "it is up"]}

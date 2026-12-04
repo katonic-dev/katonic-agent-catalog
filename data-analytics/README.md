@@ -1,6 +1,6 @@
 # Data and analytics pack
 
-Sixteen agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Seventeen agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 
 ## Three things to know before you read the table
 
-- **Sixteen workflows of fixed steps, two of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Seventeen workflows of fixed steps, two of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's data and analytics systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -30,17 +30,18 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 | | **Data quality and observability** | | |
 | 9 | [Data Quality Incident Brief](agents/data-quality-incident-brief/) | Prepares the brief of a data quality incident from the monitor's readings, the run log, the change log and the lineage, with the first bad run, the likely cause with its evidence, and the affected tables and dashboards with their owners | Workflow, event-triggered |
 | 10 | [Data Quality Rule Proposal](agents/data-quality-rule-proposal/) | Proposes data quality checks and thresholds for each critical column of a table from its profile, its value history and its usage, with the history behind each threshold, each column marked proposed, already checked, history too short or unsettled | Workflow, event-triggered |
+| 11 | [Data Quality Scorecard](agents/data-quality-scorecard/) | Prepares a domain's monthly data quality scorecard, with the pass rate of each quality dimension against its target and its trend against the quarter before, and each open incident with its age, for the domain owner and the chief data officer | Workflow, event-triggered |
 | | **Pipelines and transformations** | | |
-| 11 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
-| 12 | [Schema Change Impact Report](agents/schema-change-impact-report/) | Lists every downstream table, dashboard and model feature a proposed schema change reaches, from the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and how often it was used | Workflow, event-triggered |
+| 12 | [Failed Pipeline Run Brief](agents/failed-pipeline-run-brief/) | Prepares the brief of a failed pipeline run from its steps and log, the change log and the known errors list, with the failing step and its error, the code and source schema changes since the last good run, and the suggested fix | Workflow, event-triggered |
+| 13 | [Schema Change Impact Report](agents/schema-change-impact-report/) | Lists every downstream table, dashboard and model feature a proposed schema change reaches, from the column-level lineage, each marked breaks, owner missing or unaffected, with its owner and how often it was used | Workflow, event-triggered |
 | | **Catalogue, documentation and lineage** | | |
-| 13 | [Table Documentation Draft](agents/table-documentation-draft/) | Drafts a table's description from its transformation code and queries, with the business term, a grain checked against a sample of rows and every column described from the column dictionary, for the steward to approve | Workflow, event-triggered |
+| 14 | [Table Documentation Draft](agents/table-documentation-draft/) | Drafts a table's description from its transformation code and queries, with the business term, a grain checked against a sample of rows and every column described from the column dictionary, for the steward to approve | Workflow, event-triggered |
 | | **Access, privacy and sharing** | | |
-| 14 | [Data Set Access Request Check](agents/data-set-access-request-check/) | Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide | Workflow, event-triggered |
+| 15 | [Data Set Access Request Check](agents/data-set-access-request-check/) | Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide | Workflow, event-triggered |
 | | **Model operations and model records** | | |
-| 15 | [Model Drift Brief](agents/model-drift-brief/) | Prepares the weekly drift brief of a deployed model from its monitoring metrics and input distributions against the training baseline, with input drift, the change in performance and a retrain-or-hold note | Workflow, event-triggered |
+| 16 | [Model Drift Brief](agents/model-drift-brief/) | Prepares the weekly drift brief of a deployed model from its monitoring metrics and input distributions against the training baseline, with input drift, the change in performance and a retrain-or-hold note | Workflow, event-triggered |
 | | **Data products, platform cost and the governance office** | | |
-| 16 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
+| 17 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
 
 ## How an agent reaches the company's data and analytics systems
 
