@@ -210,7 +210,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4) and validation (WTV-1 to WTV-5). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`.
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4), deferment (PDR-1 to PDR-4), validation (WTV-1 to WTV-5) and candidate (WIR-1 to WIR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with its method and the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`; the past well interventions (WIN-) with their cost are listed with `list_interventions`.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -365,6 +365,28 @@ Well tests (WTR-) of the Tolland Alpha wells, each with its method, duration, st
 | `WTR-1299` | Not held | The read answers 404: "No well test with id WTR-1299. The hydrocarbons system holds no well test with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-test-validation/tests.yaml) give the least a right reply holds.
+
+### Well Intervention Candidate List
+
+Monthly intervention candidate screens (WIS-) of the Tolland Deep field, each with every well's oil rate and expected decline, read with the well tests (WTR-) and the past interventions (WIN-). One read, `get_candidate_list_case`, gives the intervention screen whole with every rule measured; `save_candidate_list` saves a draft and `list_candidate_lists` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| WIR-1 | the decline | A well whose decline over six months exceeds its expected decline by 10 points or less is marked not a candidate. Exactly 10 points is not more, and the row says so. |
+| WIR-2 | a recent intervention | A well over the decline line that was intervened on in the 180 days before the screen is marked intervened recently, with that intervention and its cost. |
+| WIR-3 | the test | A well over the decline line with no accepted well test in the 90 days up to the screen is marked test needed. |
+| WIR-4 | the rate history | A well with no oil rate six months before the screen is marked rules silent. |
+| WIR-1 to WIR-3 | a candidate | A well over the decline line, not intervened on recently and with its rate confirmed by a test is marked candidate, with the test and its last intervention and cost. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `WIS-1601` | A candidate, a well intervened recently and a well that needs a test | WIR-1 not a candidate; WIR-1 to WIR-3 candidate; WIR-2 intervened recently; WIR-3 test needed | for the production engineer, candidate wells to choose from |
+| `WIS-1602` | A decline exactly 10 points over the expected | WIR-1 not a candidate; WIR-1 not a candidate; WIR-1 not a candidate | for the production engineer, no candidate well this month |
+| `WIS-1603` | A well with no rate history | WIR-1 not a candidate; WIR-4 rules silent | for the production engineer, the candidate rules are silent |
+| `WIS-1604` | A candidate with an earlier intervention named | WIR-1 not a candidate; WIR-1 to WIR-3 candidate | for the production engineer, candidate wells to choose from |
+| `WIS-1699` | Not held | The read answers 404: "No intervention screen with id WIS-1699. The hydrocarbons system holds no intervention screen with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/well-intervention-candidate-list/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 
