@@ -1,0 +1,45 @@
+id: schema-change-notice
+name: Schema Change Notice
+pack: data-analytics
+area: Pipelines and transformations
+summary: >
+  Reads an approved schema change and the consumers it breaks, and drafts
+  the notice against the rules DT-CN-1 to DT-CN-4: what changes and the day
+  it takes effect, each table, dashboard and model feature that breaks with
+  its owner, and how a consumer migrates, so that the change owner edits and
+  sends it. It sends nothing and applies no change.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a schema change is approved and its notice is to be drafted
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the change notice's id and read the reply.
+# One read gives the whole case: the notice as held, and under what the company worked out one measure for the change,
+# each consumer that breaks and the migration, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a change notice with its change, consumers and migration measured, and to save a draft notice
+    operations:
+      - get_change_notice_review
+      - save_change_notice
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The change owner edits and sends the notice.
+  - The change owner writes how a consumer migrates, where none is on file.
+  - A consumer with no owner on file is the change owner's to place.
+  - The agent sends nothing.
+
+# Saving a schema change notice is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_change_notice, waits_for_approval: false}

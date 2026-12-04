@@ -1,0 +1,57 @@
+"""Seed of the change notices part of the pipelines and data quality system: the notice rules DT-CN-1 to DT-CN-4 and the
+change notices DTCN-701 to DTCN-703, one for each approved schema change DTS-605 to DTS-607, each with when the change
+takes effect, who approved it and how a consumer migrates, where that is on file.
+
+Schema Change Notice reads one notice with the change, each consumer that breaks and the migration measured.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from .seed_common import at
+
+RULES = [
+    ("DT-CN-1", "What changes and when", "The notice gives the change to the column and the day it takes effect."),
+    ("DT-CN-2", "Who is told", "Every table, dashboard and model feature that breaks, by the impact rules DT-SI-1 to "
+     "DT-SI-3, is told through its owner. One with no owner on file is named for the change owner, who names one before "
+     "the notice is sent."),
+    ("DT-CN-3", "How to migrate", "The notice gives how a consumer migrates, as the change owner wrote it when the change "
+     "was approved. Where none is on file, the notice is not sent until one is written."),
+    ("DT-CN-4", "Sending", "The change owner edits and sends the notice. The draft sends nothing."),
+]
+# notice, schema change, approved by, approved days back, takes effect days ahead, how to migrate (or None)
+NOTICES = [
+    ("DTCN-701", "DTS-605", "EMP-3723", 3, 14, "Read OrderCount in place of Orders; the values are the same."),
+    ("DTCN-702", "DTS-606", "EMP-3723", 2, 21, None),
+    ("DTCN-703", "DTS-607", "EMP-3723", 1, 10, "Read Week as the date of the first day of the week in place of the "
+     "label YYYY-Www; a filter on the label compares dates instead."),
+]
+STATUS = "drafting, awaiting the change owner"
+
+
+def build(today: date) -> dict:
+    return {
+        "pi_notice_rules": {i: {"id": i, "title": t, "words": w} for i, t, w in RULES},
+        "pi_change_notices": {n: {"id": n, "schema_change_id": c, "approved_by": who,
+                                  "approved_at": at(today, back, "16:00"),
+                                  "takes_effect_on": (today + timedelta(days=ahead)).isoformat(),
+                                  "migration": how, "status": STATUS}
+                              for n, c, who, back, ahead, how in NOTICES},
+    }
+
+
+def counts(d: dict) -> dict:
+    return {"change notices": len(d.get("pi_change_notices", {}))}
+
+
+def _arrive(store, n: int):
+    """A new notice to draft, a copy of DTCN-701."""
+    nid = f"DTCN-{901 + n}"
+    source = store.data["pi_change_notices"]["DTCN-701"]
+    store.data["pi_change_notices"][nid] = {**{k: v for k, v in source.items() if not k.endswith("_drafts")},
+                                            "id": nid}
+    return nid, f"A change notice, {nid}, is to be drafted for DTS-605. It awaits the change owner."
+
+
+EVENTS = {"change-notice": _arrive}

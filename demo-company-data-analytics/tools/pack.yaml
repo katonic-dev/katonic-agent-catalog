@@ -38,6 +38,7 @@ index:
         - schema-change-impact-report
         - transformation-test-coverage-check
         - new-source-onboarding-plan
+        - schema-change-notice
     - area: Catalogue, documentation and lineage
       agents:
         - table-documentation-draft

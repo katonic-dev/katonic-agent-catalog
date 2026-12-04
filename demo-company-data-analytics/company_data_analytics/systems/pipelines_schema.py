@@ -20,6 +20,51 @@ DRAFTS = {"impact_drafts": "schema_impact_reports"}
 USE_WORDS = {"table": "queries", "dashboard": "views", "model feature": "scoring runs"}
 
 
+def asset_of(d: dict, read: dict) -> tuple:
+    """name, owner id and the words that say what the asset is."""
+    aid, kind = read["asset_id"], read["asset_kind"]
+    if kind == "table":
+        t = d.get("ca_tables", {}).get(aid, {})
+        return t.get("name", aid), t.get("owner_id"), f"{aid} {t.get('name', '')}, a table"
+    if kind == "dashboard":
+        b = d.get("rp_dashboards", {}).get(aid, {})
+        return b.get("name", aid), b.get("owner_id"), f"{aid} {b.get('name', '')}, a dashboard"
+    m = d.get("mo_models", {}).get(aid, {})
+    return (f"{m.get('name', aid)}, feature {read['feature']}", m.get("owner_id"),
+            f"{aid} {m.get('name', '')}, the model feature {read['feature']},")
+
+def change_words(c: dict) -> str:
+    if c["change"] == "rename the column":
+        return f"rename the column {c['column']} to {c['to']}"
+    if c["change"] == "change the type of the column":
+        return f"change the type of the column {c['column']} to {c['to']}"
+    return f"drop the column {c['column']}"
+
+def impact_of(d: dict, c: dict) -> list:
+    """Every asset reached, in the order found: (read, how), how being the words of why it breaks or None."""
+    found: dict = {}
+    queue = [(c["table_id"], c["column"])]
+    broken_tables = set()
+    while queue:
+        table, column = queue.pop(0)
+        for r in reads_of(d, table):
+            key = (r["asset_id"], r["feature"])
+            if column is not None and column in r["columns"]:
+                how = f"reads {column} of {table_words(d, table)}"
+            elif column is None:
+                how = f"reads {table_words(d, table)}, which breaks"
+            else:
+                how = None
+            if how and (key not in found or found[key][1] is None):
+                found[key] = (r, how)
+                if r["asset_kind"] == "table" and r["asset_id"] not in broken_tables:
+                    broken_tables.add(r["asset_id"])
+                    queue.append((r["asset_id"], None))
+            elif key not in found:
+                found[key] = (r, None)
+    return list(found.values())
+
+
 def install(app, ctx: Ctx):
     st = ctx.store
 
@@ -34,52 +79,8 @@ def install(app, ctx: Ctx):
                             "looked up and nothing was saved.")
         return c
 
-    def asset(read: dict) -> tuple:
-        """name, owner id and the words that say what the asset is."""
-        aid, kind = read["asset_id"], read["asset_kind"]
-        if kind == "table":
-            t = d().get("ca_tables", {}).get(aid, {})
-            return t.get("name", aid), t.get("owner_id"), f"{aid} {t.get('name', '')}, a table"
-        if kind == "dashboard":
-            b = d().get("rp_dashboards", {}).get(aid, {})
-            return b.get("name", aid), b.get("owner_id"), f"{aid} {b.get('name', '')}, a dashboard"
-        m = d().get("mo_models", {}).get(aid, {})
-        return (f"{m.get('name', aid)}, feature {read['feature']}", m.get("owner_id"),
-                f"{aid} {m.get('name', '')}, the model feature {read['feature']},")
-
-    def change_words(c: dict) -> str:
-        if c["change"] == "rename the column":
-            return f"rename the column {c['column']} to {c['to']}"
-        if c["change"] == "change the type of the column":
-            return f"change the type of the column {c['column']} to {c['to']}"
-        return f"drop the column {c['column']}"
-
-    def impact(c: dict) -> list:
-        """Every asset reached, in the order found: (read, how), how being the words of why it breaks or None."""
-        found: dict = {}
-        queue = [(c["table_id"], c["column"])]
-        broken_tables = set()
-        while queue:
-            table, column = queue.pop(0)
-            for r in reads_of(d(), table):
-                key = (r["asset_id"], r["feature"])
-                if column is not None and column in r["columns"]:
-                    how = f"reads {column} of {table_words(d(), table)}"
-                elif column is None:
-                    how = f"reads {table_words(d(), table)}, which breaks"
-                else:
-                    how = None
-                if how and (key not in found or found[key][1] is None):
-                    found[key] = (r, how)
-                    if r["asset_kind"] == "table" and r["asset_id"] not in broken_tables:
-                        broken_tables.add(r["asset_id"])
-                        queue.append((r["asset_id"], None))
-                elif key not in found:
-                    found[key] = (r, None)
-        return list(found.values())
-
     def row(read: dict, how) -> dict:
-        name, owner, words = asset(read)
+        name, owner, words = asset_of(d(), read)
         many = USE_WORDS[read["asset_kind"]]
         n = read["uses_30_days"]
         used = f"{n:,} {many[:-1] if n == 1 else many}"
@@ -95,7 +96,7 @@ def install(app, ctx: Ctx):
                        read["id"])
 
     def whole(c: dict) -> dict:
-        rows = [row(r, how) for r, how in impact(c)]
+        rows = [row(r, how) for r, how in impact_of(d(), c)]
         facts = [("table", table_words(d(), c["table_id"])), ("change", change_words(c)),
                  ("proposed", f"{long_time(c['proposed_at'])} by {named(d(), c['proposed_by'])}"),
                  ("status", c["status"])]
