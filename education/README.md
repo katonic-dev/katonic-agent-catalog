@@ -26,15 +26,16 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 5 | [Academic Integrity Case Preparation](agents/integrity-case-preparation/) | Sets out a referred academic integrity case against the procedure's steps, as the case file for the panel | Workflow, api |
 | 6 | [Course Evaluation Summary](agents/course-evaluation-summary/) | Groups a course's evaluation comments by theme and counts each; the one agent with a model step | Workflow, api |
 | 7 | [Transfer Credit Evaluation Pack](agents/transfer-credit-evaluation/) | Prepares course-by-course match proposals for an incoming transcript, with the rule behind each and the courses left unmatched | Workflow, api |
+| 8 | [Graduation Requirements Audit](agents/graduation-requirements-audit/) | Lists every graduation requirement of an applicant as met, unmet or in progress, with the credits and any hold | Workflow, api |
 | | **Planning and resources** | | |
-| 8 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
-| 9 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
+| 9 | [Timetable Clash Review](agents/timetable-clash-review/) | Lists the clashes of rooms, staff and student groups in a school's timetable for a term | Workflow, api |
+| 10 | [Staff Workload Allocation Check](agents/workload-allocation-check/) | Checks each member of staff's allocated hours against the workload model; lists who is over or under | Workflow, api |
 | | **Finance** | | |
-| 10 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
-| 11 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
+| 11 | [Student Fee Account Review](agents/fee-account-review/) | Reads a student's fee account against the fee schedule, the payments and the awards; lists the differences | Workflow, api |
+| 12 | [Research Grant Budget Check](agents/grant-budget-check/) | Reads a grant's spend against its approved budget and the funder's rules; lists the lines over or not allowed | Workflow, api |
 | | **Student support** | | |
-| 12 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
-| 13 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
+| 13 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
+| 14 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 
 ## How an agent reaches the university's systems
 
