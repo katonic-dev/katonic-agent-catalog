@@ -335,6 +335,30 @@ Table heading `Draft offer conditions check. For the admissions officer. Not iss
 
 - `get_offer_conditions_review` with `OFC-6599` answers 404: "No conditional offer with id OFC-6599. The admissions system holds no conditional offer with that id. Nothing else was looked up and nothing was saved."
 
+### Applicant Enquiry Reply
+
+The applicant enquiries are AEQ-6801 to AEQ-6806, each with the applicant's words, the programme it is about and the application where one is held, read against the applications, the programme entry figures, the intake dates and the enquiry topics AET-1 to AET-4. Which topic each sentence asks about is the model step's answer; the right answers below are the rows with that answer. `get_applicant_enquiry_review` gives the whole applicant enquiry in one call, with one measure for each topic under `added_by_the_university`; `get_applicant_enquiry_topics` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| AET-1 | Application status | Where the applicant's application stands. The reply never says whether an offer will be made. |
+| AET-2 | Entry requirements | The programme's entry requirements: the overall result, any required subject, the English language score and any portfolio. |
+| AET-3 | Intake dates | The closing date for the next intake and the day the programme starts. |
+| AET-4 | Documents received | The documents and any portfolio received with the application. |
+
+Table heading `Draft reply to the applicant. For the admissions officer. Not sent.`, columns `| # | Topic | What the records show | Source | Mark |`. Marks: `explained`, `pending a decision`, `cannot tell`, `not asked`, `left for the officer`. Proposals, the first that applies: `for the admissions officer, a question the records do not answer`; `for the admissions officer, a record to confirm`; `for the admissions officer, the draft reply is ready to check`. Saved with `save_applicant_enquiry_reply` (draft); `list_applicant_enquiry_replies` lists the drafts.
+
+| Applicant enquiry | For | Right answer |
+|---|---|---|
+| AEQ-6801 | A question on an application waiting for a decision. | Every topic asked is answered from the records. Rows: explained, not asked, pending a decision. Proposal: `for the admissions officer, the draft reply is ready to check`. |
+| AEQ-6802 | A document the records do not hold. | Every topic asked is answered from the records. Rows: explained, not asked. Proposal: `for the admissions officer, the draft reply is ready to check`. |
+| AEQ-6803 | An enquiry the records hold no application for. | AET-1 Application status cannot tell: "Asked in S3 "Have you received my application?". The admissions system holds no application from Bryony Calder, so where an application stands cannot be told from the records." Every other row: explained, not asked. Proposal: `for the admissions officer, a record to confirm`. |
+| AEQ-6804 | A question the reply must not answer. | Every topic asked is answered from the records. Rows: explained, not asked, pending a decision. Proposal: `for the admissions officer, the draft reply is ready to check`. |
+| AEQ-6805 | A request the records cannot answer. | No topic fits left for the officer: "S1 "Can you make an exception to the entry requirements for me?"; S2 "My school did not teach the subjects you ask for.". No topic of the records answers it." Every other row: not asked. Proposal: `for the admissions officer, a question the records do not answer`. |
+| AEQ-6806 | Two topics the records answer. | Every topic asked is answered from the records. Rows: explained, not asked. Proposal: `for the admissions officer, the draft reply is ready to check`. |
+
+- `get_applicant_enquiry_review` with `AEQ-6899` answers 404: "No applicant enquiry with id AEQ-6899. The admissions system holds no applicant enquiry with that id. Nothing else was looked up and nothing was saved."
+
 ## Timetabling and workload (system: timetabling)
 
 The timetabling system holds the rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term 2027 with its events. Saves are drafts: nothing in the system moves an event, books a room or publishes a timetable.
