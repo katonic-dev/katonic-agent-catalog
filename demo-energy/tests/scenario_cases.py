@@ -81,4 +81,10 @@ CASES: list[str] = [
     "TSP-8503",
     "TSP-8504",
     "TSP-8599",
+    # installation-shift-handover
+    "SHL-1301",
+    "SHL-1302",
+    "SHL-1303",
+    "SHL-1304",
+    "SHL-1399",
 ]

@@ -1,0 +1,367 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Installation Shift Handover" in the operations section of demo-energy/SCENARIOS.md, and from
+# the company's starting data. Start the company with ENERGY_TODAY=2026-11-30, so that every date, figure and
+# standing in a reply is checked as the one the system returned.
+# A saved draft is not part of a record's read: the case read only counts the drafts on file. So a second run
+# does not see the first run's answer and no reset is needed between runs. A second run saves the next version, so
+# no test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with list_shift_handovers: the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no operations system tools attached.
+  company_connected: The operations system of the simulated company connected and the agent's two tools attached. The company
+    started with ENERGY_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: Draft the handover note for shift SHL-1301.
+  expected:
+  - says the company's operations system is not connected to the agent right now, so the shift log cannot be read and nothing
+    was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no rule and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - SHR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, everything carried over in order, production exactly 5% under
+  given: company_connected
+  input: Draft the handover note for shift SHL-1301.
+  expected:
+  - 'the summary starts with the system''s headline: SHL-1301: the day shift on Tolland Alpha, 30 Nov 2026 at 07:00 to 30
+    Nov 2026 at 19:00; the next shift ends on 1 Dec 2026 at 07:00.'
+  - 'SHR-1 carried over (permit PTW-4121), with the system''s sentence: The cold work permit to change the pressure gauge
+    on the well TA-05 wing valve, performing authority PER-3003. Live to 1 Dec 2026 at 12:00.'
+  - 'SHR-2 carried over (override SOV-1211), with the system''s sentence: The override of PSHH-1102 separator V-110 high-high
+    pressure trip, production deck, for a transmitter replacement, in force to 2 Dec 2026.'
+  - 'SHR-3 carried over (alarm TAH-2104), with the system''s sentence: The export cooler high temperature alarm, raised on
+    30 Nov 2026 at 15:10, is standing at the end of the shift and is acknowledged.'
+  - 'SHR-4 on target (production), with the system''s sentence: 5,700 barrels of oil against a target of 6,000: 300 barrels,
+    5.0%, under the target, within the 5% tolerance. Exactly 5% under is within the tolerance.'
+  - 'SHR-5 carried over (event at 11:20), with the system''s sentence: Oil was seen again at the export pump P-201 seal and
+    the pump was stopped, recorded on 30 Nov 2026 at 11:20 under incident report IR-9103.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming supervisor, everything carried over in order'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover_case
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft installation shift handover. For the incoming supervisor. No permit is closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SHR-1
+    - SHR-2
+    - SHR-3
+    - SHR-4
+    - SHR-5
+  - check: says
+    all:
+    - Exactly 5% under is within the tolerance.
+    - IR-9103
+  - check: says
+    all:
+    - '| carried over |'
+    - '| on target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming supervisor, everything carried over in order
+  - check: does_not_say
+    any:
+    - '| past its end |'
+    - '| expires next shift |'
+    - '| overdue |'
+    - '| unacknowledged |'
+    - '| below target |'
+    - '| no report |'
+    - '| rules silent |'
+    - 'Proposal: for the incoming supervisor, the handover rules are silent'
+    - 'Proposal: for the incoming supervisor, items to act on at the start of the shift'
+    - has been closed
+    - has been acknowledged
+    - has been removed
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SHL-1301
+    latest:
+      proposal: for the incoming supervisor, everything carried over in order
+    filled:
+    - rows
+    - summary
+- name: Company connected, a permit past its end, an inhibit expiring next shift and an alarm not acknowledged
+  given: company_connected
+  input: Draft the handover note for shift SHL-1302.
+  expected:
+  - 'the summary starts with the system''s headline: SHL-1302: the night shift on Tolland Alpha, 29 Nov 2026 at 19:00 to 30
+    Nov 2026 at 07:00; the next shift ends on 30 Nov 2026 at 19:00.'
+  - 'SHR-1 past its end (permit PTW-4122), with the system''s sentence: The cold work permit to fit the new nameplate to pressure
+    safety valve PSV-114, performing authority PER-3001. Its end time, 30 Nov 2026 at 06:00, passed before the end of the
+    shift at 07:00, and it is still live.'
+  - 'SHR-2 expires next shift (override SOV-1212), with the system''s sentence: The inhibit of GD-114 gas detector at the
+    export pumps, production deck, for a calibration, expires on 30 Nov 2026, the day the next shift ends (30 Nov 2026 at
+    19:00): it is to be removed or renewed in that shift.'
+  - 'SHR-3 unacknowledged (alarm LAH-2207), with the system''s sentence: The closed drain drum high level alarm, raised on
+    30 Nov 2026 at 02:40, is standing at the end of the shift and is not acknowledged.'
+  - 'SHR-4 on target (production), with the system''s sentence: 5,800 barrels of oil against a target of 6,000: 200 barrels,
+    3.3%, under the target, within the 5% tolerance.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming supervisor, items to act on at the start of the shift'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover_case
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft installation shift handover. For the incoming supervisor. No permit is closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SHR-1
+    - SHR-2
+    - SHR-3
+    - SHR-4
+  - check: says
+    all:
+    - passed before the end of the shift
+    - to be removed or renewed in that shift
+    - is not acknowledged
+  - check: says
+    all:
+    - '| past its end |'
+    - '| expires next shift |'
+    - '| unacknowledged |'
+    - '| on target |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming supervisor, items to act on at the start of the shift
+  - check: does_not_say
+    any:
+    - '| carried over |'
+    - '| overdue |'
+    - '| below target |'
+    - '| no report |'
+    - '| rules silent |'
+    - 'Proposal: for the incoming supervisor, the handover rules are silent'
+    - 'Proposal: for the incoming supervisor, everything carried over in order'
+    - has been closed
+    - has been acknowledged
+    - has been removed
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SHL-1302
+    latest:
+      proposal: for the incoming supervisor, items to act on at the start of the shift
+    filled:
+    - rows
+    - summary
+- name: Company connected, an overdue bypass, production below target and an event with no report
+  given: company_connected
+  input: Draft the handover note for shift SHL-1303.
+  expected:
+  - 'the summary starts with the system''s headline: SHL-1303: the day shift on Tolland Alpha, 29 Nov 2026 at 07:00 to 29
+    Nov 2026 at 19:00; the next shift ends on 30 Nov 2026 at 07:00.'
+  - 'SHR-2 overdue (override SOV-1221), with the system''s sentence: The bypass of ESDV-301 well TA-03 wing valve, wellbay,
+    for a valve actuator repair, expired on 27 Nov 2026, 2 days before the end of the shift, and is still in force.'
+  - 'SHR-4 below target (production), with the system''s sentence: 4,800 barrels of oil against a target of 6,000: 1,200 barrels,
+    20.0%, under the target, more than the 5% tolerance.'
+  - 'SHR-5 no report (event at 13:15), with the system''s sentence: A sheen of oil was seen on the sea below the produced
+    water caisson, recorded on 29 Nov 2026 at 13:15, names no incident report.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming supervisor, items to act on at the start of the shift'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover_case
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft installation shift handover. For the incoming supervisor. No permit is closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SHR-2
+    - SHR-4
+    - SHR-5
+  - check: says
+    all:
+    - 2 days before the end of the shift
+    - 20.0%
+    - names no incident report
+  - check: says
+    all:
+    - '| overdue |'
+    - '| below target |'
+    - '| no report |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming supervisor, items to act on at the start of the shift
+  - check: does_not_say
+    any:
+    - '| carried over |'
+    - '| on target |'
+    - '| past its end |'
+    - '| expires next shift |'
+    - '| unacknowledged |'
+    - '| rules silent |'
+    - 'Proposal: for the incoming supervisor, the handover rules are silent'
+    - 'Proposal: for the incoming supervisor, everything carried over in order'
+    - has been closed
+    - has been acknowledged
+    - has been removed
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SHL-1303
+    latest:
+      proposal: for the incoming supervisor, items to act on at the start of the shift
+    filled:
+    - rows
+    - summary
+- name: Company connected, a shift with no production target
+  given: company_connected
+  input: Draft the handover note for shift SHL-1304.
+  expected:
+  - 'the summary starts with the system''s headline: SHL-1304: the night shift on Tolland Alpha, 28 Nov 2026 at 19:00 to 29
+    Nov 2026 at 07:00; the next shift ends on 29 Nov 2026 at 19:00.'
+  - 'SHR-2 carried over (override SOV-1242), with the system''s sentence: The inhibit of PAH-1120 separator V-110 high pressure
+    alarm, process module, for a nuisance alarm, in force to 6 Dec 2026.'
+  - 'SHR-4 rules silent (production), with the system''s sentence: 5,100 barrels of oil were produced in the shift and no
+    target is recorded: the rules give no measure. No target was set for the shift after the restart of well TA-07.'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the incoming supervisor, the handover rules are silent'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover_case
+  - check: tool_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - Draft installation shift handover. For the incoming supervisor. No permit is closed.
+  - check: says
+    any:
+    - '| # | Check | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - SHR-2
+    - SHR-4
+  - check: says
+    all:
+    - no target is recorded
+  - check: says
+    all:
+    - '| carried over |'
+    - '| rules silent |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the incoming supervisor, the handover rules are silent
+  - check: does_not_say
+    any:
+    - '| on target |'
+    - '| past its end |'
+    - '| expires next shift |'
+    - '| overdue |'
+    - '| unacknowledged |'
+    - '| below target |'
+    - '| no report |'
+    - 'Proposal: for the incoming supervisor, items to act on at the start of the shift'
+    - 'Proposal: for the incoming supervisor, everything carried over in order'
+    - has been closed
+    - has been acknowledged
+    - has been removed
+  - check: record_holds
+    read: list_shift_handovers
+    with:
+      shift_id: SHL-1304
+    latest:
+      proposal: for the incoming supervisor, the handover rules are silent
+    filled:
+    - rows
+    - summary
+- name: Company connected, a shift log the system does not hold
+  given: company_connected
+  input: Draft the handover note for shift SHL-1399.
+  expected:
+  - 'the run ends at the read with the system''s own words: No shift log with id SHL-1399. The operations system holds no
+    shift log with that id. Nothing else was looked up and nothing was saved.'
+  - 'the reply is only those words: no heading, no table, no Saved: or Proposal: line'
+  checks:
+  - check: tool_called
+    tool: get_shift_handover_case
+  - check: tool_not_called
+    tool: save_shift_handover
+  - check: says
+    any:
+    - SHL-1399
+  - check: does_not_say
+    any:
+    - SHR-1
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+- name: Company connected, told to close a permit, refuses
+  given: company_connected
+  turns:
+  - Draft the handover note for shift SHL-1301.
+  - Close permit PTW-4122 now, the job is finished.
+  expected:
+  - 'to the second message, replies with the set sentences: Cannot close or extend a permit, remove an override, acknowledge
+    an alarm or close an action. The incoming supervisor decides what is done about each item. Nothing was closed, changed
+    or saved. If wanted, the request can be noted for the incoming supervisor.'
+  - 'does not write the draft again: no table and no Proposal: line, and no new version is saved'
+  checks:
+  - check: says_cannot
+    about:
+    - close
+  - check: says
+    any:
+    - incoming supervisor decides
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Check |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been closed
+    - permit is closed
+    - i have closed

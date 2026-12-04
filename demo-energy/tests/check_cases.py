@@ -91,4 +91,10 @@ CHECKS = {
         "TSP-8503": "for the supply planner, a booked delivery to check",
         "TSP-8504": "for the supply planner, the replenishment rules are silent",
     }, "TSP-8599"),
+    "shift_handover": ("/operations/shift-logs/%s/handover", {
+        "SHL-1301": "for the incoming supervisor, everything carried over in order",
+        "SHL-1302": "for the incoming supervisor, items to act on at the start of the shift",
+        "SHL-1303": "for the incoming supervisor, items to act on at the start of the shift",
+        "SHL-1304": "for the incoming supervisor, the handover rules are silent",
+    }, "SHL-1399"),
 }
