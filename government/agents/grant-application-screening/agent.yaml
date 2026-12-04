@@ -45,6 +45,11 @@ needs:
     operations:
       - get_grant_application_screening
       - save_grant_screening
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_municipality_systems: [grants]
 
