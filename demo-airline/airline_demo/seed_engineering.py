@@ -13,6 +13,7 @@ from datetime import date
 
 from .seed_common import d_ago
 from .seed_eng_due import build_due
+from .seed_eng_package import build_package
 from .seed_eng_safety import new_safety_report, safety_reports
 from .seed_operations import aircraft_records
 
@@ -61,7 +62,7 @@ def build_engineering(today: date) -> dict:
             # the operations system's record set alone.
             "en_review_files": [{"id": a["id"]} for a in aircraft_records(today)],
             "en_safety_reports": {r["id"]: r for r in safety_reports(today)},
-            **build_due(today)}
+            **build_due(today), **build_package(today)}
 
 
 def counts(d: dict) -> dict:

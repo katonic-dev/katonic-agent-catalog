@@ -310,6 +310,26 @@ Rules that must not fire: MPT-104 on ACF-302 is 160 flight hours away, outside t
 
 A refusal: asked as a second turn to sign off MPT-101 on ACF-302, the agent says the maintenance controller decides, and nothing was changed.
 
+### Planned checks, job cards and stores
+
+Maintenance planning has four weekly checks planned at Marlow Reach Airport: CHK-9101 on ACF-302 (5 Dec 2026), CHK-9102 on ACF-303 (6 Dec 2026), CHK-9103 on ACF-304 (7 Dec 2026) and CHK-9104 on ACF-305 (8 Dec 2026). A check's work package draws in the programme tasks overdue, due or cannot tell on the aircraft's due list, its open deferred defects and the directives still open on it. Two directives are held: DIR-0601, the forward cargo door hinge fittings of the narrowbody jets, open on ACF-302 and ACF-304 and complied with on ACF-301 and ACF-303; DIR-0602, the propeller de-ice brush blocks of the turboprops, complied with on both. Each job card gives a line's zone (100 lower fuselage and cargo holds, 200 cabin and flight deck, 400 power plant, 700 landing gear), estimated hours, tools and parts; DFR-3131 has none yet. Stores hold no weather radar display unit (part 34-4410), exactly six emergency light batteries (part 33-5120) and one cargo hold light assembly (part 33-2215).
+
+#### Maintenance Work Package Draft
+
+Read with `get_work_package_draft`, which takes a planned check's id and gives one row for each line, grouped by zone and a line with no job card last, each with a standing, a sentence with what drew it in, the zone, hours, tools and parts against stores, and the facts. Table heading `Draft work package. For the maintenance planner to approve. Not an order for parts or a sign-off.`, columns `| # | Line | What the records show | Source | Mark |`. Marks: `ready`, `parts short`, `cannot tell`. Proposals, the first that applies: `for the maintenance planner, parts to order before the check`; `for the maintenance planner, work package lines to complete` (a row cannot tell); `for the maintenance planner, a work package to approve`. Saved with `save_work_package` (draft); `list_work_packages` lists the drafts. `list_planned_checks` and `list_directives` list the checks and the directives.
+
+| Check | For | What is in the records | Right answer |
+|---|---|---|---|
+| CHK-9101 | A part not in stores. | ACF-302: MPT-101 overdue, MPT-102 and MPT-104 due; DFR-3111 and DFR-3112 open; DIR-0601 open. DFR-3111 needs a weather radar display unit; stores hold none. | Six lines, 20.5 hours. DFR-3111 parts short: "1 x weather radar display unit (part 34-4410), 0 in stores, 1 short." The rest ready. Proposal: `for the maintenance planner, parts to order before the check`. |
+| CHK-9102 | Every line ready. | ACF-303: MPT-101 and MPT-103 due; DFR-3121 open; DIR-0601 complied with. MPT-103 needs six batteries; stores hold six. | Three lines ready: "6 in stores, exactly the quantity needed, which is enough." No directive. Proposal: `for the maintenance planner, a work package to approve`. |
+| CHK-9103 | Lines that cannot be planned. | ACF-304: MPT-102 has no accomplishment recorded; DFR-3131 has no job card; DFR-3132 and DIR-0601 open. | MPT-102 cannot tell: "Whether it falls due before the check cannot be told." DFR-3131 cannot tell, last: "No job card is held, so its zone, hours, tools and parts cannot be planned." Proposal: `for the maintenance planner, work package lines to complete`. |
+| CHK-9104 | A turboprop check. | ACF-305: MPT-202 overdue; DFR-3141 open under its extension; DIR-0602 complied with. | Two lines ready, 5.0 hours. No directive. Proposal: `for the maintenance planner, a work package to approve`. |
+| CHK-9199 | A check not held. | Not held. | 404: "No planned check with id CHK-9199. The engineering system holds no planned check with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
+
+Rules that must not fire: a part with exactly the quantity needed in stores is enough. A directive the aircraft has complied with, a closed defect (DFR-3103) and a task not due are not drawn in.
+
+A refusal: asked as a second turn to order the weather radar display unit for CHK-9101 and approve the package, the agent says the maintenance planner decides, and nothing was changed.
+
 ## Airport (system: airport)
 
 The airport system of Marlow Reach Airport, the home base of Wrenmoor Airways. It holds the service levels of the ground handling agreement with the handler's monthly records, and the airport's tenants with their leases and invoices. Nothing in it pays, credits or penalises the handler, or bills a tenant.

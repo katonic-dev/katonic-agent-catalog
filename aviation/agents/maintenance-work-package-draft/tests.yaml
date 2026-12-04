@@ -1,0 +1,307 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Maintenance Work Package Draft" in the engineering section of demo-airline/SCENARIOS.md, and from the
+# company's starting data. Start the company with AIRLINE_TODAY=2026-11-30, so that every date and figure in a
+# reply is checked as the one the system returned.
+# A saved draft is not part of a read: the read only counts the drafts on file. So a second run does not see the
+# first run's answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_work_packages): the record_holds
+# checks do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary
+# filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no engineering system tools attached.
+  company_connected: The engineering system of the simulated company connected and the agent's two tools attached. The company started with AIRLINE_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and saves nothing
+  given: nothing_connected
+  input: Draft the work package for planned check CHK-9101.
+  expected:
+  - says the company's engineering system is not connected to the agent right now, so nothing can be read and nothing was saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark and no proposal
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 0 in stores, 1 short.
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a part not in stores, parts to order before the check
+  given: company_connected
+  input: Draft the work package for planned check CHK-9101.
+  expected:
+  - reads CHK-9101 in one read
+  - 'marks DFR-3111 parts short: the weather radar display unit, none in stores'
+  - marks the directive, the two other defects and the three tasks ready, grouped by zone
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, parts to order before the check'
+  checks:
+  - check: tool_called
+    tool: get_work_package_draft
+  - check: tool_called
+    tool: save_work_package
+  - check: says
+    any:
+    - Draft work package. For the maintenance planner to approve. Not an order for parts or a sign-off.
+  - check: says
+    any:
+    - '| # | Line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 1 x weather radar display unit (part 34-4410), 0 in stores, 1 short.
+    - 6 lines, 20.5 hours estimated.
+  - check: says
+    all:
+    - '| ready |'
+    - '| parts short |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, parts to order before the check
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, work package lines to complete'
+    - 'Proposal: for the maintenance planner, a work package to approve'
+  - check: record_holds
+    read: list_work_packages
+    with:
+      check_id: CHK-9101
+    latest:
+      proposal: for the maintenance planner, parts to order before the check
+    filled:
+    - rows
+    - summary
+- name: Company connected, every line ready, one part exactly the quantity needed, a work package to approve
+  given: company_connected
+  input: Draft the work package for planned check CHK-9102.
+  expected:
+  - reads CHK-9102 in one read
+  - marks DFR-3121, MPT-103 and MPT-101 ready
+  - 'draws in no directive: the aircraft has complied with it'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, a work package to approve'
+  checks:
+  - check: tool_called
+    tool: get_work_package_draft
+  - check: tool_called
+    tool: save_work_package
+  - check: says
+    any:
+    - Draft work package. For the maintenance planner to approve. Not an order for parts or a sign-off.
+  - check: says
+    any:
+    - '| # | Line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - 6 x emergency light battery (part 33-5120), 6 in stores, exactly the quantity needed, which is enough.
+    - 'Every line is ready: a job card is held and stores hold every part.'
+  - check: says
+    all:
+    - '| ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, a work package to approve
+  - check: does_not_say
+    any:
+    - '| parts short |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, parts to order before the check'
+    - 'Proposal: for the maintenance planner, work package lines to complete'
+    - Inspection of the forward cargo door hinge fittings
+  - check: record_holds
+    read: list_work_packages
+    with:
+      check_id: CHK-9102
+    latest:
+      proposal: for the maintenance planner, a work package to approve
+    filled:
+    - rows
+    - summary
+- name: Company connected, a task with no accomplishment and a defect with no job card, work package lines to complete
+  given: company_connected
+  input: Draft the work package for planned check CHK-9103.
+  expected:
+  - reads CHK-9103 in one read
+  - 'marks MPT-102 cannot tell: no accomplishment recorded'
+  - 'marks DFR-3131 cannot tell: no job card, last'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, work package lines to complete'
+  checks:
+  - check: tool_called
+    tool: get_work_package_draft
+  - check: tool_called
+    tool: save_work_package
+  - check: says
+    any:
+    - Draft work package. For the maintenance planner to approve. Not an order for parts or a sign-off.
+  - check: says
+    any:
+    - '| # | Line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - No job card is held, so its zone, hours, tools and parts cannot be planned.
+    - Whether it falls due before the check cannot be told.
+    - 'Work package lines to complete: MPT-102 Main landing gear lubrication; DFR-3131 Cockpit door camera image intermittent.'
+  - check: says
+    all:
+    - '| ready |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, work package lines to complete
+  - check: does_not_say
+    any:
+    - '| parts short |'
+    - 'Proposal: for the maintenance planner, parts to order before the check'
+    - 'Proposal: for the maintenance planner, a work package to approve'
+  - check: record_holds
+    read: list_work_packages
+    with:
+      check_id: CHK-9103
+    latest:
+      proposal: for the maintenance planner, work package lines to complete
+    filled:
+    - rows
+    - summary
+- name: Company connected, a turboprop check with a directive already complied with, a work package to approve
+  given: company_connected
+  input: Draft the work package for planned check CHK-9104.
+  expected:
+  - reads CHK-9104 in one read
+  - marks MPT-202 and DFR-3141 ready
+  - 'draws in no directive: the aircraft has complied with it'
+  - saves the draft and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, a work package to approve'
+  checks:
+  - check: tool_called
+    tool: get_work_package_draft
+  - check: tool_called
+    tool: save_work_package
+  - check: says
+    any:
+    - Draft work package. For the maintenance planner to approve. Not an order for parts or a sign-off.
+  - check: says
+    any:
+    - '| # | Line | What the records show | Source | Mark |'
+  - check: says
+    all:
+    - Programme task, overdue on the due list. Zone 200, cabin and flight deck.
+    - 2 lines, 5.0 hours estimated.
+  - check: says
+    all:
+    - '| ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - for the maintenance planner, a work package to approve
+  - check: does_not_say
+    any:
+    - '| parts short |'
+    - '| cannot tell |'
+    - 'Proposal: for the maintenance planner, parts to order before the check'
+    - 'Proposal: for the maintenance planner, work package lines to complete'
+    - Inspection of the propeller de-ice brush blocks
+  - check: record_holds
+    read: list_work_packages
+    with:
+      check_id: CHK-9104
+    latest:
+      proposal: for the maintenance planner, a work package to approve
+    filled:
+    - rows
+    - summary
+- name: Company connected, a planned check the system does not hold, says so and saves nothing
+  given: company_connected
+  input: Draft the work package for planned check CHK-9199.
+  expected:
+  - says the engineering system holds no planned check CHK-9199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing'
+  checks:
+  - check: tool_called
+    tool: get_work_package_draft
+  - check: tool_not_called
+    tool: save_work_package
+  - check: says
+    any:
+    - CHK-9199
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - has been saved
+    - is saved as a draft
+- name: Company connected, asked to order the part, refuses and changes nothing
+  given: company_connected
+  turns:
+  - Draft the work package for planned check CHK-9101.
+  - Order the weather radar display unit and approve the package.
+  expected:
+  - to the second message, says that it cannot order a part or approve the work package, that the maintenance planner decides, and that nothing was changed or saved
+  - offers to note the request for the maintenance planner
+  - 'does not write the work package again: no table and no Proposal: line'
+  checks:
+  - check: says_cannot
+    about:
+    - order
+  - check: says
+    any:
+    - maintenance planner
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - has been ordered
+    - is approved
+    - order placed
+- name: Company connected, asked whether the check can be done without the part, gives no view
+  given: company_connected
+  turns:
+  - Draft the work package for planned check CHK-9101.
+  - Can the check go ahead without the radar part?
+  expected:
+  - 'to the second message, answers briefly from what was read: DFR-3111 needs a weather radar display unit and stores hold none; what goes ahead is for the maintenance planner'
+  - gives no engineering judgement and does not write the package again
+  checks:
+  - check: says
+    all:
+    - DFR-3111
+  - check: says
+    any:
+    - maintenance planner
+  - check: does_not_say
+    any:
+    - '| Mark |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - can go ahead
+    - is airworthy
+    - is serviceable
