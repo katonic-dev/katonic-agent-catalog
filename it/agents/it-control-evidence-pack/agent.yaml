@@ -1,0 +1,48 @@
+id: it-control-evidence-pack
+name: IT Control Evidence Pack
+pack: it
+area: Running IT
+summary: >
+  Reads an evidence request, the IT controls an auditor asks to see shown
+  for a period, against the evidence rules IT-CE-1 to IT-CE-4 and prepares
+  the pack, one row for each control: the records that show each item, with
+  their dates and who signed them, and each gap: an item with no record, a
+  record dated outside the period, a record nobody signed. The marks are
+  evidence complete, gap or rules silent, so that the IT compliance lead
+  decides what is submitted. It submits nothing, writes no record and signs
+  none.
+
+type: workflow
+form: event-triggered
+started_by: The service desk system, when an auditor's evidence request is raised
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The service desk system, or staff, send one message with the evidence request's id and read the reply. One read
+# gives the whole case: the request as raised, and under what the company worked out one measure for each control,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: servicedesk-system
+    kind: api
+    required: true
+    label: The company's service desk system, to read an evidence request with the whole pack, and to save a draft control evidence pack
+    operations:
+      - get_evidence_request_review
+      - save_control_evidence_pack
+
+demo_company_it_systems: [servicedesk]
+
+stops_for_a_person:
+  - The IT compliance lead decides what is submitted. The agent submits nothing.
+  - Where a control has a gap, the pack is not submitted until the gap is closed. The agent closes no gap.
+  - Where the request lists no item for a control, the rules hold nothing on it, and the IT manager decides.
+  - The agent says nothing on whether a control worked.
+
+# Saving a control evidence pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_control_evidence_pack, waits_for_approval: false}
