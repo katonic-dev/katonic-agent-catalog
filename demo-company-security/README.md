@@ -18,7 +18,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 6 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 11 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 10 |
-| access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 10 |
+| access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 14 |
 | assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 7 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -65,6 +65,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Access security
 
 - A role's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_account_check_accounts` gives one check whole with each account measured: holder has left, no owner, dormant, already disabled or active. Exactly 60 days counts for a person's account and exactly 90 for a service account. `save_account_check_list` saves a draft for the identity security engineer and changes nothing else. `POST /admin/simulate/account-check` adds a check from SEAK-8901.
 - `get_privileged_review_proposals` gives one review whole with a proposal for each assignment of the role: propose remove, owner to confirm for a service account, or propose keep. Exactly 90 days unused counts; exactly 30 days never used does not. `save_privileged_review_pack` saves a draft for the role's owner and changes nothing else. `POST /admin/simulate/privileged-review` adds a review from SEPV-8901.
 - `get_sign_in_investigation_risk` gives one investigation whole with each rule SE-RS-1 to SE-RS-5 measured on the account's sign-ins in the window: risk found, not enough records where a place is not located, or no risk found. Exactly 900 km an hour is not a risk; exactly three prompts and ten failures are. `save_investigation_note` saves a draft for the identity security engineer and changes nothing else. `POST /admin/simulate/sign-in-risk` adds an investigation from SERI-8901.
 
@@ -117,6 +118,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/account-check` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "account-check", "item_id": "...", "system": "access", "demo_data": true}`.
 - `POST /admin/simulate/alert-raised` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "alert-raised", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/case-opened` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "case-opened", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/detection-review` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "detection-review", "item_id": "...", "system": "monitoring", "demo_data": true}`.

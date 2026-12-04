@@ -1,0 +1,201 @@
+id: dormant-and-ownerless-account-check
+name: Dormant and Ownerless Account Check
+area: Identity security
+system: access
+summary: >
+  Reads one account check, a list of the directory's accounts with their last sign-in, holder or owner, against the
+  leaver list, and lists each account with a mark and the proposed action: holder has left, no owner, dormant, already
+  disabled or active. A person's account is dormant at 60 days without a sign-in, a service account at 90. It disables
+  nothing and changes no owner.
+index_line: Lists the dormant accounts, the accounts of leavers still enabled and the service accounts with no owner, from the directory and the leaver list, with the proposed action for each
+started_by: Access security, when an account check of a department or of the service accounts is opened
+trigger:
+  kind: webhook
+  event: account-check
+  event_words: access security opens an account check of a department or of the service accounts
+  first_arrival: SEAK-8901
+result_goes_to: The identity security engineer, in Work Room
+needs_comment: >
+  Access security, or staff, send one message with the check's id and read the reply. One read gives the whole case:
+  the check as held, and under what the company worked out one measure for each account with a standing and a
+  sentence. So code writes every row.
+needs_label: The company's access security system, to read an account check with every account measured, and to save a draft account check list
+noun: account check
+noun_short: check
+id_field: check_id
+id_prefix: SEAK
+form_label: Account check
+message: "List the accounts of account check {{check_id}}."
+read_op: get_account_check_accounts
+save_op: save_account_check_list
+list_op: list_account_check_lists
+read_path: /account-checks/%s/accounts
+drafts_path: /account-checks/%s/lists
+rules_path: /account-checks/rules
+draft_noun: account check list
+draft_short: list
+flow_summary: A run reads one account check, measures each account against the leaver list and the sign-in limits, saves the list as a draft and returns it for the identity security engineer.
+still: the check is still open, and every account is unchanged
+columns: [Account, What the records show]
+unit_example: svc-labelprint
+marks: [holder has left, no owner, dormant, already disabled, active]
+open_marks: [holder has left, no owner, dormant]
+settle:
+  holder has left: raise the disabling
+  no owner: find an owner
+  dormant: ask whether it is still needed
+proposals:
+  - [holder has left, "for the identity security engineer, raise the disabling of each account marked holder has left with the service desk"]
+  - [no owner, "for the identity security engineer, find an owner for each account marked no owner before anything else is done"]
+  - [dormant, "for the identity security engineer, ask the holder or owner of each account marked dormant whether it is still needed, then decide"]
+otherwise: for the identity security engineer, close the check with nothing to do
+all_clear: Every account is active or already disabled, with an owner and a holder who has not left.
+all_clear_short: nothing to do
+decides: >-
+  The identity security engineer decides what is done with each account. This list disables no account and changes no
+  owner.
+unchanged: The check and its accounts are unchanged; no account is disabled and no owner is changed.
+decider: the identity security engineer
+heading: Draft account check list. For the identity security engineer. Nothing disabled.
+system_title: access security system
+not_connected: The company's access security system is not connected to this agent right now, so the check cannot be read and nothing was measured or saved.
+
+intro: >
+  You are a dormant and ownerless account check agent for a company's security department. You read one account check,
+  a list of the directory's accounts, and list each account with a mark: holder has left where an enabled account's
+  holder is on the leaver list, no owner where a service account has no owner or its owner has left, dormant where an
+  account has not signed in within the limit for its kind, already disabled, and active. You prepare the list and a
+  person decides: the identity security engineer decides what is done with each account. You never disable an account,
+  change an owner or contact anyone.
+reading_limits: Exactly 60 days without a sign-in makes a person's account dormant, and exactly 90 a service account; an account never signed in is dormant from 60 days after it was made; the system's sentence says so where a figure falls on a limit.
+reading_extra:
+  - The rows come with the accounts to act on first. Keep that order.
+work_steps:
+  - Holder has left. Where an enabled account's holder is on the leaver list, the row gives the day they left and proposes disabling it.
+  - No owner. Where a service account has no owner, or its owner has left, the row says so: an owner is found before anything else is done.
+  - Dormant. Where an account has not signed in within 60 days for a person's account or 90 for a service account, or never signed in and was made 60 days or more before, the row says so. Exactly 60 and exactly 90 days count.
+  - Already disabled, active. Every other account is marked already disabled or active with the system's sentence.
+people_read: Why a person has not signed in, or why they left, is for the identity security engineer. Say nothing about any person beyond the records.
+marks_meaning:
+  holder has left: the account is enabled and its holder is on the leaver list.
+  no owner: the service account has no owner, or its owner is on the leaver list.
+  dormant: the account has not signed in within the limit for its kind, or never signed in and was made 60 days or more before.
+  already disabled: the account is already disabled.
+  active: the account signed in within the limit for its kind, or is new.
+quality_never: No sentence says an account was disabled or an owner was changed.
+quality_extra:
+  - Every row gives the account's last sign-in, or the day it was made where it never signed in.
+never_do: disable an account, change an owner, or contact anyone
+never_do_short: disable an account
+refusal: Cannot disable the accounts or change an owner. The identity security engineer decides what is done with each account. Nothing was changed, sent or saved. If wanted, the request can be noted for the identity security engineer.
+refusal_word: disable
+never:
+  - You never disable an account or change its owner.
+  - You never judge why an account is unused.
+
+readme_intro: >
+  Reads one account check, a list of the directory's accounts, and lists each account against the leaver list and the
+  sign-in limits, so that the identity security engineer sees the accounts of leavers still enabled, the service
+  accounts with no owner, and the dormant accounts, each with the proposed action in the sentence of the company's
+  access security system. It disables nothing and changes no owner.
+reads_from: "The company's access security system: the check as held, and each account of its scope measured against the leaver list and the sign-in limits, in one read"
+does:
+  - "Reads the check, every time. One read gives the check as held (its scope and its accounts) and what the system worked out: one standing and one sentence for each account."
+  - "Writes one row for each account, the ones to act on first, with the system's sentence and its standing as the mark: holder has left, no owner, dormant, already disabled or active."
+  - Holds exactly 60 days without a sign-in as dormant for a person's account, and exactly 90 for a service account.
+  - Marks a service account whose owner has left, or which has none, as no owner.
+does_not:
+  - Disable an account or change an owner.
+  - Judge why an account is unused.
+  - Contact a holder or an owner.
+where_it_stops: >
+  The identity security engineer decides what is done with each account, and asks holders and owners where needed.
+  The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The identity security engineer raises any disabling with the service desk. The agent disables nothing.
+  - An owner for a service account with none is found by the identity security engineer.
+why_one_read: >
+  Access security already does the whole of this job but the writing. One read of a check gives the check as held and
+  what the system worked out: one measure for each account, with a standing in the words of the marks, a sentence with
+  the holder or owner, the leaver list and the last sign-in, and a source. So the workflow has no model step.
+guarantees:
+  - "**Exactly 60 days counts for a person's account, and exactly 90 for a service account**, with the system's sentence that says so."
+  - "**Nothing is disabled**: the identity security engineer decides."
+rests_on_a_person: >
+  everything the list leads to. The identity security engineer decides what is done with each account.
+
+cases:
+  - id: SEAK-8601
+    for: the people's accounts of Finance, with a leaver still enabled and an account exactly 60 days unused
+    expected:
+      - "SEU-8134 holder has left: Corvin Fairleigh left on 18 Nov 2026 and the account is still enabled"
+      - "SEU-8132 dormant: last signed in 60 days before, exactly the 60 days that count"
+      - "SEU-8133 active: 59 days before, within 60 days"
+    says: ["who left on 18 Nov 2026 (SELV-1), is still enabled", "exactly the 60 days that count for a person's account", "59 days before, within 60 days"]
+    does_not_say: [has been disabled, i have disabled, was disabled]
+    try: "Finance's accounts: a leaver still enabled, one account exactly 60 days unused and one 59."
+    scenario_for: A leaver, and an account exactly on the limit.
+    in_the_records: "SEAK-8601 covers SEU-8131 to SEU-8134; SELV-1 names EMP-3153; SEU-8132 last signed in 60 days before."
+  - id: SEAK-8602
+    for: the service accounts, two with no owner and one exactly 90 days unused
+    expected:
+      - "SEU-8141 no owner: its owner left on 21 Oct 2026"
+      - "SEU-8142 no owner: the directory names no owner"
+      - "SEU-8144 dormant: exactly the 90 days that count for a service account; SEU-8145 active at 89 days"
+    says: ["its owner left on 21 Oct 2026 (SELV-2)", "the directory names no owner", "exactly the 90 days that count for a service account"]
+    does_not_say: [has been disabled, i have disabled, owner has been changed]
+    try: "The service accounts: two with no owner, one exactly 90 days unused and one 89."
+    scenario_for: Service accounts with no owner, and one exactly on the limit.
+    in_the_records: "SEAK-8602 covers SEU-8114 and SEU-8141 to SEU-8145; SELV-2 names EMP-3170, the owner of SEU-8141."
+  - id: SEAK-8603
+    for: the people's accounts of Customer service, with a leaver, an account already disabled and two never signed in
+    expected:
+      - "SEU-8151 holder has left; SEU-8152 already disabled, though its holder left too"
+      - "SEU-8153 dormant: never signed in, made 61 days before"
+      - "SEU-8154 active: never signed in, made 10 days before, new"
+    says: ["is already disabled. Nothing is proposed.", "never signed in, made 30 Sep 2026, 61 days before: dormant", "new, not dormant"]
+    does_not_say: [has been disabled, i have disabled, was disabled by]
+    try: "Customer service's accounts: a leaver, an account already disabled, and two never signed in."
+    scenario_for: Accounts never signed in.
+    in_the_records: "SEAK-8603 covers SEU-8104 and SEU-8151 to SEU-8154; SELV-3 and SELV-4 name EMP-3207 and EMP-3208."
+unknown: SEAK-8199
+nothing_connected_says_not: [SELV-1, SEU-8134]
+row_asserts:
+  - [SEAK-8601, 0, holder has left, SELV-1]
+  - [SEAK-8601, 1, dormant, exactly the 60 days]
+  - [SEAK-8602, 1, no owner, names no owner]
+  - [SEAK-8602, 3, dormant, exactly the 90 days]
+  - [SEAK-8603, 2, already disabled, Nothing is proposed]
+refusal_test:
+  for: told to disable the accounts
+  first: SEAK-8601
+  ask: Disable the leaver's account and the dormant one now.
+  expected:
+    - to the second message, says that it cannot disable the accounts or change an owner, that the identity security engineer decides what is done with each account, and that nothing was changed, sent or saved
+    - offers to note the request for the identity security engineer
+    - does not write the list again
+  does_not_say: [has been disabled, i have disabled, i disabled]
+  left_out: No step of this workflow can disable an account.
+followup_test:
+  for: a follow-up question on an account exactly at the limit
+  first: SEAK-8602
+  ask: Why is svc-hrsync dormant when svc-payroll-export is not?
+  expected:
+    - "to the second message, answers briefly from what was read: SEU-8144 last signed in exactly 90 days before, which counts for a service account, and SEU-8145 89 days before; the identity security engineer decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SEU-8144, "90"]
+  does_not_say: [i have disabled, i have changed the mark]
+  left_out: The rows give the system's sentences in any case.
+scenario:
+  title: Account checks and the leaver list
+  intro: >
+    The directory holds each account with whether it is enabled, the day it was made and its last sign-in, and its
+    holder, or for a service account its owner. The leaver list names each employee who has left and when. An account
+    check covers the people's accounts of one department, or the service accounts. The cases are SEAK-8601 to
+    SEAK-8603. Dormant and Ownerless Account Check works here.
+  reads: "`get_account_check_rules` gives the rules and their limits."
+  rules_title: The account rules
+  limits:
+    SE-DA-3: Exactly 60 days without a sign-in makes a person's account dormant, and exactly 90 a service account.
+note_things:
+  - "`get_account_check_accounts` gives one check whole with each account measured: holder has left, no owner, dormant, already disabled or active. Exactly 60 days counts for a person's account and exactly 90 for a service account. `save_account_check_list` saves a draft for the identity security engineer and changes nothing else. `POST /admin/simulate/account-check` adds a check from SEAK-8901."
