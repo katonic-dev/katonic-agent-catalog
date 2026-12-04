@@ -1,0 +1,46 @@
+id: analysis-query-check
+name: Analysis Query Check
+pack: data-analytics
+area: Questions and self-service analytics
+summary: >
+  Reads a drafted analysis with its query, the metric definitions and the
+  certified tables, and prepares the check against the rules DT-AQ-1 to DT-
+  AQ-5: an uncertified table, a metric worked out otherwise than its
+  definition, a join that multiplies rows, a missing standard filter, and a
+  total that does not match the certified figure, so that the analyst
+  decides what to fix. It changes no analysis and shares nothing.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when an analyst puts a drafted analysis forward for review
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The reporting and metrics system, or staff, send one message with the analysis's id and read the reply. One read
+# gives the whole case: the analysis as drafted, and under what the company worked out one measure for each rule of
+# the check, with a standing and a sentence. So code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a drafted analysis with its query check worked out, and to save a draft check
+    operations:
+      - get_analysis_review
+      - save_query_check
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The analyst decides what to fix. The agent changes nothing.
+  - Why a total departs is for the analyst to find; the check names where the analysis departs, not why the figure is wrong.
+  - The analysis is shared, or not, by the analyst.
+  - The agent rewrites no query.
+
+# Saving an analysis query check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_query_check, waits_for_approval: false}
