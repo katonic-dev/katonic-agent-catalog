@@ -54,6 +54,7 @@ index:
         - reference-code-list-change-review
     - area: Model operations and model records
       agents:
+        - model-record-draft
         - model-drift-brief
     - area: Data products, platform cost and the governance office
       agents:

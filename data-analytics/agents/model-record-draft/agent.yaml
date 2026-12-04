@@ -1,0 +1,45 @@
+id: model-record-draft
+name: Model Record Draft
+pack: data-analytics
+area: Model operations and model records
+summary: >
+  Reads a model record request with the registry entry of one model version,
+  and drafts the model record against the rules DT-MR-1 to DT-MR-6: intended
+  use, training data, metrics for each segment, limits and owner, each
+  filled from the registry or marked blank, so that the model owner fills
+  the blanks and signs. It signs no record and fills no blank.
+
+type: workflow
+form: event-triggered
+started_by: The model operations system, when a model record is requested for a model version
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The model operations system, or staff, send one message with the request's id and read the reply. One read gives the
+# whole case: the request as opened, and under what the company worked out one measure for each field of the record,
+# with a standing and a sentence. So code writes every row.
+needs:
+  - id: models-system
+    kind: api
+    required: true
+    label: The company's model operations system, to read a model record request with each field filled or marked blank, and to save a draft record
+    operations:
+      - get_model_record_request
+      - save_model_record
+
+demo_company_data_analytics_systems: [models]
+
+stops_for_a_person:
+  - The model owner fills each blank field.
+  - The model owner signs the record.
+  - Where a segment has no evaluation, the model owner has it evaluated.
+  - The agent changes nothing.
+
+# Saving a model record is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_model_record, waits_for_approval: false}

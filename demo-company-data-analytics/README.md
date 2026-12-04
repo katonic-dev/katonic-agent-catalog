@@ -18,7 +18,7 @@ The agents of [the data and analytics pack](../data-analytics/README.md) are bui
 | warehouse | `/warehouse` | The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read | 24 |
 | pipelines | `/pipelines` | Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read | 42 |
 | reporting | `/reporting` | Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read | 34 |
-| models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 6 |
+| models | `/models` | The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read | 11 |
 | masterdata | `/masterdata` | The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read | 12 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -80,6 +80,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 
 - A model's owner is an employee of the company's register, and the system gives the owner by id.
 - `get_monitoring_week_review` gives one monitoring week whole with its drift brief worked out: the index of each input against the training baseline, the week's performance against its baseline and the tolerance, and the retrain-or-hold note. `save_drift_brief` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/monitoring-week` closes a new week from DTO-901.
+- `get_model_record_request` gives one request whole, with each field of the record filled or marked blank. `save_model_record` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/model-record` opens a new request from DTMD-901.
 
 ### Master data hub
 
@@ -145,6 +146,7 @@ These routes need the key.
 - `POST /admin/simulate/find-request` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "find-request", "item_id": "...", "system": "catalogue", "demo_data": true}`.
 - `POST /admin/simulate/lineage-check` makes one new item arrive in the catalogue system and tells every subscriber: `{"message": "...", "event_type": "lineage-check", "item_id": "...", "system": "catalogue", "demo_data": true}`.
 - `POST /admin/simulate/match-review` makes one new item arrive in the masterdata system and tells every subscriber: `{"message": "...", "event_type": "match-review", "item_id": "...", "system": "masterdata", "demo_data": true}`.
+- `POST /admin/simulate/model-record` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "model-record", "item_id": "...", "system": "models", "demo_data": true}`.
 - `POST /admin/simulate/monitoring-week` makes one new item arrive in the models system and tells every subscriber: `{"message": "...", "event_type": "monitoring-week", "item_id": "...", "system": "models", "demo_data": true}`.
 - `POST /admin/simulate/movement-asked` makes one new item arrive in the reporting system and tells every subscriber: `{"message": "...", "event_type": "movement-asked", "item_id": "...", "system": "reporting", "demo_data": true}`.
 - `POST /admin/simulate/new-source` makes one new item arrive in the pipelines system and tells every subscriber: `{"message": "...", "event_type": "new-source", "item_id": "...", "system": "pipelines", "demo_data": true}`.
