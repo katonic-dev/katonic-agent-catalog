@@ -1,6 +1,6 @@
 # Security pack
 
-Twenty agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Twenty-one agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Twenty workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Twenty-one workflows of fixed steps, three of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -41,8 +41,9 @@ Every agent follows one rule: it prepares the work for the security department, 
 | | **Detection and threat intelligence** | | |
 | 18 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
 | 19 | [Attack Technique Coverage Map](agents/attack-technique-coverage-map/) | Maps the detection rules and their technique tags against a threat profile, and lists the techniques not covered or untested, the top gaps first | Workflow, event-triggered |
+| 20 | [Indicator Sighting Check](agents/indicator-sighting-check/) | Enriches a list of indicators from the stored lookups and checks each against the company's own logs for sightings, contacting nothing outside | Workflow, event-triggered |
 | | **Security assurance** | | |
-| 20 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
+| 21 | [Customer Security Questionnaire Draft](agents/customer-security-questionnaire-draft/) | Drafts each answer of a customer's security questionnaire from the approved answers, word for word with its policy or certificate, and marks questions with no approved or current source | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 

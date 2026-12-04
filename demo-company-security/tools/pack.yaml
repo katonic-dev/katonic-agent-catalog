@@ -44,6 +44,7 @@ index:
       agents:
         - noisy-detection-rule-report
         - attack-technique-coverage-map
+        - indicator-sighting-check
     - area: Security assurance
       agents:
         - customer-security-questionnaire-draft
