@@ -40,6 +40,11 @@ needs:
       - run_fraud_patterns
       - get_fraud_patterns
       - save_fraud_referral
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, Amazon Redshift]
 
 demo_operator_systems: [fraud]
 

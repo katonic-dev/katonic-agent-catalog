@@ -37,6 +37,11 @@ needs:
       - get_scam_report_groups
       - get_blocking_procedure
       - save_scam_triage
+  - id: database-server
+    kind: server
+    required: false
+    label: Optional. Where the operator keeps these records in a database or a warehouse, an MCP server from the Catalog that queries it
+    met_by: [ClickHouse, MongoDB]
 
 demo_operator_systems: [fraud]
 

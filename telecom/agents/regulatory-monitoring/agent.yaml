@@ -35,6 +35,11 @@ needs:
       - get_regulatory_publication
       - list_obligations
       - save_regulatory_impact_note
+  - id: web-reading-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that searches and reads the regulators' published pages
+    met_by: [Firecrawl, Tavily]
 
 demo_operator_systems: [compliance]
 
