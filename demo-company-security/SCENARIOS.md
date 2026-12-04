@@ -149,6 +149,35 @@ Access security: the privileged roles of the company's directory, servers and cl
 - `get_privileged_role` with `SEPR-1` gives Directory administrator.
 - `get_privileged_role` with `SEPR-999` answers 404: "No privileged role with id SEPR-999. The privileged roles are SEPR-1 to SEPR-8."
 
+### Accounts, sign-ins and their investigations
+
+A sign-in is one line of the directory's sign-in log for an account: its minute, its result, the address, the place the directory locates it in and the device, managed by the company or not. Each account holds the countries it was seen in and when. A risky sign-in investigation covers one account over a window. The cases are SERI-8201 to SERI-8204. Risky Sign-In Investigation works here.
+
+`get_sign_in_investigation_risk` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_sign_in_risk_rules` gives the rules and their limits.
+
+#### The sign-in risk rules
+
+| Rule | What is checked | Exactly on the limit |
+|---|---|---|
+| SE-RS-1 | New country: A successful sign-in from a country the account was not seen in during the 90 days before the window is a risk. | None. |
+| SE-RS-2 | Impossible travel: Two successful sign-ins in a row whose places are further apart than 900 km for each hour between them are a risk. Exactly 900 km an hour is not. | Exactly 900 km an hour is not a risk; faster is. |
+| SE-RS-3 | Repeated multi-factor prompts: Three or more denied multi-factor prompts in the 10 minutes before an approved one are a risk. Exactly three counts. | Exactly three denied prompts in the 10 minutes before an approved one is a risk. |
+| SE-RS-4 | Unmanaged device: A successful sign-in from a device the company does not manage is a risk. | None. |
+| SE-RS-5 | Many failed sign-ins: Ten or more failed sign-ins within 60 minutes are a risk. Exactly ten counts. | None. |
+
+#### Risky Sign-In Investigation
+
+Table heading `Draft investigation note. For the identity security engineer. About the account. Nothing revoked.`, columns `| # | Risk rule | What the records show | Source | Mark |`, one row for each rule. Marks: `risk found`, `not enough records`, `no risk found`. Proposals, the first that applies: `for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel`; `for the identity security engineer, find the records the investigation lacks before it is closed`; otherwise `for the identity security engineer, close the investigation with no risk found`. Saved with `save_investigation_note` (draft); `list_investigation_notes` lists the drafts. The agent's folder is [security/agents/risky-sign-in-investigation](../security/agents/risky-sign-in-investigation/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| SERI-8201 | Travel exactly at the speed limit, and denied prompts exactly at the count. | SERI-8201 covers SEU-8101. SESI-8301 Northgate 07:40 and SESI-8302 Valtessa 09:40, 1800 km apart; SESI-8303 to SESI-8305 denied, SESI-8306 approved at 13:09. | SE-RS-2 no risk found: "SESI-8301 Northgate to SESI-8302 Valtessa: 1800 km in 120 minutes, 900 km an hour, exactly the 900 km an hour that is not a risk. No two sign-ins in a row are further apart than 900 km an hour allows." SE-RS-3 risk found: "3 prompts denied (SESI-8303, SESI-8304 and SESI-8305) in the 10 minutes before SESI-8306 was approved at 28 Nov 2026 at 13:09, exactly the three that count." Proposal: `for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel`. |
+| SERI-8202 | Several risks found on one account. | SERI-8202 covers SEU-8102. SESI-8311 Northgate 08:05; SESI-8312 to SESI-8314 denied; SESI-8315 approved and SESI-8316 succeeded from Ilmar at 08:23 on an unknown browser. | SE-RS-1 risk found: "SESI-8316 27 Nov 2026 at 08:23 succeeded from 198.51.100.23 in Ilmar, Ostria, a country the account was not seen in during the 90 days before the window. Countries seen: Meridia." SE-RS-2 risk found: "SESI-8311 Northgate to SESI-8316 Ilmar: 5608 km in 18 minutes, 18693 km an hour, faster than the 900 km an hour a journey allows." SE-RS-3 risk found: "3 prompts denied (SESI-8312, SESI-8313 and SESI-8314) in the 10 minutes before SESI-8315 was approved at 27 Nov 2026 at 08:23, exactly the three that count." SE-RS-4 risk found: "SESI-8316 27 Nov 2026 at 08:23 succeeded from unknown browser, a device the company does not manage." Proposal: `for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel`. |
+| SERI-8203 | Many failed sign-ins, and no other rule firing. | SERI-8203 covers SEU-8103. SESI-8320 to SESI-8331 failed from 203.0.113.9 between 02:10 and 02:54; SESI-8340 succeeded at home. | SE-RS-1 no risk found: "Every successful sign-in in the window is from a country the account was seen in during the 90 days before: Meridia." SE-RS-5 risk found: "12 failed sign-ins from 203.0.113.9 between 29 Nov 2026 at 02:10 and 29 Nov 2026 at 02:54, within 60 minutes. No sign-in from that address succeeded." Proposal: `for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel`. |
+| SERI-8204 | Not enough records to measure a rule. | SERI-8204 covers SEU-8104. SESI-8341 from 203.0.113.200, not located; SESI-8342 from Ferry Row; Corvania last seen 91 days before. | SE-RS-1 not enough records: "SESI-8341 30 Nov 2026 at 07:15 succeeded from 203.0.113.200, which the directory does not locate, so its country is not known. The other successful sign-ins are from countries seen: Meridia." SE-RS-2 not enough records: "The distance cannot be worked out for SESI-8341 to SESI-8342, as a place is not located." To settle first: SE-RS-1, SE-RS-2. Proposal: `for the identity security engineer, find the records the investigation lacks before it is closed`. |
+
+- `get_sign_in_investigation_risk` with `SERI-8199` answers 404: "No sign-in investigation with id SERI-8199. Access security holds no sign-in investigation with that id. Nothing else was looked up and nothing was saved."
+
 ## Security assurance (system: assurance)
 
 Security assurance: the security policy library, each policy with its owner. Each part an agent reads sits beside these, with its own section below.

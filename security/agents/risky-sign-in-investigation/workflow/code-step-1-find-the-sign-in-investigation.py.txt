@@ -1,0 +1,32 @@
+# Risky Sign-In Investigation, Code step 1: the one sign-in investigation id the message names. The same text as find_investigation in step.py.
+import re
+
+ID_PATTERN = '(?i)\\bSERI-\\d+\\b'
+NOTHING = 'Nothing was saved.'
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_investigation(message):
+    """The one sign-in investigation id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (investigation_id: SERI-8201 or investigation_id SERI-8201), in the form as JSON ({"investigation_id": "SERI-8201"}), with
+    the field again after it, or in the message of an arrival. An id given twice counts once. No id, or two different
+    ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(ID_PATTERN, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no sign-in investigation. Give the sign-in investigation's id, for example SERI-8201. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one sign-in investigation, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_investigation(message), end="")
