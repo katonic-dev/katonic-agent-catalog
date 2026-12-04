@@ -38,6 +38,11 @@ needs:
       - get_root_cause_question
       - get_root_cause_review
       - save_root_cause_analysis
+  - id: service-desk-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
 
 demo_company_it_systems: [servicedesk]
 

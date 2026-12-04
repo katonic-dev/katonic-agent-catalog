@@ -271,3 +271,7 @@ scenario:
     IT-CQ-5: A contractor's account is disabled on its end date.
 note_things:
   - "`get_change_quality_review` gives one change request whole with each rule IT-CQ-1 to IT-CQ-6 measured. A test that left a fault open has not passed; a contractor's account counts to its end date, or to the end of an extension asked for before the end date and at most 6 months long; an emergency change made before its request was raised, with no test on file, is a case the rules hold nothing for."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
