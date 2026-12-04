@@ -16,7 +16,7 @@ The agents of [the IT pack](../it/README.md) are built against these systems.
 |---|---|---|---|
 | servicedesk | `/servicedesk` | IT service management: the IT services and the configuration items they run on, the support groups, the ticket categories, the priority matrix and the IT policy ITP-1 to ITP-17, and beside them the tickets, incidents, problems, changes, knowledge articles, service levels and the control list the agents read | 26 |
 | identity | `/identity` | The directory and identity governance: the copy of the company's register, the employee, admin and service accounts with their sign-in methods, the groups and their members, the business systems with their owners and the role profile of each department, and beside them the reset requests, access requests, joiners, movers, leavers, access reviews and contractor accounts the agents read | 32 |
-| assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 8 |
+| assets | `/assets` | Hardware and software asset management with device management: the device models with their end-of-support dates, the devices with their holder, state, encryption and last check-in, the stock, the approved software with the seats bought and the seats each person holds, and beside them the licence, renewal, register, refresh, patch and compliance records the agents read | 12 |
 | operations | `/operations` | Monitoring and backup: what is monitored on each configuration item and the maintenance windows with their next dates, and beside them the alerts, availability, backup jobs, runs and restore tests the agents read | 3 |
 | cloud | `/cloud` | Cloud cost management: the cloud accounts with their owner and default cost centre and the price list, and beside them the resources, daily costs, tags, anomalies and commitments the agents read | 3 |
 
@@ -64,6 +64,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - A device id is DVC- and the number of its holder's id; a seat id is SEAT- with the product's number and the holder's number. `list_assets_of_person` gives everything one person holds.
 - Every date of use, check-in and end of support is a day counted from the company date.
 - `get_reclamation_run_review` gives one reclamation run whole with each seat it found measured. A seat last used exactly 90 days before counts as not used for 90 days; a seat never used is counted from the day it was assigned; a seat is taken back only once its line manager has been told, and a line manager's answer asking to keep it is a case the rules hold nothing for.
+- `get_renewal_review` gives one software renewal whole with each rule IT-RN-1 to IT-RN-5 measured, the seats proposed and both costs. A seat is in use when it was used in the 90 days before the brief, or assigned in them; exactly 90 days is not in use. The seats proposed are the seats in use, and no fewer than the contract's minimum. A brief on the notice date is in time; after it, the rules hold nothing. A new term that costs more than the term before, at the seats proposed, goes to the IT finance manager.
 
 ### Operations
 
@@ -128,6 +129,7 @@ These routes need the key.
 - `POST /admin/simulate/problem-candidate` makes one new item arrive in the servicedesk system and tells every subscriber: `{"message": "...", "event_type": "problem-candidate", "item_id": "...", "system": "servicedesk", "demo_data": true}`.
 - `POST /admin/simulate/queue-scan` makes one new item arrive in the servicedesk system and tells every subscriber: `{"message": "...", "event_type": "queue-scan", "item_id": "...", "system": "servicedesk", "demo_data": true}`.
 - `POST /admin/simulate/reclamation-run` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "reclamation-run", "item_id": "...", "system": "assets", "demo_data": true}`.
+- `POST /admin/simulate/renewal-due` makes one new item arrive in the assets system and tells every subscriber: `{"message": "...", "event_type": "renewal-due", "item_id": "...", "system": "assets", "demo_data": true}`.
 - `POST /admin/simulate/reset-request` makes one new item arrive in the identity system and tells every subscriber: `{"message": "...", "event_type": "reset-request", "item_id": "...", "system": "identity", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 

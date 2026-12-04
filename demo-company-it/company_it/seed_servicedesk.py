@@ -146,7 +146,10 @@ IT_POLICY = [
      "7 days and the broad ring within 14 days. A critical update reaches every ring within 7 days. A device that cannot "
      "take an update needs an exception under ITP-12."),
     ("ITP-14", "Software", "Only software of the approved catalogue is installed on a company device. A seat not used for 90 "
-     "days is taken back, after the person's line manager has been told. A renewal is decided on the seats in use."),
+     "days is taken back, after the person's line manager has been told. A renewal is decided on the seats in use, and no "
+     "fewer than the contract's minimum, before the vendor's notice date: a seat is in use when it was used in the 90 days "
+     "before the renewal brief, or assigned in them. A renewal that costs more for the new term than for the term before "
+     "is approved by the IT finance manager."),
     ("ITP-15", "Changes", "Every change to a production system has a change request with its risk, how it was tested, how it "
      "is backed out and who approved it. The request names the configuration items it changes and who carries the work "
      "out, and nobody approves a change they asked for or carry out. Its risk is at least what the risk matrix gives: a "
