@@ -25,6 +25,7 @@ index:
     - area: Metrics and semantic layer
       agents:
         - report-figure-reconciliation
+        - conflicting-metric-check
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief
