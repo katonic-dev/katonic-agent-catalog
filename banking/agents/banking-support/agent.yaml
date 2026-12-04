@@ -35,6 +35,11 @@ needs:
       - list_account_transactions
       - list_customer_contacts
       - add_contact_note
+  - id: document-store-server
+    kind: server
+    required: false
+    label: Optional. Where the bank keeps these documents in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion, Box]
 
 demo_bank_systems: [core]
 

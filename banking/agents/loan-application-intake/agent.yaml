@@ -37,6 +37,11 @@ needs:
       - get_application_document
       - get_credit_policy
       - save_missing_items
+  - id: document-text-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that turns a document into text
+    met_by: [Markitdown]
 
 demo_bank_systems: [lending]
 

@@ -49,6 +49,11 @@ needs:
     operations:
       - search_news
       - get_news_article
+  - id: web-search-server
+    kind: server
+    required: false
+    label: Optional. An MCP server from the Catalog that searches and reads the public web
+    met_by: [Tavily, Brave Search]
 
 demo_bank_systems: [aml, core, news]
 
