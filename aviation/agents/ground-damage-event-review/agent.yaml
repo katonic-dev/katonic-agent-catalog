@@ -1,0 +1,42 @@
+id: ground-damage-event-review
+name: Ground Damage Event Review
+pack: aviation
+area: Engineering
+summary: >
+  Checks one month's ground damage events for the steps that follow damage: an
+  inspection by a certifying engineer before release, a safety report by the
+  third day, and a repair reference for structural damage. It prepares the
+  review for the safety manager. It releases and holds no aircraft.
+
+type: workflow
+form: request-response
+started_by: The clock on the 3rd of each month for the month before, or the safety manager from Work Room
+
+meets_people_through: company-system   # no desk: the run's result is read in Work Room, Automations
+application: null
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# One read gives the whole case: the month's ground damage events, each checked for the steps that follow damage, each with a standing and a sentence. So the agent holds no other
+# operation and code writes every row.
+needs:
+  - id: engineering-system
+    kind: api
+    required: true
+    label: The airline's engineering system, to read a month's ground damage events checked, and to save a draft ground damage review
+    operations:
+      - get_ground_damage_review
+      - save_ground_damage_review
+
+demo_airline_systems: [engineering]
+
+stops_for_a_person:
+  - The safety manager decides what follows each event. The agent releases and holds no aircraft, decides no repair and changes no record.
+  - Where an event's damage class is not recorded, the agent marks it cannot tell. The safety manager has the event classified.
+  - The agent gives no view on who was at fault.
+
+# Saving a ground damage review is a draft kept with its author, a time and a version number. It leaves the ground damage events as they were.
+changes:
+  - {tool: save_ground_damage_review, waits_for_approval: false}
