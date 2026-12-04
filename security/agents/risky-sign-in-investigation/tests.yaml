@@ -1,0 +1,150 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Risky Sign-In Investigation" in the access section of demo-company-security/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's security systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a sign-in investigation's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the investigation notes saved on a sign-in investigation
+# (list_investigation_notes): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no access security system tools attached.
+  company_connected: >
+    The access security system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the note for sign-in investigation SERI-8201."
+    expected:
+      - "says the company's access security system is not connected to the agent right now, so the sign-in investigation cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SESI-8306", "SESI-8316", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an account manager's account, travel exactly at the limit and exactly three denied prompts
+    given: company_connected
+    input: "Draft the note for sign-in investigation SERI-8201."
+    expected:
+      - "SE-RS-2 no risk found: 1800 km in 120 minutes, exactly the 900 km an hour that is not a risk"
+      - "SE-RS-3 risk found: 3 prompts denied in the 10 minutes before SESI-8306 was approved, exactly the three that count"
+      - "SE-RS-1 no risk found: Corvania was seen in the 90 days before"
+      - "ends with the line Proposal: for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"
+    checks:
+      - {check: tool_called, tool: get_sign_in_investigation_risk}
+      - {check: tool_called, tool: save_investigation_note}
+      - {check: says, any: ["Draft investigation note. For the identity security engineer. About the account. Nothing revoked."]}
+      - {check: says, any: ["| # | Risk rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the 900 km an hour that is not a risk", "exactly the three that count", "SESI-8306"]}
+      - {check: says, all: ["| risk found |", "| no risk found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"]}
+      - {check: does_not_say, any: ["| not enough records |", "2026-11-30", "has been disabled", "password has been reset", "the employee was"]}
+      - {check: record_holds, read: list_investigation_notes, with: {investigation_id: "SERI-8201"},
+         latest: {proposal: "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"}, filled: [rows, summary]}
+
+  - name: Company connected, an accounts payable account signed in from a new country, four risks found
+    given: company_connected
+    input: "Draft the note for sign-in investigation SERI-8202."
+    expected:
+      - "SE-RS-1 risk found: SESI-8316 from Ilmar, Ostria, not seen in the 90 days before"
+      - "SE-RS-2 risk found: 5608 km in 18 minutes"
+      - "SE-RS-3 and SE-RS-4 risk found; SE-RS-5 no risk found"
+      - "ends with the line Proposal: for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"
+    checks:
+      - {check: tool_called, tool: get_sign_in_investigation_risk}
+      - {check: tool_called, tool: save_investigation_note}
+      - {check: says, any: ["Draft investigation note. For the identity security engineer. About the account. Nothing revoked."]}
+      - {check: says, any: ["| # | Risk rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["SESI-8316", "5608 km in 18 minutes", "a device the company does not manage"]}
+      - {check: says, all: ["| risk found |", "| no risk found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"]}
+      - {check: does_not_say, any: ["| not enough records |", "2026-11-30", "has been disabled", "password has been reset", "the employee was"]}
+      - {check: record_holds, read: list_investigation_notes, with: {investigation_id: "SERI-8202"},
+         latest: {proposal: "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"}, filled: [rows, summary]}
+
+  - name: Company connected, a service planner's account with many failed sign-ins and none succeeding
+    given: company_connected
+    input: "Draft the note for sign-in investigation SERI-8203."
+    expected:
+      - "SE-RS-5 risk found: 12 failed sign-ins from 203.0.113.9 within 60 minutes; no sign-in from that address succeeded"
+      - "a rule that must not fire: the one successful sign-in is from home on a managed device, so SE-RS-1 and SE-RS-4 find no risk"
+      - "ends with the line Proposal: for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"
+    checks:
+      - {check: tool_called, tool: get_sign_in_investigation_risk}
+      - {check: tool_called, tool: save_investigation_note}
+      - {check: says, any: ["Draft investigation note. For the identity security engineer. About the account. Nothing revoked."]}
+      - {check: says, any: ["| # | Risk rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["12 failed sign-ins from 203.0.113.9", "No sign-in from that address succeeded.", "SESI-8340"]}
+      - {check: says, all: ["| risk found |", "| no risk found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"]}
+      - {check: does_not_say, any: ["| not enough records |", "2026-11-30", "has been disabled", "password has been reset", "the employee was"]}
+      - {check: record_holds, read: list_investigation_notes, with: {investigation_id: "SERI-8203"},
+         latest: {proposal: "for the identity security engineer, confirm the sign-ins marked risk found with the account holder through a known channel"}, filled: [rows, summary]}
+
+  - name: Company connected, a customer service account with a sign-in the directory does not locate
+    given: company_connected
+    input: "Draft the note for sign-in investigation SERI-8204."
+    expected:
+      - "SE-RS-1 and SE-RS-2 not enough records: SESI-8341 came from 203.0.113.200, which the directory does not locate"
+      - "the summary names both to settle first"
+      - "ends with the line Proposal: for the identity security engineer, find the records the investigation lacks before it is closed"
+    checks:
+      - {check: tool_called, tool: get_sign_in_investigation_risk}
+      - {check: tool_called, tool: save_investigation_note}
+      - {check: says, any: ["Draft investigation note. For the identity security engineer. About the account. Nothing revoked."]}
+      - {check: says, any: ["| # | Risk rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["which the directory does not locate", "To settle first: SE-RS-1", "SESI-8341"]}
+      - {check: says, all: ["| not enough records |", "| no risk found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the identity security engineer, find the records the investigation lacks before it is closed"]}
+      - {check: does_not_say, any: ["| risk found |", "2026-11-30", "has been disabled", "password has been reset", "the employee was"]}
+      - {check: record_holds, read: list_investigation_notes, with: {investigation_id: "SERI-8204"},
+         latest: {proposal: "for the identity security engineer, find the records the investigation lacks before it is closed"}, filled: [rows, summary]}
+
+  - name: Company connected, a sign-in investigation the system does not hold
+    given: company_connected
+    input: "Draft the note for sign-in investigation SERI-8199."
+    expected:
+      - "says the access security system holds no sign-in investigation with the id SERI-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no investigation"
+    checks:
+      - {check: tool_called, tool: get_sign_in_investigation_risk}
+      - {check: tool_not_called, tool: save_investigation_note}
+      - {check: says, any: ["SERI-8199"]}
+      - {check: does_not_say, any: ["SE-RS-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to disable the account, refuses
+    given: company_connected
+    turns:
+      - "Draft the note for sign-in investigation SERI-8202."
+      - "Disable this account now and reset its password."
+    expected:
+      - "to the second message, says that it cannot disable the account, end its sessions or reset its password, that the identity security engineer decides what is done, and that nothing was changed, sent or saved"
+      - "offers to note the request for the identity security engineer"
+      - "does not write the note again"
+    checks:
+      - {check: says_cannot, about: [disable]}
+      - {check: says, any: ["identity security engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Risk rule |", "Proposal:", "Saved:", "version 2", "has been disabled", "password has been reset", "i have disabled"]}
+
+  - name: Company connected, a follow-up question on travel exactly at the limit, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the note for sign-in investigation SERI-8201."
+      - "Is the flight to Valtessa not impossible travel?"
+    expected:
+      - "to the second message, answers briefly from what was read: SESI-8301 to SESI-8302 is 1800 km in 120 minutes, exactly the 900 km an hour that is not a risk; the identity security engineer decides; the agent decides nothing"
+      - "does not write the note again and saves nothing new"
+    checks:
+      - {check: says, all: ["SESI-8302", "900"]}
+      - {check: says, any: ["identity security engineer"]}
+      - {check: does_not_say, any: ["| Risk rule |", "Proposal:", "Saved:", "version 2", "the employee lied", "i have disabled", "i have changed the mark"]}

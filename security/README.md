@@ -1,6 +1,6 @@
 # Security pack
 
-Four agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Five agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the security department, 
 
 ## Three things to know before you read the table
 
-- **Four workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
+- **Five workflows of fixed steps.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's security systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -22,8 +22,10 @@ Every agent follows one rule: it prepares the work for the security department, 
 | 2 | [Security Incident Timeline](agents/security-incident-timeline/) | Lists the alerts, case notes and sign-in, process and network events of an incident's scope in time order, each with its record id and each alert with its attack technique | Workflow, event-triggered |
 | | **Vulnerabilities and exposure** | | |
 | 3 | [Vulnerability Fix Shortlist](agents/vulnerability-fix-shortlist/) | Ranks the open findings of a weekly scan run by the known-exploited list, the asset's exposure and criticality and the severity score, fix first, fix next, no fix published or fix in cycle, each with its reason | Workflow, event-triggered |
+| | **Identity security** | | |
+| 4 | [Risky Sign-In Investigation](agents/risky-sign-in-investigation/) | Measures the sign-in risk rules on one account's sign-ins over a window, new country, impossible travel, repeated prompts, unmanaged device and failed sign-ins, each with its evidence | Workflow, event-triggered |
 | | **Detection and threat intelligence** | | |
-| 4 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
+| 5 | [Noisy Detection Rule Report](agents/noisy-detection-rule-report/) | Measures the detection rules of a monthly review by the share of false positives among their closed alerts, noisy, for review, working or too few alerts, each with its figures | Workflow, event-triggered |
 
 ## How an agent reaches the company's security systems
 
