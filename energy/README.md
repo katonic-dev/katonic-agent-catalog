@@ -52,6 +52,7 @@ Every agent follows one rule: it prepares the work, and a named role decides. No
 | | **Fuel retail** | | | |
 | 10 | [Fuel Retail Site Reconciliation](agents/fuel-retail-site-reconciliation/) | Reads a site's week of dips, deliveries and pump sales, lists tanks outside tolerance and deliveries to query | Workflow, API | Area manager |
 | 15 | [Fuel Tank Replenishment Proposal](agents/fuel-tank-replenishment-proposal/) | Reads a station's tank dips, sales and booked deliveries, proposes an order for each tank short within 3 days and names a booking that would overfill | Workflow, by hand | Supply planner |
+| 29 | [Pump Price Change Check](agents/pump-price-change-check/) | Reads an approved price file and the prices each station's pumps and price sign show, lists every station and grade that differs and since when | Workflow, by hand | Pricing analyst |
 
 ## How an agent reaches the company's systems
 

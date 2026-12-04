@@ -172,4 +172,9 @@ CHECKS = {
         "2026-08": "for the environmental adviser, limits exceeded or samples missing",
         "2026-07": "for the environmental adviser, the produced water rules are silent",
     }, "2026-11"),
+    "price_check": ("/retail/price-checks/%s/differences", {
+        "PCK-2501": "for the pricing analyst, every station on the file's prices",
+        "PCK-2502": "for the pricing analyst, station prices that differ from the file",
+        "PCK-2503": "for the pricing analyst, the price rules are silent",
+    }, "PCK-2599"),
 }

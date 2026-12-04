@@ -17,7 +17,7 @@ from fastapi import HTTPException, Path
 from ..common import Ctx, listing, make_subapp, reg
 from ..seed_common import long_date
 from ..seed_retail import PRODUCTS, TOLERANCE_PERCENT
-from . import retail_replenishment
+from . import retail_prices, retail_replenishment
 from .shared import Check, join, measure, num, register_check
 
 KEY = "retail"
@@ -111,8 +111,9 @@ def build(ctx: Ctx):
         "network, each with its area manager; each site's weekly wet stock reconciliation with every tank's opening and "
         "closing dip and pump sales and every delivery received with the dispatch note it names; the depot's dispatch "
         "notes; the wet stock rules WS-1 to WS-4; each site's tank stock position with capacities, safety stock, dips, "
-        "sales and booked deliveries; and the replenishment rules FRP-1 to FRP-4. The saves are drafts. Nothing here writes off a loss, adjusts stock, "
-        "places an order or raises a claim with a haulier."))
+        "sales and booked deliveries; the replenishment rules FRP-1 to FRP-4; the price checks of each approved price file against the "
+        "prices each station's pumps and price sign show; and the price rules PPR-1 to PPR-4. The saves are drafts. Nothing "
+        "here writes off a loss, adjusts stock, places an order, changes a price or raises a claim with a haulier."))
     st = ctx.store
 
     @reg(app, "get", "/sites", "list_sites", "List the fuel retail sites",
@@ -146,5 +147,6 @@ def build(ctx: Ctx):
 
     register_check(app, st, CHECK, lambda: st.settings.energy_today.isoformat())
     retail_replenishment.register(app, ctx)
+    retail_prices.register(app, ctx)
     return app
 
