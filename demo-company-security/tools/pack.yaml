@@ -16,6 +16,7 @@ index:
     - area: Alert triage and investigation
       agents:
         - security-playbook-evidence-checklist
+        - security-alert-triage-preparation
     - area: Security incident records
       agents:
         - security-incident-timeline
