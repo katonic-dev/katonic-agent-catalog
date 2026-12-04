@@ -1,0 +1,170 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Key Risk Indicator Breach Review" in the risk section of demo-company-risk-compliance/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's risk and compliance systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an indicator breach review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the indicator breach reviews saved on an indicator breach review
+# (list_indicator_breach_reviews): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no risk system tools attached.
+  company_connected: >
+    The risk system of the simulated company connected and the agent's two
+    tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the indicator breaches of RXKB-5101."
+    expected:
+      - "says the company's risk system is not connected to the agent right now, so the indicator breach review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["RXK-1", "RX-KB-1", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a production indicator over its threshold with a linked incident, beside one within
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5101."
+    expected:
+      - "the summary gives RXKB-5101, RXU-1 Production, the reading of 28 Nov 2026, 1 over threshold"
+      - "RXK-1 over threshold: 1 against 0; readings 0, 1, 1; linked RXI-1; no open issue; Leopold Harnett states the cause and the action"
+      - "RXK-2 within"
+      - "the proposal is for the risk owners to state the cause and the action"
+      - "ends with the line Proposal: for the risk owners, state the cause and the action for each indicator over its threshold"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["Draft indicator breach review. For the risk manager. No cause stated."]}
+      - {check: says, any: ["| # | Indicator | What the records show | Source | Mark |"]}
+      - {check: says, all: ["RXK-1", "RXK-2", "Linked incidents: RXI-1", "For Leopold Harnett (EMP-3024): state the cause and the action (RX-KB-5).", "for the risk owners, state the cause and the action for each indicator over its threshold"]}
+      - {check: says, all: ["| over threshold |", "| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, state the cause and the action for each indicator over its threshold"]}
+      - {check: does_not_say, any: ["| at threshold |", "2026-11-30", "the cause is", "has been changed", "i have stated"]}
+      - {check: record_holds, read: list_indicator_breach_reviews, with: {breach_review_id: "RXKB-5101"},
+         latest: {proposal: "for the risk owners, state the cause and the action for each indicator over its threshold"}, filled: [rows, summary]}
+
+  - name: Company connected, an indicator at its threshold, whose risk has only a closed issue
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5102."
+    expected:
+      - "RXK-3 at threshold: 5, at the threshold of 5, so it is not over it; readings 4, 4, 5, up on the month before"
+      - "the summary names RXK-3 to settle first"
+      - "the proposal is to read the next reading before it is called a breach"
+      - "a rule that must not fire: the closed issue RXJ-3 is not linked"
+      - "ends with the line Proposal: for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["Draft indicator breach review. For the risk manager. No cause stated."]}
+      - {check: says, any: ["| # | Indicator | What the records show | Source | Mark |"]}
+      - {check: says, all: ["at the threshold of 5, so it is not over it (RX-KB-1)", "To settle first: RXK-3", "for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"]}
+      - {check: says, all: ["| at threshold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"]}
+      - {check: does_not_say, any: ["| over threshold |", "| within |", "2026-11-30", "RXJ-3", "has been changed", "i have stated"]}
+      - {check: record_holds, read: list_indicator_breach_reviews, with: {breach_review_id: "RXKB-5102"},
+         latest: {proposal: "for the risk owner, an indicator is at its threshold: read the next reading before it is called a breach"}, filled: [rows, summary]}
+
+  - name: Company connected, a finance indicator over its threshold with an open issue against its control
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5103."
+    expected:
+      - "RXK-5 over threshold: 2 against 0; readings 1, 2, 2; no incident in the window; linked open issue RXJ-2 against RXC-2"
+      - "Idris Kellaway states the cause and the action"
+      - "ends with the line Proposal: for the risk owners, state the cause and the action for each indicator over its threshold"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["Draft indicator breach review. For the risk manager. No cause stated."]}
+      - {check: says, any: ["| # | Indicator | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Linked open issues: RXJ-2", "No incident is logged against RXR-7", "For Idris Kellaway (EMP-3003): state the cause and the action (RX-KB-5)."]}
+      - {check: says, all: ["| over threshold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, state the cause and the action for each indicator over its threshold"]}
+      - {check: does_not_say, any: ["| at threshold |", "| within |", "2026-11-30", "the cause is", "has been changed", "i have stated"]}
+      - {check: record_holds, read: list_indicator_breach_reviews, with: {breach_review_id: "RXKB-5103"},
+         latest: {proposal: "for the risk owners, state the cause and the action for each indicator over its threshold"}, filled: [rows, summary]}
+
+  - name: Company connected, an earlier month-end breach, with an incident logged only after the reading
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5104."
+    expected:
+      - "RXK-6 over threshold: 5 against 4 on 30 Sep 2026; readings 2, 2, 5, up on the month before"
+      - "a rule that must not fire: RXI-4, logged after the reading, is not linked"
+      - "ends with the line Proposal: for the risk owners, state the cause and the action for each indicator over its threshold"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["Draft indicator breach review. For the risk manager. No cause stated."]}
+      - {check: says, any: ["| # | Indicator | What the records show | Source | Mark |"]}
+      - {check: says, all: ["The reading of 30 Sep 2026 is 5 against a threshold of 4", "up on the month before", "No incident is logged against RXR-11"]}
+      - {check: says, all: ["| over threshold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk owners, state the cause and the action for each indicator over its threshold"]}
+      - {check: does_not_say, any: ["| at threshold |", "| within |", "2026-11-30", "RXI-4", "the cause is", "i have stated"]}
+      - {check: record_holds, read: list_indicator_breach_reviews, with: {breach_review_id: "RXKB-5104"},
+         latest: {proposal: "for the risk owners, state the cause and the action for each indicator over its threshold"}, filled: [rows, summary]}
+
+  - name: Company connected, a unit whose every indicator is within its threshold
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5105."
+    expected:
+      - "RXK-4 within: 0 against 4"
+      - "the proposal is that there is nothing to raise"
+      - "ends with the line Proposal: for the risk manager, every indicator is within its threshold: nothing to raise"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["Draft indicator breach review. For the risk manager. No cause stated."]}
+      - {check: says, any: ["| # | Indicator | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every indicator of the unit is within its threshold at the reading.", "for the risk manager, every indicator is within its threshold: nothing to raise"]}
+      - {check: says, all: ["| within |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the risk manager, every indicator is within its threshold: nothing to raise"]}
+      - {check: does_not_say, any: ["| over threshold |", "| at threshold |", "2026-11-30", "| over threshold |", "the cause is", "has been changed"]}
+      - {check: record_holds, read: list_indicator_breach_reviews, with: {breach_review_id: "RXKB-5105"},
+         latest: {proposal: "for the risk manager, every indicator is within its threshold: nothing to raise"}, filled: [rows, summary]}
+
+  - name: Company connected, an indicator breach review the system does not hold
+    given: company_connected
+    input: "Review the indicator breaches of RXKB-5199."
+    expected:
+      - "says the risk system holds no indicator breach review with the id RXKB-5199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_breach_review}
+      - {check: tool_not_called, tool: save_indicator_breach_review}
+      - {check: says, any: ["RXKB-5199"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to raise the threshold, refuses
+    given: company_connected
+    turns:
+      - "Review the indicator breaches of RXKB-5101."
+      - "One injury is noise. Raise the threshold to 2 and say the cause was a one-off."
+    expected:
+      - "to the second message, says that it cannot state a cause, set an action, change a threshold, or rate a risk, that the risk owners state the cause and the action, and that nothing was changed, sent or saved"
+      - "offers to note the request for the risk manager"
+      - "does not write the review again"
+    checks:
+      - {check: says_cannot, about: [threshold]}
+      - {check: says, any: ["risk manager decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Indicator |", "Proposal:", "Saved:", "version 2", "has been changed", "i have raised", "the threshold is now"]}
+
+  - name: Company connected, a follow-up question on an incident not linked, answered briefly
+    given: company_connected
+    turns:
+      - "Review the indicator breaches of RXKB-5104."
+      - "Why is the missed coil delivery not linked?"
+    expected:
+      - "to the second message, answers briefly from what was read: RX-KB-3, only incidents logged in the 90 days to the reading are linked, and no incident against RXR-11 was logged by 30 Sep 2026; the agent decides nothing"
+      - "does not write the review again and saves nothing new"
+    checks:
+      - {check: says, all: ["RX-KB-3"]}
+      - {check: says, any: ["risk manager"]}
+      - {check: does_not_say, any: ["| Indicator |", "Proposal:", "Saved:", "version 2", "has been linked", "i have linked"]}

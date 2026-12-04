@@ -1,6 +1,6 @@
 # Risk and compliance pack
 
-Ten agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Eleven agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's risk and compliance systems run with their tests in [demo-company-risk-compliance](../demo-company-risk-compliance/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -8,7 +8,7 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 
 ## Three things to know before you read the table
 
-- **Ten workflows of fixed steps, five of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
+- **Eleven workflows of fixed steps, five of them with a model step.** A workflow agent reads one whole case in one read, code writes every row of its reply from the system's own sentences, and a draft is saved. Where a step reads free text, a model picks from a closed list and copies words, and code checks its answer before anything is saved.
 - **The system does the sums.** Days, working days, hours, counts, amounts and differences come from the company's risk and compliance systems as figures, each with a sentence where a rule turns on it. The agent's work is the reading.
 - **A value exactly on its limit falls one way, and the system's sentence says which.**
 
@@ -21,16 +21,17 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 | | **Enterprise and operational risk** | | |
 | 2 | [Risk Self-Assessment Pre-Read](agents/risk-self-assessment-pre-read/) | Prepares the pre-read of a unit's risk and control self-assessment, one row for each risk with its last rating, what changed since and the register's gaps, for the unit head | Workflow, event-triggered |
 | 3 | [Risk Committee Report Preparation](agents/risk-committee-report-preparation/) | Prepares a unit's part of the risk committee paper with a line for each part, every figure checked against the records and the cover paper's counts worked out from them, for the chief risk officer | Workflow, event-triggered |
+| 4 | [Key Risk Indicator Breach Review](agents/key-risk-indicator-breach-review/) | Lists each key risk indicator over its threshold with its trend and the linked incidents and open issues, and names the risk owner who states the cause and the action, for the risk manager | Workflow, event-triggered |
 | | **Control testing and monitoring** | | |
-| 4 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/) | Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester | Workflow, event-triggered |
-| 5 | [Control Monitoring Exceptions Digest](agents/control-monitoring-exceptions-digest/) | Lists each automated control check that failed, drifted or did not run on the day, with its control, owner and last good result and a ticket drafted for the owner, for the compliance monitoring analyst | Workflow, event-triggered |
-| 6 | [Control Test Workpaper Preparation](agents/control-test-workpaper-preparation/) | Prepares a control test workpaper, each attribute filled from the evidence file and words that show it, and marks an attribute with no evidence as a possible exception, for the control tester | Workflow, event-triggered |
+| 5 | [Control Evidence Request Tracker](agents/control-evidence-request-tracker/) | Prepares the evidence requests of a testing round, one row for each control with the files that have arrived, the items still to arrive and a reminder drafted where an item is overdue, for the control tester | Workflow, event-triggered |
+| 6 | [Control Monitoring Exceptions Digest](agents/control-monitoring-exceptions-digest/) | Lists each automated control check that failed, drifted or did not run on the day, with its control, owner and last good result and a ticket drafted for the owner, for the compliance monitoring analyst | Workflow, event-triggered |
+| 7 | [Control Test Workpaper Preparation](agents/control-test-workpaper-preparation/) | Prepares a control test workpaper, each attribute filled from the evidence file and words that show it, and marks an attribute with no evidence as a possible exception, for the control tester | Workflow, event-triggered |
 | | **Third-party risk** | | |
-| 7 | [Third-Party Intake Pre-Screen](agents/third-party-intake-pre-screen/) | Pre-fills the inherent risk questionnaire of a request for a new third party from the request's own answers, and flags a possible duplicate vendor or service, for the third-party risk analyst | Workflow, event-triggered |
-| 8 | [Third-Party Due Diligence Summary](agents/third-party-due-diligence-summary/) | Summarises a third party's due diligence file with each point cited or named as a gap, the entity checked against the vendor master and old documents named, for the third-party risk analyst | Workflow, event-triggered |
+| 8 | [Third-Party Intake Pre-Screen](agents/third-party-intake-pre-screen/) | Pre-fills the inherent risk questionnaire of a request for a new third party from the request's own answers, and flags a possible duplicate vendor or service, for the third-party risk analyst | Workflow, event-triggered |
+| 9 | [Third-Party Due Diligence Summary](agents/third-party-due-diligence-summary/) | Summarises a third party's due diligence file with each point cited or named as a gap, the entity checked against the vendor master and old documents named, for the third-party risk analyst | Workflow, event-triggered |
 | | **Internal audit** | | |
-| 9 | [Audit Request List Tracker](agents/audit-request-list-tracker/) | Prepares an audit's request list from the prior year's items in scope, with a receipt tracker and chasers drafted for overdue items, for the auditor | Workflow, event-triggered |
-| 10 | [Audit Report Preparation](agents/audit-report-preparation/) | Drafts an audit finding's condition, criteria, cause and effect, each citing the workpaper passage it rests on, with the management response, for the chief audit executive | Workflow, event-triggered |
+| 10 | [Audit Request List Tracker](agents/audit-request-list-tracker/) | Prepares an audit's request list from the prior year's items in scope, with a receipt tracker and chasers drafted for overdue items, for the auditor | Workflow, event-triggered |
+| 11 | [Audit Report Preparation](agents/audit-report-preparation/) | Drafts an audit finding's condition, criteria, cause and effect, each citing the workpaper passage it rests on, with the management response, for the chief audit executive | Workflow, event-triggered |
 
 ## How an agent reaches the company's risk and compliance systems
 

@@ -22,6 +22,7 @@ index:
       agents:
         - risk-self-assessment-pre-read
         - risk-committee-report-preparation
+        - key-risk-indicator-breach-review
     - area: Control testing and monitoring
       agents:
         - control-evidence-request-tracker
