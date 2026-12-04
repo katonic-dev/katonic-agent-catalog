@@ -20,6 +20,10 @@ ROWS = [
     ("DTB-5", "Regional sales against target", "EMP-3350", ["DTT-14", "DTT-21"]),
     ("DTB-6", "Technician league table", None, ["DTT-20"]),
     ("DTB-7", "Site stock board", "EMP-3034", ["DTT-18"]),
+    ("DTB-8", "Quarterly target tracker", "EMP-3350", ["DTT-21"]),
+    ("DTB-9", "Legacy customer segment report", "EMP-3350", ["DTT-13"]),
+    ("DTB-10", "Campaign response tracker", None, ["DTT-13"]),
+    ("DTB-11", "Headcount by grade trial", "EMP-3730", ["DTT-22"]),
 ]
 
 

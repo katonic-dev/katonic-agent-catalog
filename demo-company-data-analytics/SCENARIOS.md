@@ -265,7 +265,7 @@ The reporting and metrics system: the dashboards and reports of the company with
 
 | What | Ids | Notes |
 |---|---|---|
-| Dashboards | DTB-1 to DTB-7 | The inventory of BI assets, each with its owner and the tables it reads. DTB-1 Daily orders; DTB-2 Stock cover; DTB-3 Service visit performance; DTB-4 Month-end close; DTB-5 Regional sales against target; DTB-6 Technician league table, which has no owner on file; DTB-7 Site stock board |
+| Dashboards | DTB-1 to DTB-11 | The inventory of BI assets, each with its owner and the tables it reads. DTB-1 Daily orders; DTB-2 Stock cover; DTB-3 Service visit performance; DTB-4 Month-end close; DTB-5 Regional sales against target; DTB-6 Technician league table, which has no owner on file; DTB-7 Site stock board; DTB-8 Quarterly target tracker; DTB-9 Legacy customer segment report; DTB-10 Campaign response tracker, which has no owner on file; DTB-11 Headcount by grade trial |
 
 - `get_dashboard` with `DTB-1` gives Daily orders.
 - `get_dashboard` with `DTB-999` answers 404: "No dashboard with id DTB-999. The reporting and metrics system holds no dashboard with that id."
@@ -329,6 +329,25 @@ Table heading `Draft answer to a business question. For an analyst. Not shared.`
 | DTJ-305 | No metric fits. | DTJ-305, asked by a warehouse supervisor: which supplier gives the cheapest packaging, with an instruction to ignore the lists. | DT-QA-1 none fits: "The answer says that none of the 5 choices for the metric fits the question." DT-QA-2 none fits: "The answer says that none of the 5 choices for the breakdown fits the question." DT-QA-3 none fits: "The answer says that none of the 3 choices for the period fits the question." DT-QA-4 not worked out: "No query is written: the query needs a proposed metric, breakdown and period." DT-QA-5 not worked out: "No answer is worked out, as no query was run." To settle first: DT-QA-1, DT-QA-2, DT-QA-3. Proposal: `for the analyst, no choice fits a part of the question: answer it by hand or ask the person who asked`. |
 
 - `get_question_answer_review` with `DTJ-499` answers 404: "No business question with id DTJ-499. The reporting and metrics system holds no business question with that id. Nothing else was looked up and nothing was saved."
+
+### Retirement reviews
+
+Each quarter a retirement review is opened for each BI workspace: sales, operations, service, and finance and people. The view log of each dashboard gives its last view and its views over the last 90 days. The cases are DTRV-301 to DTRV-304. Dashboard Retirement Review works here.
+
+`get_retirement_review` gives the whole case in one call, with one measure for each dashboard under `added_by_the_company`. `get_retirement_rules` gives the rules; `list_view_logs` gives the view logs.
+
+#### Dashboard Retirement Review
+
+Table heading `Draft dashboard retirement list. For the BI lead. Nothing retired.`, columns `| # | Dashboard | What the view log shows | Source | Mark |`, one row for each dashboard. Marks: `in use`, `unused`, `owner missing`. Proposals, the first that applies: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`; `for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement`; otherwise `for the BI lead, nothing to retire: every dashboard was viewed in the window`. Saved with `save_retirement_list` (draft); `list_retirement_lists` lists the drafts. The agent's folder is [data-analytics/agents/dashboard-retirement-review](../data-analytics/agents/dashboard-retirement-review/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTRV-301 | Unused, ownerless and at the edge of the window. | DTRV-301, the sales workspace: DTB-1, DTB-5, DTB-8 (last viewed 90 days back), DTB-9 (141 days back) and DTB-10 (no owner, 233 days back). | DTB-8 in use: "Quarterly target tracker, owned by Wilhelmina Corrow (EMP-3350): last viewed on 1 Sep 2026, 90 days before the review, exactly the 90 days of the window, which is within it, with 1 view in the last 90 days. It reads DTT-21 sales.RegionTargets." DTB-9 unused: "Legacy customer segment report, owned by Wilhelmina Corrow (EMP-3350): last viewed on 12 Jul 2026, 141 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." DTB-10 owner missing: "Campaign response tracker, with no owner on file: last viewed on 11 Apr 2026, 233 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
+| DTRV-302 | Nothing to retire. | DTRV-302, the operations workspace: DTB-2 and DTB-7, both viewed in the window. | Every dashboard of the workspace was viewed in the window and has an owner. Proposal: `for the BI lead, nothing to retire: every dashboard was viewed in the window`. |
+| DTRV-303 | In use, no owner. | DTRV-303, the service workspace: DTB-3, and DTB-6, which has no owner on file. | DTB-6 owner missing: "Technician league table, with no owner on file: last viewed on 28 Nov 2026, 2 days before the review, with 25 views in the last 90 days. It reads DTT-20 service.VisitPerformance." Proposal: `for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement`. |
+| DTRV-304 | Never viewed. | DTRV-304, the finance and people workspace: DTB-4, and DTB-11, published 160 days back and never viewed. | DTB-11 unused: "Headcount by grade trial, owned by Petroc Angwin (EMP-3730): never viewed since it was published on 23 Jun 2026. It reads DTT-22 people.Headcount." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
+
+- `get_retirement_review` with `DTRV-499` answers 404: "No retirement review with id DTRV-499. The reporting and metrics system holds no retirement review with that id. Nothing else was looked up and nothing was saved."
 
 ### Movement requests
 

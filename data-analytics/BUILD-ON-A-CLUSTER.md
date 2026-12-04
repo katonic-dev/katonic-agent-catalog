@@ -41,20 +41,21 @@ In Control Room, Tools, import `<service>/<system>/openapi.json` once for each s
 | `Tarnwell Data and analytics: catalogue` | 15 |
 | `Tarnwell Data and analytics: warehouse` | 14 |
 | `Tarnwell Data and analytics: pipelines` | 24 |
-| `Tarnwell Data and analytics: reporting` | 15 |
+| `Tarnwell Data and analytics: reporting` | 20 |
 | `Tarnwell Data and analytics: models` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-12 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+13 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
 | `save_query_check` | Analysis Query Check |
 | `save_answer_draft` | Business Data Question Answer |
 | `save_asset_list` | Trusted Data Asset Finder |
+| `save_retirement_list` | Dashboard Retirement Review |
 | `save_movement_breakdown` | KPI Movement Breakdown |
 | `save_quality_incident_brief` | Data Quality Incident Brief |
 | `save_check_proposal` | Data Quality Rule Proposal |
@@ -67,7 +68,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 12 workflows
+## Step 4: the 13 workflows
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -78,6 +79,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Analysis Query Check](agents/analysis-query-check/workflow/README.md) | reporting | the arrival `analysis-drafted`, or by hand | Analysis | 7 | no | 9 |
 | [Business Data Question Answer](agents/business-data-question-answer/workflow/README.md) | reporting | the arrival `question-asked`, or by hand | Business question | 11 | yes | 9 |
 | [Trusted Data Asset Finder](agents/trusted-data-asset-finder/workflow/README.md) | catalogue | the arrival `find-request`, or by hand | Find request | 7 | no | 8 |
+| [Dashboard Retirement Review](agents/dashboard-retirement-review/workflow/README.md) | reporting | the arrival `retirement-review`, or by hand | Retirement review | 7 | no | 8 |
 | [KPI Movement Breakdown](agents/kpi-movement-breakdown/workflow/README.md) | reporting | the arrival `movement-asked`, or by hand | Movement request | 7 | no | 8 |
 | [Data Quality Incident Brief](agents/data-quality-incident-brief/workflow/README.md) | pipelines | the arrival `quality-incident`, or by hand | Quality incident | 7 | no | 8 |
 | [Data Quality Rule Proposal](agents/data-quality-rule-proposal/workflow/README.md) | pipelines | the arrival `column-profile`, or by hand | Column profile | 7 | no | 8 |
@@ -93,7 +95,7 @@ Things to know:
 - **2 workflows have one model step each.** Where a record holds free text, a model picks from a closed list the system gives, with the words each pick rests on; a Code step holds the answer to its shape, and the system measures every pick in a second read before anything is saved. The measure holds a pick to the record; it cannot tell whether the words say what they are picked for. Set the step's tier as its row in `workflow/README.md` gives it, at temperature 0, and keep its prompt word for word. The laptop test plays the model: what your model gives is to be checked on the cluster, five runs for each test.
 - **If a step cannot be built as written**, do not rebuild the agent as a chat agent or as more model steps. Record exactly what happened and stop for the person's decision.
 - **A case the service does not hold ends the run at the read**, with the system's own words, and nothing is saved. Each `workflow.yaml` names the id to try.
-- **12 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+- **13 workflows start by an arrival.** For each, point a subscription (`POST <service>/admin/subscriptions`) at the workflow's webhook and send `POST <service>/admin/simulate/<event>`, with the event of its row above. On a cluster the service sends events only to a public `https` address, unless the host is listed in `COMPANY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ### The service is shared, and needs no reset
 
