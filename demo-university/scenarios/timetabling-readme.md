@@ -2,7 +2,7 @@
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| timetabling | /timetabling | The rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term with its events; the workload model WM-1 to WM-4 and each team's draft workload allocation for the year | 0 |
+| timetabling | /timetabling | The rooms with their capacity, the student groups with their size, the timetabling rules TT-1 to TT-6 and each school's draft timetable for the spring term with its events; the workload model WM-1 to WM-4 and each team's draft workload allocation for the year; the draft exam timetables with the exam timetabling rules ECR-1 to ECR-4; and the exam adjustments and adjustment lists with the exam adjustment rules EAR-1 to EAR-4 | 0 |
 
 Things to know
 
