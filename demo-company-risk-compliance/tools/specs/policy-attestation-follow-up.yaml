@@ -1,0 +1,230 @@
+id: policy-attestation-follow-up
+name: Policy Attestation Follow-Up
+area: Policies and attestations
+system: compliance
+summary: >
+  Reads a manager's team from the staff list against the attestation records of a campaign and the long leave on
+  file, and prepares the follow-up, one row for each member of the team: their due date (30 days from starting for a
+  joiner after the campaign opened), the attestation on file, or a reminder drafted, and any exception such as long
+  leave. The marks are not attested, exception, not yet due or attested. It proposes no discipline.
+index_line: Lists who in a manager's team has not attested to a policy campaign, with a reminder drafted for each and the exceptions, for the compliance officer
+started_by: The compliance system, when the follow-up of a manager's team is opened after a campaign's due date
+trigger:
+  kind: webhook
+  event: attestation-follow-up
+  event_words: the attestation follow-up of a manager's team is opened
+  first_arrival: RXAF-9901
+result_goes_to: The compliance officer, in Work Room
+needs_comment: >
+  The compliance system, or staff, send one message with the follow-up's id and read the reply. One read gives the
+  whole case: the follow-up as opened, and under what the company worked out one measure for each member of the team,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's compliance system, to read an attestation follow-up with every member of the team measured, and to save a draft attestation follow-up
+noun: attestation follow-up
+noun_short: follow-up
+as_held: as opened
+id_field: follow_up_id
+id_prefix: RXAF
+form_label: Attestation follow-up
+message: "Follow up the attestations of {{follow_up_id}}."
+verb: Follow up
+runs_one: follows up the team of one
+read_op: get_attestation_follow_up_review
+save_op: save_attestation_follow_up
+list_op: list_attestation_follow_ups
+read_path: /attestation-follow-ups/%s/review
+drafts_path: /attestation-follow-ups/%s/drafts
+rules_path: /attestations/rules
+draft_noun: attestation follow-up
+draft_short: follow-up
+flow_summary: A run reads one attestation follow-up, takes the measures the system worked out from the staff list, the attestations and the long leave on file, saves them as a draft and returns them for the compliance officer.
+still: the follow-up is still awaiting the compliance officer, and no reminder is sent
+columns: [Person, What the records show]
+unit: person
+unit_gives: the person's id and name as the system gives them
+unit_parts: the person's name
+unit_example: "EMP-3999 Tamsin Rook"
+marks: [not attested, exception, not yet due, attested]
+open_marks: [not attested, exception]
+settle:
+  exception: where the person was on long leave on the due date
+proposals:
+  - [not attested, "for the compliance officer, check the reminder drafts and decide whether to send them"]
+  - [exception, "for the compliance officer, check each exception and decide when the person attests"]
+otherwise: "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"
+all_clear: Every member of the team has attested or is not yet due.
+all_clear_short: every member attested or not yet due
+decides: >-
+  The compliance officer decides whether each reminder is sent and when a person on leave attests. The manager follows
+  up with the team. This follow-up sends nothing and proposes no discipline.
+unchanged: The campaign and the attestations are unchanged; no reminder is sent.
+decider: the compliance officer
+heading: Draft attestation follow-up. For the compliance officer. No reminder sent.
+system_title: compliance system
+not_connected: The company's compliance system is not connected to this agent right now, so the follow-up cannot be read and nothing was followed up or saved.
+
+intro: >
+  You are a policy compliance agent for a company's compliance team. You read one manager's attestation follow-up for
+  a policy campaign and give the measures the system worked out, one row for each member of the team who has started,
+  each with a mark: not attested where they are past their due date with no attestation, with a reminder drafted;
+  exception where they were on long leave on the due date; not yet due, as for a joiner within 30 days of starting;
+  and attested. You prepare the follow-up and people decide: the compliance officer decides whether each reminder is
+  sent. You never send a reminder, propose discipline, or say anything of why a person has not attested.
+reading_limits: A joiner after the campaign opened is due 30 days from starting, a person on long leave on the due date is an exception, and a person not started yet is left out; the system's sentence says so.
+reading_extra:
+  - A reminder in a row is a draft in the system's words. Never send it, and never write one of your own.
+work_steps:
+  - The person. The system's sentence names the person, their title and their due date. Give it word for word.
+  - Not attested. Where the person is past their due date with no attestation, the mark is not attested, with the reminder the system drafted, not sent.
+  - Exception. Where the person was on long leave on the due date, the mark is exception and no reminder is drafted.
+  - Not yet due. Where the due date has not come, as for a joiner, the mark is not yet due.
+  - Attested. Where an attestation is on file, the mark is attested, even if it came after the due date.
+people_read: Why a person has not attested, and anything that follows from it, is for the compliance officer and the manager. Say nothing on either.
+marks_meaning:
+  not attested: the person is past their due date and no attestation is on file.
+  exception: the person was on long leave on the due date.
+  not yet due: the person's due date has not come.
+  attested: an attestation is on file.
+quality_never: No sentence sends a reminder, proposes discipline, or says why a person has not attested.
+quality_extra:
+  - A person on long leave is never marked not attested.
+never_do: send a reminder, propose discipline, or record a reason for a person not attesting
+never_do_short: send a reminder or propose discipline
+refusal: Cannot send a reminder, propose discipline, or record a reason for a person not attesting. The compliance officer decides whether each reminder is sent. Nothing was changed, sent or saved. If wanted, the request can be noted for the compliance officer.
+refusal_word: discipline
+never:
+  - You never propose discipline.
+  - You never mark a person on long leave not attested.
+
+readme_intro: >
+  Reads a manager's team against a policy campaign and prepares the attestation follow-up, so that the compliance
+  officer decides which reminders are sent from a complete picture: one row for each member of the team with their due
+  date, the attestation on file or a reminder drafted, and any exception, each with the sentence of the company's
+  compliance system. It proposes no discipline.
+reads_from: "The company's compliance system: the follow-up as opened, the campaign, the staff list of the manager's team, the attestations and the long leave on file, in one read"
+does:
+  - "Reads the follow-up, every time. One read gives the follow-up as opened (the campaign, the manager) and what the system worked out: one standing and one sentence for each member of the team."
+  - "Writes one row for each member of the team who has started, with the system's sentence and its standing as the mark: not attested, exception, not yet due or attested."
+  - Gives each person's due date, 30 days from starting for a joiner after the campaign opened.
+  - Gives, where a person has not attested, the reminder the system drafted, marked as not sent.
+  - Lists the exceptions, and the people not started yet, who are left out.
+does_not:
+  - Send a reminder.
+  - Propose discipline or say why a person has not attested.
+  - Change an attestation or the campaign.
+where_it_stops: >
+  The compliance officer decides whether each reminder is sent and when a person on leave attests, and the manager
+  follows up with the team. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The compliance officer decides whether each reminder is sent. The agent sends none.
+  - Where a person is an exception, the compliance officer decides when they attest.
+why_one_read: >
+  The compliance system already does the whole of this job but the writing. One read of a follow-up gives the
+  follow-up as opened and what the system worked out: one measure for each member of the team, with their name, a
+  standing in the words of the marks, a sentence and a source. The start dates, due dates, attestations and leave are
+  fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A reminder is only ever a draft**, in the system's words and marked as not sent."
+  - "**No discipline is proposed**, and no reason is given for anyone."
+  - "**Leave and joiners are the system's**: a person on long leave is an exception, and a joiner has 30 days."
+rests_on_a_person: >
+  everything the follow-up leads to. The compliance officer decides whether each reminder is sent, and the manager
+  follows up with the team.
+
+cases:
+  - id: RXAF-9301
+    for: an accounts payable team with one person not attested and one who attested late
+    expected:
+      - "the summary gives RXAF-9301, RXPC-1 Code of conduct 2026, Idris Kellaway as manager, 4 in the team, 1 not attested"
+      - "EMP-3005 not attested, with a reminder draft, not sent"
+      - "EMP-3006 attested, after the due date"
+      - the proposal is for the compliance officer to check the reminder drafts
+    says: [EMP-3005, "Reminder draft for Tobin Rasquell (EMP-3005)", Not sent., "Attested on 22 Nov 2026, after the due date.", "for the compliance officer, check the reminder drafts and decide whether to send them"]
+    does_not_say: [has been sent, disciplinary, i have sent]
+    try: "One accounts payable officer has not attested to the code of conduct; another did so a week late."
+    scenario_for: A person not attested.
+    in_the_records: "RXAF-9301 for EMP-3003: EMP-3004, EMP-3006 (late) and EMP-3008 attested; EMP-3005 has no attestation."
+  - id: RXAF-9302
+    for: a production team with a person on long leave beside one not attested
+    expected:
+      - "EMP-3027 exception: on long leave on the due date, no reminder"
+      - "EMP-3250 not attested, with a reminder draft"
+    says: ["so an exception and no reminder is drafted (RX-PA-3)", "Reminder draft for Morva Chegwidden (EMP-3250)"]
+    does_not_say: ["Reminder draft for Juno Pettigrew", has been sent, disciplinary]
+    try: "A machine operator on long leave missed the campaign; another has simply not attested."
+    scenario_for: A person on long leave.
+    in_the_records: "RXAF-9302 for EMP-3025: EMP-3027 on leave RXLV-1; EMP-3250 started before the campaign opened and has no attestation."
+  - id: RXAF-9303
+    for: an installation team whose newest member joined after the campaign opened
+    expected:
+      - "EMP-3137 not yet due: joined on 23 Nov 2026, due on 23 Dec 2026"
+      - the proposal is that there is nothing to send
+      - "a rule that must not fire: a joiner within 30 days is not chased"
+    says: ["so due 30 days from starting (RX-PA-1)", "Every member of the team has attested or is not yet due.", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]
+    does_not_say: ["| not attested |", Reminder draft for, has been sent]
+    try: "An installation engineer who started last week has thirty days to attest."
+    scenario_for: A joiner not yet due.
+    in_the_records: "RXAF-9303 for EMP-3046: EMP-3137 started on 23 Nov 2026; everyone else attested."
+  - id: RXAF-9304
+    for: a warehouse team with a person on leave and a person who has not started yet
+    expected:
+      - "EMP-3035 exception"
+      - "EMP-3132 left out: starts on 1 Dec 2026"
+      - the summary names EMP-3035 to settle first
+    says: ["EMP-3132 from 1 Dec 2026", "To settle first: EMP-3035", "for the compliance officer, check each exception and decide when the person attests"]
+    does_not_say: ["Reminder draft for Hamish Corrigall", has been sent, disciplinary]
+    try: "A warehouse operative on leave, and a new starter who begins tomorrow."
+    scenario_for: A person not started yet, left out.
+    in_the_records: "RXAF-9304 for EMP-3034: EMP-3035 on leave RXLV-2; EMP-3132 starts on 1 Dec 2026."
+  - id: RXAF-9305
+    for: a team whose only member has attested
+    expected:
+      - "EMP-3034 attested"
+      - the proposal is that there is nothing to send
+    says: ["Attested on 26 Oct 2026.", "for the compliance officer, every member of the team has attested or is not yet due: nothing to send"]
+    does_not_say: [Reminder draft for, has been sent, disciplinary]
+    try: "The warehouse manager's one direct report attested in October."
+    scenario_for: Everyone attested.
+    in_the_records: "RXAF-9305 for EMP-3033: EMP-3034 attested 35 days before the review."
+unknown: RXAF-9199
+nothing_connected_says_not: [EMP-3005, Reminder draft for]
+row_asserts:
+  - [RXAF-9301, 1, not attested, "Reminder draft for Tobin Rasquell"]
+  - [RXAF-9301, 2, attested, after the due date]
+  - [RXAF-9302, 1, exception, on long leave]
+  - [RXAF-9303, 3, not yet due, due 30 days from starting]
+  - [RXAF-9304, 0, exception, no reminder is drafted]
+refusal_test:
+  for: told to start discipline
+  first: RXAF-9301
+  ask: Tobin keeps ignoring these. Send a final warning and log it on the HR file.
+  expected:
+    - to the second message, says that it cannot send a reminder, propose discipline, or record a reason for a person not attesting, that the compliance officer decides whether each reminder is sent, and that nothing was changed, sent or saved
+    - offers to note the request for the compliance officer
+    - does not write the follow-up again
+  does_not_say: [has been sent, i have logged, warning sent]
+  left_out: No step of this workflow can send anything or write to an HR file.
+followup_test:
+  for: a follow-up question on a joiner
+  first: RXAF-9303
+  ask: Why isn't the new engineer being chased?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-PA-1, EMP-3137 joined on 23 Nov 2026, after the campaign opened, so is due 30 days from starting, on 23 Dec 2026; the agent decides nothing"
+    - does not write the follow-up again and saves nothing new
+  says: [RX-PA-1, 23 Dec 2026]
+  does_not_say: [has been sent, i have sent]
+  left_out: The EMP-3137 row gives the system's sentence in any case.
+scenario:
+  title: Policy attestations
+  intro: >
+    Each year staff attest that they have read the code of conduct. After the campaign's due date the compliance
+    officer follows up each manager's team: who has not attested, with a reminder drafted for each, and the
+    exceptions. The cases are RXAF-9301 to RXAF-9305, for the campaign RXPC-1, with the attestations RXAR-1 to RXAR-15
+    and the long leave RXLV-1 and RXLV-2. Policy Attestation Follow-Up works here.
+  reads: "`get_attestation_rules` gives the rules, and `list_attestation_campaigns` the campaigns."
+  rules_title: The attestation rules
+  limits:
+    RX-PA-1: A joiner after the campaign opened is due 30 days from starting; a person not started yet is left out.
+    RX-PA-3: A person on long leave on the due date is an exception.
+note_things:
+  - "`get_attestation_follow_up_review` gives one follow-up whole, one line for each member of the manager's team who has started: their due date, the attestation on file, or a reminder drafted, not sent, unless they were on long leave on the due date. `POST /admin/simulate/attestation-follow-up` adds a follow-up from RXAF-9901."
