@@ -37,6 +37,11 @@ needs:
       - get_reply_question
       - get_reply_review
       - save_reply_draft
+  - id: help-page-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its IT help pages in one of these systems, an MCP server from the Catalog that reads it
+    met_by: [Atlassian, Notion]
 
 demo_company_it_systems: [servicedesk]
 

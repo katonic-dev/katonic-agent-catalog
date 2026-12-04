@@ -709,6 +709,9 @@ def agent_yaml(s):
         f"reply. One read gives the whole case, with one measure for each {s['unit']} under what the company worked out. So "
         "code writes every row.")
     comment = "\n".join("# " + line for line in textwrap.wrap(comment, width=116))
+    servers = "".join(
+        f"  - id: {x['id']}\n    kind: server\n    required: false\n    label: {x['label']}\n"
+        f"    met_by: [{', '.join(x['met_by'])}]\n" for x in s.get("servers") or [])
     return f"""id: {s['id']}
 name: {s['name']}
 pack: {s['pack_folder']}
@@ -736,7 +739,7 @@ needs:
     operations:
       - {s['read_op']}
       - {s['save_op']}
-
+{servers}
 {s['pack_systems_key']}: [{s['system']}]
 
 stops_for_a_person:

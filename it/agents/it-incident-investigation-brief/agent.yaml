@@ -38,6 +38,16 @@ needs:
       - get_investigation_question
       - get_investigation_review
       - save_investigation_brief
+  - id: service-desk-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
+  - id: metrics-server
+    kind: server
+    required: false
+    label: Optional. Where the company keeps these readings in a monitoring system, an MCP server from the Catalog that reads it
+    met_by: [Grafana, Prometheus]
 
 demo_company_it_systems: [servicedesk]
 

@@ -256,3 +256,7 @@ scenario:
     IT-SB-3: Untagged cost of exactly 5% of the bill is within the limit; 5.9% is above it.
 note_things:
   - "`get_showback_run_review` gives one showback run whole with the allocation worked out, and the lines add up to the bill. The cost of a resource goes to the cost centre its tag names; a charge that belongs to no resource is shared in proportion, to the cent; untagged cost and a cost whose tag names no cost centre stay on lines of their own; a cost billed for a resource that is not on record is a case the rules hold nothing for."
+servers:
+  - id: cloud-cost-server
+    label: Optional. Where the company's cloud account is with this provider, an MCP server from the Catalog that reads its cost
+    met_by: [AWS Cost Explorer, AWS Billing and Cost Management]

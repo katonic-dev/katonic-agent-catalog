@@ -263,3 +263,7 @@ scenario:
     IT-CK-2: Work that ends exactly at the window's end keeps to it.
 note_things:
   - "`get_change_risk_review` gives one change request whole with each rule IT-CK-1 to IT-CK-5 measured. The matrix's risk is the highest over the services the change works on, one step higher with no way back out; work that ends exactly at a window's end keeps to it; a service with no maintenance window on file is a case the rules hold nothing for."
+servers:
+  - id: service-desk-server
+    label: Optional. Where the company keeps its service desk records in this system, an MCP server from the Catalog that reads it
+    met_by: [Atlassian]
