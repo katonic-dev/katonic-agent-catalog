@@ -1,0 +1,91 @@
+# Table Documentation Draft, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = 'Table Documentation Draft (workflow form)'
+OPEN_MARKS = ('check the words', 'not a choice', 'none fits', 'not unique', 'gaps', 'description held')
+SETTLE = {'check the words': 'check the words it rests on', 'not a choice': 'document it by hand', 'none fits': 'document it by hand', 'not unique': 'settle the grain', 'gaps': 'describe the columns by hand'}
+PROPOSALS = (('not a choice', 'for the steward, a pick is missing or not on its list: document the table by hand'), ('none fits', 'for the steward, no choice fits a part: document that part by hand'), ('not unique', 'for the steward, the grain picked is not unique in the sample: settle the grain before anything is published'), ('gaps', 'for the steward, describe the columns the column dictionary does not cover, then approve or change the description'), ('check the words', 'for the steward, check the words a pick rests on, then approve or change the description'))
+OTHERWISE = 'for the steward, approve or change the description before it is published'
+ALL_CLEAR = "The business term and the grain are proposed from the table's own code, the grain holds in the sample, and every column is described."
+DECIDES = 'The steward approves or changes the description and decides whether it is published in the catalogue. This draft publishes nothing and changes nothing in the catalogue.'
+UNCHANGED = 'The catalogue is unchanged; no description is published and the table is still queued.'
+HEADING = 'Draft table description. For the steward. Not published.'
+COLUMNS = ('Rule', 'What the records show')
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _measures(case):
+    return case["added_by_the_company"]["measures"]
+
+
+def proposal(case):
+    """The proposal: the first of the instructions' list whose mark a row holds, else the last."""
+    standings = [m["standing"] for m in _measures(case)]
+    for mark, words in PROPOSALS:
+        if mark in standings:
+            return words
+    return OTHERWISE
+
+
+def table_rows(case):
+    """One row for each measure of the system, in its order. The item is its id and title, what the records show is the
+    system's sentence whole, the source is the system's and the mark is the system's standing."""
+    return [{"item": _plain("%s %s" % (m["item"], m["title"])), "what_the_records_show": _plain(m["sentence"]),
+             "source": _plain(m["source"]) or "-", "mark": m["standing"]} for m in _measures(case)]
+
+
+def summary_lines(case):
+    """At most five lines; the Saved line is written once the system has said the draft was saved."""
+    worked = case["added_by_the_company"]
+    lines = ["%s: %s." % (case["id"], "; ".join("%s %s" % (f["label"], f["value"]) for f in worked["facts"]))]
+    said = ["%s %s: %s" % (m["item"], m["standing"], _plain(m["sentence"])) for m in _measures(case)
+            if m["standing"] in OPEN_MARKS]
+    lines.append(" ".join(said) if said else ALL_CLEAR)
+    settle = ["%s, %s" % (m["item"], SETTLE[m["standing"]]) for m in _measures(case) if m["standing"] in SETTLE]
+    lines.append(DECIDES + (" To settle first: %s." % "; ".join(settle) if settle else ""))
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The fields of save_table_description, each given to the Tool step as its own argument."""
+    case = _loaded(case)
+    return {"table_id": case["id"], "rows": table_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The data catalogue did not say that the table description of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved table description of %s, version %s, does not hold the table description that was built. No reply "
+                         "was written. Read the drafts saved on the table before relying on any of them." % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case) + [
+        "Saved: version %s of the table description is saved as a draft. %s" % (draft["version"], UNCHANGED),
+        "", HEADING, "",
+        "| # | %s | %s | Source | Mark |" % COLUMNS,
+        "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], r["source"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_table_doc_review}}
+saved = {{n_save_table_description}}
+print(render_reply(case, saved), end="")
