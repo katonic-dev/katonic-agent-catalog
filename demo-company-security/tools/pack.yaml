@@ -50,6 +50,7 @@ index:
         - noisy-detection-rule-report
         - attack-technique-coverage-map
         - indicator-sighting-check
+        - threat-intelligence-briefing
     - area: Data loss
       agents:
         - sensitive-file-exposure-report

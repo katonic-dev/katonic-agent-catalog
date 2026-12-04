@@ -14,7 +14,7 @@ The agents of [the security pack](../security/README.md) are built against these
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 45 |
+| monitoring | `/monitoring` | Security monitoring: the log sources the security team collects, and beside them the alerts with their linked events, the cases with their notes, the playbooks, the shifts, the detection rules and the stored threat intelligence the agents read | 50 |
 | incidents | `/incidents` | The security incident register: the severity levels an incident is given, and beside them the incidents with their timelines, facts and actions the agents read | 19 |
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 15 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 27 |
@@ -51,6 +51,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 - `get_period_metrics` gives one period whole with each operational metric worked out from the case log: target missed, target met or reported. A median exactly at its target meets it. `save_metrics_report` saves a draft for the security operations lead and changes nothing else. `POST /admin/simulate/period-closed` adds a period from SEMP-9991.
 - `get_case_evidence_check` gives one case whole, checked against its playbook: each piece of evidence missing, too late or present, then each response step as a step for the analyst. Evidence collected exactly at the time limit is in time. `save_evidence_checklist` saves a draft for the analyst and changes nothing else. `POST /admin/simulate/case-opened` adds a case from SEC-6901.
 - `get_shift_handover` gives one shift whole with each item measured at the handover: overdue, no owner, due this shift, open or closed. A deadline exactly eight hours after the handover counts. `save_handover_note` saves a draft for the incoming shift lead and changes nothing else. `POST /admin/simulate/shift-ended` adds a shift from SESH-9791.
+- `get_briefing_question` gives a weekly briefing's question. `get_briefing_review` takes an answer of picks, one for each report with the words it rests on, and gives one measure for each rule SE-TB-1 to SE-TB-4: each report's technique with its threat profile, priority and detection rules, and the points for the briefing. `POST /admin/simulate/intelligence-week-closed` adds a briefing from SEBF-9891.
 
 ### Security incident register
 
@@ -154,6 +155,7 @@ These routes need the key.
 - `POST /admin/simulate/incident-closed` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-closed", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/incident-opened` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-opened", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/indicator-list` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "indicator-list", "item_id": "...", "system": "monitoring", "demo_data": true}`.
+- `POST /admin/simulate/intelligence-week-closed` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "intelligence-week-closed", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/period-closed` makes one new item arrive in the monitoring system and tells every subscriber: `{"message": "...", "event_type": "period-closed", "item_id": "...", "system": "monitoring", "demo_data": true}`.
 - `POST /admin/simulate/posture-scan` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "posture-scan", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `POST /admin/simulate/privileged-review` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "privileged-review", "item_id": "...", "system": "access", "demo_data": true}`.
