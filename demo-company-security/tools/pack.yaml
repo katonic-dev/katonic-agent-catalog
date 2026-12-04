@@ -20,6 +20,7 @@ index:
     - area: Security incident records
       agents:
         - security-incident-timeline
+        - security-incident-severity-check
     - area: Reported email
       agents:
         - reported-phishing-email-triage

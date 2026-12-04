@@ -105,6 +105,25 @@ The security incident register: the severity levels an incident is given, each w
 - `get_severity_level` with `SESV-1` gives Severity 1.
 - `get_severity_level` with `SESV-999` answers 404: "No severity level with id SESV-999. The severity levels are SESV-1 to SESV-4."
 
+### The severity of an incident
+
+The incident response standard gives four severity levels and six criteria, SE-SC-1 to SE-SC-6, each belonging to one level. The security incident register holds the facts each incident's lead knows: whether a core system is down, the sites, business systems, hosts and accounts affected, how many people's data has left the company and how many people's data is exposed, and whether the attempt was blocked. A fact not yet known is held as unknown. The cases are SEIN-7101 to SEIN-7104. Security Incident Severity Check works here.
+
+`get_incident_severity_check` gives the whole case in one call, with one measure for each rule under `added_by_the_company`. `get_severity_criteria` gives the criteria, the levels and the 100 people.
+
+#### Security Incident Severity Check
+
+Table heading `Draft severity proposal. For the incident lead. No severity set.`, columns `| # | Criterion | What the facts show | Source | Mark |`, one row for each rule. Marks: `unknown`, `met`, `not met`, `proposed`. Proposals, the first that applies: `for the incident lead, find out the facts marked unknown, then set the severity`; otherwise `for the incident lead, set the severity as proposed or change it`. Saved with `save_severity_proposal` (draft); `list_severity_proposals` lists the drafts. The agent's folder is [security/agents/security-incident-severity-check](../security/agents/security-incident-severity-check/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| SEIN-7101 | An unknown fact above the proposed level. | SEIF-7101 holds the facts of SEIN-7101: data left and data exposed are unknown. | SE-SC-2 unknown: "Unknown: how many people's data has left the company is not yet known. Data of 100 people or more has left the company. Exactly 100 counts." SE-SC-4 unknown: "Unknown: how many people's data is exposed is not yet known. Data of 1 to 99 people is exposed." SE-SC-7 proposed: "Severity 2, the highest level with a criterion met. A major incident: one site or one business system is affected, or data of a few people is exposed. The incident response lead leads it. A criterion of Severity 1 and Severity 2 is unknown, so the severity may be higher." To settle first: SE-SC-2, SE-SC-4. Proposal: `for the incident lead, find out the facts marked unknown, then set the severity`. |
+| SEIN-7102 | An incident with no severity on record. | SEIF-7102 holds the facts of SEIN-7102: 2 hosts, 1 account, exposure unknown. | SE-SC-4 unknown: "Unknown: how many people's data is exposed is not yet known. Data of 1 to 99 people is exposed." SE-SC-5 met: "Met: 2 hosts and 1 account affected. One host or one account, or a few, are affected." To settle first: SE-SC-4. Proposal: `for the incident lead, find out the facts marked unknown, then set the severity`. |
+| SEIN-7103 | A blocked attempt. | SEIF-7103 holds the facts of SEIN-7103: blocked, nothing affected. | Every fact the criteria need is known. SE-SC-6 met: "Met: the attempt was blocked with no effect on any system. An attempt was blocked with no effect on any system." Proposal: `for the incident lead, set the severity as proposed or change it`. |
+| SEIN-7104 | A figure exactly on the limit. | SEIF-7104 holds the facts of SEIN-7104: data of 100 people left. | Every fact the criteria need is known. SE-SC-2 met: "Met: data of 100 people has left the company, exactly the 100 that count. Data of 100 people or more has left the company. Exactly 100 counts." SE-SC-7 proposed: "Severity 1, the highest level with a criterion met. A critical incident: a core system is down, or data of many people has left the company. The head of information security leads it." Proposal: `for the incident lead, set the severity as proposed or change it`. |
+
+- `get_incident_severity_check` with `SEIN-7199` answers 404: "No incident with id SEIN-7199. The incident register holds no incident with that id. Nothing else was looked up and nothing was saved."
+
 ### Incidents and their timelines
 
 An incident of the security incident register names the hosts and the accounts it is about and a window, from a first minute to a last minute. Its timeline is every alert and event of security monitoring on those hosts or accounts inside the window, and every case note of the incident, in time order. Each alert carries the technique of its detection rule, from the company's technique catalogue, or none where the rule has no tag. The cases are SEIN-7101 to SEIN-7104. Security Incident Timeline works here.
