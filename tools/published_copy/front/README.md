@@ -31,10 +31,19 @@ To give a system to an agent, point an MCP client at its address, for example `h
 
 Every company starts the same way from its own folder, on Python 3.11 or newer. Each folder has a Dockerfile too.
 
+## Start all of them
+
+```
+pip install -r demo-bank/requirements.txt
+python start_all.py
+```
+
+This starts every company on its own port, on the date its tests use, with one key for all of them. The ports and the dates are in the table below and in `companies.json`. Set `SIMULATED_COMPANIES_KEY` to choose the key; left unset, a key is made and printed once. `python start_all.py demo-bank demo-health` starts those two. Ctrl+C stops them all.
+
 ## The companies
 
-| Company | It plays | Systems | Operations | Date its tests use |
-|---|---|---|---|---|
+| Company | It plays | Systems | Operations | Date its tests use | Port with `start_all.py` |
+|---|---|---|---|---|---|
 {table}
 
 Each folder is one service. Its `README.md` lists the systems, the settings and the events. Its `SCENARIOS.md` lists the cases planted in the data, with their right answers. Start a company with the setting in the last column and it holds the data its tests prove those answers on.
