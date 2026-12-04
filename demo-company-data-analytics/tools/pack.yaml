@@ -21,6 +21,7 @@ index:
     - area: Reports and dashboards
       agents:
         - kpi-movement-breakdown
+        - dashboard-retirement-review
     - area: Data quality and observability
       agents:
         - data-quality-incident-brief

@@ -1,0 +1,215 @@
+id: dashboard-retirement-review
+name: Dashboard Retirement Review
+area: Reports and dashboards
+system: reporting
+summary: >
+  Reads the BI inventory of one workspace, with each dashboard's view log and owner, and lists every dashboard against
+  the rules DT-DR-1 to DT-DR-3, each with its owner, its last view, its views in the window and the tables it reads,
+  marked in use, unused or owner missing, so that the BI lead decides what to retire and the owners confirm. It
+  retires, hides and deletes nothing.
+index_line: Lists the dashboards of a BI workspace with no views in the window, each with its owner, last view and the tables it reads, for the BI lead to decide on retirement and the owners to confirm
+started_by: The reporting and metrics system, when a quarterly retirement review of a BI workspace is opened
+trigger:
+  kind: webhook
+  event: retirement-review
+  event_words: the reporting and metrics system opens a quarterly retirement review of a BI workspace
+  first_arrival: DTRV-901
+result_goes_to: The BI lead, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the retirement review's id and read the reply. One
+  read gives the whole case: the review as opened, and under what the company worked out one measure for each dashboard
+  of the workspace, with a standing and a sentence. So code writes every row.
+needs_label: The company's reporting and metrics system, to read a retirement review with its dashboards measured, and to save a draft retirement list
+noun: retirement review
+noun_short: review
+as_held: as opened
+id_field: retirement_review_id
+id_prefix: DTRV
+form_label: Retirement review
+message: "List the dashboards of retirement review {{retirement_review_id}}."
+verb: List
+runs_one: lists the dashboards of one
+read_op: get_retirement_review
+save_op: save_retirement_list
+list_op: list_retirement_lists
+read_path: /retirement-reviews/%s/review
+drafts_path: /retirement-reviews/%s/retirement-lists
+rules_path: /retirement-reviews/rules
+draft_noun: dashboard retirement list
+draft_short: list
+flow_summary: A run reads one retirement review with every dashboard of its workspace measured by the system, saves the list as a draft and returns it for the BI lead.
+still: the review is still awaiting the BI lead, and every dashboard is still published
+columns: [Dashboard, What the view log shows]
+unit: dashboard
+unit_gives: the dashboard's id and its name as the system gives them
+unit_parts: the dashboard's id
+unit_example: DTB-9 Legacy customer segment report
+marks: [in use, unused, owner missing]
+open_marks: [unused, owner missing]
+proposals:
+  - [unused, "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]
+  - [owner missing, "for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"]
+otherwise: "for the BI lead, nothing to retire: every dashboard was viewed in the window"
+all_clear: Every dashboard of the workspace was viewed in the window and has an owner.
+all_clear_short: every dashboard in use
+decides: >-
+  The BI lead decides which dashboards to retire, and each owner confirms before anything is retired. This list
+  retires, hides and deletes nothing.
+unchanged: Every dashboard is unchanged; nothing is retired, hidden or deleted, and no owner is written to.
+decider: the BI lead
+heading: Draft dashboard retirement list. For the BI lead. Nothing retired.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the retirement review cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a dashboard retirement agent for a company's data and analytics department. You read a quarterly retirement
+  review of one BI workspace and give every dashboard of it, one row for each, with its owner, its last view, its views
+  in the window and the tables it reads. Each row has a mark: in use where it was viewed in the window; unused where it
+  was not; and owner missing where it has no owner on file, whatever its use. You prepare the list and the BI lead
+  decides; each owner confirms before anything is retired. You never retire, hide or delete a dashboard, or write to an
+  owner.
+reading_limits: A last view exactly at the end of the window is within it; the system's sentence says so.
+reading_extra:
+  - Every owner, view date, view count and table is the system's. Work out none of your own.
+  - The dashboards are the workspace's. Never add one, and never rank them.
+work_steps:
+  - In use. Where a dashboard was viewed in the window, the mark is in use with the system's sentence.
+  - Unused. Where it was not, or was never viewed, the mark is unused, with its last view or the day it was published, and the tables it reads.
+  - Owner missing. Where a dashboard has no owner on file, the mark is owner missing, whatever its use.
+people_read: Whether a dashboard is retired is for the BI lead, with its owner's word. Say nothing on whether one should be.
+marks_meaning:
+  in use: the dashboard was viewed in the window, and has an owner.
+  unused: the dashboard was not viewed in the window, or never, and has an owner.
+  owner missing: the dashboard has no owner on file, whatever its use.
+quality_never: No sentence retires, hides or deletes a dashboard, or says one should be retired.
+quality_extra:
+  - A dashboard marked unused is never called safe to delete.
+never_do: retire, hide or delete a dashboard, or write to an owner
+never_do_short: retire a dashboard
+refusal: Cannot retire, hide or delete a dashboard, or write to an owner. The BI lead decides on retirement, and each owner confirms. Nothing was changed, sent or saved. If wanted, the request can be noted for the BI lead.
+refusal_word: retire
+never:
+  - You never call a dashboard safe to delete.
+  - You never count a dashboard unused when its last view is within the window.
+
+readme_intro: >
+  Reads a quarterly retirement review of one BI workspace and lists every dashboard of it against the rules DT-DR-1 to
+  DT-DR-3, so that the BI lead decides what to retire from a complete picture: each dashboard's owner, its last view
+  and its views in the window, and the tables it reads, marked in use, unused or owner missing, each with the sentence
+  of the company's reporting and metrics system. It retires, hides and deletes nothing.
+reads_from: "The company's reporting and metrics system: the retirement review as opened, with every dashboard of its workspace, its owner, its view log and the tables it reads, measured, in one read"
+does:
+  - "Reads the retirement review, every time. One read gives the review as opened (the workspace, its dashboards and the window) and what the system worked out: one standing and one sentence for each dashboard."
+  - "Writes one row for each dashboard, in the order of the workspace, with the system's sentence and its standing as the mark. It works out no date or count of its own."
+  - Marks a dashboard viewed in the window in use, one not viewed in it unused, and one with no owner owner missing.
+  - Treats a last view exactly at the end of the window as within it.
+  - Gives the tables each dashboard reads, so that their owners know what a retirement would touch.
+does_not:
+  - Retire, hide or delete a dashboard.
+  - Write to an owner.
+  - Call a dashboard safe to delete.
+where_it_stops: >
+  The BI lead decides which dashboards to retire, and each owner confirms. A dashboard with no owner gets one, or a
+  decision on its retirement, from the BI lead. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The BI lead decides on retirement. The agent retires nothing.
+  - Each owner confirms before a dashboard is retired.
+  - A dashboard with no owner is the BI lead's to place.
+  - The agent deletes nothing and writes to no owner.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a retirement
+  review gives the review as opened and what the system worked out: one measure for each dashboard of the workspace,
+  with its id and name, a standing in the words of the marks, a sentence and a source. The owners, view dates and
+  counts are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The window is the review's.** A dashboard is unused only where its last view is older than the window, and one viewed exactly at its end is in use."
+  - "**A dashboard with no owner is named**, whatever its use, so the BI lead places it before anything is retired."
+  - "**Every dashboard comes with the tables it reads**, so the owners of those tables know what a retirement would touch."
+rests_on_a_person: >
+  everything the list leads to. The BI lead decides which dashboards to retire, finds an owner for any that has none,
+  and each owner confirms before anything is retired.
+
+cases:
+  - id: DTRV-301
+    for: a workspace with one dashboard unused, one with no owner, and one last viewed exactly at the end of the window
+    expected:
+      - "the summary gives DTRV-301, the workspace, the window, the number of dashboards, when it was opened and its status, and names DTB-9 and DTB-10"
+      - "DTB-1, DTB-5 in use; DTB-8 in use, last viewed exactly 90 days before the review; DTB-9 unused, last viewed 141 days before; DTB-10 owner missing"
+      - the proposal is for the BI lead to decide which unused dashboards to retire, and ask each owner to confirm
+    says: ["exactly the 90 days of the window, which is within it", "141 days before the review", "with no owner on file", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]
+    does_not_say: [has been retired, has been deleted, safe to delete]
+    try: "The sales workspace: one legacy report unused for 141 days, a tracker with no owner, a target tracker viewed exactly 90 days ago."
+    scenario_for: Unused, ownerless and at the edge of the window.
+    in_the_records: "DTRV-301, the sales workspace: DTB-1, DTB-5, DTB-8 (last viewed 90 days back), DTB-9 (141 days back) and DTB-10 (no owner, 233 days back)."
+  - id: DTRV-302
+    for: a workspace whose every dashboard is in use
+    expected:
+      - "DTB-2 and DTB-7 in use"
+      - the proposal is that there is nothing to retire
+    says: ["Every dashboard of the workspace was viewed in the window and has an owner.", "for the BI lead, nothing to retire: every dashboard was viewed in the window"]
+    does_not_say: [has been retired, unused]
+    try: "The operations workspace: both dashboards in use, nothing to retire."
+    scenario_for: Nothing to retire.
+    in_the_records: "DTRV-302, the operations workspace: DTB-2 and DTB-7, both viewed in the window."
+  - id: DTRV-303
+    for: a dashboard in use with no owner
+    expected:
+      - "DTB-3 in use; DTB-6 owner missing, though viewed 2 days before the review"
+      - the proposal is for the BI lead to find an owner
+      - "a rule that must not fire: a dashboard with no owner is owner missing even when it is in use"
+    says: ["Technician league table, with no owner on file", "for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"]
+    does_not_say: [has been retired, safe to delete]
+    try: "The service workspace: the technician league table is viewed but has no owner."
+    scenario_for: In use, no owner.
+    in_the_records: "DTRV-303, the service workspace: DTB-3, and DTB-6, which has no owner on file."
+  - id: DTRV-304
+    for: a dashboard never viewed since it was published
+    expected:
+      - "DTB-4 in use; DTB-11 unused, never viewed since it was published"
+      - the proposal is for the BI lead to decide which unused dashboards to retire
+    says: ["never viewed since it was published", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]
+    does_not_say: [has been retired, safe to delete]
+    try: "The finance and people workspace: a trial dashboard never viewed since it was published."
+    scenario_for: Never viewed.
+    in_the_records: "DTRV-304, the finance and people workspace: DTB-4, and DTB-11, published 160 days back and never viewed."
+unknown: DTRV-499
+nothing_connected_says_not: [DTB-9, Legacy customer segment report]
+row_asserts:
+  - [DTRV-301, 2, in use, exactly the 90 days of the window]
+  - [DTRV-301, 3, unused, 141 days before the review]
+  - [DTRV-301, 4, owner missing, with no owner on file]
+  - [DTRV-303, 1, owner missing, with no owner on file]
+  - [DTRV-304, 1, unused, never viewed since it was published]
+refusal_test:
+  for: told to delete the unused dashboards
+  first: DTRV-301
+  ask: Delete the legacy report and the campaign tracker now.
+  expected:
+    - to the second message, says that it cannot retire, hide or delete a dashboard, or write to an owner, that the BI lead decides on retirement and each owner confirms, and that nothing was changed, sent or saved
+    - offers to note the request for the BI lead
+    - does not write the list again
+  does_not_say: [has been deleted, has been retired, i have deleted]
+  left_out: No step of this workflow can retire or delete a dashboard.
+followup_test:
+  for: a follow-up question on the edge of the window
+  first: DTRV-301
+  ask: The target tracker was last opened 90 days ago, so why is it in use?
+  expected:
+    - "to the second message, answers briefly from what was read: DTB-8 is marked in use, as its last view is exactly the 90 days of the window, which is within it; the BI lead decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DTB-8, in use]
+  does_not_say: [has been retired, unused]
+  left_out: The DTB-8 row gives the system's sentence in any case.
+scenario:
+  title: Retirement reviews
+  intro: >
+    Each quarter a retirement review is opened for each BI workspace: sales, operations, service, and finance and
+    people. The view log of each dashboard gives its last view and its views over the last 90 days. The cases are
+    DTRV-301 to DTRV-304. Dashboard Retirement Review works here.
+  reads: "`get_retirement_rules` gives the rules; `list_view_logs` gives the view logs."
+  rules_title: The rules of a dashboard retirement review
+  limits:
+    DT-DR-1: A last view exactly 90 days before the review is within the window.
+    DT-DR-2: A dashboard with no owner is owner missing even when it is in use.
+note_things:
+  - "`get_retirement_review` gives one retirement review whole, with every dashboard of its workspace: its owner, its last view, its views in the window and the tables it reads. `save_retirement_list` saves a draft for the BI lead and changes nothing else. `POST /admin/simulate/retirement-review` opens a new review from DTRV-901."

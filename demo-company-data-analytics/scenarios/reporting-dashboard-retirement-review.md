@@ -1,0 +1,18 @@
+### Retirement reviews
+
+Each quarter a retirement review is opened for each BI workspace: sales, operations, service, and finance and people. The view log of each dashboard gives its last view and its views over the last 90 days. The cases are DTRV-301 to DTRV-304. Dashboard Retirement Review works here.
+
+`get_retirement_review` gives the whole case in one call, with one measure for each dashboard under `added_by_the_company`. `get_retirement_rules` gives the rules; `list_view_logs` gives the view logs.
+
+#### Dashboard Retirement Review
+
+Table heading `Draft dashboard retirement list. For the BI lead. Nothing retired.`, columns `| # | Dashboard | What the view log shows | Source | Mark |`, one row for each dashboard. Marks: `in use`, `unused`, `owner missing`. Proposals, the first that applies: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`; `for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement`; otherwise `for the BI lead, nothing to retire: every dashboard was viewed in the window`. Saved with `save_retirement_list` (draft); `list_retirement_lists` lists the drafts. The agent's folder is [data-analytics/agents/dashboard-retirement-review](../data-analytics/agents/dashboard-retirement-review/).
+
+| Case | For | What is in the records | Right answer |
+|---|---|---|---|
+| DTRV-301 | Unused, ownerless and at the edge of the window. | DTRV-301, the sales workspace: DTB-1, DTB-5, DTB-8 (last viewed 90 days back), DTB-9 (141 days back) and DTB-10 (no owner, 233 days back). | DTB-8 in use: "Quarterly target tracker, owned by Wilhelmina Corrow (EMP-3350): last viewed on 1 Sep 2026, 90 days before the review, exactly the 90 days of the window, which is within it, with 1 view in the last 90 days. It reads DTT-21 sales.RegionTargets." DTB-9 unused: "Legacy customer segment report, owned by Wilhelmina Corrow (EMP-3350): last viewed on 12 Jul 2026, 141 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." DTB-10 owner missing: "Campaign response tracker, with no owner on file: last viewed on 11 Apr 2026, 233 days before the review, with 0 views in the last 90 days. It reads DTT-13 sales.Customers." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
+| DTRV-302 | Nothing to retire. | DTRV-302, the operations workspace: DTB-2 and DTB-7, both viewed in the window. | Every dashboard of the workspace was viewed in the window and has an owner. Proposal: `for the BI lead, nothing to retire: every dashboard was viewed in the window`. |
+| DTRV-303 | In use, no owner. | DTRV-303, the service workspace: DTB-3, and DTB-6, which has no owner on file. | DTB-6 owner missing: "Technician league table, with no owner on file: last viewed on 28 Nov 2026, 2 days before the review, with 25 views in the last 90 days. It reads DTT-20 service.VisitPerformance." Proposal: `for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement`. |
+| DTRV-304 | Never viewed. | DTRV-304, the finance and people workspace: DTB-4, and DTB-11, published 160 days back and never viewed. | DTB-11 unused: "Headcount by grade trial, owned by Petroc Angwin (EMP-3730): never viewed since it was published on 23 Jun 2026. It reads DTT-22 people.Headcount." Proposal: `for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm`. |
+
+- `get_retirement_review` with `DTRV-499` answers 404: "No retirement review with id DTRV-499. The reporting and metrics system holds no retirement review with that id. Nothing else was looked up and nothing was saved."

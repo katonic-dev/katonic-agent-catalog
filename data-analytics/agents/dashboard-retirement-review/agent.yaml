@@ -1,0 +1,46 @@
+id: dashboard-retirement-review
+name: Dashboard Retirement Review
+pack: data-analytics
+area: Reports and dashboards
+summary: >
+  Reads the BI inventory of one workspace, with each dashboard's view log
+  and owner, and lists every dashboard against the rules DT-DR-1 to DT-DR-3,
+  each with its owner, its last view, its views in the window and the tables
+  it reads, marked in use, unused or owner missing, so that the BI lead
+  decides what to retire and the owners confirm. It retires, hides and
+  deletes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when a quarterly retirement review of a BI workspace is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The reporting and metrics system, or staff, send one message with the retirement review's id and read the reply. One
+# read gives the whole case: the review as opened, and under what the company worked out one measure for each
+# dashboard of the workspace, with a standing and a sentence. So code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a retirement review with its dashboards measured, and to save a draft retirement list
+    operations:
+      - get_retirement_review
+      - save_retirement_list
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The BI lead decides on retirement. The agent retires nothing.
+  - Each owner confirms before a dashboard is retired.
+  - A dashboard with no owner is the BI lead's to place.
+  - The agent deletes nothing and writes to no owner.
+
+# Saving a dashboard retirement list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_retirement_list, waits_for_approval: false}
