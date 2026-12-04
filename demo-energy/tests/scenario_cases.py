@@ -93,4 +93,10 @@ CASES: list[str] = [
     "SBL-1403",
     "SBL-1404",
     "SBL-1499",
+    # production-deferment-report
+    "2026-10",
+    "2026-09",
+    "2026-08",
+    "2026-07",
+    "2026-11",
 ]

@@ -20,10 +20,10 @@ TITLE = "Hydrocarbons"
 LINE = ("Hydrocarbon accounting: production allocation to wells and partners, joint interest billing, flaring, venting and "
         "fuel records, and cargo nominations with entitlement and the lifting schedule.")
 PARTS = ["hydrocarbons_allocation", "hydrocarbons_billing", "hydrocarbons_emissions", "hydrocarbons_liftings",
-         "hydrocarbons_variance"]
+         "hydrocarbons_variance", "hydrocarbons_deferment"]
 # The rule sets get_hydrocarbon_rules reads, each by its name and the ids of its rules.
 RULE_SETS = {"allocation": "HA-1 to HA-4", "billing": "JV-1 to JV-4", "return": "ER-1 to ER-5", "lifting": "LN-1 to LN-5",
-             "variance": "DPV-1 to DPV-4"}
+             "variance": "DPV-1 to DPV-4", "deferment": "PDR-1 to PDR-4"}
 
 
 def build(ctx: Ctx):
@@ -35,8 +35,9 @@ def build(ctx: Ctx):
         "budgets and the billing rules JV-1 to JV-4, the monthly flare meter readings, vent events and fuel gas totals with "
         "the return rules ER-1 to ER-5, and the cargo nominations with the entitlements, the lifting schedule, the vessels "
         "and the lifting rules LN-1 to LN-5, and the well tests and daily production reports of the Tolland Alpha wells with "
-        "the variance rules DPV-1 to DPV-4. The saves are drafts. Nothing here closes a month, pays a billing, files a "
-        "return or accepts a cargo."))
+        "the variance rules DPV-1 to DPV-4, and the production loss records of each closed month with their cause codes and "
+        "the deferment rules PDR-1 to PDR-4. The saves are drafts. Nothing here closes a month, pays a billing, files a "
+        "return, accepts a cargo or accepts a deferment figure."))
     st = ctx.store
 
     @reg(app, "get", "/partners", "list_partners", "List the partners of the Tolland Deep joint venture",

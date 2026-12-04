@@ -210,7 +210,7 @@ The right answer for each case is its row: one row of the table for each measure
 
 ## Hydrocarbons (system: hydrocarbons)
 
-Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5) and variance (DPV-1 to DPV-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with the production engineer's decision, are listed with `list_well_tests`.
+Hydrocarbon accounting for the Tolland Deep field and the company's joint ventures. The Tolland Deep joint venture is operated by Varrowby Energy (PTN-501, 50%) with Corrow Petroleum (PTN-502, 30%) and Linmouth Resources (PTN-503, 20%); its three producing wells are TA-03 (AST-2201), TA-05 (AST-2208) and TA-07 (AST-2202), the same assets as in the integrity system. Varrowby Energy also holds 25% of the Harl North joint venture, operated by Corrow Petroleum. The rules are read with `get_hydrocarbon_rules`: allocation (HA-1 to HA-4), billing (JV-1 to JV-4), return (ER-1 to ER-5), lifting (LN-1 to LN-5), variance (DPV-1 to DPV-4) and deferment (PDR-1 to PDR-4). Well TA-09 (AST-2209) produces too but is not in the closed allocations. The well tests (WTR-) of the four wells, each with the production engineer's decision, are listed with `list_well_tests`, and the cause codes of the production loss records, each planned or unplanned, with `list_cause_codes`.
 
 A month is written `YYYY-MM`. On 30 Nov 2026 the last closed month is October 2026 (`2026-10`); November 2026 (`2026-11`) is not closed and is held by none of the monthly records.
 
@@ -321,6 +321,27 @@ Daily production reports (DPR-) of the Tolland Alpha installation, each with eve
 | `DPR-1199` | Not held | The read answers 404: "No daily production report with id DPR-1199. The hydrocarbons system holds no daily production report with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
 
 The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/daily-production-variance-report/tests.yaml) give the least a right reply holds.
+
+### Production Deferment Report
+
+Months of production loss records of the Tolland Deep field, each with the planned and actual oil production and the loss records (DFL-) with their cause codes. One read, `get_deferment_report_case`, gives the month whole with every rule measured; `save_deferment_report` saves a draft and `list_deferment_reports` lists the drafts. The rules, as the agent's table checks them:
+
+| Rule | Checks | How the system measures it |
+|---|---|---|
+| PDR-1 | the losses by cause | Each cause code with losses in the month has one row, with its barrels and hours and each loss record named, marked planned loss or unplanned loss as the code library says. |
+| PDR-2 | the reconciliation | One row sets the sum of the loss records against the planned production less the actual. Within 2% of the planned production is marked reconciled; more is marked unexplained gap. Exactly 2% is within the tolerance, and the row says so. |
+| PDR-3 | the uptime | The facility uptime is given in the headline, from the hours of losses with no well named. |
+| PDR-4 | the cause codes | A loss record with no cause code, or a code the library does not hold, has its own row, marked rules silent. |
+
+| Case | What it is for | Standings, in the order of the table | Proposal |
+|---|---|---|---|
+| `2026-10` | Losses by cause that explain the month's deferment | PDR-1 planned loss; PDR-1 unplanned loss; PDR-1 unplanned loss; PDR-2 reconciled | for the production manager, figures ready to accept |
+| `2026-09` | A difference of exactly 2% of the plan | PDR-1 planned loss; PDR-1 unplanned loss; PDR-2 reconciled | for the production manager, figures ready to accept |
+| `2026-08` | A deferment the loss records do not explain | PDR-1 planned loss; PDR-1 unplanned loss; PDR-2 unexplained gap | for the production manager, deferment the loss records do not explain |
+| `2026-07` | A loss record with no cause code | PDR-1 unplanned loss; PDR-4 rules silent; PDR-2 reconciled | for the production manager, the deferment rules are silent |
+| `2026-11` | Not held | The read answers 404: "No production deferment records for the period 2026-11. The hydrocarbons system holds no month of production deferment records with that id. Nothing else was looked up and nothing was saved." | none: nothing is saved |
+
+The right answer for each case is its row: one row of the table for each measure, in the order above, with the system's sentence, and the proposal as its last line. Every sentence is in the read; [the agent's tests](../energy/agents/production-deferment-report/tests.yaml) give the least a right reply holds.
 
 ## HSE (system: hse)
 
