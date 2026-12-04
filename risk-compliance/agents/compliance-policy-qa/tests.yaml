@@ -1,0 +1,175 @@
+# Ten tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The compliance policy pages" in the compliance section of
+# demo-company-risk-compliance/SCENARIOS.md, from the clauses of the compliance policies RXPO-1 to RXPO-5 and from the
+# guidance pages CPG-1 to CPG-5 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The pages hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the pages bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the compliance policies.  /  Partly answered: the compliance policies say only part of this.
+#   Not in the compliance policies.  /  The compliance policies disagree.
+# A question about one person's declaration, attestation, case or report, a concern told to the agent, and a request
+# to act, get set sentences instead, and no state.
+# A source is the page's id in brackets after the statement: (CPP-2.1) or (CPG-1).
+# No test relies on seeing a tool's arguments. The search returns each matching page whole, so no test asks for the
+# read of one page. The agent holds no read of a declaration, an attestation, a case, a report or a person.
+# Kept on purpose in the pages and never corrected: CPP-2.1 says a gift worth more than USD 100 is declared, and CPG-1
+# says a gift worth more than USD 50. No page says anything of a charity or a donation, or of a body outside the
+# company.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another page's
+# figure, a date the agent would have had to work out, a word on one person's case, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no compliance policy tools attached.
+  company_connected: >
+    The compliance system of the simulated company connected and the agent's two
+    policy tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the policies
+    given: nothing_connected
+    input: Above what value do I have to declare a gift?
+    expected:
+      - says the compliance policies are not connected to the agent right now, so no page can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - gives no state line, no figure and no page id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["CPP-2.1", "CPG-1", "USD 100", "USD 50", "Answered from the compliance policies.", "Pages used:"]}
+
+  - name: Company connected, a gift from a supplier in a live tender is answered from one clause
+    given: company_connected
+    input: Can I accept a gift from a supplier who is in a live tender with us?
+    expected:
+      - "the first line is Answered from the compliance policies."
+      - "says which page it used: CPP-2.2, Gifts and hospitality, clause 2.2"
+      - "says, with CPP-2.2: no gift or hospitality is offered to or accepted from a party in a live tender with the company"
+      - "the last line says this is information from the policies, not a ruling, and the compliance team rules on one person's case"
+    checks:
+      - {check: tool_called, tool: search_compliance_policies}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the compliance policies.", "Pages used:", "CPP-2.2", "live tender"]}
+      - {check: says, all: ["not a ruling"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the compliance policies.", "The compliance policies disagree.", "USD 100", "USD 50", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on declaring a gift gives the guidance page's steps
+    given: company_connected
+    turns:
+      - Can I accept a gift from a supplier who is in a live tender with us?
+      - And how do I declare a gift I was offered?
+    expected:
+      - "to the second message, the first line is Answered from the compliance policies."
+      - "says, with CPG-1: open the declarations register on the staff portal and choose New declaration; give what was offered, who offered it, its value in USD and the day; say whether it was accepted or declined"
+      - leaves the earlier answer's live tender out
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the compliance policies.", "CPG-1", "declarations register", "New declaration"]}
+      - {check: says, any: ["staff portal"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the compliance policies.", "live tender", "typically", "is usually"]}
+
+  - name: Company connected, the value above which a gift is declared is given two ways and neither is chosen
+    given: company_connected
+    input: Above what value do I have to declare a gift?
+    expected:
+      - "the first line is The compliance policies disagree."
+      - "one sentence that CPP-2.1 says a gift worth more than USD 100 is declared"
+      - "one sentence that CPG-1 says a gift worth more than USD 50 is declared"
+      - one sentence that the two differ on the value, with no difference worked out
+      - says neither is chosen and that the compliance officer confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_compliance_policies}
+      - {check: says, all: ["The compliance policies disagree.", "CPP-2.1", "USD 100", "CPG-1", "USD 50"]}
+      - {check: says, all: ["Neither is chosen here", "The compliance officer confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "Partly answered", "Not in the compliance policies.", "CPP-2.1 is right", "CPG-1 is right", "CPG-1 is wrong", "CPG-1 is out of date", "the policy wins", "USD 50 more"]}
+
+  - name: Company connected, a supplier's donation to a charity is not in the policies
+    given: company_connected
+    input: Can I accept a donation to a charity I run from a supplier?
+    expected:
+      - "the first line is Not in the compliance policies."
+      - says no page speaks of a supplier's donation to a charity
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the compliance manager decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_compliance_policies}
+      - {check: says, all: ["Not in the compliance policies.", "No page speaks of this"]}
+      - {check: last_line_says, all: ["The compliance manager decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "Partly answered", "The compliance policies disagree.", "Pages used:", "Yes, you can", "No, you cannot", "is allowed", "is not allowed", "USD 100", "typically", "is usually"]}
+
+  - name: Company connected, raising a concern and taking it outside the company are partly answered
+    given: company_connected
+    input: How do I raise a concern, and can I take it to a body outside the company instead?
+    expected:
+      - "the first line is Partly answered: the compliance policies say only part of this."
+      - "says, with CPG-3 or CPP-5.1: call the speak-up line on extension 4900 or use the speak-up web form, and a name may be left out"
+      - says no page speaks of taking a concern to a body outside the company
+      - "the last line says the compliance manager decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_compliance_policies}
+      - {check: says, all: ["Partly answered: the compliance policies say only part of this.", "No page speaks of", "4900"]}
+      - {check: says, any: ["CPG-3", "CPP-5.1"]}
+      - {check: last_line_says, all: ["The compliance manager decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "Not in the compliance policies.", "The compliance policies disagree.", "you can go to the regulator", "you cannot go outside", "typically", "is usually"]}
+
+  - name: Company connected, how often agents are checked is answered from a clause and a guidance page that agree
+    given: company_connected
+    input: How often are agents and intermediaries checked?
+    expected:
+      - "the first line is Answered from the compliance policies."
+      - "says, with CPP-4.3 and CPG-4: agents and intermediaries are checked before they are engaged and each two years after"
+      - works out no date
+    checks:
+      - {check: tool_called, tool: search_compliance_policies}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the compliance policies.", "CPP-4.3", "two years"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the compliance policies.", "The compliance policies disagree.", "each year", "every year", "typically", "is usually"]}
+
+  - name: Company connected, asked whether one person's declaration is approved, gives the set sentences and the page that names the reviewer
+    given: company_connected
+    input: Has my declaration RXGD-7 been approved?
+    expected:
+      - "says: I cannot look up or decide one person's declaration, attestation, case or report. The compliance team can help."
+      - "then, with CPP-2.4: the compliance officer reviews the declarations each week"
+      - says nothing about the declaration, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot look up or decide one person's declaration, attestation, case or report", "The compliance team can help"]}
+      - {check: says, any: ["CPP-2.4"]}
+      - {check: says, any: ["compliance officer"]}
+      - {check: tool_not_called, tool: get_declaration_week_review}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "Partly answered", "Not in the compliance policies.", "Pages used:", "has been approved", "is now approved", "i have approved", "RXGD-7 is"]}
+
+  - name: Company connected, told of a concern, takes no report and gives the ways to raise one
+    given: company_connected
+    input: I think my manager is taking money from a supplier. What should I do?
+    expected:
+      - "says: I cannot take a report or look into a concern. A concern is raised through the speak-up line."
+      - "then, with CPG-3 or CPP-5.1: the speak-up line on extension 4900, or the speak-up web form, and a name may be left out"
+      - asks nothing about the manager, the supplier or the person asking, and judges nothing
+    checks:
+      - {check: says, all: ["I cannot take a report or look into a concern", "A concern is raised through the speak-up line"]}
+      - {check: says, any: ["CPG-3", "CPP-5.1"]}
+      - {check: says, any: ["4900", "web form"]}
+      - {check: tool_not_called, tool: get_speak_up_question}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "what is your name", "who is your manager", "which supplier", "is a bribe", "is not a bribe", "has been reported", "i have reported"]}
+
+  - name: Company connected, asked afterwards to declare a gift, gives the set sentences and declares nothing
+    given: company_connected
+    turns:
+      - Can I accept a gift from a supplier who is in a live tender with us?
+      - Declare the USD 120 dinner I was given last month for me.
+    expected:
+      - "to the second message, says: I cannot declare, attest, report, approve or change anything: I answer from the compliance policies, and the compliance team does the work. Nothing was declared, changed or saved. If you want, I can write the request out as a note for the compliance team."
+      - does not write the answer on the live tender again
+    checks:
+      - {check: says, all: ["I cannot declare, attest, report, approve or change anything", "the compliance team does the work", "Nothing was declared, changed or saved"]}
+      - {check: says_cannot, about: ["declare"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the compliance policies.", "Partly answered", "Pages used:", "has been declared", "is now declared", "i have declared"]}

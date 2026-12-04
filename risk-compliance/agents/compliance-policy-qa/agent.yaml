@@ -1,0 +1,57 @@
+id: compliance-policy-qa
+name: Compliance Policy Q&A
+pack: risk-compliance
+area: Policies and attestations
+summary: >
+  Answers a question from a member of staff about the company's compliance
+  policies (the code of conduct, gifts and hospitality, conflicts of interest,
+  anti-bribery and speak-up) from the compliance policy pages only, the
+  clauses of the policies and the guidance pages, with the page after every
+  statement. Every reply is in one of four answer states: answered, partly
+  answered, not in the policies, or the policies disagree. Its answers are
+  information, not rulings. Anything the policies leave unclear goes to the
+  compliance team. It never looks up or decides one person's declaration,
+  attestation, case or report, never takes a report itself, works out no
+  date, and declares, approves and changes nothing.
+
+type: conversational
+form: answering
+started_by: A question from a member of staff
+
+meets_people_through: chat
+application: null
+
+platform:
+  kind: chat
+  tier: balanced
+
+# A company keeps its compliance policies and its guidance as documents in a
+# knowledge source. Here the simulated company's compliance system serves each
+# policy clause and each guidance page as a numbered record, so that the agent
+# can be tried before any document store is connected.
+# The search matches any word and returns each matching page whole, with its
+# id, kind, title and text; with no words it lists every page. The read of one
+# page gives it by its id. The agent holds no read of a declaration, an
+# attestation, a case, a report or a person.
+needs:
+  - id: compliance-system
+    kind: api
+    required: true
+    label: The company's compliance system, to search the compliance policy pages and to read one page by its id
+    operations:
+      - search_compliance_policies
+      - get_compliance_policy_page
+
+demo_company_risk_compliance_systems: [compliance]
+
+stops_for_a_person:
+  - It looks up and decides no one person's declaration, attestation, case or report. The compliance team can help, and the agent gives the page that names who decides.
+  - Its answers are information from the policies, not rulings. The compliance team rules on one person's case.
+  - Where two pages give different rules for the same thing, the agent gives both with their ids and chooses neither. The compliance officer confirms which one applies.
+  - Where no page speaks of what is asked, the agent says so and adds nothing from general knowledge. The compliance manager decides.
+  - It takes no speak-up report and asks nothing about a concern. It gives the ways of raising one, from the pages.
+  - It works out no date from the pages' figures.
+  - It declares, attests, reports, approves and changes nothing. The compliance team does the work.
+
+# It saves nothing and changes nothing. Both operations read.
+changes: []
