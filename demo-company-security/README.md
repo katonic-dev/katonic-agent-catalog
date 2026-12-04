@@ -19,7 +19,7 @@ The agents of [the security pack](../security/README.md) are built against these
 | mail | `/mail` | Mail protection: the approved reply wording for each verdict, and beside it the reported emails with their headers and stored scan verdicts, and the phishing simulations the agents read | 11 |
 | exposure | `/exposure` | Exposure management: the asset inventory with each asset's criticality and owner, and beside it the scan findings, the known-exploited list, the advisories, the cloud posture findings, the file store scans, the exception register and the penetration test findings the agents read | 10 |
 | access | `/access` | Access security: the privileged roles, and beside them the accounts, sign-ins, role assignments, the group audit log, the leaver list and the non-human identities the agents read | 10 |
-| assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 2 |
+| assurance | `/assurance` | Security assurance: the security policy library, and beside it the customer questionnaires, the past approved answers, the certificates, the supplier assurance files and the security risk register the agents read | 7 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -71,6 +71,7 @@ Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a pa
 ### Security assurance
 
 - A policy's owner is an employee of the company's register, and the system gives the owner by id.
+- `get_questionnaire_question` gives a questionnaire's four questions and each area's approved answers. `get_questionnaire_review` takes an answer of picks, each with the words of the question it answers, and measures each: answer drafted when on its list, its words in the question and its source current; source out of date when the policy was reviewed more than 365 days before or the certificate has lapsed; no approved source when the answer says none; check the words and not a choice otherwise. `POST /admin/simulate/questionnaire-received` adds a questionnaire from SEQN-901.
 
 ## Quick start
 
@@ -122,6 +123,7 @@ These routes need the key.
 - `POST /admin/simulate/email-reported` makes one new item arrive in the mail system and tells every subscriber: `{"message": "...", "event_type": "email-reported", "item_id": "...", "system": "mail", "demo_data": true}`.
 - `POST /admin/simulate/incident-opened` makes one new item arrive in the incidents system and tells every subscriber: `{"message": "...", "event_type": "incident-opened", "item_id": "...", "system": "incidents", "demo_data": true}`.
 - `POST /admin/simulate/privileged-review` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "privileged-review", "item_id": "...", "system": "access", "demo_data": true}`.
+- `POST /admin/simulate/questionnaire-received` makes one new item arrive in the assurance system and tells every subscriber: `{"message": "...", "event_type": "questionnaire-received", "item_id": "...", "system": "assurance", "demo_data": true}`.
 - `POST /admin/simulate/scan-run` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "scan-run", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `POST /admin/simulate/shortlist-accepted` makes one new item arrive in the exposure system and tells every subscriber: `{"message": "...", "event_type": "shortlist-accepted", "item_id": "...", "system": "exposure", "demo_data": true}`.
 - `POST /admin/simulate/sign-in-risk` makes one new item arrive in the access system and tells every subscriber: `{"message": "...", "event_type": "sign-in-risk", "item_id": "...", "system": "access", "demo_data": true}`.
