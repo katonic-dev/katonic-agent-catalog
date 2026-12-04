@@ -227,6 +227,13 @@ IT_POLICY = [
      "next month's report. The cost of a resource whose tag names no cost centre of the register is shown on its own "
      "line, and the report is not signed off until the tag is put right. The lines add up to the account's bill. The IT "
      "finance manager signs the report off."),
+    ("ITP-27", "Cloud commitments", "A commitment buys capacity ahead: a number of units of one size in one cloud account "
+     "for 12 months of 730 hours, paid at the start, at 30% below the price list, so that it breaks even after 8.4 "
+     "months of full use. Only steady use is committed: the resources of the size that have run for 90 days or more. A "
+     "resource on the rightsizing scan's list is not counted until its owner has decided. The units under a commitment "
+     "the account already holds are taken off; a commitment that ends in 30 days or fewer counts as ended. The cloud "
+     "cost lead proposes a commitment and the IT finance manager approves it; one of USD 10,000 or more is approved by "
+     "the chief financial officer as well."),
 ]
 
 
