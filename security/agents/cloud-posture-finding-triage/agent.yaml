@@ -1,0 +1,44 @@
+id: cloud-posture-finding-triage
+name: Cloud Posture Finding Triage
+pack: security
+area: Vulnerabilities and exposure
+summary: >
+  Reads one cloud posture scan with its findings, the tags of each resource
+  and each exposure path, and drafts a ranked list: exposed with sensitive
+  data first, then exposed, then sensitive data, then routine, each with its
+  owner from the resource's owner tag and the fix written on its check. A
+  path counts as exposed only where it starts at the internet. It applies no
+  fix.
+
+type: workflow
+form: event-triggered
+started_by: Exposure management, when a cloud posture scan is in
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# Exposure management, or staff, send one message with the scan's id and read the reply. One read gives the whole
+# case: the scan as held, and under what the company worked out one measure for each finding, in rank order, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: exposure-system
+    kind: api
+    required: true
+    label: The company's exposure management system, to read a cloud posture scan with each finding ranked, and to save a draft posture triage list
+    operations:
+      - get_posture_scan_findings
+      - save_posture_triage_list
+
+demo_company_security_systems: [exposure]
+
+stops_for_a_person:
+  - Each fix is applied by the resource's owner. The agent applies nothing.
+  - Where a resource has no owner tag, the cloud platform owner is asked by the vulnerability management lead.
+
+# Saving a posture triage list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_posture_triage_list, waits_for_approval: false}
