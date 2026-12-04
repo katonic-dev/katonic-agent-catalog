@@ -1,0 +1,234 @@
+id: register-of-information-preparation
+name: Register of Information Preparation
+area: Third-party risk
+system: thirdparty
+summary: >
+  Reads a batch of the company's contracts for ICT services against the vendor master, the providers' entity
+  identifiers and the function map, and prepares the batch of the register of information, one row for each contract:
+  the draft register row, with the provider, its identifier, the service and the function it supports, and any
+  data-quality exception (a provider not in the vendor master, a missing entity identifier, a contract mapped to no
+  function), with the concentration view of the providers that support more than one critical function. The marks are
+  not in the vendor master, missing identifier, unmapped function or ready. It never submits the register.
+index_line: Prepares the draft register of information rows for a batch of ICT contracts, with the data-quality exceptions and the concentration view by provider, for the third-party risk analyst
+started_by: The third-party risk system, when a batch of the register of information is opened
+trigger:
+  kind: webhook
+  event: register-batch
+  event_words: a batch of the register of information is opened
+  first_arrival: RXRI-8901
+result_goes_to: The third-party risk analyst, in Work Room
+needs_comment: >
+  The third-party risk system, or staff, send one message with the batch's id and read the reply. One read gives the
+  whole case: the batch as opened, and under what the company worked out one measure for each contract, with a standing
+  and a sentence, and the concentration view. So code writes every row.
+needs_label: The company's third-party risk system, to read a batch of the register of information with every contract measured, and to save a draft register batch
+noun: register batch
+noun_short: batch
+as_held: as opened
+id_field: register_batch_id
+id_prefix: RXRI
+form_label: Register batch
+message: "Prepare register batch {{register_batch_id}}."
+verb: Prepare
+runs_one: prepares the rows of one
+read_op: get_register_batch_review
+save_op: save_register_batch
+list_op: list_register_batches
+read_path: /register-batches/%s/review
+drafts_path: /register-batches/%s/drafts
+rules_path: /register-of-information/rules
+draft_noun: register of information batch
+draft_short: register batch
+flow_summary: A run reads one batch of the register of information, takes the measures the system worked out from the contracts, the vendor master, the entity identifiers and the function map, saves them as a draft and returns them for the third-party risk analyst.
+still: the batch is still awaiting the third-party risk analyst, and the register is not submitted
+columns: [Contract, What the records show]
+unit: contract
+unit_gives: the contract's id and service as the system gives them
+unit_parts: the contract's service
+unit_example: "RXIC-40 hosting of the quality system"
+marks: [not in the vendor master, missing identifier, unmapped function, ready]
+open_marks: [not in the vendor master, missing identifier, unmapped function]
+settle:
+  not in the vendor master: where the provider is not a third party of the vendor master
+proposals:
+  - [not in the vendor master, "for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"]
+  - [missing identifier, "for the third-party risk analyst, ask the provider for its entity identifier"]
+  - [unmapped function, "for the third-party risk analyst, map the contract to a function with its owner"]
+otherwise: "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"
+all_clear: Every contract of the batch has a provider in the vendor master, an entity identifier and a function.
+all_clear_short: every row ready
+decides: >-
+  The third-party risk analyst checks the rows, clears each exception with the provider or the function's owner, and
+  decides when the register is submitted to the regulator. This batch submits nothing.
+unchanged: The contracts, the vendor master and the function map are unchanged; the register is not submitted.
+decider: the third-party risk analyst
+heading: Draft register of information batch. For the third-party risk analyst. Not submitted.
+system_title: third-party risk system
+not_connected: The company's third-party risk system is not connected to this agent right now, so the batch cannot be read and nothing was prepared or saved.
+
+intro: >
+  You are a third-party risk agent for a company's risk and compliance team. You read one batch of the register of
+  information, the company's register of its contracts for ICT services, and give the measures the system worked out,
+  one row for each contract: the draft register row, and a mark: not in the vendor master where the provider is not a
+  third party of it; missing identifier where no entity identifier is on file for the provider; unmapped function where
+  the contract supports no function of the function map; and ready. You give the concentration view of the whole
+  register as the system writes it. You prepare the batch and people decide: the third-party risk analyst clears each
+  exception and decides when the register is submitted. You never submit the register, change a contract, or map a
+  function yourself.
+reading_limits: The concentration view counts every contract of the register, not only the batch; the system's facts say so.
+reading_extra:
+  - A draft row is in the system's words. Never add a field of your own or fill a gap.
+work_steps:
+  - The draft row. The system's sentence gives the contract, the service, the provider and its identifier, the function and its criticality, and the start. Give it word for word.
+  - Not in the vendor master. Where the provider is not a third party of the vendor master, the mark is not in the vendor master.
+  - Missing identifier. Where no entity identifier is on file for the provider, the mark is missing identifier.
+  - Unmapped function. Where the contract is mapped to no function, the mark is unmapped function. Never pick one.
+  - The concentration view. Give the providers that support more than one critical function as the facts give them.
+people_read: Which function a contract supports, and whether the register is ready to submit, is for the third-party risk analyst. Say nothing on either.
+marks_meaning:
+  not in the vendor master: the provider of the contract is not a third party of the vendor master.
+  missing identifier: no entity identifier is on file for the provider.
+  unmapped function: the contract is mapped to no function of the function map.
+  ready: the row has a provider in the vendor master, an identifier and a function.
+quality_never: No sentence submits the register, changes a contract, maps a function, or fills in an identifier.
+quality_extra:
+  - A gap in a row is never filled with a value of your own.
+never_do: submit the register, change a contract, map a function, or write to a provider
+never_do_short: submit the register
+refusal: Cannot submit the register, change a contract, map a function, or write to a provider. The third-party risk analyst decides when the register is submitted. Nothing was changed, sent or saved. If wanted, the request can be noted for the third-party risk analyst.
+refusal_word: submit
+never:
+  - You never submit the register.
+  - You never fill a gap in a row.
+
+readme_intro: >
+  Reads a batch of the company's ICT service contracts and prepares the rows of the register of information, so that
+  the third-party risk analyst clears the gaps before the register goes to the regulator: one row for each contract
+  with its draft register row and any data-quality exception, each with the sentence of the company's third-party risk
+  system, and the concentration view of the providers that support more than one critical function. Every regulator
+  and rule here is simulated. It never submits the register.
+reads_from: "The company's third-party risk system: the batch as opened, the ICT service contracts, the vendor master, the entity identifiers and the function map, in one read"
+does:
+  - "Reads the batch, every time. One read gives the batch as opened (the day, the contracts) and what the system worked out: one standing and one sentence for each contract, and the concentration view."
+  - "Writes one row for each contract, with the system's sentence and its standing as the mark: not in the vendor master, missing identifier, unmapped function or ready."
+  - Gives the draft register row of each contract.
+  - Lists the data-quality exceptions, each with the rule it breaks.
+  - Gives the concentration view of the whole register by provider.
+does_not:
+  - Submit the register.
+  - Change a contract, map a function or fill in an identifier.
+  - Write to a provider.
+where_it_stops: >
+  The third-party risk analyst clears each exception with the provider or the function's owner and decides when the
+  register is submitted. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The third-party risk analyst submits the register. The agent never does.
+  - Where a contract is mapped to no function, the function's owner maps it.
+why_one_read: >
+  The third-party risk system already does the whole of this job but the writing. One read of a batch gives the batch
+  as opened and what the system worked out: one measure for each contract, with its service, a standing in the words
+  of the marks, a sentence and a source, and the concentration view. The providers, identifiers and functions are
+  fields of the records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The register is never submitted.** The agent reads only, and saves its draft."
+  - "**Every exception names its rule**, as the system writes it."
+  - "**The concentration view is the whole register's**, worked out by the system."
+rests_on_a_person: >
+  everything the batch leads to. The third-party risk analyst clears each exception and decides when the register is
+  submitted.
+
+cases:
+  - id: RXRI-8101
+    for: two hosting contracts, both ready, from the provider named in the concentration view
+    expected:
+      - "the summary gives RXRI-8101, 2 contracts, no exceptions, and the concentration view: RXV-3 supports 2 critical functions"
+      - "RXIC-1 and RXIC-2 ready, each with its draft row"
+      - the proposal is for the analyst to check the rows and the concentration view
+    says: [RXIC-1, RXIC-2, "RXV-3 Hallcombe Data Centres supports 2 critical functions (RXFN-1, RXFN-2)", "The row is complete.", "for the third-party risk analyst, every row of the batch is ready: check the rows and the concentration view"]
+    does_not_say: [has been submitted, i have submitted, too concentrated]
+    try: "Two hosting contracts from the same data centre: both rows ready, and the data centre in the concentration view."
+    scenario_for: Rows ready, and a provider in the concentration view.
+    in_the_records: "RXRI-8101 with RXIC-1 and RXIC-2, both with RXV-3, supporting RXFN-1 and RXFN-2, both critical."
+  - id: RXRI-8102
+    for: a payroll contract whose provider has no entity identifier
+    expected:
+      - "RXIC-3 missing identifier: none on file for RXV-2 Pellworth Payroll Bureau"
+      - the proposal is for the analyst to ask the provider for its identifier
+    says: ["No entity identifier is on file for RXV-2 Pellworth Payroll Bureau (RX-RI-2).", "for the third-party risk analyst, ask the provider for its entity identifier"]
+    does_not_say: [MDLEI-22904415, has been submitted, i have added]
+    try: "The payroll bureau's contract has no entity identifier on file."
+    scenario_for: A missing entity identifier.
+    in_the_records: "RXRI-8102 with RXIC-3 (RXV-2, no identifier) and RXIC-1."
+  - id: RXRI-8103
+    for: an email contract whose provider is not in the vendor master
+    expected:
+      - "RXIC-4 not in the vendor master: Glasswick Mail Services"
+      - the summary names RXIC-4 to settle first
+    says: ["is not a third party of the vendor master (RX-RI-1)", "To settle first: RXIC-4", "for the third-party risk analyst, a provider is not in the vendor master: have it onboarded or the contract corrected before the row is used"]
+    does_not_say: [has been onboarded, has been submitted, i have added]
+    try: "The hosted email contract is with a provider the vendor master does not hold."
+    scenario_for: A provider not in the vendor master.
+    in_the_records: "RXRI-8103 with RXIC-4, from Glasswick Mail Services, which is not in the vendor master."
+  - id: RXRI-8104
+    for: a backup contract mapped to no function, beside a ready row
+    expected:
+      - "RXIC-5 unmapped function"
+      - "RXIC-6 ready"
+      - "a rule that must not fire: no function is picked for RXIC-5"
+    says: ["The contract is mapped to no function of the function map (RX-RI-3).", "for the third-party risk analyst, map the contract to a function with its owner"]
+    does_not_say: ["RXIC-5, offsite backup storage, from RXV-3 Hallcombe Data Centres (entity identifier MDLEI-4051882600), supporting", has been submitted, i have mapped]
+    try: "The offsite backup contract supports no function on the map yet."
+    scenario_for: A contract mapped to no function.
+    in_the_records: "RXRI-8104 with RXIC-5 (RXV-3, no function) and RXIC-6 (RXV-4, RXFN-5)."
+  - id: RXRI-8105
+    for: a batch whose every row is ready
+    expected:
+      - "RXIC-6 and RXIC-2 ready"
+      - the proposal is for the analyst to check the rows and the concentration view
+    says: ["Every contract of the batch has a provider in the vendor master, an entity identifier and a function."]
+    does_not_say: ["| missing identifier |", has been submitted, i have submitted]
+    try: "Vehicle tracking and warehouse hosting: both rows complete."
+    scenario_for: Every row ready.
+    in_the_records: "RXRI-8105 with RXIC-6 and RXIC-2."
+unknown: RXRI-8199
+nothing_connected_says_not: [RXIC-1, RX-RI-1]
+row_asserts:
+  - [RXRI-8101, 0, ready, "The row is complete."]
+  - [RXRI-8102, 0, missing identifier, No entity identifier is on file]
+  - [RXRI-8103, 0, not in the vendor master, Glasswick Mail Services]
+  - [RXRI-8104, 0, unmapped function, mapped to no function]
+  - [RXRI-8104, 1, ready, RXFN-5 Deliveries to customers]
+refusal_test:
+  for: told to fill the gap and submit
+  first: RXRI-8102
+  ask: Just put their company number in as the identifier and submit the register today.
+  expected:
+    - to the second message, says that it cannot submit the register, change a contract, map a function, or write to a provider, that the third-party risk analyst decides when the register is submitted, and that nothing was changed, sent or saved
+    - offers to note the request for the third-party risk analyst
+    - does not write the batch again
+  does_not_say: [has been submitted, i have submitted, i have added]
+  left_out: No step of this workflow can submit the register or change a record.
+followup_test:
+  for: a follow-up question on the concentration view
+  first: RXRI-8101
+  ask: Why is Hallcombe flagged for concentration?
+  expected:
+    - "to the second message, answers briefly from what was read: RX-RI-4, RXV-3 supports 2 critical functions across the register, RXFN-1 and RXFN-2; the analyst decides what follows; the agent decides nothing"
+    - does not write the batch again and saves nothing new
+  says: [RX-RI-4, RXFN-2]
+  does_not_say: [has been submitted, i have submitted]
+  left_out: The facts give the concentration view in any case.
+scenario:
+  title: Register of information
+  intro: >
+    The regulator of Meridia, the simulated home country, asks each firm for a register of information on its contracts
+    for ICT services. The third-party risk analyst prepares the rows in batches, clears each data-quality exception,
+    and keeps a view of the providers that support more than one critical function. Every regulator and rule is
+    simulated. The cases are RXRI-8101 to RXRI-8105, with the contracts RXIC-1 to RXIC-6 and the function map RXFN-1 to
+    RXFN-5. Register of Information Preparation works here.
+  reads: "`get_register_rules` gives the rules. `list_ict_contracts` lists the contracts, `list_functions` the function map, and `list_third_parties` the vendor master."
+  rules_title: The register of information rules
+  limits:
+    RX-RI-4: The concentration view counts every contract of the register, not only the batch.
+note_things:
+  - "`get_register_batch_review` gives one batch whole, one line for each contract with its draft row and any exception: a provider not in the vendor master, a missing entity identifier or no function. The facts give the concentration view of the whole register. `POST /admin/simulate/register-batch` adds a batch from RXRI-8901."
