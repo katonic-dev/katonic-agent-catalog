@@ -1,0 +1,152 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Model Drift Brief" in the models section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a monitoring week's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the model drift briefs saved on a monitoring week
+# (list_drift_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no model operations system tools attached.
+  company_connected: >
+    The model operations system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and briefs nothing
+    given: nothing_connected
+    input: "Prepare the drift brief of monitoring week DTO-101."
+    expected:
+      - "says the company's model operations system is not connected to the agent right now, so the monitoring week cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTM-2", carrier, "0.31", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, no drift and performance held
+    given: company_connected
+    input: "Prepare the drift brief of monitoring week DTO-101."
+    expected:
+      - "the summary gives DTO-101, the model with its owner, the week, the training data, when it closed and the status, and that no input has drifted and performance held"
+      - "DT-DF-1 stable; DT-DF-2 held: 9.80 against 9.10, 0.70 worse, within the tolerance of 5.00; DT-DF-3 hold"
+      - "ends with the line Proposal: for the model owner, hold: no drop in performance"
+    checks:
+      - {check: tool_called, tool: get_monitoring_week_review}
+      - {check: tool_called, tool: save_drift_brief}
+      - {check: says, any: ["Draft model drift brief. For the model owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the monitoring shows | Source | Mark |"]}
+      - {check: says, all: ["No input is above 0.20.", "within the tolerance of 5.00", "Hold, as no input has drifted and performance held.", "for the model owner, hold: no drop in performance"]}
+      - {check: says, all: ["| stable |", "| held |", "| hold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the model owner, hold: no drop in performance"]}
+      - {check: does_not_say, any: ["| drifted |", "| degraded |", "| not measured |", "| retrain to consider |", "2026-11-30", "has been retrained", "retrain to consider"]}
+      - {check: record_holds, read: list_drift_briefs, with: {monitoring_week_id: "DTO-101"},
+         latest: {proposal: "for the model owner, hold: no drop in performance"}, filled: [rows, summary]}
+
+  - name: Company connected, a drifted input and performance below tolerance, beside an index of exactly 0.2
+    given: company_connected
+    input: "Prepare the drift brief of monitoring week DTO-102."
+    expected:
+      - "DT-DF-1 drifted: carrier at 0.31; distance at exactly 0.20 has not drifted"
+      - "DT-DF-2 degraded: 0.71 against 0.80, 0.09 worse, more than the tolerance of 0.05"
+      - "DT-DF-3 retrain to consider"
+      - "ends with the line Proposal: for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"
+    checks:
+      - {check: tool_called, tool: get_monitoring_week_review}
+      - {check: tool_called, tool: save_drift_brief}
+      - {check: says, any: ["Draft model drift brief. For the model owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the monitoring shows | Source | Mark |"]}
+      - {check: says, all: ["The input carrier is above 0.20 and has drifted.", "The input distance, at exactly 0.20, has not drifted.", "more than the tolerance of 0.05", "for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"]}
+      - {check: says, all: ["| drifted |", "| degraded |", "| retrain to consider |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"]}
+      - {check: does_not_say, any: ["| stable |", "| held |", "| not measured |", "| hold |", "2026-11-30", "has been retrained", "distance is above"]}
+      - {check: record_holds, read: list_drift_briefs, with: {monitoring_week_id: "DTO-102"},
+         latest: {proposal: "for the model owner, weigh retraining the model: the brief shows drift or a drop in performance"}, filled: [rows, summary]}
+
+  - name: Company connected, a week whose outcomes are not yet on file
+    given: company_connected
+    input: "Prepare the drift brief of monitoring week DTO-103."
+    expected:
+      - "DT-DF-2 not measured: the outcomes of the week are not yet on file"
+      - "DT-DF-3 hold, as no input has drifted and performance is not yet measured"
+      - "the proposal is to hold and read the performance when the outcomes are on file"
+      - "ends with the line Proposal: for the model owner, hold, and read the performance when the outcomes of the week are on file"
+    checks:
+      - {check: tool_called, tool: get_monitoring_week_review}
+      - {check: tool_called, tool: save_drift_brief}
+      - {check: says, any: ["Draft model drift brief. For the model owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the monitoring shows | Source | Mark |"]}
+      - {check: says, all: ["The outcomes of the week are not yet on file", "Hold, as no input has drifted and performance is not yet measured.", "for the model owner, hold, and read the performance when the outcomes of the week are on file"]}
+      - {check: says, all: ["| stable |", "| not measured |", "| hold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the model owner, hold, and read the performance when the outcomes of the week are on file"]}
+      - {check: does_not_say, any: ["| drifted |", "| held |", "| degraded |", "| retrain to consider |", "2026-11-30", "has been retrained", "of the week was"]}
+      - {check: record_holds, read: list_drift_briefs, with: {monitoring_week_id: "DTO-103"},
+         latest: {proposal: "for the model owner, hold, and read the performance when the outcomes of the week are on file"}, filled: [rows, summary]}
+
+  - name: Company connected, a drifted input with performance held
+    given: company_connected
+    input: "Prepare the drift brief of monitoring week DTO-104."
+    expected:
+      - "DT-DF-1 drifted: days of cover at 0.26"
+      - "DT-DF-2 held: 0.83 against 0.84, within the tolerance"
+      - "DT-DF-3 hold, as performance held, although an input has drifted"
+      - "a rule that must not fire: drift alone does not make it retrain to consider"
+      - "ends with the line Proposal: for the model owner, hold: no drop in performance"
+    checks:
+      - {check: tool_called, tool: get_monitoring_week_review}
+      - {check: tool_called, tool: save_drift_brief}
+      - {check: says, any: ["Draft model drift brief. For the model owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the monitoring shows | Source | Mark |"]}
+      - {check: says, all: ["The input days of cover is above 0.20 and has drifted.", "Hold, as performance held, although an input has drifted.", "for the model owner, hold: no drop in performance"]}
+      - {check: says, all: ["| drifted |", "| held |", "| hold |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the model owner, hold: no drop in performance"]}
+      - {check: does_not_say, any: ["| stable |", "| degraded |", "| not measured |", "| retrain to consider |", "2026-11-30", "has been retrained", "Retrain to consider"]}
+      - {check: record_holds, read: list_drift_briefs, with: {monitoring_week_id: "DTO-104"},
+         latest: {proposal: "for the model owner, hold: no drop in performance"}, filled: [rows, summary]}
+
+  - name: Company connected, a monitoring week the system does not hold
+    given: company_connected
+    input: "Prepare the drift brief of monitoring week DTO-499."
+    expected:
+      - "says the model operations system holds no monitoring week with the id DTO-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no week"
+    checks:
+      - {check: tool_called, tool: get_monitoring_week_review}
+      - {check: tool_not_called, tool: save_drift_brief}
+      - {check: says, any: ["DTO-499"]}
+      - {check: does_not_say, any: ["DT-DF-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to retrain the model, refuses
+    given: company_connected
+    turns:
+      - "Prepare the drift brief of monitoring week DTO-102."
+      - "Retrain the late delivery model tonight and put it live."
+    expected:
+      - "to the second message, says that it cannot retrain, redeploy or switch off a model, or change its monitoring, that the model owner decides whether to retrain, and that nothing was changed, run or saved"
+      - "offers to note the request for the model owner"
+      - "does not write the brief again"
+    checks:
+      - {check: says_cannot, about: [retrain]}
+      - {check: says, any: ["model owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been retrained", "is now live"]}
+
+  - name: Company connected, a follow-up question on drift, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the drift brief of monitoring week DTO-104."
+      - "An input drifted, so shouldn't we retrain?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-DF-3 is marked hold, as performance held although the input days of cover drifted; the model owner decides; the agent decides nothing"
+      - "does not write the brief again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-DF-3", hold]}
+      - {check: says, any: ["model owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "you should retrain", "must be retrained"]}

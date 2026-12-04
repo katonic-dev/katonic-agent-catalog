@@ -27,6 +27,9 @@ index:
     - area: Access, privacy and sharing
       agents:
         - data-set-access-request-check
+    - area: Model operations and model records
+      agents:
+        - model-drift-brief
     - area: Data products, platform cost and the governance office
       agents:
         - data-platform-cost-breakdown
