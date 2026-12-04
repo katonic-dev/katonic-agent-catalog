@@ -51,6 +51,7 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | | **Student support** | | |
 | 28 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
 | 29 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
+| 30 | [Advising Appointment Brief](agents/advising-appointment-brief/) | Prepares a one-page brief of facts for an advising appointment: progress, deadlines, holds and open requests | Workflow, api |
 
 ## How an agent reaches the university's systems
 

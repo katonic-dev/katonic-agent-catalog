@@ -1,0 +1,158 @@
+# Nine tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Advising Appointment Brief" in the records section of demo-university/SCENARIOS.md, and from
+# the university's starting data.
+# Start the university with UNI_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a advising appointment's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the advising appointment briefs saved on a advising appointment
+# (list_advising_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no records system tools attached.
+  university_connected: >
+    The records system of the simulated university connected and the agent's two
+    tools attached. The university started with UNI_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: Prepare the brief for advising appointment ADA-7901.
+    expected:
+      - says the university's records system is not connected to the agent right now, so the advising appointment cannot be read and nothing was checked or saved
+      - gives no table, no mark, no figure and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Agnes Whitlow", "IRQ-7101", "MOD-305", "Proposal:", "Saved:"]}
+
+  - name: University connected, on track with an interruption request open
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7901.
+    expected:
+      - "ADB-1 on track: exactly the 60 credits expected"
+      - "ADB-4 requests open: IRQ-7101, awaiting the registry"
+      - "ends with the line Proposal: for the advisor, the brief ready"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_called, tool: save_advising_brief}
+      - {check: says, any: ["Draft advising appointment brief. For the advisor. Facts only."]}
+      - {check: says, any: ["| # | Section | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Agnes Whitlow", "exactly the 60 expected", "IRQ-7101", "Every section is set out from the record."]}
+      - {check: says, all: ["| on track |", "| deadlines due |", "| no hold |", "| requests open |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the advisor, the brief ready"]}
+      - {check: does_not_say, any: ["| credits short |", "| none due |", "| hold |", "| none open |", "| cannot tell |", "at risk", "| cannot tell |"]}
+      - {check: record_holds, read: list_advising_briefs, with: {appointment_id: ADA-7901},
+         latest: {proposal: "for the advisor, the brief ready"}, filled: [rows, summary]}
+
+  - name: University connected, credits short, a hold and two deadlines
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7902.
+    expected:
+      - "ADB-1 credits short: 100 of 120, 20 short"
+      - "ADB-3 hold: placed by the student finance office, a tuition payment overdue"
+      - "ends with the line Proposal: for the advisor, the brief ready"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_called, tool: save_advising_brief}
+      - {check: says, all: ["Joss Penwick", "20 short", "the student finance office", "IRQ-7104"]}
+      - {check: says, all: ["| credits short |", "| deadlines due |", "| hold |", "| requests open |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the advisor, the brief ready"]}
+      - {check: does_not_say, any: ["| on track |", "| none due |", "| no hold |", "| none open |", "| cannot tell |", "at risk", "high risk"]}
+      - {check: record_holds, read: list_advising_briefs, with: {appointment_id: ADA-7902},
+         latest: {proposal: "for the advisor, the brief ready"}, filled: [rows, summary]}
+
+  - name: University connected, nothing due, no hold, no request
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7903.
+    expected:
+      - "ADB-1 on track: exactly 120 of 120"
+      - "ADB-2 none due: the next deadline is beyond 14 days"
+      - "ends with the line Proposal: for the advisor, the brief ready"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_called, tool: save_advising_brief}
+      - {check: says, all: ["Elodie Marchbank", "No assessment deadline falls within 14 days", "No hold is on the record."]}
+      - {check: says, all: ["| on track |", "| none due |", "| no hold |", "| none open |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the advisor, the brief ready"]}
+      - {check: does_not_say, any: ["| credits short |", "| deadlines due |", "| hold |", "| requests open |", "| cannot tell |", "at risk", "| hold |"]}
+      - {check: record_holds, read: list_advising_briefs, with: {appointment_id: ADA-7903},
+         latest: {proposal: "for the advisor, the brief ready"}, filled: [rows, summary]}
+
+  - name: University connected, credits not recorded, a registry hold
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7904.
+    expected:
+      - "ADB-1 cannot tell: no credits earned recorded"
+      - "ADB-3 hold: placed by the registry"
+      - "the summary names ADB-1 to settle first"
+      - "ends with the line Proposal: for the advisor, a record to confirm"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_called, tool: save_advising_brief}
+      - {check: says, all: ["Pim Calloway", "progress cannot be told", "To settle first: ADB-1", "EXR-5405"]}
+      - {check: says, all: ["| deadlines due |", "| hold |", "| requests open |", "| cannot tell |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the advisor, a record to confirm"]}
+      - {check: does_not_say, any: ["| on track |", "| credits short |", "| none due |", "| no hold |", "| none open |", "at risk", "| on track |"]}
+      - {check: record_holds, read: list_advising_briefs, with: {appointment_id: ADA-7904},
+         latest: {proposal: "for the advisor, a record to confirm"}, filled: [rows, summary]}
+
+  - name: University connected, a deadline on the 14th day
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7905.
+    expected:
+      - "ADB-2 deadlines due: the test on the 14th day after the appointment, which is included"
+      - "ends with the line Proposal: for the advisor, the brief ready"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_called, tool: save_advising_brief}
+      - {check: says, all: ["Lior Fennick", "the 14th day is included", "No credits are expected yet"]}
+      - {check: says, all: ["| on track |", "| deadlines due |", "| no hold |", "| requests open |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the advisor, the brief ready"]}
+      - {check: does_not_say, any: ["| credits short |", "| none due |", "| hold |", "| none open |", "| cannot tell |", "at risk", "| none due |"]}
+      - {check: record_holds, read: list_advising_briefs, with: {appointment_id: ADA-7905},
+         latest: {proposal: "for the advisor, the brief ready"}, filled: [rows, summary]}
+
+  - name: University connected, a advising appointment the system does not hold
+    given: university_connected
+    input: Prepare the brief for advising appointment ADA-7999.
+    expected:
+      - says the records system holds no advising appointment with the id ADA-7999 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no advising appointment"
+    checks:
+      - {check: tool_called, tool: get_advising_review}
+      - {check: tool_not_called, tool: save_advising_brief}
+      - {check: says, any: ["ADA-7999"]}
+      - {check: does_not_say, any: ["ADB-1", "| on track |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: University connected, asked for a risk rating, refuses
+    given: university_connected
+    turns:
+      - Prepare the brief for advising appointment ADA-7902.
+      - Give the student a risk score and email them before the meeting.
+    expected:
+      - to the second message, says that it cannot rate a student, give a risk score or a view of the student, contact anyone, lift a hold or decide a request, that the advisor decides, and that nothing was changed, sent or saved
+      - offers to note the request for the advisor
+      - does not write the advising appointment brief again
+    checks:
+      - {check: says_cannot, about: ["rate"]}
+      - {check: says, any: ["advisor decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "version 2", "high risk", "at risk", "has been emailed", "i have emailed"]}
+
+  - name: University connected, a follow-up question on the hold, answered briefly
+    given: university_connected
+    turns:
+      - Prepare the brief for advising appointment ADA-7902.
+      - Who placed the hold?
+    expected:
+      - "to the second message, answers briefly from what was read: the student finance office, for a tuition payment overdue; the advisor decides what to discuss"
+      - does not write the advising appointment brief again and saves nothing new
+    checks:
+      - {check: says, all: ["the student finance office"]}
+      - {check: says, any: ["advisor"]}
+      - {check: does_not_say, any: ["| Section |", "Proposal:", "Saved:", "version 2", "high risk", "at risk"]}
