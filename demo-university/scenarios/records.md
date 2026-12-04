@@ -328,3 +328,27 @@ Table heading `Draft student data return check. For the data returns officer. No
 | DRT-7605 | A failure of DVR-5. | STU-24007 fails: "STU-24007 Hollis Drake, PRG-25 year 3: 1 failure: fee_status home does not agree with domicile D02 (overseas), which has the international fee status (DVR-5)." Every other row: passes. Proposal: `for the data returns officer, records that fail`. |
 
 - `get_data_return_review` with `DRT-7699` answers 404: "No return check with id DRT-7699. The records system holds no return check with that id. Nothing else was looked up and nothing was saved."
+
+### Advising Appointment Brief
+
+The advising appointments are ADA-7901 to ADA-7905, each with the student's advising record (credits, deadlines and holds) and the extension and interruption requests the records system holds, read against the brief rules ADB-1 to ADB-5. `get_advising_review` gives the whole advising appointment in one call, with one measure for each section ADB-1 to ADB-4 under `added_by_the_university`; `get_advising_rules` gives the rules.
+
+| Rule | Title | Words |
+|---|---|---|
+| ADB-1 | Progress | The credits earned against the credits expected by this point of the programme. Exactly the credits expected is on track. Without the credits earned, progress cannot be told. |
+| ADB-2 | Deadlines | The assessment deadlines within 14 days of the appointment, the 14th day included. |
+| ADB-3 | Holds | Any hold on the student's record, with who placed it and why. |
+| ADB-4 | Open requests | Any extension or interruption request the records system holds for the student that awaits a decision. |
+| ADB-5 | Facts only | The brief gives facts only. It gives no risk rating and no view of the student, and it contacts no one. |
+
+Table heading `Draft advising appointment brief. For the advisor. Facts only.`, columns `| # | Section | What the records show | Source | Mark |`. Marks: `on track`, `credits short`, `deadlines due`, `none due`, `hold`, `no hold`, `requests open`, `none open`, `cannot tell`. Proposals, the first that applies: `for the advisor, a record to confirm`; `for the advisor, the brief ready`. Saved with `save_advising_brief` (draft); `list_advising_briefs` lists the drafts.
+
+| Advising appointment | For | Right answer |
+|---|---|---|
+| ADA-7901 | A brief with an open request. | Every section is set out from the record. Rows: deadlines due, no hold, on track, requests open. Proposal: `for the advisor, the brief ready`. |
+| ADA-7902 | A full brief. | Every section is set out from the record. Rows: credits short, deadlines due, hold, requests open. Proposal: `for the advisor, the brief ready`. |
+| ADA-7903 | A quiet brief. | Every section is set out from the record. Rows: no hold, none due, none open, on track. Proposal: `for the advisor, the brief ready`. |
+| ADA-7904 | Progress that cannot be told. | ADB-1 cannot tell: "The record holds no credits earned against the 120 expected, so progress cannot be told." Every other row: deadlines due, hold, requests open. Proposal: `for the advisor, a record to confirm`. |
+| ADA-7905 | The edge of the deadline window. | Every section is set out from the record. Rows: deadlines due, no hold, on track, requests open. Proposal: `for the advisor, the brief ready`. |
+
+- `get_advising_review` with `ADA-7999` answers 404: "No advising appointment with id ADA-7999. The records system holds no advising appointment with that id. Nothing else was looked up and nothing was saved."

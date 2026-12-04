@@ -38,7 +38,7 @@ In Control Room, Tools, import `<university>/<system>/openapi.json` once for eac
 
 | Connection | Tools |
 |---|---|
-| `Corrowdale demo university: records` | 53 |
+| `Corrowdale demo university: records` | 57 |
 | `Corrowdale demo university: admissions` | 25 |
 | `Corrowdale demo university: timetabling` | 16 |
 | `Corrowdale demo university: finance` | 20 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-28 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that calls it is published:
 
 | Tool | Called by |
 |---|---|
@@ -79,11 +79,12 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_withdrawal_fee_check` | Withdrawal Fee Liability Check |
 | `save_grant_budget_check` | Research Grant Budget Check |
 | `save_proposal_costing_check` | Research Proposal Costing Check |
+| `save_advising_brief` | Advising Appointment Brief |
 | `save_safeguarding_note` | Safeguarding Concern Triage |
 
 Tools that change a record: none. No agent of this pack changes a record, so no workflow has an approval step and no tool needs a "Requires approval" rule.
 
-## Step 4: the 28 workflows of fixed steps
+## Step 4: the 29 workflows of fixed steps
 
 Each workflow agent is built once, as a workflow of fixed steps: a Code step finds the case, a Tool step reads it whole, Code steps write every row and the reply from the system's own fields and sentences, and a Tool step saves the draft. Its `workflow/README.md` gives the steps and the code, and its `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 
@@ -118,6 +119,7 @@ For each workflow: New agent, "Automate a process", "Blank workflow", open YAML,
 | [Withdrawal Fee Liability Check](agents/withdrawal-fee-liability/workflow/README.md) | finance | a call, or by hand | Withdrawal | 7 | no | 9 |
 | [Research Grant Budget Check](agents/grant-budget-check/workflow/README.md) | finance | a call, or by hand | Grant | 7 | no | 10 |
 | [Research Proposal Costing Check](agents/research-proposal-costing/workflow/README.md) | finance | a call, or by hand | Grant proposal | 7 | no | 9 |
+| [Advising Appointment Brief](agents/advising-appointment-brief/workflow/README.md) | records | a call, or by hand | Advising appointment | 7 | no | 9 |
 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/workflow/README.md) | welfare | a call, or by hand | Safeguarding concern | 7 | no | 9 |
 
 Things to know:

@@ -1,0 +1,41 @@
+id: advising-appointment-brief
+name: Advising Appointment Brief
+pack: education
+area: Student support
+summary: >
+  Reads a student's advising record and open requests when an advising appointment is booked, and prepares a
+  one-page brief of facts for the advisor under the brief rules ADB-1 to ADB-5: progress in credits, the deadlines
+  within 14 days, any hold and any open request. It gives no risk rating and contacts no student.
+
+type: workflow
+form: api
+started_by: The records system, when an advising appointment is booked
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The advising office sends one message with the appointment's id and reads the reply. One read gives the appointment with every section of the brief set out, each with a standing and a sentence. So code writes every row.
+needs:
+  - id: records-system
+    kind: api
+    required: true
+    label: The university's records system, to read an advising appointment with every section of the brief set out, and to save a draft brief
+    operations:
+      - get_advising_review
+      - save_advising_brief
+
+demo_university_systems: [records]
+
+stops_for_a_person:
+  - The advisor decides what to discuss with the student. The agent rates no student.
+  - A record without the credits earned is confirmed by the registry.
+  - The agent lifts no hold and decides no request.
+  - The agent contacts no student and no member of staff.
+
+# Saving a advising appointment brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_advising_brief, waits_for_approval: false}

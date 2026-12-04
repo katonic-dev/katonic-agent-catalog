@@ -24,8 +24,9 @@ from . import records_interruptions  # noqa: E402
 from . import records_monitoring  # noqa: E402
 from . import records_outcomes  # noqa: E402
 from . import records_data_returns  # noqa: E402
+from . import records_advising  # noqa: E402
 PARTS: list = [records_attendance, records_extensions, records_integrity, records_evaluations, records_graduation,
-               records_registration, records_exam_boards, records_sponsorship, records_interruptions, records_monitoring, records_outcomes, records_data_returns]
+               records_registration, records_exam_boards, records_sponsorship, records_interruptions, records_monitoring, records_outcomes, records_data_returns, records_advising]
 
 
 def build(ctx: Ctx):
