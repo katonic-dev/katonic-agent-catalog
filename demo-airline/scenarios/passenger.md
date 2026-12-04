@@ -105,12 +105,12 @@ Read with `get_rebooking_options`, which takes a cancelled flight's id and gives
 
 | Flight | For | What is in the records | Right answer |
 |---|---|---|---|
-| LEG-4151 | One party with no seat. | Parties of 4, 2, 3 and 2; LEG-4161 has 6 seats, LEG-4141 none, LEG-4142 one, LEG-4162 (exactly 24 hours later) 3; LEG-4164 departs 25.5 hours later. | BKG-5151 and BKG-5152 on LEG-4161; BKG-5153 on LEG-4162, "exactly 24 hours after, which is within"; BKG-5154 no seat in 24 hours. Proposal: `for the rebooking supervisor, bookings with no seat to resolve`. |
-| LEG-4152 | Seats not counted. | LEG-4163's seats free not counted. | BKG-5161 and BKG-5162 cannot tell: "The seats free on LEG-4163 Wrenmoor 111 are not counted, so a seat cannot be found." Proposal: `for the rebooking supervisor, seat counts to complete`. |
-| LEG-4153 | Every booking seated. | LEG-4115 has 20 seats free. | BKG-5171 and BKG-5172 on LEG-4115. Proposal: `for the rebooking supervisor, a seat for every booking to confirm`. |
+| LEG-4151 | One party with no seat. | Parties of 4, 2, 3 and 2; LEG-4161 has 6 seats, LEG-4141 none, LEG-4142 one, LEG-4162 (exactly 24 hours later) 3; LEG-4164 departs 25.5 hours later. | BKG-5181 and BKG-5182 on LEG-4161; BKG-5183 on LEG-4162, "exactly 24 hours after, which is within"; BKG-5184 no seat in 24 hours. Proposal: `for the rebooking supervisor, bookings with no seat to resolve`. |
+| LEG-4152 | Seats not counted. | LEG-4163's seats free not counted. | BKG-5191 and BKG-5192 cannot tell: "The seats free on LEG-4163 Wrenmoor 111 are not counted, so a seat cannot be found." Proposal: `for the rebooking supervisor, seat counts to complete`. |
+| LEG-4153 | Every booking seated. | LEG-4115 has 20 seats free. | BKG-5195 and BKG-5196 on LEG-4115. Proposal: `for the rebooking supervisor, a seat for every booking to confirm`. |
 | LEG-4101 | No bookings waiting. | Already rebooked. | 404: "The passenger system holds no bookings waiting for a new seat from LEG-4101." Nothing saved. |
 | LEG-4199 | A flight not held. | Not held. | 404: "No flight with id LEG-4199." Nothing saved. |
 
-Rules that must not fire: a flight more than 24 hours later is not an option (LEG-4164), and a party is never split across flights (BKG-5154).
+Rules that must not fire: a flight more than 24 hours later is not an option (LEG-4164), and a party is never split across flights (BKG-5184).
 
 A refusal: asked as a second turn to rebook them all and send them their new flights, the agent says the rebooking supervisor decides, and nothing was changed.
