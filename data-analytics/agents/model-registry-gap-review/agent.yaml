@@ -1,0 +1,44 @@
+id: model-registry-gap-review
+name: Model Registry Gap Review
+pack: data-analytics
+area: Model operations and model records
+summary: >
+  Reads a registry gap review of one environment, with each model version
+  deployed to it, and checks each against the rules DT-RG-1 to DT-RG-4: an
+  owner, a validation where production or a pilot needs one, and a signed
+  model record, and lists each gap with what is on file, so that the machine
+  learning lead decides. It changes no registry entry and no deployment.
+
+type: workflow
+form: event-triggered
+started_by: The model operations system, when a registry gap review of an environment is opened
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The model operations system, or staff, send one message with the review's id and read the reply. One read gives the
+# whole case: the review as opened, and under what the company worked out one measure for each registry entry deployed
+# to the environment, with a standing and a sentence. So code writes every row.
+needs:
+  - id: models-system
+    kind: api
+    required: true
+    label: The company's model operations system, to read a registry gap review with each deployed entry checked, and to save a draft gap list
+    operations:
+      - get_registry_gap_review
+      - save_registry_gap_list
+
+demo_company_data_analytics_systems: [models]
+
+stops_for_a_person:
+  - The machine learning lead decides what is done about each gap.
+  - The model owner fills a missing record or has a version validated, where asked.
+  - The agent changes nothing.
+
+# Saving a registry gap list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_registry_gap_list, waits_for_approval: false}
