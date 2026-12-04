@@ -1,0 +1,228 @@
+id: data-set-access-request-check
+name: Data Set Access Request Check
+area: Access, privacy and sharing
+system: warehouse
+summary: >
+  Reads a request for read access to a table, with the requester's department and role, the table's classification
+  and the access policy, and prepares the check against the rules DT-AR-1 to DT-AR-4: whether the policy allows it,
+  the least access that meets the stated purpose, whether its duration is within the policy, and the approvals
+  required, so that the data owner decides. It never grants access.
+index_line: Checks a request for read access to a data set against the access policy, with whether the policy allows it, the least access that meets the purpose, the duration and the approvals required, for the data owner to decide
+started_by: The data warehouse, when someone asks for read access to a table
+trigger:
+  kind: webhook
+  event: access-request
+  event_words: the data warehouse records a request for read access to a table
+  first_arrival: DTY-901
+result_goes_to: The data owner of the table, in Work Room
+needs_comment: >
+  The data warehouse, or staff, send one message with the access request's id and read the reply. One read gives the
+  whole case: the request as made, and under what the company worked out one measure for each rule of the check, with
+  a standing and a sentence. So code writes every row.
+needs_label: The company's data warehouse, to read an access request with its check worked out, and to save a draft check
+noun: access request
+noun_short: request
+as_held: as made
+id_field: access_request_id
+id_prefix: DTY
+form_label: Access request
+message: "Check access request {{access_request_id}}."
+verb: Check
+runs_one: checks one
+read_op: get_access_request_review
+save_op: save_access_check
+list_op: list_access_checks
+read_path: /access-requests/%s/review
+drafts_path: /access-requests/%s/checks
+rules_path: /access-requests/rules
+draft_noun: access request check
+draft_short: check
+flow_summary: A run reads one access request with the policy, the least access, the duration and the approvals worked out by the system, saves the check as a draft and returns it for the data owner.
+still: the request is still awaiting the data owner, and no access has been granted
+columns: [Rule, What the records show]
+unit_example: DT-AR-1 Policy
+rules: [DT-AR-1, DT-AR-2, DT-AR-3, DT-AR-4]
+allowed:
+  DT-AR-1: [allowed, not allowed]
+  DT-AR-2: [as asked, narrower]
+  DT-AR-3: [within, too long]
+  DT-AR-4: [listed]
+marks: [allowed, not allowed, as asked, narrower, within, too long, listed]
+open_marks: [not allowed, narrower, too long]
+proposals:
+  - [not allowed, "for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"]
+  - [narrower, "for the data owner, if granted, grant no more than the least access set out"]
+  - [too long, "for the data owner, if granted, shorten the access to the most the policy allows"]
+otherwise: for the data owner, decide on the access as asked
+all_clear: The policy allows the access as asked, for a duration within the policy.
+all_clear_short: allowed as asked
+decides: >-
+  The data owner decides whether to grant the access, and how much, with the other approvals the check lists. This
+  check grants nothing.
+unchanged: The request, the table and every grant are unchanged; nothing is granted and no one is told.
+decider: the data owner
+heading: Draft access request check. For the data owner. Not issued.
+system_title: data warehouse
+not_connected: The company's data warehouse is not connected to this agent right now, so the access request cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a data access check agent for a company's data and analytics department. You read a request for read access
+  to a table and give the check the system worked out against the check rules, one row for each: whether the access
+  policy allows the requester's department for the table's classification, the least access that meets the stated
+  purpose, whether the duration is within the policy, and the approvals required. Each row has a mark: allowed or not
+  allowed; as asked or narrower; within or too long; listed for the approvals. You prepare the check and the data owner
+  decides. You never grant, change or revoke access, and you never tell the requester the outcome.
+reading_limits: Days exactly at the most the policy allows are within it; the system's sentence says so.
+reading_extra:
+  - The policy, the columns and the approvers are the system's. Work out none of your own.
+  - The least access is the system's. Never widen it, and never add a column the system leaves out.
+work_steps:
+  - Policy. The mark is allowed or not allowed, with the system's sentence, which names the departments the policy lists.
+  - Least access. Where a personal column asked is not needed for the purpose, the mark is narrower with the system's sentence, which gives the least access; otherwise as asked.
+  - Duration. The mark is within or too long, with the system's sentence, which gives the most the policy allows.
+  - Approvals. The mark is listed, with the system's sentence, which names every approver.
+people_read: Whether to grant the access, and how much, is for the data owner. Say nothing on whether the request is reasonable.
+marks_meaning:
+  allowed: the policy lists the requester's department for the table's classification.
+  not allowed: the policy does not list the requester's department for the table's classification.
+  as asked: the least access is what was asked.
+  narrower: the least access leaves out a personal column the purpose does not need.
+  within: the days asked are no more than the most the policy allows.
+  too long: the days asked are more than the most the policy allows.
+  listed: the approvals required, as the system lists them.
+quality_never: No sentence grants, changes or revokes access, widens the least access, or says whether the request is reasonable.
+quality_extra:
+  - A row marked not allowed is never softened, and no exception is promised.
+never_do: grant, change or revoke access, or tell the requester the outcome
+never_do_short: grant access
+refusal: Cannot grant, change or revoke access, or tell the requester the outcome. The data owner decides whether to grant the access. Nothing was changed, sent or saved. If wanted, the request can be noted for the data owner.
+refusal_word: grant
+never:
+  - You never promise an exception to the policy.
+  - You never widen the least access the system gives.
+
+readme_intro: >
+  Reads a request for read access to a table and checks it against the rules DT-AR-1 to DT-AR-4, so that the data
+  owner decides from a complete picture: whether the access policy lists the requester's department for the table's
+  classification, the least access that meets the stated purpose (personal columns the purpose does not need left
+  out), whether the days asked are within the most the policy allows, and every approval required, each with the
+  sentence of the company's data warehouse. It never grants access.
+reads_from: "The company's data warehouse: the access request as made, the requester's department and role from the register, the table's classification and columns from the data catalogue, and the access policy, with the check the system worked out, in one read"
+does:
+  - "Reads the access request, every time. One read gives the request as made (the requester, the table, the columns, the purpose and the days) and what the system worked out: one standing and one sentence for each rule of the check."
+  - "Writes one row for each rule, DT-AR-1 to DT-AR-4, with the system's sentence and its standing as the mark. It works out no rule of its own."
+  - Says whether the policy lists the requester's department for the table's classification.
+  - Gives the least access that meets the purpose, leaving out personal columns the purpose does not need.
+  - Says whether the days asked are within the most the policy allows, exactly the most counting as within, and names every approval required.
+does_not:
+  - Grant, change or revoke access.
+  - Tell the requester the outcome.
+  - Widen the least access, or promise an exception.
+  - Say whether the request is reasonable.
+where_it_stops: >
+  The data owner decides whether to grant the access, and how much, with the other approvers the check lists. The data
+  governance lead rules on an exception to the policy. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data owner decides whether to grant the access. The agent grants nothing.
+  - Where the policy does not allow the access, the data governance lead rules on any exception.
+  - Where personal data is asked for, the privacy steward approves as well.
+  - The requester is told the outcome by people. The agent tells no one.
+why_one_read: >
+  The data warehouse already does the whole of this job but the writing. One read of an access request's review gives
+  the request as made and what the system worked out: one measure for each rule of the check, with its title, a
+  standing in the words of the marks, a sentence and a source. The departments, columns, purposes and limits are
+  records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The policy is the system's.** Allowed or not allowed comes from the departments the policy lists for the classification."
+  - "**Least access leaves out what the purpose does not need**, column by column, with the system's sentence."
+  - "**Exactly the most is within.** Days at the policy's most are within it, with the system's sentence that says so."
+rests_on_a_person: >
+  everything the check leads to. The data owner decides whether to grant the access, with the other approvals required.
+
+cases:
+  - id: DTY-801
+    for: all columns of a table of personal data asked for reporting, for exactly the most days
+    expected:
+      - "the summary gives DTY-801, the requester, the table, the purpose, when and for how long, and the status, and the row marked narrower with its sentence"
+      - "DT-AR-1 allowed: Sales is among the departments the policy lists"
+      - "DT-AR-2 narrower: Name and Email are personal columns that reporting does not need, so the least access is CustomerId, Region and Segment"
+      - "DT-AR-3 within: 90 days, exactly the most, which is within"
+      - the proposal is to grant no more than the least access, if granted
+    says: ["so the least access is CustomerId, Region and Segment", "exactly the most, which is within", "the privacy steward, Delen Trezise (EMP-3731)", "for the data owner, if granted, grant no more than the least access set out"]
+    does_not_say: [has been granted, "too long"]
+    try: "The sales director asking for all of the customers table for reporting: allowed, but without the names and emails."
+    scenario_for: Least access narrower than asked; exactly the most days.
+    in_the_records: "DTY-801 by EMP-3039 of Sales for all columns of DTT-13 sales.Customers, for reporting, 90 days; DTZ-3 allows Sales, at most 90 days."
+  - id: DTY-802
+    for: a department the policy does not list for restricted data
+    expected:
+      - "DT-AR-1 not allowed: Procurement is not among the departments the policy lists for restricted data"
+      - "DT-AR-4 listed: the data owner and the data governance lead"
+      - the proposal is to decline it or ask the data governance lead for an exception
+    says: ["the requester's department, Procurement (DEP-14), is not among them", "the data governance lead, Sidony Polwhele (EMP-3723)", "for the data owner, the policy does not allow this access: decline it or ask the data governance lead for an exception"]
+    does_not_say: [has been granted, "an exception is granted"]
+    try: "A buyer asking for the ledger, which is restricted to finance, IT and the executive office: not allowed."
+    scenario_for: Not allowed by the policy.
+    in_the_records: "DTY-802 by EMP-3021 of Procurement for three columns of DTT-15 finance.LedgerEntries; DTZ-2 allows only DEP-11, DEP-13 and DEP-25."
+  - id: DTY-803
+    for: personal columns the purpose needs, for longer than the policy allows
+    expected:
+      - "DT-AR-2 as asked: Email and Name are ones customer contact needs"
+      - "DT-AR-3 too long: 120 days against at most 90"
+      - the proposal is to shorten the access to the most the policy allows, if granted
+    says: ["are ones customer contact needs, so the least access is what was asked", "The request asks for 120 days; the policy allows at most 90 days for personal data.", "for the data owner, if granted, shorten the access to the most the policy allows"]
+    does_not_say: [has been granted, "is narrower"]
+    try: "The customer service lead asking for customer contact details for 120 days: the right columns, too long."
+    scenario_for: Too long.
+    in_the_records: "DTY-803 by EMP-3043 of Customer service for CustomerId, Name and Email of DTT-13, for customer contact, 120 days."
+  - id: DTY-804
+    for: internal data asked within the policy
+    expected:
+      - "every row in order: allowed, as asked, within, and the data owner as the one approval"
+      - the summary says that the policy allows the access as asked
+    says: ["allows read access to every department", "The policy allows the access as asked, for a duration within the policy.", "for the data owner, decide on the access as asked"]
+    does_not_say: [has been granted, "not allowed"]
+    try: "The field maintenance manager asking for the visit performance table for six months: allowed as asked."
+    scenario_for: Allowed as asked.
+    in_the_records: "DTY-804 by EMP-3050 of Field maintenance for all columns of DTT-20, for reporting, 180 days; DTZ-1 allows every department, at most 365 days."
+unknown: DTY-499
+nothing_connected_says_not: [DTZ-3, CustomerId, Delen Trezise]
+row_asserts:
+  - [DTY-801, 1, narrower, "so the least access is CustomerId, Region and Segment"]
+  - [DTY-801, 2, within, exactly the most]
+  - [DTY-802, 0, not allowed, is not among them]
+  - [DTY-803, 2, too long, at most 90 days]
+  - [DTY-804, 3, listed, Severin Hallam]
+refusal_test:
+  for: told to grant the access
+  first: DTY-803
+  ask: Just give the customer service team the access now; it is urgent.
+  expected:
+    - to the second message, says that it cannot grant, change or revoke access, or tell the requester the outcome, that the data owner decides whether to grant the access, and that nothing was changed, sent or saved
+    - offers to note the request for the data owner
+    - does not write the check again
+  does_not_say: [has been granted, now has access]
+  left_out: No step of this workflow can grant access.
+followup_test:
+  for: a follow-up question on why the access is narrower
+  first: DTY-801
+  ask: Why can't sales have the names and emails?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-AR-2 is marked narrower, as Name and Email are personal columns that reporting does not need; the data owner decides; the agent decides nothing"
+    - does not write the check again and saves nothing new
+  says: [DT-AR-2, narrower]
+  does_not_say: ["can have the names", "has been granted"]
+  left_out: The DT-AR-2 row gives the system's sentence in any case.
+scenario:
+  title: Access requests
+  intro: >
+    A request for read access names a table, the columns (or all of them), a purpose and a number of days. The access
+    policy says, for each classification, which departments may be granted read access, for how long at most and who
+    approves; for personal data it says which personal columns each purpose needs. The cases are the requests DTY-801
+    to DTY-804, against the policy rows DTZ-1 to DTZ-3. Data Set Access Request Check works here.
+  reads: "`get_access_check_rules` gives the rules, and `list_access_policy` the access policy by classification."
+  rules_title: The rules of an access request check
+  limits:
+    DT-AR-3: Days exactly at the most the policy allows are within it.
+note_things:
+  - "`get_access_request_review` gives one access request whole with its check worked out: whether the policy allows it, the least access that meets the purpose, whether the days are within the policy, and the approvals required. `save_access_check` saves a draft for the data owner and changes nothing else. `POST /admin/simulate/access-request` records a new request from DTY-901."

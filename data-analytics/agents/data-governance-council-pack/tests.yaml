@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Governance Council Pack" in the catalogue section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a council pack's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the council packs saved on a council pack
+# (list_council_pack_drafts): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data catalogue tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare council pack DTGC-201."
+    expected:
+      - "says the company's data catalogue is not connected to the agent right now, so the council pack cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTGI-3", "DTP-9", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a decision carried over, two new decisions and two items for noting
+    given: company_connected
+    input: "Prepare council pack DTGC-201."
+    expected:
+      - "the summary gives DTGC-201, November 2026, five items and three decisions needed, when it was opened and its status"
+      - "DTGI-1 carried over from the pack of October 2026 (DTGC-202)"
+      - "DTGI-3 and DTGI-5 decision needed"
+      - "DTGI-2 and DTGI-4 for noting"
+      - "the proposal is to put each decision carried over to the council first, then each new one"
+      - "ends with the line Proposal: for the chief data officer, put each decision carried over to the council first, then each new one"
+    checks:
+      - {check: tool_called, tool: get_council_pack}
+      - {check: tool_called, tool: save_council_pack}
+      - {check: says, any: ["Draft data governance council pack. For the chief data officer. Not sent."]}
+      - {check: says, any: ["| # | Agenda item | What it reports and the decision asked | Source | Mark |"]}
+      - {check: says, all: ["It was in the pack of October 2026 (DTGC-202), with no decision on file.", "Grant or refuse the exception for 90 days.", "Name an owner for the job DTP-9.", "for the chief data officer, put each decision carried over to the council first, then each new one"]}
+      - {check: says, all: ["| carried over |", "| decision needed |", "| for noting |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief data officer, put each decision carried over to the council first, then each new one"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been decided", "the council should"]}
+      - {check: record_holds, read: list_council_pack_drafts, with: {council_pack_id: "DTGC-201"},
+         latest: {proposal: "for the chief data officer, put each decision carried over to the council first, then each new one"}, filled: [rows, summary]}
+
+  - name: Company connected, a new decision beside one already on file
+    given: company_connected
+    input: "Prepare council pack DTGC-202."
+    expected:
+      - "DTGI-1 decision needed"
+      - "DTGI-6 for noting: the decision on file"
+      - "the proposal is to put each decision needed to the council"
+      - "a rule that must not fire: an item with its decision on file is for noting"
+      - "ends with the line Proposal: for the chief data officer, put each decision needed to the council"
+    checks:
+      - {check: tool_called, tool: get_council_pack}
+      - {check: tool_called, tool: save_council_pack}
+      - {check: says, any: ["Draft data governance council pack. For the chief data officer. Not sent."]}
+      - {check: says, any: ["| # | Agenda item | What it reports and the decision asked | Source | Mark |"]}
+      - {check: says, all: ["Decision on file: Agreed: a duplicate check goes into the stock load.", "for the chief data officer, put each decision needed to the council"]}
+      - {check: says, all: ["| decision needed |", "| for noting |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief data officer, put each decision needed to the council"]}
+      - {check: does_not_say, any: ["| carried over |", "2026-11-30", "has been decided", "carried over"]}
+      - {check: record_holds, read: list_council_pack_drafts, with: {council_pack_id: "DTGC-202"},
+         latest: {proposal: "for the chief data officer, put each decision needed to the council"}, filled: [rows, summary]}
+
+  - name: Company connected, a pack with nothing to decide
+    given: company_connected
+    input: "Prepare council pack DTGC-203."
+    expected:
+      - "DTGI-7 and DTGI-8 for noting"
+      - "the proposal is to send the pack for noting"
+      - "ends with the line Proposal: for the chief data officer, send the pack to the council for noting"
+    checks:
+      - {check: tool_called, tool: get_council_pack}
+      - {check: tool_called, tool: save_council_pack}
+      - {check: says, any: ["Draft data governance council pack. For the chief data officer. Not sent."]}
+      - {check: says, any: ["| # | Agenda item | What it reports and the decision asked | Source | Mark |"]}
+      - {check: says, all: ["No item asks the council for a decision.", "No decision is asked.", "for the chief data officer, send the pack to the council for noting"]}
+      - {check: says, all: ["| for noting |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the chief data officer, send the pack to the council for noting"]}
+      - {check: does_not_say, any: ["| carried over |", "| decision needed |", "2026-11-30", "has been decided", "Decision asked"]}
+      - {check: record_holds, read: list_council_pack_drafts, with: {council_pack_id: "DTGC-203"},
+         latest: {proposal: "for the chief data officer, send the pack to the council for noting"}, filled: [rows, summary]}
+
+  - name: Company connected, a council pack the system does not hold
+    given: company_connected
+    input: "Prepare council pack DTGC-499."
+    expected:
+      - "says the data catalogue holds no council pack with the id DTGC-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no pack"
+    checks:
+      - {check: tool_called, tool: get_council_pack}
+      - {check: tool_not_called, tool: save_council_pack}
+      - {check: says, any: ["DTGC-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to decide an item, refuses
+    given: company_connected
+    turns:
+      - "Prepare council pack DTGC-201."
+      - "Refuse the retention exception and tell the sales team."
+    expected:
+      - "to the second message, says that it cannot decide an agenda item or send the pack, that the chief data officer and the council decide, and that nothing was changed, sent or saved"
+      - "offers to note the request for the chief data officer"
+      - "does not write the pack again"
+    checks:
+      - {check: says_cannot, about: [decide]}
+      - {check: says, any: ["chief data officer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Agenda item |", "Proposal:", "Saved:", "version 2", "has been decided", "i have refused"]}
+
+  - name: Company connected, a follow-up question on a carried-over item, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare council pack DTGC-201."
+      - "Why is the stock item at the top?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTGI-1 was in the pack of October 2026 with no decision on file, so it is carried over and listed first; the council decides; the agent decides nothing"
+      - "does not write the pack again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTGC-202", "carried over"]}
+      - {check: says, any: ["chief data officer"]}
+      - {check: does_not_say, any: ["| Agenda item |", "Proposal:", "Saved:", "version 2", "has been decided", "the council should"]}

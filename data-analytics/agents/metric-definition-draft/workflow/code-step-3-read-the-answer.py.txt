@@ -1,0 +1,52 @@
+# Metric Definition Draft, Code step 3: read the model's answer and write it for the second read. The same text as answer_of in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = 'Nothing was saved.'
+PICKED = ('business term', 'formula')
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def answer_of(reply):
+    """The model's answer as JSON text for the second read: one pick for each part, each with its choice and the words
+    it rests on, as the model gave them. The reply may come as JSON text, in a code fence, or as a value with the text
+    under "text". A reply that is not one JSON object with a list of picks, a part picked twice, or a part the question
+    does not ask for stops the run. Whether each pick is on its list and its words are in the record is the system's
+    to measure, in the second read."""
+    if isinstance(reply, dict) and isinstance(reply.get("text"), str) and "picks" not in reply:
+        reply = reply["text"]
+    if isinstance(reply, str):
+        text = reply.strip()
+        fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
+        try:
+            reply = json.loads(fenced.group(1) if fenced else text)
+        except ValueError:
+            raise SystemExit("The model's answer is not one JSON object. %s" % NOTHING)
+    picks = reply.get("picks") if isinstance(reply, dict) else None
+    if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
+        raise SystemExit("The model's answer holds no list of picks. %s" % NOTHING)
+    out = [{"item": _plain(p.get("item")).lower(), "choice": _plain(p.get("choice")), "quote": _plain(p.get("quote"))}
+           for p in picks]
+    items = [p["item"] for p in out]
+    twice = sorted(set(i for i in items if items.count(i) > 1))
+    if twice:
+        raise SystemExit("The model's answer picks the %s more than once. %s" % (_and(twice), NOTHING))
+    other = [i for i in items if i not in PICKED]
+    if other:
+        raise SystemExit("The model's answer picks a %s, which the question does not ask for. %s"
+                         % (_and([i or "part without a name" for i in other]), NOTHING))
+    return json.dumps({"picks": out}, ensure_ascii=False)
+
+
+reply = $n_pick_the_term_and_formula
+print(answer_of(reply), end="")

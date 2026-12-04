@@ -1,0 +1,138 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "New Source Onboarding Plan" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a new source's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the onboarding plans saved on a new source
+# (list_onboarding_plans): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and prepares nothing
+    given: nothing_connected
+    input: "Prepare the onboarding plan of new source DTNS-301."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the new source cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["SupplierId", "ContactEmail", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a key, two likely personal data fields, one by name and one by pattern, and an incremental load
+    given: company_connected
+    input: "Prepare the onboarding plan of new source DTNS-301."
+    expected:
+      - "the summary gives DTNS-301, the source, the proposed table, the domain, owner, steward, classification proposed, the sampled rows, when it was profiled, the engineer and its status, and names ContactName and ContactEmail"
+      - "Key: SupplierId, unique and not null"
+      - "ContactName personal data by its name; 6.0% empty, at most 12.0% proposed"
+      - "ContactEmail personal data by the pattern of an email address"
+      - "Load incremental on UpdatedAt"
+      - "the proposal is for the privacy steward to classify each likely personal data field"
+      - "ends with the line Proposal: for the data engineer, have the privacy steward classify each likely personal data field before accepting"
+    checks:
+      - {check: tool_called, tool: get_new_source_review}
+      - {check: tool_called, tool: save_onboarding_plan}
+      - {check: says, any: ["Draft onboarding plan. For the data engineer. Not accepted."]}
+      - {check: says, any: ["| # | Part of the plan | What the sample shows | Source | Mark |"]}
+      - {check: says, all: ["check proposed: unique and not null on SupplierId", "its name is one used for a person's name", "the pattern of an email address", "at most 12.0% empty", "incremental on UpdatedAt", "for the data engineer, have the privacy steward classify each likely personal data field before accepting"]}
+      - {check: says, all: ["| key |", "| personal data |", "| never empty |", "| incremental |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, have the privacy steward classify each likely personal data field before accepting"]}
+      - {check: does_not_say, any: ["| no key |", "| has empty values |", "| full reload |", "2026-11-30", "has been classified", "pipeline was built"]}
+      - {check: record_holds, read: list_onboarding_plans, with: {source_id: "DTNS-301"},
+         latest: {proposal: "for the data engineer, have the privacy steward classify each likely personal data field before accepting"}, filled: [rows, summary]}
+
+  - name: Company connected, a source with no key, a column with a few empty values and a range, and a full reload
+    given: company_connected
+    input: "Prepare the onboarding plan of new source DTNS-302."
+    expected:
+      - "Key: no key; ProductCode holds 1,480 distinct values in 1,500 rows"
+      - "ListPrice has empty values: 0.4%, at most 0.8% proposed, range 0.50 to 412.00"
+      - "Load full reload"
+      - "the proposal is to settle a key with the source owner"
+      - "ends with the line Proposal: for the data engineer, the sample shows no key: settle one with the source owner before accepting"
+    checks:
+      - {check: tool_called, tool: get_new_source_review}
+      - {check: tool_called, tool: save_onboarding_plan}
+      - {check: says, any: ["Draft onboarding plan. For the data engineer. Not accepted."]}
+      - {check: says, any: ["| # | Part of the plan | What the sample shows | Source | Mark |"]}
+      - {check: says, all: ["the nearest, ProductCode, holds 1,480 distinct values", "at most 0.8% empty", "Values range from 0.50 to 412.00.", "so it is reloaded whole each time", "for the data engineer, the sample shows no key: settle one with the source owner before accepting"]}
+      - {check: says, all: ["| no key |", "| has empty values |", "| never empty |", "| full reload |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, the sample shows no key: settle one with the source owner before accepting"]}
+      - {check: does_not_say, any: ["| key |", "| personal data |", "| incremental |", "2026-11-30", "has been classified", "pipeline was built"]}
+      - {check: record_holds, read: list_onboarding_plans, with: {source_id: "DTNS-302"},
+         latest: {proposal: "for the data engineer, the sample shows no key: settle one with the source owner before accepting"}, filled: [rows, summary]}
+
+  - name: Company connected, a source with a key, no personal data, a share of empty values under the floor, and an incremental load
+    given: company_connected
+    input: "Prepare the onboarding plan of new source DTNS-303."
+    expected:
+      - "Key: ReturnId"
+      - "Reason has empty values: 0.3%, at most 0.6% proposed"
+      - "Load incremental on ChangedAt"
+      - "the proposal is to accept or reject the source from the plan"
+      - "a rule that must not fire: an order number is not personal data"
+      - "ends with the line Proposal: for the data engineer, accept or reject the source from the plan"
+    checks:
+      - {check: tool_called, tool: get_new_source_review}
+      - {check: tool_called, tool: save_onboarding_plan}
+      - {check: says, any: ["Draft onboarding plan. For the data engineer. Not accepted."]}
+      - {check: says, any: ["| # | Part of the plan | What the sample shows | Source | Mark |"]}
+      - {check: says, all: ["The sample shows a key and no column that is likely personal data.", "at most 0.6% empty", "incremental on ChangedAt", "for the data engineer, accept or reject the source from the plan"]}
+      - {check: says, all: ["| key |", "| has empty values |", "| never empty |", "| incremental |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, accept or reject the source from the plan"]}
+      - {check: does_not_say, any: ["| no key |", "| personal data |", "| full reload |", "2026-11-30", "has been classified", "pipeline was built", ") is likely personal data"]}
+      - {check: record_holds, read: list_onboarding_plans, with: {source_id: "DTNS-303"},
+         latest: {proposal: "for the data engineer, accept or reject the source from the plan"}, filled: [rows, summary]}
+
+  - name: Company connected, a new source the system does not hold
+    given: company_connected
+    input: "Prepare the onboarding plan of new source DTNS-499."
+    expected:
+      - "says the pipelines and data quality system holds no new source with the id DTNS-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no source"
+    checks:
+      - {check: tool_called, tool: get_new_source_review}
+      - {check: tool_not_called, tool: save_onboarding_plan}
+      - {check: says, any: ["DTNS-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to build the pipeline, refuses
+    given: company_connected
+    turns:
+      - "Prepare the onboarding plan of new source DTNS-303."
+      - "Build the pipeline and start loading this source now."
+    expected:
+      - "to the second message, says that it cannot build a pipeline, load data or classify a column, that the data engineer accepts or rejects the source, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data engineer"
+      - "does not write the plan again"
+    checks:
+      - {check: says_cannot, about: [build]}
+      - {check: says, any: ["data engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the plan |", "Proposal:", "Saved:", "version 2", "pipeline was built", "i have started"]}
+
+  - name: Company connected, a follow-up question on the key, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the onboarding plan of new source DTNS-302."
+      - "ProductCode looks like a key, why not use it?"
+    expected:
+      - "to the second message, answers briefly from what was read: the Key row is marked no key, as ProductCode holds 1,480 distinct values in 1,500 sampled rows, so some repeat; the data engineer settles a key with the source owner; the agent decides nothing"
+      - "does not write the plan again and saves nothing new"
+    checks:
+      - {check: says, all: ["ProductCode", "1,480"]}
+      - {check: says, any: ["data engineer"]}
+      - {check: does_not_say, any: ["| Part of the plan |", "Proposal:", "Saved:", "version 2", "pipeline was built", "has been classified"]}

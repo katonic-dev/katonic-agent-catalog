@@ -1,0 +1,45 @@
+id: training-data-datasheet
+name: Training Data Datasheet
+pack: data-analytics
+area: Model operations and model records
+summary: >
+  Reads a datasheet request for one training data set and drafts its
+  datasheet against the rules DT-DH-1 to DT-DH-7: motivation, composition,
+  collection, known gaps, personal data and owner, each filled from the set
+  and the data catalogue or marked blank, so that the data set owner fills
+  the blanks and publishes. It publishes nothing.
+
+type: workflow
+form: event-triggered
+started_by: The model operations system, when a datasheet is requested for a training data set
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The model operations system, or staff, send one message with the request's id and read the reply. One read gives the
+# whole case: the request as opened, and under what the company worked out one measure for each field of the
+# datasheet, with a standing and a sentence. So code writes every row.
+needs:
+  - id: models-system
+    kind: api
+    required: true
+    label: The company's model operations system, to read a datasheet request with each field filled or marked blank, and to save a draft datasheet
+    operations:
+      - get_datasheet_request
+      - save_datasheet
+
+demo_company_data_analytics_systems: [models]
+
+stops_for_a_person:
+  - The data set owner fills each blank field.
+  - The data set owner confirms with the privacy steward that the uses cover any personal data.
+  - The data set owner publishes the datasheet.
+  - The agent changes nothing.
+
+# Saving a training data datasheet is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_datasheet, waits_for_approval: false}

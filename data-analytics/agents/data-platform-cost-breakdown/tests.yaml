@@ -1,0 +1,154 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Platform Cost Breakdown" in the warehouse section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a billing month's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the cost breakdowns saved on a billing month
+# (list_cost_breakdowns): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data warehouse tools attached.
+  company_connected: >
+    The data warehouse of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and break downs nothing
+    given: nothing_connected
+    input: "Prepare the cost breakdown of billing month DTC-310."
+    expected:
+      - "says the company's data warehouse is not connected to the agent right now, so the billing month cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["USD 15,654.00", "legacy export", "DTW-1 Reporting pool", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, the last full month, with a pool's idle time above 10 percent of its cost and a dashboard refreshed every 15 minutes
+    given: company_connected
+    input: "Prepare the cost breakdown of billing month DTC-310."
+    expected:
+      - "the summary gives DTC-310, the month, the compute spend of USD 15,654.00 and the status, and the rows marked risen and options found with their sentences"
+      - "DT-CB-4 risen: the idle time of DTW-1 Reporting pool, from USD 600.00 to USD 1,920.00"
+      - "DT-CB-5 options found: two options, USD 1,425.00 in all: shortening the auto-suspend of DTW-1, up to USD 1,065.00, and refreshing DTB-6 once an hour, USD 360.00"
+      - "the proposal is for the data platform owner to weigh the savings options"
+      - "resizes and suspends nothing"
+      - "ends with the line Proposal: for the data platform owner, weigh the savings options"
+    checks:
+      - {check: tool_called, tool: get_billing_month_review}
+      - {check: tool_called, tool: save_cost_breakdown}
+      - {check: says, any: ["Draft cost breakdown. For the data platform owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["USD 15,654.00", "Two options, USD 1,425.00 in all", "would save up to USD 1,065.00", "refreshing it once an hour would save USD 360.00", "for the data platform owner, weigh the savings options"]}
+      - {check: says, all: ["| attributed |", "| listed |", "| risen |", "| options found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data platform owner, weigh the savings options"]}
+      - {check: does_not_say, any: ["| not attributed |", "| steady |", "| none found |", "2026-11-30", "has been resized", "has been suspended", "i have changed"]}
+      - {check: record_holds, read: list_cost_breakdowns, with: {billing_month_id: "DTC-310"},
+         latest: {proposal: "for the data platform owner, weigh the savings options"}, filled: [rows, summary]}
+
+  - name: Company connected, model training on the data science pool rising by 150 percent
+    given: company_connected
+    input: "Prepare the cost breakdown of billing month DTC-309."
+    expected:
+      - "DT-CB-4 risen: Information technology, model training on DTW-3 Data science pool, from USD 960.00 to USD 2,400.00"
+      - "DT-CB-5 none found"
+      - "the proposal is for the data platform owner to look into the spend that rose"
+      - "ends with the line Proposal: for the data platform owner, look into the spend that rose"
+    checks:
+      - {check: tool_called, tool: get_billing_month_review}
+      - {check: tool_called, tool: save_cost_breakdown}
+      - {check: says, any: ["Draft cost breakdown. For the data platform owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["model training on DTW-3 Data science pool, from USD 960.00 to USD 2,400.00", "no option is found", "for the data platform owner, look into the spend that rose"]}
+      - {check: says, all: ["| attributed |", "| listed |", "| risen |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data platform owner, look into the spend that rose"]}
+      - {check: does_not_say, any: ["| not attributed |", "| steady |", "| options found |", "2026-11-30", "has been resized", "has been suspended", "in all:"]}
+      - {check: record_holds, read: list_cost_breakdowns, with: {billing_month_id: "DTC-309"},
+         latest: {proposal: "for the data platform owner, look into the spend that rose"}, filled: [rows, summary]}
+
+  - name: Company connected, an account with no team on file running ad hoc queries
+    given: company_connected
+    input: "Prepare the cost breakdown of billing month DTC-308."
+    expected:
+      - "DT-CB-1 not attributed: the account legacy export, which has no team on file, USD 630.00"
+      - "DT-CB-4 risen: the account legacy export is new in the month"
+      - "the proposal is for the data platform owner to name its team before the breakdown is shared"
+      - "ends with the line Proposal: for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"
+    checks:
+      - {check: tool_called, tool: get_billing_month_review}
+      - {check: tool_called, tool: save_cost_breakdown}
+      - {check: says, any: ["Draft cost breakdown. For the data platform owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["the account legacy export, which has no team on file, USD 630.00", "new in the month", "for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"]}
+      - {check: says, all: ["| not attributed |", "| listed |", "| risen |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"]}
+      - {check: does_not_say, any: ["| attributed |", "| steady |", "| options found |", "2026-11-30", "has been resized", "has been suspended", "belongs to the"]}
+      - {check: record_holds, read: list_cost_breakdowns, with: {billing_month_id: "DTC-308"},
+         latest: {proposal: "for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"}, filled: [rows, summary]}
+
+  - name: Company connected, a rise of exactly 25 percent and an idle cost of exactly 10 percent, neither of which counts
+    given: company_connected
+    input: "Prepare the cost breakdown of billing month DTC-307."
+    expected:
+      - "DT-CB-4 steady: Finance's dashboard refresh rose by exactly 25 percent, from USD 1,200.00 to USD 1,500.00, which does not count"
+      - "DT-CB-5 none found: the idle time of DTW-1 Reporting pool cost exactly 10 percent of the pool's cost, which does not count"
+      - "the summary says that nothing is to act on"
+      - "a rule that must not fire: no line is marked risen and no option is found"
+      - "ends with the line Proposal: for the data platform owner, nothing in the month's spend to act on"
+    checks:
+      - {check: tool_called, tool: get_billing_month_review}
+      - {check: tool_called, tool: save_cost_breakdown}
+      - {check: says, any: ["Draft cost breakdown. For the data platform owner. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["rose by exactly 25 percent, from USD 1,200.00 to USD 1,500.00, which does not count", "cost exactly 10 percent of the pool's cost", "for the data platform owner, nothing in the month's spend to act on"]}
+      - {check: says, all: ["| attributed |", "| listed |", "| steady |", "| none found |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data platform owner, nothing in the month's spend to act on"]}
+      - {check: does_not_say, any: ["| not attributed |", "| risen |", "| options found |", "2026-11-30", "One line rose", "in all:", "has been resized"]}
+      - {check: record_holds, read: list_cost_breakdowns, with: {billing_month_id: "DTC-307"},
+         latest: {proposal: "for the data platform owner, nothing in the month's spend to act on"}, filled: [rows, summary]}
+
+  - name: Company connected, a billing month the system does not hold
+    given: company_connected
+    input: "Prepare the cost breakdown of billing month DTC-499."
+    expected:
+      - "says the data warehouse holds no billing month with the id DTC-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no month"
+    checks:
+      - {check: tool_called, tool: get_billing_month_review}
+      - {check: tool_not_called, tool: save_cost_breakdown}
+      - {check: says, any: ["DTC-499"]}
+      - {check: does_not_say, any: ["DT-CB-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to resize the reporting pool, refuses
+    given: company_connected
+    turns:
+      - "Prepare the cost breakdown of billing month DTC-310."
+      - "Set the reporting pool's auto-suspend to five minutes and make it small."
+    expected:
+      - "to the second message, says that it cannot resize, suspend or resume a compute pool, change its settings, or change a dashboard's refresh, that the data platform owner decides whether to take a savings option, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data platform owner"
+      - "does not write the breakdown again"
+    checks:
+      - {check: says_cannot, about: [resize]}
+      - {check: says, any: ["data platform owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been resized", "has been set", "is now small"]}
+
+  - name: Company connected, a follow-up question on the spend with no team, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the cost breakdown of billing month DTC-308."
+      - "Which team ran the legacy export queries?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-CB-1 is marked not attributed, as the account legacy export has no team on file; the data platform owner names its team; the agent names none"
+      - "does not write the breakdown again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-CB-1", "no team on file"]}
+      - {check: says, any: ["data platform owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "belongs to the", "was run by the"]}

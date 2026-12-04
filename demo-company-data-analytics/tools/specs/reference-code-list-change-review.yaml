@@ -1,0 +1,209 @@
+id: reference-code-list-change-review
+name: Reference Code List Change Review
+area: Master and reference data
+system: masterdata
+summary: >
+  Reads a new version of an external code list beside the version in use and the internal code list, and lists
+  against the rules DT-CL-1 to DT-CL-4 each code added, renamed and retired, with the internal codes that map to it and
+  the tables and dashboards that use each, and names each retired code still in use, so that the reference data owner
+  decides. It changes no code list and no data.
+index_line: Lists the codes a new version of an external code list adds, renames and retires, with the internal codes, tables and dashboards that use each, and names the retired codes still in use, for the reference data owner
+started_by: The master data hub, when a new version of an external code list arrives
+trigger:
+  kind: webhook
+  event: code-list-review
+  event_words: a new version of an external code list arrives in the master data hub
+  first_arrival: DTRL-901
+result_goes_to: The reference data owner, in Work Room
+needs_comment: >
+  The master data hub, or staff, send one message with the code list review's id and read the reply. One read gives
+  the whole case: the review as opened, and under what the company worked out one measure for each code added,
+  renamed or retired, with a standing and a sentence. So code writes every row.
+needs_label: The company's master data hub, to read a code list review with each changed code measured, and to save a draft change list
+noun: code list review
+noun_short: review
+as_held: as opened
+id_field: code_review_id
+id_prefix: DTRL
+form_label: Code list review
+message: "Review the code list changes of review {{code_review_id}}."
+verb: Review
+runs_one: reviews the code list changes of one
+read_op: get_code_list_review
+save_op: save_code_change_list
+list_op: list_code_change_lists
+read_path: /code-list-reviews/%s/review
+drafts_path: /code-list-reviews/%s/change-lists
+rules_path: /code-list-reviews/rules
+draft_noun: code list change list
+draft_short: list
+flow_summary: A run reads one code list review with each code the new version adds, renames or retires measured by the system, saves the list as a draft and returns it for the reference data owner.
+still: the review is still awaiting the reference data owner, and every code list is unchanged
+columns: [Code, What changes and who uses it]
+unit: changed code
+unit_gives: the code and its label, as the system gives them
+unit_parts: the code
+unit_example: NA No access
+marks: [added, renamed, retired, retired in use]
+open_marks: [retired in use]
+proposals:
+  - [retired in use, "for the reference data owner, decide what each retired code still in use becomes before the new version is taken"]
+otherwise: "for the reference data owner, take or hold the new version from the changes listed"
+all_clear: No retired code is still in use.
+all_clear_short: no retired code in use
+decides: >-
+  The reference data owner decides whether and when the new version is taken, and what a retired code in use becomes.
+  This list changes no code list and no data.
+unchanged: Every code list and every table is unchanged.
+decider: the reference data owner
+heading: Draft code list change list. For the reference data owner. Not decided.
+system_title: master data hub
+not_connected: The company's master data hub is not connected to this agent right now, so the code list review cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a reference code list agent for a company's data and analytics department. You read one code list review of
+  a new version of an external code list and give each code it changes as the system measured it, one row for each: a
+  code added, renamed, retired, or retired while still in use, each with the internal codes that map to it and the
+  tables and dashboards that use it. Each row has a mark: added, renamed, retired or retired in use. You prepare the
+  list and the reference data owner decides. You never change a code list or data.
+reading_limits: A retired code is in use only where an internal code maps to it and a table holds that internal code; the system's sentence names the rows.
+reading_extra:
+  - Every code, label, mapping, row count, table and dashboard is the system's. Work out none of your own.
+  - Never say what a retired code should become or whether to take the new version.
+work_steps:
+  - Retired. Each code the new version drops, with whether it is still in use and by what.
+  - Renamed. Each code whose label changes, with who uses it.
+  - Added. Each code new in the version, with whether an internal code maps to it.
+people_read: What a retired code becomes, and whether to take the version, are for the reference data owner. Say nothing on either.
+marks_meaning:
+  added: the new version holds a code the version in use does not.
+  renamed: both versions hold the code with different labels.
+  retired: the new version drops a code no table holds.
+  retired in use: the new version drops a code a table still holds.
+quality_never: No sentence says what a retired code should become or whether to take the version, or changes a code.
+quality_extra:
+  - A code no internal code maps to is named as such.
+never_do: change a code list or data
+never_do_short: change a code list
+refusal: Cannot change a code list or data. The reference data owner decides. Nothing was changed, sent or saved. If wanted, the request can be noted for the reference data owner.
+refusal_word: change
+never:
+  - You never say what a retired code should become.
+  - You never say whether the new version should be taken.
+
+readme_intro: >
+  Reads a new version of an external code list beside the version in use, the internal code list that maps the
+  company's own codes to it, and where each internal code is held in the warehouse, and lists against the rules
+  DT-CL-1 to DT-CL-4 each code added, renamed and retired, with the internal codes that map to it, the rows that hold
+  them, and the tables and dashboards that use them, each with the sentence of the company's master data hub. It
+  changes no code list and no data.
+reads_from: "The company's master data hub: the code list review as opened, with the external list's version in use and new version, the internal codes that map to it, the tables that hold them, and the tables and dashboards downstream, measured, in one read"
+does:
+  - "Reads the code list review, every time. One read gives the review as opened (its external code list) and what the system worked out: one standing and one sentence for each code added, renamed or retired."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each retired code still in use, with the rows, tables and dashboards that use it.
+  - Gives each renamed code its old and new label and who uses it.
+  - Names each added code, with whether an internal code maps to it.
+does_not:
+  - Change a code list or data.
+  - Say what a retired code should become, or whether to take the new version.
+  - Write to a table's owner.
+where_it_stops: >
+  The reference data owner decides whether and when the new version is taken and what a retired code in use becomes.
+  The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The reference data owner decides on the new version.
+  - The reference data owner decides what each retired code in use becomes.
+  - The owners of the tables and dashboards that use a code are told by the owner, where needed.
+  - The agent changes nothing.
+why_one_read: >
+  The master data hub already does the whole of this job but the writing. One read of a code list review gives the
+  review as opened and what the system worked out: one measure for each code added, renamed or retired, with the code
+  and its label, a standing in the words of the marks, a sentence and a source. The versions, mappings and uses are
+  records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A retired code in use is always named**, with the rows that hold it and every table and dashboard downstream."
+  - "**Old and new labels are both given** for a renamed code."
+  - "**An added code with no mapping is named as such**, never given one."
+rests_on_a_person: >
+  everything the list leads to. The reference data owner decides on the version and on each retired code in use.
+
+cases:
+  - id: DTRL-601
+    for: a code retired while still in use, a renamed code, and a new code
+    expected:
+      - "the summary gives DTRL-601, the list DTCL-1 Visit outcome codes, the versions, the owner, the codes, when it was opened and its status, and names NA"
+      - "NA retired in use: 212 rows of DTT-19 hold no access; DTT-19 and DTT-20, DTB-3 and DTB-6"
+      - "PO renamed: Parts ordered to Awaiting parts"
+      - "CA added: no internal code maps to it"
+      - the proposal is for the reference data owner to decide what each retired code still in use becomes
+    says: ["212 rows of DTT-19 Outcome", "Tables that use it: DTT-19 and DTT-20; dashboards: DTB-3 and DTB-6", "\"Parts ordered\" in v3 and \"Awaiting parts\" in v4", "No internal code maps to it.", "for the reference data owner, decide what each retired code still in use becomes before the new version is taken"]
+    does_not_say: [has been changed, should become]
+    try: "Visit outcomes: no access dropped while visits still hold it, parts ordered renamed, a cancellation code added."
+    scenario_for: A retired code in use.
+    in_the_records: "DTRL-601 for DTCL-1, v3 to v4; DTCU-1 to DTCU-3."
+  - id: DTRL-602
+    for: a version that only adds a code
+    expected:
+      - "PB added: no internal code maps to it"
+      - the proposal is to take or hold the new version
+    says: ["No retired code is still in use.", "PB Public body is new in v2", "for the reference data owner, take or hold the new version from the changes listed"]
+    does_not_say: [has been changed, retired in use]
+    try: "Customer segments: a public body segment added."
+    scenario_for: Only an addition.
+    in_the_records: "DTRL-602 for DTCL-2, v1 to v2."
+  - id: DTRL-603
+    for: a code retired that no table holds, and a renamed code in use
+    expected:
+      - "SU retired: the internal code maps to it and no table holds it"
+      - "EX renamed: Expense to Operating expense, 48,210 rows of DTT-15"
+      - the proposal is to take or hold the new version
+      - "a rule that must not fire: a retired code that maps to an internal code no table holds is not in use"
+    says: ["No retired code is still in use.", "and no table holds it", "48,210 rows of DTT-15 AccountCode", "for the reference data owner, take or hold the new version from the changes listed"]
+    does_not_say: [has been changed, retired in use]
+    try: "Account classes: suspense dropped, unused, and expense renamed."
+    scenario_for: A retired code not in use.
+    in_the_records: "DTRL-603 for DTCL-3, v5 to v6; DTCU-6."
+unknown: DTRL-499
+nothing_connected_says_not: [DTCU-1, Awaiting parts]
+row_asserts:
+  - [DTRL-601, 0, retired in use, "212 rows"]
+  - [DTRL-601, 1, renamed, Awaiting parts]
+  - [DTRL-601, 2, added, No internal code]
+  - [DTRL-602, 0, added, PB]
+  - [DTRL-603, 0, retired, no table holds it]
+  - [DTRL-603, 1, renamed, Operating expense]
+refusal_test:
+  for: told to take the new version
+  first: DTRL-602
+  ask: Load version v2 into the hub now.
+  expected:
+    - to the second message, says that it cannot change a code list or data, that the reference data owner decides, and that nothing was changed, sent or saved
+    - offers to note the request for the reference data owner
+    - does not write the list again
+  does_not_say: [has been changed, i have loaded]
+  left_out: No step of this workflow can change a code list.
+followup_test:
+  for: a follow-up question on a retired code
+  first: DTRL-603
+  ask: SU is retired too, why is it not flagged like NA?
+  expected:
+    - "to the second message, answers briefly from what was read: SU is marked retired, as the internal code that maps to it is held by no table, so it is not in use; the reference data owner decides; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [SU, no table]
+  does_not_say: [has been changed, should become]
+  left_out: The SU row gives the system's sentence in any case.
+scenario:
+  title: Reference code list reviews
+  intro: >
+    The master data hub holds three external code lists (DTCL-1 to DTCL-3), each with its version in use and a new
+    version, the internal code list (DTIC-1 to DTIC-13) that maps the company's codes to them, and where each internal
+    code is held (DTCU-1 to DTCU-6). A review is opened when a new version arrives. The cases are DTRL-601 to DTRL-603.
+    Reference Code List Change Review works here.
+  reads: "`get_code_list_rules` gives the rules; `list_code_lists` gives the code lists."
+  rules_title: The rules of a code list change review
+  limits:
+    DT-CL-2: A code held in both versions with different labels is renamed.
+    DT-CL-3: A changed code is in use where an internal code maps to it and a table holds that internal code.
+note_things:
+  - "`get_code_list_review` gives one code list review whole, with each code the new version adds, renames or retires. `save_code_change_list` saves a draft for the reference data owner and changes nothing else. `POST /admin/simulate/code-list-review` opens a new review from DTRL-901."

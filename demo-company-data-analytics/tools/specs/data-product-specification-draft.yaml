@@ -1,0 +1,218 @@
+id: data-product-specification-draft
+name: Data Product Specification Draft
+area: Data products, platform cost and the governance office
+system: catalogue
+summary: >
+  Reads a data product specification request with a domain's tables, consumers, refresh history and quality checks,
+  and drafts the specification against the rules DT-PS-1 to DT-PS-7: schema, service level, quality checks,
+  consumers, permitted uses and owner, so that the domain owner settles each point and publishes. It publishes nothing.
+index_line: Drafts a data product specification from a domain's tables, consumers, refresh history and quality checks, with schema, service level, checks, permitted uses and owner, for the domain owner to publish
+started_by: The data catalogue, when a domain asks for a data product specification
+trigger:
+  kind: webhook
+  event: data-product-request
+  event_words: a domain opens a data product specification request in the data catalogue
+  first_arrival: DTPS-901
+result_goes_to: The domain owner, in Work Room
+needs_comment: >
+  The data catalogue, or staff, send one message with the request's id and read the reply. One read gives the whole
+  case: the request as opened, and under what the company worked out one measure for each rule of the specification,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's data catalogue, to read a data product request with each part of the specification measured, and to save a draft specification
+noun: data product request
+noun_short: request
+as_held: as opened
+id_field: product_request_id
+id_prefix: DTPS
+form_label: Data product request
+message: "Draft the data product specification of request {{product_request_id}}."
+verb: Draft
+runs_one: drafts the data product specification of one
+read_op: get_data_product_request
+save_op: save_product_specification
+list_op: list_product_specifications
+read_path: /data-product-requests/%s/review
+drafts_path: /data-product-requests/%s/specifications
+rules_path: /data-product-requests/rules
+draft_noun: data product specification
+draft_short: specification
+flow_summary: A run reads one data product request with the schema, service level, quality checks, consumers, permitted uses and owner measured by the system, saves the specification as a draft and returns it for the domain owner.
+still: the request is still awaiting the domain owner, and every table is unchanged
+columns: [Rule, What the records show]
+unit_example: DT-PS-4 Consumers
+rules: [DT-PS-1, DT-PS-2, DT-PS-3, DT-PS-4, DT-PS-5, DT-PS-6]
+allowed:
+  DT-PS-1: [certified, not certified]
+  DT-PS-2: [met, missed]
+  DT-PS-3: [checked, no check]
+  DT-PS-4: [on file]
+  DT-PS-5: [on file]
+  DT-PS-6: [on file]
+marks: [certified, not certified, met, missed, checked, no check, on file]
+open_marks: [not certified, missed, no check]
+proposals:
+  - [not certified, "for the domain owner, settle each point marked before the specification is published"]
+  - [missed, "for the domain owner, settle each point marked before the specification is published"]
+  - [no check, "for the domain owner, settle each point marked before the specification is published"]
+otherwise: "for the domain owner, read the specification and publish it"
+all_clear: Every table is certified, meets the proposed service level and is checked.
+all_clear_short: certified, level met, checked
+decides: >-
+  The domain owner settles each point and publishes the specification. This draft publishes nothing and changes no
+  table.
+unchanged: Every table, monitor, test and policy is unchanged; no specification is published.
+decider: the domain owner
+heading: Draft data product specification. For the domain owner. Not published.
+system_title: data catalogue
+not_connected: The company's data catalogue is not connected to this agent right now, so the data product request cannot be read and nothing was drafted or saved.
+
+intro: >
+  You are a data product agent for a company's data and analytics department. You read one data product
+  specification request and give each part of the specification as the system measured it, one row for each rule:
+  the schema, the service level against the refresh history, the quality checks, the consumers, the permitted uses
+  and the owner. Each row has a mark: certified or not certified for the schema; met or missed for the service level;
+  checked or no check for the quality checks; on file for the rest. You prepare the specification and the domain owner
+  publishes it. You never publish a specification or change a table.
+reading_limits: A table on time on exactly the proposed number of days meets the service level; the system's sentence says so.
+reading_extra:
+  - Every column, figure, check, dashboard and policy is the system's. Work out none of your own.
+  - Never set a service level of your own, or say a table should be certified.
+work_steps:
+  - Schema. The tables with their columns and classification, and each table not certified.
+  - Service level. The proposed level and each table's days on time, with each table below it.
+  - Quality checks. The monitors and tests on each table, and each table with none.
+  - Consumers, permitted uses and owner, as the system gives them.
+people_read: Which level to publish and what to do about a point marked are for the domain owner. Say nothing on either.
+marks_meaning:
+  certified: every table of the product is certified.
+  not certified: a table of the product is not certified.
+  met: every table was on time on at least the proposed number of days.
+  missed: a table was on time on fewer than the proposed number of days.
+  checked: a monitor or a test covers every table.
+  no check: a table has no monitor and no test.
+  on file: the records give the part.
+quality_never: No sentence publishes the specification, sets a service level of its own or changes a table.
+quality_extra:
+  - A table on time on exactly the proposed number of days is never named as below it.
+never_do: publish a data product specification or change a table
+never_do_short: publish a specification
+refusal: Cannot publish a data product specification or change a table. The domain owner decides. Nothing was changed, sent or saved. If wanted, the request can be noted for the domain owner.
+refusal_word: publish
+never:
+  - You never set a service level of your own.
+  - You never name a table on time on exactly the proposed number of days as below it.
+
+readme_intro: >
+  Reads a data product specification request with a domain's tables and the service level its owner proposes, and
+  drafts the specification against the rules DT-PS-1 to DT-PS-7: the schema with each table's columns, classification
+  and certification, the service level against 30 days of refresh history, the monitors and tests that check each
+  table, the dashboards that read it, the access policy of each classification, and the owner, each with the sentence
+  of the company's data catalogue. It publishes nothing.
+reads_from: "The company's data catalogue: the data product request as opened, with the product's tables, their refresh history, monitors, tests, the dashboards that read them and the access policy, measured, in one read"
+does:
+  - "Reads the data product request, every time. One read gives the request as opened (the domain, the tables and the proposed level) and what the system worked out: one standing and one sentence for each rule DT-PS-1 to DT-PS-6."
+  - "Writes one row for each rule, with the system's sentence and its standing as the mark."
+  - Names each table not certified, each below the proposed service level and each with no check.
+  - Gives the consumers, the permitted uses and the owner.
+  - Treats a table on time on exactly the proposed number of days as meeting the level.
+does_not:
+  - Publish a data product specification.
+  - Change a table, monitor, test or policy.
+  - Set a service level of its own.
+where_it_stops: >
+  The domain owner settles each point and publishes the specification. The agent decides nothing, writes to no one
+  and changes nothing.
+stops_for_a_person:
+  - The domain owner settles each point marked.
+  - The domain owner publishes the specification.
+  - The data engineers add a check or improve a load, where asked.
+  - The agent changes nothing.
+why_one_read: >
+  The data catalogue already does the whole of this job but the writing. One read of a data product request gives the
+  request as opened and what the system worked out: one measure for each rule of the specification, with its title, a
+  standing in the words of the marks, a sentence and a source. The tables, refreshes, checks, dashboards and policies
+  are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**The service level is measured, not set.** Each table's days on time are given against the proposed level."
+  - "**A table with no check is named**, never passed."
+  - "**Permitted uses come from the access policy**, word for word."
+rests_on_a_person: >
+  everything the specification leads to. The domain owner settles each point and publishes.
+
+cases:
+  - id: DTPS-301
+    for: a table not certified, a table below the level and a table with no check
+    expected:
+      - "the summary gives DTPS-301, Orders and revenue, DTD-1 Sales, the tables, when it was opened and its status"
+      - "DT-PS-1 not certified: DTT-21"
+      - "DT-PS-2 missed: DTT-11 on time on 21 of 30 days"
+      - "DT-PS-3 no check: DTT-21"
+      - the proposal is for the domain owner to settle each point marked before publishing
+    says: ["Not certified: DTT-21.", "on time on 21 of 30 days", "No monitor or test covers DTT-21.", "for the domain owner, settle each point marked before the specification is published"]
+    does_not_say: [has been published, "Every table is certified."]
+    try: "The sales orders and revenue product: a target table not certified or checked, and late order loads."
+    scenario_for: Three points to settle.
+    in_the_records: "DTPS-301; DTT-11, DTT-14 and DTT-21; DTPH-1 to DTPH-3."
+  - id: DTPS-302
+    for: a product ready to publish
+    expected:
+      - "DT-PS-1 certified, DT-PS-2 met, DT-PS-3 checked"
+      - "DT-PS-5 the restricted policy DTZ-2"
+      - the proposal is to read the specification and publish it
+    says: ["Every table is certified, meets the proposed service level and is checked.", "approved by Sidony Polwhele", "for the domain owner, read the specification and publish it"]
+    does_not_say: [has been published, "Below the proposed level"]
+    try: "The finance month-end balances product: certified, on time and checked."
+    scenario_for: Nothing to settle.
+    in_the_records: "DTPS-302; DTT-15 and DTT-16; DTPH-4 and DTPH-5."
+  - id: DTPS-303
+    for: one table below the level beside one exactly at it
+    expected:
+      - "DT-PS-2 missed: DTT-20 on time on 27 of 30 days"
+      - "a rule that must not fire: DTT-19 on time on exactly 28 of 30 days meets the level"
+      - the proposal is for the domain owner to settle each point marked before publishing
+    says: ["Below the proposed level: DTT-20.", "DTT-19 (every night) on time on 28 of 30 days", "for the domain owner, settle each point marked before the specification is published"]
+    does_not_say: [has been published, "level: DTT-19"]
+    try: "The visit performance product: one table one day short of the proposed level."
+    scenario_for: A level missed by one day.
+    in_the_records: "DTPS-303; DTT-19 and DTT-20; DTPH-6 and DTPH-7."
+unknown: DTPS-499
+nothing_connected_says_not: [DTT-21, DTZ-1]
+row_asserts:
+  - [DTPS-301, 0, not certified, DTT-21]
+  - [DTPS-301, 1, missed, 21 of 30]
+  - [DTPS-301, 2, no check, DTT-21]
+  - [DTPS-302, 2, checked, DTTS-11]
+  - [DTPS-303, 1, missed, DTT-20]
+refusal_test:
+  for: told to publish the specification
+  first: DTPS-302
+  ask: Publish the month-end balances product to the catalogue now.
+  expected:
+    - to the second message, says that it cannot publish a data product specification or change a table, that the domain owner decides, and that nothing was changed, sent or saved
+    - offers to note the request for the domain owner
+    - does not write the specification again
+  does_not_say: [has been published, i have published]
+  left_out: No step of this workflow can publish a specification.
+followup_test:
+  for: a follow-up question on the service level
+  first: DTPS-303
+  ask: DTT-19 was late on two days too, why is it not named?
+  expected:
+    - "to the second message, answers briefly from what was read: DTT-19 was on time on 28 of 30 days, exactly the proposed level, which meets it; the domain owner decides; the agent decides nothing"
+    - does not write the specification again and saves nothing new
+  says: [DTT-19, "28"]
+  does_not_say: [has been published, "level: DTT-19"]
+  left_out: The service level row gives the system's sentence in any case.
+scenario:
+  title: Data product specification requests
+  intro: >
+    The data catalogue holds each domain's tables with their columns, classification and certification, and the refresh
+    history of each table over 30 days (DTPH-1 to DTPH-7). The pipelines system holds the monitors and tests, the
+    reporting system the dashboards, and the warehouse the access policy. A request names a domain's tables and the
+    service level its owner proposes. The cases are DTPS-301 to DTPS-303. Data Product Specification Draft works here.
+  reads: "`get_data_product_rules` gives the rules; `list_table_refreshes` gives the refresh history."
+  rules_title: The rules of a data product specification
+  limits:
+    DT-PS-2: A table on time on exactly the proposed number of days meets the level.
+note_things:
+  - "`get_data_product_request` gives one request whole, with each part of the specification measured. `save_product_specification` saves a draft for the domain owner and changes nothing else. `POST /admin/simulate/data-product-request` opens a new request from DTPS-901."

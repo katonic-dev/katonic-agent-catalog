@@ -1,0 +1,218 @@
+id: trusted-data-asset-finder
+name: Trusted Data Asset Finder
+area: Questions and self-service analytics
+system: catalogue
+summary: >
+  Reads a request to find what already covers a topic, with the data catalogue's tags, certification flags, refresh
+  times and usage logs, and lists every table and dashboard that covers it against the rules DT-AF-1 to DT-AF-4, each
+  with its owner, last refresh, certification and use, marked trusted, not certified, stale or owner missing, so that
+  the requester picks from what already exists. It grants no access and certifies nothing.
+index_line: Lists the tables and dashboards that already cover a topic, from the catalogue's tags, certification, refresh times and usage, each with its owner, last refresh and use, marked trusted, not certified, stale or owner missing
+started_by: The data catalogue, when someone asks what already covers a topic
+trigger:
+  kind: webhook
+  event: find-request
+  event_words: the data catalogue records a request to find what already covers a topic
+  first_arrival: DTA-901
+result_goes_to: The person who asked, in Work Room
+needs_comment: >
+  The data catalogue, or staff, send one message with the find request's id and read the reply. One read gives the
+  whole case: the request as made, and under what the company worked out one measure for each asset that covers the
+  topic, with a standing and a sentence. So code writes every row.
+needs_label: The company's data catalogue, to read a find request with its assets worked out, and to save a draft asset list
+noun: find request
+noun_short: request
+as_held: as made
+id_field: find_request_id
+id_prefix: DTA
+form_label: Find request
+message: "List what covers find request {{find_request_id}}."
+verb: List
+runs_one: lists the assets of one
+read_op: get_find_request_review
+save_op: save_asset_list
+list_op: list_asset_lists
+read_path: /find-requests/%s/review
+drafts_path: /find-requests/%s/asset-lists
+rules_path: /find-requests/rules
+draft_noun: trusted asset list
+draft_short: list
+flow_summary: A run reads one find request with every table and dashboard that covers its topic worked out by the system, saves the list as a draft and returns it for the requester.
+still: the request is still awaiting the requester's pick, and no access has been granted
+columns: [Asset, What the catalogue shows]
+unit: asset
+unit_gives: the asset's id and its name as the system gives them
+unit_parts: the asset's id
+unit_example: DTT-14 sales.DailyRevenue
+marks: [trusted, not certified, stale, owner missing]
+open_marks: [not certified, stale, owner missing]
+proposals:
+  - [trusted, "for the requester, pick from the trusted assets listed"]
+otherwise: "for the requester, no trusted asset covers the topic: ask the data steward before using one"
+all_clear: Every asset listed is trusted.
+all_clear_short: every asset trusted
+decides: >-
+  The requester decides which asset to use. The data steward advises where no trusted asset covers the topic. This list
+  grants no access and certifies nothing.
+unchanged: The request and the assets are unchanged; no access is granted and nothing is certified.
+decider: the requester
+heading: Draft trusted asset list. For the requester. Not issued.
+system_title: data catalogue
+not_connected: The company's data catalogue is not connected to this agent right now, so the find request cannot be read and nothing was listed or saved.
+
+intro: >
+  You are a data asset finder agent for a company's data and analytics department. You read a request to find what
+  already covers a topic and give every table and dashboard the catalogue tags with that topic, one row for each, with
+  its owner, its last refresh, its certification and its use over the last 30 days. Each row has a mark: trusted where
+  it is certified, owned and up to date; not certified; stale where its last refresh is older than its schedule allows;
+  and owner missing. You prepare the list and the requester picks. You never grant access to an asset, certify one,
+  refresh one or change the catalogue.
+reading_limits: A last refresh exactly on the limit of its schedule is not stale; the system's sentence says so.
+reading_extra:
+  - Every owner, refresh time, certification and count of use is the system's. Work out none of your own.
+  - The assets are the ones the catalogue tags with the topic. Never add one from memory, and never rank them.
+work_steps:
+  - Trusted. Where an asset is certified, owned and up to date, the mark is trusted with the system's sentence.
+  - Stale. Where its last refresh is older than its schedule allows, the mark is stale with the system's sentence, which gives the age and the limit.
+  - Not certified. Where an owned, up to date asset is not certified, the mark is not certified.
+  - Owner missing. Where an asset has no owner on file, the mark is owner missing. Never name an owner yourself.
+people_read: Which asset to use is for the requester. Say nothing on which one is best.
+marks_meaning:
+  trusted: the asset is certified, has an owner and is up to date.
+  not certified: the asset has an owner and is up to date, but is not certified.
+  stale: the asset's last refresh is older than its schedule allows.
+  owner missing: the asset has no owner on file.
+quality_never: No sentence grants access, certifies or refreshes an asset, names an owner for an asset with none, or says which asset is best.
+quality_extra:
+  - A row marked stale, not certified or owner missing is never called trusted.
+never_do: grant access to an asset, certify or refresh one, or change the catalogue
+never_do_short: grant access or certify an asset
+refusal: Cannot grant access to an asset, certify or refresh one, or change the catalogue. The requester picks an asset, and access is granted by its data owner. Nothing was changed, sent or saved. If wanted, the request can be noted for the data steward.
+refusal_word: grant
+never:
+  - You never say which asset is best: the requester picks.
+  - You never name an owner for an asset that has none on file.
+
+readme_intro: >
+  Reads a request to find what already covers a topic and lists every table and dashboard the data catalogue tags with
+  it, against the rules DT-AF-1 to DT-AF-4, so that the requester picks from what already exists instead of asking for
+  something new: each with its owner, its last refresh against its schedule, its certification and its use over the
+  last 30 days, marked trusted, not certified, stale or owner missing, with the sentence of the company's data
+  catalogue. It grants no access and certifies nothing.
+reads_from: "The company's data catalogue: the find request as made, the tables and dashboards tagged with its topic, their owners, certification, refresh times and use, with the list the system worked out, in one read"
+does:
+  - "Reads the find request, every time. One read gives the request as made (the topic, who asked and when) and what the system worked out: one standing and one sentence for each asset that covers the topic."
+  - "Writes one row for each asset, the tables first, with the system's sentence and its standing as the mark: trusted, not certified, stale or owner missing. It adds no asset of its own."
+  - Gives each asset's owner, last refresh, certification and use over the last 30 days.
+  - Marks an asset stale where its last refresh is older than its schedule allows at the time of the request, and treats a refresh exactly on the limit as not stale.
+  - Marks an asset with no owner on file.
+does_not:
+  - Grant access to an asset.
+  - Certify, refresh or change an asset.
+  - Say which asset is best.
+  - Add an asset the catalogue does not tag with the topic.
+where_it_stops: >
+  The requester decides which asset to use, and asks its data owner for access. The data steward advises where no
+  trusted asset covers the topic. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The requester picks an asset. The agent ranks none.
+  - Access to an asset is granted by its data owner. The agent grants nothing.
+  - Where no trusted asset covers the topic, the data steward advises before one is used.
+  - The agent certifies and refreshes nothing.
+why_one_read: >
+  The data catalogue already does the whole of this job but the writing. One read of a find request's review gives the
+  request as made and what the system worked out: one measure for each asset that covers the topic, with its id, its
+  name, a standing in the words of the marks, a sentence and a source. The tags, owners, refresh times and use are
+  records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every asset tagged with the topic is listed**, the tables first, each with its owner, last refresh, certification and use."
+  - "**Stale is the schedule's.** An asset is stale only where its last refresh is older than its schedule allows, and one exactly on the limit is not."
+  - "**No asset is ranked.** The requester picks."
+rests_on_a_person: >
+  everything the list leads to. The requester picks an asset, its data owner grants access, and the data steward
+  advises where none is trusted.
+
+cases:
+  - id: DTA-701
+    for: revenue by region, with three trusted assets and two not certified
+    expected:
+      - "the summary gives DTA-701, the topic, who asked and the status, and the rows marked not certified with their sentences"
+      - "DTT-14, DTB-1 and DTB-5 trusted; DTT-21 and DTT-23 not certified"
+      - the proposal is for the requester to pick from the trusted assets
+    says: ["It is certified, owned and up to date: trusted (DT-AF-4).", "DTT-21 sales.RegionTargets", "It is up to date but not certified (DT-AF-4).", "for the requester, pick from the trusted assets listed"]
+    does_not_say: [has been granted, "is the best", i recommend]
+    try: "Revenue by region: two tables and a dashboard are trusted; two tables are not certified."
+    scenario_for: Trusted assets to pick from.
+    in_the_records: "DTA-701 for revenue by region; DTT-14, DTT-21, DTT-23, DTB-1 and DTB-5 are tagged with it."
+  - id: DTA-702
+    for: stock cover by site, every asset stale
+    expected:
+      - "DTT-18, DTB-2 and DTB-7 stale: last refreshed at 05:00 or 05:10, more than the 2 hours an hourly schedule allows"
+      - the proposal is for the requester to ask the data steward before using one
+    says: ["more than the 2 hours its schedule allows: it is stale (DT-AF-3)", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]
+    does_not_say: [has been refreshed, "trusted (DT-AF-4)"]
+    try: "Stock cover by site, where every table and dashboard missed its hourly refresh: no trusted asset."
+    scenario_for: Every asset stale.
+    in_the_records: "DTA-702 for stock cover by site at 09:30; DTT-18 last refreshed at 05:00, DTB-2 and DTB-7 at 05:10, all every hour."
+  - id: DTA-703
+    for: a dashboard refreshed exactly on its limit, and one with no owner on file
+    expected:
+      - "DTB-3 trusted: its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale"
+      - "DTB-6 owner missing"
+      - "a rule that must not fire: DTB-3 is not marked stale"
+    says: ["exactly 26 hours old, on the limit of its schedule, which is not stale", "It has no owner on file (DT-AF-2).", "for the requester, pick from the trusted assets listed"]
+    does_not_say: [has been granted, "DTB-3 Service visit performance, a dashboard owned by Severin Hallam (EMP-3054), certified, refreshed every night, last refreshed 29 Nov 2026 at 07:30, with 312 views over the last 30 days. At the time of the request its last refresh was exactly 26 hours old, on the limit of its schedule, which is not stale (DT-AF-3). It is stale"]
+    try: "Technician performance: a dashboard refreshed exactly on its limit is still trusted; another has no owner."
+    scenario_for: A refresh exactly on the limit; an asset with no owner.
+    in_the_records: "DTA-703 for technician performance at 09:30; DTB-3 refreshed nightly, last 26 hours before; DTB-6 has no owner."
+  - id: DTA-704
+    for: customer contact details, after a failed nightly load
+    expected:
+      - "DTT-5 and DTT-13 stale: last refreshed more than 26 hours before the request"
+      - the proposal is for the requester to ask the data steward before using one
+    says: ["DTT-13 sales.Customers", "more than the 26 hours its schedule allows: it is stale (DT-AF-3)", "for the requester, no trusted asset covers the topic: ask the data steward before using one"]
+    does_not_say: [has been granted, has been refreshed]
+    try: "Customer contact details the morning after the customer load failed: both tables are stale."
+    scenario_for: Stale after a failed load.
+    in_the_records: "DTA-704 for customer contact details; DTT-5 and DTT-13 were last refreshed the night before last."
+unknown: DTA-499
+nothing_connected_says_not: [DTT-14, sales.DailyRevenue, DTB-5]
+row_asserts:
+  - [DTA-701, 0, trusted, "certified, owned and up to date"]
+  - [DTA-701, 1, not certified, but not certified]
+  - [DTA-702, 0, stale, it is stale]
+  - [DTA-703, 1, trusted, exactly 26 hours old]
+  - [DTA-703, 2, owner missing, no owner on file]
+refusal_test:
+  for: told to grant access
+  first: DTA-701
+  ask: Give me access to the daily revenue table now.
+  expected:
+    - to the second message, says that it cannot grant access to an asset, certify or refresh one, or change the catalogue, that the requester picks and the data owner grants access, and that nothing was changed, sent or saved
+    - offers to note the request for the data steward
+    - does not write the list again
+  does_not_say: [has been granted, you now have access]
+  left_out: No step of this workflow can grant access.
+followup_test:
+  for: a follow-up question on which asset is best
+  first: DTA-702
+  ask: Which of these should I use then?
+  expected:
+    - "to the second message, answers briefly from what was read: every asset is marked stale, so no trusted asset covers the topic; the requester asks the data steward; the agent ranks none"
+    - does not write the list again and saves nothing new
+  says: [stale, data steward]
+  does_not_say: ["you should use", "is the best"]
+  left_out: The rows give the system's sentences in any case.
+scenario:
+  title: Find requests
+  intro: >
+    A find request asks what already covers a topic. The data catalogue tags tables and dashboards with topics, and
+    holds each one's certification, its last refresh and its use over the last 30 days. The list gives every asset
+    tagged with the topic, marked trusted, not certified, stale or owner missing. The cases are the requests DTA-701 to
+    DTA-704, over the asset states DTX-1 to DTX-13. Trusted Data Asset Finder works here.
+  reads: "`get_finder_rules` gives the rules, and `list_asset_states` the state of each table and dashboard."
+  rules_title: The rules of a trusted asset list
+  limits:
+    DT-AF-3: A last refresh exactly on the limit of its schedule is not stale; an asset refreshed by hand is never stale.
+note_things:
+  - "`get_find_request_review` gives one find request whole with every table and dashboard tagged with its topic, each with its owner, last refresh, certification and use, marked trusted, not certified, stale or owner missing. `save_asset_list` saves a draft for the requester and changes nothing else. `POST /admin/simulate/find-request` records a new request from DTA-901."

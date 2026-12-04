@@ -1,0 +1,46 @@
+id: data-set-access-request-check
+name: Data Set Access Request Check
+pack: data-analytics
+area: Access, privacy and sharing
+summary: >
+  Reads a request for read access to a table, with the requester's
+  department and role, the table's classification and the access policy, and
+  prepares the check against the rules DT-AR-1 to DT-AR-4: whether the
+  policy allows it, the least access that meets the stated purpose, whether
+  its duration is within the policy, and the approvals required, so that the
+  data owner decides. It never grants access.
+
+type: workflow
+form: event-triggered
+started_by: The data warehouse, when someone asks for read access to a table
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data warehouse, or staff, send one message with the access request's id and read the reply. One read gives the
+# whole case: the request as made, and under what the company worked out one measure for each rule of the check, with
+# a standing and a sentence. So code writes every row.
+needs:
+  - id: warehouse-system
+    kind: api
+    required: true
+    label: The company's data warehouse, to read an access request with its check worked out, and to save a draft check
+    operations:
+      - get_access_request_review
+      - save_access_check
+
+demo_company_data_analytics_systems: [warehouse]
+
+stops_for_a_person:
+  - The data owner decides whether to grant the access. The agent grants nothing.
+  - Where the policy does not allow the access, the data governance lead rules on any exception.
+  - Where personal data is asked for, the privacy steward approves as well.
+  - The requester is told the outcome by people. The agent tells no one.
+
+# Saving an access request check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_access_check, waits_for_approval: false}

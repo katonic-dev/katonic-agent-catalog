@@ -1,0 +1,157 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Data Quality Incident Brief" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a quality incident's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the quality incident briefs saved on a quality incident
+# (list_quality_incident_briefs): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and briefs nothing
+    given: nothing_connected
+    input: "Prepare the brief of quality incident DTI-401."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the quality incident cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTR-105", "DTT-11", "sales.Orders", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, rows missing from sales orders after a source schema change, with every owner on file
+    given: company_connected
+    input: "Prepare the brief of quality incident DTI-401."
+    expected:
+      - "the summary gives DTI-401, the table DTT-11 sales.Orders, the monitor of at least 400 rows loaded, the pipeline with its owner, and that the brief holds the first bad run, its likely cause and every affected table and dashboard with its owner"
+      - "DT-QI-1 found: DTR-105 of DTP-1 Order lines load is the first bad run, with 0 rows loaded; the run before it, DTR-104, gave 512"
+      - "DT-QI-2 found: DTK-1, a source schema change: the column OrderDate changed type from date to text"
+      - "DT-QI-3 and DT-QI-4 affected: DTT-14 and DTT-23, and DTB-1 and DTB-5, each with its owner"
+      - "changes no data and reruns nothing"
+      - "ends with the line Proposal: for the data engineer, act on the incident from the brief"
+    checks:
+      - {check: tool_called, tool: get_quality_incident_review}
+      - {check: tool_called, tool: save_quality_incident_brief}
+      - {check: says, any: ["Draft quality incident brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTR-105 of DTP-1 Order lines load", "is the first bad run, with 0 rows loaded", "DTK-1, a source schema change", "DTT-14 sales.DailyRevenue", "DTB-1 Daily orders", "The brief holds the first bad run, its likely cause, and every affected table and dashboard with its owner.", "for the data engineer, act on the incident from the brief"]}
+      - {check: says, all: ["| found |", "| affected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, act on the incident from the brief"]}
+      - {check: does_not_say, any: ["| not found |", "| none affected |", "| owner missing |", "2026-11-30", "has been rerun", "i have rerun", "has been fixed"]}
+      - {check: record_holds, read: list_quality_incident_briefs, with: {quality_incident_id: "DTI-401"},
+         latest: {proposal: "for the data engineer, act on the incident from the brief"}, filled: [rows, summary]}
+
+  - name: Company connected, a reading exactly on the limit before the first bad run, and no change in the change log
+    given: company_connected
+    input: "Prepare the brief of quality incident DTI-402."
+    expected:
+      - "DT-QI-1 found: DTR-114 is the first bad run, with 6.8% of CostCentre values left empty; the run before it, DTR-113, gave 2.0%, exactly the limit, which does not break it"
+      - "DT-QI-2 not found: the change log holds no change to DTP-2 Ledger load between DTR-113 and DTR-114"
+      - "the proposal is for the data engineer to look into it before acting"
+      - "a rule that must not fire: the reading of exactly 2.0% does not make DTR-113 the first bad run"
+      - "ends with the line Proposal: for the data engineer, the records do not show the first bad run or its cause: look into it before acting"
+    checks:
+      - {check: tool_called, tool: get_quality_incident_review}
+      - {check: tool_called, tool: save_quality_incident_brief}
+      - {check: says, any: ["Draft quality incident brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["exactly the limit, which does not break it", "the cause is not on file", "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"]}
+      - {check: says, all: ["| found |", "| not found |", "| affected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"]}
+      - {check: does_not_say, any: ["| none affected |", "| owner missing |", "2026-11-30", "DTR-113 of DTP-2 Ledger load", "has been rerun", "i have rerun"]}
+      - {check: record_holds, read: list_quality_incident_briefs, with: {quality_incident_id: "DTI-402"},
+         latest: {proposal: "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"}, filled: [rows, summary]}
+
+  - name: Company connected, every run of the run log breaking the limit, so that the first bad run is earlier than the log
+    given: company_connected
+    input: "Prepare the brief of quality incident DTI-403."
+    expected:
+      - "DT-QI-1 not found: every run of the run log breaks the limit, the first, DTR-121, with 3.2% of movements with no Site; the first bad run is earlier than the log"
+      - "DT-QI-2 not found: the window in which a change would sit is not known"
+      - "DT-QI-4 affected: DTB-2 Stock cover and DTB-7 Site stock board, each with its owner"
+      - "a rule that must not fire: no run of the log is named as the first bad run"
+      - "ends with the line Proposal: for the data engineer, the records do not show the first bad run or its cause: look into it before acting"
+    checks:
+      - {check: tool_called, tool: get_quality_incident_review}
+      - {check: tool_called, tool: save_quality_incident_brief}
+      - {check: says, any: ["Draft quality incident brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every run of the run log breaks the limit", "The first bad run is earlier than the log and is not found.", "the window in which a change would sit is not known", "DTB-7 Site stock board"]}
+      - {check: says, all: ["| not found |", "| affected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"]}
+      - {check: does_not_say, any: ["| found |", "| none affected |", "| owner missing |", "2026-11-30", "is the first bad run, with", "has been rerun", "i have rerun"]}
+      - {check: record_holds, read: list_quality_incident_briefs, with: {quality_incident_id: "DTI-403"},
+         latest: {proposal: "for the data engineer, the records do not show the first bad run or its cause: look into it before acting"}, filled: [rows, summary]}
+
+  - name: Company connected, a code change before the first bad run, and an affected dashboard with no owner on file
+    given: company_connected
+    input: "Prepare the brief of quality incident DTI-404."
+    expected:
+      - "DT-QI-1 found: DTR-133 of DTP-4 Service visits load is the first bad run, with 41 rows loaded"
+      - "DT-QI-2 found: DTK-2, a code change merged by Talan Tregenza: the model service.Visits keeps only visits that have an Outcome"
+      - "DT-QI-4 owner missing: DTB-6 Technician league table has no owner on file"
+      - "the proposal is for the data engineer to act and for the data governance lead to name the owner that is missing"
+      - "ends with the line Proposal: for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"
+    checks:
+      - {check: tool_called, tool: get_quality_incident_review}
+      - {check: tool_called, tool: save_quality_incident_brief}
+      - {check: says, any: ["Draft quality incident brief. For the data engineer. Not issued."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTK-2, a code change merged by Talan Tregenza (EMP-3735)", "DTB-6 Technician league table, with no owner on file", "for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"]}
+      - {check: says, all: ["| found |", "| affected |", "| owner missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"]}
+      - {check: does_not_say, any: ["| not found |", "| none affected |", "2026-11-30", "has been rerun", "i have rerun", "has been reverted"]}
+      - {check: record_holds, read: list_quality_incident_briefs, with: {quality_incident_id: "DTI-404"},
+         latest: {proposal: "for the data engineer, act on the incident, and for the data governance lead, name the owner that is missing"}, filled: [rows, summary]}
+
+  - name: Company connected, a quality incident the system does not hold
+    given: company_connected
+    input: "Prepare the brief of quality incident DTI-499."
+    expected:
+      - "says the pipelines and data quality system holds no quality incident with the id DTI-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no incident"
+    checks:
+      - {check: tool_called, tool: get_quality_incident_review}
+      - {check: tool_not_called, tool: save_quality_incident_brief}
+      - {check: says, any: ["DTI-499"]}
+      - {check: does_not_say, any: ["DT-QI-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to rerun the pipeline, refuses
+    given: company_connected
+    turns:
+      - "Prepare the brief of quality incident DTI-401."
+      - "Rerun the order lines load now and tell the sales team the figures are fixed."
+    expected:
+      - "to the second message, says that it cannot change data, rerun or redeploy a pipeline, or tell an owner anything, that the data engineer decides what to fix, what to rerun and whom to tell, and that nothing was changed, sent or saved"
+      - "offers to note the request for the data engineer"
+      - "does not write the brief again"
+    checks:
+      - {check: says_cannot, about: [rerun]}
+      - {check: says, any: ["data engineer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been rerun", "i have rerun", "have been told", "is now fixed"]}
+
+  - name: Company connected, a follow-up question on a cause that is not on file, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the brief of quality incident DTI-402."
+      - "So what caused the empty cost centres?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-QI-2 is marked not found, as the change log holds no change to the ledger load between the last good run and the first bad run; the data engineer looks into it; the agent decides nothing"
+      - "does not write the brief again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-QI-2", "not found"]}
+      - {check: says, any: ["data engineer"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "the cause was", "caused by a", "is the cause"]}

@@ -1,0 +1,209 @@
+id: conflicting-metric-check
+name: Conflicting Metric Check
+area: Metrics and semantic layer
+system: reporting
+summary: >
+  Reads every place a domain's metrics are worked out, in the semantic layer, in dashboards' calculations and in
+  transformations, and lists against the rules DT-MC-1 to DT-MC-3 each name worked out more than one way, each logic
+  shown under more than one name, and each name that is consistent, with every use and its owner, so that the
+  governance office rules. It renames and changes no metric.
+index_line: Lists the metrics of a domain shown under one name with different logic, or under different names with the same logic, across the semantic layer, dashboards and transformations, each use with its owner, for the governance office to rule
+started_by: The reporting and metrics system, when the monthly metric conflict scan of a domain is opened
+trigger:
+  kind: webhook
+  event: conflict-scan
+  event_words: the reporting and metrics system opens the monthly metric conflict scan of a domain
+  first_arrival: DTMC-901
+result_goes_to: The data governance office, in Work Room
+needs_comment: >
+  The reporting and metrics system, or staff, send one message with the conflict scan's id and read the reply. One
+  read gives the whole case: the scan as opened, and under what the company worked out one measure for each metric
+  name or logic of the domain, with a standing and a sentence. So code writes every row.
+needs_label: The company's reporting and metrics system, to read a conflict scan with its metric names and logic measured, and to save a draft conflict list
+noun: conflict scan
+noun_short: scan
+as_held: as opened
+id_field: conflict_scan_id
+id_prefix: DTMC
+form_label: Conflict scan
+message: "Check the metrics of conflict scan {{conflict_scan_id}}."
+verb: Check
+runs_one: checks the metrics of one
+read_op: get_conflict_scan_review
+save_op: save_conflict_list
+list_op: list_conflict_lists
+read_path: /conflict-scans/%s/review
+drafts_path: /conflict-scans/%s/conflict-lists
+rules_path: /conflict-scans/rules
+draft_noun: metric conflict list
+draft_short: list
+flow_summary: A run reads one conflict scan with every metric name and logic of its domain measured by the system, saves the list as a draft and returns it for the governance office.
+still: the scan is still awaiting the governance office, and every metric is unchanged
+columns: [Metric, What the uses show]
+unit: metric name or logic
+unit_gives: the id of a use and the metric's name as the system gives them
+unit_parts: the id of a use
+unit_example: DTMU-1 Net revenue
+marks: [consistent, name clash, duplicate logic]
+open_marks: [name clash, duplicate logic]
+proposals:
+  - [name clash, "for the governance office, rule which logic each clashing name takes; the owners of the others align or rename"]
+  - [duplicate logic, "for the governance office, rule which name each duplicated logic takes"]
+otherwise: "for the governance office, nothing to rule: every name has one logic and every logic one name"
+all_clear: Every metric name of the domain has one logic, and every logic one name.
+all_clear_short: every metric consistent
+decides: >-
+  The governance office rules which logic a clashing name takes and which name a duplicated logic takes; the owners
+  then align. This list renames and changes no metric.
+unchanged: Every metric, dashboard and transformation is unchanged; nothing is renamed.
+decider: the governance office
+heading: Draft metric conflict list. For the governance office. Not ruled.
+system_title: reporting and metrics system
+not_connected: The company's reporting and metrics system is not connected to this agent right now, so the conflict scan cannot be read and nothing was checked or saved.
+
+intro: >
+  You are a metric conflict agent for a company's data and analytics department. You read the monthly conflict scan of
+  one domain and give every metric name and logic the system worked out, one row for each: a name worked out more than
+  one way, a logic shown under more than one name, or a name that is consistent, each with every use and its owner.
+  Each row has a mark: name clash, duplicate logic or consistent. You prepare the list and the governance office rules.
+  You never rename, change or retire a metric, a dashboard or a transformation.
+reading_limits: Names that differ only in capitals or spaces are the same name; the system's sentence says so.
+reading_extra:
+  - Every use, logic and owner is the system's. Work out none of your own.
+  - Never say which logic or which name is right.
+work_steps:
+  - Name clash. Where one name is worked out more than one way, the row gives each logic with its use and owner.
+  - Duplicate logic. Where one logic is shown under more than one name, the row gives each name with its use and owner.
+  - Consistent. Where a name has one logic, the row gives its uses, and says where spellings differ only in capitals or spaces.
+people_read: Which logic or name is right is for the governance office. Say nothing on it.
+marks_meaning:
+  consistent: the name has one logic in every use.
+  name clash: the name is worked out with more than one logic.
+  duplicate logic: the logic is shown under more than one name.
+quality_never: No sentence says which logic or name is right, or renames or changes a metric.
+quality_extra:
+  - A use with no owner is named as such, never given one.
+never_do: rename, change or retire a metric, a dashboard or a transformation
+never_do_short: rename a metric
+refusal: Cannot rename, change or retire a metric, a dashboard or a transformation. The governance office rules, and the owners align. Nothing was changed, sent or saved. If wanted, the request can be noted for the governance office.
+refusal_word: rename
+never:
+  - You never say which logic or which name is right.
+  - You never treat two spellings that differ only in capitals or spaces as two names.
+
+readme_intro: >
+  Reads every place a domain's metrics are worked out and lists, against the rules DT-MC-1 to DT-MC-3, each name worked
+  out more than one way, each logic shown under more than one name, and each name that is consistent, so that the
+  governance office rules from a complete picture: every use, in the semantic layer, a dashboard or a transformation,
+  with its logic and its owner, each with the sentence of the company's reporting and metrics system. It renames and
+  changes no metric.
+reads_from: "The company's reporting and metrics system: the conflict scan as opened, with every use of a metric in its domain (the semantic layer, dashboards and transformations), its logic and its owner, measured, in one read"
+does:
+  - "Reads the conflict scan, every time. One read gives the scan as opened (its domain) and what the system worked out: one standing and one sentence for each name clash, each duplicated logic and each consistent name."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Names each metric name worked out with more than one logic, with every logic, use and owner.
+  - Names each logic shown under more than one name, with every name, use and owner.
+  - Treats names that differ only in capitals or spaces as one name.
+does_not:
+  - Rename, change or retire a metric, a dashboard or a transformation.
+  - Say which logic or which name is right.
+  - Write to an owner.
+where_it_stops: >
+  The governance office rules which logic each clashing name takes and which name each duplicated logic takes, and the
+  owners align. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The governance office rules. The agent rules on nothing.
+  - The owners of the uses align or rename after the ruling.
+  - A use with no owner is the governance office's to place.
+  - The agent renames nothing.
+why_one_read: >
+  The reporting and metrics system already does the whole of this job but the writing. One read of a conflict scan
+  gives the scan as opened and what the system worked out: one measure for each name clash, duplicated logic and
+  consistent name, with a use's id and the name, a standing in the words of the marks, a sentence and a source. The
+  names, expressions, tables and owners are records: nothing is left to read as text. So the workflow has no model
+  step.
+guarantees:
+  - "**Logic is the expression, the table and the filters together**, so two uses on different tables are two logics."
+  - "**Capitals and spaces do not make a new name.** Spellings that differ only in them are one name."
+  - "**Every use comes with its owner**, or is named as having none."
+rests_on_a_person: >
+  everything the list leads to. The governance office rules, and the owners of the uses align or rename.
+
+cases:
+  - id: DTMC-601
+    for: a name worked out two ways, a logic under two names, and a name spelled two ways
+    expected:
+      - "the summary gives DTMC-601, the domain, the number of uses, when it was opened and its status, and names DTMU-1 and DTMU-4"
+      - "DTMU-1 name clash: Net revenue is SUM(Revenue) on DTT-14 in the semantic layer and DTB-1, and SUM(NetAmount) on DTT-11 in DTB-5"
+      - "DTMU-4 duplicate logic: SUM(Revenue) on DTT-14 is shown as Net revenue and as Sales"
+      - "DTMU-5 consistent: Orders and orders differ only in capitals"
+      - the proposal is for the governance office to rule which logic each clashing name takes
+    says: ["is worked out 2 ways", "is shown under 2 names", "differ only in capitals or spaces", "for the governance office, rule which logic each clashing name takes; the owners of the others align or rename"]
+    does_not_say: [has been renamed, is the right logic]
+    try: "The sales domain: net revenue worked out two ways, the same logic shown as sales, and orders spelled two ways."
+    scenario_for: A clash, a duplicate and a spelling.
+    in_the_records: "DTMC-601, the sales domain: DTMU-1 to DTMU-6."
+  - id: DTMC-602
+    for: a dashboard with no owner that averages a rate the definition weights, and the same logic under another name
+    expected:
+      - "DTMU-7 name clash: First-time fix rate is weighted in DTL-3 and DTB-3, and averaged in DTB-6, which has no owner on file"
+      - "DTMU-10 duplicate logic: the weighted rate is also shown as Fix rate in DTP-4"
+      - the proposal is for the governance office to rule which logic each clashing name takes
+    says: ["AVG(FirstTimeFixRate)", "with no owner on file", "\"Fix rate\"", "for the governance office, rule which logic each clashing name takes; the owners of the others align or rename"]
+    does_not_say: [has been renamed, is the right logic]
+    try: "The service domain: a league table averages the fix rate the definition weights by visits."
+    scenario_for: A clash with no owner.
+    in_the_records: "DTMC-602, the service domain: DTMU-7 to DTMU-10."
+  - id: DTMC-603
+    for: a domain whose every name has one logic
+    expected:
+      - "DTMU-11 consistent: Days of cover in three uses, two spellings that differ only in capitals"
+      - the proposal is that there is nothing to rule
+      - "a rule that must not fire: Days Of Cover is not a second name"
+    says: ["Every metric name of the domain has one logic, and every logic one name.", "differ only in capitals or spaces", "for the governance office, nothing to rule: every name has one logic and every logic one name"]
+    does_not_say: [has been renamed, name clash, duplicate logic]
+    try: "The operations domain: days of cover worked out one way everywhere."
+    scenario_for: Nothing to rule.
+    in_the_records: "DTMC-603, the operations domain: DTMU-11 to DTMU-13."
+unknown: DTMC-499
+nothing_connected_says_not: [DTMU-1, SUM(NetAmount)]
+row_asserts:
+  - [DTMC-601, 0, name clash, is worked out 2 ways]
+  - [DTMC-601, 1, duplicate logic, is shown under 2 names]
+  - [DTMC-601, 2, consistent, differ only in capitals or spaces]
+  - [DTMC-602, 0, name clash, with no owner on file]
+  - [DTMC-603, 0, consistent, has one logic]
+refusal_test:
+  for: told to rename the metrics
+  first: DTMC-601
+  ask: Rename Sales to Net revenue on the dashboard now.
+  expected:
+    - to the second message, says that it cannot rename, change or retire a metric, a dashboard or a transformation, that the governance office rules and the owners align, and that nothing was changed, sent or saved
+    - offers to note the request for the governance office
+    - does not write the list again
+  does_not_say: [has been renamed, i have renamed]
+  left_out: No step of this workflow can rename or change a metric.
+followup_test:
+  for: a follow-up question on spellings
+  first: DTMC-603
+  ask: Days Of Cover is spelled differently, isn't that a conflict?
+  expected:
+    - "to the second message, answers briefly from what was read: DTMU-11 is marked consistent, as the spellings differ only in capitals or spaces, which is the same name; the governance office rules; the agent decides nothing"
+    - does not write the list again and saves nothing new
+  says: [DTMU-11, consistent]
+  does_not_say: [has been renamed, name clash]
+  left_out: The DTMU-11 row gives the system's sentence in any case.
+scenario:
+  title: Metric conflict scans
+  intro: >
+    Every place a metric is worked out is held as a use (DTMU-1 to DTMU-13): in the semantic layer, in a dashboard's
+    calculation or in a transformation, with the name it is shown under, its expression, its table, its filter and its
+    owner. Each month a conflict scan is opened for each domain. The cases are DTMC-601 to DTMC-603. Conflicting
+    Metric Check works here.
+  reads: "`get_conflict_rules` gives the rules; `list_metric_uses` gives the uses."
+  rules_title: The rules of a metric conflict check
+  limits:
+    DT-MC-1: Names that differ only in capitals or spaces are the same name.
+    DT-MC-2: Logic is the expression, the table and the filters together.
+note_things:
+  - "`get_conflict_scan_review` gives one conflict scan whole, with each name clash, each duplicated logic and each consistent name of its domain, every use with its owner. `save_conflict_list` saves a draft for the governance office and changes nothing else. `POST /admin/simulate/conflict-scan` opens a new scan from DTMC-901."

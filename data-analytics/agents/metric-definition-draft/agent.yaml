@@ -1,0 +1,52 @@
+id: metric-definition-draft
+name: Metric Definition Draft
+pack: data-analytics
+area: Metrics and semantic layer
+summary: >
+  Drafts the specification of a measure in use that the semantic layer does
+  not define, against the metric definition rules DT-MD-1 to DT-MD-7, one
+  row for each: the business term, the formula, whether the formula matches
+  the source SQL and every BI calculation, the grain and filters, the owner
+  and a description. A model picks the term from the glossary and the
+  formula from the expressions of the SQL and the calculations, each with
+  the words it rests on; the reporting and metrics system measures every
+  pick, checks the formula against the SQL, and gives the rest from the
+  records. The metric owner approves. It never publishes or certifies a
+  metric.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when a measure in use is put forward for a definition
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The reporting and metrics system, or staff, send one message with the request's id and read the reply. The first
+# read gives the request's words, its SQL and calculations and the closed lists a model picks from; the second read
+# gives the request with the picks measured, the formula checked and one measure for each definition rule with a
+# standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a metric definition question, to read the request with an answer measured, and to save a draft metric definition
+    operations:
+      - get_metric_definition_question
+      - get_metric_definition_review
+      - save_metric_definition
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The metric owner approves the definition. The agent publishes and certifies nothing.
+  - Where a calculation differs, the metric owner settles which is right.
+  - Where the owner field is blank, an owner is named.
+  - The agent weighs nothing beyond the words, the SQL and the calculations.
+
+# Saving a metric definition is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_metric_definition, waits_for_approval: false}

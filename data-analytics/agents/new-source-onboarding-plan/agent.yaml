@@ -1,0 +1,47 @@
+id: new-source-onboarding-plan
+name: New Source Onboarding Plan
+pack: data-analytics
+area: Pipelines and transformations
+summary: >
+  Reads the profile of a sample from a new source and its catalogue entry as
+  proposed, and prepares the ingestion plan against the rules DT-NS-1 to DT-
+  NS-5: the key, each column with its empty values, range and the check
+  proposed, each column that is likely personal data with the pattern
+  matched, and the load pattern, so that the data engineer accepts or
+  rejects the source. It builds no pipeline, loads nothing and classifies no
+  column.
+
+type: workflow
+form: event-triggered
+started_by: The pipelines and data quality system, when a sample of a new source has been profiled
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The pipelines and data quality system, or staff, send one message with the new source's id and read the reply. One
+# read gives the whole case: the source as profiled, and under what the company worked out one measure for the key,
+# each column and the load pattern, with a standing and a sentence. So code writes every row.
+needs:
+  - id: pipelines-system
+    kind: api
+    required: true
+    label: The company's pipelines and data quality system, to read a new source with its profile measured, and to save a draft onboarding plan
+    operations:
+      - get_new_source_review
+      - save_onboarding_plan
+
+demo_company_data_analytics_systems: [pipelines]
+
+stops_for_a_person:
+  - The data engineer accepts or rejects the source.
+  - The privacy steward classifies each likely personal data field.
+  - A key the sample does not show is settled with the source owner.
+  - The agent builds nothing.
+
+# Saving an onboarding plan is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_onboarding_plan, waits_for_approval: false}

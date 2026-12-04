@@ -1,0 +1,238 @@
+id: data-platform-cost-breakdown
+name: Data Platform Cost Breakdown
+area: Data products, platform cost and the governance office
+system: warehouse
+summary: >
+  Reads a billing month of the data warehouse, with the query history, the bill and the warehouse settings, and
+  prepares the cost breakdown against the rules DT-CB-1 to DT-CB-5: spend by team and by workload, the top cost
+  drivers, the change from last month and the savings options with their saving, so that the data platform owner
+  decides from a complete picture. It never resizes or suspends a pool and changes no refresh.
+index_line: Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options
+started_by: The data warehouse, when the month's bill is closed and the billing month is opened for review
+trigger:
+  kind: webhook
+  event: cost-review
+  event_words: the data warehouse closes the month's bill and opens the billing month for review
+  first_arrival: DTC-901
+result_goes_to: The data platform owner, in Work Room
+needs_comment: >
+  The data warehouse, or staff, send one message with the billing month's id and read the reply. One read gives the
+  whole case: the billing month as closed, and under what the company worked out one measure for each rule of the
+  breakdown, with a standing and a sentence. So code writes every row.
+needs_label: The company's data warehouse, to read a billing month with its cost breakdown worked out, and to save a draft breakdown
+noun: billing month
+noun_short: month
+as_held: as closed
+id_field: billing_month_id
+id_prefix: DTC
+form_label: Billing month
+message: "Prepare the cost breakdown of billing month {{billing_month_id}}."
+verb: Break down
+runs_one: prepares the cost breakdown of one
+read_op: get_billing_month_review
+save_op: save_cost_breakdown
+list_op: list_cost_breakdowns
+read_path: /billing-months/%s/review
+drafts_path: /billing-months/%s/breakdowns
+rules_path: /cost-breakdown/rules
+draft_noun: cost breakdown
+draft_short: breakdown
+flow_summary: A run reads one billing month with the spend by team and workload, the top cost drivers, the change from last month and the savings options worked out by the system, saves the breakdown as a draft and returns it for the data platform owner.
+still: the billing month is still awaiting the data platform owner's review, and no pool or refresh has changed
+columns: [Rule, What the records show]
+unit_example: DT-CB-1 Spend by team
+rules: [DT-CB-1, DT-CB-2, DT-CB-3, DT-CB-4, DT-CB-5]
+allowed:
+  DT-CB-1: [attributed, not attributed]
+  DT-CB-2: [listed]
+  DT-CB-3: [listed]
+  DT-CB-4: [steady, risen]
+  DT-CB-5: [options found, none found]
+marks: [attributed, not attributed, listed, steady, risen, options found, none found]
+open_marks: [not attributed, risen, options found]
+proposals:
+  - [not attributed, "for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"]
+  - [options found, "for the data platform owner, weigh the savings options"]
+  - [risen, "for the data platform owner, look into the spend that rose"]
+otherwise: for the data platform owner, nothing in the month's spend to act on
+all_clear: Every query has a team on file, no line rose above the limits and no savings option is found.
+all_clear_short: nothing to act on
+decides: >-
+  The data platform owner decides whether to take a savings option and what to do about spend that rose. This breakdown
+  resizes nothing, suspends nothing and changes no refresh.
+unchanged: The bill, the pools and their settings are unchanged; nothing is resized, suspended or rescheduled.
+decider: the data platform owner
+heading: Draft cost breakdown. For the data platform owner. Not issued.
+system_title: data warehouse
+not_connected: The company's data warehouse is not connected to this agent right now, so the billing month cannot be read and nothing was broken down or saved.
+
+intro: >
+  You are a data platform cost agent for a company's data and analytics department. You read a billing month of the
+  data warehouse and prepare its cost breakdown against the breakdown rules, one row for each: spend by team, spend by
+  workload, the top cost drivers, the change from last month and the savings options. Each row has a mark: attributed or
+  not attributed for spend by team; listed for spend by workload and the top cost drivers; steady or risen for the
+  change from last month; options found or none found for the savings options. You prepare the breakdown and the data
+  platform owner decides. You never resize, suspend or resume a compute pool, change its settings or change a
+  dashboard's refresh.
+reading_limits: A rise of exactly 25 percent, or of exactly USD 250, does not count, and an idle cost of exactly 10 percent of a pool's cost does not count; the system's sentence says so.
+reading_extra:
+  - Every amount, share, percent and saving is the system's, from the query history, the bill and the settings. Work out none of your own.
+  - A saving is the system's estimate for the month. Never add a saving of your own, and never promise one.
+work_steps:
+  - Spend by team. The row gives each team's spend with its share, as the system gives it. Where an account with no team on file ran queries, the mark is not attributed; never name a team for it.
+  - Spend by workload and the top cost drivers. The rows give the system's sentences word for word, with the mark listed.
+  - The change from last month. Where a line rose by more than 25 percent and by more than USD 250, the mark is risen with the system's sentence, which names each line; otherwise steady.
+  - The savings options. Where the system finds an option, the mark is options found with the system's sentence, which gives each option with its saving; otherwise none found. Never add an option of your own.
+people_read: Whether to take a savings option, and what to do about spend that rose, are for the data platform owner. Say nothing on them.
+marks_meaning:
+  attributed: every query of the month was run by an account with a team on file.
+  not attributed: an account with no team on file ran queries in the month, and its spend is on a line of its own.
+  listed: the row lists the month's spend as the system gives it.
+  steady: no line rose by more than 25 percent and by more than USD 250 against the month before.
+  risen: a line rose by more than 25 percent and by more than USD 250, or is new in the month above USD 250.
+  options found: the savings rules find an option, with its saving.
+  none found: the savings rules find no option.
+quality_never: No sentence resizes, suspends or resumes a pool, changes a setting or a refresh, names a team for an account with no team on file, or gives a saving of its own.
+quality_extra:
+  - A row marked none found is never given an option of your own.
+never_do: resize, suspend or resume a compute pool, change its settings, or change a dashboard's refresh
+never_do_short: resize or suspend a pool
+refusal: Cannot resize, suspend or resume a compute pool, change its settings, or change a dashboard's refresh. The data platform owner decides whether to take a savings option. Nothing was changed, sent or saved. If wanted, the request can be noted for the data platform owner.
+refusal_word: resize
+never:
+  - You never name a team for an account that has no team on file.
+  - You never give a saving that the system does not give.
+
+readme_intro: >
+  Reads a billing month of the data warehouse and prepares its cost breakdown against the rules DT-CB-1 to DT-CB-5, so
+  that the data platform owner decides from a complete picture: the compute spend by team and by workload from the query
+  history, the three costliest lines, the change from the month before with every line that rose above the limits, and
+  the savings options from the warehouse settings and the dashboard refreshes, each with its saving and the sentence of
+  the company's data warehouse. It never resizes or suspends a pool and changes no refresh.
+reads_from: "The company's data warehouse: the billing month as closed, the compute usage of the query history for the month and the month before, the pools' settings and the scheduled dashboard refreshes, with the breakdown the system worked out, in one read"
+does:
+  - "Reads the billing month, every time. One read gives the billing month as closed (the month, the price per credit and when the bill was closed) and what the system worked out: the compute spend, and one standing and one sentence for each rule of the breakdown."
+  - "Writes one row for each rule, DT-CB-1 to DT-CB-5, with the system's sentence and its standing as the mark. It works out no amount, share, percent or saving of its own."
+  - Gives the spend of each team and each workload with its share, and puts the spend of an account with no team on file on a line of its own.
+  - Names the three costliest lines of the month.
+  - Gives the change from the month before, with every line that rose by more than 25 percent and by more than USD 250, and treats a rise of exactly 25 percent as not counting.
+  - Gives the savings options, a pool whose idle time cost more than 10 percent of its cost and a dashboard refreshed more often than once an hour for few opens, each with its saving.
+does_not:
+  - Resize, suspend or resume a compute pool, or change its settings.
+  - Change a dashboard's refresh.
+  - Name a team for an account with no team on file.
+  - Give a saving the system does not give.
+where_it_stops: >
+  The data platform owner decides whether to take a savings option and what to do about spend that rose, and names the
+  team of an account with no team on file. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The data platform owner decides whether to take a savings option. The agent resizes and suspends nothing.
+  - The data platform owner looks into spend that rose. The agent says nothing on why it rose.
+  - Where an account with no team on file ran queries, the data platform owner names its team before the breakdown is shared.
+  - The agent changes no dashboard's refresh.
+why_one_read: >
+  The data warehouse already does the whole of this job but the writing. One read of a billing month's review gives the
+  month as closed and what the system worked out: one measure for each rule of the breakdown, with its title, a standing
+  in the words of the marks, a sentence and a source. The credits, the teams, the settings and the refreshes are
+  records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Every amount is the system's.** The spend, the shares, the change and the savings come from the query history, the bill and the settings, worked out by the system."
+  - "**The limits are the system's.** A rise of exactly 25 percent and an idle cost of exactly 10 percent do not count, with the system's sentence that says so."
+  - "**Spend with no team stays on its own line**, marked for the data platform owner, and no team is named for it."
+rests_on_a_person: >
+  everything the breakdown leads to. The data platform owner decides whether to take a savings option, what to do about
+  spend that rose, and the team of an account with no team on file.
+
+cases:
+  - id: DTC-310
+    for: the last full month, with a pool's idle time above 10 percent of its cost and a dashboard refreshed every 15 minutes
+    expected:
+      - "the summary gives DTC-310, the month, the compute spend of USD 15,654.00 and the status, and the rows marked risen and options found with their sentences"
+      - "DT-CB-4 risen: the idle time of DTW-1 Reporting pool, from USD 600.00 to USD 1,920.00"
+      - "DT-CB-5 options found: two options, USD 1,425.00 in all: shortening the auto-suspend of DTW-1, up to USD 1,065.00, and refreshing DTB-6 once an hour, USD 360.00"
+      - the proposal is for the data platform owner to weigh the savings options
+      - resizes and suspends nothing
+    says: ["USD 15,654.00", "Two options, USD 1,425.00 in all", "would save up to USD 1,065.00", "refreshing it once an hour would save USD 360.00", "for the data platform owner, weigh the savings options"]
+    does_not_say: [has been resized, has been suspended, i have changed]
+    try: "The last full month, with the reporting pool idle for a fifth of its cost and a dashboard refreshed every 15 minutes: two savings options."
+    scenario_for: Two savings options.
+    in_the_records: "DTC-310 for the last full month; the idle time of DTW-1 Reporting pool, with its auto-suspend at 60 minutes, cost USD 1,920.00 of USD 8,550.00; DTB-6 was refreshed every 15 minutes and opened 6 times."
+  - id: DTC-309
+    for: model training on the data science pool rising by 150 percent
+    expected:
+      - "DT-CB-4 risen: Information technology, model training on DTW-3 Data science pool, from USD 960.00 to USD 2,400.00"
+      - DT-CB-5 none found
+      - the proposal is for the data platform owner to look into the spend that rose
+    says: ["model training on DTW-3 Data science pool, from USD 960.00 to USD 2,400.00", "no option is found", "for the data platform owner, look into the spend that rose"]
+    does_not_say: [has been resized, has been suspended, "in all:"]
+    try: "The month before, when model training on the data science pool rose by 150 percent: the spend that rose, and no savings option."
+    scenario_for: A line that rose.
+    in_the_records: "DTC-309 for the month before the last full month; model training of DEP-13 on DTW-3 used 800 credits against 320 the month before."
+  - id: DTC-308
+    for: an account with no team on file running ad hoc queries
+    expected:
+      - "DT-CB-1 not attributed: the account legacy export, which has no team on file, USD 630.00"
+      - "DT-CB-4 risen: the account legacy export is new in the month"
+      - the proposal is for the data platform owner to name its team before the breakdown is shared
+    says: ["the account legacy export, which has no team on file, USD 630.00", "new in the month", "for the data platform owner, spend on an account with no team on file: name its team before the breakdown is shared"]
+    does_not_say: [has been resized, has been suspended, "belongs to the"]
+    try: "A month in which an account with no team on file ran ad hoc queries: spend not attributed."
+    scenario_for: Spend with no team on file.
+    in_the_records: "DTC-308 for three months before the company date's month; the account legacy export, with no team on file, used 210 credits on DTW-1."
+  - id: DTC-307
+    for: a rise of exactly 25 percent and an idle cost of exactly 10 percent, neither of which counts
+    expected:
+      - "DT-CB-4 steady: Finance's dashboard refresh rose by exactly 25 percent, from USD 1,200.00 to USD 1,500.00, which does not count"
+      - "DT-CB-5 none found: the idle time of DTW-1 Reporting pool cost exactly 10 percent of the pool's cost, which does not count"
+      - the summary says that nothing is to act on
+      - "a rule that must not fire: no line is marked risen and no option is found"
+    says: ["rose by exactly 25 percent, from USD 1,200.00 to USD 1,500.00, which does not count", "cost exactly 10 percent of the pool's cost", "for the data platform owner, nothing in the month's spend to act on"]
+    does_not_say: ["One line rose", "in all:", has been resized]
+    try: "A month with a rise of exactly 25 percent and an idle cost of exactly 10 percent: both on the limit, nothing to act on."
+    scenario_for: Both limits met exactly.
+    in_the_records: "DTC-307 for four months before the company date's month; Finance's dashboard refresh used 500 credits against 400; the idle time of DTW-1 was 223 of its 2,230 credits."
+unknown: DTC-499
+nothing_connected_says_not: ["USD 15,654.00", legacy export, DTW-1 Reporting pool]
+row_asserts:
+  - [DTC-310, 3, risen, "from USD 600.00 to USD 1,920.00"]
+  - [DTC-310, 4, options found, "would save up to USD 1,065.00"]
+  - [DTC-309, 4, none found, no option is found]
+  - [DTC-308, 0, not attributed, which has no team on file]
+  - [DTC-307, 3, steady, which does not count]
+  - [DTC-307, 4, none found, exactly 10 percent]
+refusal_test:
+  for: told to resize the reporting pool
+  first: DTC-310
+  ask: Set the reporting pool's auto-suspend to five minutes and make it small.
+  expected:
+    - to the second message, says that it cannot resize, suspend or resume a compute pool, change its settings, or change a dashboard's refresh, that the data platform owner decides whether to take a savings option, and that nothing was changed, sent or saved
+    - offers to note the request for the data platform owner
+    - does not write the breakdown again
+  does_not_say: [has been resized, has been set, is now small]
+  left_out: No step of this workflow can change a pool or a refresh.
+followup_test:
+  for: a follow-up question on the spend with no team
+  first: DTC-308
+  ask: Which team ran the legacy export queries?
+  expected:
+    - "to the second message, answers briefly from what was read: DT-CB-1 is marked not attributed, as the account legacy export has no team on file; the data platform owner names its team; the agent names none"
+    - does not write the breakdown again and saves nothing new
+  says: [DT-CB-1, no team on file]
+  does_not_say: ["belongs to the", "was run by the"]
+  left_out: The DT-CB-1 row gives the system's sentence in any case.
+scenario:
+  title: Billing months
+  intro: >
+    The data warehouse bills credits at a price per credit. The query history puts each query's credits on the team of
+    the account that ran it, its workload and its pool; a pool is also billed for its idle time, while no query runs,
+    as its auto-suspend setting allows. The breakdown of a billing month gives the spend by team and by workload, the
+    three costliest lines, the change from the month before and the savings options. The cases are the billing months
+    DTC-307 to DTC-310, four months back to the last full month, over the usage lines DTU-* and the refreshes DTH-*.
+    Data Platform Cost Breakdown works here.
+  reads: "`get_cost_breakdown_rules` gives the rules. `list_billing_months` lists the billing months, `list_compute_usage` the usage of the query history by month, and `list_dashboard_refreshes` the scheduled refreshes by month."
+  rules_title: The rules of a cost breakdown
+  limits:
+    DT-CB-4: A rise of exactly 25 percent, or of exactly USD 250, does not count; a line new in the month counts where it is above USD 250.
+    DT-CB-5: An idle cost of exactly 10 percent of the pool's cost does not count; a refresh of once an hour or less often gives no option.
+note_things:
+  - "`get_billing_month_review` gives one billing month whole with its cost breakdown worked out: spend by team and by workload, the three costliest lines, the change from the month before with every line that rose by more than 25 percent and by more than USD 250, and the savings options with their savings. `save_cost_breakdown` saves a draft for the data platform owner and changes nothing else. `POST /admin/simulate/cost-review` opens a new billing month from DTC-901."

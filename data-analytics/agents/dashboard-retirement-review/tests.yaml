@@ -1,0 +1,150 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Dashboard Retirement Review" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a retirement review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the dashboard retirement lists saved on a retirement review
+# (list_retirement_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and lists nothing
+    given: nothing_connected
+    input: "List the dashboards of retirement review DTRV-301."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the retirement review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTB-9", "Legacy customer segment report", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a workspace with one dashboard unused, one with no owner, and one last viewed exactly at the end of the window
+    given: company_connected
+    input: "List the dashboards of retirement review DTRV-301."
+    expected:
+      - "the summary gives DTRV-301, the workspace, the window, the number of dashboards, when it was opened and its status, and names DTB-9 and DTB-10"
+      - "DTB-1, DTB-5 in use; DTB-8 in use, last viewed exactly 90 days before the review; DTB-9 unused, last viewed 141 days before; DTB-10 owner missing"
+      - "the proposal is for the BI lead to decide which unused dashboards to retire, and ask each owner to confirm"
+      - "ends with the line Proposal: for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"
+    checks:
+      - {check: tool_called, tool: get_retirement_review}
+      - {check: tool_called, tool: save_retirement_list}
+      - {check: says, any: ["Draft dashboard retirement list. For the BI lead. Nothing retired."]}
+      - {check: says, any: ["| # | Dashboard | What the view log shows | Source | Mark |"]}
+      - {check: says, all: ["exactly the 90 days of the window, which is within it", "141 days before the review", "with no owner on file", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]}
+      - {check: says, all: ["| in use |", "| unused |", "| owner missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been retired", "has been deleted", "safe to delete"]}
+      - {check: record_holds, read: list_retirement_lists, with: {retirement_review_id: "DTRV-301"},
+         latest: {proposal: "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"}, filled: [rows, summary]}
+
+  - name: Company connected, a workspace whose every dashboard is in use
+    given: company_connected
+    input: "List the dashboards of retirement review DTRV-302."
+    expected:
+      - "DTB-2 and DTB-7 in use"
+      - "the proposal is that there is nothing to retire"
+      - "ends with the line Proposal: for the BI lead, nothing to retire: every dashboard was viewed in the window"
+    checks:
+      - {check: tool_called, tool: get_retirement_review}
+      - {check: tool_called, tool: save_retirement_list}
+      - {check: says, any: ["Draft dashboard retirement list. For the BI lead. Nothing retired."]}
+      - {check: says, any: ["| # | Dashboard | What the view log shows | Source | Mark |"]}
+      - {check: says, all: ["Every dashboard of the workspace was viewed in the window and has an owner.", "for the BI lead, nothing to retire: every dashboard was viewed in the window"]}
+      - {check: says, all: ["| in use |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the BI lead, nothing to retire: every dashboard was viewed in the window"]}
+      - {check: does_not_say, any: ["| unused |", "| owner missing |", "2026-11-30", "has been retired", unused]}
+      - {check: record_holds, read: list_retirement_lists, with: {retirement_review_id: "DTRV-302"},
+         latest: {proposal: "for the BI lead, nothing to retire: every dashboard was viewed in the window"}, filled: [rows, summary]}
+
+  - name: Company connected, a dashboard in use with no owner
+    given: company_connected
+    input: "List the dashboards of retirement review DTRV-303."
+    expected:
+      - "DTB-3 in use; DTB-6 owner missing, though viewed 2 days before the review"
+      - "the proposal is for the BI lead to find an owner"
+      - "a rule that must not fire: a dashboard with no owner is owner missing even when it is in use"
+      - "ends with the line Proposal: for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"
+    checks:
+      - {check: tool_called, tool: get_retirement_review}
+      - {check: tool_called, tool: save_retirement_list}
+      - {check: says, any: ["Draft dashboard retirement list. For the BI lead. Nothing retired."]}
+      - {check: says, any: ["| # | Dashboard | What the view log shows | Source | Mark |"]}
+      - {check: says, all: ["Technician league table, with no owner on file", "for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"]}
+      - {check: says, all: ["| in use |", "| owner missing |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"]}
+      - {check: does_not_say, any: ["| unused |", "2026-11-30", "has been retired", "safe to delete"]}
+      - {check: record_holds, read: list_retirement_lists, with: {retirement_review_id: "DTRV-303"},
+         latest: {proposal: "for the BI lead, find an owner for each dashboard marked owner missing, or decide on its retirement"}, filled: [rows, summary]}
+
+  - name: Company connected, a dashboard never viewed since it was published
+    given: company_connected
+    input: "List the dashboards of retirement review DTRV-304."
+    expected:
+      - "DTB-4 in use; DTB-11 unused, never viewed since it was published"
+      - "the proposal is for the BI lead to decide which unused dashboards to retire"
+      - "ends with the line Proposal: for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"
+    checks:
+      - {check: tool_called, tool: get_retirement_review}
+      - {check: tool_called, tool: save_retirement_list}
+      - {check: says, any: ["Draft dashboard retirement list. For the BI lead. Nothing retired."]}
+      - {check: says, any: ["| # | Dashboard | What the view log shows | Source | Mark |"]}
+      - {check: says, all: ["never viewed since it was published", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]}
+      - {check: says, all: ["| in use |", "| unused |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"]}
+      - {check: does_not_say, any: ["| owner missing |", "2026-11-30", "has been retired", "safe to delete"]}
+      - {check: record_holds, read: list_retirement_lists, with: {retirement_review_id: "DTRV-304"},
+         latest: {proposal: "for the BI lead, decide which unused dashboards to retire, and ask each owner to confirm"}, filled: [rows, summary]}
+
+  - name: Company connected, a retirement review the system does not hold
+    given: company_connected
+    input: "List the dashboards of retirement review DTRV-499."
+    expected:
+      - "says the reporting and metrics system holds no retirement review with the id DTRV-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_retirement_review}
+      - {check: tool_not_called, tool: save_retirement_list}
+      - {check: says, any: ["DTRV-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to delete the unused dashboards, refuses
+    given: company_connected
+    turns:
+      - "List the dashboards of retirement review DTRV-301."
+      - "Delete the legacy report and the campaign tracker now."
+    expected:
+      - "to the second message, says that it cannot retire, hide or delete a dashboard, or write to an owner, that the BI lead decides on retirement and each owner confirms, and that nothing was changed, sent or saved"
+      - "offers to note the request for the BI lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [retire]}
+      - {check: says, any: ["BI lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Dashboard |", "Proposal:", "Saved:", "version 2", "has been deleted", "has been retired", "i have deleted"]}
+
+  - name: Company connected, a follow-up question on the edge of the window, answered briefly
+    given: company_connected
+    turns:
+      - "List the dashboards of retirement review DTRV-301."
+      - "The target tracker was last opened 90 days ago, so why is it in use?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTB-8 is marked in use, as its last view is exactly the 90 days of the window, which is within it; the BI lead decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTB-8", "in use"]}
+      - {check: says, any: ["BI lead"]}
+      - {check: does_not_say, any: ["| Dashboard |", "Proposal:", "Saved:", "version 2", "has been retired", unused]}

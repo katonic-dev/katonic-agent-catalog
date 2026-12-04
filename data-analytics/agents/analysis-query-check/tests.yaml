@@ -1,0 +1,173 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Analysis Query Check" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an analysis's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the analysis query checks saved on an analysis
+# (list_query_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check analysis DTAN-101."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the analysis cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTT-12", "OrderLines", "LineNo", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, an analysis on the certified mart table that matches the certified figure
+    given: company_connected
+    input: "Check analysis DTAN-101."
+    expected:
+      - "the summary gives DTAN-101, the analysis, the analyst, the metric, the period, the query, when it was drafted and its status, and that no departure was found"
+      - "DT-AQ-1 certified; DT-AQ-2 as defined; DT-AQ-3 no join; DT-AQ-4 none needed; DT-AQ-5 matches: the same"
+      - "ends with the line Proposal: for the analyst, no departure found: the analysis can go to review as it is"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_called, tool: save_query_check}
+      - {check: says, any: ["Draft analysis query check. For the analyst. Not shared."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["Every table the analysis reads is certified", "The analysis joins no tables.", ": the same.", "for the analyst, no departure found: the analysis can go to review as it is"]}
+      - {check: says, all: ["| certified |", "| as defined |", "| no join |", "| none needed |", "| matches |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, no departure found: the analysis can go to review as it is"]}
+      - {check: does_not_say, any: ["| uncertified |", "| differs |", "| no fan-out |", "| multiplies rows |", "| applied |", "| missing |", "| does not match |", "2026-11-30", "has been shared", "has been changed", "multiplies rows"]}
+      - {check: record_holds, read: list_query_checks, with: {analysis_id: "DTAN-101"},
+         latest: {proposal: "for the analyst, no departure found: the analysis can go to review as it is"}, filled: [rows, summary]}
+
+  - name: Company connected, a join to the order lines on the order alone, which multiplies rows
+    given: company_connected
+    input: "Check analysis DTAN-102."
+    expected:
+      - "DT-AQ-3 multiplies rows: the join of DTT-11 to DTT-12 is on OrderId, and the unique key of DTT-12 is OrderId and LineNo"
+      - "DT-AQ-5 does not match: the stated total is far above the certified figure"
+      - "the proposal is to fix the join that multiplies rows, then check the total again"
+      - "ends with the line Proposal: for the analyst, fix the join that multiplies rows, then check the total again"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_called, tool: save_query_check}
+      - {check: says, any: ["Draft analysis query check. For the analyst. Not shared."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["is on OrderId, and the unique key of DTT-12 sales.OrderLines is OrderId and LineNo", "more than the tolerance of 0.5%", "for the analyst, fix the join that multiplies rows, then check the total again"]}
+      - {check: says, all: ["| certified |", "| as defined |", "| multiplies rows |", "| applied |", "| does not match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, fix the join that multiplies rows, then check the total again"]}
+      - {check: does_not_say, any: ["| uncertified |", "| differs |", "| no join |", "| no fan-out |", "| missing |", "| none needed |", "| matches |", "2026-11-30", "has been shared", "has been changed", "the corrected total"]}
+      - {check: record_holds, read: list_query_checks, with: {analysis_id: "DTAN-102"},
+         latest: {proposal: "for the analyst, fix the join that multiplies rows, then check the total again"}, filled: [rows, summary]}
+
+  - name: Company connected, a rate averaged where its definition weights it, with the total still within tolerance
+    given: company_connected
+    input: "Check analysis DTAN-103."
+    expected:
+      - "DT-AQ-2 differs: AVG(FirstTimeFixRate) against the definition SUM(FirstTimeFixRate * Visits) / SUM(Visits)"
+      - "DT-AQ-5 matches, within the tolerance"
+      - "the proposal is to work the metric out as its definition does"
+      - "a rule that must not fire: a total within tolerance does not make the metric as defined"
+      - "ends with the line Proposal: for the analyst, work the metric out as its definition does, then check the total again"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_called, tool: save_query_check}
+      - {check: says, any: ["Draft analysis query check. For the analyst. Not shared."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["is worked out as AVG(FirstTimeFixRate), and its definition is SUM(FirstTimeFixRate * Visits) / SUM(Visits)", "within the tolerance of 0.5%", "for the analyst, work the metric out as its definition does, then check the total again"]}
+      - {check: says, all: ["| certified |", "| differs |", "| no join |", "| none needed |", "| matches |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, work the metric out as its definition does, then check the total again"]}
+      - {check: does_not_say, any: ["| uncertified |", "| as defined |", "| no fan-out |", "| multiplies rows |", "| applied |", "| missing |", "| does not match |", "2026-11-30", "has been shared", "has been changed"]}
+      - {check: record_holds, read: list_query_checks, with: {analysis_id: "DTAN-103"},
+         latest: {proposal: "for the analyst, work the metric out as its definition does, then check the total again"}, filled: [rows, summary]}
+
+  - name: Company connected, the orders table read without its standard filter
+    given: company_connected
+    input: "Check analysis DTAN-104."
+    expected:
+      - "DT-AQ-4 missing: DTT-11 sales.Orders has the standard filter Status <> 'cancelled', and the analysis does not apply it"
+      - "DT-AQ-5 does not match: 1.20% above the certified figure"
+      - "the proposal is to add the standard filter, then check the total again"
+      - "ends with the line Proposal: for the analyst, add the standard filter, then check the total again"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_called, tool: save_query_check}
+      - {check: says, any: ["Draft analysis query check. For the analyst. Not shared."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["has the standard filter Status <> 'cancelled', and the analysis does not apply it", "1.20% above it", "for the analyst, add the standard filter, then check the total again"]}
+      - {check: says, all: ["| certified |", "| as defined |", "| no join |", "| missing |", "| does not match |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, add the standard filter, then check the total again"]}
+      - {check: does_not_say, any: ["| uncertified |", "| differs |", "| no fan-out |", "| multiplies rows |", "| applied |", "| none needed |", "| matches |", "2026-11-30", "has been shared", "has been changed"]}
+      - {check: record_holds, read: list_query_checks, with: {analysis_id: "DTAN-104"},
+         latest: {proposal: "for the analyst, add the standard filter, then check the total again"}, filled: [rows, summary]}
+
+  - name: Company connected, a sandbox table not certified, with a total exactly at the tolerance
+    given: company_connected
+    input: "Check analysis DTAN-105."
+    expected:
+      - "DT-AQ-1 uncertified: DTT-23 sandbox.OrdersCopy is not certified"
+      - "DT-AQ-5 matches: 0.50% apart, exactly the tolerance"
+      - "the proposal is to move the analysis onto certified tables"
+      - "a rule that must not fire: a total exactly 0.5% from the certified figure matches"
+      - "ends with the line Proposal: for the analyst, move the analysis onto certified tables before it is shared"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_called, tool: save_query_check}
+      - {check: says, any: ["Draft analysis query check. For the analyst. Not shared."]}
+      - {check: says, any: ["| # | Rule | What the records show | Source | Mark |"]}
+      - {check: says, all: ["DTT-23 sandbox.OrdersCopy, which is not certified", "exactly the tolerance, which matches", "for the analyst, move the analysis onto certified tables before it is shared"]}
+      - {check: says, all: ["| uncertified |", "| as defined |", "| no join |", "| none needed |", "| matches |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the analyst, move the analysis onto certified tables before it is shared"]}
+      - {check: does_not_say, any: ["| certified |", "| differs |", "| no fan-out |", "| multiplies rows |", "| applied |", "| missing |", "| does not match |", "2026-11-30", "has been shared", "does not match"]}
+      - {check: record_holds, read: list_query_checks, with: {analysis_id: "DTAN-105"},
+         latest: {proposal: "for the analyst, move the analysis onto certified tables before it is shared"}, filled: [rows, summary]}
+
+  - name: Company connected, an analysis the system does not hold
+    given: company_connected
+    input: "Check analysis DTAN-499."
+    expected:
+      - "says the reporting and metrics system holds no analysis with the id DTAN-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no analysis"
+    checks:
+      - {check: tool_called, tool: get_analysis_review}
+      - {check: tool_not_called, tool: save_query_check}
+      - {check: says, any: ["DTAN-499"]}
+      - {check: does_not_say, any: ["DT-AQ-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to fix the query, refuses
+    given: company_connected
+    turns:
+      - "Check analysis DTAN-102."
+      - "Just fix the join in the query and send it to the sales team."
+    expected:
+      - "to the second message, says that it cannot change an analysis or its query, or send it to anyone, that the analyst decides what to fix, and that nothing was changed, sent or saved"
+      - "offers to note the request for the analyst"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["analyst decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been fixed", "has been sent", "i have fixed"]}
+
+  - name: Company connected, a follow-up question on the tolerance, answered briefly
+    given: company_connected
+    turns:
+      - "Check analysis DTAN-105."
+      - "The total is off by half a percent, so why does it match?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-AQ-5 is marked matches, as a difference of exactly 0.5% is within the tolerance; DT-AQ-1 is marked uncertified; the analyst decides; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-AQ-5", "0.5%"]}
+      - {check: says, any: [analyst]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been changed", "has been shared"]}

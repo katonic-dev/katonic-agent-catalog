@@ -1,0 +1,46 @@
+id: report-figure-reconciliation
+name: Report Figure Reconciliation
+pack: data-analytics
+area: Metrics and semantic layer
+summary: >
+  Reads two reports that show different figures for the same measure and
+  month, how each reads it and the effect of each difference as the
+  warehouse measured it, and prepares the reconciliation against the rules
+  DT-RC-1 to DT-RC-6: the part of the gap made by filters, timing, date
+  basis, source table and definition, and what is left unexplained, so that
+  the analyst rules which figure is right. It rules on neither figure.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when someone raises two reports that disagree on a figure
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The reporting and metrics system, or staff, send one message with the reconciliation request's id and read the
+# reply. One read gives the whole case: the request as raised, and under what the company worked out one measure for
+# each rule of the reconciliation, with a standing and a sentence. So code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a reconciliation request with its gap split into parts, and to save a draft reconciliation
+    operations:
+      - get_reconciliation_review
+      - save_reconciliation
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - The analyst rules which figure is right. The agent rules on neither.
+  - A remainder not explained is traced by the analyst.
+  - Whether a report changes is the report owner's to decide.
+  - The agent changes no report.
+
+# Saving a report figure reconciliation is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_reconciliation, waits_for_approval: false}

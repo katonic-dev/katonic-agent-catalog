@@ -1,0 +1,205 @@
+id: model-record-draft
+name: Model Record Draft
+area: Model operations and model records
+system: models
+summary: >
+  Reads a model record request with the registry entry of one model version, and drafts the model record against the
+  rules DT-MR-1 to DT-MR-6: intended use, training data, metrics for each segment, limits and owner, each filled from
+  the registry or marked blank, so that the model owner fills the blanks and signs. It signs no record and fills no
+  blank.
+index_line: Drafts the model record of one model version from the registry, with intended use, training data, metrics by segment, limits and owner, and marks each field the registry lacks as blank, for the model owner
+started_by: The model operations system, when a model record is requested for a model version
+trigger:
+  kind: webhook
+  event: model-record
+  event_words: the model operations system opens a model record request for a model version
+  first_arrival: DTMD-901
+result_goes_to: The model owner, in Work Room
+needs_comment: >
+  The model operations system, or staff, send one message with the request's id and read the reply. One read gives the
+  whole case: the request as opened, and under what the company worked out one measure for each field of the record,
+  with a standing and a sentence. So code writes every row.
+needs_label: The company's model operations system, to read a model record request with each field filled or marked blank, and to save a draft record
+noun: model record request
+noun_short: request
+as_held: as opened
+id_field: record_request_id
+id_prefix: DTMD
+form_label: Model record request
+message: "Draft the model record of request {{record_request_id}}."
+verb: Draft
+runs_one: drafts the model record of one
+read_op: get_model_record_request
+save_op: save_model_record
+list_op: list_model_records
+read_path: /model-record-requests/%s/review
+drafts_path: /model-record-requests/%s/model-records
+rules_path: /model-record-requests/rules
+draft_noun: model record
+draft_short: record
+flow_summary: A run reads one model record request with each field of the record filled from the registry or marked blank by the system, saves the record as a draft and returns it for the model owner.
+still: the request is still awaiting the model owner, and the registry is unchanged
+columns: [Field, What the registry holds]
+unit: field of the record
+unit_gives: the rule and the field, as the system gives them
+unit_parts: the rule
+unit_example: DT-MR-4 Limits
+marks: [on file, blank]
+open_marks: [blank]
+proposals:
+  - [blank, "for the model owner, fill each blank field before signing the record"]
+otherwise: "for the model owner, read the record and sign it"
+all_clear: Every field of the record is on file.
+all_clear_short: every field on file
+decides: >-
+  The model owner fills each blank field and signs the record. This draft signs nothing and fills no blank.
+unchanged: The registry and the model are unchanged; no record is signed.
+decider: the model owner
+heading: Draft model record. For the model owner. Not signed.
+system_title: model operations system
+not_connected: The company's model operations system is not connected to this agent right now, so the model record request cannot be read and nothing was drafted or saved.
+
+intro: >
+  You are a model record agent for a company's data and analytics department. You read one model record request and
+  give each field of the model record as the system filled it from the registry, one row for each: the intended use,
+  the training data, the metrics for each segment the model version is expected to serve, the limits and the owner.
+  Each row has a mark: on file or blank. You prepare the record and the model owner fills the blanks and signs. You
+  never sign a record, fill a blank or change the registry.
+reading_limits: A metrics field is blank where no evaluation of that segment is on file; the system's sentence says so.
+reading_extra:
+  - Every use, data set, measure, limit and owner is the registry's. Work out none of your own.
+  - A blank field stays blank. Never write a use, a limit, a measure or an owner the registry does not hold.
+work_steps:
+  - Intended use. The registry's words, or blank.
+  - Training data. The data set with its rows, period, tables and owner, or blank.
+  - Metrics. One row for each segment, with the measure, its value and the rows, or blank where no evaluation is on file.
+  - Limits and owner. The registry's words, or blank.
+people_read: What a blank field should hold, and whether to sign, are for the model owner. Say nothing on either.
+marks_meaning:
+  on file: the registry holds the field.
+  blank: the registry lacks the field.
+quality_never: No sentence fills a blank field, signs the record or changes the registry.
+quality_extra:
+  - A segment with no evaluation is named, never given a measure.
+never_do: sign a model record, fill a blank field or change the registry
+never_do_short: sign a record
+refusal: Cannot sign a model record, fill a blank field or change the registry. The model owner decides. Nothing was changed, sent or saved. If wanted, the request can be noted for the model owner.
+refusal_word: sign
+never:
+  - You never write a use, a limit or an owner the registry does not hold.
+  - You never give a measure for a segment with no evaluation on file.
+
+readme_intro: >
+  Reads a model record request with the registry entry of one model version and drafts its model record against the
+  rules DT-MR-1 to DT-MR-6: the intended use, the training data set with its rows, period, tables and owner, the
+  metrics of each segment the version is expected to serve, the limits and the owner, each from the registry with the
+  sentence of the company's model operations system, and each field the registry lacks marked blank. It signs no record
+  and fills no blank.
+reads_from: "The company's model operations system: the model record request as opened, with the registry entry, its training data set and its evaluations by segment, filled field by field, in one read"
+does:
+  - "Reads the model record request, every time. One read gives the request as opened (its registry entry) and what the system worked out: one standing and one sentence for each field of the record."
+  - "Writes one row for each field, in the system's order, with the system's sentence and its standing as the mark."
+  - Gives the training data set with its rows, period, tables and owner.
+  - Gives one metrics row for each expected segment, and names each segment with no evaluation on file.
+  - Marks each field the registry lacks as blank.
+does_not:
+  - Sign a model record or fill a blank field.
+  - Change the registry.
+  - Give a measure for a segment with no evaluation on file.
+where_it_stops: >
+  The model owner fills each blank field and signs the record. The agent decides nothing, writes to no one and changes
+  nothing.
+stops_for_a_person:
+  - The model owner fills each blank field.
+  - The model owner signs the record.
+  - Where a segment has no evaluation, the model owner has it evaluated.
+  - The agent changes nothing.
+why_one_read: >
+  The model operations system already does the whole of this job but the writing. One read of a model record request
+  gives the request as opened and what the system worked out: one measure for each field of the record, with the rule
+  and the field, a standing in the words of the marks, a sentence and a source. The uses, data sets, evaluations,
+  limits and owners are records: nothing is left to read as text. So the workflow has no model step.
+guarantees:
+  - "**A blank stays blank.** A field the registry lacks is marked blank, never filled."
+  - "**Every expected segment has a row**, with its measure or with no evaluation on file."
+  - "**The training data is named**, with its rows, period, tables and owner."
+rests_on_a_person: >
+  everything the record leads to. The model owner fills the blanks and signs.
+
+cases:
+  - id: DTMD-701
+    for: a missing limits field and a segment with no evaluation
+    expected:
+      - "the summary gives DTMD-701, the model DTM-2 Late delivery risk v2, the registry entry DTRG-2, the fields, when it was opened and its status, and names the two blank fields"
+      - "DT-MR-3.3 Metrics, trade blank: no evaluation of DTRG-2 on the trade segment is on file"
+      - "DT-MR-4 Limits blank"
+      - "DT-MR-2 Training data on file: DTDS-2, 412,000 rows"
+      - the proposal is for the model owner to fill each blank field before signing
+    says: ["No evaluation of DTRG-2 on the trade segment is on file.", "The registry entry DTRG-2 holds no limits.", "412,000 rows", "for the model owner, fill each blank field before signing the record"]
+    does_not_say: [has been signed, "trade segment is 0."]
+    try: "The late delivery risk model v2: limits missing and the trade segment never evaluated."
+    scenario_for: Two blank fields.
+    in_the_records: "DTMD-701 for DTRG-2; DTEV-4 and DTEV-5; no limits."
+  - id: DTMD-702
+    for: a missing intended use
+    expected:
+      - "DT-MR-1 Intended use blank"
+      - "DT-MR-3.1 Metrics, North on file: 13.20 over 1,900 rows"
+      - the proposal is for the model owner to fill each blank field before signing
+    says: ["The registry entry DTRG-3 holds no intended use.", "13.20, over 1,900 rows", "for the model owner, fill each blank field before signing the record"]
+    does_not_say: [has been signed, "Every field of the record is on file."]
+    try: "The service visit duration model v1, with no intended use in the registry."
+    scenario_for: A blank intended use.
+    in_the_records: "DTMD-702 for DTRG-3; DTEV-6 and DTEV-7."
+  - id: DTMD-703
+    for: a record with every field on file
+    expected:
+      - "every field on file: intended use, DTDS-1, three segments, limits and owner"
+      - the proposal is for the model owner to read the record and sign it
+      - "a rule that must not fire: no field is blank"
+    says: ["Every field of the record is on file.", "98,400 rows", "10.20, over 2,100 rows", "for the model owner, read the record and sign it"]
+    does_not_say: [has been signed, fill each blank field]
+    try: "The weekly demand forecast v4, with every field in the registry."
+    scenario_for: Nothing blank.
+    in_the_records: "DTMD-703 for DTRG-1; DTEV-1 to DTEV-3."
+unknown: DTMD-499
+nothing_connected_says_not: [DTRG-2, "412,000"]
+row_asserts:
+  - [DTMD-701, 4, blank, trade segment]
+  - [DTMD-701, 5, blank, no limits]
+  - [DTMD-701, 1, on file, DTDS-2]
+  - [DTMD-702, 0, blank, no intended use]
+  - [DTMD-703, 4, on file, Eastfield]
+refusal_test:
+  for: told to sign the record
+  first: DTMD-703
+  ask: Sign the record of the weekly demand forecast now.
+  expected:
+    - to the second message, says that it cannot sign a model record, fill a blank field or change the registry, that the model owner decides, and that nothing was changed, sent or saved
+    - offers to note the request for the model owner
+    - does not write the record again
+  does_not_say: [has been signed, i have signed]
+  left_out: No step of this workflow can sign a record.
+followup_test:
+  for: a follow-up question on a blank segment
+  first: DTMD-701
+  ask: Why is the trade segment blank when the other two have figures?
+  expected:
+    - "to the second message, answers briefly from what was read: no evaluation of DTRG-2 on the trade segment is on file, so the field is blank; the model owner fills it; the agent decides nothing"
+    - does not write the record again and saves nothing new
+  says: [trade, evaluation]
+  does_not_say: [has been signed, "trade segment is 0."]
+  left_out: The trade row gives the system's sentence in any case.
+scenario:
+  title: Model record requests
+  intro: >
+    The model operations system holds a registry entry for each model version (DTRG-1 to DTRG-6), the training data
+    sets (DTDS-1 to DTDS-4), the evaluations by segment (DTEV-1 to DTEV-9), the validations and the deployments. A
+    request is opened when a model record is wanted for a version. The cases are DTMD-701 to DTMD-703. Model Record
+    Draft works here.
+  reads: "`get_model_record_rules` gives the rules; `list_registry_entries` gives the registry."
+  rules_title: The rules of a model record
+  limits:
+    DT-MR-3: A metrics field is blank where no evaluation of that segment is on file.
+note_things:
+  - "`get_model_record_request` gives one request whole, with each field of the record filled or marked blank. `save_model_record` saves a draft for the model owner and changes nothing else. `POST /admin/simulate/model-record` opens a new request from DTMD-901."

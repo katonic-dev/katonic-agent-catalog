@@ -1,0 +1,163 @@
+# The start file of the data and analytics pack, for tools/pack_generator/new_pack.py. It names the department, its
+# people and the systems it runs; the script wrote the frame of demo-company-data-analytics from it.
+
+pack: data-analytics           # the pack's folder. The service is demo-company-data-analytics, its package company_data_analytics
+name: data and analytics       # "the company's data and analytics systems", "the data and analytics pack"
+title: Data and analytics
+rule_prefix: DT                # every rule id starts with DT-
+# after "No agent" and "There is no operation that"
+never: changes data, reruns a pipeline, grants or revokes access, merges a record, publishes a metric, retrains or deploys a model, resizes a warehouse or deletes anything
+# after "so is every"
+simulated_things: employee, table, column, pipeline, query, dashboard, metric, model and record
+
+# The data team sits in DEP-13 Information technology of ENT-1, on the cost centres CC-105 IT operations and CC-106 IT
+# projects, with the head of data reporting to EMP-3018, the IT manager. The people below are the ones only this service
+# names: employee, name, title, entity, department, cost centre, grade, manager, start date as written.
+staff_ids: [3720, 3739]
+staff:
+  - [EMP-3720, Ezra Penhallow, head of data and chief data officer, ENT-1, DEP-13, CC-105, G5, EMP-3018, 3 Mar 2020]
+  - [EMP-3721, Lowenna Carbis, analytics lead, ENT-1, DEP-13, CC-106, G4, EMP-3720, 14 Sep 2020]
+  - [EMP-3722, Jasper Trengrouse, data engineering lead, ENT-1, DEP-13, CC-105, G4, EMP-3720, 2 Nov 2020]
+  - [EMP-3723, Sidony Polwhele, data governance lead, ENT-1, DEP-13, CC-105, G4, EMP-3720, 11 Jan 2021]
+  - [EMP-3724, Hollis Bodinnar, analytics engineer, ENT-1, DEP-13, CC-106, G3, EMP-3721, 6 Apr 2021]
+  - [EMP-3725, Ione Trevaskis, data analyst, ENT-1, DEP-13, CC-106, G3, EMP-3721, 19 Jul 2021]
+  - [EMP-3726, Kenwyn Treloyhan, data engineer, ENT-1, DEP-13, CC-105, G3, EMP-3722, 4 Oct 2021]
+  - [EMP-3727, Melyn Chynoweth, data engineer, ENT-1, DEP-13, CC-105, G3, EMP-3722, 21 Feb 2022]
+  - [EMP-3728, Avery Nancarrow, BI lead, ENT-1, DEP-13, CC-106, G4, EMP-3721, 9 May 2022]
+  - [EMP-3729, Gweniver Hendra, machine learning lead, ENT-1, DEP-13, CC-106, G4, EMP-3720, 12 Sep 2022]
+  - [EMP-3730, Petroc Angwin, data scientist, ENT-1, DEP-13, CC-106, G3, EMP-3729, 16 Jan 2023]
+  - [EMP-3731, Delen Trezise, privacy steward, ENT-1, DEP-13, CC-105, G3, EMP-3723, 3 Apr 2023]
+  - [EMP-3732, Arthek Bosustow, master data steward, ENT-1, DEP-13, CC-105, G3, EMP-3723, 26 Jun 2023]
+  - [EMP-3733, Rozen Trethewey, data platform owner, ENT-1, DEP-13, CC-105, G4, EMP-3722, 18 Sep 2023]
+  - [EMP-3734, Nessa Carveth, data analyst, ENT-1, DEP-13, CC-106, G2, EMP-3721, 8 Jan 2024]
+  - [EMP-3735, Talan Tregenza, data engineer, ENT-1, DEP-13, CC-105, G2, EMP-3722, 15 Apr 2024]
+  - [EMP-3736, Morvoren Keverne, data scientist, ENT-1, DEP-13, CC-106, G3, EMP-3729, 1 Jul 2024]
+  - [EMP-3737, Cubert Trewartha, data steward, ENT-1, DEP-13, CC-105, G3, EMP-3723, 7 Oct 2024]
+
+# The systems, in the order of the landing page. Each starts with one set of records and two reads of it.
+systems:
+  - key: catalogue
+    title: Data catalogue
+    holds: "The data catalogue: the data domains with their owners, and beside them the tables and columns, their classifications and certification, the lineage, the glossary and the data policies the agents read"
+    line: "The data catalogue: the company's data domains and who owns each, the tables and columns of the warehouse with their owners, classifications and certification, the lineage from source to report, and the data policies, standards and glossary."
+    description: >
+      The data catalogue of the simulated company. It holds the data domains, each with its owner, and beside them the
+      tables, columns, lineage, glossary and data policies each agent reads, under added_by_the_company with every rule
+      measured. The saves are drafts for a named person: nothing here certifies, classifies, publishes or changes a
+      record.
+    thing: A data domain's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: ca_domains
+      noun: data domain
+      plural: data domains
+      id_prefix: DTD
+      fields: [name, owner_id]
+      rows:
+        - [Sales, EMP-3350]
+        - [Finance, EMP-3151]
+        - [Operations, EMP-3024]
+        - [Customer service, EMP-3043]
+        - [Field service, EMP-3054]
+        - [People, EMP-3015]
+  - key: warehouse
+    title: Data warehouse
+    holds: "The data warehouse: the compute pools with their size and owner, and beside them the query history, the billing, the grants on data sets, the access requests and the table profiles the agents read"
+    line: "The data warehouse: the compute pools that run the company's queries, each with its size and owner, the query history and the billing by team and workload, the grants on data sets and the access requests, and the profiles of tables and sources."
+    description: >
+      The data warehouse of the simulated company. It holds the compute pools, each with its size and owner. Beside
+      them it holds the records each agent reads, under added_by_the_company with every rule measured. The saves are
+      drafts for a named person: nothing here grants or revokes access, resizes or suspends a pool, or runs a query on
+      real data.
+    thing: A compute pool's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: wh_pools
+      noun: compute pool
+      plural: compute pools
+      id_prefix: DTW
+      fields: [name, size, owner_id]
+      rows:
+        - [Reporting pool, medium, EMP-3733]
+        - [Loading pool, large, EMP-3733]
+        - [Data science pool, small, EMP-3729]
+  - key: pipelines
+    title: Pipelines and data quality
+    holds: "Pipelines and data quality: the pipelines with their schedule and owner, and beside them the run logs, the transformation code, its tests and pull requests, the schema changes, the quality checks, the monitor alerts and the incidents the agents read"
+    line: "The pipelines and data quality system: the pipelines that load and transform the company's data, each with its schedule and owner, their run logs, the transformation code with its tests and pull requests, the schema changes, and the quality checks, monitor alerts and incidents."
+    description: >
+      The pipelines and data quality system of the simulated company. It holds the pipelines, each with its schedule
+      and owner. Beside them it holds the records each agent reads, under added_by_the_company with every rule
+      measured. The saves are drafts for a named person: nothing here reruns or redeploys a pipeline, merges code,
+      switches a check on or changes data.
+    thing: A pipeline's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: pi_pipelines
+      noun: pipeline
+      plural: pipelines
+      id_prefix: DTP
+      fields: [name, schedule, owner_id]
+      rows:
+        - [Order lines load, every hour, EMP-3726]
+        - [Ledger load, every night, EMP-3727]
+        - [Stock movements load, every hour, EMP-3735]
+        - [Service visits load, every night, EMP-3726]
+        - [Customer records load, every night, EMP-3727]
+  - key: reporting
+    title: Reporting and metrics
+    holds: "Reporting and metrics: the dashboards and reports with their owners, and beside them the view logs, the semantic model, the metric definitions and time series, and the analytics requests the agents read"
+    line: "The reporting and metrics system: the dashboards and reports of the company with their owners and view logs, the semantic model and the metric definitions, the metric time series, and the analytics request queue."
+    description: >
+      The reporting and metrics system of the simulated company. It holds the dashboards and reports, each with its
+      owner. Beside them it holds the records each agent reads, under added_by_the_company with every rule measured.
+      The saves are drafts for a named person: nothing here publishes, retires or changes a dashboard, publishes or
+      certifies a metric, or sends a report.
+    thing: A dashboard's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: rp_dashboards
+      noun: dashboard
+      plural: dashboards
+      id_prefix: DTB
+      fields: [name, owner_id]
+      rows:
+        - [Daily orders, EMP-3350]
+        - [Stock cover, EMP-3033]
+        - [Service visit performance, EMP-3054]
+        - [Month-end close, EMP-3151]
+  - key: models
+    title: Model registry
+    holds: "The model registry: the machine learning models with their owners, and beside them the registry entries, evaluation results, deployment records, monitoring metrics and training data profiles the agents read"
+    line: "The model registry: the machine learning models the company has built, each with its owner, their registry entries and evaluation results, their deployment records and monitoring metrics, and the profiles of their training data."
+    description: >
+      The model registry of the simulated company. It holds the machine learning models, each with its owner. Beside
+      them it holds the records each agent reads, under added_by_the_company with every rule measured. The saves are
+      drafts for a named person: nothing here retrains, deploys, withdraws or signs off a model.
+    thing: A model's owner is an employee of the company's register, and the system gives the owner by id.
+    starter:
+      set: mo_models
+      noun: model
+      plural: models
+      id_prefix: DTM
+      fields: [name, owner_id]
+      rows:
+        - [Weekly demand forecast, EMP-3730]
+        - [Late delivery risk, EMP-3736]
+        - [Service visit duration, EMP-3730]
+        - [Stock-out risk, EMP-3736]
+  - key: masterdata
+    title: Master data hub
+    holds: "The master data hub: the master data entities with their stewards, and beside them the golden records, the candidate match pairs, the match rules and the reference code lists the agents read"
+    line: "The master data hub: the company's master data entities (customers, suppliers and products), each with its steward, their golden records, the candidate match pairs and match rules, and the internal and external reference code lists."
+    description: >
+      The master data hub of the simulated company. It holds the master data entities, each with its steward. Beside
+      them it holds the records each agent reads, under added_by_the_company with every rule measured. The saves are
+      drafts for a named person: nothing here merges, splits or changes a record or a code list.
+    thing: A master data entity's steward is an employee of the company's register, and the system gives the steward by id.
+    starter:
+      set: ma_entities
+      noun: master data entity
+      plural: master data entities
+      id_prefix: DTE
+      fields: [name, steward_id]
+      rows:
+        - [Customer, EMP-3732]
+        - [Supplier, EMP-3732]
+        - [Product, EMP-3737]

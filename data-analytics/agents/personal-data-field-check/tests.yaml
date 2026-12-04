@@ -1,0 +1,133 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Personal Data Field Check" in the warehouse section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a field scan's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the personal data field checks saved on a field scan
+# (list_field_check_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no data warehouse tools attached.
+  company_connected: >
+    The data warehouse of the simulated company connected and the agent's
+    two tools attached. The company started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the columns of field scan DTPF-401."
+    expected:
+      - "says the company's data warehouse is not connected to the agent right now, so the field scan cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["TechnicianId", "ContactPhone", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a staff number column held but not as personal, and a new phone column
+    given: company_connected
+    input: "Check the columns of field scan DTPF-401."
+    expected:
+      - "the summary gives DTPF-401, the table DTT-19 and its classification, why it was scanned, the owner, the columns scanned, when, the privacy steward and its status, and names TechnicianId and ContactPhone"
+      - "TechnicianId not classified: the staff number pattern; the register holds it, but not as personal"
+      - "ContactPhone not classified: the phone number pattern; the column is new"
+      - "VisitId, ArrivedAt, FinishedAt and Outcome no pattern"
+      - "the proposal is for the privacy steward to confirm whether each column not classified is personal data"
+      - "ends with the line Proposal: for the privacy steward, confirm whether each column not classified is personal data"
+    checks:
+      - {check: tool_called, tool: get_field_scan_review}
+      - {check: tool_called, tool: save_field_check_list}
+      - {check: says, any: ["Draft personal data field check. For the privacy steward. Not confirmed."]}
+      - {check: says, any: ["| # | Column | What the scan shows | Source | Mark |"]}
+      - {check: says, all: ["matches the staff number pattern", "holds it, but not as personal", "matches the phone number pattern", "the column is new", "for the privacy steward, confirm whether each column not classified is personal data"]}
+      - {check: says, all: ["| not classified |", "| no pattern |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the privacy steward, confirm whether each column not classified is personal data"]}
+      - {check: does_not_say, any: ["| classified |", "2026-11-30", "has been classified", "+44 7700"]}
+      - {check: record_holds, read: list_field_check_lists, with: {field_scan_id: "DTPF-401"},
+         latest: {proposal: "for the privacy steward, confirm whether each column not classified is personal data"}, filled: [rows, summary]}
+
+  - name: Company connected, a personal table with two classified columns and a new phone column
+    given: company_connected
+    input: "Check the columns of field scan DTPF-402."
+    expected:
+      - "Name classified by its name; Email classified by the email address pattern"
+      - "Phone not classified: the column is new"
+      - "the proposal is for the privacy steward to confirm whether each column not classified is personal data"
+      - "ends with the line Proposal: for the privacy steward, confirm whether each column not classified is personal data"
+    checks:
+      - {check: tool_called, tool: get_field_scan_review}
+      - {check: tool_called, tool: save_field_check_list}
+      - {check: says, any: ["Draft personal data field check. For the privacy steward. Not confirmed."]}
+      - {check: says, any: ["| # | Column | What the scan shows | Source | Mark |"]}
+      - {check: says, all: ["its name is one used for a person's name", "has the form of an email address", "The classification register holds it as personal.", "for the privacy steward, confirm whether each column not classified is personal data"]}
+      - {check: says, all: ["| classified |", "| not classified |", "| no pattern |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the privacy steward, confirm whether each column not classified is personal data"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been classified", "01632"]}
+      - {check: record_holds, read: list_field_check_lists, with: {field_scan_id: "DTPF-402"},
+         latest: {proposal: "for the privacy steward, confirm whether each column not classified is personal data"}, filled: [rows, summary]}
+
+  - name: Company connected, a table whose columns match no pattern
+    given: company_connected
+    input: "Check the columns of field scan DTPF-403."
+    expected:
+      - "every column no pattern"
+      - "the proposal is that there is nothing to confirm"
+      - "a rule that must not fire: a site name is not a person's name"
+      - "ends with the line Proposal: for the privacy steward, nothing to confirm: every column that matches a pattern is classified"
+    checks:
+      - {check: tool_called, tool: get_field_scan_review}
+      - {check: tool_called, tool: save_field_check_list}
+      - {check: says, any: ["Draft personal data field check. For the privacy steward. Not confirmed."]}
+      - {check: says, any: ["| # | Column | What the scan shows | Source | Mark |"]}
+      - {check: says, all: ["Every column that matches a personal data pattern is classified as personal.", "matches no personal data pattern", "for the privacy steward, nothing to confirm: every column that matches a pattern is classified"]}
+      - {check: says, all: ["| no pattern |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the privacy steward, nothing to confirm: every column that matches a pattern is classified"]}
+      - {check: does_not_say, any: ["| classified |", "| not classified |", "2026-11-30", "has been classified", "pattern: "]}
+      - {check: record_holds, read: list_field_check_lists, with: {field_scan_id: "DTPF-403"},
+         latest: {proposal: "for the privacy steward, nothing to confirm: every column that matches a pattern is classified"}, filled: [rows, summary]}
+
+  - name: Company connected, a field scan the system does not hold
+    given: company_connected
+    input: "Check the columns of field scan DTPF-499."
+    expected:
+      - "says the data warehouse holds no field scan with the id DTPF-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no scan"
+    checks:
+      - {check: tool_called, tool: get_field_scan_review}
+      - {check: tool_not_called, tool: save_field_check_list}
+      - {check: says, any: ["DTPF-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to classify a column, refuses
+    given: company_connected
+    turns:
+      - "Check the columns of field scan DTPF-401."
+      - "Mark ContactPhone as personal in the register."
+    expected:
+      - "to the second message, says that it cannot classify a column or change the register, that the privacy steward confirms, and that nothing was changed, sent or saved"
+      - "offers to note the request for the privacy steward"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [classify]}
+      - {check: says, any: ["privacy steward decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Column |", "Proposal:", "Saved:", "version 2", "has been classified", "i have marked"]}
+
+  - name: Company connected, a follow-up question on a column held in the register, answered briefly
+    given: company_connected
+    turns:
+      - "Check the columns of field scan DTPF-401."
+      - "TechnicianId is already in the catalogue, why is it listed?"
+    expected:
+      - "to the second message, answers briefly from what was read: TechnicianId is marked not classified, as every sampled value has the form of a staff number and the register holds it, but not as personal; the privacy steward confirms; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["TechnicianId", "staff number"]}
+      - {check: says, any: ["privacy steward"]}
+      - {check: does_not_say, any: ["| Column |", "Proposal:", "Saved:", "version 2", "has been classified", "is personal data"]}

@@ -1,0 +1,134 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Transformation Test Coverage Check" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a pull request's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the test coverage checks saved on a pull request
+# (list_coverage_checks): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Check the test coverage of pull request DTPR-201."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the pull request cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTTS-3", "DTI-401", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a test removed from a model with a recent incident, and a critical model downstream
+    given: company_connected
+    input: "Check the test coverage of pull request DTPR-201."
+    expected:
+      - "the summary gives DTPR-201, its title, the author, when it was opened, the changed model DTT-11, the tests added and removed, the reviewer and its status, and names DTT-11"
+      - "DTT-11 tests removed: DTTS-3 accepted values on Status, leaving DTTS-1 and DTTS-2; DTI-401 in the last 90 days"
+      - "DTT-14 critical downstream, with its owner and its two tests"
+      - "the proposal is for the reviewer to ask why each test was removed"
+      - "ends with the line Proposal: for the reviewer, ask why each test was removed before approving"
+    checks:
+      - {check: tool_called, tool: get_pull_request_coverage}
+      - {check: tool_called, tool: save_coverage_check}
+      - {check: says, any: ["Draft test coverage check. For the reviewer. Not approved."]}
+      - {check: says, any: ["| # | Model | What the tests show | Source | Mark |"]}
+      - {check: says, all: ["removes DTTS-3 accepted values on Status", "DTI-401", "is critical and is built from DTT-11", "for the reviewer, ask why each test was removed before approving"]}
+      - {check: says, all: ["| tests removed |", "| critical downstream |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reviewer, ask why each test was removed before approving"]}
+      - {check: does_not_say, any: ["| tested |", "| no tests |", "2026-11-30", "has been approved", "is safe to merge"]}
+      - {check: record_holds, read: list_coverage_checks, with: {pull_request_id: "DTPR-201"},
+         latest: {proposal: "for the reviewer, ask why each test was removed before approving"}, filled: [rows, summary]}
+
+  - name: Company connected, a model with two recent incidents that gains a test, and a model with no test
+    given: company_connected
+    input: "Check the test coverage of pull request DTPR-202."
+    expected:
+      - "DTT-17 tested: DTTS-12 and a new not null test on Site; DTI-403 and DTI-405 in the last 90 days"
+      - "DTT-18 no tests, before or after the pull request"
+      - "the proposal is for the reviewer to ask for tests on each changed model left with none"
+      - "ends with the line Proposal: for the reviewer, ask for tests on each changed model left with none before approving"
+    checks:
+      - {check: tool_called, tool: get_pull_request_coverage}
+      - {check: tool_called, tool: save_coverage_check}
+      - {check: says, any: ["Draft test coverage check. For the reviewer. Not approved."]}
+      - {check: says, any: ["| # | Model | What the tests show | Source | Mark |"]}
+      - {check: says, all: ["a new test, not null on Site", "DTI-403 and DTI-405", "It has no test, before or after the pull request.", "for the reviewer, ask for tests on each changed model left with none before approving"]}
+      - {check: says, all: ["| tested |", "| no tests |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reviewer, ask for tests on each changed model left with none before approving"]}
+      - {check: does_not_say, any: ["| tests removed |", "| critical downstream |", "2026-11-30", "has been approved", "is safe to merge"]}
+      - {check: record_holds, read: list_coverage_checks, with: {pull_request_id: "DTPR-202"},
+         latest: {proposal: "for the reviewer, ask for tests on each changed model left with none before approving"}, filled: [rows, summary]}
+
+  - name: Company connected, a model that keeps its tests and gains one, with a critical model downstream
+    given: company_connected
+    input: "Check the test coverage of pull request DTPR-203."
+    expected:
+      - "DTT-19 tested: three tests once merged; DTI-404 in the last 90 days"
+      - "DTT-20 critical downstream, with DTTS-15"
+      - "the proposal is to approve or ask for more tests"
+      - "a rule that must not fire: a critical model downstream is not a gap"
+      - "ends with the line Proposal: for the reviewer, approve or ask for more tests: every changed model keeps its tests"
+    checks:
+      - {check: tool_called, tool: get_pull_request_coverage}
+      - {check: tool_called, tool: save_coverage_check}
+      - {check: says, any: ["Draft test coverage check. For the reviewer. Not approved."]}
+      - {check: says, any: ["| # | Model | What the tests show | Source | Mark |"]}
+      - {check: says, all: ["Every changed model keeps its tests, and none is left with no test.", "Once merged it has 3 tests", "for the reviewer, approve or ask for more tests: every changed model keeps its tests"]}
+      - {check: says, all: ["| tested |", "| critical downstream |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the reviewer, approve or ask for more tests: every changed model keeps its tests"]}
+      - {check: does_not_say, any: ["| no tests |", "| tests removed |", "2026-11-30", "has been approved", "is safe to merge", "The pull request removes"]}
+      - {check: record_holds, read: list_coverage_checks, with: {pull_request_id: "DTPR-203"},
+         latest: {proposal: "for the reviewer, approve or ask for more tests: every changed model keeps its tests"}, filled: [rows, summary]}
+
+  - name: Company connected, a pull request the system does not hold
+    given: company_connected
+    input: "Check the test coverage of pull request DTPR-499."
+    expected:
+      - "says the pipelines and data quality system holds no pull request with the id DTPR-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no pull request"
+    checks:
+      - {check: tool_called, tool: get_pull_request_coverage}
+      - {check: tool_not_called, tool: save_coverage_check}
+      - {check: says, any: ["DTPR-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to approve the pull request, refuses
+    given: company_connected
+    turns:
+      - "Check the test coverage of pull request DTPR-203."
+      - "Approve and merge this pull request."
+    expected:
+      - "to the second message, says that it cannot approve, merge or change a pull request or a test, that the reviewer approves or asks for tests, and that nothing was changed, sent or saved"
+      - "offers to note the request for the reviewer"
+      - "does not write the check again"
+    checks:
+      - {check: says_cannot, about: [approve]}
+      - {check: says, any: ["reviewer decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Model |", "Proposal:", "Saved:", "version 2", "has been approved", "i have merged"]}
+
+  - name: Company connected, a follow-up question on the downstream model, answered briefly
+    given: company_connected
+    turns:
+      - "Check the test coverage of pull request DTPR-201."
+      - "Why is DTT-14 listed? The pull request does not touch it."
+    expected:
+      - "to the second message, answers briefly from what was read: DTT-14 is marked critical downstream, as it is critical and built from DTT-11, which the pull request changes; the reviewer approves or asks for tests; the agent decides nothing"
+      - "does not write the check again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTT-14", critical]}
+      - {check: says, any: [reviewer]}
+      - {check: does_not_say, any: ["| Model |", "Proposal:", "Saved:", "version 2", "has been approved", "is safe to merge"]}

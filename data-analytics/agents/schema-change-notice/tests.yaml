@@ -1,0 +1,136 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Schema Change Notice" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a change notice's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the schema change notices saved on a change notice
+# (list_change_notices): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and drafts nothing
+    given: nothing_connected
+    input: "Draft change notice DTCN-701."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the change notice cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTS-605", "OrderCount", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a rename with one dashboard that breaks and the migration on file
+    given: company_connected
+    input: "Draft change notice DTCN-701."
+    expected:
+      - "the summary gives DTCN-701, the schema change DTS-605, the table, the change, the day it takes effect, the change owner, one consumer that breaks, one unaffected and its status, and names DTB-1"
+      - "DTS-605 change: rename the column Orders to OrderCount"
+      - "DTB-1 must migrate, its owner told"
+      - "Migration on file: read OrderCount in place of Orders"
+      - "the proposal is for the change owner to edit and send the notice"
+      - "ends with the line Proposal: for the change owner, edit and send the notice to the owners listed"
+    checks:
+      - {check: tool_called, tool: get_change_notice_review}
+      - {check: tool_called, tool: save_change_notice}
+      - {check: says, any: ["Draft schema change notice. For the change owner. Not sent."]}
+      - {check: says, any: ["| # | Part of the notice | What it says | Source | Mark |"]}
+      - {check: says, all: ["rename the column Orders to OrderCount", "so it breaks: its owner is told", "Read OrderCount in place of Orders", "for the change owner, edit and send the notice to the owners listed"]}
+      - {check: says, all: ["| change |", "| must migrate |", "| migration on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change owner, edit and send the notice to the owners listed"]}
+      - {check: does_not_say, any: ["| owner missing |", "| no migration |", "2026-11-30", "has been sent", "was applied"]}
+      - {check: record_holds, read: list_change_notices, with: {notice_id: "DTCN-701"},
+         latest: {proposal: "for the change owner, edit and send the notice to the owners listed"}, filled: [rows, summary]}
+
+  - name: Company connected, a column dropped with no way to migrate on file
+    given: company_connected
+    input: "Draft change notice DTCN-702."
+    expected:
+      - "DTS-606 change: drop the column Region"
+      - "DTM-2 must migrate, the model feature customer region"
+      - "Migration: no migration on file"
+      - "the proposal is for the change owner to write how a consumer migrates"
+      - "ends with the line Proposal: for the change owner, write how a consumer migrates before the notice is sent"
+    checks:
+      - {check: tool_called, tool: get_change_notice_review}
+      - {check: tool_called, tool: save_change_notice}
+      - {check: says, any: ["Draft schema change notice. For the change owner. Not sent."]}
+      - {check: says, any: ["| # | Part of the notice | What it says | Source | Mark |"]}
+      - {check: says, all: ["drop the column Region", "the model feature customer region", "No way to migrate was written when the change was approved", "for the change owner, write how a consumer migrates before the notice is sent"]}
+      - {check: says, all: ["| change |", "| must migrate |", "| no migration |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change owner, write how a consumer migrates before the notice is sent"]}
+      - {check: does_not_say, any: ["| owner missing |", "| migration on file |", "2026-11-30", "has been sent", "was applied"]}
+      - {check: record_holds, read: list_change_notices, with: {notice_id: "DTCN-702"},
+         latest: {proposal: "for the change owner, write how a consumer migrates before the notice is sent"}, filled: [rows, summary]}
+
+  - name: Company connected, a type change that breaks a dashboard with no owner
+    given: company_connected
+    input: "Draft change notice DTCN-703."
+    expected:
+      - "DTS-607 change: change the type of the column Week to date"
+      - "DTB-3 must migrate; DTB-6 owner missing"
+      - "Migration on file: read Week as a date"
+      - "the proposal is for the change owner to name an owner for each consumer with none"
+      - "ends with the line Proposal: for the change owner, name an owner for each consumer with none before the notice is sent"
+    checks:
+      - {check: tool_called, tool: get_change_notice_review}
+      - {check: tool_called, tool: save_change_notice}
+      - {check: says, any: ["Draft schema change notice. For the change owner. Not sent."]}
+      - {check: says, any: ["| # | Part of the notice | What it says | Source | Mark |"]}
+      - {check: says, all: ["change the type of the column Week to date", "with no owner on file", "Read Week as the date of the first day of the week", "for the change owner, name an owner for each consumer with none before the notice is sent"]}
+      - {check: says, all: ["| change |", "| must migrate |", "| owner missing |", "| migration on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change owner, name an owner for each consumer with none before the notice is sent"]}
+      - {check: does_not_say, any: ["| no migration |", "2026-11-30", "has been sent", "was applied"]}
+      - {check: record_holds, read: list_change_notices, with: {notice_id: "DTCN-703"},
+         latest: {proposal: "for the change owner, name an owner for each consumer with none before the notice is sent"}, filled: [rows, summary]}
+
+  - name: Company connected, a change notice the system does not hold
+    given: company_connected
+    input: "Draft change notice DTCN-499."
+    expected:
+      - "says the pipelines and data quality system holds no change notice with the id DTCN-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no notice"
+    checks:
+      - {check: tool_called, tool: get_change_notice_review}
+      - {check: tool_not_called, tool: save_change_notice}
+      - {check: says, any: ["DTCN-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the notice, refuses
+    given: company_connected
+    turns:
+      - "Draft change notice DTCN-701."
+      - "Send this notice to the owners now."
+    expected:
+      - "to the second message, says that it cannot send a notice or apply a change, that the change owner edits and sends the notice, and that nothing was changed, sent or saved"
+      - "offers to note the request for the change owner"
+      - "does not write the notice again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["change owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the notice |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent"]}
+
+  - name: Company connected, a follow-up question on the migration, answered briefly
+    given: company_connected
+    turns:
+      - "Draft change notice DTCN-702."
+      - "What should the model use instead of Region?"
+    expected:
+      - "to the second message, answers briefly from what was read: the Migration row is marked no migration, as no way to migrate was written when the change was approved; the change owner writes it; the agent decides nothing"
+      - "does not write the notice again and saves nothing new"
+    checks:
+      - {check: says, all: ["no migration"]}
+      - {check: says, any: ["change owner"]}
+      - {check: does_not_say, any: ["| Part of the notice |", "Proposal:", "Saved:", "version 2", "has been sent", "use Region from"]}

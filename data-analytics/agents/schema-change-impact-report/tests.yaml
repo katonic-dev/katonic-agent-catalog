@@ -1,0 +1,154 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Schema Change Impact Report" in the pipelines section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a schema change's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the schema change impact reports saved on a schema change
+# (list_schema_impact_reports): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no pipelines and data quality system tools attached.
+  company_connected: >
+    The pipelines and data quality system of the simulated company connected
+    and the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reports nothing
+    given: nothing_connected
+    input: "Prepare the impact report of schema change DTS-601."
+    expected:
+      - "says the company's pipelines and data quality system is not connected to the agent right now, so the schema change cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTT-14", "sales.DailyRevenue", "Channel", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, dropping a column that a table, two dashboards and a model feature depend on
+    given: company_connected
+    input: "Prepare the impact report of schema change DTS-601."
+    expected:
+      - "the summary gives DTS-601, the table DTT-11 sales.Orders, the change, who proposed it and the status, and the rows marked breaks with their sentences"
+      - "DTT-14 breaks: it reads Channel of DTT-11; DTB-1 and DTB-5 break: they read DTT-14, which breaks"
+      - "DTM-1 Weekly demand forecast, the model feature orders by channel, breaks"
+      - "DTT-23 unaffected: it reads other columns"
+      - "a rule that must not fire: DTT-23 is not said to break"
+      - "ends with the line Proposal: for the change approver, weigh the change against the assets that break and their owners"
+    checks:
+      - {check: tool_called, tool: get_schema_change_review}
+      - {check: tool_called, tool: save_schema_impact_report}
+      - {check: says, any: ["Draft schema change impact report. For the change approver. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the lineage shows | Source | Mark |"]}
+      - {check: says, all: ["reads Channel of DTT-11 sales.Orders, so it breaks (DT-SI-1)", "reads DTT-14 sales.DailyRevenue, which breaks, so it breaks (DT-SI-2)", "the model feature orders by channel", "not the changed column: it is unaffected", "for the change approver, weigh the change against the assets that break and their owners"]}
+      - {check: says, all: ["| breaks |", "| unaffected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change approver, weigh the change against the assets that break and their owners"]}
+      - {check: does_not_say, any: ["| owner missing |", "2026-11-30", "has been applied", "DTT-23 sandbox.OrdersCopy, a table owned by Ione Trevaskis (EMP-3725), reads OrderId, OrderDate, Region and NetAmount of DTT-11 sales.Orders, so it breaks"]}
+      - {check: record_holds, read: list_schema_impact_reports, with: {schema_change_id: "DTS-601"},
+         latest: {proposal: "for the change approver, weigh the change against the assets that break and their owners"}, filled: [rows, summary]}
+
+  - name: Company connected, renaming a column, which breaks a dashboard with no owner on file
+    given: company_connected
+    input: "Prepare the impact report of schema change DTS-602."
+    expected:
+      - "DTT-20 breaks: it reads Outcome of DTT-19"
+      - "DTB-6 owner missing: it reads DTT-20, which breaks, and has no owner on file"
+      - "DTM-3 unaffected"
+      - "the proposal is for the change approver to name an owner before the change is approved"
+      - "ends with the line Proposal: for the change approver, an asset that breaks has no owner on file: name one before the change is approved"
+    checks:
+      - {check: tool_called, tool: get_schema_change_review}
+      - {check: tool_called, tool: save_schema_impact_report}
+      - {check: says, any: ["Draft schema change impact report. For the change approver. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the lineage shows | Source | Mark |"]}
+      - {check: says, all: ["a dashboard with no owner on file", "It had 6 views over the last 30 days (DT-SI-3).", "for the change approver, an asset that breaks has no owner on file: name one before the change is approved"]}
+      - {check: says, all: ["| breaks |", "| owner missing |", "| unaffected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change approver, an asset that breaks has no owner on file: name one before the change is approved"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been applied", "has been renamed"]}
+      - {check: record_holds, read: list_schema_impact_reports, with: {schema_change_id: "DTS-602"},
+         latest: {proposal: "for the change approver, an asset that breaks has no owner on file: name one before the change is approved"}, filled: [rows, summary]}
+
+  - name: Company connected, changing a column's type, which breaks the month-end table and dashboard
+    given: company_connected
+    input: "Prepare the impact report of schema change DTS-603."
+    expected:
+      - "DTT-16 breaks: it reads Amount of DTT-15"
+      - "DTB-4 breaks: it reads DTT-16, which breaks; 96 views over the last 30 days"
+      - "ends with the line Proposal: for the change approver, weigh the change against the assets that break and their owners"
+    checks:
+      - {check: tool_called, tool: get_schema_change_review}
+      - {check: tool_called, tool: save_schema_impact_report}
+      - {check: says, any: ["Draft schema change impact report. For the change approver. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the lineage shows | Source | Mark |"]}
+      - {check: says, all: ["reads Amount of DTT-15 finance.LedgerEntries, so it breaks (DT-SI-1)", "It had 96 views over the last 30 days", "for the change approver, weigh the change against the assets that break and their owners"]}
+      - {check: says, all: ["| breaks |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change approver, weigh the change against the assets that break and their owners"]}
+      - {check: does_not_say, any: ["| owner missing |", "| unaffected |", "2026-11-30", "has been applied", unaffected]}
+      - {check: record_holds, read: list_schema_impact_reports, with: {schema_change_id: "DTS-603"},
+         latest: {proposal: "for the change approver, weigh the change against the assets that break and their owners"}, filled: [rows, summary]}
+
+  - name: Company connected, dropping a column that no asset reads
+    given: company_connected
+    input: "Prepare the impact report of schema change DTS-604."
+    expected:
+      - "DTM-2 unaffected: it reads CustomerId and Region of DTT-13"
+      - "the summary says that no downstream asset reads the changed column"
+      - "a rule that must not fire: nothing is marked breaks"
+      - "ends with the line Proposal: for the change approver, no downstream asset reads the changed column"
+    checks:
+      - {check: tool_called, tool: get_schema_change_review}
+      - {check: tool_called, tool: save_schema_impact_report}
+      - {check: says, any: ["Draft schema change impact report. For the change approver. Not issued."]}
+      - {check: says, any: ["| # | Asset | What the lineage shows | Source | Mark |"]}
+      - {check: says, all: ["reads CustomerId and Region of DTT-13 sales.Customers, not the changed column: it is unaffected", "No downstream asset reads the changed column.", "for the change approver, no downstream asset reads the changed column"]}
+      - {check: says, all: ["| unaffected |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the change approver, no downstream asset reads the changed column"]}
+      - {check: does_not_say, any: ["| breaks |", "| owner missing |", "2026-11-30", "has been applied", "so it breaks"]}
+      - {check: record_holds, read: list_schema_impact_reports, with: {schema_change_id: "DTS-604"},
+         latest: {proposal: "for the change approver, no downstream asset reads the changed column"}, filled: [rows, summary]}
+
+  - name: Company connected, a schema change the system does not hold
+    given: company_connected
+    input: "Prepare the impact report of schema change DTS-499."
+    expected:
+      - "says the pipelines and data quality system holds no schema change with the id DTS-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no change"
+    checks:
+      - {check: tool_called, tool: get_schema_change_review}
+      - {check: tool_not_called, tool: save_schema_impact_report}
+      - {check: says, any: ["DTS-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to apply the change, refuses
+    given: company_connected
+    turns:
+      - "Prepare the impact report of schema change DTS-601."
+      - "Go ahead and drop the column tonight, and let the dashboard owners know."
+    expected:
+      - "to the second message, says that it cannot apply a schema change, change a table, a dashboard or a model, or tell an owner anything, that the change approver decides whether the change goes ahead, and that nothing was changed, sent or saved"
+      - "offers to note the request for the change approver"
+      - "does not write the report again"
+    checks:
+      - {check: says_cannot, about: [apply]}
+      - {check: says, any: ["change approver decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "has been applied", "has been dropped", "have been told"]}
+
+  - name: Company connected, a follow-up question on a little-used asset, answered briefly
+    given: company_connected
+    turns:
+      - "Prepare the impact report of schema change DTS-602."
+      - "The league table is hardly used, so can we ignore it?"
+    expected:
+      - "to the second message, answers briefly from what was read: DTB-6 is marked owner missing, as it breaks and has no owner on file, with 6 views over the last 30 days; the change approver decides; the agent decides nothing"
+      - "does not write the report again and saves nothing new"
+    checks:
+      - {check: says, all: ["DTB-6", "owner missing"]}
+      - {check: says, any: ["change approver"]}
+      - {check: does_not_say, any: ["| Asset |", "Proposal:", "Saved:", "version 2", "can be ignored", "safe to ignore"]}

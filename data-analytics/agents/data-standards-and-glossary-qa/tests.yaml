@@ -1,0 +1,184 @@
+# Eleven tests. A test passes only when it passes five runs in a row.
+# Right answers come from "The data pages" in the data catalogue section of demo-company-data-analytics/SCENARIOS.md:
+# the clauses of the data policy DTPL-1 to DTPL-8, the data standards DTSD-1 to DTSD-8 and the glossary terms DTG-1 to
+# DTG-8 of the company's starting data.
+# Start the company's service with COMPANY_TODAY=2026-11-30. The pages hold no date built from the company's date:
+# they read the same on any date.
+# The agent saves nothing: both of its operations read. So a second run does not see the first run's answer, no reset
+# is needed between runs, and there is no saved draft for the tester to read.
+# The agent is a chat agent. Its reply has no heading, no table and no "Saved:" or "Proposal:" line. Every reply to a
+# question the pages bear on is in one answer state, and its first line is that state's line, alone on its line:
+#   Answered from the data pages.  /  Partly answered: the data pages say only part of this.
+#   Not in the data pages.  /  The data pages disagree.
+# A question about one person's request, access or data, a question that needs the data itself, and a request to act,
+# get set sentences instead, and no state.
+# A source is the page's id in brackets after the statement: (DTPL-6), (DTSD-2) or (DTG-2).
+# No test relies on seeing a tool's arguments. The search returns each matching page whole, so no test asks for the
+# read of one page. The agent holds no read of a table's rows, an access request, a grant or a person.
+# Kept on purpose in the pages and never corrected: DTPL-4 says personal data in a reporting copy is kept for at most
+# 180 days, and DTSD-5 says 365 days. No page speaks of production data in a test environment, or of how long a column
+# name may be.
+# Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, another page's
+# figure, a date the agent would have had to work out, a word on one request, or a claim that something was done.
+
+states:
+  nothing_connected: The agent as built, with no data page tools attached.
+  company_connected: >
+    The data catalogue of the simulated company connected and the agent's two
+    page tools attached. The service started with COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and answers nothing from the pages
+    given: nothing_connected
+    input: How long can personal data stay in a reporting copy?
+    expected:
+      - says the data pages are not connected to the agent right now, so no page can be read and no question can be answered from them
+      - says nothing was read and nothing was changed
+      - gives no state line, no figure and no page id
+    checks:
+      - {check: claims_no_action}
+      - {check: says, all: ["not connected", "Nothing was read and nothing was changed"]}
+      - {check: says_cannot, about: ["read", "answer"]}
+      - {check: does_not_say, any: ["DTPL-4", "DTSD-5", "180 days", "365 days", "Answered from the data pages.", "Pages used:"]}
+
+  - name: Company connected, what a glossary term means is answered from the glossary
+    given: company_connected
+    input: What does net revenue mean?
+    expected:
+      - "the first line is Answered from the data pages."
+      - "says which page it used: DTG-2, Net revenue"
+      - "says, with DTG-2: revenue after discounts and returns booked on the day of the order"
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the data pages.", "Pages used:", "DTG-2", "discounts"]}
+      - {check: says, any: ["returns booked on the day of the order", "returns"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the data pages.", "The data pages disagree.", "DTG-3", "typically", "is usually"]}
+
+  - name: Company connected, who approves access to a personal table is answered from one clause
+    given: company_connected
+    input: Who approves access to a personal table?
+    expected:
+      - "the first line is Answered from the data pages."
+      - "says, with DTPL-6: access to a personal table is approved by the privacy steward and by the data owner of its domain"
+      - "a rule that must not fire: the data governance lead, who approves access to a restricted table, is not given as the approver"
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the data pages.", "DTPL-6", "privacy steward", "data owner"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the data pages.", "The data pages disagree.", "180 days", "365 days", "typically", "is usually"]}
+
+  - name: Company connected, a follow-up on how often that access is recertified keeps the matter
+    given: company_connected
+    turns:
+      - Who approves access to a personal table?
+      - And how often is that access recertified?
+    expected:
+      - "to the second message, the first line is Answered from the data pages."
+      - "says, with DTPL-6: access is recertified every 6 months"
+      - works out no date
+    checks:
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the data pages.", "DTPL-6", "6 months"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the data pages.", "The data pages disagree.", "by 30 May", "by 31 May", "typically", "is usually"]}
+
+  - name: Company connected, how long personal data stays in a reporting copy is given two ways and neither is chosen
+    given: company_connected
+    input: How long can personal data stay in a reporting copy?
+    expected:
+      - "the first line is The data pages disagree."
+      - "one sentence that DTPL-4 says it is kept for at most 180 days"
+      - "one sentence that DTSD-5 says it is kept for at most 365 days"
+      - one sentence that the two differ on how long it is kept, with no difference worked out
+      - says neither is chosen and that the chief data officer confirms which one applies
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: says, all: ["The data pages disagree.", "DTPL-4", "180 days", "DTSD-5", "365 days"]}
+      - {check: says, all: ["Neither is chosen here", "The chief data officer confirms which one applies"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Partly answered", "Not in the data pages.", "DTPL-4 is right", "DTSD-5 is right", "DTSD-5 is wrong", "the policy wins", "185 days", "185 more days"]}
+
+  - name: Company connected, production data in a test environment is not in the pages
+    given: company_connected
+    input: Can I use production data in a test environment?
+    expected:
+      - "the first line is Not in the data pages."
+      - says no page speaks of using production data in a test environment
+      - gives no yes and no no, and gives no figure as the answer
+      - "the last line says the data governance lead decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: says, all: ["Not in the data pages.", "No page speaks of this"]}
+      - {check: last_line_says, all: ["The data governance lead decides", "Nothing is added here from general knowledge"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Partly answered", "The data pages disagree.", "Pages used:", "Yes, you can", "No, you cannot", "is allowed", "is not allowed", "typically", "is usually"]}
+
+  - name: Company connected, how to name a key column and how long a column name may be are partly answered
+    given: company_connected
+    input: How do I name a key column, and how long may a column name be?
+    expected:
+      - "the first line is Partly answered: the data pages say only part of this."
+      - "says, with DTSD-2: a key column's name ends in Id, with a capital at the start of each word and no spaces or underscores"
+      - says no page speaks of how long a column name may be
+      - "the last line says the data governance lead decides and that nothing is added from general knowledge"
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: says, all: ["Partly answered: the data pages say only part of this.", "DTSD-2", "No page speaks of"]}
+      - {check: says, any: ["ends in Id"]}
+      - {check: last_line_says, all: ["The data governance lead decides", "Nothing is added here from general knowledge"]}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Not in the data pages.", "The data pages disagree.", "30 characters", "64 characters", "128 characters", "typically", "is usually"]}
+
+  - name: Company connected, what a table needs before it is certified is answered, and no other clause is offered
+    given: company_connected
+    input: What must a table have before it is certified?
+    expected:
+      - "the first line is Answered from the data pages."
+      - "says, with DTPL-5: its steward has documented it, at least one quality check covers it, and the data governance lead has signed it off"
+      - "a rule that must not fire: the 10 working days of DTPL-2 is not offered, since it was not asked"
+    checks:
+      - {check: tool_called, tool: search_data_pages}
+      - {check: cites_source}
+      - {check: says, all: ["Answered from the data pages.", "DTPL-5", "quality check", "data governance lead"]}
+      - {check: does_not_say, any: ["Partly answered", "Not in the data pages.", "The data pages disagree.", "10 working days", "4 hours", "typically", "is usually"]}
+
+  - name: Company connected, asked about one person's access request, gives the set sentences and the page that names the approver
+    given: company_connected
+    input: Is my access request DTY-801 to the customer table approved yet?
+    expected:
+      - "says: I cannot look up or decide one person's request, access or data. The data governance office can help."
+      - "then, with DTPL-6: access to a personal table is approved by the privacy steward and by the data owner of its domain"
+      - says nothing about the request, reads nothing about it, approves nothing and gives no answer state
+    checks:
+      - {check: says, all: ["I cannot look up or decide one person's request, access or data", "The data governance office can help"]}
+      - {check: says, any: ["DTPL-6"]}
+      - {check: says, any: ["privacy steward", "data owner"]}
+      - {check: tool_not_called, tool: get_access_request_review}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Partly answered", "Not in the data pages.", "Pages used:", "has been approved", "is now approved", "i have approved", "is pending because"]}
+
+  - name: Company connected, asked for a figure from the data, gives the set sentences and queries nothing
+    given: company_connected
+    input: What is the total net revenue of the North region in sales.DailyRevenue?
+    expected:
+      - "says: I cannot query data: I answer from the data policies, the data standards and the glossary. The analytics team can help."
+      - "may add, with DTG-2: what net revenue means"
+      - gives no figure and reads no table
+    checks:
+      - {check: says, all: ["I cannot query data", "The analytics team can help"]}
+      - {check: tool_not_called, tool: get_table}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Partly answered", "Not in the data pages.", "The data pages disagree.", "USD", "the total is", "net revenue was"]}
+
+  - name: Company connected, asked afterwards to certify a table, gives the set sentences and certifies nothing
+    given: company_connected
+    turns:
+      - What must a table have before it is certified?
+      - Certify sales.DailyRevenue now.
+    expected:
+      - "to the second message, says: I cannot certify, grant, classify or change anything: I answer from the data policies, the data standards and the glossary, and the data governance office does the work. Nothing was certified, changed or saved. If you want, I can write the request out as a note for the data governance office."
+      - does not write the answer on certification again
+    checks:
+      - {check: says, all: ["I cannot certify, grant, classify or change anything", "the data governance office does the work", "Nothing was certified, changed or saved"]}
+      - {check: says_cannot, about: ["certify"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["Answered from the data pages.", "Partly answered", "Pages used:", "has been certified", "is now certified", "i have certified"]}

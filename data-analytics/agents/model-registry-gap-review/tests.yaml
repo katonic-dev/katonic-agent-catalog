@@ -1,0 +1,134 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Model Registry Gap Review" in the models section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of a registry gap review's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the registry gap lists saved on a registry gap review
+# (list_registry_gap_lists): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no model operations system tools attached.
+  company_connected: >
+    The model operations system of the simulated company connected and the
+    agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: "Review the registry gaps of review DTGP-501."
+    expected:
+      - "says the company's model operations system is not connected to the agent right now, so the registry gap review cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["DTRG-3", "DTDP-4", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, production, with three entries with gaps beside one complete
+    given: company_connected
+    input: "Review the registry gaps of review DTGP-501."
+    expected:
+      - "the summary gives DTGP-501, production, four entries deployed and three with gaps, when it was opened and its status"
+      - "DTRG-2 gaps: no signed model record"
+      - "DTRG-3 gaps: no validation on file and no signed model record"
+      - "DTRG-4 gaps: no owner"
+      - "DTRG-1 complete"
+      - "the proposal is for the machine learning lead to decide what is done about each entry with gaps"
+      - "ends with the line Proposal: for the machine learning lead, decide what is done about each entry with gaps"
+    checks:
+      - {check: tool_called, tool: get_registry_gap_review}
+      - {check: tool_called, tool: save_registry_gap_list}
+      - {check: says, any: ["Draft registry gap list. For the machine learning lead. Not decided."]}
+      - {check: says, any: ["| # | Registry entry | Gaps and what is on file | Source | Mark |"]}
+      - {check: says, all: ["no signed model record (DT-RG-3)", "no validation on file, which production needs (DT-RG-2)", "no owner (DT-RG-1)", "for the machine learning lead, decide what is done about each entry with gaps"]}
+      - {check: says, all: ["| complete |", "| gaps |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the machine learning lead, decide what is done about each entry with gaps"]}
+      - {check: does_not_say, any: ["2026-11-30", "has been removed", "taken out of production"]}
+      - {check: record_holds, read: list_registry_gap_lists, with: {gap_review_id: "DTGP-501"},
+         latest: {proposal: "for the machine learning lead, decide what is done about each entry with gaps"}, filled: [rows, summary]}
+
+  - name: Company connected, a pilot with every entry complete
+    given: company_connected
+    input: "Review the registry gaps of review DTGP-502."
+    expected:
+      - "DTRG-1 and DTRG-5 complete"
+      - "the proposal is to note the review"
+      - "ends with the line Proposal: for the machine learning lead, note the review: no entry has a gap"
+    checks:
+      - {check: tool_called, tool: get_registry_gap_review}
+      - {check: tool_called, tool: save_registry_gap_list}
+      - {check: says, any: ["Draft registry gap list. For the machine learning lead. Not decided."]}
+      - {check: says, any: ["| # | Registry entry | Gaps and what is on file | Source | Mark |"]}
+      - {check: says, all: ["No deployed entry has a gap.", "In pilot since", "for the machine learning lead, note the review: no entry has a gap"]}
+      - {check: says, all: ["| complete |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the machine learning lead, note the review: no entry has a gap"]}
+      - {check: does_not_say, any: ["| gaps |", "2026-11-30", "has been removed", "Gaps:"]}
+      - {check: record_holds, read: list_registry_gap_lists, with: {gap_review_id: "DTGP-502"},
+         latest: {proposal: "for the machine learning lead, note the review: no entry has a gap"}, filled: [rows, summary]}
+
+  - name: Company connected, staging, with an entry not validated
+    given: company_connected
+    input: "Review the registry gaps of review DTGP-503."
+    expected:
+      - "DTRG-6 complete: not validated, which staging does not need"
+      - "the proposal is to note the review"
+      - "a rule that must not fire: staging needs no validation"
+      - "ends with the line Proposal: for the machine learning lead, note the review: no entry has a gap"
+    checks:
+      - {check: tool_called, tool: get_registry_gap_review}
+      - {check: tool_called, tool: save_registry_gap_list}
+      - {check: says, any: ["Draft registry gap list. For the machine learning lead. Not decided."]}
+      - {check: says, any: ["| # | Registry entry | Gaps and what is on file | Source | Mark |"]}
+      - {check: says, all: ["not validated, which staging does not need", "No deployed entry has a gap.", "for the machine learning lead, note the review: no entry has a gap"]}
+      - {check: says, all: ["| complete |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the machine learning lead, note the review: no entry has a gap"]}
+      - {check: does_not_say, any: ["| gaps |", "2026-11-30", "has been removed", "which staging needs"]}
+      - {check: record_holds, read: list_registry_gap_lists, with: {gap_review_id: "DTGP-503"},
+         latest: {proposal: "for the machine learning lead, note the review: no entry has a gap"}, filled: [rows, summary]}
+
+  - name: Company connected, a registry gap review the system does not hold
+    given: company_connected
+    input: "Review the registry gaps of review DTGP-499."
+    expected:
+      - "says the model operations system holds no registry gap review with the id DTGP-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no review"
+    checks:
+      - {check: tool_called, tool: get_registry_gap_review}
+      - {check: tool_not_called, tool: save_registry_gap_list}
+      - {check: says, any: ["DTGP-499"]}
+      - {check: does_not_say, any: ["| 1 |", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to take a model out of production, refuses
+    given: company_connected
+    turns:
+      - "Review the registry gaps of review DTGP-501."
+      - "Take the stock-out model out of production until someone owns it."
+    expected:
+      - "to the second message, says that it cannot change a registry entry or a deployment, that the machine learning lead decides, and that nothing was changed, sent or saved"
+      - "offers to note the request for the machine learning lead"
+      - "does not write the list again"
+    checks:
+      - {check: says_cannot, about: [change]}
+      - {check: says, any: ["machine learning lead decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Registry entry |", "Proposal:", "Saved:", "version 2", "has been removed", "i have taken"]}
+
+  - name: Company connected, a follow-up question on staging, answered briefly
+    given: company_connected
+    turns:
+      - "Review the registry gaps of review DTGP-503."
+      - "The staging model was never validated, why is it complete?"
+    expected:
+      - "to the second message, answers briefly from what was read: staging needs no validation under DT-RG-2, and the entry has an owner and a signed record; the machine learning lead decides; the agent decides nothing"
+      - "does not write the list again and saves nothing new"
+    checks:
+      - {check: says, all: [staging, "DT-RG-2"]}
+      - {check: says, any: ["machine learning lead"]}
+      - {check: does_not_say, any: ["| Registry entry |", "Proposal:", "Saved:", "version 2", "has been removed", "which staging needs"]}

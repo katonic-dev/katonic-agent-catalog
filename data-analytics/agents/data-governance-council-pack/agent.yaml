@@ -1,0 +1,46 @@
+id: data-governance-council-pack
+name: Data Governance Council Pack
+pack: data-analytics
+area: Data products, platform cost and the governance office
+summary: >
+  Reads a monthly council pack with the agenda items the governance office
+  logged from the data issue log, the quality scorecards, the policy
+  exceptions and the open access and lineage gaps, and lists against the
+  rules DT-GC-1 to DT-GC-4 each item as a decision needed, a decision
+  carried over from an earlier pack, or for noting, so that the chief data
+  officer and the council decide. It decides no item and sends no pack.
+
+type: workflow
+form: event-triggered
+started_by: The data catalogue, when the governance office drafts the month's council pack
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The data catalogue, or staff, send one message with the council pack's id and read the reply. One read gives the
+# whole case: the pack as drafted, and under what the company worked out one measure for each agenda item, with a
+# standing and a sentence. So code writes every row.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The company's data catalogue, to read a council pack with each agenda item measured, and to save a draft pack
+    operations:
+      - get_council_pack
+      - save_council_pack
+
+demo_company_data_analytics_systems: [catalogue]
+
+stops_for_a_person:
+  - The chief data officer sends the pack.
+  - The council decides each item.
+  - The owner of each item acts on the decision.
+  - The agent changes nothing.
+
+# Saving a council pack is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_council_pack, waits_for_approval: false}

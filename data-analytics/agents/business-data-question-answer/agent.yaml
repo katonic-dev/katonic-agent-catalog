@@ -1,0 +1,51 @@
+id: business-data-question-answer
+name: Business Data Question Answer
+pack: data-analytics
+area: Questions and self-service analytics
+summary: >
+  Drafts the answer to a business question asked in plain words, against the
+  answer rules DT-QA-1 to DT-QA-5, one row for each: the metric, the
+  breakdown, the period, the query and the answer. A model picks the metric,
+  the breakdown and the period from the semantic model's closed lists, each
+  with the words of the question it rests on; the reporting and metrics
+  system writes the query from the metric's definition, checks that it reads
+  only tables an answer may read, and only then runs it. The answer comes
+  back with its query, the tables it read and the metric's caveat. An
+  analyst checks it before anyone shares it.
+
+type: workflow
+form: event-triggered
+started_by: The reporting and metrics system, when a person asks a business question on the analytics portal
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The reporting and metrics system, or staff, send one message with the question's id and read the reply. The first
+# read gives the question's own words and the closed lists a model picks from; the second read gives the question with
+# the picks measured, the query written, checked and run, and one measure for each answer rule with a standing and a
+# sentence. So the model only picks, and code writes every row.
+needs:
+  - id: reporting-system
+    kind: api
+    required: true
+    label: The company's reporting and metrics system, to read a business question's picking question, to read the question with an answer measured and its query checked and run, and to save a draft answer
+    operations:
+      - get_question_answer_question
+      - get_question_answer_review
+      - save_answer_draft
+
+demo_company_data_analytics_systems: [reporting]
+
+stops_for_a_person:
+  - An analyst checks the answer before anyone shares it. The agent shares nothing.
+  - A question that needs a table an answer may not read goes through the data owner.
+  - A part marked check the words, not a choice, none fits or not a breakdown is answered by hand.
+  - The agent weighs nothing beyond the question's own words.
+
+# Saving an answer draft is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_answer_draft, waits_for_approval: false}

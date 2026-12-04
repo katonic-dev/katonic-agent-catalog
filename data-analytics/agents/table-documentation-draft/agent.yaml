@@ -1,0 +1,51 @@
+id: table-documentation-draft
+name: Table Documentation Draft
+pack: data-analytics
+area: Catalogue, documentation and lineage
+summary: >
+  Drafts the description of a table queued for documentation, against the
+  documentation rules DT-TD-1 to DT-TD-4, one row for each: the business
+  term, the grain, the columns and the current description. A model picks
+  the business term from the glossary and the grain from the table's
+  possible grains, each with the words of the transformation code or the
+  queries it rests on; the data catalogue measures every pick, checks the
+  grain against a sample of rows, and describes every column from the column
+  dictionary, naming any it does not cover. The steward approves and
+  publishes. It publishes nothing and changes nothing in the catalogue.
+
+type: workflow
+form: event-triggered
+started_by: The data catalogue, when a table is queued for documentation
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# The data catalogue, or staff, send one message with the documentation request's id and read the reply. The first
+# read gives the table's transformation code and queries and the closed lists a model picks from; the second read
+# gives the table with the picks measured, the grain checked, the columns described, and one measure for each
+# documentation rule with a standing and a sentence. So the model only picks, and code writes every row.
+needs:
+  - id: catalogue-system
+    kind: api
+    required: true
+    label: The company's data catalogue, to read a queued table's documentation question, to read the table with an answer measured, and to save a draft table description
+    operations:
+      - get_table_doc_question
+      - get_table_doc_review
+      - save_table_description
+
+demo_company_data_analytics_systems: [catalogue]
+
+stops_for_a_person:
+  - The steward approves the description and publishes it. The agent publishes nothing.
+  - A grain that repeats in the sample is settled by the steward.
+  - A column the dictionary does not cover is described by hand.
+  - The agent weighs nothing beyond the table's code, queries and sample.
+
+# Saving a table description is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_table_description, waits_for_approval: false}

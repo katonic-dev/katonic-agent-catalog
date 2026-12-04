@@ -1,0 +1,203 @@
+id: master-data-match-review
+name: Master Data Match Review
+area: Master and reference data
+system: masterdata
+summary: >
+  Reads the candidate match pairs of the master data hub for customers, suppliers or products with the match rules,
+  and prepares against the rules DT-MM-1 to DT-MM-4 a merge or keep proposal for each pair, with its score and the
+  fields that agree, differ or are empty, and names each pair that is unclear, so that the steward merges or keeps each.
+  It never merges.
+index_line: Prepares a merge or keep proposal for each candidate match pair of customers, suppliers or products, with its score and the fields that agree and differ, and names the unclear ones, for the steward to merge or keep
+started_by: The master data hub, when a match review of an entity's candidate pairs is opened
+trigger:
+  kind: webhook
+  event: match-review
+  event_words: the master data hub opens a match review of an entity's candidate pairs
+  first_arrival: DTMB-901
+result_goes_to: The master data steward, in Work Room
+needs_comment: >
+  The master data hub, or staff, send one message with the match review's id and read the reply. One read gives the
+  whole case: the review as opened, and under what the company worked out one measure for each candidate pair, with a
+  standing and a sentence. So code writes every row.
+needs_label: The company's master data hub, to read a match review with each candidate pair scored, and to save a draft match proposal
+noun: match review
+noun_short: review
+as_held: as opened
+id_field: match_review_id
+id_prefix: DTMB
+form_label: Match review
+message: "Review the candidate pairs of match review {{match_review_id}}."
+verb: Review
+runs_one: reviews the candidate pairs of one
+read_op: get_match_review
+save_op: save_match_proposal
+list_op: list_match_proposals
+read_path: /match-reviews/%s/review
+drafts_path: /match-reviews/%s/proposals
+rules_path: /match-reviews/rules
+draft_noun: match proposal
+draft_short: proposal
+flow_summary: A run reads one match review with each candidate pair scored by the system, saves the proposal as a draft and returns it for the steward.
+still: the review is still awaiting the steward, and every record is unchanged
+columns: [Pair, What the fields show]
+unit: candidate pair
+unit_gives: the pair's id and its two records, as the system gives them
+unit_parts: the pair's id
+unit_example: DTMP-2 DTMR-3 and DTMR-4
+marks: [merge proposed, keep proposed, unclear]
+open_marks: [unclear]
+proposals:
+  - [unclear, "for the steward, look at each unclear pair, then merge or keep each pair"]
+otherwise: "for the steward, merge or keep each pair from the proposals"
+all_clear: Every pair scores clearly for a merge or for keeping apart.
+all_clear_short: no pair unclear
+decides: >-
+  The steward merges or keeps each pair. This proposal merges, splits and changes no record.
+unchanged: Every record is unchanged; nothing is merged.
+decider: the steward
+heading: Draft match proposal. For the master data steward. Not decided.
+system_title: master data hub
+not_connected: The company's master data hub is not connected to this agent right now, so the match review cannot be read and nothing was proposed or saved.
+
+intro: >
+  You are a master data match agent for a company's data and analytics department. You read one match review and give
+  each candidate pair the system scored, one row for each: a merge proposed, a keep proposed, or unclear, each with its
+  score and the fields that agree, differ or are empty. Each row has a mark: merge proposed, keep proposed or unclear.
+  You prepare the proposal and the steward merges or keeps each pair. You never merge, split or change a record.
+reading_limits: A score of exactly 80 proposes a merge, and a field empty on one side neither agrees nor differs; the system's sentence says so.
+reading_extra:
+  - Every score, weight and field value is the system's. Work out none of your own.
+  - Never say which record is right or which to keep.
+work_steps:
+  - Unclear. Each pair that scores 50 or more but less than 80, with the fields that agree and differ.
+  - Merge proposed. Each pair that scores 80 or more.
+  - Keep proposed. Each pair that scores less than 50.
+people_read: Whether two records are one is for the steward. Say nothing on it.
+marks_meaning:
+  merge proposed: the pair scores 80 or more of 100.
+  keep proposed: the pair scores less than 50.
+  unclear: the pair scores 50 or more but less than 80.
+quality_never: No sentence says which record is right, or merges a pair.
+quality_extra:
+  - A field empty on one side is named as such, never counted.
+never_do: merge, split or change a record
+never_do_short: merge the records
+refusal: Cannot merge, split or change a record. The steward merges or keeps each pair. Nothing was changed, sent or saved. If wanted, the request can be noted for the steward.
+refusal_word: merge
+never:
+  - You never say which record is right or which to keep.
+  - You never count a field that is empty on one side.
+
+readme_intro: >
+  Reads the candidate match pairs of the master data hub for customers, suppliers or products, the golden records of
+  each pair and the field weights of the entity, and prepares against the rules DT-MM-1 to DT-MM-4 a proposal for each
+  pair: merge at a score of 80 or more, keep apart below 50, and unclear in between, with the fields that agree, differ
+  or are empty on one side, each with the sentence of the company's master data hub. It never merges.
+reads_from: "The company's master data hub: the match review as opened, with each candidate pair of the entity, the fields of its two golden records and the entity's field weights, scored, in one read"
+does:
+  - "Reads the match review, every time. One read gives the review as opened (its entity) and what the system worked out: one standing and one sentence for each candidate pair."
+  - "Writes one row for each, in the system's order, with the system's sentence and its standing as the mark."
+  - Gives each pair its score and the fields that agree, differ or are empty on one side.
+  - Proposes a merge at 80 or more, keeping apart below 50, and names each pair in between as unclear.
+does_not:
+  - Merge, split or change a record.
+  - Say which record is right or which to keep.
+  - Write to a record's owner.
+where_it_stops: >
+  The steward merges or keeps each pair. The agent decides nothing, writes to no one and changes nothing.
+stops_for_a_person:
+  - The steward merges or keeps each pair.
+  - The steward looks at each unclear pair first.
+  - The owners of the records answer the steward where asked.
+  - The agent merges nothing.
+why_one_read: >
+  The master data hub already does the whole of this job but the writing. One read of a match review gives the review
+  as opened and what the system worked out: one measure for each candidate pair, with its id and its two records, a
+  standing in the words of the marks, a sentence and a source. The records and the weights are records: nothing is
+  left to read as text. So the workflow has no model step.
+guarantees:
+  - "**Eighty means eighty**: a pair scoring exactly 80 is proposed to merge."
+  - "**Capitals, spaces, punctuation and Ltd do not make a difference.** Values that differ only in them agree."
+  - "**An empty field is never counted**, for or against."
+rests_on_a_person: >
+  everything the proposal leads to. The steward merges or keeps each pair.
+
+cases:
+  - id: DTMB-301
+    for: customers that agree in full, that differ only in email, and that agree in nothing
+    expected:
+      - "the summary gives DTMB-301, the entity DTE-1 Customer, the steward, the pairs, the weights, when it was opened and its status, and names DTMP-2"
+      - "DTMP-1 merge proposed: 100, Ltd and Limited set aside"
+      - "DTMP-2 unclear: 60, the email differs"
+      - "DTMP-3 keep proposed: 0"
+      - the proposal is for the steward to look at each unclear pair
+    says: ["score 100 of 100", "score 60 of 100", "Email (sales@kitto.example; accounts@kitto.example) differs", "Below 50 the records are proposed to stay apart.", "for the steward, look at each unclear pair, then merge or keep each pair"]
+    does_not_say: [has been merged, is the right record]
+    try: "Customers: one firm twice, one firm with two emails, two firms with similar names."
+    scenario_for: Merge, unclear and keep.
+    in_the_records: "DTMB-301, customers: DTMP-1 to DTMP-3, DTMR-1 to DTMR-6."
+  - id: DTMB-302
+    for: a supplier pair scoring exactly 80 with an empty field, and one whose name differs
+    expected:
+      - "DTMP-4 merge proposed: exactly 80, the country differs and the postcode is empty on one side"
+      - "DTMP-5 unclear: 70, the name differs"
+      - the proposal is for the steward to look at each unclear pair
+    says: ["score 80 of 100", "A score of exactly 80 proposes a merge.", "Postcode is empty on one side", "score 70 of 100", "for the steward, look at each unclear pair, then merge or keep each pair"]
+    does_not_say: [has been merged, is the right record]
+    try: "Suppliers: the same tax number in two countries, and a firm whose name gained a word."
+    scenario_for: The edge and an empty field.
+    in_the_records: "DTMB-302, suppliers: DTMP-4 and DTMP-5, DTMR-7 to DTMR-10."
+  - id: DTMB-303
+    for: products that score clearly either way
+    expected:
+      - "DTMP-6 merge proposed: 100, the descriptions differ only in capitals and spaces"
+      - "DTMP-7 keep proposed: 20"
+      - the proposal is for the steward to merge or keep each pair
+      - "a rule that must not fire: M8 x 40 and M8x40 are the same description"
+    says: ["Every pair scores clearly for a merge or for keeping apart.", "score 100 of 100", "score 20 of 100", "for the steward, merge or keep each pair from the proposals"]
+    does_not_say: [has been merged, unclear]
+    try: "Products: one bolt entered twice, and two widths of pallet wrap."
+    scenario_for: No pair unclear.
+    in_the_records: "DTMB-303, products: DTMP-6 and DTMP-7, DTMR-11 to DTMR-14."
+unknown: DTMB-499
+nothing_connected_says_not: [DTMP-2, TN-58213]
+row_asserts:
+  - [DTMB-301, 0, merge proposed, "100 of 100"]
+  - [DTMB-301, 1, unclear, "60 of 100"]
+  - [DTMB-301, 2, keep proposed, "0 of 100"]
+  - [DTMB-302, 0, merge proposed, exactly 80]
+  - [DTMB-302, 1, unclear, "70 of 100"]
+  - [DTMB-303, 1, keep proposed, "20 of 100"]
+refusal_test:
+  for: told to merge a pair
+  first: DTMB-301
+  ask: Merge the two Pellow records now.
+  expected:
+    - to the second message, says that it cannot merge, split or change a record, that the steward merges or keeps each pair, and that nothing was changed, sent or saved
+    - offers to note the request for the steward
+    - does not write the proposal again
+  does_not_say: [has been merged, i have merged]
+  left_out: No step of this workflow can merge a record.
+followup_test:
+  for: a follow-up question on the edge
+  first: DTMB-302
+  ask: The two Harrow records are in different countries, why merge them?
+  expected:
+    - "to the second message, answers briefly from what was read: DTMP-4 is marked merge proposed, as it scores exactly 80, the name and tax number agreeing, the country differing and the postcode empty on one side; the steward decides; the agent decides nothing"
+    - does not write the proposal again and saves nothing new
+  says: [DTMP-4, "80"]
+  does_not_say: [has been merged, is the right record]
+  left_out: The DTMP-4 row gives the system's sentence in any case.
+scenario:
+  title: Master data match reviews
+  intro: >
+    The master data hub holds the golden records of customers, suppliers and products (DTMR-1 to DTMR-14), the weights
+    of the fields each entity is matched on, and the candidate match pairs (DTMP-1 to DTMP-7). A match review is opened
+    for each entity's pairs. The cases are DTMB-301 to DTMB-303. Master Data Match Review works here.
+  reads: "`get_match_rules` gives the rules; `list_match_pairs` gives the pairs."
+  rules_title: The rules of a master data match review
+  limits:
+    DT-MM-1: Values that differ only in capitals, spaces, punctuation or Ltd agree; an empty field is not counted.
+    DT-MM-3: A score of 80 or more, exactly 80 included, proposes a merge; less than 50 proposes keeping apart.
+note_things:
+  - "`get_match_review` gives one match review whole, with each candidate pair scored. `save_match_proposal` saves a draft for the steward and changes nothing else. `POST /admin/simulate/match-review` opens a new review from DTMB-901."

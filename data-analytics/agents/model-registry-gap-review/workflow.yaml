@@ -1,0 +1,28 @@
+# The workflow of this agent. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code
+# step finds the registry gap review, a Tool step reads it with every measure the model operations system works out, Code steps
+# write every row and the reply from the system's fields and sentences, and a Tool step saves the draft. There is
+# no model step. It is not a chat agent with a workflow that wraps it.
+# Written in the plain form of docs/agent-folder-format.md.
+name: Model Registry Gap Review
+agent: model-registry-gap-review
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reads one registry gap review with each model version deployed to the environment checked by the system, saves the list as a draft and returns it for the machine learning lead.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: registry-gap-review
+  schedule: null
+form:
+  - {id: gap_review_id, label: Registry gap review, kind: text, required: true, example: DTGP-0000}
+message: "Review the registry gaps of review {{gap_review_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The machine learning lead, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (DTGP-501 to DTGP-503). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the registry gap lists saved on a registry gap review, and the review is still awaiting the machine learning lead, and every registry entry and deployment is unchanged."
+  - "Started once with DTGP-499. The run ends at the step that reads the registry gap review, with the system's own words, and nothing is saved."
+  - "Started once with no registry gap review id in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no registry gap review and that nothing was saved."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/registry-gap-review on the company starts one run for the registry gap review that arrived (DTGP-901 and up). Record what started and the run it made. If the platform can start this workflow only by hand, record that."
+  - "The workflow's result is the last Code step's text, word for word."

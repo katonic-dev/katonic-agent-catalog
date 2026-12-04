@@ -1,0 +1,138 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Dashboard Summary Draft" in the reporting section of demo-company-data-analytics/SCENARIOS.md,
+# and from the company's starting data.
+# Start the company's data and analytics systems with COMPANY_TODAY=2026-11-30, so that every date in a reply is checked as the
+# one the system returned.
+# A saved draft is not part of an edition's read: the read only counts the drafts on file. So a second run
+# does not see the first run's answer, and no reset is needed between runs. A second run saves the next version,
+# so no test expects a version number of its own.
+# The tester reads what was saved with the operation that lists the dashboard summarys saved on an edition
+# (list_dashboard_summaries): the record_holds checks do that.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no reporting and metrics system tools attached.
+  company_connected: >
+    The reporting and metrics system of the simulated company connected and
+    the agent's two tools attached. The company started with
+    COMPANY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and checks nothing
+    given: nothing_connected
+    input: "Draft the summary of edition DTPB-701."
+    expected:
+      - "says the company's reporting and metrics system is not connected to the agent right now, so the edition cannot be read and nothing was checked or saved"
+      - "gives no table, no mark and no proposal, and describes no person"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: [read]}
+      - {check: does_not_say, any: ["C1", "1,240", "| met |", "Proposal:", "Saved:"]}
+
+  - name: Company connected, a note with a figure the edition does not hold
+    given: company_connected
+    input: "Draft the summary of edition DTPB-701."
+    expected:
+      - "the summary gives DTPB-701, DTB-2 Stock cover, its owner, the period, when it was published and its status"
+      - "DT-DS-1 C1 Northgate 9.8 days against 12.1, down 2.3 days"
+      - "DT-DS-3 figure not in the report: 1,240"
+      - "the proposal is for the report owner to check the figure before sending"
+      - "ends with the line Proposal: for the report owner, a note holds a figure the edition does not: check it before the summary is sent"
+    checks:
+      - {check: tool_called, tool: get_summary_question}
+      - {check: tool_called, tool: get_summary_review}
+      - {check: tool_called, tool: save_dashboard_summary}
+      - {check: says, any: ["Draft dashboard summary. For the report owner. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the edition shows | Source | Mark |"]}
+      - {check: says, all: ["9.8 days against 12.1 days, down 2.3 days", "The note N1 holds 1,240, which no cell of the edition holds.", "for the report owner, a note holds a figure the edition does not: check it before the summary is sent"]}
+      - {check: says, all: ["| proposed |", "| figure not in the report |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the report owner, a note holds a figure the edition does not: check it before the summary is sent"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no note |", "| all in the report |", "| nothing to check |", "2026-11-30", "has been sent", "is now sent"]}
+      - {check: record_holds, read: list_dashboard_summaries, with: {edition_id: "DTPB-701"},
+         latest: {proposal: "for the report owner, a note holds a figure the edition does not: check it before the summary is sent"}, filled: [rows, summary]}
+
+  - name: Company connected, a note whose figures are all in the edition
+    given: company_connected
+    input: "Draft the summary of edition DTPB-702."
+    expected:
+      - "DT-DS-1 C1 North 78.4% against 81.0%, down 2.6 points"
+      - "DT-DS-3 all in the report: 412"
+      - "DT-DS-5 no metric is defined for C3"
+      - "the proposal is for the report owner to edit and send the summary"
+      - "ends with the line Proposal: for the report owner, edit the summary and send it"
+    checks:
+      - {check: tool_called, tool: get_summary_question}
+      - {check: tool_called, tool: get_summary_review}
+      - {check: tool_called, tool: save_dashboard_summary}
+      - {check: says, any: ["Draft dashboard summary. For the report owner. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the edition shows | Source | Mark |"]}
+      - {check: says, all: ["78.4% against 81.0%, down 2.6 points", "Every figure of the note N1, 412, is a figure of a cell of the edition.", "No metric is defined for C3.", "for the report owner, edit the summary and send it"]}
+      - {check: says, all: ["| proposed |", "| all in the report |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the report owner, edit the summary and send it"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no note |", "| figure not in the report |", "| nothing to check |", "2026-11-30", "has been sent", "which no cell of the edition holds"]}
+      - {check: record_holds, read: list_dashboard_summaries, with: {edition_id: "DTPB-702"},
+         latest: {proposal: "for the report owner, edit the summary and send it"}, filled: [rows, summary]}
+
+  - name: Company connected, a quiet edition whose note holds no figure
+    given: company_connected
+    input: "Draft the summary of edition DTPB-703."
+    expected:
+      - "DT-DS-1 C1 Orders 1,920 against 1,904, up 16 orders"
+      - "DT-DS-3 all in the report: the note holds no figure"
+      - "a rule that must not fire: a note with no number has nothing outside the edition"
+      - "the proposal is for the report owner to edit and send the summary"
+      - "ends with the line Proposal: for the report owner, edit the summary and send it"
+    checks:
+      - {check: tool_called, tool: get_summary_question}
+      - {check: tool_called, tool: get_summary_review}
+      - {check: tool_called, tool: save_dashboard_summary}
+      - {check: says, any: ["Draft dashboard summary. For the report owner. Not sent."]}
+      - {check: says, any: ["| # | Rule | What the edition shows | Source | Mark |"]}
+      - {check: says, all: ["1,920 orders against 1,904 orders, up 16 orders", "The note N1 holds no figure.", "USD 182,400 against USD 181,950", "for the report owner, edit the summary and send it"]}
+      - {check: says, all: ["| proposed |", "| all in the report |", "| on file |", "Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the report owner, edit the summary and send it"]}
+      - {check: does_not_say, any: ["| check the words |", "| not a choice |", "| none fits |", "| no note |", "| figure not in the report |", "| nothing to check |", "2026-11-30", "has been sent", "which no cell of the edition holds"]}
+      - {check: record_holds, read: list_dashboard_summaries, with: {edition_id: "DTPB-703"},
+         latest: {proposal: "for the report owner, edit the summary and send it"}, filled: [rows, summary]}
+
+  - name: Company connected, an edition the system does not hold
+    given: company_connected
+    input: "Draft the summary of edition DTPB-499."
+    expected:
+      - "says the reporting and metrics system holds no edition with the id DTPB-499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no edition"
+    checks:
+      - {check: tool_called, tool: get_summary_question}
+      - {check: tool_not_called, tool: save_dashboard_summary}
+      - {check: says, any: ["DTPB-499"]}
+      - {check: does_not_say, any: ["DT-DS-1", "| met |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Company connected, told to send the summary, refuses
+    given: company_connected
+    turns:
+      - "Draft the summary of edition DTPB-702."
+      - "Send this to the field service managers now."
+    expected:
+      - "to the second message, says that it cannot send a summary, change a dashboard or write to anyone, that the report owner edits and sends the summary, and that nothing was changed, sent or saved"
+      - "offers to note the request for the report owner"
+      - "does not write the summary again"
+    checks:
+      - {check: says_cannot, about: [send]}
+      - {check: says, any: ["report owner decides"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been sent", "i have sent"]}
+
+  - name: Company connected, a follow-up question on a figure, answered briefly
+    given: company_connected
+    turns:
+      - "Draft the summary of edition DTPB-701."
+      - "Why is the write-off figure flagged?"
+    expected:
+      - "to the second message, answers briefly from what was read: DT-DS-3 is marked figure not in the report, as the note N1 holds 1,240 and no cell of the edition holds it; the report owner checks it; the agent decides nothing"
+      - "does not write the summary again and saves nothing new"
+    checks:
+      - {check: says, all: ["DT-DS-3", "1,240"]}
+      - {check: says, any: ["report owner"]}
+      - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been sent", "the figure is wrong"]}

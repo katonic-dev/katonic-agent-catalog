@@ -1,0 +1,45 @@
+id: model-drift-brief
+name: Model Drift Brief
+pack: data-analytics
+area: Model operations and model records
+summary: >
+  Reads a deployed model's monitoring week, with the drift of each input
+  against the training baseline and the week's performance against its
+  baseline, and prepares the brief against the rules DT-DF-1 to DT-DF-3:
+  input drift, performance, and a retrain-or-hold note, so that the model
+  owner decides. It never retrains or deploys a model.
+
+type: workflow
+form: event-triggered
+started_by: The model operations system, when a deployed model's monitoring week is closed
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The model operations system, or staff, send one message with the monitoring week's id and read the reply. One read
+# gives the whole case: the week as closed, and under what the company worked out one measure for each rule of the
+# brief, with a standing and a sentence. So code writes every row.
+needs:
+  - id: models-system
+    kind: api
+    required: true
+    label: The company's model operations system, to read a monitoring week with its drift brief worked out, and to save a draft brief
+    operations:
+      - get_monitoring_week_review
+      - save_drift_brief
+
+demo_company_data_analytics_systems: [models]
+
+stops_for_a_person:
+  - The model owner decides whether to retrain. The agent retrains nothing.
+  - Where performance is not yet measured, the model owner reads it when the outcomes are on file.
+  - Where an input drifted but performance held, the model owner weighs the drift.
+  - The agent deploys nothing and changes no monitoring.
+
+# Saving a model drift brief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_drift_brief, waits_for_approval: false}
