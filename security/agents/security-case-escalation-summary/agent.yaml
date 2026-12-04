@@ -1,0 +1,48 @@
+id: security-case-escalation-summary
+name: Security Case Escalation Summary
+pack: security
+area: Alert triage and investigation
+summary: >
+  Drafts the summary a senior analyst needs to take over an escalated case:
+  why it is handed up, what was tried, the open question, the evidence the
+  case holds and the evidence still missing. A model reads the analyst's
+  note and picks, from closed lists, the reason for escalation, the response
+  step of the playbook the note says was taken and the question it leaves;
+  the security monitoring system measures each pick and lists the evidence
+  held and missing from the case and its playbook. It never takes a case
+  over or closes one.
+
+type: workflow
+form: event-triggered
+started_by: Security monitoring, when an analyst escalates a case
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: balanced
+
+# Security monitoring, or staff, send one message with the escalation's id and read the reply. The first read gives
+# the analyst's note and the three closed lists a model picks from; the second read gives the escalation with the
+# picks measured and one measure for each rule with a standing and a sentence. So the model only picks, and code
+# writes every row.
+needs:
+  - id: monitoring-system
+    kind: api
+    required: true
+    label: The company's security monitoring system, to read an escalation's question, to read the escalation with an answer measured, and to save an escalation summary
+    operations:
+      - get_escalation_question
+      - get_escalation_review
+      - save_escalation_summary
+
+demo_company_security_systems: [monitoring]
+
+stops_for_a_person:
+  - The senior analyst takes the case. The agent hands nothing over.
+  - The open question is answered by a person.
+
+# Saving an escalation summary is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+  - {tool: save_escalation_summary, waits_for_approval: false}

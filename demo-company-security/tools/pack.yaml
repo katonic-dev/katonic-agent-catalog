@@ -19,6 +19,7 @@ index:
         - security-alert-triage-preparation
         - security-shift-handover
         - containment-request-preparation
+        - security-case-escalation-summary
     - area: Security incident records
       agents:
         - security-incident-timeline
