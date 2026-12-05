@@ -51,6 +51,7 @@ Answered:
 - Authority connected, nothing in the series is due
 - Authority connected, files due for disposal, one on the day of the check
 - Authority connected, a file due for review and a file under a legal hold
+- Authority connected, files named in an open information request and an open ombudsman enquiry are on hold
 - Authority connected, a series with no class of the schedule, cannot tell
 - Authority connected, a file series the system does not hold. The run ends at step 3 with the system's own words, which name FSR-4699 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
@@ -71,13 +72,13 @@ Left out, and why:
 8. In the second Tool step pick `save_retention_check` and put the arguments of step 5 of the table, one field per argument. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
 9. On the Test tab, type `FSR-4601` in the form's field and press Run. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `FSR-4601` "Proposal: for the records manager, nothing in the series is due"; `FSR-4602` three files due for disposal; `FSR-4603` one file due for review and one on hold; `FSR-4604` cannot tell; `FSR-4699` ends at step 3 with the system's 404, and nothing is saved.
+What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `FSR-4601` "Proposal: for the records manager, nothing in the series is due"; `FSR-4602` three files due for disposal; `FSR-4603` one file due for review and one on hold; `FSR-4604` cannot tell; `FSR-4605` two files on hold for an open request and an open enquiry, and one due for disposal; `FSR-4699` ends at step 3 with the system's 404, and nothing is saved.
 
 ## What the test of the steps checks
 
 [`test_workflow_steps_records_retention_check.py`](../../../../demo-municipality/tests/test_workflow_steps_records_retention_check.py) checks the steps locally, against the simulated authority at `MUNICIPALITY_TODAY=2026-11-30`.
 
-- The four series `FSR-4601` to `FSR-4604` each give a body the authority saves as a draft, and a reply that passes every check of the reply in that series' test in [`../tests.yaml`](../tests.yaml), with a table whose cells keep the instructions' shape. Each series is unchanged.
+- The five series `FSR-4601` to `FSR-4605` each give a body the authority saves as a draft, and a reply that passes every check of the reply in that series' test in [`../tests.yaml`](../tests.yaml), with a table whose cells keep the instructions' shape. Each series is unchanged.
 - The series row comes first and every file's mark is the system's standing; a file on hold is never due for disposal.
 - Step 2 finds the id in every shape the platform sends it; a message with no file series id or with two stops before the read; a read of another file series than the one asked for stops before the save.
 - No reply is written when the system does not say the draft was applied, or when the saved draft is not the one that was built.

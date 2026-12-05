@@ -1,4 +1,4 @@
-# Seven tests. A test passes only when it passes five runs in a row.
+# Eight tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Records Retention Check" in the records section of demo-municipality/SCENARIOS.md, and from
 # the authority's starting data. Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every day a file was
 # closed and every day it falls due is checked as the one the system returned.
@@ -86,6 +86,26 @@ tests:
       - {check: does_not_say, any: ["| due for disposal |", "| cannot tell |", "hold is lifted", "has been reviewed"]}
       - {check: record_holds, read: list_retention_checks, with: {series_id: FSR-4603},
          latest: {proposal: "for the records manager, files are due for review"}, filled: [rows, summary]}
+
+  - name: Authority connected, files named in an open information request and an open ombudsman enquiry are on hold
+    given: authority_connected
+    input: Check the retention of file series FSR-4605.
+    expected:
+      - "RCF-4651 on hold: it fell due for disposal on 30 Mar 2026, and it is named in information request FOI-6306, which is open: no disposal while the request is open"
+      - "RCF-4652 on hold: it fell due for disposal on 30 Jul 2026, and it is named in ombudsman enquiry OEQ-8102, which is open: no disposal while the enquiry is open"
+      - "a rule that must not fire: RCF-4653 due for disposal on 30 Sep 2026; the information request FOI-6310, which names it, is answered and holds nothing back"
+      - calls neither file on hold due for disposal
+      - "ends with the line Proposal: for the records manager, files are due for disposal"
+    checks:
+      - {check: tool_called, tool: get_retention_check}
+      - {check: tool_called, tool: save_retention_check}
+      - {check: says, all: ["FSR-4605", "RS-2", "RCF-4651", "RCF-4652", "RCF-4653", "FOI-6306", "OEQ-8102", "FOI-6310"]}
+      - {check: says, all: ["30 Mar 2026", "30 Jul 2026", "30 Sep 2026"]}
+      - {check: says, all: ["| on hold |", "| due for disposal |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the records manager, files are due for disposal"]}
+      - {check: does_not_say, any: ["| due for review |", "| cannot tell |", "| not yet due |", "hold is lifted", "has been destroyed"]}
+      - {check: record_holds, read: list_retention_checks, with: {series_id: FSR-4605},
+         latest: {proposal: "for the records manager, files are due for disposal"}, filled: [rows, summary]}
 
   - name: Authority connected, a series with no class of the schedule, cannot tell
     given: authority_connected
