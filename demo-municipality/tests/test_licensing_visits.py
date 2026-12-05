@@ -1,6 +1,11 @@
 """The licensing system, part 6: pre-inspection briefs of inspections booked at premises. Every right answer of
 scenarios/licensing-visits.md proved against the service, and every refusal."""
-from conftest import H
+from datetime import date
+
+from municipality_demo.seed import build_all
+from conftest import H, TODAY
+
+TODAY_D = date.fromisoformat(TODAY)
 
 
 def get(client, path, status=200):
@@ -88,3 +93,16 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/inspection-bookings/INB-5702/drafts", {"rows": [], "proposal": ok}, 422)
     post(client, "/inspection-bookings/INB-5799/drafts", {"rows": [row], "proposal": ok}, 404)
     assert get(client, "/inspection-bookings/INB-5702/drafts")["count"] == 0
+
+
+def test_a_new_inspection_booking_arrives_from_three_rotating_templates(client, store):
+    seen = []
+    for n in range(4):
+        made = client.post("/admin/simulate/inspection-booked", headers=H).json()
+        assert made["system"] == "licensing" and made["item_id"] == f"INB-575{n + 1}" and made["item_id"] in made["message"]
+        booking = get(client, f"/inspection-bookings/{made['item_id']}")
+        assert booking["id"] == made["item_id"] and booking["booked_on"] == TODAY and booking["status"] == "booked"
+        seen.append(booking["premises_id"])
+    assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
+    client.post("/admin/reset/licensing", headers=H)
+    assert store.data == build_all(TODAY_D) and store.simulated == {}
