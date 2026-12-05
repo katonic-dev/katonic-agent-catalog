@@ -1,8 +1,8 @@
-# CG-32 Trade samples (invented)
+# CG-32 Trade samples (simulated)
 
-Ilvane Ports and Logistics (invented). A section of the customer service guide.
+Ilvane Ports and Logistics (simulated). A section of the customer service guide.
 
-> Ilvane Ports and Logistics is invented, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
+> Ilvane Ports and Logistics is simulated, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
 
 **CG-32 Trade samples.** Samples of goods with no commercial value travel as any other import. The import declaration says that they are samples.
 

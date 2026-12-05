@@ -31,7 +31,7 @@ def test_the_markdown_file_is_what_the_data_gives(section_id):
     text = text_of(section_id)
     section = next(s for s in docs.SECTIONS if s[0] == section_id)
     assert text == docs.markdown(section), "run tools/make_tariff_documents.py again"
-    assert "invented" in text.splitlines()[0]
+    assert "simulated" in text.splitlines()[0]
     assert chr(0x2014) not in text
 
 
@@ -69,6 +69,6 @@ def test_a_pdf_of_all_fourteen_sections_stands_beside_the_markdown_files():
 
 def test_the_folder_has_a_readme_that_is_what_the_script_writes():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert readme == docs.readme() and "invented" in readme.splitlines()[0]
+    assert readme == docs.readme() and "simulated" in readme.splitlines()[0]
     for sid in IDS:
         assert f"{docs.FILES[sid]}.md" in readme

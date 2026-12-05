@@ -1,7 +1,7 @@
 """Seed data for wholesale: the partner operators, the review checklist, the standard terms, the agreements with their
 numbered clauses and schedules, the partners' settlement statements and the operator's own records of the same traffic.
 
-Every partner operator is invented. Every date is counted from the operator date: a period is a calendar month, and the
+Every partner operator is simulated. Every date is counted from the operator date: a period is a calendar month, and the
 statements of the cases are for the month before the month of the operator date (October 2026 at the operator date of the
 right answers). The system file works out every amount, difference, percentage and match from these records. Nothing here
 holds a figure the system can work out, and no text here says which clause answers which point or why a row differs.
@@ -27,8 +27,8 @@ STANDARD_OF_KIND = {"roaming": "STD-1", "interconnect": "STD-2", "wholesale acce
 TOLERANCE_PERCENT = 1.0
 TOLERANCE_RULE = ("A row whose amount differs from the operator's own amount by 1.0 percent of the operator's own amount or less "
                   "is within tolerance. Exactly 1.0 percent is within.")
-WHOLESALE_MANAGER = "Rosamund Achterberg"   # invented: Larkstone's wholesale manager
-SETTLEMENT_ANALYST = "Tobias Weyland"       # invented: Larkstone's settlement analyst
+WHOLESALE_MANAGER = "Rosamund Achterberg"   # simulated: Larkstone's wholesale manager
+SETTLEMENT_ANALYST = "Tobias Weyland"       # simulated: Larkstone's settlement analyst
 
 
 # ------------------------------------------------------------------ periods
@@ -84,7 +84,7 @@ def _partners() -> dict:
         ("PTN-606", "Quillhaven Telecom", "interconnect", "Meridia", "has an interconnect agreement in force and sends a statement each month"),
     ]
     return {pid: {"id": pid, "name": name, "kind_of_agreement": kind, "country": country,
-                  "text": f"{name} is an invented partner operator in {country}. It {what}."}
+                  "text": f"{name} is a simulated partner operator in {country}. It {what}."}
             for pid, name, kind, country, what in rows}
 
 

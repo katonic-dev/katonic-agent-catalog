@@ -1,5 +1,5 @@
 {
-  "$comment": "The fifteen demo cases of the policy servicing desk: eight change requests and seven certificate requests. The desk lists the newest case first, so the file is written last to first. Everything is invented: Thornmere Mutual Insurance, its policyholders, its policies and the certificate holders. Every id, date and amount is what the invented insurer returns when it is started with the date 26 November 2026.",
+  "$comment": "The fifteen demo cases of the policy servicing desk: eight change requests and seven certificate requests. The desk lists the newest case first, so the file is written last to first. Everything is simulated: Thornmere Mutual Insurance, its policyholders, its policies and the certificate holders. Every id, date and amount is what the simulated insurer returns when it is started with the date 26 November 2026.",
   "cases": [
     {
       "title": "Venn, sum insured for the vehicle and a waiver: certificate",

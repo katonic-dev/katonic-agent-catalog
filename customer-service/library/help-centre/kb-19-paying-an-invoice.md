@@ -1,8 +1,8 @@
-# KB-19 Paying an invoice (invented)
+# KB-19 Paying an invoice (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-19 Paying an invoice.** Pay by bank transfer quoting the invoice number. Never send a card number by email: card payments are taken by phone by the accounts team.
 

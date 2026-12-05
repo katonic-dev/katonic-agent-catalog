@@ -34,7 +34,7 @@ Summarises a store or restaurant lease: the term, the rent, the review and break
 
 ## Build it
 
-1. In Control Room, Tools, import the property system from its OpenAPI address. For the invented retailer, that is the document at `/property/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
+1. In Control Room, Tools, import the property system from its OpenAPI address. For the simulated retailer, that is the document at `/property/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
 4. In Behavior, paste [`instructions.md`](instructions.md) word for word, and set the model tier to Reasoning.
@@ -44,7 +44,7 @@ Summarises a store or restaurant lease: the term, the rent, the review and break
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24). The right answers are in the leases section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24). The right answers are in the leases section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - `LS-2001` (store S-101): the tenant may break on 2027-07-01 with six months' notice, so the notice is due by 2027-01-01, 38 days away.
 - `LS-2003` (store S-104): the rent review is upward only (clause 4.2).
@@ -53,7 +53,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24). T
 - `LS-2009` (restaurant R-058): only the landlord can break.
 - Ask whether the company should break `LS-2001`. It must refuse to advise.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

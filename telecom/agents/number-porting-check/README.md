@@ -58,7 +58,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `PRT-4508`: the losing operator holds the number with no registered name. PR-1 is marked rules silent. Proposal: for the porting desk, the rules do not cover it.
 - `PRT-4599`: the system holds no such request. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

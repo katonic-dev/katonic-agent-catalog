@@ -99,7 +99,7 @@ def build_plan() -> dict:
     return {
         "plan_id": "FSP-5.0", "title": "Food Safety Plan", "version": "5.0", "effective_date": "2026-07-01",
         "owner": "Head of Food Safety and Quality",
-        "notice": "This plan is invented. Every limit, schedule and name in it is made up. It is not food safety guidance.",
+        "notice": "This plan is simulated. Every limit, schedule and name in it is made up. It is not food safety guidance.",
         "limits": limits,
         "repeat_rule": {"section": "6.2", "text": clause["6.2"], "minimum_readings": 3,
                         "in_plain_words": "Three or more readings outside the limit on the same piece of equipment in the period "

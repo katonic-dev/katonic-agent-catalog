@@ -98,7 +98,7 @@ def clock_of(detected: str, n: int, today: str) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The quality system of the invented hospital and clinic network. It holds the incident reports, each an adverse event "
+        "The quality system of the simulated hospital and clinic network. It holds the incident reports, each an adverse event "
         "record that is actual or a near miss, with the times it occurred, was detected, was recorded and was reviewed kept "
         "apart, the harm levels by the reporter and the reviewer, the contributing factors and mitigating actions, and any "
         "candour conversation or Board report recorded, with the incident framework IF-1 to IF-9; the audit samples with their "

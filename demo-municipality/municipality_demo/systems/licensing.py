@@ -69,7 +69,7 @@ class LicenceCheck(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The licensing system of the invented authority. It holds business licence applications with their documents and "
+        "The licensing system of the simulated authority. It holds business licence applications with their documents and "
         "the licence rules LR-1 to LR-9; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to "
         "RN-7; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; "
         "and inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to "

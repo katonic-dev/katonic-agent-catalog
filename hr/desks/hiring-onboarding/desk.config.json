@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the hiring and onboarding desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, candidates, requisitions, offers and onboarding cases are invented. A decision here records what a member of HR or a manager decided; it hires, rejects, offers, approves and sends nothing and calls no change operation of the company, send_offer_letter included.",
+  "$comment": "What makes the generic case desk the hiring and onboarding desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, candidates, requisitions, offers and onboarding cases are simulated. A decision here records what a member of HR or a manager decided; it hires, rejects, offers, approves and sends nothing and calls no change operation of the company, send_offer_letter included.",
   "desk": {
     "id": "hiring-onboarding",
     "name": "Hiring and onboarding desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the record the case names, read from the company's people system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, positions, starters",
-    "demoNote": "Demo data: the company, its staff, candidates and records are invented. Nothing here approves a requisition, rejects a candidate, sends an offer or completes a task.",
+    "demoNote": "Demo data: the company, its staff, candidates and records are simulated. Nothing here approves a requisition, rejects a candidate, sends an offer or completes a task.",
     "listFields": [
       "when"
     ],

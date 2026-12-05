@@ -809,6 +809,6 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "change_id": c["id"], "sent": record,
                 "message": (f"Version {body.draft_version} of the notices of {c['id']} is recorded as sent by {body.sent_by}: "
-                            f"{len(told)} notice(s). Nothing real was sent: the operator is invented.")}
+                            f"{len(told)} notice(s). Nothing real was sent: the operator is simulated.")}
 
     return app

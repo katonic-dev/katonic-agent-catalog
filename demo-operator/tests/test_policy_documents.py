@@ -32,7 +32,7 @@ def test_the_markdown_file_is_what_the_data_gives(doc_id):
 def test_every_section_the_system_serves_is_in_the_file_with_its_number(doc_id):
     held = build_all(date(2026, 11, 28))["cp_policies"][doc_id]
     text = (docs.OUT / f"{docs.FILES[doc_id]}.md").read_text(encoding="utf-8")
-    assert text.splitlines()[0].startswith(f"# {doc_id} ") and "invented" in text.splitlines()[0]
+    assert text.splitlines()[0].startswith(f"# {doc_id} ") and "simulated" in text.splitlines()[0]
     for s in held["sections"]:
         assert f"**{s['number']} {s['heading']}.** {s['text']}" in text
 
@@ -49,4 +49,4 @@ def test_a_pdf_stands_beside_each_markdown_file(doc_id):
 
 def test_the_folder_has_a_readme_that_is_what_the_script_writes():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert readme == docs.readme() and "invented" in readme.splitlines()[0]
+    assert readme == docs.readme() and "simulated" in readme.splitlines()[0]

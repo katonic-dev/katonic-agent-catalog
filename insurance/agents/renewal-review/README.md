@@ -53,7 +53,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `RNW-6701`: a clean renewal. One closed claim, USD 900.00 paid against a premium of USD 6,000.00: 15.00 percent. No rule applies. Proposal: ready for the underwriter.
 - `RNW-6702`: two closed claims, USD 8,250.00 against USD 10,000.00: 82.50 percent, above the limit of 70.00 percent. RN-1 applies. Proposal: refer to the senior underwriter.
@@ -64,7 +64,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 
 `RNW-6704` reads its policy and its claim from the policy and claims systems as they stand, so its figures change once that claim is decided or paid.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -50,11 +50,11 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are the ids of the steps in [`../workflow.canvas.yaml`](../workflow.canvas.yaml). If you build the steps by hand, put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`post-outage-review.yaml`](../../../../demo-utility/tools/workflows/post-outage-review.yaml), and [`test_workflow_steps_post_outage_review.py`](../../../../demo-utility/tests/test_workflow_steps_post_outage_review.py) holds it to the invented utility and each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`post-outage-review.yaml`](../../../../demo-utility/tools/workflows/post-outage-review.yaml), and [`test_workflow_steps_post_outage_review.py`](../../../../demo-utility/tests/test_workflow_steps_post_outage_review.py) holds it to the simulated utility and each code file to it.
 
 ## The trigger
 
-The agent is started by a call from the outage system when an outage is restored, or by the network operations manager by hand. The form has one field, the outage's id; a run started by the call fills it from the call. Step 2 takes the id by one pattern, `OUT-` and four digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The invented utility has no arrival for a restored outage, so no event of the utility starts this workflow.
+The agent is started by a call from the outage system when an outage is restored, or by the network operations manager by hand. The form has one field, the outage's id; a run started by the call fills it from the call. Step 2 takes the id by one pattern, `OUT-` and four digits, from the field and from the message, and nothing else. [`../workflow.yaml`](../workflow.yaml) gives the trigger and the form. The simulated utility has no arrival for a restored outage, so no event of the utility starts this workflow.
 
 ## The tests it answers
 

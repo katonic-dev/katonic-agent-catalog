@@ -42,7 +42,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `NC-8101`: a house at 52 Orchard Gate, 15 kVA from `TX-651` (headroom 149 kVA), all four documents. Every item met. Proposal: for the connections engineer, complete.
 - `NC-8102`: an electric vehicle charging hub at Chandlers Walk car park, 250 kVA from `TX-612` (headroom 80 kVA): CL-5 not met, over by 170 kVA. Proposal: for the connections engineer, a network study is needed.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `NC-8105`: a workshop at Unit 3, Brook End Yard, 114 kVA from `TX-653` (headroom 114 kVA): exactly on the limit, so it fits, and the 20 kVA of `NC-8104` on the same transformer is not taken off. Proposal: for the connections engineer, complete.
 - `NC-8199`: the system holds no such application. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

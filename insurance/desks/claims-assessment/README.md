@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's claims assessment team. Three kinds of case sit in one queue. A claim is read against the policy wording, clause by clause. A claim whose invoices are in has its settlement worked out, line by line. A letter that a claims handler asks for is drafted from the claim file and the insurer's own template. Each kind goes to its own agent. A person decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its claimants, its claims, its policies and all their documents are invented. Nothing here is a real decision on a claim.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its claimants, its claims, its policies and all their documents are simulated. Nothing here is a real decision on a claim.
 
 ## The three kinds of case
 
@@ -91,7 +91,7 @@ Each agent has replies that are only a sentence or two, with no table and no pro
 | CLM-4006 | Letter, decline | A short reply: no decision to decline is recorded, so no letter was written |
 | CLM-4001 | Letter, acknowledgement | The claim record names no handling team, so the team cannot be included. Proposal: refer to a handler |
 
-Every proposal the three agents can make is in the queue, except the settlement's "refer to the adjuster" for a line the file does not settle: the invented insurer has no claim that gives it.
+Every proposal the three agents can make is in the queue, except the settlement's "refer to the adjuster" for a line the file does not settle: the simulated insurer has no claim that gives it.
 
 ## Which engine it needs
 
@@ -135,7 +135,7 @@ Build the three agents from [`coverage-check`](../../agents/coverage-check/READM
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount, clause and working line in it is what the invented insurer returns when it is started with the date 26 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list, and every id, date, amount, clause and working line in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each full reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/claims-assessment/desk.config.json node demo/fake-platform.js

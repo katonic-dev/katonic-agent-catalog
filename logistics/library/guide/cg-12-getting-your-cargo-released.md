@@ -1,8 +1,8 @@
-# CG-12 Getting your cargo released (invented)
+# CG-12 Getting your cargo released (simulated)
 
-Ilvane Ports and Logistics (invented). A section of the customer service guide.
+Ilvane Ports and Logistics (simulated). A section of the customer service guide.
 
-> Ilvane Ports and Logistics is invented, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
+> Ilvane Ports and Logistics is simulated, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
 
 **CG-12 Getting your cargo released.** A container is released for collection when customs release is recorded, the shipping line's delivery order is held and the terminal's charges are paid. We aim to make a container available within 4 hours of the last of these.
 

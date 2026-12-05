@@ -1,6 +1,6 @@
 """Legal, group 1 (legal/spec/01-contracts.md): the legal playbook LPB-1 to LPB-12, NDAs received, the company's customer
 agreements and the counterparties' markups, signature packets with the signing authority, and the obligations register,
-with the rules NR-, MK-, SG- and OG-. Everything is invented."""
+with the rules NR-, MK-, SG- and OG-. Everything is simulated."""
 
 from __future__ import annotations
 

@@ -17,7 +17,7 @@ REQUIREMENTS = {
         "higher_risk_countries": "Kharnovia (QP) is on the bank's higher-risk list. An owner, director or customer in a higher-risk "
                                  "country needs enhanced checks and the risk rating high.",
         "screening": "Every applicant, and for a business every director and every owner of 25 percent or more, is screened against the "
-                     "Meridia Consolidated Demonstration List (invented) with screen_name. A strong match is never opened by the "
+                     "Meridia Consolidated Demonstration List (simulated) with screen_name. A strong match is never opened by the "
                      "branch: it is referred to Compliance."},
     "kinds": {
         "individual": {
@@ -67,7 +67,7 @@ COUNTRY_CODE = {name: code for code, name in COUNTRIES.items()}
 def identity_text(name, dob, nationality, number, issued, expires, place, scanned):
     code = COUNTRY_CODE[nationality]
     return (f"IDENTITY CARD EXTRACT (text read from the scanned card)\n"
-            f"Issuing authority: Registry of Persons, {nationality} (invented)\nCard type: National identity card\n"
+            f"Issuing authority: Registry of Persons, {nationality} (simulated)\nCard type: National identity card\n"
             f"Surname and given names: {name}\nDate of birth: {dob}\nPlace of birth: {place}\nNationality: {nationality}\n"
             f"Identity number: {number}\nDate of issue: {issued}\nDate of expiry: {expires}\n"
             f"Machine-readable line: ID{code}<<{name.upper().replace(' ', '<')}<<{number.replace('-', '')}<<<<\n"
@@ -82,7 +82,7 @@ def identity_text(name, dob, nationality, number, issued, expires, place, scanne
 def address_text(name, address, kind, provider, bill_date, period, amount):
     money = (f"Amount for the period: USD {amount:.2f}\nPayment status: paid by direct debit.\n" if amount
              else "Balance and transactions: not copied, only the header page was kept.\n")
-    return (f"PROOF OF ADDRESS (text extract of a {kind})\nProvider: {provider} (invented)\nAccount holder: {name}\n"
+    return (f"PROOF OF ADDRESS (text extract of a {kind})\nProvider: {provider} (simulated)\nAccount holder: {name}\n"
             f"Supply address: {address}\nDocument date: {bill_date}\nPeriod covered: {period}\n{money}"
             f"The document is addressed to the account holder by name at the address above. The name, the address and the date are "
             f"printed in the header of the first page, and the provider's reference number is printed in the footer.\n"
@@ -96,7 +96,7 @@ def address_text(name, address, kind, provider, bill_date, period, amount):
 def registry_text(company, number, address, incorporated, status, directors, shareholders, issued, activity):
     dirs = "\n".join(f"  {n}, {role}, appointed {when}" for n, role, when in directors)
     sh = "\n".join(f"  {n} ({kind}, {country}), {pct} percent of the shares" for n, kind, country, pct in shareholders)
-    return (f"COMPANY REGISTRY EXTRACT\nRegistry: Meridia Companies Registry (invented)\nCompany name: {company}\n"
+    return (f"COMPANY REGISTRY EXTRACT\nRegistry: Meridia Companies Registry (simulated)\nCompany name: {company}\n"
             f"Registration number: {number}\nStatus: {status}\nDate of incorporation: {incorporated}\nRegistered address: {address}\n"
             f"Main activity: {activity}\nShare capital: 10,000 ordinary shares of USD 1 each, fully paid\n"
             f"DIRECTORS AND OFFICERS RECORDED AT THE REGISTRY\n{dirs}\nSHAREHOLDERS RECORDED AT THE REGISTRY\n{sh}\n"
@@ -327,7 +327,7 @@ def build_reviews(customers: dict, today: date) -> tuple[dict, dict]:
          address_text(c["name"], new_addr, "electricity bill", "Tallowby Power Company", d_ago(today, 14),
                       f"{d_ago(today, 44)} to {d_ago(today, 14)}", 88.20), d_ago(today, 14)),
         ("occupation_letter", "Self-employment registration letter (extract)",
-         self_employment_text(c["name"], "Meridia Revenue Registry (invented)", "a self-employed building surveyor", d_ago(today, 160),
+         self_employment_text(c["name"], "Meridia Revenue Registry (simulated)", "a self-employed building surveyor", d_ago(today, 160),
                               4800.0, d_ago(today, 10), d_ago(today, 6)), d_ago(today, 10))])
     # KYR-1003: a business with a new 30 percent owner in Kharnovia
     c = customers["CUS-1024"]

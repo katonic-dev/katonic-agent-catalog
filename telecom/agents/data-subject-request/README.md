@@ -53,7 +53,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `DSR-5607`: logged as a request to see data, while its own words ask that everything be deleted. Both are given, nothing is marked. Proposal: with a point that needs settling first.
 - `DSR-5699`: the system holds no such request. Nothing is saved.
 
-Everyone and everything in the simulated operator is invented, and so is its data protection office.
+Everyone and everything in the simulated operator is simulated, and so is its data protection office.
 
 ## Also tried with documents
 

@@ -1,6 +1,6 @@
 """Legal, group 3 (legal/spec/03-front-door.md): requests to legal, requests for personal data with the personal data
 index of each person, the register of trade marks, patents, designs and domain names, with the rules TG-, DS- and IP-,
-and the legal policy LGP-1 to LGP-40. Everything is invented: no law, registry or person here is real."""
+and the legal policy LGP-1 to LGP-40. Everything is simulated: no law, registry or person here is real."""
 
 from __future__ import annotations
 

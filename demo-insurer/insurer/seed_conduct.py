@@ -4,7 +4,7 @@ publications of the regulators with the obligations register, and the document s
 The day counts are here as well: working days with the public holidays of Meridia, the deadlines of a complaint, and an audit
 file measured against the dated conduct rules. The system calls them, so an agent never counts a day.
 
-Everything is invented: the Meridia Insurance Authority, the Meridia Data Protection Office, every circular, every person,
+Everything is simulated: the Meridia Insurance Authority, the Meridia Data Protection Office, every circular, every person,
 every firm of lawyers and every court reference.
 """
 
@@ -22,7 +22,7 @@ def plural(n: int, word: str) -> str:
 
 # ---------------------------------------------------------------- working days
 
-# The public holidays of Meridia, the same day each year. Invented.
+# The public holidays of Meridia, the same day each year. Simulated.
 HOLIDAYS_EACH_YEAR = [(3, 9, "Founding Day"), (6, 22, "Harbour Day"), (10, 12, "Lantern Day"), (11, 16, "Charter Day")]
 
 

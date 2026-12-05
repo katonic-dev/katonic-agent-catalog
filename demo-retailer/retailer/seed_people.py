@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from .seed_stores import build_sites
 
-NOTICE = "Rowanmere Group is invented, and so is this document. It is not the document of any real retailer."
+NOTICE = "Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer."
 DOCUMENT = "Working Time and Staffing Rules"
 VERSION = "1.2"
 OWNER = "Head of People"
@@ -29,8 +29,8 @@ YOUNG_EARLIEST = "06:00"
 YOUNG_LATEST = "22:00"
 MIN_PEOPLE_TO_OPEN_AND_CLOSE = 2
 
-PART_A = ("Part A states the working time rules of Meridia as the company states them for its managers. Meridia is an "
-          "invented country, and these are not the rules of any real country.")
+PART_A = ("Part A states the working time rules of Meridia as the company states them for its managers. Meridia is a "
+          "simulated country, and these are not the rules of any real country.")
 PART_B = "Part B holds the company's own staffing rules. They apply to every store and every restaurant on every day it trades."
 COUNTING = ("Hours are counted from the start of a shift to its end, and a break is part of the shift. The roster week "
             "runs from Monday to Sunday. A young worker is a colleague aged 16 or 17, and the roster gives the age band "
@@ -79,7 +79,7 @@ RULE_IDS = [r[0] for r in _RULES]
 
 
 def rules_markdown() -> str:
-    out = [f"# {DOCUMENT} (invented)", "", NOTICE, "",
+    out = [f"# {DOCUMENT} (simulated)", "", NOTICE, "",
            f"Version: {VERSION}. Owner: {OWNER}. A draft roster is checked against these rules before it is published.", "",
            "## How hours and times are counted", "", COUNTING, "",
            "## Part A. Working time rules of Meridia, as the company states them", "", PART_A, ""]

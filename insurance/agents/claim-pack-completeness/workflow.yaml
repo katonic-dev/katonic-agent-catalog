@@ -11,7 +11,7 @@ trigger:
   event: null
   schedule: null
   called_by: "The claims system, when documents arrive on a claim"
-  # The invented insurer raises no event for this, so nothing in it can start this workflow by itself.
+  # The simulated insurer raises no event for this, so nothing in it can start this workflow by itself.
   # The call carries the id that fills the form's field.
 form:
   - {id: claim_id, label: Claim, kind: text, required: true, example: CLM-0000}

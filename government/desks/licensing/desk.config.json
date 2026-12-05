@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the licensing desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its businesses, residents, premises, applications, inspection reports and licences are invented.",
+  "$comment": "What makes the generic case desk the licensing desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its businesses, residents, premises, applications, inspection reports and licences are simulated.",
   "desk": {
     "id": "licensing",
     "name": "Licensing desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No account was supplied with this case. Work from the application, the report or the month the case names, read from the authority's licensing system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search by application, report, licence, month, business, premises or kind",
-    "demoNote": "Demo data: the authority, its businesses, residents, premises, applications, reports and licences are invented. Nothing here grants a licence, issues a permit, serves a notice or records a lapse.",
+    "demoNote": "Demo data: the authority, its businesses, residents, premises, applications, reports and licences are simulated. Nothing here grants a licence, issues a permit, serves a notice or records a lapse.",
     "listFields": [
       "when"
     ],

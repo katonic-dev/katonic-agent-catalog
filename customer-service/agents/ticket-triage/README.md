@@ -59,7 +59,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `TKT-4101`: Corrin Building Supplies, a late delivery of ORD-4502; EMP-3384 and EMP-3385 hold 6 open tickets each, and the earlier ticket on the order is resolved. Proposal: assign as proposed, to EMP-3384.
 - `TKT-4102`: Upholland Agricultural Supplies, damaged brackets on ORD-4503 and no photo. Proposal: back to the adviser for missing information.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `TKT-4106`: Dellow Construction's return of couplings on ORD-4505, with an open ticket on the same order 3 days before. Proposal: a possible duplicate first.
 - `TKT-4199`: the system holds no such ticket. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

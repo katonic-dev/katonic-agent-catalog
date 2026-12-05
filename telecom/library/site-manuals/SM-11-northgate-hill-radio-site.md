@@ -1,8 +1,8 @@
-# SM-11 Site manual: Northgate Hill radio site (invented)
+# SM-11 Site manual: Northgate Hill radio site (simulated)
 
-Larkstone Telecom (invented). Site manual SM-11, for Northgate Hill radio site, SIT-173, in the Northgate zone of the Port Ilvane region.
+Larkstone Telecom (simulated). Site manual SM-11, for Northgate Hill radio site, SIT-173, in the Northgate zone of the Port Ilvane region.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
 
 ## Pages
 

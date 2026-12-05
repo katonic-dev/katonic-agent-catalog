@@ -1,8 +1,8 @@
-# LGP-26 Matter budgets (invented)
+# LGP-26 Matter budgets (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-26 Matter budgets.** Each dispute has a budget by phase, and its spend is reported each month. MB-3: A phase is within when its spend is below 80.0% of its budget, near from 80.0% up to and including 100.0%, and over above 100.0%. Exactly 80.0% is near; exactly 100.0% is near, not over.
 

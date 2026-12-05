@@ -1,6 +1,6 @@
 # Store portal (Rowanmere Kitchen)
 
-**Invented. Rowanmere Kitchen, its restaurant R-014 (Port Ilvane, Harbour Street), its crew and every figure on the page are made up for a demonstration. They are not real.**
+**Simulated. Rowanmere Kitchen, its restaurant R-014 (Port Ilvane, Harbour Street), its crew and every figure on the page are made up for a demonstration. They are not real.**
 
 ## What it is
 

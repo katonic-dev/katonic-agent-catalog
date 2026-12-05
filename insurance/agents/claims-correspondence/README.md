@@ -52,7 +52,7 @@ Two things to know before the first build:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
 
 - "Draft the acknowledgement letter for claim CLM-4004." The letter names the claim, the date it was reported (19 November 2026), what it is for, the theft team, and says that we will write again within 10 working days.
 - "Draft the acknowledgement letter for claim CLM-4001." The claim record names no handling team yet, so the letter has none and the proposal refers to a handler.
@@ -61,7 +61,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - "Draft the decline letter for claim CLM-4006." No decision to decline is recorded, so no letter is written (rule HG-6).
 - "Draft the decline letter for claim CLM-4010 in Arabic." The same letter in Arabic, saved with its language.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

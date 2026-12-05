@@ -4,7 +4,7 @@ This form is a workflow of fixed steps with no model in it: code takes the reque
 
 The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the procurement pack's workflow folders, for example [Contract Renewal Watch](../../../../procurement/agents/contract-renewal-watch/workflow/README.md), and from the record there of how a step's output reaches a Code step on a cluster.
 
-Nothing in this form, or in what it writes, is legal advice. The company, its staff and their records are invented.
+Nothing in this form, or in what it writes, is legal advice. The company, its staff and their records are simulated.
 
 ## What this form guarantees, and what it does not
 
@@ -56,7 +56,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A Code step's output is written `$n_<step>.result`.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`. An output pasted as JSON is then still valid Python. An MCP tool's output that arrives as text content is read as the JSON it holds.
 - The read of step 3 holds the person's personal data index. It stays inside the run: step 4 copies only the system's rows, and nothing else of the index reaches the draft or the reply.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_legal_front.py`](../../../../demo-company/tests/test_workflow_steps_legal_front.py) holds it to the invented company and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_legal_front.py`](../../../../demo-company/tests/test_workflow_steps_legal_front.py) holds it to the simulated company and holds each code file to it.
 
 ## The trigger
 

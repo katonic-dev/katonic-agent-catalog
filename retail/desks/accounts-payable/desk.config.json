@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the accounts payable desk of Rowanmere Group. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Three kinds of case sit in one queue, and each goes to its own agent: Invoice match, Delivery discrepancy, Supplier question. Rowanmere Group, its suppliers, its buyers and every record are invented.",
+  "$comment": "What makes the generic case desk the accounts payable desk of Rowanmere Group. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Three kinds of case sit in one queue, and each goes to its own agent: Invoice match, Delivery discrepancy, Supplier question. Rowanmere Group, its suppliers, its buyers and every record are simulated.",
   "desk": {
     "id": "accounts-payable",
     "name": "Accounts payable desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No records were supplied with this case. Say so under the heading \"Summary\", write no table and no draft, and write the last line as: Proposal: ask again: the case came with no records.",
     "askPlaceholder": "For example: which line of the order did you compare line 2 with?",
     "searchPlaceholder": "Search by number, supplier or kind",
-    "demoNote": "Demo data: Rowanmere Group, its suppliers, its buyers and every invoice, delivery note, payment and question are invented.",
+    "demoNote": "Demo data: Rowanmere Group, its suppliers, its buyers and every invoice, delivery note, payment and question are simulated.",
     "listFields": [
       "kind",
       "about"

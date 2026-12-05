@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-health")
 
 HEALTH_NAME = "Halverne Health"
-INVENTED_NOTICE = (
-    "Halverne Health is invented, and so is every patient, practitioner, referral, admission, claim, incident "
+SIMULATED_NOTICE = (
+    "Halverne Health is simulated, and so is every patient, practitioner, referral, admission, claim, incident "
     "and record in this service. Nothing here describes a real hospital, a real payer, a real patient or a real person."
 )
 SEED = 20260201

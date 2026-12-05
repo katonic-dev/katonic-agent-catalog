@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the contracts desk of a company's procurement team. Three kinds of case sit in one queue: the renewal watch, for one contract or for every contract whose notice date falls in the next 60 days; the review of a cost centre's month of purchases made outside a purchase order, against the contracts that cover them; and the check of a draft contract against the company's standard clause library. Each kind goes to its own agent. The category manager named on each contract, or the procurement lead, decides.
 
-Tarnwell Group (an invented company), its entities, suppliers, staff, contracts, spend lines and purchasing cards are invented.
+Tarnwell Group (a simulated company), its entities, suppliers, staff, contracts, spend lines and purchasing cards are simulated.
 
 ## The three kinds of case
 
@@ -61,7 +61,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-three demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -126,7 +126,7 @@ The kind of a case is the value of its "Kind of work" field: `Renewal watch`, `O
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `CTR-8601:`, `Today, 30 Nov 2026:`, `CC-114, October 2026:` or `CTR-8601, asked`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code from what the company returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `CTR-8601:`, `Today, 30 Nov 2026:`, `CC-114, October 2026:` or `CTR-8601, asked`). Each follows its agent's Output section and the right answers of the simulated company's scenario list: the rows and the summary lines are written by the agent's own workflow code from what the company returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/procurement/desks/contracts/desk.config.json PORT=8851 node demo/fake-platform.js

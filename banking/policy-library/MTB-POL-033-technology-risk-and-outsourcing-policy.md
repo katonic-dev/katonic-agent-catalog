@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Policy MTB-POL-033: Technology risk and outsourcing
 
 Version 1.4. Owner: Chief Information Officer. Approved by the Risk Committee, 20 May 2026. Next review: May 2027.

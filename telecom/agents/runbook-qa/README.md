@@ -70,7 +70,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - "An alarm shows the specific problem routing adjacency lost on a router. Which runbook applies?": answered from RB-12 section 1.1.
 - Asked to restart a router, or asked which customers an outage affects: a set refusal.
 
-Everyone and everything in the simulated operator is invented, the runbooks and the equipment among them. Nothing in them is an instruction for real equipment.
+Everyone and everything in the simulated operator is simulated, the runbooks and the equipment among them. Nothing in them is an instruction for real equipment.
 
 ## Where it stops for a person
 

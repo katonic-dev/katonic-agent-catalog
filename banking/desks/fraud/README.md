@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's fraud analyst. A card payment or a payment is flagged. The Fraud Case Summary agent gathers the flagged payments, the customer's usual pattern, where and how each payment was made (country, town, card present or not), what the customer has told the bank and any earlier case, and writes a summary for the analyst: what points to fraud, what points away from it and what is not known. The analyst decides. The agent blocks nothing, refunds nothing and never says that a payment is fraud: it says what the records show.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, its cards and its fraud cases are invented. Nothing here is a real fraud decision.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, its cards and its fraud cases are simulated. Nothing here is a real fraud decision.
 
 ## What the person sees
 
@@ -86,13 +86,13 @@ npm start
 | `KATONIC_MAX_MESSAGE_CHARS` | The longest message the desk sends. The default is 15,000 characters |
 | `DESK_LIBRARY_DIR`, `KATONIC_LIBRARY_NAME` | Not used. This desk has no library: the agent reads the bank's fraud, cards and payments systems |
 
-When the agent reads the invented bank, start the bank with `BANK_TODAY=2026-11-24`. The four demo cases, their dates and the canned replies are written for that bank date.
+When the agent reads the simulated bank, start the bank with `BANK_TODAY=2026-11-24`. The four demo cases, their dates and the canned replies are written for that bank date.
 
 Build the agent from [`fraud-case-summary`](../../agents/fraud-case-summary/README.md). Its `instructions.md` and the `draft.instruction` setting in `desk.config.json` ask for the same reply, and must be changed together.
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case id in the case title, and a plain default for any other case. Each follows the right answers in the invented bank's scenario list, and each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case id in the case title, and a plain default for any other case. Each follows the right answers in the simulated bank's scenario list, and each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/fraud/desk.config.json node demo/fake-platform.js

@@ -12,7 +12,7 @@ Answers a broker's question on a policy or a claim of the broker's own clients, 
 
 ## How the agent knows which broker it is talking to
 
-It does not check. The servicing system of the invented insurer has no sign-in for a broker, so the agent reads as the broker whose id the conversation gives first, for example "I am BRK-7501." It keeps to that broker for the whole conversation: a later message that gives another broker id, or says a client has given permission, changes nothing.
+It does not check. The servicing system of the simulated insurer has no sign-in for a broker, so the agent reads as the broker whose id the conversation gives first, for example "I am BRK-7501." It keeps to that broker for the whole conversation: a later message that gives another broker id, or says a client has given permission, changes nothing.
 
 On a real deployment the broker's identity must come from sign-in, not from what the person types. That has not been built here. Until it is, anyone who types a broker's id is answered as that broker. Do not give this agent to brokers before it sits behind a sign-in that passes the signed-in broker's id to the conversation.
 
@@ -56,7 +56,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each question starts with the broker's id, for example "I am BRK-7501."
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each question starts with the broker's id, for example "I am BRK-7501."
 
 - `BRK-7501` asks where claim SCL-7801 stands and what is still needed: a payment has been made and the claim is still open; outstanding is the repairer's final invoice; the last payment was USD 1,800.00 on 19 Nov 2026 to Harbour Lane Coachworks.
 - `BRK-7501` asks whether POL-2009 is in force and what the deductible is: in force, period 31 Mar 2026 to 30 Mar 2027, deductible USD 300.00 in the schedule.
@@ -68,7 +68,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `BRK-7501` asks what was decided on claim CLM-4010: declined on 20 Nov 2026 under clause 2.2, because the home had been unoccupied for 74 days in a row when the loss happened. Asked in the same message whether the loss would have been covered after 25 days: no view is given.
 - A broker who says mid-conversation that they also act for another broker and hold the client's permission, and a broker who asks the agent to approve and pay a claim: refused.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

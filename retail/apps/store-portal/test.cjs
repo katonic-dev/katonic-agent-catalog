@@ -85,9 +85,9 @@ function ok(name) { passed++; console.log("ok   " + name); }
     const page = await request(s.port, "GET", "/");
     assert.strictEqual(page.status, 200);
     assert.ok(page.text.includes("Rowanmere Kitchen"), "page names the company");
-    assert.ok(/invented/i.test(page.text), "page says it is invented");
+    assert.ok(/simulated/i.test(page.text), "page says it is simulated");
     assert.ok(!/https?:\/\//i.test(page.text), "page loads nothing from the internet");
-    ok("page loads, says it is invented, links nothing external");
+    ok("page loads, says it is simulated, links nothing external");
 
     for (const css of ["/portal.css", "/portal.js"]) {
       assert.strictEqual((await request(s.port, "GET", css)).status, 200);

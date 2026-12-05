@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's revenue assurance work. Two kinds of case sit in one queue. After a bill cycle closes, the billing system sets what the rating gives beside what was billed, and returns every difference as a numbered row of a run: the agent groups the rows by likely cause, for the revenue assurance team. Each month a partner operator sends a settlement statement for the traffic the two operators carried for each other: the agent sets it beside the operator's own records, row by row, for the settlement analyst. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator), its accounts, its bills, its usage records, its discounts, its revenue assurance runs, its partners and their settlement statements are invented. Nothing here corrects a bill or raises a dispute.
+Larkstone Telecom (a simulated operator), its accounts, its bills, its usage records, its discounts, its revenue assurance runs, its partners and their settlement statements are simulated. Nothing here corrects a bill or raises a dispute.
 
 **The desk adds up nothing.** Every amount, every difference, every count and total of a group, the net difference of a run and every figure of a statement is the system's, taken from the agent's reply. Each count and total of a group is the billing system's answer to the save of the findings. The one thing the desk counts is the marks: how many rows carry each mark. It shows no total of its own.
 

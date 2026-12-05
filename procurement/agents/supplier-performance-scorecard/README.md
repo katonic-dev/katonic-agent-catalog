@@ -59,7 +59,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`, for `2026-Q3`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`, for `2026-Q3`:
 
 - `VEN-504`: every rate on target, a quality of exactly 98.0% and two lines received on the promised date; score 99.4. Proposal: keep as approved.
 - `VEN-507`: one line two days late and an invoice returned; score exactly 75.0, which stays in the review band. Proposal: review with the supplier.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `VEN-501`: the company moved a promised date, and the score is 89.7 against the promised date and 99.7 against the date it asked for: rules silent. Proposal: the rules do not cover it.
 - `VEN-599`: the register holds no such vendor. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

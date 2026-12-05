@@ -57,7 +57,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - **Eastmere**: the system holds no report for such a region. The run ends with the system's answer, which names the three regions it holds, and nothing is saved.
 - A message that names no region: the run asks for one, and reads and saves nothing.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

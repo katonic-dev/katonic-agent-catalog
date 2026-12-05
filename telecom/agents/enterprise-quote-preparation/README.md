@@ -51,7 +51,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `REQ-4606`: a term of 60 months. The system gives the list's monthly figures and no total. Rules silent. Proposal: the price rules do not cover it.
 - `REQ-4607`: line 2 is keyed at 100 Mbps and the text says 1 Gbps. Disagree, both shown; the system prices what was keyed.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

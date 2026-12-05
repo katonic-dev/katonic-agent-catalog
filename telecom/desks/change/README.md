@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's change work. Two kinds of case sit in one queue. A change request is set against the operator's nine change rules, one row for each rule, for the change board. An approved change gets its notices of planned work: who is told, by which notice term, the last day each notice may go, and the text of each notice, for the service manager. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator), its network, its changes, its customers, its contracts and all their documents are invented. Nothing here approves a change or sends a notice.
+Larkstone Telecom (a simulated operator), its network, its changes, its customers, its contracts and all their documents are simulated. Nothing here approves a change or sends a notice.
 
 ## The two kinds of case
 

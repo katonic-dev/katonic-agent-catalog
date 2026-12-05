@@ -1,6 +1,6 @@
-# The sales policy (invented)
+# The sales policy (simulated)
 
-The sales policy of Tarnwell Group, an invented group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, leads and the fit score, routing, duplicate records, opportunity records, discounts and who approves them, margin, quote validity, payment terms, deal approval, order forms, price book changes, partners and registered deals, activities, stalled deals, forecasts, quotas, renewals and the product range. Nothing here describes a real company, a real product, a real rule or a real country.
+The sales policy of Tarnwell Group, a simulated group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, leads and the fit score, routing, duplicate records, opportunity records, discounts and who approves them, margin, quote validity, payment terms, deal approval, order forms, price book changes, partners and registered deals, activities, stalled deals, forecasts, quotas, renewals and the product range. Nothing here describes a real company, a real product, a real rule or a real country.
 
 | Section | File |
 |---|---|
@@ -47,7 +47,7 @@ The sales policy of Tarnwell Group, an invented group of three companies, as doc
 
 ## Why they are here
 
-The invented company serves each section as a numbered record through its sales system (`search_sales_policy`, `get_sales_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Product and Policy Q&A agent with a knowledge source.
+The simulated company serves each section as a numbered record through its sales system (`search_sales_policy`, `get_sales_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Product and Policy Q&A agent with a knowledge source.
 
 Some things in the texts are kept on purpose. SLP-12 says a quote is valid for at most 30 days from its date, and SLP-18 says the prices on a quote are held for 45 days; neither is corrected, so an answer states both. No section speaks of commission or of sharing a deal's credit between two people, so a question the policy does not answer has a real case. Several sections restate the rules of the company's systems word for word (SLP-10 restates the quote rule QC-4, SLP-16 the order form rules OFC-3, OFC-4 and OFC-7, SLP-28 the renewal rules RW-1 and RW-4, and so on). Sections held by their title only say so and give no rule.
 

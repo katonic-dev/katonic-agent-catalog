@@ -1,8 +1,8 @@
-# HB-4 Your contract and your grade (invented)
+# HB-4 Your contract and your grade (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-4 Your contract and your grade.** Your contract names your position, your grade and your start date. Grades run from G1 to G7. Each contract is written from one of three templates: permanent, fixed term or part time. Your line manager and the HR team can tell you which template your contract uses. Where your right to work rests on a work permit or a visa, the HR team watches its expiry and starts the renewal with you in good time. The rules this section restates, word for word: WP-1: The watch lists every work permit and visa that expires within 90 days after the date of the watch: an expiry on the 90th day is listed, one on the 91st is not. WP-2: A renewal is applied for no later than the kind's renewal lead time before the expiry: the latest date to apply is the expiry date less the lead time in days. A renewal applied for, with the date recorded, is in hand; the watch does not judge its outcome. WP-3: A permit whose latest date to apply is before the date of the watch, with no renewal applied for, is late. WP-4: A permit that expired before the date of the watch, with no renewal applied for, has expired: the HR officer settles the employee's right to work at once. WP-5: A permit with no expiry date held, or of a kind with no lead time held, cannot be told. The permit's number and the holder's nationality are never read.
 

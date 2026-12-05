@@ -16,7 +16,7 @@ summary: A run sets out one complaint under the complaint rules CM-1 to CM-9, dr
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
-  called_by: The service desk's own tool, when a complaint is ready for its final response. The company has no arrival for that, so on the invented company it is started by hand or from the resolutions desk.
+  called_by: The service desk's own tool, when a complaint is ready for its final response. The company has no arrival for that, so on the simulated company it is started by hand or from the resolutions desk.
   event: null
   schedule: null
 form:
@@ -25,7 +25,7 @@ message: "Draft the response to complaint {{complaint_id}}."   # what the Reques
 steps:
   - id: approval
     kind: approval
-    who_may_approve: The complaints handler named on the complaint (on the invented company, Philomena Garrard, EMP-3382), or the customer service lead (Imogen Hartree, EMP-3043) where the draft proposes the lead because the remedy is above the handler's USD 250.00; the person the gate names in sent_by
+    who_may_approve: The complaints handler named on the complaint (on the simulated company, Philomena Garrard, EMP-3382), or the customer service lead (Imogen Hartree, EMP-3043) where the draft proposes the lead because the remedy is above the handler's USD 250.00; the person the gate names in sent_by
     shows: The reply of the fourth Code step, whole. It holds the table of the checks and, under the heading Final response, the whole response, so the approver sees exactly what would be recorded as sent.
     if_declined: Nothing is recorded as sent and the send step does not run. The draft and its response stay on file at the company with their version, the complaint stays open, and the run ends with the reply as its result. The approval record keeps who declined, when, and the approver's note.
     # The approval is reached only when the gate (the fifth Code step) let the run go on: the draft was saved as built
@@ -47,7 +47,7 @@ steps:
       complaint_id: The form's complaint field, as written.
       sent_by: The approver's employee id, from the gate (EMP-3382 for CMP-4701 and CMP-4702, EMP-3043 for CMP-4703). Never the workflow, and never the agent.
       version: The saved draft's version, from the gate.
-    # On the invented company this step sends nothing to the customer: it records on the complaint the response as sent,
+    # On the simulated company this step sends nothing to the customer: it records on the complaint the response as sent,
     # with its text, the draft version, the approver and the company date, and the complaint's state as response sent.
 result: workflow             # the reply of the fourth Code step, step 8 of workflow/README.md, given out by step 12; never the approval record
 checks_on_a_cluster:

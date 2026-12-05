@@ -50,7 +50,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - A region the operator does not have: the reply says so, names the three regions and saves nothing.
 - Asked to reroute the traffic now, or to raise a change request: refused.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

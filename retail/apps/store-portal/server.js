@@ -1,4 +1,4 @@
-// Crew website for Rowanmere Kitchen (an invented company), with a chat box.
+// Crew website for Rowanmere Kitchen (a simulated company), with a chat box.
 // The page talks to this server. This server talks to an agent on a Katonic
 // platform through its public chat API (POST /public/v1/chat). The API key
 // stays on the server and is never logged or sent to the page.
@@ -39,7 +39,7 @@ const UNREACHABLE = "The agent did not answer. Try again, or ask the restaurant 
 
 // ---- Stand-in answers (STORE_DEMO=true) ----
 // Every fact is quoted from the sample documents: Allergen Matrix v4.1,
-// Food Safety Plan v5.0 and Store Procedures Manual v3.1 (all invented).
+// Food Safety Plan v5.0 and Store Procedures Manual v3.1 (all simulated).
 const STAND_IN_LABEL = "Stand-in answer (fixed text, not from an agent)";
 const STAND_IN = [
   {

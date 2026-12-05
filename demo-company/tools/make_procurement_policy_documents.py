@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from company_demo.seed_procurement_contracts import policy_sections  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "procurement" / "library" / "policy"
-NOTICE = ("Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a "
+NOTICE = ("Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a "
           "real company, a real rule, a real law or a real country.")
 SECTIONS = policy_sections()
 
@@ -35,17 +35,17 @@ FILES = {sid: file_of(sid, title) for sid, title, _ in SECTIONS}
 def markdown(section: tuple[str, str, str]) -> str:
     sid, title, text = section
     return "\n".join([
-        f"# {sid} {title} (invented)", "",
-        "Tarnwell Group (invented). A section of the procurement policy.", "",
+        f"# {sid} {title} (simulated)", "",
+        "Tarnwell Group (simulated). A section of the procurement policy.", "",
         f"> {NOTICE}", "",
         f"**{sid} {title}.** {text}", "",
         "The procurement policy is the forty sections PP-1 to PP-40 and nothing else. A matter that no section speaks of is "
         "one the policy does not say.", ""])
 
 
-README = """# The procurement policy (invented)
+README = """# The procurement policy (simulated)
 
-The procurement policy of Tarnwell Group, an invented group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, requisitions, approval limits, quotes, requests for quotation, sole source, purchase orders and their changes, purchasing cards, purchases with no purchase order, contracts, off-contract spend, new suppliers, supplier performance and risk, payment terms, signing contracts, the standard clause library, contract terms, notice dates and price reviews. Nothing here describes a real company, a real rule or a real country.
+The procurement policy of Tarnwell Group, a simulated group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, requisitions, approval limits, quotes, requests for quotation, sole source, purchase orders and their changes, purchasing cards, purchases with no purchase order, contracts, off-contract spend, new suppliers, supplier performance and risk, payment terms, signing contracts, the standard clause library, contract terms, notice dates and price reviews. Nothing here describes a real company, a real rule or a real country.
 
 | Section | File |
 |---|---|
@@ -53,7 +53,7 @@ The procurement policy of Tarnwell Group, an invented group of three companies, 
 
 ## Why they are here
 
-The invented company serves each section as a numbered record through its procurement system (`search_procurement_policy`, `get_procurement_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Procurement Policy Q&A agent with a knowledge source.
+The simulated company serves each section as a numbered record through its procurement system (`search_procurement_policy`, `get_procurement_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Procurement Policy Q&A agent with a knowledge source.
 
 Some things in the texts are kept on purpose. PP-16 says each purchasing card transaction is at most USD 2,500.00, and PP-17 says the purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order; neither is corrected, so an answer states both. PP-27 gives payment at least 30 calendar days after a correct invoice, and no section speaks of paying a supplier before the goods arrive, so a question the policy does not answer has a real case. Several sections restate the rules of the company's systems word for word (PP-8 restates the requisition rule PU-4, PP-12 the sole-source rules SS-1 to SS-6, PP-32 the contract rules CT-2 and CT-3, PP-4 the approval matrix rows AL-1 to AL-6 and AL-8, and so on). Sections held by their title only say so and give no rule.
 

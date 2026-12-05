@@ -1,6 +1,6 @@
-# The service guide (invented)
+# The service guide (simulated)
 
-The service guide of Port Ilvane Municipality, an invented city authority, as documents: one Markdown file for each of the forty numbered sections about the city's services, fees and procedures. Nothing here describes a real authority, a real service, a real fee or a real country.
+The service guide of Port Ilvane Municipality, a simulated city authority, as documents: one Markdown file for each of the forty numbered sections about the city's services, fees and procedures. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 | Section | File |
 |---|---|
@@ -47,7 +47,7 @@ The service guide of Port Ilvane Municipality, an invented city authority, as do
 
 ## Why they are here
 
-The invented authority serves each section as a numbered record through its case system (`search_service_guide`, `get_guide_section`), so that an agent can be tried before any document store is connected. A real authority keeps its guide as documents. These files are the same texts as documents, for trying the Service and Policy Q&A agent with a knowledge source.
+The simulated authority serves each section as a numbered record through its case system (`search_service_guide`, `get_guide_section`), so that an agent can be tried before any document store is connected. A real authority keeps its guide as documents. These files are the same texts as documents, for trying the Service and Policy Q&A agent with a knowledge source.
 
 Two things in the texts are kept on purpose. SG-7 gives the price of a book of visitor parking permits as USD 15.00 and SG-8 gives it as USD 12.00, and neither is corrected: an answer states both. And SG-4 gives the bulky waste fees and says nothing of any reduction, while SG-25 to SG-27 say nothing of bulky waste, so a question the guide does not answer has a real case.
 

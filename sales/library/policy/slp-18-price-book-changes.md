@@ -1,8 +1,8 @@
-# SLP-18 Price book changes (invented)
+# SLP-18 Price book changes (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-18 Price book changes.** The price book may change at any time. Prices on a quote are held for 45 days from the quote's date, whatever the price book says later.
 

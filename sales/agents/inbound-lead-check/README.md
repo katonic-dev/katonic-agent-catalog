@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `LD-1401`: Wraysbury Facilities, exactly 20 employees and exactly 80 points. Proposal: ready for an account executive.
 - `LD-1402`: Corvey Building Services, from a trade show list with no consent recorded; ACC-1205 and ACC-1214 already hold its domain. Proposal: back to marketing, a requirement not met.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `LD-1406`: Tarrant Rail Services, every check met and a score of 60. Proposal: to nurture.
 - `LD-1499`: the system holds no such lead. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

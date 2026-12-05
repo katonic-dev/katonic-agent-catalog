@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the legal contracts desk of a company's in-house legal team. Four kinds of case sit in one queue: an NDA received, a customer's markup of the company's terms, a signature packet, and the obligations register of a signed contract or of today. Each kind goes to its own agent. Commercial counsel decides, and the general counsel a position beyond the playbook's fallback. Nothing on this desk is legal advice.
 
-Tarnwell Group (an invented company), its counterparties, customers, suppliers, contracts and staff are invented, and no law named here is a real one.
+Tarnwell Group (a simulated company), its counterparties, customers, suppliers, contracts and staff are simulated, and no law named here is a real one.
 
 ## The four kinds of case
 
@@ -46,7 +46,7 @@ In the engine's folder, with `DESK_CONFIG=../katonic-agent-catalog/legal/desks/c
 
 ## Without a platform
 
-The stand-in answers from `demo-replies.json`, keyed by the start of the case title. Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read and its answer to the save, built by a script; the Saved line says it comes from the stand-in and that nothing was saved or changed. A case not held gets two sentences; a packet with no approved version and a contract not signed get the system's set reply.
+The stand-in answers from `demo-replies.json`, keyed by the start of the case title. Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the simulated company's own read and its answer to the save, built by a script; the Saved line says it comes from the stand-in and that nothing was saved or changed. A case not held gets two sentences; a packet with no approved version and a contract not signed get the system's set reply.
 
 ## Files
 

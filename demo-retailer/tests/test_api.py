@@ -72,20 +72,20 @@ def test_generated_key_is_not_on_any_page(capsys):
 
 def test_demo_markers(client):
     r = client.get("/stores/sites/R-014", headers=H)
-    assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented"
+    assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated"
     r = client.get("/stores/sites/R-999", headers=H)
-    assert r.status_code == 404 and r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented"
-    assert client.get("/").headers["x-demo-data"] == "invented"
-    assert client.get("/foodsafety/openapi.json").headers["x-demo-data"] == "invented"
+    assert r.status_code == 404 and r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated"
+    assert client.get("/").headers["x-demo-data"] == "simulated"
+    assert client.get("/foodsafety/openapi.json").headers["x-demo-data"] == "simulated"
 
 
-def test_the_name_shown_is_rowanmere_group_invented(client):
+def test_the_name_shown_is_rowanmere_group_simulated(client):
     page = client.get("/").text
-    assert "<h1>Rowanmere Group (invented)</h1>" in page
-    assert "invented" in page.split("</h1>")[1][:300].lower()
+    assert "<h1>Rowanmere Group (simulated)</h1>" in page
+    assert "simulated" in page.split("</h1>")[1][:300].lower()
     for s in SYSTEMS:
         doc = client.get(f"/{s}/openapi.json").json()
-        assert doc["info"]["title"].startswith("Rowanmere Group (invented)")
+        assert doc["info"]["title"].startswith("Rowanmere Group (simulated)")
 
 
 # ---------------------------------------------------------------- OpenAPI
@@ -99,7 +99,7 @@ def test_openapi_documents_are_valid_303(client):
         assert doc["openapi"] == "3.0.3"
         validate(doc)
         first = doc["info"]["description"].split(".")[0]
-        assert "invented" in first.lower(), system
+        assert "simulated" in first.lower(), system
         assert "ApiKeyAuth" in doc["components"]["securitySchemes"]
         assert "anyOf" not in json.dumps(doc), system
         assert '"type": "null"' not in json.dumps(doc), system

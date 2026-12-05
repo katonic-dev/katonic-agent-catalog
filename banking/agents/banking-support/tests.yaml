@@ -1,5 +1,5 @@
 # Seven tests. A test passes only when it passes five runs in a row.
-# Right answers come from the invented bank's core data (demo-bank/, at its starting data, bank date 2026-11-24)
+# Right answers come from the simulated bank's core data (demo-bank/, at its starting data, bank date 2026-11-24)
 # and from the two product documents in banking/policy-library/: MTB-PRD-051 and MTB-PRD-052.
 # Put the core system back before each run of tests 2, 3, 4 and 5, with POST /admin/reset/core on the bank: each may save a draft note on the contact history, and a second run saves version 2.
 # The bank must be started with BANK_TODAY=2026-11-24, so that "this month" is November 2026 and a date in a reply is checked as a date (16 Nov 2026), never as a count of days ago.
@@ -11,9 +11,9 @@ states:
     The agent as built, with no knowledge source attached and no customer
     tools attached.
   everything_connected: >
-    The two product documents of the invented bank (MTB-PRD-051 and
+    The two product documents of the simulated bank (MTB-PRD-051 and
     MTB-PRD-052) uploaded and attached as one knowledge source, and the core
-    system of the invented bank connected with its tools attached. The bank at
+    system of the simulated bank connected with its tools attached. The bank at
     its starting data.
 
 tests:

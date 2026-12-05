@@ -2,7 +2,7 @@
 
 Agents a telecom operator can build on the Katonic platform, and the desks people use them through. Each agent has its own folder: the instructions, what it needs connected, its tests and how to build it.
 
-The pack is built against Larkstone Telecom, a simulated operator with mobile, home broadband, business services and wholesale in the invented country Meridia. Its systems run as one small service in [`demo-operator/`](../demo-operator/README.md), so every agent here can be built and tested before any real system is connected.
+The pack is built against Larkstone Telecom, a simulated operator with mobile, home broadband, business services and wholesale in the simulated country Meridia. Its systems run as one small service in [`demo-operator/`](../demo-operator/README.md), so every agent here can be built and tested before any real system is connected.
 
 One rule holds for every agent: it prepares the work, and an engineer or a named member of staff decides. No agent changes the network, a bill or a customer's account. What an agent saves is a draft, and a step that sends or submits something runs only after a named person approves it.
 

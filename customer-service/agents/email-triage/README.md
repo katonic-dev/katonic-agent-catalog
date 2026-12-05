@@ -59,7 +59,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `EML-4201`: Hester Lanyon of Brightwell Plumbing Merchants, two boxes short on ORD-4512, the delivery note attached. Proposal: place as proposed.
 - `EML-4202`: Nell Garside of Gorsemoor Heating Services, "Re: [TKT-4131] valve still leaking", the ticket closed exactly 14 days before. Proposal: add to the ticket named.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `EML-4207`: an automatic reply. Proposal: no ticket, an automatic reply.
 - `EML-4299`: the system holds no such email. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -1,4 +1,4 @@
-"""News: an invented press archive, for adverse media screening."""
+"""News: a simulated press archive, for adverse media screening."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, public_scheme, listing, make_subapp, not_found, reg
-from ..config import INVENTED_NOTICE
+from ..config import SIMULATED_NOTICE
 
 KEY = "news"
 TITLE = "News archive"
-LINE = "An invented press archive from two invented outlets, for adverse media screening."
+LINE = "A simulated press archive from two simulated outlets, for adverse media screening."
 
 
 class Finding(BaseModel):
@@ -42,7 +42,7 @@ def _origin(request: Request) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds news articles from two invented outlets. Use it to look for adverse "
+                      description="This system holds news articles from two simulated outlets. Use it to look for adverse "
                                   "coverage of a customer or a counterparty.")
     st = ctx.store
     d = lambda: st.data
@@ -122,9 +122,9 @@ def build(ctx: Ctx):
                 f"<title>{html.escape(a['title'])}</title>"
                 "<style>body{font-family:Georgia,serif;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#1b2430}"
                 "small{color:#555}</style></head><body>"
-                f"<small>{html.escape(a['outlet'])} (invented) &middot; {html.escape(a['section'])} &middot; {a['date']}</small>"
+                f"<small>{html.escape(a['outlet'])} (simulated) &middot; {html.escape(a['section'])} &middot; {a['date']}</small>"
                 f"<h1>{html.escape(a['title'])}</h1>{paras}"
-                f"<hr><small>{html.escape(INVENTED_NOTICE)} {a['article_id']}</small></body></html>")
+                f"<hr><small>{html.escape(SIMULATED_NOTICE)} {a['article_id']}</small></body></html>")
         return HTMLResponse(page)
 
     return app

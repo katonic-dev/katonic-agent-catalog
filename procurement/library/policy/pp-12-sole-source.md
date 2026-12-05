@@ -1,8 +1,8 @@
-# PP-12 Sole source (invented)
+# PP-12 Sole source (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-12 Sole source.** Buying from one supplier without competition needs a sole-source request. The category manager decides. SS-1: A sole-source request gives one of four reasons: the supplier is the sole maker or holds the rights; the goods must fit equipment already installed; an urgent need; continuation of work under way with the same supplier. SS-2: Each reason needs its evidence. Sole maker or rights: the maker's letter naming the supplier as the only source, dated 365 days or fewer before the request (365 days is within). Fit: the equipment named and the maker's statement that only those parts fit. Urgent need: an incident record (a breakdown, damage or a safety order) dated 10 calendar days or fewer before the request (10 days is within). Continuation: a purchase order or contract held with the same supplier for the earlier stage, open, with its work not yet received in full. SS-3: Every reason except an urgent need needs a market check recorded by a buyer: at least two other suppliers asked, by name, each with its answer, and the date. SS-4: The value over the whole term is at most USD 100,000.00; for an urgent need, at most USD 25,000.00. A value equal to the limit is within. Above it, the purchase goes to a request for quotation under the SO rules, and the amount over is named. SS-5: The market check is recorded by a buyer who is not the requester, and the requester is not the category manager who decides. Either is named as a control point. SS-6: Where a sole source to the same supplier was approved in the 24 months up to the request, the earlier ones and this one are added up. Together above USD 100,000.00 is named as a control point, with each request, its date and its value. A total equal to USD 100,000.00 is not above.
 

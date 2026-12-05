@@ -1,8 +1,8 @@
-# CG-6 Free time for import containers (invented)
+# CG-6 Free time for import containers (simulated)
 
-Ilvane Ports and Logistics (invented). A section of the customer service guide.
+Ilvane Ports and Logistics (simulated). A section of the customer service guide.
 
-> Ilvane Ports and Logistics is invented, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
+> Ilvane Ports and Logistics is simulated, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
 
 **CG-6 Free time for import containers.** Your free days for demurrage and for detention are those in your contract with us. Demurrage days are the calendar days from the day after your container is discharged from the vessel to the day it leaves the terminal gate, both included; free time starts on the day after discharge, whatever the hour of discharge. A day does not count when the terminal was closed at any time that day, or when the container was under a customs hold or a terminal hold at any time that day. A public holiday counts or does not count as your contract says. Every count runs from the actual time of discharge or gate move, never from an estimated time. The terminal's rules this section repeats, word for word: DD-1: Demurrage runs on a full import container inside the terminal. Its days are the calendar days from the day after the actual discharge to the day of gate-out, both included. Free time starts on the day after discharge, whatever the hour of discharge. DD-3: The free days are the customer's contract's, for demurrage and for detention. Days not counted under DD-4 and DD-5 are taken out first; the free days are then used from the first day left. Chargeable days are the days left after the free days, and never fewer than none. DD-4: For demurrage, a day is not counted when the terminal was closed at any time that day (by the closure record), or when the container was under a customs hold or a terminal hold at any time that day. A day with two reasons is taken out once. DD-5: A public holiday of Meridia counts or does not count as the contract says. Where the contract says nothing about public holidays, the rules are silent, and the system gives the figures both ways.
 

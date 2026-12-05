@@ -53,13 +53,13 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Sort the documents of disputed claim" and the id.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Sort the documents of disputed claim" and the id.
 
 - `DSP-7401`: a cold store roof, 11 documents. `DSP-7401-D06`, `DSP-7401-D07` and `DSP-7401-D09` are flagged yes. `DSP-7401-D08`, an email to the broker that quotes the lawyers' advice, is unclear under PG-4. `DSP-7401-D10` is a duplicate of `DSP-7401-D03`. `DSP-7401-D11`, an email to finance with the in-house counsel only copied, is not flagged, under PG-3.
 - `DSP-7402`: a road accident, 9 documents, proceedings issued. `DSP-7402-D05`, `DSP-7402-D06` and `DSP-7402-D07` are flagged yes: the medical report was asked for by the in-house counsel for the proceedings (PG-2). `DSP-7402-D08`, an email to the repairer with counsel only copied, is not flagged. `DSP-7402-D09` is a duplicate of `DSP-7402-D01`. Nothing is unclear.
 - `DSP-7403`: subsidence at a home, 8 documents. `DSP-7403-D06` and `DSP-7403-D08` are flagged yes. `DSP-7403-D07`, a note with no date and no author, is unclear under PG-6, and its date and author stay empty. The surveyor's report, `DSP-7403-D03`, was asked for by the claims team and is not flagged.
 
-Every person, lawyer, law firm and court reference in the invented insurer is invented.
+Every person, lawyer, law firm and court reference in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

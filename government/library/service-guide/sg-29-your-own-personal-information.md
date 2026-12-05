@@ -1,8 +1,8 @@
-# SG-29 Your own personal information (invented)
+# SG-29 Your own personal information (simulated)
 
-Port Ilvane Municipality (invented). A section of the service guide.
+Port Ilvane Municipality (simulated). A section of the service guide.
 
-> Port Ilvane Municipality is invented, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
+> Port Ilvane Municipality is simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 **SG-29 Your own personal information.** You can ask for the personal information the city holds about you. Ask in writing and show proof of identity. There is no fee. We reply within 20 working days.
 

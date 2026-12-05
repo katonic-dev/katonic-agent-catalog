@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the complaints desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its customers, their policies, claims and complaints are invented.",
+  "$comment": "What makes the generic case desk the complaints desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its customers, their policies, claims and complaints are simulated.",
   "desk": {
     "id": "insurance-complaints",
     "name": "Complaints desk",
@@ -37,7 +37,7 @@
     "noTextNote": "No text was supplied with this case. Work from the complaint the case names, read from the insurer's conduct system.",
     "askPlaceholder": "For example: which record shows what the customer was told?",
     "searchPlaceholder": "Search by customer, complaint id, subject or deadline",
-    "demoNote": "Demo data: the insurer, its customers, their policies, claims and complaints are invented. Nothing here is a real complaint. The deadlines are as the insurer's conduct system counted them on 26 Nov 2026.",
+    "demoNote": "Demo data: the insurer, its customers, their policies, claims and complaints are simulated. Nothing here is a real complaint. The deadlines are as the insurer's conduct system counted them on 26 Nov 2026.",
     "listFields": [
       "deadline"
     ],

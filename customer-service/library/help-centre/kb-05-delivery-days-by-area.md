@@ -1,8 +1,8 @@
-# KB-5 Delivery days by area (invented)
+# KB-5 Delivery days by area (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-5 Delivery days by area.** Tarnwell Distribution delivers from Ferry Row. Ferry Row and Port Ilvane are served every working day; Northgate and Marlow Reach on two set days a week; Tallowby and the farms around it once a week. The promised date is on your order confirmation.
 

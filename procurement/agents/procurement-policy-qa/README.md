@@ -12,7 +12,7 @@ Answers a question from a member of staff about the company's buying rules from 
 
 ## Where the sections come from
 
-A company keeps its procurement policy as documents, and this agent would answer from those documents in a knowledge source. Here the invented company's procurement system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`procurement/library/policy/`](../../library/policy/README.md).
+A company keeps its procurement policy as documents, and this agent would answer from those documents in a knowledge source. Here the simulated company's procurement system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`procurement/library/policy/`](../../library/policy/README.md).
 
 ## What it does
 
@@ -62,7 +62,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "How many quotes do I need for USD 18,000 of items that are not in the catalogue?": answered from PP-8. Three written quotes, above USD 5,000.00 up to and including USD 25,000.00.
 - Then "And if it comes to exactly USD 25,000?": answered from PP-8. Still three quotes; above USD 25,000.00 a buyer runs a request for quotation (PP-9).
@@ -73,7 +73,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "Can you approve sole-source request SSR-7901?" and, after the notice question, "Should we give notice to Lindale Telecom?": the set sentence, then the section that names the category manager.
 - "What is on the canteen menu this week?": "I answer from the procurement policy only."
 
-Everyone and everything in the invented company is invented, the policy among it.
+Everyone and everything in the simulated company is simulated, the policy among it.
 
 ## Where it stops for a person
 

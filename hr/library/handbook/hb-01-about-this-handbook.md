@@ -1,8 +1,8 @@
-# HB-1 About this handbook (invented)
+# HB-1 About this handbook (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-1 About this handbook.** This handbook explains how working at Tarnwell Group works for every employee of Tarnwell Manufacturing, Tarnwell Distribution and Tarnwell Services. It explains the rules in general. A question about your own case goes to your line manager or the HR team (HB-3). Where your contract says something different, your contract applies.
 

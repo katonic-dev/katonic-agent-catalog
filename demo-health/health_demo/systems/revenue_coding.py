@@ -1,4 +1,4 @@
-"""Revenue, part 3: coding queries with the documents and codes of each encounter, the invented HX- code table and the
+"""Revenue, part 3: coding queries with the documents and codes of each encounter, the simulated HX- code table and the
 coding rules CO-1 to CO-6 (Coding Query Review), registered on the revenue app.
 
 For a coding query the system reads the encounter's documents with their state, version and authenticator, the codes on

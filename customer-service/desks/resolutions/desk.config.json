@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the resolutions desk of the customer service pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its customers, contacts, staff, tickets, orders, complaints and refund requests are invented. A decision here records what the adviser, the customer service lead, the complaints handler or the refunds and credits officer decided; it sends, refunds, credits, escalates, reassigns and closes nothing, changes no record and calls no change operation of the company, send_complaint_response included.",
+ "$comment": "What makes the generic case desk the resolutions desk of the customer service pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its customers, contacts, staff, tickets, orders, complaints and refund requests are simulated. A decision here records what the adviser, the customer service lead, the complaints handler or the refunds and credits officer decided; it sends, refunds, credits, escalates, reassigns and closes nothing, changes no record and calls no change operation of the company, send_complaint_response included.",
  "desk": {
   "id": "resolutions",
   "name": "Resolutions desk",

@@ -54,7 +54,7 @@ It is meant to run on a schedule; here it is also a chat agent that a person sta
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
 
 - The period, with no dates: 11 paid claims with a payment from 1 Jan 2026 to 26 Nov 2026. Five have something to raise, USD 1,010,000.00 in all as the system adds it: `RCL-8803`, `RCL-8804`, `RCL-8806`, `RCL-8808` and `RCL-8809`. `RCL-8807` needs a person. Nothing is due on the other five.
 - Payments from 1 Oct 2026 to 31 Oct 2026: `RCL-8806`, `RCL-8808` and `RCL-8809`, with USD 800,000.00 to raise.
@@ -67,7 +67,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `RCL-8810`: quota share under `TRY-8652`, below the cash call threshold. The share goes in the quarterly account. Nothing to raise now.
 - `RCL-8811`: quota share, the cash call `RCV-8852` is raised in full. Nothing more to raise.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

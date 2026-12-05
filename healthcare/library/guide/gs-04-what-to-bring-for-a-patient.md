@@ -1,8 +1,8 @@
-# GS-4 What to bring for a patient (invented)
+# GS-4 What to bring for a patient (simulated)
 
-Halverne Health (invented). A section of the patient and staff guide.
+Halverne Health (simulated). A section of the patient and staff guide.
 
-> Halverne Health is invented, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
+> Halverne Health is simulated, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
 
 **GS-4 What to bring for a patient.** Bring night clothes, day clothes, slippers with a firm sole, toiletries, and any glasses, hearing aids or dentures with their cases. Bring a list of the medicines the patient takes, or the medicines in their boxes. Label personal items with the patient's name. Please keep money and valuables at home (GS-26).
 

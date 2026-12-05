@@ -1,8 +1,8 @@
-# HB-8 Time sheets (invented)
+# HB-8 Time sheets (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-8 Time sheets.** Record your start and end times for each day you work in the people system. Your time sheet for a week is closed at 07:00 at the start of the following week, and your line manager reviews it. Ask your line manager to correct an entry before it is closed.
 

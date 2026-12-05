@@ -1,8 +1,8 @@
-# KB-34 Card payments and card details (invented)
+# KB-34 Card payments and card details (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-34 Card payments and card details.** Never write a card number in an email or a web form. If one reaches us, we delete our copy.
 

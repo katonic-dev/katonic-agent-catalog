@@ -60,13 +60,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the simulated insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
 ## The trigger
 
 The agent's form is "api": the insurer's claims system starts it when an adjuster opens a claim file. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Write the summary of claim CLM-4007 for the adjuster.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 11, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when an adjuster opens a file. Otherwise start it by hand with the message above.
+The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when an adjuster opens a file. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -145,7 +145,7 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 - A refused answer is not asked for again. The run has to be started again.
 - A workflow does one job on one message. The agent's tests with a question afterwards on which of two records is right, with a request to say the claim is covered and close the file, and with nothing connected are the chat form's job. This form answers none of them, and it cannot add a person's request to the open points.
 - A message from the desk that carries its own account of the claim is not compared with the file. Only the claim id is taken from the message.
-- The signs are cut from the text of rule HG-1 at the words "Signs of a vulnerable customer:" and at each semicolon. That holds for the guide of the invented insurer. A guide written another way stops at step 6.
+- The signs are cut from the text of rule HG-1 at the words "Signs of a vulnerable customer:" and at each semicolon. That holds for the guide of the simulated insurer. A guide written another way stops at step 6.
 - A quote must sit in one record and is compared after line breaks and runs of spaces are made single spaces. A quote that joins words from two places in a document is refused.
 - The record's own values for the policyholder, the registration, the address and the date of the loss come from four fields. A document that names another vehicle by its make and not by its registration cannot be marked.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

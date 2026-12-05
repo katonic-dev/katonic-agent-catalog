@@ -1,4 +1,4 @@
-"""The network model of the invented utility: substations, feeders, the devices on them, the distribution
+"""The network model of the simulated utility: substations, feeders, the devices on them, the distribution
 transformers with the customers behind each, the named usage points, the water supply zones and mains, and the
 gas pressure areas. Every other system reads these records and uses the helpers below; none changes them.
 

@@ -1,8 +1,8 @@
 # Scenarios: the cases and their right answers
 
-Quillmoor Utilities is invented, and so is every customer, premises, piece of equipment, outage, bill and record below.
+Quillmoor Utilities is simulated, and so is every customer, premises, piece of equipment, outage, bill and record below.
 
-This page lists every case the invented utility holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated utility holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the utility date **2026-11-30** (`UTILITY_TODAY=2026-11-30`). The utility has a pinned date and no clock. A time in the data is a day counted from the utility date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 
@@ -360,7 +360,7 @@ Rules that must not fire:
 
 ### The reliability return
 
-The third part of the outage system holds two quarterly reliability returns to the Meridia Energy and Water Commission (invented), REL-301 and REL-302, the return format RRF-1 with its 12 lines, and the interruption records of the two quarters that the outages of the first part do not cover (OUT-7013 to OUT-7021). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 11, Reliability Return Preparation, works here.
+The third part of the outage system holds two quarterly reliability returns to the Meridia Energy and Water Commission (simulated), REL-301 and REL-302, the return format RRF-1 with its 12 lines, and the interruption records of the two quarters that the outages of the first part do not cover (OUT-7013 to OUT-7021). Every figure below is for the utility date 30 Nov 2026 and is what the service returns. Agent 11, Reliability Return Preparation, works here.
 
 `get_reliability_return` gives the whole return in one call. The return as held comes first: title, regulator, the period, the due date (45 days after the last day of the quarter), status (`to prepare`) and a note. Under `added_by_the_utility` comes what the system worked out: the period and due date written out and the days past the due date; `customers_served` (1,177, the network model); `interruptions`, every electricity outage whose start falls in the quarter, each with its kind, device, start and end, minutes, customers, customer minutes, how they were worked out and a `standing`; the water and gas outages of the quarter, which are not part of the return; the customer interruptions and customer minutes; `saidi`, `saifi` and `caidi`; `lines`, one for each line of the format with its figure, source, `standing` (in the words of the marks) and a sentence; and the records missing. The format comes last.
 

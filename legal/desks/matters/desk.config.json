@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the matters desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its matters, law firms, invoices, documents and staff are invented, and nothing here is legal advice. A decision here records what disputes counsel or the matter's responsible lawyer decided; it gives no view on a dispute, decides no privilege, releases, files, approves and pays nothing, changes no budget and calls no change operation of the company, record_invoice_approval included. It never shows a document's contents.",
+ "$comment": "What makes the generic case desk the matters desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its matters, law firms, invoices, documents and staff are simulated, and nothing here is legal advice. A decision here records what disputes counsel or the matter's responsible lawyer decided; it gives no view on a dispute, decides no privilege, releases, files, approves and pays nothing, changes no budget and calls no change operation of the company, record_invoice_approval included. It never shows a document's contents.",
  "desk": {
   "id": "matters",
   "name": "Matters desk",
@@ -36,7 +36,7 @@
   "noTextNote": "No account was supplied with this case. Work from the matter, the batch, the invoice or the budget the case names, read from the company's legal system.",
   "askPlaceholder": "For example: which document gives this date, or which rule gives this mark?",
   "searchPlaceholder": "Search cases, matters, firms, people",
-  "demoNote": "Demo data: the company, its matters, law firms, invoices, documents and staff are invented, and nothing here is legal advice. Nothing here decides privilege, releases or files a document, approves or pays an invoice, or changes a budget.",
+  "demoNote": "Demo data: the company, its matters, law firms, invoices, documents and staff are simulated, and nothing here is legal advice. Nothing here decides privilege, releases or files a document, approves or pays an invoice, or changes a budget.",
   "listFields": [
    "when"
   ],

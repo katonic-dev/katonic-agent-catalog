@@ -123,7 +123,7 @@ def build(ctx: Ctx):
                                   "conduct rules with a sample of files to audit, the publications of the regulators the insurer "
                                   "names with the obligations register, and the documents of disputed claims with the document "
                                   "categories and the privilege guide. The Meridia Insurance Authority and the Meridia Data "
-                                  "Protection Office are invented, as is every circular. The system does every day count. Every "
+                                  "Protection Office are simulated, as is every circular. The system does every day count. Every "
                                   "save is a draft with who wrote it, a time and a version number. Nothing here upholds or rejects "
                                   "a complaint, sends a letter, reports to a regulator or gives a legal opinion: a person decides.")
     st = ctx.store
@@ -193,7 +193,7 @@ def build(ctx: Ctx):
          "where a complaint that mentions the regulator or a lawyer goes, how a repeat complaint is linked, what is not a complaint, "
          "and who decides. A rule of the kind measured turns on dates and the system works them out; a rule of the kind for_reading "
          "is read against the words of the complaint. who_handles names the people an item is sent to. public_holidays lists the "
-         "invented public holidays of Meridia that the system leaves out when it counts working days. It works out no date itself: "
+         "simulated public holidays of Meridia that the system leaves out when it counts working days. It works out no date itself: "
          "get_complaint gives a complaint with its dates.")
     def get_complaints_procedure():
         return {"document": "Complaints procedure", "version": "5", "how_to_read": COMPLAINTS_HOW_TO_READ,
@@ -330,7 +330,7 @@ def build(ctx: Ctx):
          "heading, its text with the exact test, and its kind. A rule of the kind measured turns on dates: the system counts the "
          "days for a file and gives the measured value beside the limit. A rule of the kind for_reading is read against the file: "
          "the decline letter's text, or the field that says whether a needs statement is on the sales file. With a kind of file "
-         "only the rules for that kind are returned. public_holidays lists the invented public holidays the system leaves out of a "
+         "only the rules for that kind are returned. public_holidays lists the simulated public holidays the system leaves out of a "
          "count of working days. It measures no file itself: get_audit_sample gives every file measured.")
     def get_conduct_rules(kind_of_file: str | None = Query(None, description="Only rules for this kind of file: claims, sales or "
                                                                              "policy. Leave empty for every rule.")):
@@ -445,7 +445,7 @@ def build(ctx: Ctx):
          "date worked out by the system. An item noted earlier also carries noted_earlier: the obligations it was mapped to and the "
          "note. regulators_named gives the regulators the insurer follows, and lines_of_business_written the lines the insurer "
          "writes: a publication about any other line does not apply to it. With a status only items of that status are returned. "
-         "Saved impact notes are not in the list. The feed is invented, as are both regulators.")
+         "Saved impact notes are not in the list. The feed is simulated, as are both regulators.")
     def list_regulatory_publications(status: str | None = Query(None, description="Only items with this status: new or "
                                                                                   "noted_earlier. Leave empty for all.")):
         wanted = "_".join((status or "").strip().lower().replace("-", " ").split())

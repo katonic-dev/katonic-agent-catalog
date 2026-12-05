@@ -11,7 +11,7 @@ from datetime import date
 
 from .seed_base import d_ago, money
 
-NOTICE = "Rowanmere Group is invented, and so is this document. It is not the policy of any real retailer."
+NOTICE = "Rowanmere Group is simulated, and so is this document. It is not the policy of any real retailer."
 CARRIERS = {"fern": "Fernhollow Couriers", "quick": "Quickwillow Parcels", "van": "Rowanmere Market van", "": ""}
 DEPOTS = ["Port Ilvane depot", "Marlow Reach depot", "Tallowby depot"]
 CENTRE = "Port Ilvane fulfilment centre"
@@ -94,8 +94,8 @@ CONDITION_IDS = [c for _, _, conds in _POLICY for c, _ in conds]
 
 
 def returns_policy_markdown() -> str:
-    out = ["# Returns Policy (invented)", "",
-           "Rowanmere Group is invented, and so is this document. It is not the policy of any real retailer.", "",
+    out = ["# Returns Policy (simulated)", "",
+           "Rowanmere Group is simulated, and so is this document. It is not the policy of any real retailer.", "",
            "Version: 3.0. Owner: Head of Customer Care. It covers orders from Rowanmere Market's online shop.", ""]
     for number, title, conds in _POLICY:
         out += [f"## {number}. {title}", ""]

@@ -3,7 +3,7 @@
 The part holds the seven written patterns, the list the night's screening put up, and the records each pattern is
 measured on: the registrations of a line on the network, the line-opening records, the hours of short calls, the calls
 that arrived presenting a line's number, the usage charges, the minutes to high-cost ranges and the calls a line made
-on each day. The people of the cases are given to the customer system by customer_records. Everything is invented.
+on each day. The people of the cases are given to the customer system by customer_records. Everything is simulated.
 """
 
 from __future__ import annotations

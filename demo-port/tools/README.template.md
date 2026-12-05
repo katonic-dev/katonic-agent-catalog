@@ -1,10 +1,10 @@
-# Ilvane Ports and Logistics (invented)
+# Ilvane Ports and Logistics (simulated)
 
-Ilvane Ports and Logistics is invented, and so is every party, vessel, container, declaration, shipment, invoice and record in this service. Nothing here describes a real port, shipping line, carrier, customs authority or person. No real tariff, code set or regulation is named.
+Ilvane Ports and Logistics is simulated, and so is every party, vessel, container, declaration, shipment, invoice and record in this service. Nothing here describes a real port, shipping line, carrier, customs authority or person. No real tariff, code set or regulation is named.
 
-This is one small service that plays the systems of a port and logistics operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the invented utility](../demo-utility/README.md).
+This is one small service that plays the systems of a port and logistics operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the simulated utility](../demo-utility/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -78,4 +78,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-port/main.py` and the settings `PORT_API_KEY` and `PORT_TODAY`. [The build guide](../logistics/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-port/main.py` and the settings `PORT_API_KEY` and `PORT_TODAY`. [The build guide](../logistics/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

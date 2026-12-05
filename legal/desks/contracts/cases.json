@@ -1,5 +1,5 @@
 {
- "$comment": "The thirty-two demo cases of the legal contracts desk, written last to first because the engine lists the newest case first. Tarnwell Group, its counterparties, customers, suppliers, contracts and staff are invented, and no law named here is a real one.",
+ "$comment": "The thirty-two demo cases of the legal contracts desk, written last to first because the engine lists the newest case first. Tarnwell Group, its counterparties, customers, suppliers, contracts and staff are simulated, and no law named here is a real one.",
  "cases": [
   {
    "title": "AGR-9799: id given by phone",
