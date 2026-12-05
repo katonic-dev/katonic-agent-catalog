@@ -49,6 +49,9 @@ PEOPLE = [
     (9, "Thea Marlborough", "1979-07-06", "MID-821-367-59", "25 Quayside, Port Ilvane, Meridia", "PLN-02", POSTPAID, 95, 0.0, 21, True),
 ]
 SUSPENDED_FROM, SUSPENDED_TO = 87, 39   # days before the operator date: the suspension of LIN-1324
+# The customers care staff recorded as vulnerable, by the operator's own procedure: last figure of the ids, and the days
+# before the operator date the marker was recorded. The marker carries no reason.
+RECORDED_AS_VULNERABLE = {8: 120}
 
 # Data usage in GB for the six whole months before the month of the operator date, oldest first.
 USAGE = {
@@ -127,7 +130,9 @@ def customer_records(today: date) -> dict:
             history = [{"status": "active", "from": opened, "to": stolen, "reason": "line opened"},
                        {"status": "suspended", "from": stolen, "to": lifted, "reason": "the customer reported the handset stolen"},
                        {"status": "active", "from": lifted, "to": None, "reason": "suspension lifted at the customer's request"}]
-        customers.append(customer(f"CUS-111{n}", name, date_of_birth=born, document_number=document, marketing_contact=may_contact))
+        marked = RECORDED_AS_VULNERABLE.get(n)
+        customers.append(customer(f"CUS-111{n}", name, date_of_birth=born, document_number=document, marketing_contact=may_contact,
+                                  recorded_as_vulnerable_on=None if marked is None else d_ago(today, marked)))
         accounts.append(account(f"ACC-131{n}", f"CUS-111{n}", opened=opened, service_address=address, contact_number=number,
                                 unpaid_balance=unpaid, notes=notes.get(n)))
         changed = None if kind == FIBRE else (f"{lifted}T11:10" if n == 4 else f"{opened}T10:30")

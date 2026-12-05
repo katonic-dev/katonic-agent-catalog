@@ -9,6 +9,11 @@ check for a second billing, the time between a usage and the purchase of an add-
 Code takes every mark from those figures and applies the adjustment rules by fixed tests on them. Two things are left to a
 model, because they are words: what the customer's own words say against the charge, and whether a contact's note from before
 the dispute was opened is about the disputed charge. The model gives a mark from a closed list and the words it rests on.
+
+The customer's marker, which says whether the customer record says the customer is recorded as vulnerable, comes with the
+customer in the read of the dispute. It is the operator's own record and carries no reason. Code places it: the first row, the
+first line of the summary after the dispute itself, and the words of the proposal. It is never sent to the model, so no answer
+of the model can add it or take it away. It changes no amount, no figure, no rule and no finding.
 """
 import json
 import re
@@ -50,6 +55,11 @@ NOT_SUPPORTED = "for billing staff, not supported by the records"
 GOODWILL_OPEN = "for billing staff, not supported by the records, goodwill rule open"
 SUPERVISOR = "for the billing supervisor, outside the time limit"
 NOT_COVERED = "for billing staff, the adjustment rules do not cover it"
+VULNERABLE = "recorded as vulnerable"
+VULNERABLE_POINT = "Customer record: recorded as vulnerable"
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+VULNERABLE_SENTENCE = "The dispute is handled with the operator's procedure for vulnerable customers."
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 HEADING = "Draft dispute investigation. For billing staff. Not issued."
 DECIDES = "Billing staff decide the dispute and approve any credit. Nothing was credited and nothing was sent to the customer."
 DISPUTE_KEYS = ("id", "status", "opened", "raised_by", "customer_says", "account_id", "line_id", "bill_id", "disputed_lines", "outcome",
@@ -156,6 +166,12 @@ def checked_reads(dispute, rules, asked_for=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the investigation cannot be written from it. %s"
                          % (dispute["id"], ", ".join(missing), NOTHING))
+    who = dispute.get("customer") or {}
+    marker = who.get("vulnerable")
+    if who.get("customer_id") and (not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS)
+                                   or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"])):
+        raise SystemExit("The customer record of %s does not say whether the customer is recorded as vulnerable. %s"
+                         % (dispute["id"], NOTHING))
     f = dispute["figures_worked_out_by_billing"]
     if f["charge_age_days"].get("standing") not in ("in time", "out of time") or \
             f["amount_against_limit"].get("standing") not in ("within the limit", "over the limit"):
@@ -171,6 +187,15 @@ def checked_reads(dispute, rules, asked_for=""):
                              % (r["id"], RULE_WORDS[r["id"]], NOTHING))
     basis_of(dispute)
     return dispute, {r["id"]: r for r in items}
+
+
+def _vulnerable(dispute):
+    """True when the system's marker says the customer of the dispute is recorded as vulnerable."""
+    return ((dispute.get("customer") or {}).get("vulnerable") or {}).get("recorded_as_vulnerable") is True
+
+
+def _marker_words(dispute):
+    return "%s %s" % (_plain(dispute["customer"]["vulnerable"]["sentence"]), VULNERABLE_SENTENCE)
 
 
 def earlier_contacts(dispute):
@@ -596,6 +621,10 @@ def facts(dispute, rules, judged):
     else:
         proposal = NOT_SUPPORTED
     ordered = [r for r in RULE_IDS if r in bear]
+    if _vulnerable(dispute):
+        rows.insert(0, {"point": VULNERABLE_POINT, "what": _marker_words(dispute), "source": dispute["customer"]["customer_id"],
+                        "mark": VULNERABLE})
+        proposal += WITH_PROCEDURE
     return {"rows": rows, "bear": ordered, "rules_read": [r for r in RULE_IDS if r in ordered or r in ("ADJ-4", "ADJ-5")],
             "proposal": proposal, "key": key}
 
@@ -616,6 +645,8 @@ def summary_lines(dispute, rules, judged):
     first = "%s: %s, account %s, bill %s of %s, %s %s, %s, %s. Opened on %s. %s" % (
         dispute["id"], name, dispute["account_id"], dispute["bill_id"], _day(dispute["bill"]["billDate"]), "lines" if many else "line",
         _listed(dispute["disputed_lines"]), "; ".join(dict.fromkeys(ln["description"] for ln in lines)), amount, _day(dispute["opened"]), status)
+    if _vulnerable(dispute):
+        first = "%s %s" % (first, _marker_words(dispute))
     said = 'The customer says: "%s"' % _plain(dispute["customer_says"])
     if found["bear"]:
         rules_bear = [r for r in found["bear"]]
@@ -624,6 +655,8 @@ def summary_lines(dispute, rules, judged):
         third = found["key"]
     limit = f["amount_against_limit"]
     p = found["proposal"]
+    if p.endswith(WITH_PROCEDURE):
+        p = p[:-len(WITH_PROCEDURE)]
     if p == NOT_COVERED:
         fourth = "Billing staff decide the dispute: no adjustment rule covers it."
     elif p == SUPERVISOR:
@@ -638,6 +671,8 @@ def summary_lines(dispute, rules, judged):
         fourth = "Billing staff decide the dispute under ADJ-3. The goodwill rule ADJ-6 is open, and billing staff decide whether to use it."
     else:
         fourth = "Billing staff decide the dispute under ADJ-3." if "ADJ-3" in found["bear"] else "Billing staff decide the dispute."
+    if _vulnerable(dispute):
+        fourth += " The customer is recorded as vulnerable, so billing staff decide with the operator's procedure for vulnerable customers."
     return [_plain(first), _plain(said), _plain(third), fourth, DECIDES]
 
 

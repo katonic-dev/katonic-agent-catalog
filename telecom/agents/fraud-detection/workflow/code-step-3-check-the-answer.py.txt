@@ -8,6 +8,12 @@ PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
 MET, NOT_MET, UNTOLD = "met", "not met", "cannot be told"
 STANDINGS = (MET, NOT_MET, UNTOLD)
 EXPLAINED, SILENT, DISAGREE, WORTH = "explained on the record", "patterns silent", "disagree", "worth a look"
+VULNERABLE = "recorded as vulnerable"
+VULNERABLE_POINT = "Customer record: recorded as vulnerable"
+VULNERABLE_SENTENCE = ("A referral can end in a bar on a customer who may be the victim, so the account is not proposed for "
+                       "referral by the patterns alone. A person on the fraud desk looks first, with the operator's procedure for "
+                       "vulnerable customers.")
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 REFER, NO_REFERRAL, PERSON = "refer", "no referral", "needs a person"
 EXPLAINS, POINT, NOTHING_BORNE = "explains a pattern that is met", "raises a point no pattern covers", "bears on nothing"
 JUDGED_MARKS = (EXPLAINS, POINT, NOTHING_BORNE)
@@ -157,6 +163,10 @@ def checked_read(listing, patterns, asked=None):
             continue
         if not _plain((item["customer"] or {}).get("name")) or not item["lines"]:
             faults.append("%s has no customer or no line" % aid)
+        marker = (item["customer"] or {}).get("vulnerable")
+        if not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS) \
+                or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"]):
+            faults.append("the customer record of %s does not say whether the customer is recorded as vulnerable" % aid)
         measured = m.get("patterns") or []
         if [p.get("pattern_id") for p in measured] != list(PATTERN_IDS) or any(k not in p for p in measured for k in PATTERN_KEYS):
             faults.append("the measurement of %s is not FP-1 to FP-7 in order, each with its value, threshold, standing and sentence" % aid)
@@ -268,6 +278,11 @@ def check_answer(listing, patterns, answer, asked=None):
     return judged
 
 
+def _vulnerable(item):
+    """True when the system's marker says the customer of the account is recorded as vulnerable."""
+    return item["customer"]["vulnerable"]["recorded_as_vulnerable"] is True
+
+
 def _note_words(note):
     return "Note of %s by the %s: %s" % (when(note["date"]), _plain(note["author_role"]), _quoted(note["text"]))
 
@@ -280,7 +295,9 @@ def _row(point, pattern_id, measured, record, mark):
 def account_rows(item, titles, judged):
     """The rows of one account, in the order the instructions set: each pattern that is met; the account as a whole when
     nothing is met; each point a note raises; two records that disagree; each pattern that cannot be told. A note that
-    bears on nothing, and a decision of the fraud desk already recorded, end the record cell of the first row."""
+    bears on nothing, and a decision of the fraud desk already recorded, end the record cell of the first row. For a
+    customer the record says is recorded as vulnerable, the row of the marker comes after the patterns met, before any
+    point a note raises."""
     measured = item["measurement_worked_out"]["patterns"]
     notes = _notes(item)
     marks = {n["note_id"]: judged.get(n["note_id"], {"mark": NOTHING_BORNE}) for n in notes}
@@ -297,6 +314,9 @@ def account_rows(item, titles, judged):
         told = [p for p in measured if p["standing"] == NOT_MET and p["measured"] != "no pair" and not re.match(r"0 ", p["measured"])]
         rows.append(_row("no pattern met", "", "; ".join("%s %s against %s" % (p["pattern_id"], p["measured"], p["threshold"]) for p in measured),
                          " ".join([_sentence(item["measurement_worked_out"]["sentence"])] + [_sentence(p["sentence"]) for p in told]), NOT_MET))
+    if _vulnerable(item):
+        rows.append(_row(VULNERABLE_POINT, "", "-", " ".join([_sentence(item["customer"]["vulnerable"]["sentence"])]
+                                                             + ([VULNERABLE_SENTENCE] if rows[0]["mark"] != NOT_MET else [])), VULNERABLE))
     lines = {ln["id"]: ln for ln in item["lines"]}
     calls = {c["line_id"]: c["sentence"] for c in item["also_worked_out"]["outgoing_calls_by_day"]}
     for n in notes:
@@ -324,9 +344,10 @@ def account_rows(item, titles, judged):
 
 
 def proposed(rows):
-    """One proposed step for the whole account, from the marks of its rows."""
+    """One proposed step for the whole account, from the marks of its rows. A pattern met on an account whose customer is
+    recorded as vulnerable is not a referral by the row alone: a person looks first."""
     marks = {r["mark"] for r in rows}
-    if marks & {EXPLAINED, SILENT, DISAGREE}:
+    if marks & {EXPLAINED, SILENT, DISAGREE} or (VULNERABLE in marks and MET in marks):
         return PERSON
     return REFER if MET in marks else NO_REFERRAL
 
@@ -345,7 +366,8 @@ def _why(entry):
     """The reason for a proposed step, in a few words."""
     rows = entry["rows"]
     if entry["proposed"] == PERSON:
-        why = ["a note beside %s" % r["pattern_id"] for r in rows if r["mark"] == EXPLAINED]
+        why = ["customer recorded as vulnerable" for r in rows if r["mark"] == VULNERABLE]
+        why += ["a note beside %s" % r["pattern_id"] for r in rows if r["mark"] == EXPLAINED]
         why += ["a note the patterns are silent on" for r in rows if r["mark"] == SILENT]
         why += ["two records disagree" for r in rows if r["mark"] == DISAGREE]
         return ", ".join(why)
@@ -366,9 +388,10 @@ def summary_lines(listing, patterns, judged, asked=None):
                 "Proposed no referral: %s" % (", ".join(e["account_id"] for e in named(NO_REFERRAL)) or "none"),
                 DECIDES]
     item, entry = in_scope(listing, asked)[0], made[0]
+    marker = [_sentence(item["customer"]["vulnerable"]["sentence"])] if _vulnerable(item) else []
     return ["Account %s, %s (%s). %s The account is on the night's list."
-            % (item["account_id"], _plain(item["customer"]["name"]), item["customer"]["id"], _sentence(item["measurement_worked_out"]["sentence"])),
-            "Proposed: %s (%s)." % (entry["proposed"], _why(entry)), DECIDES]
+            % (item["account_id"], _plain(item["customer"]["name"]), item["customer"]["id"], _sentence(item["measurement_worked_out"]["sentence"]))] \
+        + marker + ["Proposed: %s (%s)." % (entry["proposed"], _why(entry)), DECIDES]
 
 
 def save_body(listing, patterns, judged, asked=None):

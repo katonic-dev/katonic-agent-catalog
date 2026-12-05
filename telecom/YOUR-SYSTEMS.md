@@ -10,24 +10,24 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 692 parts: 213 raw, 91 joined and 388 computed.
+Across the 32 agents the pages list 696 parts: 213 raw, 95 joined and 388 computed.
 
 ## Agent by agent
 
 | Agent | Reads | Raw | Joined | Computed | The largest piece of work |
 |---|---|---|---|---|---|
-| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 4 | 13 | A dispute case service on top of rating and billing. |
+| [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 13 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 15 | A change rule measures service over change management, the inventory and the change calendar. |
-| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 2 | 16 | A churn feature pipeline. |
-| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 1 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
+| [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
+| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 2 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
 | [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 1 | 4 | 4 | 4 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
 | [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A personal data index. |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 3 | 8 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
 | [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 4 | 10 | 0 | 16 | A dispatch measurement service. |
-| [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 2 | 4 | 4 | 10 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
+| [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 10 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
 | [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 11 | A discovery-versus-inventory reconciliation engine. |
 | [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
 | [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 1 | 3 | 2 | 14 | A security case read across the SIEM, log collection and the inventory. |

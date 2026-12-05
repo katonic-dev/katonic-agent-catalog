@@ -7,7 +7,9 @@ summary: >
   usage, the tariff's terms, the earlier bills, the contacts and the billing
   system's figures, sets them against the operator's adjustment rules point by
   point, and proposes an outcome under the rules for billing staff. Every
-  figure is the billing system's. It credits nothing, tells the customer
+  figure is the billing system's. Where the customer record says the customer
+  is recorded as vulnerable, that marker stands first in the investigation and
+  in the proposal. It credits nothing, tells the customer
   nothing and says of no customer that what they say is untrue.
 
 type: workflow
@@ -48,6 +50,7 @@ stops_for_a_person:
   - A charge the system gives as out of time goes to the billing supervisor. The agent does not count the time from an earlier contact. It shows the contact and a person looks.
   - Where the goodwill rule is open, the agent says so and proposes no goodwill credit. Billing staff may give it.
   - Where what the customer says and a record differ, the agent shows both and chooses neither. It never says the customer is wrong.
+  - Where the customer record says the customer is recorded as vulnerable, the marker stands first in the investigation and the proposal names the operator's procedure for vulnerable customers. Billing staff decide with that procedure. The marker is the operator's own record, and the agent never sets, clears or judges it.
   - Where no adjustment rule covers a dispute, such as a charge for a service a third party sold through the bill, the agent says so and billing staff decide.
 
 # Saving an investigation is a draft kept with its author, a time and a version

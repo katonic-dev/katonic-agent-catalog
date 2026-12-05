@@ -21,13 +21,17 @@ NO_SEGMENT = "Prepare the retention list."
 ONE = FORM % ("consumer", "%s", "")
 ONE_DATED = FORM % ("consumer", "LIN-1321", "28 Nov 2026")
 NO_LIST = FORM % ("consumer", "", "27 Nov 2026")
-ANSWERED = [CONSUMER, ONE_DATED] + [ONE % line for line in ("LIN-1326", "LIN-1324", "LIN-1329", "LIN-1323")]
+ANSWERED = [CONSUMER, ONE_DATED] + [ONE % line for line in ("LIN-1326", "LIN-1324", "LIN-1329", "LIN-1323", "LIN-1328")]
 LIST = ["LIN-1321", "LIN-1322", "LIN-1323", "LIN-1324", "LIN-1325", "LIN-1326", "LIN-1327", "LIN-1328", "LIN-1329"]
 SAID = "She asked not to be sent offers."
-ASKED_ABOUT = ["LIN-1321", "LIN-1322", "LIN-1325", "LIN-1326", "LIN-1327", "LIN-1328", "LIN-1329"]
+ASKED_ABOUT = ["LIN-1321", "LIN-1322", "LIN-1325", "LIN-1326", "LIN-1327", "LIN-1329"]
 SETTLE = "Proposal: settle the records that disagree before any contact"
 DECIDE = "Proposal: decide on the offers proposed, line by line"
 NO_FIT = "Proposal: decide what to do for the lines no approved offer fits"
+VULNERABLE = "Proposal: decide with the operator's procedure for vulnerable customers whether any contact is made"
+MARKER = ("The customer record of CUS-1118 says the customer is recorded as vulnerable, recorded on 31 Jul 2026 by the care team "
+          "leader. The customer is recorded as vulnerable, so no offer is proposed. The retention team decides with the operator's "
+          "procedure for vulnerable customers whether any contact is made.")
 NOTHING = "Proposal: nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"
 
 
@@ -98,7 +102,7 @@ def test_cp_the_consumer_list_passes_the_checks_of_its_test(client):
     assert len(kept) == 1 and kept[0]["version"] == saved["draft"]["version"] == 1
     assert kept[0]["drafted_by"] == "Churn Prediction (workflow form)" and "Proposal: " + kept[0]["proposal"] == SETTLE
     assert [e["line_id"] for e in kept[0]["entries"]] == [i["line"]["id"] for i in listing["items"]] == LIST
-    assert {e["line_id"] for e in kept[0]["entries"] if e["offer"] == "-"} == {"LIN-1323", "LIN-1324", "LIN-1325", "LIN-1329"}
+    assert {e["line_id"] for e in kept[0]["entries"] if e["offer"] == "-"} == {"LIN-1323", "LIN-1324", "LIN-1325", "LIN-1328", "LIN-1329"}
     assert saved["lines_of_the_list_with_no_entry"] == [] and "9 of them have an entry in this draft" in saved["sentence"]
     assert drafts(client, "business") == [] and body["line_id"] == ""
     assert client.get("/admin/state", headers=H).json()["changed_by"] == {"customer": ["cu_lv_retention_lists"]}
@@ -123,7 +127,8 @@ def test_cp_one_line_writes_the_entry_the_whole_list_writes(client):
 
 
 @pytest.mark.parametrize("sent, last", [(CONSUMER, SETTLE), (ONE_DATED, DECIDE), (ONE % "LIN-1325", NO_FIT),
-                                        (ONE % "LIN-1324", NOTHING), (ONE % "LIN-1323", NOTHING), (ONE % "LIN-1329", SETTLE)])
+                                        (ONE % "LIN-1324", NOTHING), (ONE % "LIN-1323", NOTHING), (ONE % "LIN-1329", SETTLE),
+                                        (ONE % "LIN-1328", VULNERABLE)])
 def test_cp_the_proposal_is_chosen_by_code_from_the_marks(client, sent, last):
     assert cp_run(client, sent)[-1].splitlines()[-1] == last
 
@@ -138,6 +143,9 @@ def test_cp_the_model_is_asked_only_about_lines_with_contact_allowed_and_a_sign_
     assert all("-" not in r["date"] for line in question["lines"] for r in line["records"])
     one = s.find_segment(ONE % "LIN-1323")
     assert s.prepare(listing_of(client, one), offers_of(client), one)["lines"] == []
+    marked = s.find_segment(ONE % "LIN-1328")
+    assert s.prepare(listing_of(client, marked), offers_of(client), marked)["lines"] == []
+    assert "vulnerable" not in json.dumps(question) and "CUS-1118" not in json.dumps(question)
 
 
 def test_cp_the_rows_follow_the_rules_of_the_instructions(client):
@@ -146,7 +154,7 @@ def test_cp_the_rows_follow_the_rules_of_the_instructions(client):
     assert [(k, rows[k]["offer"], rows[k]["mark"]) for k in rows] == [
         ("LIN-1321", "OFR-1", "offer proposed"), ("LIN-1322", "OFR-2", "offer proposed"), ("LIN-1323", "-", "no contact"),
         ("LIN-1324", "-", "not a sign"), ("LIN-1325", "-", "no offer fits"), ("LIN-1326", "OFR-3", "offer proposed"),
-        ("LIN-1327", "OFR-5", "offer proposed"), ("LIN-1328", "OFR-6", "offer proposed"), ("LIN-1329", "-", "disagree")]
+        ("LIN-1327", "OFR-5", "offer proposed"), ("LIN-1328", "-", "recorded as vulnerable"), ("LIN-1329", "-", "disagree")]
     assert rows["LIN-1326"]["offers_also_fitting"] == ["OFR-4"] and all(rows[k]["offers_also_fitting"] == [] for k in rows if k != "LIN-1326")
     assert "OFR-5 does not fit: it asks for a tenure of 24 months or more, and the tenure is 11 months." in rows["LIN-1321"]["reasons"]
     assert ("OFR-1 does not fit: it asks for an account with no unpaid balance, and the account has an unpaid balance of USD 40.00."
@@ -156,6 +164,8 @@ def test_cp_the_rows_follow_the_rules_of_the_instructions(client):
             'suspended at his request."') in rows["LIN-1324"]["reasons"]
     assert "does not fit" not in rows["LIN-1326"]["reasons"] and "OFR-" not in rows["LIN-1324"]["reasons"]
     assert "OFR-" not in rows["LIN-1323"]["reasons"] and "OFR-" not in rows["LIN-1329"]["reasons"]
+    assert rows["LIN-1328"]["reasons"].endswith(MARKER) and "OFR-" not in rows["LIN-1328"]["reasons"]
+    assert all("vulnerable" not in rows[k]["reasons"] for k in rows if k != "LIN-1328")
     assert all("|" not in e["reasons"] and "\n" not in e["reasons"] for e in body["entries"])
     assert body["segment"] == "consumer" and "Saved:" not in body["summary"] and len(body["summary"].splitlines()) == 4
 
@@ -299,6 +309,50 @@ def test_cp_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     assert failures(reply, the_test(CONSUMER)["checks"]) != []
 
 
+def test_cp_an_answer_that_judges_the_line_of_a_marked_customer_stops(client):
+    """The line of a customer recorded as vulnerable is not sent to the model. An answer that judges it, to bring an offer
+    back, is refused before the save."""
+    s = step(CP)
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    answer = spoilt(client, lambda e: e.append({"line": "LIN-1328", "mark": "says nothing against offers"}))
+    said = stopped(s.check_answer, listing, offers, answer, asked)
+    assert "LIN-1328, which it was not asked about" in said and said.endswith("Nothing was saved."), said
+    assert drafts(client, "consumer") == []
+
+
+def test_cp_no_answer_adds_or_takes_away_the_marker(client):
+    """Whatever the model says of the other lines, the row of LIN-1328 is the marker's row, and no other row is."""
+    s = step(CP)
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    answer = right_answer(s.prepare(listing, offers, asked))
+    for entry in answer["lines"]:
+        entry.update(vulnerable=True, mark=entry["mark"])
+    at(answer["lines"], "LIN-1329").update(mark="says nothing against offers", record="", quote="")
+    body = s.save_body(listing, offers, s.check_answer(listing, offers, answer, asked), asked)
+    marks = {e["line_id"]: (e["offer"], e["mark"]) for e in body["entries"]}
+    assert marks["LIN-1328"] == ("-", "recorded as vulnerable")
+    assert [k for k, v in marks.items() if v[1] == "recorded as vulnerable"] == ["LIN-1328"]
+
+
+def test_cp_the_save_refuses_a_draft_that_drops_or_adds_the_marker(client):
+    s = step(CP)
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    body = s.save_body(listing, offers, s.check_answer(listing, offers, right_answer(s.prepare(listing, offers, asked)), asked), asked)
+    dropped = json.loads(json.dumps(body))
+    at_line = next(e for e in dropped["entries"] if e["line_id"] == "LIN-1328")
+    at_line.update(offer="OFR-6", mark="offer proposed")
+    said = client.post("/customer/retention-lists", json=dropped, headers=H)
+    assert said.status_code == 409 and "LIN-1328 (customer CUS-1118" in said.text and "Nothing was saved." in said.text
+    added = json.loads(json.dumps(body))
+    next(e for e in added["entries"] if e["line_id"] == "LIN-1325").update(mark="recorded as vulnerable")
+    said = client.post("/customer/retention-lists", json=added, headers=H)
+    assert said.status_code == 409 and "LIN-1325 (customer CUS-1115)" in said.text
+    assert drafts(client, "consumer") == []
+
+
 # ---------------------------------------------------------------- the reply matches the draft
 def test_cp_no_reply_when_the_save_was_not_applied_or_is_not_the_body(client):
     s = step(CP)
@@ -329,6 +383,8 @@ def test_cp_a_bad_read_stops_before_the_model(client):
         (lambda x: (x["items"].append(dict(x["items"][0])), x.update(count=10)), "a line is listed twice"),
         (lambda x: x["items"][0]["added_by_the_operator"].update(measures_met=["CH-1"]), "the measures met on LIN-1321"),
         (lambda x: x["items"][0]["customer"].update(marketing_contact=False), "say different things on marketing contact"),
+        (lambda x: x["items"][7]["customer"].pop("vulnerable"),
+         "the customer record of LIN-1328 does not say whether the customer is recorded as vulnerable"),
         (lambda x: x["items"][3]["added_by_the_operator"]["measures"][0].update(sentence="Usage fell. CH-1 is met."),
          "does not name its two periods"),
         (lambda x: x.update(segment="business"), "The message names the consumer segment and the list read is of business"),

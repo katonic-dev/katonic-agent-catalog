@@ -531,6 +531,44 @@ def test_an_investigation_is_refused_for_a_rule_or_a_choice_the_system_does_not_
     assert store.data == before
 
 
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+MARKER_ROW = {"point": "Customer record: recorded as vulnerable", "source": "CUS-1050", "mark": "recorded as vulnerable",
+              "what_the_records_show": "The customer record of CUS-1050 says the customer is recorded as vulnerable."}
+
+
+def test_the_marker_comes_with_the_customer_of_the_dispute(client):
+    x, _ = dispute(client, "DSP-4205")
+    assert x["customer"]["vulnerable"] == {
+        "recorded_as_vulnerable": True, "recorded_on": "2026-02-01", "recorded_by_role": "care team leader",
+        "sentence": "The customer record of CUS-1050 says the customer is recorded as vulnerable, recorded on 1 Feb 2026 by the care team leader."}
+    for did in ("DSP-4201", "DSP-4202", "DSP-4203", "DSP-4204", "DSP-4206"):
+        assert dispute(client, did)[0]["customer"]["vulnerable"]["recorded_as_vulnerable"] is False, did
+    assert "vulnerable" not in json.dumps(get(client, "/disputes"))
+
+
+def test_an_investigation_that_leaves_the_marker_off_or_puts_it_on_is_refused_and_names_the_row(client, store):
+    before = copy.deepcopy(store.data["bl_disputes"])
+    off = post(client, "/disputes/DSP-4205/investigations", investigation(proposal=CREDIT_FULL), 409)["detail"]
+    assert off == ("The customer record of CUS-1050 says the customer of DSP-4205 is recorded as vulnerable, and the draft holds no "
+                   "row marked recorded as vulnerable. The row of the marker comes first, and the proposal names the procedure. "
+                   "Nothing was saved.")
+    body = investigation(proposal=CREDIT_FULL)
+    body["findings"].insert(0, MARKER_ROW)
+    assert "proposal does not name the operator's procedure for vulnerable customers" in post(
+        client, "/disputes/DSP-4205/investigations", body, 409)["detail"]
+    on = post(client, "/disputes/DSP-4201/investigations", {**body, "proposal": NOT_SUPPORTED}, 409)["detail"]
+    assert on == ('The row "Customer record: recorded as vulnerable" of the draft on DSP-4201 is marked recorded as vulnerable, and '
+                  "the customer record of CUS-1046 does not record the customer as vulnerable. Only the operator's own record says "
+                  "so. Nothing was saved.")
+    named = post(client, "/disputes/DSP-4201/investigations", investigation(proposal=NOT_SUPPORTED + WITH_PROCEDURE), 409)["detail"]
+    assert named.startswith("The proposal of the draft on DSP-4201 names the operator's procedure for vulnerable customers")
+    assert store.data["bl_disputes"] == before
+    saved = post(client, "/disputes/DSP-4205/investigations", {**body, "proposal": CREDIT_FULL + WITH_PROCEDURE})["draft"]
+    assert saved["proposal"] == CREDIT_FULL + WITH_PROCEDURE and saved["findings"][0]["mark"] == "recorded as vulnerable"
+    x = store.data["bl_disputes"]["DSP-4205"]
+    assert x["status"] == "open" and not x["outcome"]
+
+
 def test_an_outcome_needs_a_named_person_and_sets_the_dispute_to_decided(client, store):
     assert post(client, "/disputes/DSP-4202/outcome", {"outcome": "credit in full", "amount": 8.0, "rule": "ADJ-1"}, 422)["applied"] is False
     assert post(client, "/disputes/DSP-4202/outcome", {"outcome": "credit in full", "amount": 8.0, "rule": "ADJ-1", "decided_by": ""}, 422)["applied"] is False

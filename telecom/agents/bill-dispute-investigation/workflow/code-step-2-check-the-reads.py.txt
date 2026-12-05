@@ -9,6 +9,7 @@ EARLY_TERMINATION = "early termination charge"
 RULE_IDS = tuple("ADJ-%d" % n for n in range(1, 9))
 RULE_WORDS = {"ADJ-1": "credited in full", "ADJ-2": "credited in part", "ADJ-3": "No credit is due", "ADJ-4": "USD 50.00",
               "ADJ-5": "90 days", "ADJ-6": "Goodwill", "ADJ-7": "covers usage only from", "ADJ-8": "Every outcome is recorded"}
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 DISPUTE_KEYS = ("id", "status", "opened", "raised_by", "customer_says", "account_id", "line_id", "bill_id", "disputed_lines", "outcome",
                 "customer", "bill", "usage_records", "tariffs", "rating_rules", "earlier_bills", "contacts", "figures_worked_out_by_billing")
 FIGURE_KEYS = ("disputed_amount", "charge_age_days", "amount_against_limit", "usage_check", "duplicate_check", "addon_cover",
@@ -98,6 +99,12 @@ def checked_reads(dispute, rules, asked_for=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the investigation cannot be written from it. %s"
                          % (dispute["id"], ", ".join(missing), NOTHING))
+    who = dispute.get("customer") or {}
+    marker = who.get("vulnerable")
+    if who.get("customer_id") and (not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS)
+                                   or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"])):
+        raise SystemExit("The customer record of %s does not say whether the customer is recorded as vulnerable. %s"
+                         % (dispute["id"], NOTHING))
     f = dispute["figures_worked_out_by_billing"]
     if f["charge_age_days"].get("standing") not in ("in time", "out of time") or \
             f["amount_against_limit"].get("standing") not in ("within the limit", "over the limit"):

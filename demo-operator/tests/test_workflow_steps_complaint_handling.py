@@ -137,6 +137,65 @@ def test_ch_the_response_offers_nothing_and_carries_no_id_but_the_complaints(cli
             assert wording not in letter.lower()
 
 
+MARKER = ("The customer record of CUS-1024 says the customer is recorded as vulnerable, recorded on 1 Jul 2026 by the care team "
+          "leader. The complaint is handled with the operator's procedure for vulnerable customers.")
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+
+
+def test_ch_the_marker_stands_first_and_changes_no_date_category_or_finding(client):
+    complaint, code, judged, body, saved, reply = ch_run(client, "CMP-1504")
+    first = body["rows"][0]
+    assert (first["point"], first["what_the_records_show"], first["source"], first["mark"]) == (
+        "Customer record: recorded as vulnerable", MARKER, "CUS-1024", "recorded as vulnerable")
+    assert [r["mark"] for r in body["rows"][1:]] == ["recorded", "recorded", "recorded", "late", "not yet due", "recorded", "disagree"]
+    assert body["proposal"] == "for the complaints officer to check and send" + WITH_PROCEDURE
+    lines = reply.splitlines()
+    assert lines[1].startswith("Complaint CMP-1504 from Cuthbert Ainsley (CUS-1024)") and MARKER in lines[1]
+    assert lines[1].index(MARKER) < lines[1].index("The acknowledgement is late by 5 working days")
+    assert len(lines[1:lines.index("")]) == 6 and "vulnerable" not in body["response"]
+    for complaint_id in ("CMP-1501", "CMP-1502", "CMP-1503", "CMP-1506", "CMP-1507"):
+        *_, other, _, said = ch_run(client, complaint_id)
+        assert "vulnerable" not in json.dumps(other) and "vulnerable" not in said, complaint_id
+
+
+def test_ch_the_marker_is_not_sent_to_the_model_and_no_answer_moves_it(client):
+    s = step(CH)
+    complaint, code = ch_reads(client, "CMP-1504")
+    question = s.prepare(complaint, "CMP-1504")
+    assert "vulnerable" not in json.dumps(question) and "CUS-1024" not in json.dumps(question)
+    answer = dict(ch_right_answer(question), vulnerable=False, customer={"recorded_as_vulnerable": False})
+    *_, body, _, _ = ch_run(client, "CMP-1504", answer)
+    assert body["rows"][0]["mark"] == "recorded as vulnerable" and body["proposal"].endswith(WITH_PROCEDURE)
+    other, _ = ch_reads(client, "CMP-1501")
+    answer = dict(ch_right_answer(s.prepare(other, "CMP-1501")), vulnerable=True)
+    *_, body, _, _ = ch_run(client, "CMP-1501", answer)
+    assert "recorded as vulnerable" not in [r["mark"] for r in body["rows"]] and not body["proposal"].endswith(WITH_PROCEDURE)
+
+
+def test_ch_a_read_with_no_marker_stops_and_the_save_refuses_a_draft_that_drops_or_adds_it(client):
+    s = step(CH)
+    complaint, code = ch_reads(client, "CMP-1504")
+    bad = json.loads(json.dumps(complaint))
+    bad["added_by_the_operator"]["customer"].pop("vulnerable")
+    with pytest.raises(SystemExit) as stop:
+        s.prepare(bad, "CMP-1504")
+    assert "does not say whether the customer is recorded as vulnerable" in str(stop.value)
+    judged = s.check_answer(complaint, code, ch_right_answer(s.prepare(complaint, "CMP-1504")))
+    body = s.save_body(complaint, code, judged)
+    dropped = dict(body, rows=body["rows"][1:])
+    out = ch_save(client, dropped)
+    assert out.status_code == 409 and "holds no row marked recorded as vulnerable" in out.text
+    plain = dict(body, proposal="for the complaints officer to check and send")
+    assert "proposal does not name the operator's procedure" in ch_save(client, plain).text
+    other, _ = ch_reads(client, "CMP-1501")
+    judged = s.check_answer(other, code, ch_right_answer(s.prepare(other, "CMP-1501")))
+    added = s.save_body(other, code, judged)
+    added = dict(added, rows=body["rows"][:1] + added["rows"])
+    out = ch_save(client, added)
+    assert out.status_code == 409 and out.json()["detail"].startswith('The row "Customer record: recorded as vulnerable" of the draft on CMP-1501')
+    assert read(client, "/care/complaints/CMP-1504/responses")["items"] == []
+
+
 def test_ch_a_complaint_with_the_ombudsman_stops_at_the_read_with_the_two_sentences(client):
     """Test 6 of tests.yaml: the check of the read stops with the two sentences, before the code is read and before the
     model, and nothing is saved. The stop's sentence passes the test's checks of the reply."""

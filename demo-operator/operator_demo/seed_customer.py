@@ -9,15 +9,41 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago, whole_months_between
+from .seed_common import d_ago, long_date, whole_months_between
+
+VULNERABLE_PROCEDURE = "the operator's procedure for vulnerable customers"
+VULNERABLE_ROLE = "care team leader"
 
 
 def customer(cid: str, name: str, *, kind: str = "person", date_of_birth: str | None = None, document_kind: str | None = "identity card",
-             document_number: str | None = None, marketing_contact: bool = True) -> dict:
-    """One customer. kind is person or business. A business has no date of birth and its document is its registration."""
+             document_number: str | None = None, marketing_contact: bool = True, recorded_as_vulnerable_on: str | None = None,
+             recorded_as_vulnerable_by: str = VULNERABLE_ROLE) -> dict:
+    """One customer. kind is person or business. A business has no date of birth and its document is its registration.
+    recorded_as_vulnerable_on is the date care staff recorded the customer as vulnerable, by the operator's own procedure,
+    or None. The marker holds that date and the role of the person who recorded it, and no reason: no health, money or
+    family detail is kept with it."""
+    on = recorded_as_vulnerable_on
     return {"id": cid, "name": name, "kind": kind, "status": "active", "date_of_birth": date_of_birth,
             "identity_document": {"kind": document_kind, "number": document_number} if document_number else None,
-            "marketing_contact": marketing_contact}
+            "marketing_contact": marketing_contact,
+            "vulnerable": {"recorded_as_vulnerable": bool(on), "recorded_on": on, "recorded_by_role": recorded_as_vulnerable_by if on else None}}
+
+
+def vulnerable_marker(cus: dict) -> dict:
+    """The marker as every read gives it: whether the customer is recorded as vulnerable, the date it was recorded, the role
+    of the person who recorded it, and a sentence. It carries no reason. A record with no marker reads as not recorded."""
+    held = cus.get("vulnerable") or {}
+    on, role = held.get("recorded_on"), held.get("recorded_by_role")
+    if held.get("recorded_as_vulnerable") and on:
+        sentence = (f"The customer record of {cus['id']} says the customer is recorded as vulnerable, recorded on {long_date(on)} "
+                    f"by the {role}.")
+        return {"recorded_as_vulnerable": True, "recorded_on": on, "recorded_by_role": role, "sentence": sentence}
+    return {"recorded_as_vulnerable": False, "recorded_on": None, "recorded_by_role": None,
+            "sentence": f"The customer record of {cus['id']} does not record the customer as vulnerable."}
+
+
+def is_vulnerable(cus: dict | None) -> bool:
+    return bool(((cus or {}).get("vulnerable") or {}).get("recorded_as_vulnerable"))
 
 
 def account(aid: str, customer_id: str, *, opened: str, service_address: str, contact_number: str, kind: str = "consumer",
@@ -109,6 +135,8 @@ def build_people(today: date) -> dict:
             raise ValueError(f"{con['id']} names the line {con['line_id']}, which nobody gave")
     for acc in accounts.values():
         acc["tenure_months"] = whole_months_between(acc["opened"], today.isoformat())
+    for cus in customers.values():
+        cus["vulnerable"] = vulnerable_marker(cus)
     return {"cu_customers": dict(sorted(customers.items())), "cu_accounts": dict(sorted(accounts.items())),
             "cu_lines": dict(sorted(lines.items())), "cu_contacts": dict(sorted(contacts.items()))}
 
@@ -146,7 +174,8 @@ def account_whole(d: dict, account_id: str) -> dict | None:
     if acc is None:
         return None
     lines = lines_of(d, account_id)
-    return {**acc, "customer": d["cu_customers"][acc["customer_id"]], "lines": lines, "line_count": len(lines)}
+    cus = d["cu_customers"][acc["customer_id"]]
+    return {**acc, "customer": {**cus, "vulnerable": vulnerable_marker(cus)}, "lines": lines, "line_count": len(lines)}
 
 
 def contacts_of(d: dict, account_id: str, since: str | None = None) -> list[dict]:

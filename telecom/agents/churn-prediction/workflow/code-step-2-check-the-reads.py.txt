@@ -14,6 +14,7 @@ READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured", "day", "
 ITEM_KEYS = ("line", "customer", "account", "contacts_of_the_last_90_days", "added_by_the_operator")
 FACT_KEYS = ("line_kind", "plan_id", "unpaid_balance", "account_has_an_unpaid_balance", "tenure_months", "marketing_contact",
              "sentence")
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 CONDITION_KEYS = ("plan_kinds", "plan_ids", "leaving_measures_any_of", "account_has_no_unpaid_balance", "least_tenure_months")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -124,6 +125,9 @@ def checked_read(listing, asked=None):
             faults.append("the facts of %s do not hold %s" % (lid, ", ".join(lacks)))
         elif (facts["marketing_contact"] == "allowed") is not bool(item["customer"].get("marketing_contact")):
             faults.append("the facts of %s and its customer record say different things on marketing contact" % lid)
+        marker = item["customer"].get("vulnerable")
+        if not isinstance(marker, dict) or any(key not in marker for key in MARKER_KEYS)                 or not isinstance(marker["recorded_as_vulnerable"], bool) or not _plain(marker["sentence"]):
+            faults.append("the customer record of %s does not say whether the customer is recorded as vulnerable" % lid)
         if any(m["id"] == USAGE_DOWN and m["met"] and _later_period(m) is None for m in measures):
             faults.append("the sentence on %s of %s does not name its two periods" % (USAGE_DOWN, lid))
     if len(set(ids)) != len(ids):
@@ -196,15 +200,22 @@ def _left(item):
     return [m for m in item["added_by_the_operator"]["measures"] if m["met"] and m["id"] not in explained]
 
 
+def _vulnerable(item):
+    """True when the customer record says the customer is recorded as vulnerable. The read gives it: nothing else does."""
+    return (item["customer"].get("vulnerable") or {}).get("recorded_as_vulnerable") is True
+
+
 def _to_read(item):
-    """True when a reader has something to set beside the customer record: contact is allowed, a measure met is left once
-    a suspension is set aside, and the line has a note or a contact."""
-    return bool(item["customer"].get("marketing_contact")) and bool(_left(item)) and bool(_records(item))
+    """True when a reader has something to set beside the customer record: contact is allowed, the customer is not recorded
+    as vulnerable, a measure met is left once a suspension is set aside, and the line has a note or a contact."""
+    return (bool(item["customer"].get("marketing_contact")) and not _vulnerable(item) and bool(_left(item))
+            and bool(_records(item)))
 
 
 def prepare(listing, offers, asked=None):
-    """The question for the model: each line whose customer record allows marketing contact, with a measure met that is a
-    sign, and with a note or a contact, given with the account's notes and the contacts. The rest is marked by code."""
+    """The question for the model: each line whose customer record allows marketing contact and does not record the customer
+    as vulnerable, with a measure met that is a sign, and with a note or a contact, given with the account's notes and the
+    contacts. The rest is marked by code. The marker recorded as vulnerable is not sent."""
     listing = checked_read(listing, asked)
     checked_offers(offers)
     out = []
