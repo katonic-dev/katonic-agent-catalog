@@ -1,8 +1,8 @@
-# SLP-9 Opportunity records (invented)
+# SLP-9 Opportunity records (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-9 Opportunity records.** Keep each opportunity's stage, amount, close date and next step true to the deal.
 

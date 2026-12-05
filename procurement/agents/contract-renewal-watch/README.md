@@ -54,12 +54,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Contract Renewal Watch (automation)".
 - **The form.** One field, "Contract id or today".
 - **What a run does.** It takes the message "Prepare the renewal watch for" with the contract's id or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A clock, each working day at 07:00, with the field set to today. On the invented company, whose date is pinned at 30 November 2026, the clock's run is the watch for that day.
+- **What else starts it.** A clock, each working day at 07:00, with the field set to today. On the simulated company, whose date is pinned at 30 November 2026, the clock's run is the watch for that day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the category manager of each contract it lists.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CTR-8601`: notice date 29 Jan 2027, 40 working days before the end with a holiday left out, exactly 60 days ahead, and a next term ending exactly on the last allowed day. Renew. Proposal: a renewal to decide.
 - `CTR-8602`: the next term would run past five years, and spend exactly 10.0% above the yearly value, which is not a control point. Proposal: give notice.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `today`: the six rows in the window, in the order of their notice dates. Proposal: the rules do not cover it.
 - `CTR-8699`: the system holds no such contract. Two sentences, and nothing is saved. `CTR-8650`, a draft, and a date other than today each get the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

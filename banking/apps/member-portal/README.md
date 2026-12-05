@@ -1,6 +1,6 @@
 # Member portal (Meridian Trust Pension Scheme)
 
-**Invented. The Meridian Trust Pension Scheme, its member Tobias Wrenfield (MEM-5001), the funds and every figure on the page are made up for a demonstration. They are not real.**
+**Simulated. The Meridian Trust Pension Scheme, its member Tobias Wrenfield (MEM-5001), the funds and every figure on the page are made up for a demonstration. They are not real.**
 
 ## What it is
 
@@ -24,11 +24,11 @@ On Windows PowerShell:
 $env:PORTAL_DEMO = "true"; $env:PORT = "3470"; node server.js
 ```
 
-Open `http://localhost:3470/`. The stand-in answers the three suggested questions from fixed texts. The figures are as the invented bank's fund system holds them for MEM-5001 at its starting data. Every stand-in answer is labelled as coming from the stand-in. For any other question it says that it only knows three.
+Open `http://localhost:3470/`. The stand-in answers the three suggested questions from fixed texts. The figures are as the simulated bank's fund system holds them for MEM-5001 at its starting data. Every stand-in answer is labelled as coming from the stand-in. For any other question it says that it only knows three.
 
 ## Run it against a platform
 
-Build and publish the Member Fund Assistant first, with the invented bank's `funds` system connected. Then set these and start the server:
+Build and publish the Member Fund Assistant first, with the simulated bank's `funds` system connected. Then set these and start the server:
 
 ```
 KATONIC_BASE_URL=<address of your platform> KATONIC_API_KEY=<your key> PORTAL_AGENT_ID=<the agent's id> node server.js
@@ -56,6 +56,6 @@ Source: this repository, branch `main`. Framework: Node/React. Main file: `banki
 
 ## What it does not do
 
-- It has no sign-in. One invented member is fixed in a setting.
+- It has no sign-in. One simulated member is fixed in a setting.
 - It keeps nothing. A conversation lasts as long as the browser tab.
 - It gives no advice. The agent behind it is instructed to give information only, and says so when asked which fund to choose.

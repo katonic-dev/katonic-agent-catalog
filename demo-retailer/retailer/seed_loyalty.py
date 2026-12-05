@@ -4,7 +4,7 @@ campaign brief template.
 
 Planted, and written out below: members whose right suggestions are known, members who must get none, and
 rules that block a tempting suggestion. What a careful reader should conclude is kept in its own record set
-(loyalty_planted) and no operation serves it. A member is an invented name, a member number and an address that
+(loyalty_planted) and no operation serves it. A member is a simulated name, a member number and an address that
 ends in .invalid, and nothing more about the person.
 """
 
@@ -205,7 +205,7 @@ TEMPLATE_NOT_DECIDED = ("A brief sends nothing. The marketing lead owns the brie
 
 
 def brief_template_markdown() -> str:
-    out = ["# Campaign Brief Template (invented)", "", NOTICE, "",
+    out = ["# Campaign Brief Template (simulated)", "", NOTICE, "",
            "Version: 1.0. Owner: Head of Marketing. Every campaign of the Rowanmere Market loyalty programme starts with a "
            "brief in these eleven sections, in this order.", ""]
     for number, title, text in _TEMPLATE:

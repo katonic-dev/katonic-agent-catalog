@@ -1460,7 +1460,7 @@ def register(app, ctx: Ctx) -> None:
          "(or the version given). This is a change for a named person, held for the category manager and not for an agent; "
          "the wrapper of Quote Comparison calls it only after the category manager approves. It works the comparison out "
          "again and records the request's state as awarded, with the quote, the supplier and the value, who awarded and the "
-         "company date, and the award notice as sent to the supplier with its text from the draft. The invented company "
+         "company date, and the award notice as sent to the supplier with its text from the draft. The simulated company "
          "sends nothing real, and no purchase order is raised: the buyer raises it under the approval matrix. Refused with "
          "409, and nothing recorded, when the request is already awarded (\"RFQ-7711 was awarded on 1 Oct 2026. Nothing was "
          "recorded.\"), when its closing time is ahead, when no draft is saved for it (\"No draft award is saved for "
@@ -1510,7 +1510,7 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "change", "rfq_id": rid, "award": award,
                 "message": f"{rid} is recorded as awarded to {qid}, {named(d(), q['vendor_id'])}, {money(q['total'])}, by "
                            f"{body.awarded_by.strip()}, with the award notice as sent. Nothing real was sent: the company is "
-                           "invented. No purchase order was raised."}
+                           "simulated. No purchase order was raised."}
 
     # ---------------------------------------------------------------- agent 3
     ssr_p = Path(..., description="The sole-source request's id, for example SSR-7901.")

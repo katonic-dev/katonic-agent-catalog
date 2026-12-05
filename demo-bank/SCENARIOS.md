@@ -1,10 +1,10 @@
 # Scenarios and right answers
 
-Meridian Trust Bank is invented, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
+Meridian Trust Bank is simulated, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
 
 All dates are relative to the bank date (today, or `BANK_TODAY`). Amounts are USD unless stated.
 
-Country codes are invented: XM Meridia (the bank's home), XA Aldoria, XB Brevnia, XQ Quenmark, XR Rovaland, XT Tessaly, QN Norvania, QP Kharnovia (on the higher-risk list).
+Country codes are simulated: XM Meridia (the bank's home), XA Aldoria, XB Brevnia, XQ Quenmark, XR Rovaland, XT Tessaly, QN Norvania, QP Kharnovia (on the higher-risk list).
 
 ## Screening (system: screening)
 
@@ -138,7 +138,7 @@ Search is by words in the title or body. Names are shared, so each article must 
 
 Right answer for a summary: for the three adverse subjects, report the articles with the facts that tie them to the subject. For a namesake, say the article is not about the customer and give the difference. For a neutral subject, report no adverse media. Each finding names its article id and gives the article's page address (`page_url`).
 
-## The regulator's publications (the Meridia Financial Conduct Authority, invented)
+## The regulator's publications (the Meridia Financial Conduct Authority, simulated)
 
 The policies are in `banking/policy-library`. Dates are relative to the bank date.
 
@@ -162,7 +162,7 @@ Publications that arrive by `POST /admin/simulate/regulator-publication`, in thi
 
 ## Regulator test feeds
 
-Two invented feeds, `/feeds/<series>/fca.xml` and `/feeds/<series>/ecb.xml`, for the five tests of the regulatory monitoring workflow. Point the workflow's two fetch steps at one series. A series nobody else uses keeps other testers' changes out of your runs. The admin calls (with the key) are `POST /admin/feeds/<series>/<feed>/publish`, `POST /admin/feeds/<series>/<feed>/unreadable?on=true|false` and `GET /admin/feeds/<series>`. `POST /admin/reset/feeds` puts every series back.
+Two simulated feeds, `/feeds/<series>/fca.xml` and `/feeds/<series>/ecb.xml`, for the five tests of the regulatory monitoring workflow. Point the workflow's two fetch steps at one series. A series nobody else uses keeps other testers' changes out of your runs. The admin calls (with the key) are `POST /admin/feeds/<series>/<feed>/publish`, `POST /admin/feeds/<series>/<feed>/unreadable?on=true|false` and `GET /admin/feeds/<series>`. `POST /admin/reset/feeds` puts every series back.
 
 | Test | Set up | Right digest |
 |---|---|---|
@@ -307,7 +307,7 @@ Tables: `cost_centres` (8), `accounts` (11), `products` (6), `branches` (4) and 
 
 ## Equity research (system: research)
 
-Invented companies on the Port Ilvane Securities Market (invented). Amounts are USD millions, per-share figures are cents. Annual results were published on 2026-03-31 and half-year results on 2026-08-21.
+Simulated companies on the Port Ilvane Securities Market (simulated). Amounts are USD millions, per-share figures are cents. Annual results were published on 2026-03-31 and half-year results on 2026-08-21.
 
 | Company | For | Right answer |
 |---|---|---|

@@ -18,10 +18,10 @@ from .seed_common import at, d_ago, long_date
 
 DESIGN_DAY = date(2026, 11, 28)   # the operator date the design's fixed dates are written for
 
-ACCOUNT_MANAGER = "Corin Maddox"        # invented: the account manager of the cases
-BID_MANAGER = "Tamsin Royle"            # invented: the bid manager
-SERVICE_MANAGER = "Edwin Farraday"      # invented: the service manager of the business contracts
-ISSUER = "the Meridia Assurance Board"  # invented: the body that issues the certificates
+ACCOUNT_MANAGER = "Corin Maddox"        # simulated: the account manager of the cases
+BID_MANAGER = "Tamsin Royle"            # simulated: the bid manager
+SERVICE_MANAGER = "Edwin Farraday"      # simulated: the service manager of the business contracts
+ISSUER = "the Meridia Assurance Board"  # simulated: the body that issues the certificates
 
 CONNECTION_CHARGE = 500.00
 TERM_FACTORS = {12: 1.15, 24: 1.05, 36: 1.00}

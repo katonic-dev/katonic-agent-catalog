@@ -48,7 +48,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data (bank date 2026-11-24). Reset the bank before a run that saves.
+Against the simulated bank at its starting data (bank date 2026-11-24). Reset the bank before a run that saves.
 
 - `BAT-4001`, Harbourlight Services, 5 rows, control total 1,959.10: every row passes, the sum agrees.
 - `BAT-4002`, Stillwater Clinic, 6 rows, control total 1,883.00: row 4 names `MEM-5040`, who is not in the register. Row 5 repeats `MEM-5007`. Row 6 has an employee amount of -85.00. Rows 1 to 3 pass, 1,215.50. The control total includes the failed rows.
@@ -56,7 +56,7 @@ Against the invented bank at its starting data (bank date 2026-11-24). Reset the
 - `FRM-4001`, a transfer form for `MEM-5003`: the account number reads `5 8 2 [unreadable] 7 1 [4 or 9] 3 0`. It goes to a person. The name, date of birth and signature are fine.
 - `FRM-4002`, a transfer form for `MEM-5002`: the account number reads in full, `6 1 4 0 9 2 7 7 3 5`. Every check passes.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

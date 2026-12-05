@@ -1,8 +1,8 @@
-# TS-12 Disconnection for an unpaid bill (invented)
+# TS-12 Disconnection for an unpaid bill (simulated)
 
-Quillmoor Utilities (invented). A section of the tariffs and service terms.
+Quillmoor Utilities (simulated). A section of the tariffs and service terms.
 
-> Quillmoor Utilities is invented, and so is this document. It is written for demonstration. Nothing here describes a real utility, a real tariff, a real price or a real country.
+> Quillmoor Utilities is simulated, and so is this document. It is written for demonstration. Nothing here describes a real utility, a real tariff, a real price or a real country.
 
 Applies to: every service.
 

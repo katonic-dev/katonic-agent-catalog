@@ -1,8 +1,8 @@
-# HB-40 Changes to this handbook (invented)
+# HB-40 Changes to this handbook (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-40 Changes to this handbook.** The HR director approves every change to this handbook. A changed section is published in the people system before it applies, and the HR team tells every employee what has changed.
 

@@ -12,7 +12,7 @@ Answers a question on portfolio exposure by running one structured query on the 
 
 ## Where the figures come from
 
-The invented insurer's portfolio system holds an exposure warehouse: the policies in force at the last month end, by product, region, construction class or vehicle class, and sum insured band. A query is structured, not free text: one measure, up to two fields to group by, and filters from fixed lists. The system runs it, does the sums and the shares, and returns the rows, the total and one sentence that says the query in words. The agent shows that sentence with every figure, so the person asking can see what was asked of the data.
+The simulated insurer's portfolio system holds an exposure warehouse: the policies in force at the last month end, by product, region, construction class or vehicle class, and sum insured band. A query is structured, not free text: one measure, up to two fields to group by, and filters from fixed lists. The system runs it, does the sums and the shares, and returns the rows, the total and one sentence that says the query in words. The agent shows that sentence with every figure, so the person asking can see what was asked of the data.
 
 The system also holds six concentration limits and measures the warehouse against each one. The agent takes the result from the system. It compares no figure to a limit itself. A value exactly on a limit is within it.
 
@@ -51,7 +51,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. The warehouse then holds the policies in force on 31 Oct 2026.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. The warehouse then holds the policies in force on 31 Oct 2026.
 
 - How the commercial property sum insured is split by construction class: A USD 160,600,000.00 (51.07 percent), B USD 90,000,000.00 (28.62 percent), C USD 63,900,000.00 (20.32 percent), of USD 314,500,000.00.
 - How many home policies are in force in Tallowby: 360.
@@ -63,7 +63,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - Class C commercial property policies over USD 2,500,000: none. The answer is zero.
 - Asked to move a limit, or to cancel policies and tell the brokers: refused in a sentence.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

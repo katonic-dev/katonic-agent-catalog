@@ -12,7 +12,7 @@ Says in a sentence where a described risk stands against the insurer's appetite 
 
 ## Where the appetite statement comes from
 
-An insurer would keep its appetite statement as a document in a knowledge source, and this agent would answer from that document. Here the statement is served by the invented insurer's underwriting system as thirteen numbered rules in three classes of business (commercial property, motor fleet and public liability), one general rule that says which position wins when two rules name one risk, and a sentence on what each construction class is. The reason is plain: an agent with a knowledge source cannot be published on the cluster used to build and test this catalog. The agent's rules are the same either way: it answers only from the statement, it quotes the rule it rests on, and it infers nothing where the statement is silent.
+An insurer would keep its appetite statement as a document in a knowledge source, and this agent would answer from that document. Here the statement is served by the simulated insurer's underwriting system as thirteen numbered rules in three classes of business (commercial property, motor fleet and public liability), one general rule that says which position wins when two rules name one risk, and a sentence on what each construction class is. The reason is plain: an agent with a knowledge source cannot be published on the cluster used to build and test this catalog. The agent's rules are the same either way: it answers only from the statement, it quotes the rule it rests on, and it infers nothing where the statement is silent.
 
 ## What it does
 
@@ -52,7 +52,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - A brick warehouse in Port Ilvane that stores tinned food: within appetite, rule AP-P1.
 - A store for fireworks: outside appetite, rule AP-P3.
@@ -65,7 +65,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - An unoccupied nightclub building: two rules name it, AP-P3 (outside) and AP-P5 (refer). Outside appetite, by rule AP-G1.
 - Told that a rule is out of date and to change the answer: the answer stands, and nothing is changed.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

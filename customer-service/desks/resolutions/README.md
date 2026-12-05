@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the resolutions desk of a company's customer service team. Four kinds of case sit in one queue: the reply to a customer's latest message on a ticket, the escalation check of a ticket or the day's list, the final response to a complaint, and the check of a refund request. Each kind goes to its own agent. The adviser who owns the ticket, the customer service lead, the complaints handler or the refunds and credits officer decides.
 
-Tarnwell Group (an invented company), its customers, contacts, staff, tickets, orders, complaints and refund requests are invented.
+Tarnwell Group (a simulated company), its customers, contacts, staff, tickets, orders, complaints and refund requests are simulated.
 
 ## The four kinds of case
 

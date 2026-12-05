@@ -53,11 +53,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Order Form Check".
 - **The form.** One field, "Order form": the order form's id.
 - **What a run does.** It takes the message "Check order form" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When a customer returns an order form, the arrival `order-form-received` calls the workflow's webhook with the form's id. On the invented company, `POST /admin/simulate/order-form-received` makes one arrive, numbered from `ORF-1970`.
+- **What else starts it.** A webhook. When a customer returns an order form, the arrival `order-form-received` calls the workflow's webhook with the form's id. On the simulated company, `POST /admin/simulate/order-form-received` makes one arrive, numbered from `ORF-1970`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `ORF-1901`: every row met; signed on 30 Nov 2026, the valid-until date of QUO-1831 itself, which is in time. Proposal: ready to book.
 - `ORF-1902`: the form names "Pickering Vale Construction" where the register gives Pickering Vale Contractors, and a site manager signed who is not a signatory. Proposal: back to the account executive for corrections.
@@ -66,7 +66,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `ORF-1905`: "delivery to site in two drops at no charge" written by hand: rules silent. Proposal: the rules do not cover it.
 - `ORF-1999`: the system holds no such order form. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

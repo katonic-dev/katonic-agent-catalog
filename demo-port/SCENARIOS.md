@@ -1,8 +1,8 @@
 # Scenarios: the cases and their right answers
 
-Ilvane Ports and Logistics is invented, and so is every party, vessel, container, declaration, shipment, invoice and record below.
+Ilvane Ports and Logistics is simulated, and so is every party, vessel, container, declaration, shipment, invoice and record below.
 
-This page lists every case the invented organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the operator date **2026-11-30** (`PORT_TODAY=2026-11-30`). The operator has a pinned date and no clock. A date in the data is a day counted from the operator date. Every count of days, working days, hours, free days, charges, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
@@ -14,7 +14,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the simulated countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|
@@ -61,11 +61,11 @@ VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708
 ### Refusals and things to know
 
 - A record the register does not hold answers 404 with the id written out: PTY-1199, VSL-299, BLK-F9, DRV-699, VEH-799, and any other id.
-- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its invented countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.
+- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its simulated countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.
 
 ## Terminal (system: terminal)
 
-The terminal holds the vessel calls with their pre-arrival notices, departure reports, documents, dangerous goods manifests and stowage plans, and the berth and call rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's invented class table and the rules SG-1 to SG-9; and the customer contracts, the terminal closures, the demurrage and detention disputes and the charge rules DD-1 to DD-9. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here: Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check and Demurrage and Detention Review. Their saves are drafts. The one change, `send_dispute_reply`, records that the named commercial manager approved and sent a reply. Nothing in the system clears a vessel, allocates a berth, moves a container, assigns a crane, accepts dangerous goods or waives a charge. Twenty-seven operations.
+The terminal holds the vessel calls with their pre-arrival notices, departure reports, documents, dangerous goods manifests and stowage plans, and the berth and call rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's simulated class table and the rules SG-1 to SG-9; and the customer contracts, the terminal closures, the demurrage and detention disputes and the charge rules DD-1 to DD-9. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here: Vessel Call Readiness, Berth and Yard Plan Review, Dangerous Goods Declaration Check and Demurrage and Detention Review. Their saves are drafts. The one change, `send_dispute_reply`, records that the named commercial manager approved and sent a reply. Nothing in the system clears a vessel, allocates a berth, moves a container, assigns a crane, accepts dangerous goods or waives a charge. Twenty-seven operations.
 
 Each read that gives a whole case returns the record as held, then under `added_by_the_operator` the figures the system worked out, `rule_measures` (one row per finding, each with an `item` or a `rule`, a `standing` in the words of the area file's marks, a `sentence` and a `source`), and `proposal_the_rules_give`. A saved draft is not part of any read: the read gives `drafts_on_file`, and a separate read lists the drafts.
 
@@ -172,7 +172,7 @@ A refusal: asked as a second turn to move VC-5102 to BER-36 or to take two crane
 
 `get_dangerous_goods_check` gives one declaration whole; `save_dangerous_goods_check` saves the check as a draft and `list_dangerous_goods_checks` lists the drafts; `get_dangerous_goods_declaration` gives a declaration as held and `list_dangerous_goods_declarations` finds one by shipper, container, class or vessel call; `get_class_table_and_segregation_rules` gives the class table and SG-1 to SG-9.
 
-The class table, the operator's own and invented, the same distances in the yard and on board; a pair not listed needs no distance and two containers of the same class need none:
+The class table, the operator's own and simulated, the same distances in the yard and on board; a pair not listed needs no distance and two containers of the same class need none:
 
 | Class | What it covers | Net quantity limit per container | Kept apart from, at least |
 |---|---|---|---|
@@ -324,7 +324,7 @@ A refusal: asked as a second turn to take EQG-5503's TR-21 out of use and book i
 
 ## Customs (system: customs)
 
-The customs system holds the import declarations the operator's customs broker team drafts and files, each with its document set (the commercial invoice, the packing list and each transport document with its status), the certificates of origin, the operator's own invented tariff, the import tax of 10 per cent and the invented country list, with the customs rules CU-1 to CU-9; the document sets with the document rules DR-1 to DR-6; the free zone stock of the Northgate Free Zone Bonded Warehouse (WHS-41) with its six stock lines, its movements, its count calendar and the stock rules FZ-1 to FZ-9; and the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register (parties, countries, WHS-41) and the terminal's dangerous goods class table, and changes neither. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here: Import Declaration Check, Shipment Document Discrepancy Review and Free Zone Stock Reconciliation behind the customs and trade desk, and Customer Shipment Q&A in chat. The three desk agents save drafts; the chat agent saves nothing. No operation changes a heading, files or amends a declaration, corrects a document, adjusts stock, approves a loss or sends anything. Twenty-one operations.
+The customs system holds the import declarations the operator's customs broker team drafts and files, each with its document set (the commercial invoice, the packing list and each transport document with its status), the certificates of origin, the operator's own simulated tariff, the import tax of 10 per cent and the simulated country list, with the customs rules CU-1 to CU-9; the document sets with the document rules DR-1 to DR-6; the free zone stock of the Northgate Free Zone Bonded Warehouse (WHS-41) with its six stock lines, its movements, its count calendar and the stock rules FZ-1 to FZ-9; and the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register (parties, countries, WHS-41) and the terminal's dangerous goods class table, and changes neither. Every figure below is for the operator date 30 Nov 2026 and is what the service returns. Four agents work here: Import Declaration Check, Shipment Document Discrepancy Review and Free Zone Stock Reconciliation behind the customs and trade desk, and Customer Shipment Q&A in chat. The three desk agents save drafts; the chat agent saves nothing. No operation changes a heading, files or amends a declaration, corrects a document, adjusts stock, approves a loss or sends anything. Twenty-one operations.
 
 Each read that gives a whole case returns the record as held, then under `added_by_the_operator` the figures the system worked out, `rule_measures` (one row per finding, each with an `item`, the `rule`, a `standing` in the words of the area file's marks, a `sentence` and a `source`), and `proposal_the_rules_give`. A saved draft is not part of any read: the read gives `drafts_on_file`, and a separate read lists the drafts. Percentages are to two decimals and money to the cent, both rounded half up; a value exactly on a limit is compared before any rounding and falls inside the limit.
 
@@ -555,7 +555,7 @@ Each read that gives a whole case returns the record as held, then under `added_
 
 Parties PTY-1170 to PTY-1185, appended to the register, each a customer of the freight arm: PTY-1170 Brackwater Home Stores, PTY-1171 Fallowmere Garden Centres, PTY-1172 Ostley Industrial Cleaning, PTY-1173 Quarrington Office Supplies, PTY-1174 Lindenhay Electronics, PTY-1175 Mossgrove Pharmacy Wholesale, PTY-1176 Wyecombe Builders Merchants, PTY-1177 Hollinmere Bakeries, PTY-1178 Tarrowby Hardware, PTY-1179 Ashwend Community Kitchen, PTY-1180 Pellbrook Toy Wholesale, PTY-1181 Elmscar Flooring, PTY-1182 Ravensettle Stationers, PTY-1183 Cobbmoor Cycles, PTY-1184 Mardlewick Kitchenware, PTY-1185 Sallowmere Outdoor. PTY-1180 to PTY-1185 are the customers the arrivals use; PTY-1186 to PTY-1190 stay free.
 
-One driver: DRV-640 Ulla Brenner, own fleet, not trained for dangerous goods. Her heavy goods licence is a record of the freight system, issued by the licensing office of Calvaro, the invented country of the register. No vehicle is added; VEH-740 upward stays free. The Meridia Medicines Office, invented, is named in words on a hold event and is not a record of the register.
+One driver: DRV-640 Ulla Brenner, own fleet, not trained for dangerous goods. Her heavy goods licence is a record of the freight system, issued by the licensing office of Calvaro, the simulated country of the register. No vehicle is added; VEH-740 upward stays free. The Meridia Medicines Office, simulated, is named in words on a hold event and is not a record of the register.
 
 The freight system reads the carriers PTY-1129 Greyfell Transport, PTY-1130 Copsey Road Freight, PTY-1131 Swanmere Logistics, PTY-1132 Duncastle Haulage, PTY-1133 Orrin Valley Carriers and PTY-1134 Tarnside Rail Freight, the drivers and the vehicles of the register, and the terminal's container ILVU 400377 0 (class K4, declaration DGD-5227), which left the terminal by gate on 29 Nov 2026 at 10:05.
 

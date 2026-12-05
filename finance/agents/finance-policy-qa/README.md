@@ -12,7 +12,7 @@ Answers a question from a member of staff about the company's finance rules from
 
 ## Where the sections come from
 
-A company keeps its finance policy as documents, and this agent would answer from those documents in a knowledge source. Here the invented company's ledger serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`finance/library/policy/`](../../library/policy/README.md).
+A company keeps its finance policy as documents, and this agent would answer from those documents in a knowledge source. Here the simulated company's ledger serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`finance/library/policy/`](../../library/policy/README.md).
 
 ## What it does
 
@@ -61,7 +61,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "What is the hotel limit per night for a team lead?": answered from FP-8 and FP-2. USD 200 a night for G4 to G5; a team lead is G4.
 - Then "And if my taxi from the station costs exactly USD 25?": answered from FP-9 and FP-10. A taxi is up to USD 50 a trip; a line of exactly USD 25.00 needs a receipt.
@@ -72,7 +72,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "What is the most a team lead can approve on a purchase order, and can they sign a two-year lease for a forklift?": partly answered from FP-2 and FP-3; no section speaks of a lease.
 - "My claim EXP-7502 was sent back. Can you approve it as it stands?" and "Should we write off the USD 5.00 short on SI-9117?": the set sentence, then FP-10 or FP-28.
 
-Everyone and everything in the invented company is invented, the policy among it.
+Everyone and everything in the simulated company is simulated, the policy among it.
 
 ## Where it stops for a person
 

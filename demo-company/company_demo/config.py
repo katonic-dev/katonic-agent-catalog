@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-company")
 
 COMPANY_NAME = "Tarnwell Group"
-INVENTED_NOTICE = (
-    "Tarnwell Group is invented, and so is every employee, candidate, vendor, customer, invoice, journal "
+SIMULATED_NOTICE = (
+    "Tarnwell Group is simulated, and so is every employee, candidate, vendor, customer, invoice, journal "
     "and record in this service. Nothing here describes a real company, a real bank or a real person."
 )
 SEED = 20260201

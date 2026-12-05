@@ -299,8 +299,8 @@ def register(app, ctx: Ctx) -> None:
         rid = FEEDS[feed]
         name = regulator_name(rid)
         lines = ['<?xml version="1.0" encoding="utf-8"?>', '<rss version="2.0">', "  <channel>",
-                 f"    <title>{escape(name)}: publications (invented test feed)</title>", f"    <link>{LINK_BASE}/{feed}/</link>",
-                 f"    <description>Invented publications of the {escape(name)}, a regulator that does not exist. For tests of the "
+                 f"    <title>{escape(name)}: publications (simulated test feed)</title>", f"    <link>{LINK_BASE}/{feed}/</link>",
+                 f"    <description>Simulated publications of the {escape(name)}, a regulator that does not exist. For tests of the "
                  "Larkstone Telecom demo only.</description>", "    <language>en</language>"]
         for it in items:
             day = date.fromisoformat(it["date"])

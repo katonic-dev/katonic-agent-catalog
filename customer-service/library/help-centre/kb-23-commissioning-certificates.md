@@ -1,8 +1,8 @@
-# KB-23 Commissioning certificates (invented)
+# KB-23 Commissioning certificates (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-23 Commissioning certificates.** A commissioning certificate is issued when an installation is tested and handed over. A copy can be asked for with the job number.
 

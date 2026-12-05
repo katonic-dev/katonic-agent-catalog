@@ -43,7 +43,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `PAR-7101`: USD 642.10 owed. Every rule is met. The customer is on the hardship register (`HR-01`), so the customer is referred to the hardship programme and the options carry no fee. `UP-4105` is registered for life support, in a row of its own. Proposal: to offer.
 - `PAR-7102`: two broken arrangements in the last 12 months; a third is older and not counted. A disconnection warning does not go ahead while the request is considered. Proposal: for the team leader.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `PAR-7104`: a note on the account says the customer is on the hardship programme; the register holds no entry. Both stand, and the options are shown without the fee. Proposal: for the team leader.
 - `PAR-7199`: the system holds no such request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

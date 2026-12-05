@@ -107,7 +107,7 @@ def test_the_markdown_file_is_what_the_data_gives(article_id):
     text = text_of(article_id)
     sec = next(s for s in docs.SECTIONS if s[0] == article_id)
     assert text == docs.markdown(sec), "run tools/make_help_centre_documents.py again"
-    assert "invented" in text.splitlines()[0]
+    assert "simulated" in text.splitlines()[0]
     assert chr(0x2014) not in text
 
 
@@ -129,6 +129,6 @@ def test_what_is_kept_on_purpose_is_in_the_documents_as_the_data_has_it():
 
 def test_the_folder_has_a_readme_that_is_what_the_script_writes():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert readme == docs.readme() and "invented" in readme.splitlines()[0]
+    assert readme == docs.readme() and "simulated" in readme.splitlines()[0]
     for aid in PUBLISHED:
         assert f"{docs.FILES[aid]}.md" in readme

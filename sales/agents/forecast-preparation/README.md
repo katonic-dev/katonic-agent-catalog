@@ -55,12 +55,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Forecast Preparation".
 - **The form.** Two fields, "Account owner (employee id)" and "Quarter or today".
 - **What a run does.** It takes the message "Prepare the forecast of" with the owner's employee id, "for" and the quarter or today. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A clock, each Friday at 15:00, one schedule for each of the five account owners, each carrying its owner and the word today. On the invented company, whose date is pinned at 30 November 2026, the quarter running is 2026-Q4.
+- **What else starts it.** A clock, each Friday at 15:00, one schedule for each of the five account owners, each carrying its owner and the word today. On the simulated company, whose date is pinned at 30 November 2026, the quarter running is 2026-Q4.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the sales director.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `EMP-3040` for `2026-Q4` (or for `today`): forecast USD 108,000.00, gap USD 42,000.00; the call USD 118,800.00 is 10.0% above, exactly the limit, which stands. Proposal: the call stands on the records.
 - `EMP-3041` for `2026-Q4`: OPP-1502 is in commit at propose, not met; forecast USD 66,742.00; the call 19.9% above, differs. Proposal: back to the owner.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `EMP-3353` for `2026-Q4`: OPP-1551 runs over three years; the forecast is USD 140,336.00 with the whole value and USD 82,736.00 with the first year, and the call differs one way and stands the other. Proposal: the rules do not cover it.
 - `EMP-3399` for `2026-Q4`: the register holds no such owner. Two sentences, and nothing is saved. `EMP-3040` for `2027-Q1`: the system's sentence that a forecast is prepared for the quarter running, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

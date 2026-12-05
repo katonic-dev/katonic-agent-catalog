@@ -15,15 +15,17 @@ PARTS = ROOT / "scenarios"
 OUT = ROOT / "SCENARIOS.md"
 ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement", "council", "parking", "housing", "finance", "records"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
-PART_FILES = {"licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals"],
-              "cases": ["cases", "cases-replies", "cases-guide", "cases-information"],
-              "procurement": ["procurement", "procurement-suppliers"]}
+PART_FILES = {"grants": ["grants", "grants-monitoring"],
+              "council": ["council", "council-minutes", "council-interests"],
+              "licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals", "licensing-enforcement", "licensing-visits", "licensing-drawings", "licensing-due", "licensing-premises"],
+              "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release", "cases-complaints", "cases-ombudsman"],
+              "procurement": ["procurement", "procurement-suppliers", "procurement-notices"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 
-Port Ilvane Municipality is invented, and so is every resident, business, premises, application, licence, inspection and record below.
+Port Ilvane Municipality is simulated, and so is every resident, business, premises, application, licence, inspection and record below.
 
-This page lists every case the invented authority holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated authority holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the authority date **2026-11-30** (`MUNICIPALITY_TODAY=2026-11-30`). The authority has a pinned date and no clock. A date in the data is a day counted from the authority date. Every count of days, working days, square metres, percentages and fees on this page is a figure the service returns. No agent works one out.
 

@@ -1,4 +1,4 @@
-# Catalogue documents (invented)
+# Catalogue documents (simulated)
 
 The published terms, the plans with their add-ons, and the roaming zones and rates of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real plan, a real price or a real country.
 

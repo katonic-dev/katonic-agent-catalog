@@ -151,7 +151,7 @@ def build(ctx: Ctx):
                       description="This system holds two binders and two treaties with numbered terms, the bordereaux sent under "
                                   "them, paid claims with the recoveries already raised, and the partners (administrators, repair "
                                   "networks and suppliers) with their service levels, the month's figures and their credentials. "
-                                  "Every coverholder, reinsurer and partner is invented. The system does every sum, share and day "
+                                  "Every coverholder, reinsurer and partner is simulated. The system does every sum, share and day "
                                   "count and gives its working. Every save is a draft with who wrote it, a time and a version "
                                   "number. Nothing here books a recovery, pays, rejects a bordereau or contacts a reinsurer, a "
                                   "coverholder or a supplier: a person decides.")

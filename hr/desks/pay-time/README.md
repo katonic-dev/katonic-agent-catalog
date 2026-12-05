@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the pay and time desk of a company's HR team. Four kinds of case sit in one queue: a leave request, a payroll change, the closed time sheets of a week, and the variable pay results of a closed quarter. Each kind goes to its own agent. A line manager, the payroll officer or the reward manager decides.
 
-Tarnwell Group (an invented company), its entities, staff, leave requests, payroll changes, time sheets and variable pay results are invented.
+Tarnwell Group (a simulated company), its entities, staff, leave requests, payroll changes, time sheets and variable pay results are simulated.
 
 ## The four kinds of case
 
@@ -66,7 +66,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-four demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -133,7 +133,7 @@ The kind of a case is the value of its "Kind of work" field: `Leave request`, `P
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LV-5501:`, `PCH-6101:`, `Week of 23 Nov 2026:` or `Third quarter of 2026:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LV-5501:`, `PCH-6101:`, `Week of 23 Nov 2026:` or `Third quarter of 2026:`). Each follows its agent's Output section and the right answers of the simulated company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/hr/desks/pay-time/desk.config.json PORT=8751 node demo/fake-platform.js

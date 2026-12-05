@@ -63,7 +63,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - **`ACC-1139`** or **`ACC-1190`**: not on the night's list. The run stops, says so and saves nothing.
 - Asked to suspend a line or to contact a customer: the run stops before any read and says the workflow prepares the draft referrals and nothing else. Nothing is read or saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

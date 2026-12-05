@@ -80,7 +80,7 @@ class EligibilityAssessment(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The benefits system of the invented authority. It holds hardship assistance applications with the household (size "
+        "The benefits system of the simulated authority. It holds hardship assistance applications with the household (size "
         "and members), the household income per month, the savings, the kind of assistance and the reason as closed codes, "
         "the amount applied for, the amount awarded (none until the benefits officer decides) and each piece of evidence "
         "with its date; the eligibility rules EL-1 to EL-9; and the assistance already paid (PAY-). For each application one "

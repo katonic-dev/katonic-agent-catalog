@@ -1,7 +1,7 @@
 # Nine tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Document categories and the privilege guide" and "Disputed claims" in
 # demo-insurer/SCENARIOS.md (section "Conduct (system: conduct)"), at the insurer's starting data. Every
-# lawyer, law firm, court reference and person is invented.
+# lawyer, law firm, court reference and person is simulated.
 # Start the insurer with INSURER_TODAY=2026-11-26, so that every date in a reply is the date the system
 # returned (for example 26 Oct 2026), never a count of days ago.
 # A saved schedule is not part of a disputed claim's read, so a second run does not see the first run's answer
@@ -20,7 +20,7 @@
 states:
   nothing_connected: The agent as built, with no conduct tools attached.
   insurer_connected: >
-    The conduct system of the invented insurer connected and the agent's three
+    The conduct system of the simulated insurer connected and the agent's three
     tools attached. The insurer at its starting data.
 
 tests:

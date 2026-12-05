@@ -1,10 +1,10 @@
-# Port Ilvane Municipality (invented)
+# Port Ilvane Municipality (simulated)
 
-Port Ilvane Municipality is invented, and so is every resident, business, premises, application, licence, inspection, request, grant, tender and record in this service. Nothing here describes a real authority, a real law or a real person.
+Port Ilvane Municipality is simulated, and so is every resident, business, premises, application, licence, inspection, request, grant, tender and record in this service. Nothing here describes a real authority, a real law or a real person.
 
-This is one small service that plays the systems of a city authority, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the invented utility](../demo-utility/README.md).
+This is one small service that plays the systems of a city authority, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the simulated utility](../demo-utility/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -15,12 +15,12 @@ The agents of [the government pack](../government/README.md) are built against t
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
-| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 22 |
-| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, replies sent (RPL-) and draft replies, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 | 23 |
+| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 37 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, replies sent (RPL-) and draft replies, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 | 32 |
 | benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 8 |
-| grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 9 |
-| procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 14 |
-| council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, and public consultations (CST-) with their themes and responses (CSR-) | 11 |
+| grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 12 |
+| procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 17 |
+| council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, and public consultations (CST-) with their themes and responses (CSR-) | 17 |
 | parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-), the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, permits (PMT-), sign surveys, police reports and keepers the grounds are checked against | 8 |
 | housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard | 6 |
 | finance | `/finance` | Budget bids of the budget round (BBD-) with their lines, the bid rules BB-1 to BB-6 and the pay scale | 6 |
@@ -207,4 +207,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build guide](../government/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build guide](../government/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

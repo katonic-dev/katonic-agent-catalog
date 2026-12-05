@@ -69,5 +69,41 @@ CASES += [
     "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4699", "RCF-4623", "RCF-4632", "RCF-4641",
 ]
 
+# Code Enforcement Case File
+CASES += ["ENF-5601", "ENF-5602", "ENF-5603", "ENF-5604", "ENF-5605", "ENF-5699", "ENF-5581", "ENF-5582"]
+
+# Premises Pre-Inspection Brief
+CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5799"]
+
+# Permit Drawing Figures Extraction
+CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]
+
+# Disclosure Redaction Proposal
+CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
+
+# Premises Inspection Due List
+CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
+
+# Committee Minutes Draft
+CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"]
+
+# Council Complaints Annual Report
+CASES += ["2025", "2024", "2023", "2026", "2019"]
+
+# Ombudsman Enquiry Response Pack
+CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8199"]
+
+# Grant Monitoring Report Review
+CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8499"]
+
+# Public Contract Notice Draft
+CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"]
+
+# Councillor Interest Agenda Check
+CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4799"]
+
+# Licensed Premises Complaint Review
+CASES += ["PLN-5901", "PLN-5902", "PLN-5903", "PLN-5904", "PLN-5999"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]

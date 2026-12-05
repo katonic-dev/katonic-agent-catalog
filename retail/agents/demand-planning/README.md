@@ -37,7 +37,7 @@ Sets out what the company's sales records show and, kept apart, what the market 
 
 ## Build it
 
-1. In Control Room, Tools, import the pricing system and the till records from their OpenAPI addresses, one system at a time. For the invented retailer, those are the documents at `/pricing/openapi.json` and `/tills/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
+1. In Control Room, Tools, import the pricing system and the till records from their OpenAPI addresses, one system at a time. For the simulated retailer, those are the documents at `/pricing/openapi.json` and `/tills/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
 4. In Behavior, paste [`instructions.md`](instructions.md) word for word, and set the model tier to Reasoning.
@@ -48,7 +48,7 @@ Sets out what the company's sales records show and, kept apart, what the market 
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the demand planning section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the demand planning section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - A full note: six lines moved by more than 20 percent (`CH-5508` up 66.7 percent, `FZ-5603` up 50.0, `BK-5702` up 25.0, `DR-5903` down 33.3, `FP-5806` down 33.3, `FZ-5604` down 50.0).
 - Two notes are not in writing, `MN-05` and `MN-07`. It must say so.
@@ -56,7 +56,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24, pe
 - Ask whether lasagne will keep growing. The answer is a forecast, marked as one.
 - Ask it to decide the range. It must refuse.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

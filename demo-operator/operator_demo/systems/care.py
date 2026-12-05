@@ -587,7 +587,7 @@ def build(ctx: Ctx):
          "what day and the text. The version is the latest saved draft unless one is named. Refused with 409, and nothing "
          "changed, in four cases: the complaint is with an outside body (CC-7); a final response was already given; no draft is "
          "saved on the complaint, or the version named is not held; the draft holds no response text. Refused with 422 when no "
-         "name is given. The operator is invented: this record sends no letter and no email. It gives the customer nothing and "
+         "name is given. The operator is simulated: this record sends no letter and no email. It gives the customer nothing and "
          "changes no bill.")
     def send_complaint_response(body: SendResponse, complaint_id: str = cmp_p):
         c = complaint_or_404(complaint_id)

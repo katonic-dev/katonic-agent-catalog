@@ -1,0 +1,42 @@
+id: committee-minutes-draft
+name: Committee Minutes Draft
+pack: government
+area: Council and democracy
+summary: >
+  Reads a committee meeting already held, the officer's notes of the
+  discussion and the resolutions the committee clerk recorded, and drafts the
+  minutes in the council's order: who was present, the declarations of
+  interest, and for each agenda item the discussion as the notes give it and
+  the resolution worded as recorded. It never approves, signs or publishes
+  the minutes: the committee clerk checks them and the chair signs them.
+
+type: workflow
+form: acting
+started_by: The committee clerk asking for the draft minutes of a meeting already held
+
+meets_people_through: application
+application: Work Room, Automations
+
+# The clerk sends one message with the meeting's id and reads the reply in Work Room, Automations. One read gives the
+# attendance, the agenda in order with each resolution as the clerk recorded it and the vote, and the officer's notes of
+# the discussion as typed. The system does not read the notes: the workflow's one model step does, and code holds that
+# answer to the notes. Every resolution comes from the clerk's record and never from the notes.
+needs:
+  - id: council-system
+    kind: api
+    required: true
+    label: The authority's council system, to read a committee meeting already held with its notes, and to save draft minutes
+    operations:
+      - get_meeting_for_minutes
+      - save_minutes_draft
+
+demo_municipality_systems: [council]
+
+stops_for_a_person:
+  - "The committee clerk checks the minutes and the chair signs them at the next meeting. The agent approves, signs and publishes nothing."
+  - "Where the notes give a decision the clerk's record does not hold, the agent shows the notes' sentence and records no resolution, for the clerk to confirm with the chair."
+  - "The agent words every resolution as the clerk recorded it, and never takes a vote or a resolution from the notes."
+
+# Saving the minutes is a draft kept with its author, a time and a version number. The meeting's record is unchanged.
+changes:
+  - {tool: save_minutes_draft, waits_for_approval: false}

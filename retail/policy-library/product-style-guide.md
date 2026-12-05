@@ -1,6 +1,6 @@
-# Product Style Guide (invented)
+# Product Style Guide (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the document of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer.
 
 Version: 1.3. Owner: Head of E-commerce. It covers the descriptions and image tags of Rowanmere Market's online shop.
 

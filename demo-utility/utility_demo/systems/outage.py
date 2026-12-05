@@ -194,7 +194,7 @@ class PostOutageReview(ForgivingModel):
 # ------------------------------------------------------------------ the system
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The outage system of the invented utility. It holds the outages of electricity and water, each with the calls that came "
+        "The outage system of the simulated utility. It holds the outages of electricity and water, each with the calls that came "
         "in, the crews sent, the estimates of restoration with when each was given, the notices and life-support phone calls "
         "made, the restoration steps with the customers back at each, and the cause the crew recorded; the device events of the "
         "control system; the notice rules NR-1 to NR-6 and the notice templates; the format of a post-outage review; and the "
@@ -1020,7 +1020,7 @@ def build(ctx: Ctx):
          "Record that the duty manager approved and sent the notices of an outage (change)",
          "Record that a named duty manager approved one saved set of notices and sent it. This is a change for a named person, "
          "held for the duty manager and not for an agent; the wrapper of Customer Outage Notification calls it only after the duty "
-         "manager approves. The invented utility sends nothing real: it records on the outage which version was sent, by whom, "
+         "manager approves. The simulated utility sends nothing real: it records on the outage which version was sent, by whom, "
          "when, and to which parties. With no version given, the latest saved version is sent. Refused with 409, and nothing "
          "changed, when no set of notices is saved, when no saved set has the version given, or when that version is already "
          "recorded as sent. Refused with 422 when no name is given. It changes no status and restores nothing.")
@@ -1044,7 +1044,7 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "outage_id": o["id"], "sent": record,
                 "message": (f"Version {version} of the notices of {o['id']} is recorded as sent by {body.sent_by}: "
-                            f"{_plural(len(told), 'notice')}. Nothing real was sent: the utility is invented.")}
+                            f"{_plural(len(told), 'notice')}. Nothing real was sent: the utility is simulated.")}
 
     # ------------------------------------------------------------ timeline and review
     @reg(app, "get", "/outages/{outage_id}/timeline", "get_outage_timeline", "Get the timeline of an outage for its review",

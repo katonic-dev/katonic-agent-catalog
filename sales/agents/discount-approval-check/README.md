@@ -62,7 +62,7 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - `QUO-1845`: 4.0%, no approval is needed. Proposal: for the deal desk manager, no approval is needed.
 - `QUO-1849`: the system answers 404: "No quote with id QUO-1849. The sales system holds no quote with that id. Nothing else was looked up and nothing was saved."
 
-Everyone and everything in the simulated company is invented. The step test [`test_workflow_steps_sales_discount_approval_check.py`](../../../demo-company/tests/test_workflow_steps_sales_discount_approval_check.py) holds the workflow form to every case above.
+Everyone and everything in the simulated company is simulated. The step test [`test_workflow_steps_sales_discount_approval_check.py`](../../../demo-company/tests/test_workflow_steps_sales_discount_approval_check.py) holds the workflow form to every case above.
 
 ## Where it stops for a person
 

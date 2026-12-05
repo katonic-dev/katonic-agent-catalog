@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the outage and field desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its network, its customers, its outages, its switching plans and its work orders are invented.",
+  "$comment": "What makes the generic case desk the outage and field desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its network, its customers, its outages, its switching plans and its work orders are simulated.",
   "desk": {
     "id": "outage-field",
     "name": "Outage and field desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No account was supplied with this case. Work from the outage, the switching plan or the work order the case names, read from the utility's systems.",
     "askPlaceholder": "For example: which record gives the time of the first call?",
     "searchPlaceholder": "Search by outage, plan, work order, equipment, place or kind",
-    "demoNote": "Demo data: the utility, its network, its customers, its outages, its plans and its work orders are invented. Nothing here operates a device, issues a permit, sends a notice or schedules work.",
+    "demoNote": "Demo data: the utility, its network, its customers, its outages, its plans and its work orders are simulated. Nothing here operates a device, issues a permit, sends a notice or schedules work.",
     "listFields": [
       "when"
     ],

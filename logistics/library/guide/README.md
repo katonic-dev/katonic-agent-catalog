@@ -1,6 +1,6 @@
-# The customer service guide (invented)
+# The customer service guide (simulated)
 
-The customer service guide of Ilvane Ports and Logistics, an invented port and logistics operator, as documents: one Markdown file for each of the forty numbered sections on the container terminal of Port Ilvane, the Northgate Free Zone Bonded Warehouse and the freight services. Nothing here describes a real port, a real service, a real charge or a real country.
+The customer service guide of Ilvane Ports and Logistics, a simulated port and logistics operator, as documents: one Markdown file for each of the forty numbered sections on the container terminal of Port Ilvane, the Northgate Free Zone Bonded Warehouse and the freight services. Nothing here describes a real port, a real service, a real charge or a real country.
 
 | Section | File |
 |---|---|
@@ -47,7 +47,7 @@ The customer service guide of Ilvane Ports and Logistics, an invented port and l
 
 ## Why they are here
 
-The invented operator serves each section as a numbered record through its customs system (`search_customer_guide`, `get_guide_section`), so that an agent can be tried before any document store is connected. A real operator keeps its guide as documents. These files are the same texts as documents, for trying the Customer Shipment Q&A agent with a knowledge source.
+The simulated operator serves each section as a numbered record through its customs system (`search_customer_guide`, `get_guide_section`), so that an agent can be tried before any document store is connected. A real operator keeps its guide as documents. These files are the same texts as documents, for trying the Customer Shipment Q&A agent with a knowledge source.
 
 Some things in the texts are kept on purpose. CG-15 says storage in the free zone warehouse is free for the first 10 days after the goods enter bond, and CG-16 charges each pallet position from the day the goods enter bond; neither is corrected, so an answer states both. No section gives a charge for dangerous goods, and none speaks of customers visiting the free zone warehouse, so a question the guide does not answer has a real case. CG-6 to CG-9 repeat the terminal's charge rules DD-1 to DD-9 word for word.
 

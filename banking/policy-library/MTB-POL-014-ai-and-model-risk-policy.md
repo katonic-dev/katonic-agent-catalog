@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Policy MTB-POL-014: Artificial intelligence and model risk
 
 Version 2.1. Owner: Head of Model Risk. Approved by the Risk Committee, 3 March 2026. Next review: March 2027.

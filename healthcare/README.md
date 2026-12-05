@@ -1,8 +1,8 @@
 # Healthcare pack
 
-A starter pack: eighteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one invented organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the invented country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
+A starter pack: eighteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the simulated country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
-The invented organisation's systems run with their tests in [demo-health](../demo-health/README.md), and the patient and staff guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+The simulated organisation's systems run with their tests in [demo-health](../demo-health/README.md), and the patient and staff guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
 - To build it, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
@@ -14,7 +14,7 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 - **A starter pack.** Eighteen agents, one proven example of each kind of work a health organisation does, rather than every agent it could use.
 - **A workflow agent is a tested chat agent with a workflow around it.** The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its one work step hands the case to the agent, and an approval step stands before any change that waits for a person. Its `workflow.yaml` holds the trigger, the form and the steps.
 - **The system does the sums.** Weeks waited, days to a breach, lengths of stay, delayed days, the filing limit for an appeal, the duty of candour deadline, audit compliance percentages, case numbers against a minimum, amounts by category: these come from the organisation's systems as figures. The agent's work is the reading.
-- **The systems speak the words of a public standard.** Referrals, appointments, admissions, coverage, claims, claim responses and incidents use the resource names of HL7 FHIR. The invented organisation is not an implementation of it and claims no conformance. The codes are an invented code table; no real code set, drug or device is named.
+- **The systems speak the words of a public standard.** Referrals, appointments, admissions, coverage, claims, claim responses and incidents use the resource names of HL7 FHIR. The simulated organisation is not an implementation of it and claims no conformance. The codes are a simulated code table; no real code set, drug or device is named.
 
 ## The agents
 
@@ -58,12 +58,12 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 3. **A knowledge source.** The patient and staff guide, policies and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented organisation in [`demo-health/`](../demo-health/README.md) offers the first two routes, and its [scenario list](../demo-health/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, the simulated organisation in [`demo-health/`](../demo-health/README.md) offers the first two routes, and its [scenario list](../demo-health/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 
 The agents and desks are our own. Before the design was written, public standards and public repositories were read for ideas, and no code and no sample data was taken: [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) names each, its licence, and what was taken from it as a design.
 
-## Invented data
+## Simulated data
 
-Halverne Health does not exist. Every patient, practitioner, referral, appointment, admission, claim, bill, incident and record of it in this repository is invented, and is labelled as invented where it appears. No law, payer, regulator, code set, drug or device in this pack is real. Nothing here is clinical advice.
+Halverne Health does not exist. Every patient, practitioner, referral, appointment, admission, claim, bill, incident and record of it in this repository is simulated, and is labelled as simulated where it appears. No law, payer, regulator, code set, drug or device in this pack is real. Nothing here is clinical advice.

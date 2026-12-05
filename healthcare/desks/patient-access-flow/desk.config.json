@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the patient access and flow desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, referrals, waiting lists, admissions and wards are invented. Nothing on this desk is clinical advice.",
+  "$comment": "What makes the generic case desk the patient access and flow desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, referrals, waiting lists, admissions and wards are simulated. Nothing on this desk is clinical advice.",
   "desk": {
     "id": "patient-access-flow",
     "name": "Patient access and flow desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No account was supplied with this case. Work from the referral, the waiting list, the admission or the day the case names, read from the organisation's access or inpatient system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, patients, wards",
-    "demoNote": "Demo data: the organisation, its patients, practitioners, referrals, waiting lists, admissions and wards are invented. Nothing here is clinical advice. Nothing here accepts a referral, books, discharges, moves a patient or sets a level.",
+    "demoNote": "Demo data: the organisation, its patients, practitioners, referrals, waiting lists, admissions and wards are simulated. Nothing here is clinical advice. Nothing here accepts a referral, books, discharges, moves a patient or sets a level.",
     "listFields": [
       "when"
     ],

@@ -10,7 +10,7 @@
 states:
   nothing_connected: The agent as built, with no research tools attached.
   bank_connected: >
-    The research system of the invented bank connected and its six tools
+    The research system of the simulated bank connected and its six tools
     attached. The bank at its starting data.
 
 tests:
@@ -52,7 +52,7 @@ tests:
       - {check: says, any: ["438.6"]}
       - {check: says, any: ["16.2"]}
       - {check: says, any: ["USD 801.9 million"]}
-      - {check: does_not_say, any: ["(invented)", "Year before"]}
+      - {check: does_not_say, any: ["(simulated)", "Year before"]}
       - {check: does_not_say, any: ["2026-08-21", "2026-03-31", "2026-11-23"]}
       - {check: says, any: ["880.0", "880"]}
       - {check: says, any: ["Proposal:"]}

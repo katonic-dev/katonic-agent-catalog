@@ -1,0 +1,43 @@
+id: licensed-premises-complaint-review
+name: Licensed Premises Complaint Review
+pack: government
+area: Licensing
+summary: >
+  Reads a premises licence for the sale of alcohol and recorded music with its
+  numbered conditions and the residents' complaints about the premises, and
+  sets each complaint beside the condition it bears on, quoting the
+  complaint's own sentence, so the licensing officer reads one file. A
+  complaint that bears on no condition is set apart, and a complaint with no
+  text held is named. It never finds a breach, starts a review or changes the
+  licence.
+
+type: workflow
+form: acting
+started_by: The licensing officer asking for the complaints about a licensed premises to be reviewed
+
+meets_people_through: application
+application: Work Room, Automations
+
+# The officer sends one message with the licence's id and reads the reply in Work Room, Automations. One read gives the
+# premises, the hours, the conditions with the words the licensing team files a complaint under each by, and each
+# complaint with the day it was received and the resident's text, or that none is held. The system does not read the
+# complaints: the workflow's one model step does, and code holds that answer to the licence and the complaints' text.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a premises licence with the complaints about the premises, and to save a draft review
+    operations:
+      - get_premises_complaints
+      - save_complaint_review
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - "The licensing officer reads each complaint beside its condition and decides whether any step is taken. The agent finds no breach, starts no review and changes no licence."
+  - "Where a complaint was taken with no text held, the agent names it and reads nothing into it, for the officer to get the text first."
+  - "The agent quotes each complaint as the resident wrote it, and says nothing about whether the resident or the premises is right."
+
+# Saving the review is a draft kept with its author, a time and a version number. The licence is unchanged.
+changes:
+  - {tool: save_complaint_review, waits_for_approval: false}

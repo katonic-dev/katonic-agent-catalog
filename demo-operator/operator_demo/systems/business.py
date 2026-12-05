@@ -579,7 +579,7 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "quote": q,
                 "message": f"{q['id']} is recorded as sent by {body.sent_by}. It holds until {long_date(q['holds_until'])}. Nothing "
-                           "real was sent: the operator is invented."}
+                           "real was sent: the operator is simulated."}
 
     # ============================================================ tenders and approved answers
     def standing_of_source(src: dict) -> dict:
@@ -624,7 +624,7 @@ def build(ctx: Ctx):
         return listing(items, sentence=f"Tenders found: {len(items)}.")
 
     @reg(app, "get", "/tenders/{tender_id}", "get_tender", "Get one tender with its questions",
-         "Read one tender, whole: the invented buyer, the date it was received, the closing date and the days from the operator "
+         "Read one tender, whole: the simulated buyer, the date it was received, the closing date and the days from the operator "
          "date to it, the bid manager, the status, the responses submitted, and the questions, each with its number and its text "
          "word for word. Saved responses are not part of this read: drafts_on_file only counts them. An id the system does not "
          "hold answers 404 with the id written out.")
@@ -672,7 +672,7 @@ def build(ctx: Ctx):
         return source_view(a)
 
     @reg(app, "get", "/certificates/{certificate_id}", "get_certificate", "Get one certificate",
-         "Read one certificate by its id (CRT-01 to CRT-04): its name, the invented body that issued it (the Meridia Assurance "
+         "Read one certificate by its id (CRT-01 to CRT-04): its name, the simulated body that issued it (the Meridia Assurance "
          "Board), its number, the date issued, the expiry date, and whether it is in date on the operator date, with a sentence. "
          "A certificate is in date up to and including its expiry day. An id the system does not hold answers 404 with the id "
          "written out.")
@@ -768,7 +768,7 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "tender_id": t["id"], "submitted": record,
                 "message": f"Version {body.draft_version} of the response to {t['id']} is recorded as submitted by {body.submitted_by}. "
-                           "Nothing real was sent: the operator is invented."}
+                           "Nothing real was sent: the operator is simulated."}
 
     # ============================================================ contracts and service levels
     def notice_term_of(c: dict) -> dict | None:
@@ -1137,7 +1137,7 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "contract_id": c["id"], "sent": record,
                 "message": f"Version {body.draft_version} of the report of {c['id']} for {month_label(first)} is recorded as sent by "
-                           f"{body.sent_by}. Nothing real was sent: the operator is invented."}
+                           f"{body.sent_by}. Nothing real was sent: the operator is simulated."}
 
     # ============================================================ drafts
     @reg(app, "get", "/drafts", "list_business_drafts", "List the drafts saved on a requirement, a tender or a contract",

@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no portfolio tools attached.
   insurer_connected: >
-    The portfolio system of the invented insurer connected and the agent's
+    The portfolio system of the simulated insurer connected and the agent's
     four tools attached. The insurer at its starting data.
 
 tests:

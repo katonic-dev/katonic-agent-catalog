@@ -50,7 +50,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `Prepare the maintenance proposal for Marlow Reach.`: one row, RES-2702, and the same proposal.
 - `Prepare the maintenance proposal for Harrow Sound.`: the system holds no region of that name. Nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

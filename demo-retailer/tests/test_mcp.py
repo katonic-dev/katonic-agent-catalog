@@ -141,10 +141,10 @@ def test_mcp_door_needs_key(client):
         assert client.post(f"/{system}/mcp", json=body, headers={"Authorization": f"Bearer {KEY}"}).status_code == 200
 
 
-def test_mcp_initialize_names_the_system_and_says_invented(client):
+def test_mcp_initialize_names_the_system_and_says_simulated(client):
     body = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}
     r = client.post("/purchasing/mcp", json=body, headers={"X-API-Key": KEY}).json()["result"]
-    assert r["serverInfo"]["name"] == "rowanmere-group-purchasing" and "invented" in r["instructions"]
+    assert r["serverInfo"]["name"] == "rowanmere-group-purchasing" and "simulated" in r["instructions"]
 
 
 def test_mcp_tool_call_writes_through(client, store):

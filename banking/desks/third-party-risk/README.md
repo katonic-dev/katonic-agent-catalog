@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's third-party risk officer. A supplier answers the bank's questionnaire and attaches evidence. The Third-Party Risk Assessment agent compares each answer and its evidence with the bank's standard, requirement by requirement, and drafts the assessment. The officer decides.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its standard MTB-STD-041, the four suppliers and all their documents are invented. Nothing here is a real assessment.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its standard MTB-STD-041, the four suppliers and all their documents are simulated. Nothing here is a real assessment.
 
 ## What the officer sees
 
@@ -73,7 +73,7 @@ Clone the engine and this catalog side by side, then, in the engine's folder:
 npm install
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/third-party-risk/desk.config.json \
 DESK_LIBRARY_DIR=../katonic-agent-catalog/banking/policy-library \
-KATONIC_LIBRARY_NAME="Meridian standards library (invented)" \
+KATONIC_LIBRARY_NAME="Meridian standards library (simulated)" \
 SEED_DEMO=true \
 npm start
 ```

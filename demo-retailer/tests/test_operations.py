@@ -231,7 +231,7 @@ def test_the_plan_is_version_5_with_the_limits_the_records_are_checked_against(c
     texts = {c["ref"]: c["text"] for s in plan["sections"] for c in s["clauses"]}
     assert texts["2.3"].startswith("A chiller reading above 5.0")
     assert "judgement" in texts["7.1"] and "Allergen Matrix" in texts["7.2"]
-    assert "invented" in plan["notice"]
+    assert "simulated" in plan["notice"]
 
 
 # ---------------------------------------------------------------- the planted faults, read back
@@ -627,7 +627,7 @@ def test_the_six_invoices_with_their_exact_amounts(client):
         inv = get(client, f"/purchasing/invoices/{number}")
         assert (inv["supplier_id"], inv["po_number"], inv["net"], inv["tax"], inv["total"]) == (supplier, po, net, tax, total), number
         assert inv["currency"] == "USD" and inv["status"] == "received" and inv["matches"] == []
-        assert number in inv["text"] and po in inv["text"] and f"{total:.2f}" in inv["text"] and inv["text"].startswith("INVENTED")
+        assert number in inv["text"] and po in inv["text"] and f"{total:.2f}" in inv["text"] and inv["text"].startswith("SIMULATED")
         assert inv["due_date"] > inv["invoice_date"]
     assert [x["invoice_number"] for x in get(client, "/purchasing/invoices", supplier_id="SUP-302")["items"]] == ["INV-3391", "INV-6417"]
     assert get(client, "/purchasing/invoices", status="queried")["count"] == 0

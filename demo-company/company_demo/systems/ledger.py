@@ -87,7 +87,7 @@ class JournalReview(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The ledger of the invented Tarnwell Group. It holds one chart of accounts for the three entities, the three lock "
+        "The ledger of the simulated Tarnwell Group. It holds one chart of accounts for the three entities, the three lock "
         "dates, the currency rates of the Ostrenia mark, the manual journals with their lines, approvals and supporting "
         "documents and the ledger rules GL-1 to GL-9; the five bank accounts with their statements, statement lines, the "
         "ledger items on each account and the matches, and the bank rules BR-1 to BR-9; the intercompany balances of each "

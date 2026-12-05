@@ -42,7 +42,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `WO-9001`: a new cross-arm and tree clearance at pole `PL-3307`, raised from `OUT-7004`. Crew and materials ready. The work needs isolation and names no switching plan: not stated. Two earlier work orders on the pole are worth a look. Proposal: a point to settle first.
 - `WO-9002`: a bushing on `TX-641`. The crew `CRW-22` holds cable jointing and lacks transformer fitting: not met. Proposal: a point to settle first.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `WO-9005`: a thermal survey of the fuse `FUS-1312`, from the ground, with no material needed. Every point ready. Proposal: ready to schedule.
 - `WO-9099`: the system holds no such work order. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

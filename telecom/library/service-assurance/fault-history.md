@@ -1,8 +1,8 @@
-# The fault history of the network equipment (invented)
+# The fault history of the network equipment (simulated)
 
-Larkstone Telecom (invented). The past faults FLT-01 to FLT-13, each with the model it was on, what failed, its date, and the readings of the 14 days before it as the performance system summarised them then.
+Larkstone Telecom (simulated). The past faults FLT-01 to FLT-13, each with the model it was on, what failed, its date, and the readings of the 14 days before it as the performance system summarised them then.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
 
 ## Past faults
 

@@ -1,8 +1,8 @@
 # Legal department pack
 
-A department starter pack: eighteen agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
+A department starter pack: eighteen agents an in-house legal team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a small in-house legal team in the executive office that serves all three.
 
-The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
+The simulated company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
 Every agent follows one rule: it prepares the work, and a named lawyer decides. No agent gives legal advice to the business as final, accepts a term or agrees a redline with a counterparty, signs or sends a contract, releases a document, answers a person's request for their data, renews a right, or approves or pays a law firm's invoice.
 
@@ -46,6 +46,6 @@ The names of agents 1 to 12 are those of the Legal page of the Katonic website, 
 | 17 | [Power of Attorney Check](agents/power-of-attorney-check/) | Checks a power of attorney presented for an act against the register of powers: whether it is on the register, in force on the date of the act and covers the act | Workflow, started by hand | Legal contracts desk |
 | 18 | [Vendor Data Processing Agreement Check](agents/vendor-data-processing-agreement-check/) | Checks a vendor's data processing terms against the company's required data clauses, clause by clause: as required, altered or missing | Workflow, started by hand | Legal contracts desk |
 
-## Invented data
+## Simulated data
 
-Tarnwell Group does not exist. Every entity, employee, lawyer, law firm, counterparty, court, tribunal, matter, contract and record of it in this repository is invented. No law, court, regulator, standard body or product in this pack is real.
+Tarnwell Group does not exist. Every entity, employee, lawyer, law firm, counterparty, court, tribunal, matter, contract and record of it in this repository is simulated. No law, court, regulator, standard body or product in this pack is real.

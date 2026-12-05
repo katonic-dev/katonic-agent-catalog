@@ -60,7 +60,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the invented insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the simulated insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
 
 ## The trigger
 
@@ -68,7 +68,7 @@ The agent's form is "api": the underwriting system calls it when an underwriter 
 
 On Katonic the workflow keeps its manual trigger and is published with the REST API channel on, as well as the Work Room. The caller posts to the workflow's chat address, shown on its Run tab under API, with an API key in the `Authorization: Bearer` header and the message in a JSON body: `{"messages":[{"role":"user","content":"Draft the referral memo for referral REF-6602."}]}`. The call waits for the run and answers with the run's events. Create the key in Developer Hub, API keys, with the narrowest scope that can chat. A person can start the same workflow by hand from its Run tab with the same message.
 
-The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. So on a cluster the call was made by hand: see State.
+The simulated insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing in the insurer says that a referral was raised. So on a cluster the call was made by hand: see State.
 
 ## The model's prompt
 

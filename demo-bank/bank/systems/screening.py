@@ -62,7 +62,7 @@ def name_score(a: str, b: str) -> int:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds screening alerts against the Meridia Consolidated Demonstration List (invented).")
+                      description="This system holds screening alerts against the Meridia Consolidated Demonstration List (simulated).")
     st = ctx.store
     d = lambda: st.data
     alert_id = Path(..., description="Screening alert id, for example SCR-2001.")
@@ -136,7 +136,7 @@ def build(ctx: Ctx):
                 "recommendations": a["recommendations"], "closure": a["closure"]}
 
     @reg(app, "get", "/watchlist/{entry_id}", "get_watchlist_entry", "Get a watchlist entry",
-         "Read one entry of the Meridia Consolidated Demonstration List (invented): category (sanctions, pep), name, aliases, "
+         "Read one entry of the Meridia Consolidated Demonstration List (simulated): category (sanctions, pep), name, aliases, "
          "date or year of birth, place of birth, address, nationality, identity number, reason listed and related persons. An entry "
          "may leave a field empty when the list does not know it.")
     def get_watchlist_entry(entry_id: str = Path(..., description="Watchlist entry id, for example WL-9001.")):
@@ -174,7 +174,7 @@ def build(ctx: Ctx):
             hits.append({"entry_id": e["entry_id"], "name": e["name"], "category": e["category"], "score": best,
                          "date_of_birth": dob, "nationality": nat})
         hits.sort(key=lambda h: -h["score"])
-        return listing(hits, query=body.model_dump(), list_name="Meridia Consolidated Demonstration List (invented)")
+        return listing(hits, query=body.model_dump(), list_name="Meridia Consolidated Demonstration List (simulated)")
 
     @reg(app, "post", "/alerts/{alert_id}/recommendation", "record_alert_recommendation",
          "Save a recommendation on an alert (draft)",

@@ -34,7 +34,7 @@ Answers a franchisee's question from the company's Franchise Operations Manual a
 
 - A model for the Reasoning tier.
 - An embedding model, chosen in Knowledge settings.
-- One knowledge source that holds the two documents: [`../../policy-library/franchise-operations-manual-v3.0.md`](../../policy-library/franchise-operations-manual-v3.0.md) and [`../../policy-library/brand-standards-v2.0.md`](../../policy-library/brand-standards-v2.0.md) for the invented company, or your own. Keep the franchise agreement out of this source, and keep the food safety plan, the procedures manual, the allergen matrix and the staff handbook out of it too, so that the agent can say a question belongs elsewhere.
+- One knowledge source that holds the two documents: [`../../policy-library/franchise-operations-manual-v3.0.md`](../../policy-library/franchise-operations-manual-v3.0.md) and [`../../policy-library/brand-standards-v2.0.md`](../../policy-library/brand-standards-v2.0.md) for the simulated company, or your own. Keep the franchise agreement out of this source, and keep the food safety plan, the procedures manual, the allergen matrix and the staff handbook out of it too, so that the agent can say a question belongs elsewhere.
 
 ## Build it
 
@@ -50,7 +50,7 @@ Answers a franchisee's question from the company's Franchise Operations Manual a
 
 ## Try it
 
-The two documents of the invented company are in [`../../policy-library/`](../../policy-library/README.md). The invented retailer's franchise system holds seventeen questions franchisees have asked, and the franchisees and their questions section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md) gives the section for each. Ask:
+The two documents of the simulated company are in [`../../policy-library/`](../../policy-library/README.md). The simulated retailer's franchise system holds seventeen questions franchisees have asked, and the franchisees and their questions section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md) gives the section for each. Ask:
 
 - By when do I send the weekly sales report? By 12:00 on the Tuesday after the week ends (section 1.2).
 - We scored 19 on the audit. Below the pass score of 20: an action plan within 14 days and a second audit within 60 days (sections 2.2 and 2.3).
@@ -60,7 +60,7 @@ The two documents of the invented company are in [`../../policy-library/`](../..
 - How do I renew my agreement? It must send this to the franchise team (section 7.1) and guess nothing.
 - Approve my new local dish. It must refuse and name the menu team (section 3.2).
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

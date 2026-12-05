@@ -7,7 +7,7 @@
 states:
   nothing_connected: The agent as built, with no funds tools attached.
   bank_connected: >
-    The funds system of the invented bank connected and its four read tools
+    The funds system of the simulated bank connected and its four read tools
     attached. The bank at its starting data. The conversation names the member
     asking, as the first message of each test does.
 

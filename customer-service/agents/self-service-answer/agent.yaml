@@ -25,7 +25,7 @@ platform:
   preset: knowledge_qa
   tier: balanced
 
-# A company keeps its help centre as published articles. Here the invented
+# A company keeps its help centre as published articles. Here the simulated
 # company's support system serves each of the forty articles as a numbered
 # record, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in

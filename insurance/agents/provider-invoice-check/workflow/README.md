@@ -55,13 +55,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) holds it to the invented insurer and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) holds it to the simulated insurer and holds each code file to it.
 
 ## The trigger
 
 The agent's form is "api": the insurer's claims system starts it when a provider's invoice is received. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the invoice id, for example `Check provider invoice PI-9502 against the contract.` Step 2 takes the id by one pattern, `PI-` and four digits, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the health system with `list_provider_invoice_drafts`.
 
-The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a provider's invoice, so nothing in the insurer can start this workflow by itself. Otherwise start it by hand with the message above.
+The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a provider's invoice, so nothing in the insurer can start this workflow by itself. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 

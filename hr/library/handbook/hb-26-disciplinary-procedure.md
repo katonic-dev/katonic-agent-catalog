@@ -1,8 +1,8 @@
-# HB-26 Disciplinary procedure (invented)
+# HB-26 Disciplinary procedure (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-26 Disciplinary procedure.** Where conduct or performance falls short, your line manager first talks it over with you. A formal disciplinary matter is investigated before any hearing, you are told in writing what it is about, and you may bring a colleague to the hearing. The outcome is given to you in writing.
 

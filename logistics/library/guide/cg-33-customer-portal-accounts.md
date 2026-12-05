@@ -1,8 +1,8 @@
-# CG-33 Customer portal accounts (invented)
+# CG-33 Customer portal accounts (simulated)
 
-Ilvane Ports and Logistics (invented). A section of the customer service guide.
+Ilvane Ports and Logistics (simulated). A section of the customer service guide.
 
-> Ilvane Ports and Logistics is invented, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
+> Ilvane Ports and Logistics is simulated, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
 
 **CG-33 Customer portal accounts.** Open an account in the customer portal with your company's details. Each account has one main user, who adds the other users. Keep your sign-in details to yourself.
 

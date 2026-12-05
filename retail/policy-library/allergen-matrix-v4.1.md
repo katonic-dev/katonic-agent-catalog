@@ -1,7 +1,7 @@
-# Rowanmere Kitchen (an invented company, for demonstration only)
+# Rowanmere Kitchen (a simulated company, for demonstration only)
 # Allergen Matrix and Menu Specifications
 
-**SAMPLE DOCUMENT FOR DEMONSTRATION. Every dish, ingredient and figure here is invented. It is not allergen information for any real menu.**
+**SAMPLE DOCUMENT FOR DEMONSTRATION. Every dish, ingredient and figure here is simulated. It is not allergen information for any real menu.**
 
 - Document: Allergen Matrix
 - Version: 4.1

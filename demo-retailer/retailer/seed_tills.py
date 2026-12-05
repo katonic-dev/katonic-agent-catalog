@@ -34,7 +34,7 @@ REASON_CODES = {"D1": "colleague discount", "D2": "damaged packaging", "D3": "sh
                 "D5": "manager's goodwill"}
 RULES_DOCUMENT = {
     "document": "Till Controls", "version": "1.3", "owner": "Head of Loss Prevention",
-    "notice": "Rowanmere Group is invented, and so are these rules. They are not the rules of any real retailer.",
+    "notice": "Rowanmere Group is simulated, and so are these rules. They are not the rules of any real retailer.",
     "rules": RULES,
     "discount_reason_codes": REASON_CODES,
     "what_the_rules_do_not_decide": "A row outside a rule is a row for an auditor to look at. The rules do not say why it "

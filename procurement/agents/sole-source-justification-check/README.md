@@ -54,12 +54,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Sole-Source Justification Check (automation)".
 - **The form.** One field, "Sole-source request": the request's id.
 - **What a run does.** It takes the message "Check sole-source request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A webhook. When a sole-source request is submitted, the arrival `sole-source-request` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/sole-source-request` makes one arrive, numbered from `SSR-7970`.
+- **What else starts it.** A webhook. When a sole-source request is submitted, the arrival `sole-source-request` calls the workflow's webhook with the request's id. On the simulated company, `POST /admin/simulate/sole-source-request` makes one arrive, numbered from `SSR-7970`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `SSR-7901`: a die rebuild from its maker, with the maker's letter exactly 365 days old, a market check by a buyer and a value exactly USD 100,000.00, both within. Proposal: the justification is complete.
 - `SSR-7902`: parts to fit installed analysers, with no maker's statement and no market check. Proposal: back to the requester for evidence.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `SSR-7906`: a supplier the customer's contract names, which is not one of the four reasons: rules silent. Proposal: the rules do not cover it.
 - `SSR-7999`: the system holds no such request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

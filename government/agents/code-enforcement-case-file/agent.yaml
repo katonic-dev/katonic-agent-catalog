@@ -1,0 +1,45 @@
+id: code-enforcement-case-file
+name: Code Enforcement Case File
+pack: government
+area: Licensing
+summary: >
+  For a reported violation, prepares the case file: the violation as reported,
+  the premises and the business the registry holds there, the earlier violations
+  of the same kind in 24 months, the inspections, the enforcement steps taken,
+  the money owed and the options the enforcement policy lists for the next step,
+  for the licensing manager. It never serves a notice, fines anyone or decides
+  the outcome.
+
+type: workflow
+form: event-triggered
+started_by: A violation report recorded in the licensing system, or a member of the licensing team
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk, or the workflow's trigger, sends one message with the violation report's id and reads the reply. One read
+# gives the whole case file: the report as received and, under what the authority worked out, each part with its
+# sentence, source and standing, so the agent does not read the registry or the policy apart.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a violation report as its case file and to save a draft case file
+    operations:
+      - get_enforcement_case_file
+      - save_enforcement_case_file
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - "The licensing manager chooses the next step and decides the outcome. Only the manager has a notice served, a fine set or the case closed. The agent does none of these."
+  - "Where the business the report names is not the one the registry holds at the premises, the agent shows both and chooses neither, and gives no option until the manager settles it."
+  - "Where the enforcement policy does not cover the kind of violation, the agent says so and lists no option."
+
+# Saving the case file is a draft kept with its author, a time and a version number. No notice was served, no fine set and the case is still open.
+changes:
+  - {tool: save_enforcement_case_file, waits_for_approval: false}

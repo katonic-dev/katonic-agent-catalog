@@ -1,4 +1,4 @@
-# Runbook library (invented)
+# Runbook library (simulated)
 
 The runbooks and equipment manuals of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
 

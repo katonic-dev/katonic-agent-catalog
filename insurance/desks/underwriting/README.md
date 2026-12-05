@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's underwriting team. Three kinds of case sit in one queue. A broker's submission is set against each guideline of its class of business. A referral raised by an underwriter is set out as a memo, with the rule that forces it and the earlier referred risks. A renewal that falls due is set out with the expiring terms, the claims of the period and the renewal rules. Each kind goes to its own agent. A person decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its brokers, its insureds, its submissions, its referrals, its precedents, its policies and its claims are invented. Nothing here is a real decision on a risk.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its brokers, its insureds, its submissions, its referrals, its precedents, its policies and its claims are simulated. Nothing here is a real decision on a risk.
 
 ## The three kinds of case
 
@@ -137,7 +137,7 @@ Build the three agents from [`underwriting-support`](../../agents/underwriting-s
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount and sentence of the system in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list, and every id, date, amount and sentence of the system in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/underwriting/desk.config.json node demo/fake-platform.js

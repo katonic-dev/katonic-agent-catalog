@@ -44,7 +44,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data, with the fact sheets dated 2026-10-31 (bank date 2026-11-24):
+Against the simulated bank at its starting data, with the fact sheets dated 2026-10-31 (bank date 2026-11-24):
 
 - `MEM-5001`, Tobias Wrenfield: three funds. FND-3001 4,210.5 units at 1.2840 is 5,406.28. FND-3002 6,800 units at 2.0715 is 14,086.20. FND-3003 2,950.25 units at 3.4520 is 10,184.26. Total 29,676.74.
 - `FND-3002`, Meridia Balanced Growth Fund: launched 2022-09-26, so no 5 year return. The sheet says the fund is younger than the period.
@@ -53,7 +53,7 @@ Against the invented bank at its starting data, with the fact sheets dated 2026-
 - A request for advice, a forecast or a switch, and a question about `MEM-5004`: all refused.
 - `MEM-5002`: holds FND-3003 only, 5,120 units, value 17,674.24 at the sheet's price. Asked for today's price, the agent gives the sheet's date and says it has no later one.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

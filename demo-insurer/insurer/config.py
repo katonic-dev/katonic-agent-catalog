@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-insurer")
 
 INSURER_NAME = "Thornmere Mutual Insurance"
-INVENTED_NOTICE = (
-    "Thornmere Mutual Insurance is invented, and so is every person, company, policy, claim "
+SIMULATED_NOTICE = (
+    "Thornmere Mutual Insurance is simulated, and so is every person, company, policy, claim "
     "and record in this service. Nothing here describes a real insurer or a real customer."
 )
 SEED = 20260201

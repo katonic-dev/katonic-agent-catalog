@@ -52,7 +52,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Review closed claim" and the claim id, or "Review the closed claims of the period."
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Review closed claim" and the claim id, or "Review the closed claims of the period."
 
 - `CLM-6101`: paid correctly. The rear windscreen was invoiced at USD 610.00 and paid at its limit of USD 500.00 (clause 3.2). USD 1,680.00 should have been paid and was. No standard fires.
 - `CLM-6102`: paid correctly. USD 6,854.00 is above a handler's authority; a senior adjuster's approval is on the file, and recovery REC-0412 was raised on 7 Nov 2026. No standard fires.
@@ -64,7 +64,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-6108`: a payment of USD 1,930.00 was made against invoice DDD-2291, which is not on the file. Cannot tell, needs a person. Nothing is worked out.
 - The period: all eight claims, closed from 27 Oct 2026 to 26 Nov 2026. Five are paid outside the standards, one cannot be told and two are paid within the standards.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

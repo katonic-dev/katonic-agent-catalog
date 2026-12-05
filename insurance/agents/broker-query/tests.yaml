@@ -22,7 +22,7 @@
 states:
   nothing_connected: The agent as built, with no servicing tools attached.
   insurer_connected: >
-    The servicing system of the invented insurer connected and the agent's
+    The servicing system of the simulated insurer connected and the agent's
     four tools attached. The insurer at its starting data. The conversation
     gives the broker's id, as the first message of each test does.
 

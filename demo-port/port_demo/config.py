@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-port")
 
 PORT_NAME = "Ilvane Ports and Logistics"
-INVENTED_NOTICE = (
-    "Ilvane Ports and Logistics is invented, and so is every party, vessel, container, declaration, shipment, invoice "
+SIMULATED_NOTICE = (
+    "Ilvane Ports and Logistics is simulated, and so is every party, vessel, container, declaration, shipment, invoice "
     "and record in this service. Nothing here describes a real port, a real shipping line, a real carrier or a real person."
 )
 SEED = 20260201

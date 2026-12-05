@@ -55,7 +55,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `INC-8004`: the incident record gives the restore at 02:14 and the outage record at 02:31. Both are shown, marked disagree, and neither is chosen. Why the standby link was down is recorded nowhere, and is listed as not covered.
 - `INC-8999`: the system holds no such incident. Two sentences, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

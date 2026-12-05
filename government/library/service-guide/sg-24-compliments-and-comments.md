@@ -1,8 +1,8 @@
-# SG-24 Compliments and comments (invented)
+# SG-24 Compliments and comments (simulated)
 
-Port Ilvane Municipality (invented). A section of the service guide.
+Port Ilvane Municipality (simulated). A section of the service guide.
 
-> Port Ilvane Municipality is invented, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
+> Port Ilvane Municipality is simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 **SG-24 Compliments and comments.** Tell us when a service went well, or send a comment on how a service could work better, online or through the city service centre. We pass each one to the team it is about. A comment is not a complaint and has no stage.
 

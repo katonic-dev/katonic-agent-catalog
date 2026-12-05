@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the revenue cycle desk of a hospital and clinic network. Four kinds of case sit in one queue: the check of a prior authorisation request for a booked procedure, the review of a claim the payer has denied in part or in full, the review of a coding query a coder raised with a clinician, and a letter to a patient who asked about a bill. Each kind goes to its own agent. An officer, a manager or a team leader decides.
 
-Halverne Health (an invented organisation), its patients, practitioners, payers, requests, claims, coding queries and bills are invented. Nothing on this desk is clinical advice.
+Halverne Health (a simulated organisation), its patients, practitioners, payers, requests, claims, coding queries and bills are simulated. Nothing on this desk is clinical advice.
 
 ## The four kinds of case
 
@@ -74,7 +74,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-seven demo cases
 
-In the order of the queue. Every figure is what the invented organisation returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated organisation returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -142,7 +142,7 @@ The kind of a case is the value of its "Kind of work" field: `Prior authorisatio
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PA-8101:`, `CLM-8204:` or `BIL-8503:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, amount and sentence of the system in it is what the organisation returns for 30 Nov 2026, built by a script from the organisation's own replies. Each full reply says it comes from the demo platform and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PA-8101:`, `CLM-8204:` or `BIL-8503:`). Each follows its agent's Output section and the right answers of the simulated organisation's scenario list, and every id, date, amount and sentence of the system in it is what the organisation returns for 30 Nov 2026, built by a script from the organisation's own replies. Each full reply says it comes from the demo platform and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/healthcare/desks/revenue-cycle/desk.config.json PORT=8652 node demo/fake-platform.js

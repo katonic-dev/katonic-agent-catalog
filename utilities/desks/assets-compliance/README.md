@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the assets and compliance desk of a utility. Three kinds of case sit in one queue: the condition review of an inspection round for the asset manager, the quarterly reliability return for the regulatory manager, and the check of a new connection application for the connections engineer. Each kind goes to its own agent. A person decides.
 
-Quillmoor Utilities (an invented utility), its assets, its outages, its reliability returns, its regulator (the Meridia Energy and Water Commission) and its applicants are invented. Nothing here raises a work order, files a return or approves a connection.
+Quillmoor Utilities (a simulated utility), its assets, its outages, its reliability returns, its regulator (the Meridia Energy and Water Commission) and its applicants are simulated. Nothing here raises a work order, files a return or approves a connection.
 
 ## The three kinds of case
 
@@ -67,7 +67,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twelve demo cases
 
-In the order of the queue. Every figure is what the invented utility returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated utility returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -117,7 +117,7 @@ The kind of a case is the value of its "Kind of work" field: `Inspection round`,
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INS-311:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INS-311:`). Each follows its agent's Output section and the right answers of the simulated utility's scenario list, and every id, date, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/utilities/desks/assets-compliance/desk.config.json PORT=4736 node demo/fake-platform.js

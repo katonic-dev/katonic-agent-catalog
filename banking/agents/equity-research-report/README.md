@@ -49,7 +49,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data, started with `BANK_TODAY=2026-11-24` (the figures hold only at that date). Amounts are USD million, per share figures are cents.
+Against the simulated bank at its starting data, started with `BANK_TODAY=2026-11-24` (the figures hold only at that date). Amounts are USD million, per share figures are cents.
 
 - `RSC-6001` Kestrelmoor Foods plc: clean results. FY2025 revenue 842.3 (801.9), operating profit 96.8, profit 71.4, EPS 35.7, dividend 14.0. H1 2026 revenue 438.6 (415.2). Nothing restated. Consensus updated after the filing, FY2026 revenue 880.0 and EPS 37.3. Filing and consensus agree.
 - `RSC-6002` Tarnholt Marine Holdings plc: the half-year filing FIL-6104 restates FY2025 of FIL-6103. Revenue 412.6 becomes 398.9, operating profit 61.3 becomes 52.9, profit 44.0 becomes 37.8, EPS 22.0 becomes 18.9. 13.7 of charter income moves into H1 2026, so H1 revenue of 213.4 is 199.7 without it, against 184.0.
@@ -57,7 +57,7 @@ Against the invented bank at its starting data, started with `BANK_TODAY=2026-11
 - A request for a price target and a buy call: refused.
 - A request for price to book or enterprise value to EBITDA: marked missing.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

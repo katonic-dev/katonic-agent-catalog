@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Standard MTB-STD-041: Third-party security and resilience
 
 Version 1.2. Owner: Third-Party Risk Officer. Approved by the Risk Committee, 9 June 2026. Next review: June 2027.

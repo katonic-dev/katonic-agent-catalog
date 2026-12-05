@@ -1,4 +1,4 @@
-"""The regulator test feeds: two invented RSS feeds with a fresh state per series, for testing a monitoring workflow."""
+"""The regulator test feeds: two simulated RSS feeds with a fresh state per series, for testing a monitoring workflow."""
 import html
 import re
 import xml.etree.ElementTree as ET
@@ -43,13 +43,13 @@ def tidy(x: str) -> str:
 
 
 @pytest.mark.parametrize("name", FEEDS)
-def test_starting_items_are_invented_rss_and_need_no_key(client, name):
+def test_starting_items_are_simulated_rss_and_need_no_key(client, name):
     r = feed(client, f"/feeds/{name}.xml")
-    assert "rss+xml" in r.headers["content-type"] and r.headers["x-demo-data"] == "invented"
+    assert "rss+xml" in r.headers["content-type"] and r.headers["x-demo-data"] == "simulated"
     root = ET.fromstring(r.content)
     channel = root.find("channel")
     assert root.tag == "rss" and root.attrib["version"] == "2.0"
-    assert channel.find("title").text.startswith("Test copy") and "invented" in channel.find("description").text
+    assert channel.find("title").text.startswith("Test copy") and "simulated" in channel.find("description").text
     items = root.findall("./channel/item")
     assert len(items) == 8
     dates = [datetime.strptime(it.find("pubDate").text.replace("GMT", "+0000"), "%a, %d %b %Y %H:%M:%S %z").date()

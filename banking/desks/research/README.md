@@ -2,9 +2,9 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's research analysts. An analyst opens a request: a company, the period and what the report is for. The Equity Research Report agent drafts the report. The analyst reviews it row by row and decides. The desk publishes nothing, gives no rating and sets no price target.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), the exchange, the companies and their filings are invented. Nothing here is investment research.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), the exchange, the companies and their filings are simulated. Nothing here is investment research.
 
-**The figures hold only at the bank date 2026-11-24.** The filing years and the prices depend on the date, so start the invented bank with `BANK_TODAY=2026-11-24` before you try the real agent against it. The stand-in's canned replies are written for that date.
+**The figures hold only at the bank date 2026-11-24.** The filing years and the prices depend on the date, so start the simulated bank with `BANK_TODAY=2026-11-24` before you try the real agent against it. The stand-in's canned replies are written for that date.
 
 ## The request
 
@@ -81,7 +81,7 @@ An earlier engine ignores some of these and shows the table without its labels, 
 
 ## Run it
 
-Start the invented bank with `BANK_TODAY=2026-11-24`. Clone the engine and this catalog side by side, then, in the engine's folder:
+Start the simulated bank with `BANK_TODAY=2026-11-24`. Clone the engine and this catalog side by side, then, in the engine's folder:
 
 ```bash
 npm install
@@ -107,7 +107,7 @@ Build the agent from [`equity-research-report`](../../agents/equity-research-rep
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo request, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list, for the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo request, keyed by a distinctive part of the case title. Each follows the right answers in the simulated bank's scenario list, for the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/research/desk.config.json node demo/fake-platform.js

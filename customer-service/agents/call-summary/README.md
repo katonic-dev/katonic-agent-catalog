@@ -57,7 +57,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CALL-4301`: Brightwell Plumbing Merchants, two boxes short on ORD-4512; identity checked first; the commitment to send the boxes recorded as a follow-up on TKT-4118. Proposal: note ready to check.
 - `CALL-4302`: Pickering Vale Contractors, valve sets short; the adviser will call back, with no follow-up recorded. Proposal: a follow-up to record first.
@@ -66,7 +66,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CALL-4305`: Kestle Valley Farms; the farm's facilities agent on the call, and 70 seconds not recorded. Proposal: the rules do not cover it.
 - `CALL-4399`: the system holds no such call. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

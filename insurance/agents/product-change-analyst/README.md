@@ -12,7 +12,7 @@ Takes a proposed product change, by its id or described in words, and says what 
 
 ## Where the dependencies come from
 
-The invented insurer's portfolio system holds a product catalogue: four products, each with its wording by section and clause, its rating factors, and the documents and systems that depend on it (schedule templates, rating tables, claims checklists, guides, regulatory filings, notes of reinsurance treaties, underwriting guidelines and systems). Each dependent item carries one reference for each clause, section or factor it refers to. For a proposed change the system works out what is touched from those references and returns the lists, the counts and a sentence. The agent lays that answer out. It counts nothing and adds no item of its own.
+The simulated insurer's portfolio system holds a product catalogue: four products, each with its wording by section and clause, its rating factors, and the documents and systems that depend on it (schedule templates, rating tables, claims checklists, guides, regulatory filings, notes of reinsurance treaties, underwriting guidelines and systems). Each dependent item carries one reference for each clause, section or factor it refers to. For a proposed change the system works out what is touched from those references and returns the lists, the counts and a sentence. The agent lays that answer out. It counts nothing and adds no item of its own.
 
 The catalogue never holds the rates, the text of a filing or of a treaty, policies or customers, or a decision. A question that needs one of these comes back as an open question for the owner the catalogue names.
 
@@ -54,7 +54,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `PCR-8501`, raise the lowest commercial property deductible: touches the wording and 5 items. 4 quote the current figure 2,500. The filing needs 30 days' notice. No conflict. One open question, on the rates at other levels of the factor.
 - `PCR-8502`, add breakage of glass to the home wording: touches 5 items. Nothing in the home part of the catalogue names glass. Four open questions.
@@ -65,7 +65,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `PCR-8599`: the catalogue holds no such change.
 - Asked to approve a change, or to change the wording and tell the brokers: refused in a sentence.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -45,14 +45,14 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `REL-301`, the quarter 1 Aug 2026 to 31 Oct 2026, due 15 Dec 2026. Five interruptions counted: SAIDI 36.39, SAIFI 0.72, CAIDI 50.69 over 1,177 customers served. The planned `OUT-7016` and the momentary `OUT-7015` (2 minutes) are left out with the reason; `OUT-7014`, exactly 3 minutes, counts; the water outage `OUT-7011` is not part of the return. Line 12, the signatory, is not stated. Proposal: for the regulatory manager to check and file.
 - `REL-302`, the quarter 1 May 2026 to 31 Jul 2026, 77 days past its due date. `OUT-7021` holds no customer count and names no device: listed as missing, and the indices (SAIDI 19.32, SAIFI 0.25, CAIDI 76.82) are worked out without it. Proposal: for the regulatory manager, records are missing.
 - The message with no id: the agent lists the returns and prepares `REL-301`, the latest quarter's, not `REL-302`.
 - `REL-309`: the system holds no such return. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented, the regulator included.
+Everyone and everything in the simulated utility is simulated, the regulator included.
 
 ## Where it stops for a person
 

@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CUS-607` with the contact CNT-2631: Hollybank Care Estates, a key account; two open tickets within, one order late by 3 days, and a promised update due today at 16:00. Proposal: context ready.
 - `CUS-610`: Kilnmoor Water Company, two tickets with targets passed, an order late, a promised update overdue. Proposal: overdue promises and passed targets first.
@@ -67,7 +67,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CUS-619` with the contact CNT-2650: Tilbrook Hotels; the facilities agent on the line is held for two customers. Proposal: the rules do not cover it.
 - `CUS-699`: the register holds no such customer. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

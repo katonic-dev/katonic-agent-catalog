@@ -54,12 +54,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Purchase Order Change Review (automation)".
 - **The form.** One field, "Purchase order change request": the request's id.
 - **What a run does.** It takes the message "Review purchase order change request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A webhook. When a change request is logged, the arrival `po-change-request` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/po-change-request` makes one arrive, numbered from `POC-8070`.
+- **What else starts it.** A webhook. When a change request is logged, the arrival `po-change-request` calls the workflow's webhook with the request's id. On the simulated company, `POST /admin/simulate/po-change-request` makes one arrive, numbered from `POC-8070`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `POC-8001`: both quantities up, the order up exactly 10.0%, which is within the threshold; a new delivery date counts nothing. Proposal: within the buyer's authority.
 - `POC-8002`: a surcharge on what is not yet received takes the order up 15.1% with an earlier change counted; the approver named holds the limit. Proposal: re-approval needed.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `POC-8006`: the months that remain moved to another entity: rules silent. Proposal: the rules do not cover it.
 - `POC-8099`: the system holds no such change request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

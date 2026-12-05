@@ -34,7 +34,7 @@ COUNTRY_BANK = {"Ostrenia": "Ostrenia Union Bank", "Calvaro": "Calvaro Commerce 
 
 
 def account_number(bank: str, vendor_id: str, ending: str) -> str:
-    """A full invented account number: the bank's code, the vendor's number and the last four digits."""
+    """A full simulated account number: the bank's code, the vendor's number and the last four digits."""
     return f"{BANK_CODES[bank]}{int(vendor_id[4:]):04d}{ending}"
 
 

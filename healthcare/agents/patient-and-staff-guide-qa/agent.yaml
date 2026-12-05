@@ -23,7 +23,7 @@ platform:
   tier: balanced
 
 # An organisation keeps its patient and staff guide as documents in a knowledge
-# source. Here the invented organisation's quality system serves each of the
+# source. Here the simulated organisation's quality system serves each of the
 # forty sections as a numbered record, so that the agent can be tried before
 # any document store is connected. The same texts are kept as documents in
 # healthcare/library/guide/. The README says how to try the agent with them.

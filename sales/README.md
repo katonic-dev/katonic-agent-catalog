@@ -1,8 +1,8 @@
 # Sales department pack
 
-A department starter pack: eighteen agents a sales team can build on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
+A department starter pack: eighteen agents a sales team can build on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
 
-The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
+The simulated company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
 Every agent follows one rule: it prepares the work, and a named member of staff decides. No agent sends an email or a quote to a customer, changes a deal's stage, approves a discount, signs or sends a quote or an order form, assigns a lead, merges or changes a record of the customer relationship system, approves a partner's registration, renews a contract, pays or changes commission, assigns an account or asks a customer for a reference.
 
@@ -40,6 +40,6 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 17 | [Territory Coverage Check](agents/territory-coverage-check/) | For a territory, each account against its owner and its last activity, with the accounts with no owner or no activity in 90 days | Workflow, scheduled | Work Room, Automations |
 | 18 | [Reference Customer Check](agents/reference-customer-check/) | Reads a reference request against the customer's consent and its uses in the last 90 days, and names an overused reference | Workflow, acting | Work Room, Automations |
 
-## Invented data
+## Simulated data
 
-Tarnwell Group does not exist, and neither do its customers, prospects, partners and competitors. Every entity, employee, account, contact, lead, opportunity, quote, order form, partner and record of it in this repository is invented. No law, regulator, standard body, product or company in this pack is real.
+Tarnwell Group does not exist, and neither do its customers, prospects, partners and competitors. Every entity, employee, account, contact, lead, opportunity, quote, order form, partner and record of it in this repository is simulated. No law, regulator, standard body, product or company in this pack is real.

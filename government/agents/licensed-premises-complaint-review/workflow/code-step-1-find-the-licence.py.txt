@@ -1,0 +1,20 @@
+# Licensed Premises Complaint Review, Code step 1: the one licence id in the message. The same text as find_licence_id in step.py.
+import re
+
+LICENCE_ID = r"\bPLN-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_licence_id(message):
+    """The one licence id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(LICENCE_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one premises licence by its id, for example PLN-5901. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.licence_id: read both.
+message = r'''$trigger.message $trigger.licence_id'''
+print(find_licence_id(message), end="")

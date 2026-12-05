@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the sanctions desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads DESK_CONFIG, waitingStatuses and the case settings. The bank (Meridian Trust Bank), its customers, its watchlist and its alerts are invented.",
+  "$comment": "What makes the generic case desk the sanctions desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads DESK_CONFIG, waitingStatuses and the case settings. The bank (Meridian Trust Bank), its customers, its watchlist and its alerts are simulated.",
   "desk": {
     "id": "sanctions",
     "name": "Sanctions desk",
@@ -31,7 +31,7 @@
     "noTextNote": "No summary was supplied with this alert. Work from the alert the case names, read from the screening system.",
     "askPlaceholder": "For example: which fields did the matcher say agree?",
     "searchPlaceholder": "Search by customer, alert id or list entry",
-    "demoNote": "Demo data: the bank, its customers, its watchlist and its alerts are invented. Nothing here is a real screening decision.",
+    "demoNote": "Demo data: the bank, its customers, its watchlist and its alerts are simulated. Nothing here is a real screening decision.",
     "listFields": [
       "entry"
     ],

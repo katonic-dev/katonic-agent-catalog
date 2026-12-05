@@ -20,7 +20,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between, usd
 from ..seed_registry import business_of
-from . import procurement_suppliers
+from . import procurement_notices, procurement_suppliers
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "procurement"
@@ -95,7 +95,7 @@ class EvaluationSummary(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The procurement system of the invented authority, in the words of the Open Contracting Data Standard (ocid, "
+        "The procurement system of the simulated authority, in the words of the Open Contracting Data Standard (ocid, "
         "tender, tenderPeriod, lot, relatedLots, bid, tenderer, award criteria, party, supplier, buyer, contract), without "
         "any claim of conformance. It holds tenders (TND-) with their lots and published award criteria; bids (BID-) with "
         "their value, time of receipt, documents and validity, and the evaluators' marks; the evaluation rules TE-1 to "
@@ -506,4 +506,5 @@ def build(ctx: Ctx):
         return {**b, "tenderer_name": tenderer_name(b), "received_written_out": long_time(b["received_at"])}
 
     procurement_suppliers.register(app, ctx)
+    procurement_notices.register(app, ctx)
     return app

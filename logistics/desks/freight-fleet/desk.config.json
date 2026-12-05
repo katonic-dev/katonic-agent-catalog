@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the freight and fleet desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its customers, carriers, shipments, invoices, deliveries, drivers and vehicles are invented. A decision here records what a person decided; it reroutes nothing, opens no claim, pays no invoice, settles no dispute, takes no driver off duty and sends nothing to a customer.",
+  "$comment": "What makes the generic case desk the freight and fleet desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its customers, carriers, shipments, invoices, deliveries, drivers and vehicles are simulated. A decision here records what a person decided; it reroutes nothing, opens no claim, pays no invoice, settles no dispute, takes no driver off duty and sends nothing to a customer.",
   "desk": {
     "id": "freight-fleet",
     "name": "Freight and fleet desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No account was supplied with this case. Work from the shipment, the invoice, the dispute or the day the case names, read from the operator's freight system.",
     "askPlaceholder": "For example: which record gives this time or this figure?",
     "searchPlaceholder": "Search cases, customers, carriers",
-    "demoNote": "Demo data: the operator, its customers, carriers, shipments, invoices, drivers and vehicles are invented. Nothing here moves a shipment, opens a claim, pays an invoice, settles a dispute or takes a driver off duty.",
+    "demoNote": "Demo data: the operator, its customers, carriers, shipments, invoices, drivers and vehicles are simulated. Nothing here moves a shipment, opens a claim, pays an invoice, settles a dispute or takes a driver off duty.",
     "listFields": [
       "when"
     ],

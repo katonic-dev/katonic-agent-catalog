@@ -2,7 +2,7 @@
 
 `get_dangerous_goods_check` gives one declaration whole; `save_dangerous_goods_check` saves the check as a draft and `list_dangerous_goods_checks` lists the drafts; `get_dangerous_goods_declaration` gives a declaration as held and `list_dangerous_goods_declarations` finds one by shipper, container, class or vessel call; `get_class_table_and_segregation_rules` gives the class table and SG-1 to SG-9.
 
-The class table, the operator's own and invented, the same distances in the yard and on board; a pair not listed needs no distance and two containers of the same class need none:
+The class table, the operator's own and simulated, the same distances in the yard and on board; a pair not listed needs no distance and two containers of the same class need none:
 
 | Class | What it covers | Net quantity limit per container | Kept apart from, at least |
 |---|---|---|---|

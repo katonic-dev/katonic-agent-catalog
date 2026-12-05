@@ -1,8 +1,8 @@
-# LGP-7 Open matters (invented)
+# LGP-7 Open matters (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-7 Open matters.** Tell legal when a counterparty is also in a dispute with the company. TG-5: A counterparty or other side named in an open matter of the company is a control point, in a row of its own, with the matter. It names no motive.
 
