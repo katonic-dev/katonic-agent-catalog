@@ -74,6 +74,8 @@ These admin routes need the key. Together they mark a run:
 
 So two questions are answered by the service: did the agent change the right record and nothing else, and did it call this tool.
 
+[`examples/mark_a_run.py`](examples/README.md) runs these steps from start to end, with no model. A small script plays the agent: it blocks a lost card through MCP, and the run is marked by what the bank holds afterwards.
+
 More that helps a test:
 
 - **An address with fewer tools.** Add `?effects=read,draft` to a system's MCP address or OpenAPI document and it lists no operation that changes a record. Through MCP, a call to a tool the address does not list is refused.
@@ -87,7 +89,7 @@ More that helps a test:
 - They are not copies of named products, and nothing here is a tested integration with one.
 - They are not for production and not for real data. Run them on a laptop or a development cluster, with a key of your own. [SECURITY.md](SECURITY.md) says how they are protected and where the limits are.
 - They hold no model and no agent. You bring the agent.
-- They are not a benchmark with a score. The right answers are written down, but there is no single run here that marks an agent.
+- They are not a benchmark with a score. The right answers are written down, and one example marks a single run, but nothing here scores an agent across the cases.
 
 ## Other open projects to know
 
@@ -99,6 +101,44 @@ We read the code of twenty open projects before opening this one. Several do thi
 - **Real open-source products behind MCP:** [EnterpriseLab](https://github.com/ast-fri/EnterpriseLab).
 
 What this repository adds, of the projects we read: the back office of several industries, with every system's source in the repository, every operation both an API call and an MCP tool, and nothing to sign up for.
+
+## Questions
+
+### What is a simulated company for testing AI agents?
+
+A small service that plays the back-office systems of a business. The bank here plays core banking, cards, payments, lending and more. It stands in for those systems while you build and test an agent. Its data is simulated, and nothing in it describes a real organisation or a real customer.
+
+### How do I test an AI agent without touching production systems?
+
+Start one of these companies and point the agent at it. The agent reads and acts on the company's systems through MCP or OpenAPI, and no production system is touched. A company runs on a laptop or a development cluster.
+
+### How do I check what an AI agent actually changed?
+
+Ask the company. `POST /admin/mark` sets a point to compare from. After the run, `GET /admin/changes?since=mark` lists every record added, removed or changed, and `GET /admin/calls?since=mark` lists every operation called and what came of each call. [The example](examples/README.md) shows both answers for one run.
+
+### How do I give an AI agent read-only tools over MCP?
+
+Add `?effects=read` to a system's MCP address. That address lists the tools that read and no others, and a call to any other tool is refused. With `?effects=read,draft` the address also lists the tools that save a draft.
+
+### How do I test a human approval step in an agent workflow?
+
+Give the agent an address with `?effects=read,draft`. It can prepare the work and save it as a draft, and that address lists no tool that changes a record. Your test plays the person: it reads the draft, then makes the change through the full address or leaves it. Afterwards `GET /admin/changes?since=mark` says what changed.
+
+### How do I make AI agent tests repeatable?
+
+Start the company with the date setting from the table above. It then holds the same data on every start. `POST /admin/reset` puts the data back to the start between runs.
+
+### Is there a simulated bank to test an AI agent on?
+
+Yes. Meridian Trust Bank is in [`demo-bank`](demo-bank/README.md). Its systems include core banking, cards, payments, lending, screening, fraud cases and complaints. The table above lists the other companies.
+
+### Are there MCP servers with data to test an agent on?
+
+Yes. Every system of every company here is an MCP server, {systems} in all. Each one serves its tools at `<path>/mcp`. The data is simulated, and each company's `SCENARIOS.md` lists the cases planted in it, with their right answers.
+
+### Who makes this?
+
+Katonic. We sell a platform to build, run and govern AI agents on your infrastructure. The companies need none of it, and they are free under Apache-2.0.
 
 ## Where the companies are written
 

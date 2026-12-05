@@ -11,6 +11,8 @@ This repository stays the one source. Nothing is edited in the copy.
 - In each company, a `conftest.py` beside `pytest.ini` that leaves out the tests which check the agent packs. Those tests run here.
 - A front page, a guide for contributors, the security page, the notice, the licence and one workflow that runs each company's tests and starts all the companies together. Their text is in [`front/`](front). The counts and the table of companies are filled in when the copy is written.
 - `start_all.py`, which starts every company on its own port and on the date its tests use, and `companies.json`, the list it reads: each company's folder, name, port, date and settings. With `--check` it starts them, waits until each one answers and stops them.
+- An `examples` folder, with one example that marks a run with no model. Its files are in [`front/examples/`](front/examples).
+- `glama.json`, which names the maintainers to the Glama directory of MCP servers.
 - `COPIED-FROM`, which names this repository and the commit.
 
 ## Write the copy
@@ -38,4 +40,4 @@ python tools/published_copy/needs_packs.py demo-bank
 
 prints what it finds for one company and changes nothing.
 
-The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, runs each company's tests from the copy, and starts all the companies from the copy with `python start_all.py --check`. A test that reads a pack in a way the script does not see fails there, before anything is published.
+The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, runs each company's tests from the copy, starts all the companies from the copy with `python start_all.py --check`, and runs the example from the copy. A test that reads a pack in a way the script does not see fails there, before anything is published.
