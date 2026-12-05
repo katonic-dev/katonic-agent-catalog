@@ -17,8 +17,10 @@ ALL_OPS = {
     "search_service_guide", "get_guide_section",
     # group 3: information requests (cases_information)
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
-    "list_information_request_reviews", "save_information_request_review", "get_record_held"}
-DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review"}
+    "list_information_request_reviews", "save_information_request_review", "get_record_held",
+    # the release part (cases_release)
+    "get_release_texts", "list_redaction_proposals", "save_redaction_proposal"}
+DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal"}
 CHANGES = {"send_case_reply"}
 
 

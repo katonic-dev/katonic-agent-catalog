@@ -1,0 +1,26 @@
+# The workflow of this agent, so that an information officer starts it from the grants and procurement desk or Work
+# Room, Automations with the request's id. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
+# system gives the records' texts, the exemptions and the people named; one model step reads the texts for the passages
+# to redact, and code holds that reading to the records. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Disclosure Redaction Proposal
+agent: disclosure-redaction-proposal
+built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
+summary: A run reads the records marked for release on one information request, proposes the passages to redact with the exemption of each, saves the proposal as a draft and returns it for the information officer at the grants and procurement desk.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: request_id, label: "Information request", kind: text, required: true, example: "FOI-0000"}
+message: "Propose the redactions for information request {{request_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+checks_on_a_cluster:
+  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same request."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "Started five times for each right-answer test of tests.yaml (FOI-6301, FOI-6304, FOI-6305, FOI-6306). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the redaction proposals saved on a request, and the request is as it was."
+  - "Started with FOI-6399. The run ends at the step that reads the records, with the system's own words, and nothing is saved."
+  - "A model answer that marks words not in a record, marks a passage under an exemption no note of the record rests on, marks the requester or a member of staff under EX-1, or leaves a protected person's name unmarked, ends the run at the step that checks the answer, and nothing is saved."
+  - "Record how the result reached the grants and procurement desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import seed_cases_guide, seed_cases_information, seed_registry
+from . import seed_cases_guide, seed_cases_information, seed_cases_release, seed_registry
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -409,6 +409,7 @@ def build_cases(today: date) -> dict:
         "cs_guide_sections": {sid: {"id": sid, "title": title, "text": text}
                               for sid, title, text in seed_cases_guide.service_guide_sections()},
         **seed_cases_information.build_information(today),  # group 3: information requests
+        **seed_cases_release.build_release(today),  # the text of records marked for release
     }
 
 
