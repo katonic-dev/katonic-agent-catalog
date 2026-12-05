@@ -38,12 +38,12 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 
 | Connection | Tools |
 |---|---|
-| `Port Ilvane demo authority: licensing` | 22 |
-| `Port Ilvane demo authority: cases` | 23 |
+| `Port Ilvane demo authority: licensing` | 37 |
+| `Port Ilvane demo authority: cases` | 32 |
 | `Port Ilvane demo authority: benefits` | 8 |
-| `Port Ilvane demo authority: grants` | 9 |
-| `Port Ilvane demo authority: procurement` | 14 |
-| `Port Ilvane demo authority: council` | 11 |
+| `Port Ilvane demo authority: grants` | 12 |
+| `Port Ilvane demo authority: procurement` | 17 |
+| `Port Ilvane demo authority: council` | 17 |
 | `Port Ilvane demo authority: parking` | 8 |
 | `Port Ilvane demo authority: housing` | 6 |
 | `Port Ilvane demo authority: finance` | 6 |
@@ -53,7 +53,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-17 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+29 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -74,6 +74,18 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_consultation_summary` | Public Consultation Summary |
 | `save_budget_bid_review` | Budget Bid Review |
 | `save_retention_check` | Records Retention Check |
+| `save_enforcement_case_file` | Code Enforcement Case File |
+| `save_pre_inspection_brief` | Premises Pre-Inspection Brief |
+| `save_drawing_figures` | Permit Drawing Figures Extraction |
+| `save_inspection_due_list` | Premises Inspection Due List |
+| `save_complaint_review` | Licensed Premises Complaint Review |
+| `save_redaction_proposal` | Disclosure Redaction Proposal |
+| `save_complaints_report_draft` | Council Complaints Annual Report |
+| `save_ombudsman_pack_draft` | Ombudsman Enquiry Response Pack |
+| `save_progress_report_review` | Grant Monitoring Report Review |
+| `save_contract_notice_draft` | Public Contract Notice Draft |
+| `save_minutes_draft` | Committee Minutes Draft |
+| `save_agenda_interest_check` | Councillor Interest Agenda Check |
 
 Tools that change a record: `send_case_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
@@ -149,6 +161,27 @@ Things to know:
 - **A form field that may be empty.** Licence Renewal and Lapse Check's month may be left empty: the agent then reads the month of the authority date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
 - **Two workflows start by a call.** Tender Evaluation Support and Supplier Due Diligence are called by the buying system; the authority's arrivals `evaluation-marks-in` and `before-award` stand in for that call.
 - **One real start by a clock and one by an event.** Inspection Report Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <authority>/admin/subscriptions`) at the workflow's webhook and send `POST <authority>/admin/simulate/service-request`. On a cluster the authority sends events only to a public `https` address, unless the host is listed in `MUNICIPALITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
+
+## Step 6: the 12 workflows of fixed steps
+
+These workflows have no chat agent. Each is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Each saves a draft and nothing else, so no approval step stands in it.
+
+| Workflow | Starts by | Form field | Message the work step builds |
+|---|---|---|---|
+| Code Enforcement Case File | the arrival `violation-report`, or by hand | Violation report | `Prepare the case file of violation report {{report_id}}.` |
+| Premises Pre-Inspection Brief | the arrival `inspection-booked`, or by hand | Inspection booking | `Prepare the pre-inspection brief for inspection booking {{booking_id}}.` |
+| Permit Drawing Figures Extraction | by hand | Building permit application | `Read the figures off the drawings of building permit application {{application_id}}.` |
+| Premises Inspection Due List | by hand | Month | `List the food inspections due in {{month}}.` |
+| Licensed Premises Complaint Review | by hand | Premises licence | `Review the complaints about premises licence {{licence_id}}.` |
+| Disclosure Redaction Proposal | by hand | Information request | `Propose the redactions for information request {{request_id}}.` |
+| Council Complaints Annual Report | by hand | Year | `Prepare the complaints report for {{year}}.` |
+| Ombudsman Enquiry Response Pack | by hand | Ombudsman enquiry | `Prepare the response pack for {{enquiry_id}}.` |
+| Grant Monitoring Report Review | by hand | Progress report | `Review the progress report {{report_id}}.` |
+| Public Contract Notice Draft | by hand | Contract award | `Draft the contract notice for {{award_id}}.` |
+| Committee Minutes Draft | by hand | Meeting | `Draft the minutes of meeting {{meeting_id}}.` |
+| Councillor Interest Agenda Check | by hand | Agenda | `Check the agenda {{agenda_id}} against the register of interests.` |
+
+For each: started five times for each right-answer test of its `tests.yaml`, and once with the id the system does not hold, which ends the run at the read step with the system's own words. Its `workflow.yaml` lists what to check once it is built.
 
 ## What only a person does
 
