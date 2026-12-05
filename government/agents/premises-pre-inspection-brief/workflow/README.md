@@ -34,7 +34,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model writes anything.** Every row is a fixed pattern over the system's fields and sentences, so a row cannot be left out, a standing changed or a figure altered.
-- **A inspection booking the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
+- **An inspection booking the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
 - **The author on the draft is "Premises Pre-Inspection Brief (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
@@ -58,7 +58,7 @@ Answered:
 - Authority connected, a fire safety re-inspection where one finding is a repeat and one falls a day before the window
 - Authority connected, a booking that names another business than the one the registry holds at the premises
 - Authority connected, a first inspection of premises with no licence and no earlier inspection
-- Authority connected, a inspection booking the system does not hold. The run ends at step 3 with the system's own words, which name INB-5799 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
+- Authority connected, an inspection booking the system does not hold. The run ends at step 3 with the system's own words, which name INB-5799 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
 Left out, and why:
 
@@ -93,7 +93,7 @@ None of this shows that the builder accepts the steps or that the variables arri
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a inspection booking the system does not hold (step 3), a read that is not the inspection booking asked for (step 4). Nothing is saved in any of these.
+- There is no Branch step, so every stop is a failed run and not a plain reply: an inspection booking the system does not hold (step 3), a read that is not the inspection booking asked for (step 4). Nothing is saved in any of these.
 - A workflow does one job on one message. A question afterwards and a request to move the booking, record the inspection or mark the premises passed are not its job.
 - Only the inspection booking id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one inspection booking saves two drafts, the second with the next version.

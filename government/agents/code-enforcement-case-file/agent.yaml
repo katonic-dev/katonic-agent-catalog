@@ -15,7 +15,7 @@ form: event-triggered
 started_by: A violation report recorded in the licensing system, or a member of the licensing team
 
 meets_people_through: application
-application: Licensing desk
+application: Work Room, Automations
 
 platform:
   kind: workflow

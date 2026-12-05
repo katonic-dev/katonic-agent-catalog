@@ -6,7 +6,7 @@ Reads the records an information officer has marked for release on an informatio
 |---|---|
 | Type and form | Workflow, acting agent |
 | What starts it | An information officer asking for the redactions of the records marked for release on a request |
-| How people meet it | The grants and procurement desk, or Work Room, Automations, with the form |
+| How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's case system: the records marked for release as held, the notes on parts of them, the exemptions and the people named, in one read |
 | Changes | Saves a draft redaction proposal. The draft redacts nothing and leaves the request and its records as they were |
 
@@ -36,7 +36,7 @@ Reads the records an information officer has marked for release on an informatio
 
 This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-- **Where staff start it.** At the grants and procurement desk, or in Work Room, Automations, as "Disclosure Redaction Proposal". One field, "Information request": the request's id.
+- **Where staff start it.** In Work Room, Automations, as "Disclosure Redaction Proposal". One field, "Information request": the request's id.
 - **No approval step.** The run saves a draft and changes nothing else.
 - **The reply.** It keeps the shape [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft redaction proposal. For the information officer. Nothing is redacted or released.", a five-column table (#, Record, Passage to redact, Exemption, Standing), and a last line that starts "Proposal:". Code writes it and does every check; no model writes it.
 - **A request the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved.

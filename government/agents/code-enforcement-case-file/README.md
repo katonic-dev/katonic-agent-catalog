@@ -6,7 +6,7 @@ For a reported violation, prepares the case file: the violation as reported, the
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | A violation report recorded in the licensing system, or a member of the licensing team |
-| How people meet it | A violation report: the Licensing desk. Staff can also start it from Work Room, Automations with the form |
+| How people meet it | A violation report starts it. Staff can also start it from Work Room, Automations, with the form |
 | Reads from | The authority's licensing system: the violation report with each part of its case file worked out, in one read |
 | Changes | Saves a draft case file. No notice was served, no fine set and the case is still open. |
 
