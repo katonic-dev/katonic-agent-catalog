@@ -34,6 +34,7 @@ Sets a roaming, interconnect or wholesale access agreement that a partner operat
 - The operator's wholesale system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish.
 - Whatever calls the published workflow when an agreement is sent for review: the wholesale team's contract system, or a person in Work Room, Automations.
 - For the try with documents only: the standard terms and the checklist from [`../../library/wholesale/`](../../library/wholesale/README.md) in a knowledge source.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

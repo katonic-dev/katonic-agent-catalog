@@ -32,6 +32,7 @@ For a tender, finds the approved answers and certificates that match each questi
 - A model for the Reasoning tier.
 - The operator's business system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others.
 - The Business desk, which sends the tender's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

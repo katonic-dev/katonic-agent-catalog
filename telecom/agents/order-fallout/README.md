@@ -39,6 +39,7 @@ Each morning, reads the orders the system's clock counts as stopped and those ne
 - A model for the Reasoning tier, for the one model step.
 - The operator's orders system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow uses two of them: the list of stopped orders and the save. The read of one order is for a chat draft of the agent. The system also has operations that start a step again, cancel an order and record the porting desk's decision. Do not attach them to this agent: each is a change for a named person.
 - A tool approval policy that auto-approves the save, which only writes a draft.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

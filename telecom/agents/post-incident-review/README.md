@@ -40,6 +40,7 @@ Writes the first draft of a post-incident review from the operator's records, in
 - A model for the Reasoning tier.
 - The operator's assurance system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. All four are needed: the read of an incident does not give the waits between the steps or the review format.
 - The Network operations desk, which sends the incident's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

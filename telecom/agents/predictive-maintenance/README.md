@@ -33,6 +33,7 @@ It does not forecast a fault itself. It works from the readings the operator's o
 - A model for the Reasoning tier, for the one model step.
 - The operator's performance system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow uses two of them: the list of equipment with fault signs and the save. The system also has operations that read traffic readings, capacity records and runbooks, and one that raises a work order for a named planner. Do not attach them to this agent.
 - A tool approval policy that auto-approves the save, which only writes a draft.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

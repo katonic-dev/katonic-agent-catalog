@@ -39,6 +39,7 @@ It does not detect fraud itself. It works from the accounts the operator's own n
 
 - A model for the Reasoning tier, for the one step that reads the notes.
 - The operator's fraud system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow calls `list_flagged_accounts`, `get_fraud_patterns` and `save_fraud_referral`. The system also has an operation that lists the saved referral lists and one that records the fraud desk's decision on an account. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

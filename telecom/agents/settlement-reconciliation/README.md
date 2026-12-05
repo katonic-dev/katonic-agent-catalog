@@ -33,6 +33,7 @@ Sets a partner operator's monthly settlement statement beside the operator's own
 
 - A model for the Reasoning tier, for the one model step.
 - The operator's wholesale system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The measure is sent as a POST and only reads: auto-approve it, and the draft save, before the first publish.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

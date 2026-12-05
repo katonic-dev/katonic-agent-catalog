@@ -39,6 +39,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 - A model for the Reasoning tier.
 - The operator's assurance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the inventory: the read of a ticket already returns the equipment, the service and what depends on them.
 - The Network operations desk, which sends the ticket's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

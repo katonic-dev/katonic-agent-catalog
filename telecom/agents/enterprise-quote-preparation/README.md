@@ -34,6 +34,7 @@ Reads a business customer's requirement, sets each site line keyed from it besid
 - A model for the Reasoning tier.
 - The operator's business system and inventory, connected as imported APIs, with the four operations listed in [`agent.yaml`](agent.yaml) and no others.
 - The Business desk, which sends the requirement's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
