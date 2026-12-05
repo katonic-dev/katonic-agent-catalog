@@ -66,3 +66,23 @@ jobs:
       - name: Test
         working-directory: copy/${{ matrix.company }}
         run: pytest -q
+
+  start-all:
+    name: start all of them from the copy
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-copy
+          path: copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: copy
+        run: pip install -r demo-bank/requirements.txt
+      - name: Start every company and wait until each one answers
+        working-directory: copy
+        run: python start_all.py --check

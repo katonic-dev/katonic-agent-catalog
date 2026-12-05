@@ -9,7 +9,7 @@ What the copy holds:
   - links in its pages that pointed at a pack, turned into links to this repository;
   - in each company, a conftest.py that leaves out the tests which check the agent packs (see needs_packs.py);
   - a front page, a guide for contributors, the security page, the licence, the notice and a workflow that runs
-    each company's tests.
+    each company's tests and starts all the companies together.
 
 Use:  python tools/published_copy/write_copy.py <folder>
 The folder is made if it is not there. If it holds an earlier copy, that copy is replaced; a .git folder in it is
