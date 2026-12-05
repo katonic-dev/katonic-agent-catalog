@@ -37,6 +37,7 @@ Prepares a return the operator owes its regulator, item by item of the return's 
 - The operator's compliance system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml), and `submit_regulatory_return` for the workflow's step after the approval only. Do not attach the system's other operations.
 - A tool approval policy that auto-approves `save_regulatory_return`, which saves a draft only. No such policy for `submit_regulatory_return`: it runs only after the workflow's Approve step.
 - The Compliance desk, [`../../desks/compliance/`](../../desks/compliance/README.md), if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

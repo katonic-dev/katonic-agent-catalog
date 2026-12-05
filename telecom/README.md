@@ -19,7 +19,8 @@ Three agents show the pack in a quarter of an hour, against the simulated operat
 1. **Run the simulated operator.** From [`demo-operator/`](../demo-operator/README.md): `pip install -r requirements.txt`, then set `OPERATOR_TODAY=2026-11-28` and run `python -m uvicorn main:app --port 8080`. With that date every case gives the answer the scenario list shows. Its [scenario list](../demo-operator/SCENARIOS.md) gives every case and its right answer.
 2. **Read an agent's folder.** `README.md` says what the agent does and what you set up. `instructions.md` is what the agent is told. `agent.yaml` lists the operations it needs. `tests.yaml` holds its tests.
 3. **Build it on your Katonic cluster.** [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through deploying the operator, creating the connections, and building the agents and the desks.
-4. **Write your own.** [The agent folder format](../docs/agent-folder-format.md) describes every file, so a new agent can be written the same way.
+4. **Plan for your own systems.** [YOUR-SYSTEMS.md](YOUR-SYSTEMS.md) says what an operator builds between its systems and the agents, and each agent's folder lists what its reads must return. [MODEL-AND-RECORDS.md](MODEL-AND-RECORDS.md) says where the model runs and what the platform keeps of a run.
+5. **Write your own.** [The agent folder format](../docs/agent-folder-format.md) describes every file, so a new agent can be written the same way.
 
 ## What is in the pack
 
@@ -96,12 +97,12 @@ A desk is the shared [case desk](https://github.com/katonic-dev/katonic-case-des
 
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **Rules and documents are records here.** A real operator keeps its runbooks, tariffs and change rules as documents. The simulated operator serves them as numbered sections, so that an agent can be tried before any document store is connected. The same texts are in [`library/`](library/) as documents, for the agents that answer from a knowledge source.
-- **The system does the sums.** Minutes between two alarms, working days to a deadline, a bill line against the last bill, a reading against its threshold: these come from the operator's systems as figures. The agent's work is the reading: which rule bears on the facts, what a note contradicts, what a document does not say, where two records disagree.
+- **The system does the sums.** Minutes between two alarms, working days to a deadline, a bill line against the last bill, a reading against its threshold: these come from the operator's systems as figures. The agent's work is the reading: which rule bears on the facts, what a note contradicts, what a document does not say, where two records disagree. A real operator's systems hold the records and not the sums. [YOUR-SYSTEMS.md](YOUR-SYSTEMS.md) says what an operator builds between its systems and each agent.
 - **The systems speak the words of the public standards.** Tickets, alarms, services, bills, orders and change requests use the resource names, field names and status values of TM Forum's Open APIs. The simulated operator is not an implementation of those standards and claims no conformance.
 
 ## How an agent reaches an operator's systems
 
-1. **An imported API.** The operator gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool. Where a system follows a TM Forum Open API, or the network follows CAMARA, the file is already public.
+1. **An imported API.** The operator gives the platform the OpenAPI file of an API it already runs, and each operation becomes a tool. Where a system follows a TM Forum Open API, or the network follows CAMARA, the file is already public. A public file gives the operations of the standard. An agent needs the operations its `agent.yaml` lists, which are the operator's own to write: see [YOUR-SYSTEMS.md](YOUR-SYSTEMS.md).
 2. **An MCP server** from the Catalog, running inside the operator's own cluster.
 3. **A knowledge source.** Runbooks, manuals, tariffs, product terms and policies, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.

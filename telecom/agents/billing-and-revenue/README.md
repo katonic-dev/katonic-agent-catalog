@@ -36,6 +36,7 @@ After a bill cycle closes, reads the run that sets what the rating gives beside 
 
 - The operator's billing system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The workflow calls the read of a run and the draft save; the sum is for a reader who wants the total of chosen rows. Auto-approve the draft save before the first publish. The system also has an operation that records a correction to a bill. Do not attach it to this agent: it is a change for a named member of the revenue assurance team.
 - No model: the workflow has no model step.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

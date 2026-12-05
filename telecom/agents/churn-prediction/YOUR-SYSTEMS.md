@@ -1,0 +1,91 @@
+# Churn Prediction: what your systems must give
+
+The simulated operator answers one read of a segment with every line on which a leaving measure is met, each as a whole case: the line, the customer, the account with its notes, the recent contacts and all six measures already worked out with their figures and sentences. A customer system does not. It holds lines and accounts, while usage, complaints, service quality and porting enquiries sit in other systems, and nothing in them measures a line against a threshold. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+
+Each part is marked one of three ways:
+
+- **Raw**: a record one system holds, returned as it is.
+- **Joined**: records of two or more systems put side by side by an id.
+- **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
+
+## The operations
+
+| Operation | Effect | In your estate |
+|---|---|---|
+| `list_subscribers_with_leaving_signs` | Read | The customer record and CRM, with usage records from rating and billing, complaints from the care system, service-quality measurements and porting enquiries behind it |
+| `get_subscriber_leaving_measures` | Read | The same sources as the list, for one line asked for by its id |
+| `save_retention_list` | Draft | A store for drafts that you choose. A customer system has no retention list of its own |
+| `list_approved_retention_offers` | Read | The product catalogue, or the register where marketing keeps its approved retention offers |
+
+## What `list_subscribers_with_leaving_signs` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The segment, the operator date, the count of lines measured and a sentence on the list | Computed | A filter of lines by the kind of account, and a count |
+| Which lines are listed: only lines with a usage or service-quality record, and only those with one measure or more met | Computed | A rule over the six measures below, for every line of the segment |
+| The line: id, number, kind, plan, status, the day the minimum term ends | Raw | The customer system's line record |
+| The line's status history, each status with the day it began, the day it ended and the reason | Raw | The customer system's history of the line |
+| The customer: id, name and whether marketing contact is allowed | Joined | Line to account to customer record |
+| The account: id, unpaid balance, tenure in months, and its notes with each author's role and date | Joined | Line to account, with the account's balance from billing |
+| The contacts of the last 90 days, each with date, channel, author's role, the matter and the note | Joined, then Computed | Account to the contact history, filtered by date |
+| Usage down (`CH-1`): the average data a month over the three months before against the three before those, the fall in percent, met or not, with a sentence | Computed | Six whole calendar months of data usage per line from rating, bucketed and averaged |
+| Complaints (`CH-2`): the count received on the line in 90 days, by id and date | Joined, then Computed | Line to the care system's complaints, filtered by date and counted |
+| Contract ending (`CH-3`): the days from the operator date to the end of the minimum term | Computed | A difference of two dates, with a rule for exactly 60 days |
+| Dropped calls (`CH-4`): the count recorded in 30 days | Computed | Daily dropped-call counts from service-quality records, summed over the window |
+| Slow service (`CH-5`): the days below half the plan's speed in 30 days, home fibre only | Computed | Measured speeds against the plan speed, counted by day |
+| Porting enquiries (`CH-6`): the count in 30 days, each with the contact's id | Joined, then Computed | Line to porting enquiries recorded in the contact history, filtered and counted |
+| For every measure: its name, value, threshold, met as true or false, and a sentence | Computed | The operator's own measure definitions applied to the figures above |
+| The measures met, by id | Computed | A list drawn from the six results |
+| The facts an offer turns on: the kind of line, the plan, the unpaid balance and whether there is one, the tenure, the marketing consent, with a sentence | Joined, then Computed | Line, account and customer side by side, with a rule on the balance |
+| The count of retention lists on file for the segment | Computed | A count in the draft store |
+| What the system does not do, as a sentence | Raw | A fixed text |
+
+## What `get_subscriber_leaving_measures` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The line, customer, account, contacts, six measures, measures met and facts, as the list gives them | Joined, then Computed | The same joins and measures as the list, for one line |
+| Whether the line is on the list, and the segment it is in | Computed | A rule on the measures met, and the kind of account |
+| The data usage of each of the six months counted | Raw | Monthly usage records from rating |
+| The complaints counted, by id and day received | Joined | The care system's complaints for the line |
+| The days with dropped calls counted, and the days below half the plan speed | Raw | Service-quality records within the window |
+| The porting enquiries counted, each with the id of the contact | Joined | Porting enquiries to the contact history |
+| A sentence naming the measures met, and the count of lists on file | Computed | A count and a fixed wording |
+
+## What `list_approved_retention_offers` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each offer: id, name, what it is, and who it may be offered to, as sentences | Raw | The catalogue's record of the approved offer |
+| Each offer's conditions as facts: kinds of plan, plan ids, the leaving measures of which one must be met, no unpaid balance, the least tenure | Raw | The same record, kept as fields and not only as text |
+| How a value exactly on a limit falls, as a sentence | Raw | The same record |
+| The rule of the list: where more than one offer fits, the lowest number is proposed and the others named | Raw | A fixed rule kept with the offers |
+| A sentence on the list | Computed | A count of the offers |
+
+## What the agent takes as given
+
+The agent measures nothing and counts nothing. Every value, threshold, count of days, percentage and the met or not met of each measure is the system's, and each row of the draft is written from the system's sentences. Code reads an offer's conditions against the system's facts, so those facts must arrive as fields with the same names and meanings, and the offers' conditions must be kept as fields and not only as text. Code also sets a fall of usage aside where the status history shows a suspension in the later period, so the status history must carry dates and a reason. Your layer returns the same figures and marks. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+
+## What the save refuses
+
+`save_retention_list` stores nothing and answers with a reason when:
+
+- the segment is not consumer or business;
+- an entry names a line the system does not hold;
+- an entry, as the proposed offer or as an offer also fitting, names an offer the catalogue does not hold;
+- an entry proposes an offer for a customer whose marketing contact is not allowed;
+- a mark or the proposal is not one of the fixed choices, or the list has no entry.
+
+The system does not check a reason, a mark, or whether an offer's conditions are met. Your layer makes the same checks, or the code step before the save does.
+
+## Where the draft is kept
+
+The simulated operator keeps each list for its segment, with who wrote it, a time and a version number, and keeps earlier versions. Each entry stores the line, the customer, the reasons, the offer, the offers also fitting and the mark. It contacts no customer, sends no offer and changes no line, account or customer record. Its answer names the lines of the system's list that have no entry and any entry for a line not on the list. Choose where drafts live in your estate, for example a table beside the CRM that the retention team can read. The team reads them with `list_retention_lists`.
+
+## What reaches the model
+
+One step calls the model. It is given the segment and, for each line whose customer record allows marketing contact, with a measure met that is not set aside and with a note or a contact: the line's id, one set sentence naming the customer's id, and the account's notes and the contacts of the last 90 days, each with its name, date, the author's role and its text. Lines whose customer may not be contacted, and lines whose only measure is set aside, are not sent. The customer's name, the phone number, the measures, the balance, the tenure and the offers are not sent. The notes and contacts are staff's free text and may hold personal detail about the customer.
+
+## The largest piece of work
+
+A churn feature pipeline: for every line, six months of usage, the complaints, the dropped calls and speed readings, the porting enquiries and the term end, gathered from several systems by line id and measured against the operator's thresholds each week. The offer register with its conditions as fields is a second, smaller piece.

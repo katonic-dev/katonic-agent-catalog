@@ -38,6 +38,7 @@ Prepares the draft response to a complaint for the complaints officer: whether t
 - A model for the Reasoning tier.
 - The operator's care system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold the operation that works the dates out for a day sent to it: the read of a complaint already gives every date. It does not hold the two changes of the care system either: sending a response and recording what is given belong to a named complaints officer.
 - The Customer care desk, which sends the complaint's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

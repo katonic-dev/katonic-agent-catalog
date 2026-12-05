@@ -40,6 +40,7 @@ When a customer disputes a charge, reads the dispute with its bill, its usage, t
 - A model for the Reasoning tier, for the one model step.
 - The operator's billing system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has an operation that records the outcome of a dispute. Do not attach it to this agent: it is a change for a named member of billing staff. Auto-approve the draft save before the first publish.
 - The Customer care desk, which sends the dispute's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

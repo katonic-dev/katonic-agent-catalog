@@ -35,6 +35,7 @@ When a person asks to see or erase the data the operator holds on them, sets the
 - The operator's compliance system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The system's two changes for the privacy officer, `release_data_subject_response` and `erase_customer_records`, are never attached.
 - A tool approval policy that auto-approves `save_data_subject_assembly`, which saves a draft only.
 - The Compliance desk, [`../../desks/compliance/`](../../desks/compliance/README.md), if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

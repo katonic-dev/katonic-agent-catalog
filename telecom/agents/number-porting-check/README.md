@@ -39,6 +39,7 @@ Sets a request to bring a number, or a range of numbers, from another operator a
 
 - A model for the Reasoning tier.
 - The operator's orders system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The operation that records the porting desk's decision is not given to the agent.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

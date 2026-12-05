@@ -39,6 +39,7 @@ Sets a SIM swap request against the operator's seven-step identity procedure, on
 - The operator's fraud system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The operation that records a decision on a swap is not given to the agent.
 - Two tool approval policies that auto-approve: one for the draft save, and one for the look-up of the last SIM change, which only reads but is sent as a POST, which the platform rates as a change.
 - The Fraud desk, which sends the request's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

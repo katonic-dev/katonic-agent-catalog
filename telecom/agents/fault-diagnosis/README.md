@@ -37,6 +37,7 @@ Reads a customer's fault on a home broadband line against the operator's diagnos
 - A tool approval policy that auto-approves the save of a diagnosis, which only writes a draft.
 - Two "Requires approval" rules in Control Room, Policies, one for `run_intrusive_line_test` and one for `request_field_visit`, with the assurance connection as the server. A person with the right to govern the workspace creates them, before the agent's first test. Do not rely on the platform's default for a tool that writes.
 - The Network operations desk, which sends the service's id, if you want to meet the agent through a screen. See [`../../desks/network-operations/README.md`](../../desks/network-operations/README.md).
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

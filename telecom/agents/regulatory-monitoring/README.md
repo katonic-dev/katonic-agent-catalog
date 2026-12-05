@@ -36,6 +36,7 @@ Each week reads what the operator's two regulators have published since the last
 - A model for the Reasoning tier, for the workflow's one model step.
 - The operator's compliance system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations that read returns, data subject requests and policies, and four changes for named people. Do not attach them to this workflow.
 - A tool approval policy that auto-approves `save_regulatory_impact_note`, which saves a draft only.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
