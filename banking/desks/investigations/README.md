@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's investigators and compliance analysts. Two kinds of case sit in one queue. A transaction monitoring alert is investigated: the account's history, the counterparties, earlier alerts, the customer's contacts and press coverage are built into a case file with a drafted narrative, which the agent saves on the alert as a draft. A request to screen a subject is run against the press archive: each article is read and marked as adverse and about the subject, about someone else with the same name, or neutral. Each kind goes to its own agent. A person decides.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, its alerts and its press archive are invented. Nothing here is a real investigation.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, its alerts and its press archive are simulated. Nothing here is a real investigation.
 
 ## The two kinds of case
 
@@ -109,7 +109,7 @@ Build the two agents from [`aml-investigation`](../../agents/aml-investigation/R
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the customer's or subject's name in the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the customer's or subject's name in the case title. Each follows the right answers in the simulated bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/investigations/desk.config.json node demo/fake-platform.js

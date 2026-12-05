@@ -1,6 +1,6 @@
 ## Wholesale (system: wholesale)
 
-The wholesale system holds six partner operators, the review checklist RC-1 to RC-9, Larkstone's standard terms STD-1 to STD-3, six agreements, six settlement statements and the operator's own records of the same traffic by route and by day. Every partner operator is invented. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The wholesale system holds six partner operators, the review checklist RC-1 to RC-9, Larkstone's standard terms STD-1 to STD-3, six agreements, six settlement statements and the operator's own records of the same traffic by route and by day. Every partner operator is simulated. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 The partners: Tessaly Mobile (PTN-601, roaming, in Tordane), Corran Networks (PTN-602, interconnect), Vale and Hythe Fibre (PTN-603, wholesale access) have each sent an agreement for review. Halden Telecom (PTN-604, interconnect), Skerry Mobile (PTN-605, roaming, in Veshara) and Quillhaven Telecom (PTN-606, interconnect) each have an agreement in force and send a statement each month.
 

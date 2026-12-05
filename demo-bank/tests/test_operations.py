@@ -73,7 +73,7 @@ def test_new_openapi_documents_are_valid_and_plain(client):
         text = json.dumps(doc)
         assert "anyOf" not in text and "nullable" not in text and '"type": "null"' not in text, s
         assert "ApiKeyAuth" in doc["components"]["securitySchemes"]
-        assert "invented" in doc["info"]["description"].split(".")[0].lower()
+        assert "simulated" in doc["info"]["description"].split(".")[0].lower()
         assert DASH not in json.dumps(doc, ensure_ascii=False)
         for item in doc["paths"].values():
             for op in item.values():
@@ -154,7 +154,7 @@ def test_documents_are_text_of_a_sensible_length_without_dashes(store):
         assert DASH not in json.dumps(d[coll], ensure_ascii=False), coll
 
 
-def test_new_data_uses_only_invented_countries_and_existing_records(store):
+def test_new_data_uses_only_simulated_countries_and_existing_records(store):
     d = store.data
     allowed = {"Meridia", "Aldoria", "Brevnia", "Quenmark", "Rovaland", "Tessaly", "Norvania", "Kharnovia"}
     for a in d["onb_applications"].values():

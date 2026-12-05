@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the employee relations desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its staff, grievances, probation reviews and leavers are invented. A decision here records what a member of HR or a manager decided; it appoints no hearer, decides no grievance, ends or extends no probation, completes no leaving step and pays nothing, and it calls no change operation of the company.",
+  "$comment": "What makes the generic case desk the employee relations desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its staff, grievances, probation reviews and leavers are simulated. A decision here records what a member of HR or a manager decided; it appoints no hearer, decides no grievance, ends or extends no probation, completes no leaving step and pays nothing, and it calls no change operation of the company.",
   "desk": {
     "id": "employee-relations",
     "name": "Employee relations desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No account was supplied with this case. Work from the record the case names, read from the company's people system.",
     "askPlaceholder": "For example: which record gives this date or this mark?",
     "searchPlaceholder": "Search cases, categories, employees",
-    "demoNote": "Demo data: the company, its staff and records are invented. Nothing here appoints a hearer, decides a grievance, ends a probation or completes a leaving step.",
+    "demoNote": "Demo data: the company, its staff and records are simulated. Nothing here appoints a hearer, decides a grievance, ends a probation or completes a leaving step.",
     "listFields": [
       "when"
     ],

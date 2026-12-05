@@ -10,7 +10,7 @@ trigger:
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: null                # the company has no arrival for a risk entry
   schedule:
-    in_words: Each month on the first working day at 07:00, once for each vendor with an open risk entry. A schedule carries fixed values and cannot find the vendors itself, so the clock is one schedule for each vendor, each carrying its vendor in the form. On the invented company the vendors with an open risk entry are VEN-501, VEN-503, VEN-504, VEN-507, VEN-511 and VEN-520. A cron line cannot name the first working day, so the cron below starts on the 1st of each month; in a month whose 1st is not a working day, move that run by hand to the first working day.
+    in_words: Each month on the first working day at 07:00, once for each vendor with an open risk entry. A schedule carries fixed values and cannot find the vendors itself, so the clock is one schedule for each vendor, each carrying its vendor in the form. On the simulated company the vendors with an open risk entry are VEN-501, VEN-503, VEN-504, VEN-507, VEN-511 and VEN-520. A cron line cannot name the first working day, so the cron below starts on the 1st of each month; in a month whose 1st is not a working day, move that run by hand to the first working day.
     cron: "0 7 1 * *"
 form:
   - {id: vendor_id, label: Vendor, kind: text, required: true, example: VEN-000}

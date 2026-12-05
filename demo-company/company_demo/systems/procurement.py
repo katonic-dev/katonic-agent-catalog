@@ -28,7 +28,7 @@ PARTS = [procurement_sourcing, procurement_suppliers, procurement_contracts, pro
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The procurement system of the invented Tarnwell Group. It holds the purchase requisitions with the purchasing "
+        "The procurement system of the simulated Tarnwell Group. It holds the purchase requisitions with the purchasing "
         "budget of each cost centre, the catalogue and the contract price lines, the requests for quotation with their "
         "quotes, the sole-source requests and the purchase order change requests, the supplier desk's records, the "
         "contracts with their clauses and the standard clause library, the spend lines outside a purchase order with the "

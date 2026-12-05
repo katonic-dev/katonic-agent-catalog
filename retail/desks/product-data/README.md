@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for the content team of a retailer's online shop. Two kinds of case sit in one queue. A new product with no description gets a draft description and image tags, written to the style guide. A listing is set against the supplier's specification, attribute by attribute. Each kind goes to its own agent. A person decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its suppliers, its products and every listing and specification are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its suppliers, its products and every listing and specification are simulated.
 
 ## The two kinds of case
 
@@ -79,13 +79,13 @@ A case offers only the decisions of its kind, and the desk refuses any other. Th
 | HH-6104 Toilet tissue, nine rolls | Listing check | Pack size does not match: 12 against 9 |
 | PC-6603 Shampoo, 400 ml | Listing check | Net quantity does not match: 400 ml against 350 ml |
 
-These are the records the invented retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
+These are the records the simulated retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
 
 The retailer's own data check runs over all sixty listings at once. The desk takes it one listing to a case, so that a person decides each listing on its own: the ten listings with a finding, and three that are clean.
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). A new product carries the supplier's specification, its two image descriptions and the style guide. A listing check carries the listing, the specification and the style guide's three rules on these attributes. The script reads none of the service's answer sets. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). A new product carries the supplier's specification, its two image descriptions and the style guide. A listing check carries the listing, the specification and the style guide's three rules on these attributes. The script reads none of the service's answer sets. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -123,7 +123,7 @@ npm start
 | `PRODUCT_CATALOG_AGENT_ID` | The agent for cases of the kind New product. If it is empty, drafting such a case fails and says which setting to fill |
 | `PRODUCT_DATA_CHECK_AGENT_ID` | The same, for Listing check |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is neither of the two. The desk asks it only to say that the kind is not recognised, and such a case offers only "Ask the agent again" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented content lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated content lead |
 | `SEED_DEMO` | `true` loads the nineteen demo cases on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each case carries its records |
 
@@ -143,6 +143,6 @@ The demo platform shows how the desk works. It does not test the agents.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two drafting instructions |
 | `cases.json` | The nineteen demo cases, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the two agents needs before the desk is pointed at it |

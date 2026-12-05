@@ -1,8 +1,8 @@
 # Utilities pack
 
-A starter pack: eighteen agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one invented company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the invented country Meridia.
+A starter pack: eighteen agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the simulated country Meridia.
 
-The invented utility's systems run with their tests in [demo-utility](../demo-utility/README.md), and the tariff sections are in [library/tariffs](library/tariffs/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+The simulated utility's systems run with their tests in [demo-utility](../demo-utility/README.md), and the tariff sections are in [library/tariffs](library/tariffs/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
 - To build it, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
@@ -14,7 +14,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 - **A starter pack, finished.** Eighteen agents, one proven example of each kind of work a utility does, rather than every agent it could use. The banking, retail, insurance and telecom packs show the wider range.
 - **A workflow agent is a workflow of fixed steps.** Tools read the case, one model step gives only the judgement, and code checks that answer against what was read, saves the draft and writes the reply. Staff start it from Work Room, Automations with a form, and a clock or an event can start it. Its `workflow/` folder holds the steps and the code.
 - **The system does the sums.** Customers behind a device, minutes off supply, customer minutes interrupted, SAIDI and SAIFI, the headroom on a transformer, the last day a notice may go, instalment amounts: these come from the utility's systems as figures. The agent's work is the reading.
-- **The systems speak the words of the public standard.** Feeders, breakers, reclosers, fuses, transformers, usage points, meter events, outages, switching plans and work orders use the names of the common information model of IEC 61968 and 61970. The invented utility is not an implementation of it and claims no conformance.
+- **The systems speak the words of the public standard.** Feeders, breakers, reclosers, fuses, transformers, usage points, meter events, outages, switching plans and work orders use the names of the common information model of IEC 61968 and 61970. The simulated utility is not an implementation of it and claims no conformance.
 
 ## The agents
 
@@ -58,7 +58,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 3. **A knowledge source.** Tariffs, service terms, switching rules and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented utility in [`demo-utility/`](../demo-utility/README.md) offers the first two routes for the systems that are built, and its [scenario list](../demo-utility/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, the simulated utility in [`demo-utility/`](../demo-utility/README.md) offers the first two routes for the systems that are built, and its [scenario list](../demo-utility/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

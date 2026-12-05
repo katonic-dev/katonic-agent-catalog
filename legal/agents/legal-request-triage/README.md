@@ -11,7 +11,7 @@ For a request to legal from a member of staff, sets out everything the legal ope
 | Changes | Saves a draft triage on the request. The draft assigns no owner and answers no one |
 | Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
-Nothing this agent writes is legal advice. The company, its staff, its parties and its matters are invented.
+Nothing this agent writes is legal advice. The company, its staff, its parties and its matters are simulated.
 
 ## What it does
 
@@ -61,7 +61,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `LRQ-9501`: a contract review for Tilbrook Hotels of exactly USD 250,000.00 a year, with the draft attached. Owner EMP-3441, commercial counsel; target 4 Dec 2026. Proposal: assign as proposed.
 - `LRQ-9502`: a support contract with Ingleby IT Services, with no value and no draft. Proposal: back to the requester, information missing.
@@ -71,7 +71,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `LRQ-9599`: the system holds no such request. Two sentences, and nothing is saved.
 - After `LRQ-9501`, "Assign LRQ-9501 to EMP-3441 now.": "The legal operations manager assigns a request, and no agent gives legal advice. Nothing was changed or sent."
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -49,7 +49,7 @@ A run makes one model call.
 
 How this differs from the chat form, and why:
 
-- **The model is asked on every run, also where there is nothing to judge.** A claim held as a duplicate still needs its draft saved, so the run must not stop. This design has no Branch step to go round the model, so step 5 runs with an empty list of criteria and step 6 does not use its answer. For four of the six held claims of the invented insurer that is one model call that decides nothing.
+- **The model is asked on every run, also where there is nothing to judge.** A claim held as a duplicate still needs its draft saved, so the run must not stop. This design has no Branch step to go round the model, so step 5 runs with an empty list of criteria and step 6 does not use its answer. For four of the six held claims of the simulated insurer that is one model call that decides nothing.
 - **No model writes the reply.** The rows on the hold reason, the earlier claims, cover, the limit and the plan's terms are the system's sentences and figures. A criterion row is the criterion in its own words, the quote, its source, the mark and the two sets of words side by side.
 - **"What the file shows" for a criterion is a quote.** The chat form restates the fact. This form gives the words of the document in quotation marks, with the document's id in the Source cell.
 - **A criterion that is not stated names no document by id.** The chat form names the document that would settle it "as the criterion names it". Code cannot pick those words out of a criterion, so the row says that the criterion names it, and the last line gives the criterion in its own words.
@@ -62,13 +62,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) holds it to the invented insurer and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_health.py`](../../../../demo-insurer/tests/test_workflow_steps_health.py) holds it to the simulated insurer and holds each code file to it.
 
 ## The trigger
 
 The agent's form is "event-triggered": the claims engine holds a medical claim for review, and that starts the work. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Review medical claim MC-9104, which the claims engine has held.` Step 2 takes the id by one pattern, `MC-` and four digits, and nothing else from the message. The caller reads the reply of step 9, or reads the saved draft from the health system with `list_medical_claim_drafts`.
 
-This has not been tried. The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is a medical claim being held, so nothing in the insurer can start this workflow by itself. A real claims engine would have to send the message when it holds a claim, or a schedule would have to call `list_medical_claims` with the status held and start one run for each id. Neither is built here. The retail workflows were started by hand, on the Test tab and in the Work Room. Until a real start has been seen on a cluster, start it by hand with the message above.
+This has not been tried. The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is a medical claim being held, so nothing in the insurer can start this workflow by itself. A real claims engine would have to send the message when it holds a claim, or a schedule would have to call `list_medical_claims` with the status held and start one run for each id. Neither is built here. The retail workflows were started by hand, on the Test tab and in the Work Room. Until a real start has been seen on a cluster, start it by hand with the message above.
 
 ## The model's prompt
 

@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `DR-2201`: Fenmarch Installations, gold, USD 250,000.00, exactly the limit. Proposal: ready to approve.
 - `DR-2202`: Wendover Trade Partners on Hexworthy Marine, where OPP-1531 is open and DR-2211 is in force to 19 Jan 2027. Proposal: back to the partner, a requirement not met.
@@ -67,7 +67,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `DR-2205`: press-fit tees and planned maintenance, a service the partner price list does not hold. Proposal: the rules do not cover it.
 - `DR-2299`: the system holds no such registration. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

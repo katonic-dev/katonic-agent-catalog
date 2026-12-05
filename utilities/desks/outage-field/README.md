@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the outage and field desk of a utility. Five kinds of case sit in one queue: the triage of an outage for the control room engineer, the customer notices of an outage for the duty manager, the review of a switching plan for the control engineer, the review of a restored outage for the network operations manager, and the summary of a work order for the planner. Each kind goes to its own agent. A person decides.
 
-Quillmoor Utilities (an invented utility), its network, its customers, its outages, its switching plans and its work orders are invented. Nothing here operates a device, issues a permit, sends a notice or schedules work.
+Quillmoor Utilities (a simulated utility), its network, its customers, its outages, its switching plans and its work orders are simulated. Nothing here operates a device, issues a permit, sends a notice or schedules work.
 
 ## The five kinds of case
 
@@ -71,7 +71,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-six demo cases
 
-In the order of the queue. Every figure is what the invented utility returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated utility returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -138,7 +138,7 @@ The kind of a case is the value of its "Kind of work" field: `Outage`, `Customer
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OUT-7001 triage:` or `SWP-8002:`). Each follows its agent's Output section and the right answers of the invented utility's scenario list, and every id, date, time, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OUT-7001 triage:` or `SWP-8002:`). Each follows its agent's Output section and the right answers of the simulated utility's scenario list, and every id, date, time, figure and sentence of the system in it is what the utility returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/utilities/desks/outage-field/desk.config.json PORT=4732 node demo/fake-platform.js

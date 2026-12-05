@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's payments operators. Two kinds of case sit in one queue. An investigation starts when another bank or a customer queries a payment: the payment is traced, its messages are lined up, and a reply is drafted. A repair starts when a payment is held in the repair queue because something in it is wrong: the correction is found in the bank's own records and proposed. Each kind goes to its own agent. A person decides. The desk releases no payment and sends no reply.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, its payments, the banks it pays and all their messages are invented. Nothing here is a real payment.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, its payments, the banks it pays and all their messages are simulated. Nothing here is a real payment.
 
 ## The two kinds of case
 
@@ -61,7 +61,7 @@ A case whose kind the desk does not know (`routing.other`) can only be referred 
 | REP-7003, payment PAY-6103 | Repair | No beneficiary address on a payment to Aldoria. Add Smelter Row 12, Velmora, Aldoria, the address on the earlier payment PAY-6051 to the same beneficiary (MTB-PAY-RULE-103). A search by name or by IBAN finds PAY-6051 and the held PAY-6103 only |
 | REP-7004, payment PAY-6104 | Repair | No purpose code for the Meridia to Rovaland corridor. Add GDDS (goods), because the reference is "Invoice RD-88412 dental chair spare parts" (MTB-PAY-RULE-104) |
 
-**The demo cases are fixed at the bank date 2026-11-24.** Every date in them ("18 Nov 2026" in the case text and the rows, "18 November 2026" inside a reply to a customer) was worked out by a script from the bank's data at that date. Start the invented bank with `BANK_TODAY=2026-11-24` so that the records the agent reads agree with the cases. Every date is written as a date, never as a count of days ago. A count of days may follow a date where it matters to a rule ("received 18 Nov 2026, 6 days after it was sent"). Both agents and both drafting instructions say so.
+**The demo cases are fixed at the bank date 2026-11-24.** Every date in them ("18 Nov 2026" in the case text and the rows, "18 November 2026" inside a reply to a customer) was worked out by a script from the bank's data at that date. Start the simulated bank with `BANK_TODAY=2026-11-24` so that the records the agent reads agree with the cases. Every date is written as a date, never as a count of days ago. A count of days may follow a date where it matters to a rule ("received 18 Nov 2026, 6 days after it was sent"). Both agents and both drafting instructions say so.
 
 ## Which engine it needs
 
@@ -104,7 +104,7 @@ Build the two agents from [`payment-investigation`](../../agents/payment-investi
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case's title (the customer's name, and the amount where one customer has two cases). Each follows the right answers in the invented bank's scenario list, at the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case's title (the customer's name, and the amount where one customer has two cases). Each follows the right answers in the simulated bank's scenario list, at the bank date 2026-11-24. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/payments/desk.config.json node demo/fake-platform.js

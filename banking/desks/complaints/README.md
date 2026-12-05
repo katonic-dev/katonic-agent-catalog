@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's complaints officer. A customer's complaint arrives. The Complaint Handling agent classifies it, gathers the customer's history and the records it points at, and drafts the response to the customer and the entry for the complaints log, with the dates the bank's procedure sets. The complaints officer approves the response.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, their records and the five complaints are invented. Nothing here is a real complaint.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, their records and the five complaints are simulated. Nothing here is a real complaint.
 
 ## What the officer sees
 
@@ -47,7 +47,7 @@ The person who entered a complaint cannot decide it. The agent's proposal line s
 | CMP-1004, Ilvane Marrowick | Card CRD-2004 blocked after a death in the family | Possibly vulnerable, a recent bereavement. Priority, one named person, a kind plain letter. Upheld: the block was applied to her own card by mistake. Replace the card |
 | CMP-1005, Sabine Tarrowgate | Received 13 working days ago, never acknowledged | Admit the acknowledgement is 11 working days late and apologise. The final response is due in 2 working days: urgent |
 
-The dates and the working-day counts in the cases are as at the bank date 24 Nov 2026 (`BANK_TODAY=2026-11-24`). Start the invented bank with that value so that the records the agent reads match the cases.
+The dates and the working-day counts in the cases are as at the bank date 24 Nov 2026 (`BANK_TODAY=2026-11-24`). Start the simulated bank with that value so that the records the agent reads match the cases.
 
 ## Which engine it needs
 
@@ -87,7 +87,7 @@ Build the agent from [`complaint-handling`](../../agents/complaint-handling/READ
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list, with a draft response and a log entry. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the simulated bank's scenario list, with a draft response and a log entry. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/complaints/desk.config.json node demo/fake-platform.js

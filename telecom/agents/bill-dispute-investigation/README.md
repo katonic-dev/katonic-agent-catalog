@@ -59,7 +59,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `DSP-4206`: four charges for a service a third party sold through the bill. No adjustment rule covers it. Proposal: the adjustment rules do not cover it.
 - `DSP-4299`: the system holds no such dispute. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

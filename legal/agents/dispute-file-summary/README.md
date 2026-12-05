@@ -56,11 +56,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Dispute File Summary".
 - **The form.** One field, "Matter": the matter's id.
 - **What a run does.** It takes the message "Summarise the dispute file" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When a document is added to a dispute file, the arrival `dispute-document` calls the workflow's webhook with the matter's id. On the invented company, `POST /admin/simulate/dispute-document` adds a letter to MAT-4401's file.
+- **What else starts it.** A webhook. When a document is added to a dispute file, the arrival `dispute-document` calls the workflow's webhook with the matter's id. On the simulated company, `POST /admin/simulate/dispute-document` adds a letter to MAT-4401's file.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `MAT-4401`: the reply to the defence done on 29 Jul 2026; the disclosure list on track, 21 days ahead; the trial on 3 Mar 2027, 93 days ahead. Proposal: the file is in order.
 - `MAT-4402`: the witness statements due 14 Dec 2026, exactly 14 days ahead: due soon. Proposal: deadlines due soon.
@@ -71,7 +71,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `MAT-4411`: the system's sentence that it is an advisory matter, and nothing is saved.
 - `MAT-4499`: the system holds no such matter. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented. Nothing here is legal advice.
+Everyone and everything in the simulated company is simulated. Nothing here is legal advice.
 
 ## Where it stops for a person
 

@@ -95,7 +95,7 @@ class EvaluationSummary(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The procurement system of the invented authority, in the words of the Open Contracting Data Standard (ocid, "
+        "The procurement system of the simulated authority, in the words of the Open Contracting Data Standard (ocid, "
         "tender, tenderPeriod, lot, relatedLots, bid, tenderer, award criteria, party, supplier, buyer, contract), without "
         "any claim of conformance. It holds tenders (TND-) with their lots and published award criteria; bids (BID-) with "
         "their value, time of receipt, documents and validity, and the evaluators' marks; the evaluation rules TE-1 to "

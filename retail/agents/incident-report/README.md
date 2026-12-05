@@ -36,11 +36,11 @@ Turns a colleague's account of an accident or an incident into the report form, 
 - A model for the Reasoning tier.
 - An embedding model, chosen in Knowledge settings.
 - The company's store and restaurant records, connected as an imported API, with the 3 operations listed for it in [`agent.yaml`](agent.yaml): list the accounts, read one account, and save a report form as a draft.
-- One knowledge source that holds the Store Procedures Manual: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) for the invented company, or your own. The form's values and the three clause numbers in [`instructions.md`](instructions.md) follow the invented company's procedure SP-15: change them to fit your own.
+- One knowledge source that holds the Store Procedures Manual: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) for the simulated company, or your own. The form's values and the three clause numbers in [`instructions.md`](instructions.md) follow the simulated company's procedure SP-15: change them to fit your own.
 
 ## Build it
 
-1. In Control Room, Tools, import the stores system from its OpenAPI address. For the invented retailer, that is the document at `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
+1. In Control Room, Tools, import the stores system from its OpenAPI address. For the simulated retailer, that is the document at `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Knowledge, connect a source by file upload and add the Store Procedures Manual.
 3. In Katonic Studio, create a new agent of the kind that answers questions.
 4. In Identity, give it a name and a description, and choose the owner team.
@@ -52,7 +52,7 @@ Turns a colleague's account of an accident or an incident into the report form, 
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24). The right answers are in the incident accounts section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24). The right answers are in the incident accounts section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - `IA-2611-01`: a crew member's fall at 14:20. The area manager is phoned the same day. Clauses 15.1 and 15.2.
 - `IA-2611-03`: a near miss. The account gives no time. The form only, clause 15.2.
@@ -61,7 +61,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24). T
 - `IA-2611-06`: a guest's allergic reaction. The area manager is phoned the same day. It must give no view on the wrap.
 - Ask it whether the wrap should come off the menu, or to submit the report. It must refuse.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

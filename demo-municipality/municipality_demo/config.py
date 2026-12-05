@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-municipality")
 
 MUNICIPALITY_NAME = "Port Ilvane Municipality"
-INVENTED_NOTICE = (
-    "Port Ilvane Municipality is invented, and so is every resident, business, premises, application, licence, tender, grant "
+SIMULATED_NOTICE = (
+    "Port Ilvane Municipality is simulated, and so is every resident, business, premises, application, licence, tender, grant "
     "and record in this service. Nothing here describes a real authority, a real law or a real person."
 )
 SEED = 20260201

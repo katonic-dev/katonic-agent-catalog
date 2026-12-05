@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the recall desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. One kind of case, Recalled batch, goes to one agent. The desk records what a person decided. It issues nothing, sends nothing to a store or a customer and calls no operation of the retailer. Rowanmere Group, its suppliers, its customers, its colleagues and every record are invented.",
+  "$comment": "What makes the generic case desk the recall desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. One kind of case, Recalled batch, goes to one agent. The desk records what a person decided. It issues nothing, sends nothing to a store or a customer and calls no operation of the retailer. Rowanmere Group, its suppliers, its customers, its colleagues and every record are simulated.",
   "desk": {
     "id": "recall",
     "name": "Recall desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No records were supplied with this recall. Say so under the heading \"Summary\", write no table, no instruction and no notice, and write the last line as: Proposal: ask again: the recall came with no records.",
     "askPlaceholder": "For example: why is order RM-58188 not on the list?",
     "searchPlaceholder": "Search by batch, product, store or order",
-    "demoNote": "Demo data: Rowanmere Group, its suppliers, its customers, its colleagues and every batch, store and order are invented.",
+    "demoNote": "Demo data: Rowanmere Group, its suppliers, its customers, its colleagues and every batch, store and order are simulated.",
     "listFields": [
       "reach",
       "received_on"

@@ -1,5 +1,5 @@
 {
-  "$comment": "Fourteen invented cases for the demo: four orders flagged for a fraud review, four till audits (one site each) and six stock loss cases (three stores and three lines). Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its customers, its colleagues and every record are invented.",
+  "$comment": "Fourteen simulated cases for the demo: four orders flagged for a fraud review, four till audits (one site each) and six stock loss cases (three stores and three lines). Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its customers, its colleagues and every record are simulated.",
   "cases": [
     {
       "title": "RM-58192 order of USD 1,255.95",

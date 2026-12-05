@@ -1,5 +1,5 @@
 {
-  "$comment": "Thirty invented cases for the demo: six customer tickets, ten return requests, eight complaints and six public reviews. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its customers and every record are invented.",
+  "$comment": "Thirty simulated cases for the demo: six customer tickets, ten return requests, eight complaints and six public reviews. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its customers and every record are simulated.",
   "cases": [
     {
       "title": "CT-2611-001 from Elowen Farrowby-Kent",

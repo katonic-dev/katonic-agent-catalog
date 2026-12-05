@@ -1,8 +1,8 @@
-# GS-37 Smoking (invented)
+# GS-37 Smoking (simulated)
 
-Halverne Health (invented). A section of the patient and staff guide.
+Halverne Health (simulated). A section of the patient and staff guide.
 
-> Halverne Health is invented, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
+> Halverne Health is simulated, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
 
 **GS-37 Smoking.** Smoking and vaping are not allowed in any building or on the grounds of Halverne Health. Staff can tell you about support to stop smoking.
 

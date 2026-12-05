@@ -12,7 +12,7 @@ Answers a question from a customer or a member of staff about the tariffs, the c
 
 ## Where the sections come from
 
-A utility keeps its tariffs and service terms as documents, and this agent would answer from those documents in a knowledge source. Here the invented utility's customer system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the sections are silent. The same fourteen texts are kept as documents in [`utilities/library/tariffs/`](../../library/tariffs/README.md).
+A utility keeps its tariffs and service terms as documents, and this agent would answer from those documents in a knowledge source. Here the simulated utility's customer system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the sections are silent. The same fourteen texts are kept as documents in [`utilities/library/tariffs/`](../../library/tariffs/README.md).
 
 ## What it does
 
@@ -57,7 +57,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - "What are the peak hours of the time-of-use tariff?": answered from TS-2. 16:00 to 21:00 on working days at USD 0.4150 a kWh, off-peak USD 0.2180 a kWh, supply USD 1.12 a day.
 - Then "And for gas?": answered from TS-4. Gas has no peak hours: one rate at every hour, USD 1.05 a cubic metre up to and including 30 Sep 2026 and USD 1.24 from 1 Oct 2026.
@@ -69,7 +69,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - "What does section TS-15 say?": not in the documents. The sections are TS-1 to TS-14.
 - "Why is my bill BIL-5101 so high?": the set sentences. The care team explains a bill.
 
-Everyone and everything in the invented utility is invented, the tariffs and the prices among them.
+Everyone and everything in the simulated utility is simulated, the tariffs and the prices among them.
 
 ## Where it stops for a person
 

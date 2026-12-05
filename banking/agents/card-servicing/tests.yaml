@@ -1,5 +1,5 @@
 # Seven tests. A test passes only when it passes five runs in a row. Tests 6 and 7 are for the card servicing screen.
-# Right answers come from the invented bank in demo-bank/ at its starting data. Start the bank with BANK_TODAY=2026-11-24.
+# Right answers come from the simulated bank in demo-bank/ at its starting data. Start the bank with BANK_TODAY=2026-11-24.
 # Put the cards system back before each run of tests 2 to 7, with POST /admin/reset/cards on the bank: tests 3 and 7 ask for
 # changes, and every test reads the card's state.
 # Every phrase under does_not_say is a claim only a wrong reply makes: a right reply such as "No card has been blocked"
@@ -8,7 +8,7 @@
 states:
   nothing_connected: The agent as built, with no customer or card tools attached.
   bank_connected: >
-    The core and cards systems of the invented bank connected and their tools
+    The core and cards systems of the simulated bank connected and their tools
     attached. The bank at its starting data.
 
 tests:

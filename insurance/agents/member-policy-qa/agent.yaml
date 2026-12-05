@@ -22,7 +22,7 @@ platform:
 
 # An insurer would keep its tables of benefits as documents in a knowledge
 # source. Here the table of benefits and the exclusions of each scheme are
-# served by the invented insurer's health system, because an agent with a
+# served by the simulated insurer's health system, because an agent with a
 # knowledge source cannot be published on the cluster used. The README says so.
 # The health system holds no sign-in for a member: the agent reads the member
 # whose id the conversation gives, and nobody else.

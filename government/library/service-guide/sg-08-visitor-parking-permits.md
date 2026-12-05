@@ -1,8 +1,8 @@
-# SG-8 Visitor parking permits (invented)
+# SG-8 Visitor parking permits (simulated)
 
-Port Ilvane Municipality (invented). A section of the service guide.
+Port Ilvane Municipality (simulated). A section of the service guide.
 
-> Port Ilvane Municipality is invented, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
+> Port Ilvane Municipality is simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 **SG-8 Visitor parking permits.** A household in a resident parking zone can buy visitor permits in books of 10 day permits, at USD 12.00 a book, up to 10 books a year.
 

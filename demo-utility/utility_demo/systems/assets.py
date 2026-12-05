@@ -86,7 +86,7 @@ class WorkOrderSummary(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The assets and work system of the invented utility. It holds the poles of the asset register with their condition, the "
+        "The assets and work system of the simulated utility. It holds the poles of the asset register with their condition, the "
         "crews with their depot and skills, the materials with the stock at each of the three depots, and the work orders. "
         "Transformers, switchgear, water mains and gas governors are not copied here: they are read from the network model, and "
         "a meter from the meter system. For a work order it works out, so that nobody has to count: the asset and where it is "

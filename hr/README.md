@@ -1,8 +1,8 @@
 # HR department pack
 
-A department starter pack: eighteen agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one invented company, Tarnwell Group: about 1,200 staff in three legal entities in the invented country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
+A department starter pack: eighteen agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one simulated company, Tarnwell Group: about 1,200 staff in three legal entities in the simulated country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
-The invented company's HR systems run with their tests in [demo-company](../demo-company/README.md), and the employee handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
+The simulated company's HR systems run with their tests in [demo-company](../demo-company/README.md), and the employee handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
 - To build it, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 - To see what open source was read first, read [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md).
@@ -58,12 +58,12 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 3. **A knowledge source.** Policies, procedures and the handbook, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, the invented company in [`demo-company/`](../demo-company/README.md) offers the first two routes, and its [scenario list](../demo-company/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, the simulated company in [`demo-company/`](../demo-company/README.md) offers the first two routes, and its [scenario list](../demo-company/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 
 The agents and desks are our own. Before the design was written, public standards and public repositories were read for ideas, and no code and no sample data was taken: [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) names each, its licence, and what was taken from it as a design.
 
-## Invented data
+## Simulated data
 
-Tarnwell Group does not exist. Every employee, candidate, offer, leave request, payslip, grievance and record of it in this repository is invented, and is labelled as invented where it appears. No employment law, union, authority or product in this pack is real.
+Tarnwell Group does not exist. Every employee, candidate, offer, leave request, payslip, grievance and record of it in this repository is simulated, and is labelled as simulated where it appears. No employment law, union, authority or product in this pack is real.

@@ -49,7 +49,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `STM-5403`: Quillhaven Telecom. Row 2 differs by 6,000 minutes and USD 90.00 and the records show no cause. The partner states USD 3,490.00 and its rows add up to USD 3,440.00: both given, marked disagree.
 - `STM-5499`: the system holds no such statement. Nothing is saved.
 
-Everyone and everything in the simulated operator is invented, the partner operators included.
+Everyone and everything in the simulated operator is simulated, the partner operators included.
 
 ## Where it stops for a person
 

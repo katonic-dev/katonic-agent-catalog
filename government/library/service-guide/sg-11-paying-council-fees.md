@@ -1,8 +1,8 @@
-# SG-11 Paying council fees (invented)
+# SG-11 Paying council fees (simulated)
 
-Port Ilvane Municipality (invented). A section of the service guide.
+Port Ilvane Municipality (simulated). A section of the service guide.
 
-> Port Ilvane Municipality is invented, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
+> Port Ilvane Municipality is simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 **SG-11 Paying council fees.** Council fees are billed once a year in April. You can pay in full, or by direct debit in 10 monthly instalments from April to January. If a payment is missed, we send a reminder after 14 days; if the reminder is not paid within 14 days, the rest of the year's fees fall due at once.
 

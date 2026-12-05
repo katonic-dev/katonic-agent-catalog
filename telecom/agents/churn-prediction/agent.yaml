@@ -69,7 +69,7 @@ stops_for_a_person:
 
 # Saving a retention list is a draft kept for the segment with its author, a
 # time and a version number. It contacts no customer, sends no offer and
-# changes no line, account or customer record. Nothing in the invented
+# changes no line, account or customer record. Nothing in the simulated
 # operator sends an offer: the retention team contacts customers with its own
 # tools.
 changes:

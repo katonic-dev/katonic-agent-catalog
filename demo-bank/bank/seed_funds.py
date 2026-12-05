@@ -38,7 +38,7 @@ MEMBERS = [
 ]
 
 PROCEDURE = {
-    "procedure_id": "MTP-PROC-PEN-1", "title": "Contribution and transfer processing rules (invented)",
+    "procedure_id": "MTP-PROC-PEN-1", "title": "Contribution and transfer processing rules (simulated)",
     "applies_to": "Every row of a contribution batch (rules 1 to 4) and every transfer form (rules 5 to 8).",
     "rules": [
         {"rule_no": 1, "applies_to": "contribution row", "text": "The member id on the row must exist in the scheme register. A row with an unknown member id fails."},

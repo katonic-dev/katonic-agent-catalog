@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the legal contracts desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its counterparties, customers, suppliers, contracts and employees are invented, and no law named here is a real one. A decision here records what commercial counsel or the general counsel decided; it accepts no term, agrees no redline, signs, releases and sends nothing, marks no obligation done and calls no change operation of the company. Nothing on this desk is legal advice.",
+ "$comment": "What makes the generic case desk the legal contracts desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its counterparties, customers, suppliers, contracts and employees are simulated, and no law named here is a real one. A decision here records what commercial counsel or the general counsel decided; it accepts no term, agrees no redline, signs, releases and sends nothing, marks no obligation done and calls no change operation of the company. Nothing on this desk is legal advice.",
  "desk": {
   "id": "legal-contracts",
   "name": "Legal contracts desk",
@@ -35,7 +35,7 @@
   "noTextNote": "No account was supplied with this case. Work from the NDA, the markup, the packet or the contract the case names, read from the company's legal system.",
   "askPlaceholder": "For example: which record gives this figure or this mark?",
   "searchPlaceholder": "Search cases, counterparties, customers, contracts, people",
-  "demoNote": "Demo data: the company, its counterparties, customers, suppliers, contracts and staff are invented, and no law named here is real. Nothing here accepts a term, agrees a redline, signs, releases, sends or marks an obligation done, and nothing here is legal advice.",
+  "demoNote": "Demo data: the company, its counterparties, customers, suppliers, contracts and staff are simulated, and no law named here is real. Nothing here accepts a term, agrees a redline, signs, releases, sends or marks an obligation done, and nothing here is legal advice.",
   "listFields": [
    "when"
   ],

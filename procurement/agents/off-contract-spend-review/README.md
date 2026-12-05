@@ -60,7 +60,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`, each for October 2026:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`, each for October 2026:
 
 - `CC-113`: one line on contract, one with no contract and one off contract, USD 90.00 above the contract price; the share exactly 10.0%, which is within. Proposal: nothing to follow up.
 - `CC-115`: an LPG line from another supplier while a contract covers it, and a share of 30.0%. Proposal: off-contract spend to follow up.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CC-126`: one amount that bills van hire and fuel: rules silent, with the share 14.0% one way and 0.0% the other. Proposal: the rules do not cover it.
 - `CC-199`: the company holds no such cost centre. Two sentences, and nothing is saved. `CC-115` for November 2026, a month not ended, and `CC-101` for September 2026, a month with no line, each get the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the contracts desk of the procurement pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, suppliers, employees, contracts, spend lines and cards are invented. A decision here records what a category manager or the procurement lead decided; it renews no contract, gives no notice, blocks no card, changes and signs no contract, writes to no supplier and calls no change operation of the company.",
+  "$comment": "What makes the generic case desk the contracts desk of the procurement pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, suppliers, employees, contracts, spend lines and cards are simulated. A decision here records what a category manager or the procurement lead decided; it renews no contract, gives no notice, blocks no card, changes and signs no contract, writes to no supplier and calls no change operation of the company.",
   "desk": {
     "id": "contracts",
     "name": "Contracts desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No account was supplied with this case. Work from the contract, the cost centre's month or the draft contract the case names, read from the company's procurement system.",
     "askPlaceholder": "For example: which record gives this date or this figure?",
     "searchPlaceholder": "Search cases, suppliers, people",
-    "demoNote": "Demo data: the company, its suppliers, staff, contracts and spend are invented. Nothing here renews a contract, gives notice, blocks a card or signs a contract.",
+    "demoNote": "Demo data: the company, its suppliers, staff, contracts and spend are simulated. Nothing here renews a contract, gives notice, blocks a card or signs a contract.",
     "listFields": [
       "when"
     ],

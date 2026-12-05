@@ -1,5 +1,5 @@
 {
-  "$comment": "The seventeen demo cases of the health claims desk. The desk lists the newest case first, so the file is written last to first. Everything is invented: Thornmere Mutual Insurance, its members, its providers, its claims and its invoices. Every id, date and amount is what the invented insurer returns when it is started with the date 26 November 2026.",
+  "$comment": "The seventeen demo cases of the health claims desk. The desk lists the newest case first, so the file is written last to first. Everything is simulated: Thornmere Mutual Insurance, its members, its providers, its claims and its invoices. Every id, date and amount is what the simulated insurer returns when it is started with the date 26 November 2026.",
   "cases": [
     {
       "title": "Ilvane Harbour Clinic, invoice PI-9505: provider invoice",

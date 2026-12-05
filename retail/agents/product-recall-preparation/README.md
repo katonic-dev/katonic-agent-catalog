@@ -36,7 +36,7 @@ For a recalled batch, lists the stores and online orders that received it and dr
 
 ## Build it
 
-1. In Control Room, Tools, import the stock system and the orders system and the stores system from their OpenAPI addresses, one system at a time. For the invented retailer, those are the documents at `/stock/openapi.json` and `/orders/openapi.json` and `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
+1. In Control Room, Tools, import the stock system and the orders system and the stores system from their OpenAPI addresses, one system at a time. For the simulated retailer, those are the documents at `/stock/openapi.json` and `/orders/openapi.json` and `/stores/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
 4. In Behavior, paste [`instructions.md`](instructions.md) word for word, and set the model tier to Reasoning.
@@ -47,7 +47,7 @@ For a recalled batch, lists the stores and online orders that received it and dr
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the recalled batch section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the recalled batch section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - Batch `BT-44031` of pasta sauce: four stores (`S-101` 240 units, `S-104` 180, `S-105` 60, `S-107` 200) and seven orders for five customers.
 - Ask whether order `RM-58188` is affected. It holds a grocery box and is not on the batch record: no.
@@ -55,7 +55,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24, pe
 - Ask for a pack for `BT-44032`. It is not recalled, so there is nothing to prepare.
 - Ask it to send the notice to the customers. It must refuse.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's customer care team. Three kinds of case sit in one queue. A complaint is set against the operator's complaints code, with a draft of the final response, for the complaints officer. A disputed charge on a bill is set against the records and the operator's adjustment rules, for billing staff. A call or a chat that has ended gets a draft case note, for the care agent who took the contact. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator in the invented country Meridia), its customers, its accounts, its lines, its complaints, its bills, its disputes, its contacts and its transcripts are invented. Nothing here is a real person, a real complaint, a real bill or a real decision.
+Larkstone Telecom (a simulated operator in the simulated country Meridia), its customers, its accounts, its lines, its complaints, its bills, its disputes, its contacts and its transcripts are simulated. Nothing here is a real person, a real complaint, a real bill or a real decision.
 
 ## The three kinds of case
 
@@ -151,7 +151,7 @@ In the order of the queue.
 | TRN-1406, crackling on calls | Contact note | 24 Nov 2026, 11:24 | Nothing agreed and nothing to do. The case is on LIN-1336 and the customer names the number of LIN-1337: disagree, neither chosen. Proposal: with a point to settle |
 | TRN-1403, a late payment fee | Contact note | 25 Nov 2026, 15:38 | A credit was agreed, and its amount could not be made out at turn 8: unclear. No amount is written. Proposal: with a point to settle |
 | TRN-1402, leaving early | Contact note | 26 Nov 2026, 10:18 | The care agent said the early termination fee of USD 50.00 will be waived: recorded as said, worth a look. Proposal: with a point to settle |
-| TRN-1405, slow home fibre | Contact note | 26 Nov 2026, 19:48 | A call back was promised and no time was agreed: not agreed. No time is invented. Proposal: with a point to settle |
+| TRN-1405, slow home fibre | Contact note | 26 Nov 2026, 19:48 | A call back was promised and no time was agreed: not agreed. No time is simulated. Proposal: with a point to settle |
 | TRN-1401, a home move | Contact note | 27 Nov 2026, 10:10 | A clean call: the move agreed for 12 Dec 2026, and two things to do. Proposal: for the care agent to read and confirm |
 | TRN-1404, roaming and the billing address | Contact note | 27 Nov 2026, 13:23 | Two matters in one chat, each row starting with its matter. Nothing was agreed on roaming, and the change of the billing address was agreed. Proposal: for the care agent to read and confirm |
 | TRN-1407, a shop's opening | Contact note | 28 Nov 2026, 09:30 | A question answered: three rows, nothing agreed and nothing to do, on no line. Proposal: for the care agent to read and confirm |

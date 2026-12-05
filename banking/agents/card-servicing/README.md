@@ -57,13 +57,13 @@ Know before you publish:
 
 ## Try it
 
-Against the invented bank at its starting data:
+Against the simulated bank at its starting data:
 
 - `CUS-1002`, Dorian Quillfeather, lost card `CRD-2001` ending 4821. Two payments were made after the loss. He has asked for the card to be stopped and a new one sent.
 - `CUS-1003`, Sabine Tarrowgate, card `CRD-2002` ending 7316. It expires within the month and she travels next month.
 - `CUS-1004`, Emeric Lowenhall, card `CRD-2003` ending 2059. A dispute for a double charge at a cinema is already open.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

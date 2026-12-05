@@ -59,7 +59,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`, for November 2026:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`, for November 2026:
 
 - `VEN-525`: one line exactly 1.0% above the price in force, which is within tolerance. Proposal: prices as contracted.
 - `VEN-538`: two invoice lines over tolerance, USD 66.00 overcharged in the month. Proposal: a price query for the supplier.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `VEN-512`: a steel surcharge line, which the rules do not cover. Proposal: the rules do not cover it.
 - `VEN-599`: the register holds no such vendor. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

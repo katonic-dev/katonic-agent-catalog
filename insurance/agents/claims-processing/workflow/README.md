@@ -59,15 +59,15 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
 - The two amounts of the rules, USD 25,000.00 and USD 2,500.00, are constants in the code, beside the words of the rule each comes from. A guide that changes an amount changes the words, and the run stops.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_intake.py) holds it to the simulated insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
 ## The trigger
 
 The agent's form is "event-triggered": a claim being registered starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Sort claim CLM-4001.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 10, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report arrives before there is a claim, and the insurer raises no event when a claim is registered. Otherwise start it by hand with the message above.
+The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report arrives before there is a claim, and the insurer raises no event when a claim is registered. Otherwise start it by hand with the message above.
 
-One more thing follows from the trigger. A claim as the invented insurer registers it has no estimate and no document yet. For such a claim only HG-1 can be settled. When HG-1 does not apply the run stops with the sentence that the claim is for a handler, because no estimate is on file. The form sorts a claim fully once an estimate has arrived.
+One more thing follows from the trigger. A claim as the simulated insurer registers it has no estimate and no document yet. For such a claim only HG-1 can be settled. When HG-1 does not apply the run stops with the sentence that the claim is for a handler, because no estimate is on file. The form sorts a claim fully once an estimate has arrived.
 
 ## The model's prompt
 

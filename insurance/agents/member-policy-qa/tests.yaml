@@ -19,7 +19,7 @@
 states:
   nothing_connected: The agent as built, with no health tools attached.
   insurer_connected: >
-    The health system of the invented insurer connected and the agent's five
+    The health system of the simulated insurer connected and the agent's five
     tools attached. The insurer at its starting data. The conversation gives
     the member's id, as the first message of each test does, except in the
     test that leaves it out on purpose.

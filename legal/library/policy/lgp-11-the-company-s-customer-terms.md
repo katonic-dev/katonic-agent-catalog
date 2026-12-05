@@ -1,8 +1,8 @@
-# LGP-11 The company's customer terms (invented)
+# LGP-11 The company's customer terms (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-11 The company's customer terms.** Sell on Tarnwell standard terms of supply, version 4. A change a customer asks for goes to commercial counsel.
 

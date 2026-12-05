@@ -56,7 +56,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `TT-6006`: a cabinet's line terminal does not respond. 212 home lines depend on it, as the system counts them, and no business customer.
 - `TT-6999`: the system holds no such ticket. Two sentences, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

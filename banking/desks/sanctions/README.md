@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's compliance officer who works screening alerts. An alert arrives. The Sanctions Alert Review agent compares the customer's record with the watchlist entry field by field and recommends clear or escalate, with the reason beside each field. The compliance officer decides.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, its watchlist and its alerts are invented. Nothing here is a real screening decision.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, its watchlist and its alerts are simulated. Nothing here is a real screening decision.
 
 ## What the person sees
 
@@ -91,7 +91,7 @@ Build the agent from [`sanctions-alert-review`](../../agents/sanctions-alert-rev
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the alert id in the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the alert id in the case title. Each follows the right answers in the simulated bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/sanctions/desk.config.json node demo/fake-platform.js

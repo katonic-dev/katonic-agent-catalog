@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the contacts desk of the customer service pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its customers, contacts, emails, tickets, calls and employees are invented. A decision here records what the triage lead or the adviser decided; it opens, assigns, merges, reopens and closes no ticket, answers no email, shares no account detail, records no note on a ticket, sends nothing and calls no change operation of the company.",
+ "$comment": "What makes the generic case desk the contacts desk of the customer service pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its customers, contacts, emails, tickets, calls and employees are simulated. A decision here records what the triage lead or the adviser decided; it opens, assigns, merges, reopens and closes no ticket, answers no email, shares no account detail, records no note on a ticket, sends nothing and calls no change operation of the company.",
  "desk": {
   "id": "contacts",
   "name": "Contacts desk",
@@ -35,7 +35,7 @@
   "noTextNote": "No account was supplied with this case. Work from the email, the ticket, the customer or the call the case names, read from the company's support system.",
   "askPlaceholder": "For example: which record gives this row or this mark?",
   "searchPlaceholder": "Search cases, customers, contacts, subjects",
-  "demoNote": "Demo data: the company, its customers, contacts, emails, tickets, calls and staff are invented. Nothing here opens, assigns or closes a ticket, answers an email, shares an account detail or records a note.",
+  "demoNote": "Demo data: the company, its customers, contacts, emails, tickets, calls and staff are simulated. Nothing here opens, assigns or closes a ticket, answers an email, shares an account detail or records a note.",
   "listFields": [
    "when"
   ],

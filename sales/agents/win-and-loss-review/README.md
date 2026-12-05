@@ -62,7 +62,7 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - `last month (WLR-2026-10)`: the month just ended at the company's date (last month), with four deals that hold no reason. Proposal: back to the owners, reasons to record.
 - `WLR-2026-12`: the system answers 409: "A review is prepared for a month that has ended; December 2026 has not. Nothing was read or saved."
 
-Everyone and everything in the simulated company is invented. The step test [`test_workflow_steps_sales_win_and_loss_review.py`](../../../demo-company/tests/test_workflow_steps_sales_win_and_loss_review.py) holds the workflow form to every case above.
+Everyone and everything in the simulated company is simulated. The step test [`test_workflow_steps_sales_win_and_loss_review.py`](../../../demo-company/tests/test_workflow_steps_sales_win_and_loss_review.py) holds the workflow form to every case above.
 
 ## Where it stops for a person
 

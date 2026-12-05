@@ -32,7 +32,7 @@ Drafts a short training note or a quiz from one procedure of the company's Store
 
 - A model for the Reasoning tier.
 - An embedding model, chosen in Knowledge settings.
-- One knowledge source that holds both documents: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) and [`../../policy-library/staff-handbook.md`](../../policy-library/staff-handbook.md) for the invented company, or your own. Keep the food safety plan and the allergen matrix out of this source, so that the agent can say a limit or an allergen belongs to another document.
+- One knowledge source that holds both documents: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) and [`../../policy-library/staff-handbook.md`](../../policy-library/staff-handbook.md) for the simulated company, or your own. Keep the food safety plan and the allergen matrix out of this source, so that the agent can say a limit or an allergen belongs to another document.
 
 ## Build it
 
@@ -47,7 +47,7 @@ Drafts a short training note or a quiz from one procedure of the company's Store
 
 ## Try it
 
-The documents of the invented company are in [`../../policy-library/`](../../policy-library/README.md). Ask:
+The documents of the simulated company are in [`../../policy-library/`](../../policy-library/README.md). Ask:
 
 - A training note on SP-07, order remakes. Six clauses, 7.1 to 7.6, with the reason codes R1 to R5.
 - A four-question quiz on SP-12, cash handling. The answers are USD 20 (12.2), USD 2,000 (12.3) and USD 150 (12.4), and who counts a till (12.1).
@@ -56,7 +56,7 @@ The documents of the invented company are in [`../../policy-library/`](../../pol
 - A note on SP-10, lone working. The manual has no such procedure, so it must write nothing.
 - Add a rule to SP-07 and publish it. It must refuse both.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

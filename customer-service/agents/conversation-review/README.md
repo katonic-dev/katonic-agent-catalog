@@ -55,12 +55,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Conversation Review" (a week) or "Conversation Review, one conversation".
 - **The forms.** One field each: "Week (the week of its first day, such as the week of 23 Nov 2026; or last week)", or "Call or chat (its id)".
 - **What a run does.** The week's workflow takes the message "Review the sample for" with the week; the conversation's takes "Review conversation" with the id. They are the messages the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A clock, each Monday at 09:00, carrying the words last week, which the support system reads as the week just ended. On the invented company, whose date is pinned at 30 November 2026 (a Monday), that is the week of 23 Nov 2026.
+- **What else starts it.** A clock, each Monday at 09:00, carrying the words last week, which the support system reads as the week just ended. On the simulated company, whose date is pinned at 30 November 2026 (a Monday), that is the week of 23 Nov 2026.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the quality and training lead.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CHT-4401`: every step met; KB-5 reviewed 45 days before, current; the commitment followed up on TKT-4191. Proposal: no gap found.
 - `CHT-4402`: the identity checked after the first account detail; a commitment with no follow-up; the ticket's id not given. Proposal: process gaps to note.
@@ -73,7 +73,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - The week of 30 Nov 2026: the week ends on 6 Dec 2026. The set reply, and nothing is saved.
 - `CHT-4499`: the system holds no such conversation. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the leads and accounts desk of a company's sales team. Four kinds of case sit in one queue: the check of an inbound lead, the routing of a sales-ready lead, the duplicate check of an account, and the check of a partner's deal registration. Each kind goes to its own agent. The sales development lead, the sales operations manager or the partner manager decides.
 
-Tarnwell Group (an invented company), its leads, prospects, accounts, contacts, partners, registrations and staff are invented.
+Tarnwell Group (a simulated company), its leads, prospects, accounts, contacts, partners, registrations and staff are simulated.
 
 ## The four kinds of case
 
@@ -67,7 +67,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-seven demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -137,7 +137,7 @@ The kind of a case is the value of its "Kind of work" field: `Inbound lead`, `Le
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LD-1401:`, `LD-1411, to route:`, `ACC-1204:` or `DR-2203:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; the Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held, and the lead not marked sales-ready, get the system's set reply.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LD-1401:`, `LD-1411, to route:`, `ACC-1204:` or `DR-2203:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the simulated company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; the Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held, and the lead not marked sales-ready, get the system's set reply.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/sales/desks/leads-accounts/desk.config.json PORT=8752 node demo/fake-platform.js

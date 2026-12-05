@@ -1,8 +1,8 @@
-# The diagnosis procedure for a customer's fault (invented)
+# The diagnosis procedure for a customer's fault (simulated)
 
-Larkstone Telecom (invented). The diagnosis procedure DG-1 to DG-7, for a customer's fault on a home broadband line.
+Larkstone Telecom (simulated). The diagnosis procedure DG-1 to DG-7, for a customer's fault on a home broadband line.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
 
 ## Steps
 

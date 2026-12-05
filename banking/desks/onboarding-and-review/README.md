@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's onboarding officers. Three kinds of case sit in one queue. An application from an individual is checked against the documents the applicant sent and the bank's screening. An application from a company is checked the same way, and its ownership chain is drawn down to the people behind it. A customer due a periodic review has the profile the bank holds compared with fresh documents and a fresh screening. Each kind goes to its own agent. A person decides.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its applicants, its customers, their companies and all their documents are invented. Nothing here is a real account decision.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its applicants, its customers, their companies and all their documents are simulated. Nothing here is a real account decision.
 
 ## The three kinds of case
 
@@ -65,7 +65,7 @@ No identity number is shown in full anywhere: the cases, the agent's rows and th
 | KYR-1002, Leopold Fenwick-Aral | Periodic review | Two changes: the address and the occupation. The rating stays standard | Approve (sign-off only) |
 | KYR-1003, Orchard Lane Dental Group | Periodic review | Ownership changed. A new 30 percent owner lives in Kharnovia, a higher-risk country | Send the rating change for approval: high, from standard |
 
-The dates and the ages in days in the cases are as at the bank date 2026-11-24. Start the invented bank with `BANK_TODAY=2026-11-24` so that the documents the agent reads match the cases.
+The dates and the ages in days in the cases are as at the bank date 2026-11-24. Start the simulated bank with `BANK_TODAY=2026-11-24` so that the documents the agent reads match the cases.
 
 ## Which engine it needs
 
@@ -112,7 +112,7 @@ Build the three agents from [`customer-onboarding`](../../agents/customer-onboar
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case's id in its title. Each follows the right answers in the simulated bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/onboarding-and-review/desk.config.json node demo/fake-platform.js

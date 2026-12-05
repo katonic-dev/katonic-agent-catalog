@@ -1,8 +1,8 @@
-# SLP-35 Planned maintenance (invented)
+# SLP-35 Planned maintenance (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-35 Planned maintenance.** Planned maintenance is sold by the site and the year, with the visits included stated on the subscription.
 

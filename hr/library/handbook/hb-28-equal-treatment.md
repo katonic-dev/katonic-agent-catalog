@@ -1,8 +1,8 @@
-# HB-28 Equal treatment (invented)
+# HB-28 Equal treatment (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-28 Equal treatment.** The company treats every employee and every candidate fairly. Decisions on hiring, training and promotion are made on the criteria the records name, and the people who make them are trained in this.
 

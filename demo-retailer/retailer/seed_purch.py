@@ -65,7 +65,7 @@ def make_receipt(receipt_id: str, po: dict, received_on: str, who: str, note_no:
 
 def invoice_text(inv: dict) -> str:
     rows = "\n".join(f"{x['item']} | {x['unit']} | {x['quantity']} | {x['unit_price']:.2f} | {x['amount']:.2f}" for x in inv["lines"])
-    return (f"INVENTED SAMPLE. Every supplier, item and amount here is made up.\nTAX INVOICE\n"
+    return (f"SIMULATED SAMPLE. Every supplier, item and amount here is made up.\nTAX INVOICE\n"
             f"Supplier: {inv['supplier_name']} ({inv['supplier_id']})\nInvoice number: {inv['invoice_number']}\n"
             f"Invoice date: {inv['invoice_date']}\nPurchase order: {inv['po_number']}\n"
             f"Payment terms: {PAYMENT_TERMS_DAYS} days\n\nItem | Unit | Quantity | Unit price (USD) | Amount (USD)\n{rows}\n\n"

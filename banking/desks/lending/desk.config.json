@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the lending desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. The bank (Meridian Trust Bank), its customers, its applications and its documents are invented.",
+  "$comment": "What makes the generic case desk the lending desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. The bank (Meridian Trust Bank), its customers, its applications and its documents are simulated.",
   "desk": {
     "id": "lending",
     "name": "Lending desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the application or loan the case names, read from the lending system.",
     "askPlaceholder": "For example: which document did you take the turnover figure from?",
     "searchPlaceholder": "Search by customer, id or kind",
-    "demoNote": "Demo data: the bank, its customers, its applications and its documents are invented. Nothing here is a real lending decision.",
+    "demoNote": "Demo data: the bank, its customers, its applications and its documents are simulated. Nothing here is a real lending decision.",
     "listFields": [
       "kind",
       "reference"
@@ -316,7 +316,7 @@
       "body": [
         "Quote {number} when you reply."
       ],
-      "signature": "Lending, Meridian Trust Bank (an invented bank, for demonstration)"
+      "signature": "Lending, Meridian Trust Bank (a simulated bank, for demonstration)"
     }
   },
   "decisionLabels": {

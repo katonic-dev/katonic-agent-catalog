@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the food safety desk of Rowanmere Kitchen. Start it with DESK_CONFIG pointing at this file and DESK_LIBRARY_DIR at retail/policy-library. Needs the settings-driven case desk engine. Rowanmere Group, its restaurants, their readings and the food safety plan are invented. Nothing here is food safety guidance.",
+  "$comment": "What makes the generic case desk the food safety desk of Rowanmere Kitchen. Start it with DESK_CONFIG pointing at this file and DESK_LIBRARY_DIR at retail/policy-library. Needs the settings-driven case desk engine. Rowanmere Group, its restaurants, their readings and the food safety plan are simulated. Nothing here is food safety guidance.",
   "desk": {
     "id": "food-safety",
     "name": "Food safety desk",
@@ -39,7 +39,7 @@
     "libraryInstruction": "The desk has looked up the company's food safety plan in \"{library}\" for you. Its text is below. Take every limit and every check schedule from it, and cite the section number. Where the plan sets no limit for a reading, say so and use no limit from anywhere else. Do not say that no food safety plan is connected.",
     "askPlaceholder": "For example: on which dates was the make-line chiller above its limit?",
     "searchPlaceholder": "Search by restaurant or town",
-    "demoNote": "Demo data: Rowanmere Kitchen, its restaurants, their readings and the food safety plan are invented. Nothing here is food safety guidance.",
+    "demoNote": "Demo data: Rowanmere Kitchen, its restaurants, their readings and the food safety plan are simulated. Nothing here is food safety guidance.",
     "listFields": [
       "town"
     ],
@@ -280,7 +280,7 @@
         "The food safety plan, section 6.1, asks for a corrective action for every deviation within 24 hours: what was done with the food, what was done with the equipment, and who was told.",
         "Record them in the restaurant's log and quote {number}."
       ],
-      "signature": "Food Safety and Quality, Rowanmere Kitchen (an invented company, for demonstration)"
+      "signature": "Food Safety and Quality, Rowanmere Kitchen (a simulated company, for demonstration)"
     }
   },
   "decisionLabels": {

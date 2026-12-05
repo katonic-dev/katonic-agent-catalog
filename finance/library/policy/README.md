@@ -1,6 +1,6 @@
-# The finance policy (invented)
+# The finance policy (simulated)
 
-The finance policy of Tarnwell Group, an invented group of three companies, as documents: one Markdown file for each of the forty numbered sections on approval limits, purchase orders, paying vendors, travel and expenses, corporate cards, manual journals, lock dates, the month-end close, customer terms, credit limits, collections, write-offs, budgets and delegation. Nothing here describes a real company, a real rule or a real country.
+The finance policy of Tarnwell Group, a simulated group of three companies, as documents: one Markdown file for each of the forty numbered sections on approval limits, purchase orders, paying vendors, travel and expenses, corporate cards, manual journals, lock dates, the month-end close, customer terms, credit limits, collections, write-offs, budgets and delegation. Nothing here describes a real company, a real rule or a real country.
 
 | Section | File |
 |---|---|
@@ -47,7 +47,7 @@ The finance policy of Tarnwell Group, an invented group of three companies, as d
 
 ## Why they are here
 
-The invented company serves each section as a numbered record through its ledger (`search_finance_policy`, `get_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Finance Policy Q&A agent with a knowledge source.
+The simulated company serves each section as a numbered record through its ledger (`search_finance_policy`, `get_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Finance Policy Q&A agent with a knowledge source.
 
 Some things in the texts are kept on purpose. FP-10 says each expense line is submitted within 60 calendar days of the expense, and FP-22 says expense claims are submitted within 30 days; neither is corrected, so an answer states both. FP-12 covers phone and internet at home and nothing about furniture or equipment, and no section speaks of signing a lease or any contract, so a question the policy does not answer has a real case. Several sections restate the rules of the company's systems word for word (FP-16 restates the ledger rules GL-1 to GL-3 and GL-5 to GL-7, FP-25 the credit rules CR-1 to CR-7, FP-26 the collections rules DN-2, DN-5 and DN-6, and so on). Sections held by their title only say so and give no rule.
 

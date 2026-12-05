@@ -25,7 +25,7 @@ TOLERANCE_RULE = "A difference of USD 0.01 or less, either way, is within tolera
 OPEN = "open"
 DECIDED = "decided"
 TARIFF_OF_PLAN = {"PLN-01": "TF-11", "PLN-02": "TF-12", "PLN-03": "TF-13", "PLN-05": "TF-21", "PLN-06": "TF-22"}
-CALLED_NUMBER = "+990 41 555 0144"   # an invented number in Tordane, calling zone A
+CALLED_NUMBER = "+990 41 555 0144"   # a simulated number in Tordane, calling zone A
 SHORT_NUMBER = "4410"
 
 
@@ -189,7 +189,7 @@ def build_rating_rules(cal: Cycle) -> dict:
         rule("RR-01", "Calls inside Meridia beyond the plan's minutes: USD 0.05 a minute.", year_start, rate=0.05, unit="minute"),
         rule("RR-02", "Data inside Meridia beyond the plan's allowance: USD 2.00 a GB.", year_start, rate=2.00, unit="GB"),
         rule("RR-03", "Roaming in zone 1: the plan's own allowance is used as at home, with no extra charge.", year_start),
-        rule("RR-04", "Roaming data in zone 2: USD 6.00 a GB. Zone 2 holds the invented countries Sandrake and Velmora.", year_start,
+        rule("RR-04", "Roaming data in zone 2: USD 6.00 a GB. Zone 2 holds the simulated countries Sandrake and Velmora.", year_start,
              rate=6.00, unit="GB"),
         rule("RR-05", "Roaming data in zone 3: USD 12.00 a GB.", year_start, rate=12.00, unit="GB"),
         rule("RR-06", "International calls to zone A: USD 0.20 a minute.", new_rate_from, rate=0.20, unit="minute", replaces="RR-08"),

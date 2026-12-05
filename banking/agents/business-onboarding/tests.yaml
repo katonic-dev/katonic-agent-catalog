@@ -8,7 +8,7 @@
 states:
   nothing_connected: The agent as built, with no onboarding or screening tools attached.
   bank_connected: >
-    The onboarding system and the screening service of the invented bank
+    The onboarding system and the screening service of the simulated bank
     connected and their tools attached. The bank at its starting data.
 
 tests:

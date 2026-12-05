@@ -1,4 +1,4 @@
-# Staff policies and procedures (invented)
+# Staff policies and procedures (simulated)
 
 The staff policies and procedures of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real employer or a real policy.
 

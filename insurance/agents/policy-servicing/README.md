@@ -52,7 +52,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each line is "Prepare the change on change request" and the id.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each line is "Prepare the change on change request" and the id.
 
 - `CHG-7301`: a change of address inside rating area RA-2. No rule applies and the premium does not change. Proposal: ready for the servicing officer.
 - `CHG-7302`: a change of address from RA-3 to RA-1. SR-2 applies and no premium adjustment is worked out. Proposal: refer to underwriting.
@@ -65,7 +65,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 
 `CHG-7305` follows its claim in the claims system as it stands, so its answer changes once that claim is closed.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

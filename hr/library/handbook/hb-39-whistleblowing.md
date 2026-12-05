@@ -1,8 +1,8 @@
-# HB-39 Whistleblowing (invented)
+# HB-39 Whistleblowing (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-39 Whistleblowing.** If you see something at work that you believe is wrong, such as fraud or a danger to others, report it to the company secretary or the internal audit manager. You will not be treated less well for a report made in good faith.
 

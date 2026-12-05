@@ -21,7 +21,7 @@ platform:
   kind: chat
   tier: reasoning
 
-# What a change touches is worked out by the invented insurer's portfolio
+# What a change touches is worked out by the simulated insurer's portfolio
 # system from the references of its product catalogue. The agent reads that
 # answer and lays it out. It counts nothing and adds no item of its own.
 needs:

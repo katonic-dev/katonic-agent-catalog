@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's lending team. Three kinds of case sit in one queue. An application pack is checked against the documents the product requires. An application's figures are spread and its ratios worked out for a credit memo. The signed documents of an approved loan are compared with the approved terms. Each kind goes to its own agent. A person decides.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, its applications, its loan and all their documents are invented. Nothing here is a real lending decision.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, its applications, its loan and all their documents are simulated. Nothing here is a real lending decision.
 
 ## The three kinds of case
 
@@ -109,7 +109,7 @@ Build the three agents from [`loan-application-intake`](../../agents/loan-applic
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by a distinctive part of the case title. Each follows the right answers in the simulated bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/lending/desk.config.json node demo/fake-platform.js

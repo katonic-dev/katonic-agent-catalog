@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's complaints officer. New complaints sit in one queue, each with its next deadline. One agent, Complaint Handling, prepares each one: it sorts it by the complaint categories, gives the deadlines as the conduct system counted them, says who handles it, links a repeat complaint to the first, and drafts the response to the customer and the entry for the complaints log. A complaints officer decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its customers, their policies, claims and complaints are invented. Nothing here is a real complaint.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its customers, their policies, claims and complaints are simulated. Nothing here is a real complaint.
 
 ## What the desk does not do
 
@@ -103,7 +103,7 @@ Build the agent from [`complaint-handling`](../../agents/complaint-handling/READ
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo complaint, keyed by the case title. Each follows the right answers in the invented insurer's scenario list. Every id, date, count of days and sentence on a deadline in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo complaint, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list. Every id, date, count of days and sentence on a deadline in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/complaints/desk.config.json node demo/fake-platform.js

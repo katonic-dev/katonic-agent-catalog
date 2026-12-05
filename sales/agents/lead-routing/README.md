@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `LD-1411`: Fernleigh Joinery, Northgate. Dorian Halsey holds 24 open leads and has room; the lead makes exactly 25. Proposal: route to the owner proposed.
 - `LD-1412`: Gannet Port Authority Services, exactly 500 employees, key accounts; both key accounts owners hold 25. Proposal: no owner has room.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `LD-1401`: not marked sales-ready. The system's sentence, and nothing is saved.
 - `LD-1499`: the system holds no such lead. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

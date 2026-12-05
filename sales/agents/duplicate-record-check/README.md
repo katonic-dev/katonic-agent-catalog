@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `ACC-1201`: Pellworth Estates and ACC-1211 Pellworth Estates Ltd share the domain and number; ACC-1211, the older, survives. Proposal: merge as proposed.
 - `ACC-1202`: Gallowhill Joinery, no candidate. Proposal: no duplicate found.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `ACC-1206`: Linthorpe Care and its recorded parent ACC-1215. Proposal: the rules do not cover it.
 - `ACC-1299`: the system holds no such account. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

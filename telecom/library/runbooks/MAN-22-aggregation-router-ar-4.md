@@ -1,8 +1,8 @@
-# MAN-22 Equipment manual: aggregation router AR-4 (invented)
+# MAN-22 Equipment manual: aggregation router AR-4 (simulated)
 
-Larkstone Telecom (invented). Equipment manual MAN-22, version 5.
+Larkstone Telecom (simulated). Equipment manual MAN-22, version 5.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
 
 ## What this manual describes
 

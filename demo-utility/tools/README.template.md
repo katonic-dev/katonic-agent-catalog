@@ -1,10 +1,10 @@
-# Quillmoor Utilities (invented)
+# Quillmoor Utilities (simulated)
 
-Quillmoor Utilities is invented, and so is every customer, premises, piece of equipment, outage, meter, bill and record in this service. Nothing here describes a real utility, a real network or a real customer.
+Quillmoor Utilities is simulated, and so is every customer, premises, piece of equipment, outage, meter, bill and record in this service. Nothing here describes a real utility, a real network or a real customer.
 
-This is one small service that plays the systems of an electricity, water and gas utility, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real utility keeps separate systems. It is built on the same skeleton as [the invented operator](../demo-operator/README.md).
+This is one small service that plays the systems of an electricity, water and gas utility, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real utility keeps separate systems. It is built on the same skeleton as [the simulated operator](../demo-operator/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -78,4 +78,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-utility/main.py` and the settings `UTILITY_API_KEY` and `UTILITY_TODAY`. [The build guide](../utilities/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-utility/main.py` and the settings `UTILITY_API_KEY` and `UTILITY_TODAY`. [The build guide](../utilities/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

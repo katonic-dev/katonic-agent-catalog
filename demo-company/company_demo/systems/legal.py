@@ -33,7 +33,7 @@ PARTS = [legal_contracts, legal_matters, legal_front, legal_policy, legal_notice
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The legal system of the invented Tarnwell Group, for its in-house legal team. It holds the requests to legal, "
+        "The legal system of the simulated Tarnwell Group, for its in-house legal team. It holds the requests to legal, "
         "the NDAs received, the company's customer agreements and the counterparties' markups, the signature packets "
         "with the signing authority, the obligations register, the matters with their files and budgets, the review "
         "batches, the law firms' engagements and invoices, the requests for personal data, the register of trade "

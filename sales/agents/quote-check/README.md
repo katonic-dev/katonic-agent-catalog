@@ -54,11 +54,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Quote Check".
 - **The form.** One field, "Quote": the quote's id.
 - **What a run does.** It takes the message "Check quote" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When a quote is submitted for checking, the arrival `quote-submitted` calls the workflow's webhook with the quote's id. On the invented company, `POST /admin/simulate/quote-submitted` makes one arrive, numbered from `QUO-1870`.
+- **What else starts it.** A webhook. When a quote is submitted for checking, the arrival `quote-submitted` calls the workflow's webhook with the quote's id. On the simulated company, `POST /admin/simulate/quote-submitted` makes one arrive, numbered from `QUO-1870`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `QUO-1801`: both lines at the price book's price; the discount exactly 5.0%, within; valid exactly 30 days, met; margin 37.2%. Proposal: the quote follows the rules.
 - `QUO-1802`: PRD-1702 at USD 74.00 where the price book gives USD 78.00 from 15 Nov 2026, and PRD-1709 discontinued from 31 Oct 2026. Proposal: back to the account executive for corrections.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `QUO-1806`: ten valves at no charge as evaluation units; counting them 10.1% and 29.7%, leaving them out 0.0% and 36.5%: rules silent. Proposal: the rules do not cover it.
 - `QUO-1899`: the system holds no such quote. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

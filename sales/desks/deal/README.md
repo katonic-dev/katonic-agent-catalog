@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the deal desk of a company's sales team. Four kinds of case sit in one queue: the check of an opportunity's record when it changes, the check of a quote submitted for checking, the deal approval of an opportunity whose quote needs a decision, and the check of an order form a customer returned. Each kind goes to its own agent. The sales operations manager, the deal desk manager or the approver the discount matrix names decides.
 
-Tarnwell Group (an invented company), its customers, contacts, staff, opportunities, quotes and order forms are invented.
+Tarnwell Group (a simulated company), its customers, contacts, staff, opportunities, quotes and order forms are simulated.
 
 ## The four kinds of case
 
@@ -62,7 +62,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-five demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -130,7 +130,7 @@ The kind of a case is the value of its "Kind of work" field: `Opportunity record
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OPP-1501:`, `QUO-1801:`, `OPP-1599: id given by phone, deal` or `ORF-1999:`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows, the summary lines and the approval pack are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. [`test_deal_desk_cases.py`](../../../demo-company/tests/test_deal_desk_cases.py) holds every reply to the workflow's own reply.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `OPP-1501:`, `QUO-1801:`, `OPP-1599: id given by phone, deal` or `ORF-1999:`). Each follows its agent's Output section and the right answers of the simulated company's scenario list: the rows, the summary lines and the approval pack are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. [`test_deal_desk_cases.py`](../../../demo-company/tests/test_deal_desk_cases.py) holds every reply to the workflow's own reply.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/sales/desks/deal/desk.config.json PORT=8951 node demo/fake-platform.js

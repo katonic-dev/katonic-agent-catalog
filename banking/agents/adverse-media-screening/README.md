@@ -46,7 +46,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data:
+Against the simulated bank at its starting data:
 
 - Valdis Orrenmoor (`CUS-1007`): adverse and about him. ART-6001 and ART-6002: an asset freezing order for arms brokering, upheld by a court. Born 30 September 1971, a Quenmark national who lives on Cinder Quay in Port Ilvane.
 - Karn Harbour Freight Agency (`CPY-4005`): adverse and about the agency. ART-6003, a customs inquiry, and ART-6004, an accusation of moving goods for listed buyers.
@@ -55,7 +55,7 @@ Against the invented bank at its starting data:
 - Harrowgate Bakery Supplies Ltd (`CUS-1017`): a company namesake. ART-6011 is about a flour mill in Hartsfell, Quenmark, with no link to Meridia.
 - Pinecrest Tooling Works Ltd (`CUS-1018`): nothing adverse. ART-6012 reports an export award and names 24 staff, the same as the loan application LAP-8003.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

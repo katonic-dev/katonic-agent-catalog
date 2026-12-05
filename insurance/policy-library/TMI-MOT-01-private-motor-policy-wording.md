@@ -1,8 +1,8 @@
 # Private Motor Policy Wording
 
-Thornmere Mutual Insurance (invented). Wording TMI-MOT-01, version 3.
+Thornmere Mutual Insurance (simulated). Wording TMI-MOT-01, version 3.
 
-> Thornmere Mutual Insurance is invented, and so is this policy wording. It is written for demonstration and is not a contract of insurance. Nothing here describes a real insurer or a real policy.
+> Thornmere Mutual Insurance is simulated, and so is this policy wording. It is written for demonstration and is not a contract of insurance. Nothing here describes a real insurer or a real policy.
 
 ## How to read this wording
 

@@ -53,7 +53,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `CHG-9015`: one service keeps a path and its contract asks for no notice of that, and one service has no contract on file. No notice is written. The service manager decides whether the second customer is told.
 - `CHG-9012`: not approved. No notice is drafted and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

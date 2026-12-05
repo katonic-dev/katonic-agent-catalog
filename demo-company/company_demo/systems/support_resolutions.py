@@ -572,7 +572,7 @@ def register(app, ctx: Ctx) -> None:
          "sent to the customer. This is a change for a named person, held for the complaints handler and not for an agent; "
          "the workflow of Complaint Response Drafting calls it only after the approval step. It records on the complaint the "
          "response as sent, with its text, the draft version, who approved it and the company date, and the complaint's state "
-         "as response sent. The invented company sends nothing real. Refused with 409, and nothing recorded, when no draft "
+         "as response sent. The simulated company sends nothing real. Refused with 409, and nothing recorded, when no draft "
          "is saved (\"No complaint response is saved for CMP-4701. Nothing was sent.\"), when the draft holds no response, "
          "when its proposal is not one of the three ready to approve, when the response was already sent, and when sent_by "
          "is not the person the draft's proposal names (the handler named on the complaint, or the customer service lead "

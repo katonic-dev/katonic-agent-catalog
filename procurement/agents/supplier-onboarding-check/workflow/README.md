@@ -51,11 +51,11 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A Code step's output is written `$n_<step>.result`.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`. An output pasted as JSON is then still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py`](../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py) holds it to the invented company and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py`](../../../../demo-company/tests/test_workflow_steps_procurement_suppliers.py) holds it to the simulated company and holds each code file to it.
 
 ## The trigger
 
-The agent's form is "event-triggered": an onboarding check being submitted starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the check id, for example `Check supplier onboarding SOB-8201.` Step 2 takes the id by one pattern, `SOB-` and four digits, and nothing else from the message. The invented company raises the arrival `supplier-onboarding` (`POST /admin/simulate/supplier-onboarding`, from `SOB-8270`), whose message carries the new id. The caller reads the reply of step 7, or reads the saved draft from the procurement system with `list_onboarding_reviews`.
+The agent's form is "event-triggered": an onboarding check being submitted starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the check id, for example `Check supplier onboarding SOB-8201.` Step 2 takes the id by one pattern, `SOB-` and four digits, and nothing else from the message. The simulated company raises the arrival `supplier-onboarding` (`POST /admin/simulate/supplier-onboarding`, from `SOB-8270`), whose message carries the new id. The caller reads the reply of step 7, or reads the saved draft from the procurement system with `list_onboarding_reviews`.
 
 The desk sends one message, the instruction for the kind and then the case. Step 2 finds the one id in it. A note sent back from the desk is not read: this form has no model step to give it to, and a run with a note saves the same draft again.
 

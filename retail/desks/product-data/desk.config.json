@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the product data desk of Rowanmere Market's online shop. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Two kinds of case sit in one queue, and each goes to its own agent: New product, Listing check. The desk records what a person decided. It publishes nothing, changes no listing and calls no operation of the retailer. Rowanmere Group, its suppliers, its products and every record are invented.",
+  "$comment": "What makes the generic case desk the product data desk of Rowanmere Market's online shop. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Two kinds of case sit in one queue, and each goes to its own agent: New product, Listing check. The desk records what a person decided. It publishes nothing, changes no listing and calls no operation of the retailer. Rowanmere Group, its suppliers, its products and every record are simulated.",
   "desk": {
     "id": "product-data",
     "name": "Product data desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No records were supplied with this case. Say so under the heading \"Summary\", write no table and no description, and write the last line as: Proposal: ask again: the case came with no records.",
     "askPlaceholder": "For example: which record does row 1 rest on?",
     "searchPlaceholder": "Search by line, product, supplier or kind",
-    "demoNote": "Demo data: Rowanmere Group, its suppliers, its products and every listing and specification are invented. The desk holds no images: an image is a description in words.",
+    "demoNote": "Demo data: Rowanmere Group, its suppliers, its products and every listing and specification are simulated. The desk holds no images: an image is a description in words.",
     "listFields": [
       "kind"
     ],

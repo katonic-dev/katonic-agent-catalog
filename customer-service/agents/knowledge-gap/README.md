@@ -59,14 +59,14 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - October 2026: TP-1 answered by KB-5; TP-9 review due (KB-16 last reviewed 400 days before); TP-12 a gap with 4 contacts; TP-13 a gap with exactly 3; TP-14 below the threshold with 2; TP-15 draft held (KB-38 not published). Proposal: gaps to write.
 - September 2026: TP-7, on the return window for a change of mind, 30 calendar days by KB-12 and 28 days by KB-27: disagree. Proposal: the records disagree.
 - August 2026: TP-20, 3 contacts coded Other: rules silent. Proposal: the rules do not cover it.
 - November 2026: the month ends on 30 Nov 2026. The set reply, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

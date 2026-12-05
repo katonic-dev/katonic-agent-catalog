@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the network operations desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented.",
+  "$comment": "What makes the generic case desk the network operations desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are simulated.",
   "desk": {
     "id": "network-operations",
     "name": "Network operations desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the ticket, the service, the incident or the alert the case names, read from the operator's assurance system.",
     "askPlaceholder": "For example: which record gives the time of the first alarm?",
     "searchPlaceholder": "Search by ticket, service, incident, alert, equipment or kind",
-    "demoNote": "Demo data: the operator, its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.",
+    "demoNote": "Demo data: the operator, its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are simulated. Nothing here is a real fault, a real alert or a real decision.",
     "listFields": [
       "reference"
     ],

@@ -23,7 +23,7 @@
 states:
   nothing_connected: The agent as built, with no legal system tools attached.
   company_connected: >
-    The legal system of the invented company connected and the agent's read
+    The legal system of the simulated company connected and the agent's read
     and save attached; the change that records an approval is not the agent's
     and is not attached. The service started with COMPANY_TODAY=2026-11-30.
 

@@ -93,7 +93,7 @@ class RequestTriage(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The case system of the invented authority, in the words of the Open311 GeoReport v2 standard (service, service "
+        "The case system of the simulated authority, in the words of the Open311 GeoReport v2 standard (service, service "
         "code, service request, status, agency responsible, expected datetime), without any claim of conformance. It holds "
         "the services with their definitions; residents' service requests and complaints; the routing rules RR-1 to RR-9 "
         "with their teams and service levels in working days; the clock that gives each request its due date; the team's "

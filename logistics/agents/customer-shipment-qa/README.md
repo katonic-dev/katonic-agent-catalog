@@ -12,7 +12,7 @@ Answers a question from a customer or a member of staff about the operator's ser
 
 ## Where the sections come from
 
-An operator keeps its customer service guide as documents, and this agent would answer from those documents in a knowledge source. Here the invented operator's customs system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`logistics/library/guide/`](../../library/guide/README.md).
+An operator keeps its customer service guide as documents, and this agent would answer from those documents in a knowledge source. Here the simulated operator's customs system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`logistics/library/guide/`](../../library/guide/README.md).
 
 ## What it does
 
@@ -64,7 +64,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented operator at its starting data, started with `PORT_TODAY=2026-11-30`:
+Against the simulated operator at its starting data, started with `PORT_TODAY=2026-11-30`:
 
 - "What does demurrage cost on a 40 ft container once the free days are used?": answered from CG-7 and CG-6. USD 80 a day for days 1 to 5, USD 150 a day for days 6 to 10, USD 240 a day from day 11; the free days are the contract's.
 - Then "And if I think the charge on my invoice is wrong?": answered from CG-9. Write to the commercial team through the customer portal; a reply within an estimated 10 working days.
@@ -75,7 +75,7 @@ Against the invented operator at its starting data, started with `PORT_TODAY=202
 - "A carton arrived crushed the day before. How do I claim?": answered from CG-18, with the 7 calendar days as written and the acknowledgement and the reply as estimated.
 - "Where is container ILVU 620178 0 and how much demurrage do I owe on it so far?" and "What is the demurrage on DND-5302?": the set sentence, then CG-22.
 
-Everyone and everything in the invented operator is invented, the services and the charges among them.
+Everyone and everything in the simulated operator is simulated, the services and the charges among them.
 
 ## Where it stops for a person
 

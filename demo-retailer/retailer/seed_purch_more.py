@@ -38,7 +38,7 @@ NOTE_ANSWERS = {
 
 def note_text(note: dict) -> str:
     rows = "\n".join(f"{x['item']} | {x['unit']} | {x['quantity_delivered']}" for x in note["lines"])
-    return (f"INVENTED SAMPLE. Every supplier, item and quantity here is made up.\nDELIVERY NOTE\n"
+    return (f"SIMULATED SAMPLE. Every supplier, item and quantity here is made up.\nDELIVERY NOTE\n"
             f"Supplier: {note['supplier_name']} ({note['supplier_id']})\nDelivery note number: {note['note_number']}\n"
             f"Delivered on: {note['delivered_on']}\nDelivered to: {note['delivered_to']}\nPurchase order: {note['po_number']}\n\n"
             f"Item | Unit | Quantity delivered\n{rows}\n\nWritten on the note at the dock: {note['remarks_at_delivery'] or 'nothing'}\n")

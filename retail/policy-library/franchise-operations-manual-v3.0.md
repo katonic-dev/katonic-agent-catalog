@@ -1,6 +1,6 @@
-# Franchise Operations Manual (invented)
+# Franchise Operations Manual (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the manual of any real franchisor.
+Rowanmere Group is simulated, and so is this document. It is not the manual of any real franchisor.
 
 Version: 3.0. Effective date: 1 September 2026. Owner: Head of Franchise Operations. It covers how a franchised Rowanmere Kitchen restaurant is run from day to day. Amounts are US dollars.
 

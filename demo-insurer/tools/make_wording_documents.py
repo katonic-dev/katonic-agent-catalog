@@ -14,13 +14,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from insurer.seed_policy import WORDINGS  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "insurance" / "policy-library"
-NOTICE = ("Thornmere Mutual Insurance is invented, and so is this policy wording. It is written for demonstration and is not a contract "
+NOTICE = ("Thornmere Mutual Insurance is simulated, and so is this policy wording. It is written for demonstration and is not a contract "
           "of insurance. Nothing here describes a real insurer or a real policy.")
 FILES = {"TMI-MOT-01": "TMI-MOT-01-private-motor-policy-wording", "TMI-HOM-02": "TMI-HOM-02-home-buildings-and-contents-policy-wording"}
 
 
 def markdown(w: dict) -> str:
-    lines = [f"# {w['title']}", "", f"Thornmere Mutual Insurance (invented). Wording {w['wording_id']}, version {w['version']}.", "",
+    lines = [f"# {w['title']}", "", f"Thornmere Mutual Insurance (simulated). Wording {w['wording_id']}, version {w['version']}.", "",
              f"> {NOTICE}", "", "## How to read this wording", "", w["how_to_read"], ""]
     section = None
     for c in w["clauses"]:
@@ -47,12 +47,12 @@ def pdf(w: dict, path: Path) -> None:
     def footer(canvas, doc):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{w['wording_id']} version {w['version']}. Thornmere Mutual Insurance (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{w['wording_id']} version {w['version']}. Thornmere Mutual Insurance (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {doc.page}")
         canvas.restoreState()
 
     story = [Paragraph(w["title"], h1),
-             Paragraph(f"Thornmere Mutual Insurance (invented). Wording {w['wording_id']}, version {w['version']}.", body),
+             Paragraph(f"Thornmere Mutual Insurance (simulated). Wording {w['wording_id']}, version {w['version']}.", body),
              Paragraph(NOTICE, small), Spacer(1, 6), Paragraph("How to read this wording", h2), Paragraph(w["how_to_read"], body)]
     section = None
     for c in w["clauses"]:
@@ -61,7 +61,7 @@ def pdf(w: dict, path: Path) -> None:
             story.append(Paragraph(f"Section {c['clause'].split('.')[0]}. {section}", h2))
         story.append(Paragraph(f"<b>{c['clause']} {c['heading']}.</b> {c['text']}", body))
     doc = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{w['title']} ({w['wording_id']})", author="Thornmere Mutual Insurance (invented)")
+                            title=f"{w['title']} ({w['wording_id']})", author="Thornmere Mutual Insurance (simulated)")
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
 
 

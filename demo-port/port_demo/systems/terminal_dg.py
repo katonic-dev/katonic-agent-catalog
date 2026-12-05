@@ -1,4 +1,4 @@
-"""Terminal, part 3: dangerous goods declarations (Dangerous Goods Declaration Check) with the operator's invented class table
+"""Terminal, part 3: dangerous goods declarations (Dangerous Goods Declaration Check) with the operator's simulated class table
 and the segregation and declaration rules SG-1 to SG-9, registered on the terminal app.
 
 For a declaration the system works out the net quantity against the class's limit, the distance from the yard slot (the
@@ -284,7 +284,7 @@ def register(app, ctx: Ctx) -> None:
 
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/class-table", "get_class_table_and_segregation_rules", "Get the class table and the segregation rules",
-         "Read the operator's invented dangerous goods class table, K1 to K6, each with what it covers, the net quantity limit "
+         "Read the operator's simulated dangerous goods class table, K1 to K6, each with what it covers, the net quantity limit "
          "per container in kg and the classes it is kept apart from with the distance in metres (the same in the yard and on "
          "board; a pair not listed needs no distance; two containers of the same class need none), and the segregation and "
          "declaration rules SG-1 to SG-9. A quantity equal to the limit meets SG-3; exactly the distance meets SG-4 and SG-5. "

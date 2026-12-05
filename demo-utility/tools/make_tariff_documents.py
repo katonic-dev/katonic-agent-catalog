@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from utility_demo.seed_customer import tariff_sections  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "utilities" / "library" / "tariffs"
-NOTICE = ("Quillmoor Utilities is invented, and so is this document. It is written for demonstration. Nothing here describes a "
+NOTICE = ("Quillmoor Utilities is simulated, and so is this document. It is written for demonstration. Nothing here describes a "
           "real utility, a real tariff, a real price or a real country.")
 # The documents are written for the utility date the right answers are written for. Only the date of the gas rate change
 # in TS-4 moves with it.
@@ -41,8 +41,8 @@ FILES = {sid: file_of(sid, title) for sid, title, _, _ in SECTIONS}
 def markdown(section: tuple[str, str, str, str]) -> str:
     sid, title, applies, text = section
     return "\n".join([
-        f"# {sid} {title} (invented)", "",
-        "Quillmoor Utilities (invented). A section of the tariffs and service terms.", "",
+        f"# {sid} {title} (simulated)", "",
+        "Quillmoor Utilities (simulated). A section of the tariffs and service terms.", "",
         f"> {NOTICE}", "",
         f"Applies to: {APPLIES[applies]}.", "",
         f"**{sid} {title}.** {text}", "",
@@ -66,11 +66,11 @@ def pdf(path: Path) -> None:
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{title}. Quillmoor Utilities (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{title}. Quillmoor Utilities (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
-    story = [Paragraph(f"{title} (invented)", h1), Paragraph("Quillmoor Utilities (invented). Sections TS-1 to TS-14.", body),
+    story = [Paragraph(f"{title} (simulated)", h1), Paragraph("Quillmoor Utilities (simulated). Sections TS-1 to TS-14.", body),
              Paragraph(NOTICE, small), Spacer(1, 6),
              Paragraph("The tariffs and service terms are these fourteen sections and nothing else. A matter that no section "
                        "speaks of is one they do not say.", body)]
@@ -79,13 +79,13 @@ def pdf(path: Path) -> None:
         story.append(Paragraph(f"Applies to: {APPLIES[applies]}.", small))
         story.append(Paragraph(text, body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{title} (invented)", author="Quillmoor Utilities (invented)")
+                            title=f"{title} (simulated)", author="Quillmoor Utilities (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-README = """# Tariffs and service terms (invented)
+README = """# Tariffs and service terms (simulated)
 
-The tariffs and service terms of Quillmoor Utilities, an invented utility, as documents: one Markdown file for each of the fourteen numbered sections, and one PDF of all of them. Nothing here describes a real utility, a real tariff, a real price or a real country.
+The tariffs and service terms of Quillmoor Utilities, a simulated utility, as documents: one Markdown file for each of the fourteen numbered sections, and one PDF of all of them. Nothing here describes a real utility, a real tariff, a real price or a real country.
 
 | Section | File |
 |---|---|
@@ -95,7 +95,7 @@ All fourteen sections in one file: [{pdf}]({pdf}).
 
 ## Why they are here
 
-The invented utility serves each section as a numbered record through its customer system (`search_tariff_sections`, `get_tariff_section`), so that an agent can be tried before any document store is connected. A real utility keeps them as documents. These files are the same texts as documents, for trying the Tariff and Service Q&A agent with a knowledge source.
+The simulated utility serves each section as a numbered record through its customer system (`search_tariff_sections`, `get_tariff_section`), so that an agent can be tried before any document store is connected. A real utility keeps them as documents. These files are the same texts as documents, for trying the Tariff and Service Q&A agent with a knowledge source.
 
 Three things in the texts are kept on purpose. TS-3 pays for electricity that solar panels send to the network and says nothing of any other equipment, so a question it does not cover has a real case. TS-9 gives the late payment fee as USD 12.00 and TS-13 gives it as USD 15.00, and neither is corrected: an answer states both. And the date of the gas rate change in TS-4 is written for the utility date 30 Nov 2026.
 

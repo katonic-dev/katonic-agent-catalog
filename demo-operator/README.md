@@ -1,10 +1,10 @@
-# Larkstone Telecom (invented)
+# Larkstone Telecom (simulated)
 
-Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket and record in this service. Nothing here describes a real operator, a real network or a real customer.
+Larkstone Telecom is simulated, and so is every person, business, site, piece of equipment, ticket and record in this service. Nothing here describes a real operator, a real network or a real customer.
 
-This is one small service that plays the systems of a telecom operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real operator keeps separate systems. It is built on the same skeleton as [the invented bank](../demo-bank/README.md) and [the invented insurer](../demo-insurer/README.md).
+This is one small service that plays the systems of a telecom operator, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real operator keeps separate systems. It is built on the same skeleton as [the simulated bank](../demo-bank/README.md) and [the simulated insurer](../demo-insurer/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -26,8 +26,8 @@ It has fourteen systems: inventory, assurance, performance, change, customer, fr
 | orders | `/orders` | 21 orders with their steps and the clock on each step, eight porting requests with the losing operator's record, and the porting rules PR-1 to PR-8 | 12 |
 | field | `/field` | Jobs for technicians, six technicians with their skills and the zone where each starts the day, the travel minutes between the zones, the dispatch view of a day with every measure worked out, saved dispatch proposals, and three site manuals as numbered pages | 7 |
 | business | `/business` | Business customers' requirements with the site lines keyed from them and the system's prices, the price list and the price rules PX-1 to PX-8, quotes, two tenders with their questions, twelve approved answers and four certificates, and five contracts with their service levels SL-1 to SL-6 and the month's figures | 22 |
-| wholesale | `/wholesale` | Six invented partner operators, six agreements as numbered clauses with their schedules, the standard terms STD-1 to STD-3, the review checklist RC-1 to RC-9, six settlement statements, and the operator's own records of the same traffic by route and by day, with the measure of a statement against them | 15 |
-| compliance | `/compliance` | The publications of two invented regulators with the obligations register OBL-01 to OBL-10; five returns owed to the regulator with their formats and every figure worked out from the records; seven data subject requests with the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6 and where each customer's records are, counted and dated; and the staff policies POL-11 to POL-15 as numbered sections. Also two test feeds of the regulators' publications | 22 |
+| wholesale | `/wholesale` | Six simulated partner operators, six agreements as numbered clauses with their schedules, the standard terms STD-1 to STD-3, the review checklist RC-1 to RC-9, six settlement statements, and the operator's own records of the same traffic by route and by day, with the measure of a statement against them | 15 |
+| compliance | `/compliance` | The publications of two simulated regulators with the obligations register OBL-01 to OBL-10; five returns owed to the regulator with their formats and every figure worked out from the records; seven data subject requests with the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6 and where each customer's records are, counted and dated; and the staff policies POL-11 to POL-15 as numbered sections. Also two test feeds of the regulators' publications | 22 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -191,7 +191,7 @@ Field:
 
 Wholesale:
 
-- Every partner operator is invented. A period is a calendar month: the statements of the cases are for the month before the month of the operator date, and the settled statements for the month before that.
+- Every partner operator is simulated. A period is a calendar month: the statements of the cases are for the month before the month of the operator date, and the settled statements for the month before that.
 - `get_agreement` gives the agreement whole: every clause with the figures the record carries, the schedules on file with their numbered paragraphs, and each schedule a clause refers to that is not on file. The system compares no wording: it does not set a clause beside the standard and does not say which clause answers which checklist point.
 - The checklist names the clause of the standard terms that covers each point. STD-1, the roaming terms, has no clause on new ownership.
 - A review is refused with 409 when it names a clause the agreement or its standard does not hold, marks a point not on file where every schedule is on file, marks a point missing or neither text addresses it against what the standard holds, or proposes what the marks do not call for.
@@ -217,7 +217,7 @@ Business:
 
 Compliance:
 
-- The Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO) are invented regulators, and every publication of theirs is invented.
+- The Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO) are simulated regulators, and every publication of theirs is simulated.
 - `list_regulatory_publications` takes the date of the last run and lists the publications of the 30 days up to and including the operator date, newest first, each marked as published after the last run or on or before it. A publication dated on the day of the last run is on or before it. Every date of a publication's text comes with the days from the operator date. The system maps nothing: which obligation a publication bears on is the reading.
 - A regulator whose feed could not be read has none of its publications listed, and its sentence says that this does not mean it published nothing. The test feeds are `/compliance/feeds/<series>/mca.xml` and `/compliance/feeds/<series>/mdpo.xml`, open. With the key, `POST /compliance/feeds/<series>/<feed>/publish` adds a test item to that series only, and `POST /compliance/feeds/<series>/<feed>/unreadable?on=true` makes the feed answer 503 and sets the regulator's status to could not be read, for the whole system. They are not operations and have no MCP tool.
 - A quarter's return is worked out from an extract the compliance system takes from assurance, care, customer and performance at the quarter's end, row for row: 4,180 fault tickets, 612 complaints, 598 contacts marked as a complaint and the daily call readings of each region. The quarter is the last whole quarter before the operator date. A repair exactly 2 working days after the report is within; a final response on day 30 is within. Averages have one decimal and percentages two, a half rounded up.
@@ -301,4 +301,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-operator/main.py` and the settings `OPERATOR_API_KEY` and `OPERATOR_TODAY`. [Building the telecom pack on a cluster](../telecom/BUILD-ON-A-CLUSTER.md) says how the agents and desks are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-operator/main.py` and the settings `OPERATOR_API_KEY` and `OPERATOR_TODAY`. [Building the telecom pack on a cluster](../telecom/BUILD-ON-A-CLUSTER.md) says how the agents and desks are then built and tested.
