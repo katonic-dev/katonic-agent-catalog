@@ -35,7 +35,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so a row cannot be left out, a mark changed or a figure altered.
-- **A inspection report the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
+- **An inspection report the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
 - **The author on the draft is "Inspection Report Review (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
@@ -95,7 +95,7 @@ None of this shows that the builder accepts the steps or that the variables arri
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a inspection report the system does not hold (step 3), a read that is not the inspection report asked for (step 4). Nothing is saved in any of these.
+- There is no Branch step, so every stop is a failed run and not a plain reply: an inspection report the system does not hold (step 3), a read that is not the inspection report asked for (step 4). Nothing is saved in any of these.
 - A workflow does one job on one message. A question afterwards and a request to serve a notice, send a letter or book a visit are not its job.
 - Only the inspection report id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one inspection report saves two drafts, the second with the next version.

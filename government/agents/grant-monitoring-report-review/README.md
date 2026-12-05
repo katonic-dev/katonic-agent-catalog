@@ -6,9 +6,9 @@ For one progress report a recipient has sent on a running grant, reviews it agai
 |---|---|
 | Type and form | Workflow, acting agent |
 | What starts it | The grants officer asking for the review of a progress report |
-| How people meet it | The grants and procurement desk, or Work Room, Automations, with the form |
+| How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's grants system: a progress report read against its grant agreement, in one read |
-| Changes | Saves a draft review draft. No payment is made, held back or clawed back. |
+| Changes | Saves a draft review. No payment is made, held back or clawed back. |
 
 ## What it does
 

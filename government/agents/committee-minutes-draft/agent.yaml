@@ -17,6 +17,10 @@ started_by: The committee clerk asking for the draft minutes of a meeting alread
 meets_people_through: application
 application: Work Room, Automations
 
+platform:
+  kind: workflow
+  tier: reasoning
+
 # The clerk sends one message with the meeting's id and reads the reply in Work Room, Automations. One read gives the
 # attendance, the agenda in order with each resolution as the clerk recorded it and the vote, and the officer's notes of
 # the discussion as typed. The system does not read the notes: the workflow's one model step does, and code holds that

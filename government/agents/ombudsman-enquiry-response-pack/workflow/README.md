@@ -34,7 +34,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model writes anything.** Every row is a fixed pattern over the system's fields and sentences, so a row cannot be left out, a standing changed or a figure altered.
-- **A ombudsman enquiry the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
+- **An ombudsman enquiry the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
 - **The author on the draft is "Ombudsman Enquiry Response Pack (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
@@ -57,7 +57,7 @@ Answered:
 - Authority connected, the inspector's notes of the site visit are asked for and not held
 - Authority connected, the stage 2 reply dated before the request to go to stage 2
 - Authority connected, a stage 1 reply over the complaint rules' time
-- Authority connected, a ombudsman enquiry the system does not hold. The run ends at step 3 with the system's own words, which name OEQ-8199 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
+- Authority connected, an ombudsman enquiry the system does not hold. The run ends at step 3 with the system's own words, which name OEQ-8199 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
 Left out, and why:
 
@@ -92,7 +92,7 @@ None of this shows that the builder accepts the steps or that the variables arri
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a ombudsman enquiry the system does not hold (step 3), a read that is not the ombudsman enquiry asked for (step 4). Nothing is saved in any of these.
+- There is no Branch step, so every stop is a failed run and not a plain reply: an ombudsman enquiry the system does not hold (step 3), a read that is not the ombudsman enquiry asked for (step 4). Nothing is saved in any of these.
 - A workflow does one job on one message. A question afterwards and a request to send the pack or offer a remedy are not its job.
 - Only the ombudsman enquiry id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one ombudsman enquiry saves two drafts, the second with the next version.

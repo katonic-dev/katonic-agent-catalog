@@ -142,7 +142,7 @@ tests:
       - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5705},
          latest: {proposal: "for the inspector, the brief is ready, with no earlier finding to check"}, filled: [rows, summary]}
 
-  - name: "Authority connected, a inspection booking the system does not hold"
+  - name: "Authority connected, an inspection booking the system does not hold"
     given: authority_connected
     input: "Prepare the pre-inspection brief for inspection booking INB-5799."
     expected:

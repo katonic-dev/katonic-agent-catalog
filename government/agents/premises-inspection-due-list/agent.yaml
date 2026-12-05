@@ -14,7 +14,7 @@ form: acting
 started_by: The environmental health manager asking for the food inspections due in a month
 
 meets_people_through: application
-application: Licensing desk
+application: Work Room, Automations
 
 platform:
   kind: workflow

@@ -18,6 +18,10 @@ started_by: The licensing officer asking for the complaints about a licensed pre
 meets_people_through: application
 application: Work Room, Automations
 
+platform:
+  kind: workflow
+  tier: reasoning
+
 # The officer sends one message with the licence's id and reads the reply in Work Room, Automations. One read gives the
 # premises, the hours, the conditions with the words the licensing team files a complaint under each by, and each
 # complaint with the day it was received and the resident's text, or that none is held. The system does not read the
