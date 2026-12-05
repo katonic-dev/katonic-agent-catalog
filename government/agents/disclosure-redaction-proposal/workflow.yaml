@@ -19,8 +19,8 @@ result: workflow              # the reply of the last Code step, step 8 of workf
 checks_on_a_cluster:
   - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same request."
   - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (FOI-6301, FOI-6304, FOI-6305, FOI-6306). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
+  - "Started five times for each right-answer test of tests.yaml (FOI-6301, FOI-6302, FOI-6304, FOI-6305, FOI-6306). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
   - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the redaction proposals saved on a request, and the request is as it was."
   - "Started with FOI-6399. The run ends at the step that reads the records, with the system's own words, and nothing is saved."
-  - "A model answer that marks words not in a record, marks a passage under an exemption no note of the record rests on, marks the requester or a member of staff under EX-1, or leaves a protected person's name unmarked, ends the run at the step that checks the answer, and nothing is saved."
+  - "A model answer that marks words not in a record, marks a passage under an exemption no note of the record rests on, marks the requester or a member of staff under EX-1, leaves a protected person's name unmarked, marks no passage under a note's exemption, or leaves a telephone number outside every marked passage, ends the run at the step that checks the answer, and nothing is saved."
   - "Record how the result reached the grants and procurement desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."
