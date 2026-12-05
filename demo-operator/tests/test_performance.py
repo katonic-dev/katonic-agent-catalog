@@ -421,7 +421,8 @@ def test_a_recommendation_is_saved_as_a_draft_and_changes_nothing_else(client, s
     saved = save(client, region="Tallowby", rows=ROWS, drafted_by="network-optimization")
     assert saved["applied"] is True and saved["kind"] == "draft" and saved["region"] == "Tallowby"
     draft = saved["draft"]
-    assert (draft["version"], draft["drafted_by"], draft["proposal"]) == (1, "network-optimization", "for the capacity planning team")
+    assert (draft["version"], draft["drafted_by"], draft["proposal"]) == (1, "network-optimization",
+                                                                           "look first at the links over the threshold")
     assert draft["rows"] == ROWS and draft["added_by_the_operator"]["marks_that_differ"] == []
     assert draft["added_by_the_operator"]["sentence"] == "Every mark is the standing the system works out."
     assert saved["message"].startswith("Saved as version 1 of the capacity recommendation for Tallowby.")
@@ -449,10 +450,10 @@ def test_a_saved_draft_is_not_part_of_a_read_and_a_second_draft_is_version_2(cli
 
 
 def test_a_save_reads_plain_words_and_keeps_a_mark_that_differs_as_written(client):
-    saved = save(client, region="", proposal="Proposal: for the capacity planning team.",
+    saved = save(client, region="", proposal="Proposal: look first at the links over the threshold.",
                  rows=[{"link": "res-2104", "mark": "Over the threshold"}, {"link": "CAP-2101", "mark": "heading_for_congestion"}])
     draft = saved["draft"]
-    assert saved["region"] == "all regions" and draft["proposal"] == "for the capacity planning team"
+    assert saved["region"] == "all regions" and draft["proposal"] == "look first at the links over the threshold"
     assert [(r["link"], r["mark"]) for r in draft["rows"]] == [("RES-2104", "over the threshold"), ("RES-2101", "heading for congestion")]
     assert draft["added_by_the_operator"]["marks_that_differ"] == [
         {"link": "RES-2104", "mark_saved": "over the threshold", "standing_worked_out": "within"}]
@@ -461,6 +462,42 @@ def test_a_save_reads_plain_words_and_keeps_a_mark_that_differs_as_written(clien
     assert quiet["draft"]["rows"] == [] and quiet["draft"]["version"] == 1
     outside = save(client, region="Port Ilvane", rows=[{"link": "RES-2102", "mark": "over the threshold"}])
     assert outside["draft"]["added_by_the_operator"]["links_outside_the_region"] == ["RES-2102"]
+
+
+@pytest.mark.parametrize("rows, words", [
+    ([ROWS[0], ROWS[1]], "look first at the links over the threshold"),
+    ([{"link": "RES-2101", "mark": "heading for congestion"}, ROWS[1]], "plan for the links heading for congestion"),
+    ([ROWS[1], {"link": "RES-2106", "mark": "within"}], "check why the readings are missing for the links that cannot be told"),
+    ([{"link": "RES-2106", "mark": "within"}], "nothing to act on: every link is within"),
+    ([], "nothing to act on: every link is within"),
+])
+def test_the_proposal_is_the_first_that_holds_of_the_four(client, rows, words):
+    assert save(client, region="", rows=rows, proposal="Proposal: " + words + ".")["draft"]["proposal"] == words
+    assert save(client, region="", rows=rows)["draft"]["proposal"] == words      # left empty, the marks call for it
+
+
+def test_a_proposal_the_marks_do_not_call_for_is_refused(client):
+    r = post(client, "/capacity-recommendations", {"summary": "A summary.", "region": "Tallowby", "rows": ROWS,
+                                                   "proposal": "nothing to act on: every link is within"}, status=409)
+    assert "call for: look first at the links over the threshold" in r["detail"] and r["detail"].endswith("Nothing was saved.")
+    assert get(client, "/capacity-recommendations")["count"] == 0
+
+
+@pytest.mark.parametrize("day", ["28 Nov 2026", "2026-11-28"])
+def test_the_list_of_the_operator_date_is_the_list_of_that_day_written_out(client, day):
+    out = get(client, f"/links?region=Tallowby&day={day}")
+    assert out["day"] == "2026-11-28" and out["list_held_for_the_day"] is True
+    assert [i["resource_id"] for i in out["items"]] == ["RES-2102", "RES-2113", "RES-2106", "RES-2105"]
+    assert get(client, "/links?region=Tallowby")["day_written_out"] == "28 Nov 2026"
+
+
+def test_another_day_has_no_list_and_says_so(client):
+    out = get(client, "/links?region=Tallowby&day=2026-11-23")
+    assert out["items"] == [] and out["count"] == 0 and out["list_held_for_the_day"] is False
+    assert out["sentence"] == ("The performance system works out the links by headroom for the operator date, 28 Nov 2026, and "
+                               "holds no list for 23 Nov 2026.")
+    r = client.get("/performance/links?region=Tallowby&day=yesterday", headers=H)
+    assert r.status_code == 422 and "Nothing was read or saved." in r.text
 
 
 def test_every_refusal_names_what_was_wrong_and_saves_nothing(client):

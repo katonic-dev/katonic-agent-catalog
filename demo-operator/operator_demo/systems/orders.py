@@ -7,10 +7,11 @@ import re
 from datetime import date
 from typing import Any, Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
+from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import add_working_days, days_between, long_date, long_time, working_days_after
 from ..seed_customer import account_whole
 from ..seed_orders import (AUTHORISATION_DAYS, CLOSED_STATES, DECIDED, EARLIEST_WORKING_DAYS, FALLOUT_LIST, LAST_PORT_DAYS,
@@ -38,7 +39,9 @@ STATE_WORDS = {"acknowledged": "acknowledged", "rejected": "rejected", "pending"
 
 FALLOUT_MARK = Literal["stopped", "stopped, same cause", "not stated", "disagree", "waiting for the customer", "on the allowed time"]
 CLOCK_STOPPED_MARKS = ("stopped", "stopped, same cause", "not stated", "disagree")
-FALLOUT_PROPOSAL = Literal["for the order desk", "for the order desk, with orders the records do not explain"]
+FALLOUT_PROPOSAL = Literal["settle the records that disagree before any retry", "look first at the steps the records do not explain",
+                           "work through the proposed fixes, one row at a time",
+                           "nothing to fix: the orders listed wait for the customer or are on the allowed time"]
 CHECK_MARK = Literal["met", "not met", "missing", "different, with a note", "does not apply", "rules silent"]
 # The proposals of a porting check: each names the next step of the porting desk, filled from the rows and the read of the
 # request. None approves or rejects the port, moves a date, tells the customer or writes to another operator.
@@ -180,11 +183,17 @@ class FalloutList(ForgivingModel):
     rows: list[FalloutRow] = Field(..., min_length=1, description="One row for each order, or one row for the orders stopped by one "
                                    "cause. The rows of orders that are stopped come first. Orders that wait for a customer and orders "
                                    "on the allowed time come last. An order is named in one row only.")
-    proposal: FALLOUT_PROPOSAL = Field(..., description="for the order desk: the records show why every stopped order stopped. for the "
-                                       "order desk, with orders the records do not explain: at least one row is marked not stated or "
-                                       "disagree. Send the words without the word Proposal in front.")
+    proposal: FALLOUT_PROPOSAL = Field(..., description="The next step for the order desk, the first of these that holds. settle the "
+                                       "records that disagree before any retry: a row is marked disagree. look first at the steps the "
+                                       "records do not explain: a row is marked not stated. work through the proposed fixes, one row at "
+                                       "a time: a row is marked stopped or stopped, same cause. nothing to fix: the orders listed wait "
+                                       "for the customer or are on the allowed time: every other list. Send the words without the word "
+                                       "Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the list. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    order_id: str = Field("", description="Left empty for the morning's fallout list. The id of one order, for example ORD-4401, "
+                          "when that one order was asked for by its id: the body then holds the one row of that order alone, "
+                          "and the row is kept apart from the morning's fallout list.")
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -492,10 +501,32 @@ def build(ctx: Ctx):
          "is given. The system counts by the clock alone. It does not read a step's message, so an order that waits for a "
          "customer is in the stopped list if its step is past the allowed time, and the reading of the message is left to the "
          "reader. It does not say why an order stopped and proposes no fix. With no order in either list both are empty and a "
-         "sentence says so. It reads only.")
-    def list_stopped_orders():
+         "sentence says so. With day, the day of the list: the system works out the fallout list for the operator date only, so "
+         "for another day both lists are empty and the sentence says it holds no list for that day; list_held_for_the_day says "
+         "which. With order_id, one order asked for by its id: the answer has the same shape and holds that one order, in "
+         "stopped or near_the_limit as the clock puts it, or in neither, with the sentence on the order's clock as the sentence "
+         "of the answer; asked_for names it. An order the system does not hold answers 404 with the id written out. It reads "
+         "only.")
+    def list_stopped_orders(
+            day: str = Query("", description=DAY_DESCRIPTION),
+            order_id: str = Query("", description="One order's id, for example ORD-4401, to read that one order as the list gives "
+                                                  "it. Leave empty for the whole list.")):
+        asked_day = day_asked(day, today())
+        on_day = day_fields(asked_day, today())
+        asked = " ".join(str(order_id or "").split()).upper()
+        extra = {"asked_for": asked} if asked else {}
+        if asked and asked not in d()["or_orders"]:
+            raise HTTPException(404, f"The orders system holds no order with the id {asked}. Nothing else was read and nothing "
+                                     "was saved.")
+        if not on_day["list_held_for_the_day"]:
+            return {"counted_to": to(), **on_day, **extra, "stopped_count": 0, "near_the_limit_count": 0,
+                    "sentence": (f"The orders system works out the fallout list for the operator date, "
+                                 f"{long_date(today().isoformat())}, and holds no list for {long_date(asked_day)}."),
+                    "stopped": [], "near_the_limit": []}
         stopped, near = [], []
         for o in d()["or_orders"].values():
+            if asked and o["id"] != asked:
+                continue
             step = open_step(o)
             if step is None:
                 continue
@@ -505,13 +536,20 @@ def build(ctx: Ctx):
             elif c["near_the_limit"]:
                 near.append(full_order(o))
         when = long_time(to())
-        if stopped or near:
+        if asked:
+            c = clock_of(d()["or_orders"][asked])
+            if stopped or near:
+                sentence = (f"Counted to {when}: {asked} is {'stopped' if stopped else 'near the limit and not stopped'}. "
+                            f"{c['sentence']}")
+            else:
+                sentence = c["sentence"]
+        elif stopped or near:
             sentence = (f"Counted to {when}: {_n(len(stopped), 'order is', 'orders are')} stopped and "
                         f"{_n(len(near), 'order is', 'orders are')} near the limit and not stopped.")
         else:
             sentence = f"Counted to {when}: no order is stopped and none is near its limit."
-        return {"counted_to": to(), "stopped_count": len(stopped), "near_the_limit_count": len(near), "sentence": sentence,
-                "stopped": stopped, "near_the_limit": near}
+        return {"counted_to": to(), **on_day, **extra, "stopped_count": len(stopped), "near_the_limit_count": len(near),
+                "sentence": sentence, "stopped": stopped, "near_the_limit": near}
 
     @reg(app, "get", "/orders/{order_id}", "get_order", "Get one order with its steps, its clock and its inventory records",
          "Read one order, whole, in one call. First the order as it is held: id, state (the values of TMF622: acknowledged, "
@@ -582,8 +620,10 @@ def build(ctx: Ctx):
          "stopped, same cause; not stated; disagree; waiting for the customer; on the allowed time); then the proposal (for the "
          "order desk; for the order desk, with orders the records do not explain) and an optional summary. This is a draft: "
          "stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: no order "
-         "changes state, no step is retried, no port is assigned, nothing is cancelled and nobody is told. Refused with 409, and "
-         "nothing saved, in four cases: a row names an order the system does not hold; an order is named in more than one row; a "
+         "changes state, no step is retried, no port is assigned, nothing is cancelled and nobody is told. With order_id, "
+         "the row of one order asked for by its id: the body holds exactly one row, naming that order alone, and the draft is "
+         "kept apart from the morning's fallout list, with versions of its own for that order. Refused with 409, and nothing "
+         "saved, when a body with order_id holds another row, and in four cases more: a row names an order the system does not hold; an order is named in more than one row; a "
          "row marked stopped, stopped same cause, not stated or disagree names an order the clock does not count as stopped (an "
          "order exactly on its allowed time is not stopped); a row marked stopped, same cause names fewer than two orders. The "
          "refusal names the orders. The clock's own figures are stored beside the draft for each order named.")
@@ -606,13 +646,22 @@ def build(ctx: Ctx):
             if row.mark == "stopped, same cause" and len(row.orders) < 2:
                 raise conflict(f"A row marked stopped, same cause holds two or more orders. The row for {row.orders[0]} names one. "
                                "Nothing was saved.")
-        holder = d()["or_fallout_lists"][FALLOUT_LIST]
-        payload = {"counted_to": to(), "rows": [row.model_dump() for row in body.rows], "proposal": body.proposal,
+        one = " ".join(str(body.order_id or "").split()).upper()
+        if one and (len(body.rows) != 1 or body.rows[0].orders != [one]):
+            raise conflict(f"A save for one order holds one row that names {one} alone. This body holds "
+                           f"{_n(len(body.rows), 'row')} naming {_and(named)}. Nothing was saved.")
+        holder = (d().setdefault("or_fallout_rows", {}).setdefault(one, {"order_id": one, "drafts": []}) if one
+                  else d()["or_fallout_lists"][FALLOUT_LIST])
+        payload = {"counted_to": to(), **({"order_id": one} if one else {}), "rows": [row.model_dump() for row in body.rows], "proposal": body.proposal,
                    "summary": body.summary,
                    "clock_by_the_system": [{"order": oid, "step": clocks[oid]["step"], "stopped": clocks[oid]["stopped"],
                                             "near_the_limit": clocks[oid]["near_the_limit"],
                                             "time_without_progress": clocks[oid].get("time_without_progress")} for oid in named]}
         v = st.add_draft(holder, "drafts", payload, body.drafted_by)
+        if one:
+            return {"applied": True, "kind": "draft", "order_id": one, "draft": v,
+                    "message": (f"The fallout row of {one}, version {v['version']}, is saved as a draft, kept apart from the "
+                                "morning's fallout list. No order was changed.")}
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"Fallout list version {v['version']} is saved as a draft. No order was changed."}
 
@@ -976,11 +1025,22 @@ def build(ctx: Ctx):
          "its rows, the dates allowed, its proposal and its summary, the earlier ones in short. With a version number, that "
          "version is the one given whole. A saved draft is somebody's proposal for the order desk or the porting desk, not a "
          "fact of an order or a request and not a decision. With nothing saved both lists are empty and a sentence says so. A "
-         "porting request the system does not hold answers 404.")
+         "porting request the system does not hold answers 404. With order_id: only the rows saved for that one order, kept apart from "
+         "the morning's fallout list, in fallout_rows: the newest whole, the earlier ones in short, and no fallout list and no "
+         "check. An order the system does not hold answers 404.")
     def list_order_drafts(
             porting_request_id: str | None = Query(None, description="The id of a porting request, for example PRT-4501: only the "
                                                    "checks saved on it. Leave empty for the fallout lists and every check in short."),
-            version: int | None = Query(None, ge=1, description="The version to give whole. Leave empty for the newest.")):
+            version: int | None = Query(None, ge=1, description="The version to give whole. Leave empty for the newest."),
+            order_id: str | None = Query(None, description="The id of one order, for example ORD-4401: only the fallout rows saved "
+                                                           "for that order alone. Leave empty for the morning's fallout lists.")):
+        if (order_id or "").strip():
+            o = order_or_404(order_id)
+            kept = newest_whole(list(d().get("or_fallout_rows", {}).get(o["id"], {}).get("drafts", [])), version)
+            return {"fallout_lists": [], "fallout_list_count": 0, "porting_checks": [], "porting_check_count": 0,
+                    "fallout_rows": kept, "fallout_row_count": len(kept),
+                    "sentence": (f"Saved fallout rows of {o['id']}: {len(kept)}." if kept else f"No fallout row is saved for {o['id']}.")
+                                + " Only the rows saved for that order alone were asked for."}
         if (porting_request_id or "").strip():
             r = request_or_404(porting_request_id)
             checks = newest_whole(list(r.get("check_drafts", [])), version)

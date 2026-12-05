@@ -12,7 +12,7 @@ summary: >
 
 type: workflow
 form: scheduled
-started_by: A daily clock, once for each region, after the night's reports are taken from the network. The workflow sends the result to the inventory team. Staff can also start a run by hand
+started_by: A daily clock, once for each region, after the night's reports are taken from the network. The workflow sends the result to the inventory team. Staff can also start a run by hand, for one region, for one row of it by its id, and for the report of a given day
 
 # It is not behind a desk. The workflow's result goes to the inventory team.
 # Staff can also start a run from Work Room, Automations.
@@ -24,7 +24,10 @@ platform:
   tier: reasoning
 
 # The workflow sends one message with the region's
-# name. One read gives the whole reconciliation of the region: the report
+# name, one row's id or none, and the day of the report or none. One read
+# gives the whole reconciliation of the region, or the one row asked for as
+# the region's reconciliation gives it, or for a day other than the operator
+# date no row and a sentence that no report taken that day is held: the report
 # taken from the network and whether it is complete, the count of each kind of
 # row, every row with what the inventory holds and what the network reports,
 # and behind each row the orders that touched the record (each with its state,
@@ -36,7 +39,7 @@ needs:
   - id: inventory-system
     kind: api
     required: true
-    label: The operator's inventory system, to read the reconciliation of the inventory with the network for one region, with every row and the records behind it, and to save draft findings
+    label: The operator's inventory system, to read the reconciliation of the inventory with the network for one region or one row of it, with every row and the records behind it, and to save draft findings
     operations:
       - get_inventory_reconciliation
       - save_reconciliation_findings
@@ -51,7 +54,8 @@ stops_for_a_person:
   - Where the network's report is not complete, the agent says so in the system's words, says the rows are not the whole picture of the region, and names the equipment that could not be compared.
 
 # Saving the findings is a draft kept with its author, a time and a version
-# number. It corrects no record and changes nothing on the network. The agent
+# number. The findings for one row asked for by its id are kept apart from the
+# findings of the region, under the row. It corrects no record and changes nothing on the network. The agent
 # never holds the operation that corrects a port record
 # (correct_inventory_record): that is a change for a named member of the
 # inventory team.

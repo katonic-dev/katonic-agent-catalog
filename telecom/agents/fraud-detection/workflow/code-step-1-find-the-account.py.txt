@@ -1,11 +1,31 @@
-# Fraud Detection, Code step 1: the one account the message names, or the whole night's list. The same text as find_account in step.py.
+# Fraud Detection, Code step 1: the one account the message names, or none, and the night, or none, as the arguments of the read. The same text as find_account in step.py.
 import json
 import re
 
 ACCOUNT_ID = r"\bACC-\d+\b"
 ASKS_FOR = r"\bfraud\s+referrals?\b"
-WHOLE = "the whole night's list"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+NIGHT_ASKED = r"\bnight\s+of\b(.*)$"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
 def form_words(message):
@@ -41,28 +61,34 @@ def form_words(message):
 
 
 def find_account(message):
-    """The one account the message names by its id, or the whole night's list when it names none. A message that asks for
-    something other than the fraud referrals, or that names two accounts, stops the run before any read."""
+    """What the run asks for: the one account the message names by its id, or none for the whole night's list, and the
+    night of the screening, or none for the operator's own date. A message that asks for something other than the fraud
+    referrals, names two accounts or gives a night that cannot be read stops the run before any read. The answer is the
+    arguments of the read: {"account_id": ..., "day": ...}."""
     words = form_words(message)
-    if words is not None:
-        # The form's field holds one account, or words that ask for the whole night's list.
-        whole = re.search(r"\b(whole|all|every|list)\b", words, re.I) and not re.search(ACCOUNT_ID, words, re.I)
-        message = "" if whole else words
-    text = " ".join(str(message or "").split())
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    given = re.search(NIGHT_ASKED, text, re.I)
+    rest = text.replace(day.group(0), " ") if day else text
+    if words is not None and re.search(r"\b(whole|all|every|list)\b", rest, re.I) and not re.search(ACCOUNT_ID, rest, re.I):
+        # The form's field holds words that ask for the whole night's list.
+        rest = ""
     found = []
-    for account in re.findall(ACCOUNT_ID, text, re.I):
+    for account in re.findall(ACCOUNT_ID, rest, re.I):
         if account.upper() not in found:
             found.append(account.upper())
-    rest = re.sub(ACCOUNT_ID, " ", text, flags=re.I)
-    if re.sub(r"[\W_]+", "", rest) and not re.search(ASKS_FOR, rest, re.I):
+    left = re.sub(NIGHT_ASKED, " ", re.sub(ACCOUNT_ID, " ", rest, flags=re.I), flags=re.I)
+    if re.sub(r"[\W_]+", "", left) and not re.search(ASKS_FOR, left, re.I):
         raise SystemExit("The message does not ask for the fraud referrals. This workflow prepares the draft fraud referrals for "
                          "the fraud desk and nothing else: it suspends no line, blocks no number, contacts no customer and "
                          "records no decision. %s" % NOTHING_READ)
     if len(found) > 1:
         raise SystemExit("The message must name one account, or none for the whole night's list, and it names %s. %s"
                          % (", ".join(found), NOTHING_READ))
-    return found[0] if found else WHOLE
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The night the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"account_id": found[0] if found else "", "day": _iso(day.group(0)) if day else ""}
 
 
 message = r'''$trigger.message'''
-print(find_account(message), end="")
+print(json.dumps(find_account(message)), end="")

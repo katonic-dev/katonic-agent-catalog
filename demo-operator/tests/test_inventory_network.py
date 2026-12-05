@@ -28,8 +28,11 @@ NOT_ON_NETWORK = "in the inventory, not on the network"
 NOT_IN_INVENTORY = "on the network, not in the inventory"
 FIELD_DIFFERS = "both, with a field that differs"
 LIKELY, NO_CAUSE, OPEN_ORDER, CANNOT = "likely cause shown", "no cause shown", "explained by an open order", "cannot be told"
-PLAIN = "for the inventory team"
-WITH_ROWS = "for the inventory team, with rows the records do not explain"
+ASK_AGAIN = "ask for the report again from the equipment it was not received from"
+LOOK_INTO = "look into the rows the records do not explain"
+CHECK_EACH = "check each likely cause and decide which records to correct"
+NOT_YET = "nothing to correct yet: every row has an open order"
+AGREE = "nothing to correct: the inventory and the network agree"
 TEAM = {"corrected_by": "Isolde Marchbank", "reason": "Checked against the row of the reconciliation."}
 ADDED_EQUIPMENT = ["RES-2511", "RES-2512", "RES-2520", "RES-2530", "RES-2531", "RES-2532"]
 ADDED_LINKS = [f"RES-25{n}" for n in range(40, 48)]
@@ -278,7 +281,7 @@ def marlow_groups():
             group("A service being installed on the operator date", ["REC-507"], OPEN_ORDER)]
 
 
-def findings(region="Marlow Reach", groups=None, proposal=WITH_ROWS, **extra):
+def findings(region="Marlow Reach", groups=None, proposal=LOOK_INTO, **extra):
     return {"region": region, "groups": marlow_groups() if groups is None else groups, "proposal": proposal, **extra}
 
 
@@ -683,7 +686,7 @@ def test_a_second_draft_is_version_2_and_the_first_is_kept(client):
     assert [(v["version"], v["summary"], v["region"]) for v in listed["items"]] == [(1, "first", "Marlow Reach"), (2, "second", "Marlow Reach")]
     assert listed["sentence"] == "Drafts of reconciliation findings saved for Marlow Reach: 2."
     assert get(client, "/reconciliation/findings", region="Tallowby")["sentence"] == "No draft of reconciliation findings is saved for Tallowby."
-    post(client, "/reconciliation/findings", findings(region="Tallowby", groups=[], proposal=PLAIN, summary="The two agree."))
+    post(client, "/reconciliation/findings", findings(region="Tallowby", groups=[], proposal=AGREE, summary="The two agree."))
     assert [v["region"] for v in get(client, "/reconciliation/findings")["items"]] == ["Marlow Reach", "Marlow Reach", "Tallowby"]
     assert get(client, "/reconciliation/findings")["count"] == 3
 
@@ -700,20 +703,20 @@ def test_a_draft_takes_the_words_as_they_stand_in_a_reply(client):
     groups[3]["mark"] = "No cause shown"
     groups[4]["mark"] = "explained_by_an_open_order"
     out = post(client, "/reconciliation/findings", findings(region="marlow reach", groups=groups,
-                                                           proposal="Proposal: for the inventory team, with rows the records do not explain."))
-    assert out["region"] == "Marlow Reach" and out["draft"]["proposal"] == WITH_ROWS
+                                                           proposal="Proposal: look into the rows the records do not explain."))
+    assert out["region"] == "Marlow Reach" and out["draft"]["proposal"] == LOOK_INTO
     assert [g["rows"] for g in out["draft"]["groups"]][:2] == [["REC-501", "REC-502"], ["REC-503", "REC-504"]]
     assert [g["mark"] for g in out["draft"]["groups"]] == [LIKELY, LIKELY, LIKELY, NO_CAUSE, OPEN_ORDER]
-    few = post(client, "/reconciliation/findings", {"region": "Tallowby", "proposal": PLAIN})   # few required fields
+    few = post(client, "/reconciliation/findings", {"region": "Tallowby", "proposal": AGREE})   # few required fields
     assert few["draft"]["groups"] == [] and few["draft"]["summary"] == "" and few["draft"]["drafted_by"] == "agent"
 
 
 def test_the_right_grouping_of_port_ilvane_is_saved_and_tallowby_takes_a_draft_with_no_group(client):
     groups = [group("The records show no cause", ["REC-521", "REC-522"], NO_CAUSE),
               group("The report was not received", [], CANNOT, resources=["res-2012"])]
-    out = post(client, "/reconciliation/findings", findings(region="Port Ilvane", groups=groups))
+    out = post(client, "/reconciliation/findings", findings(region="Port Ilvane", groups=groups, proposal=ASK_AGAIN))
     assert out["draft"]["version"] == 1 and out["draft"]["groups"][1]["resources"] == ["RES-2012"] and out["draft"]["report_id"] == "NWR-03"
-    assert post(client, "/reconciliation/findings", findings(region="Tallowby", groups=[], proposal=PLAIN))["draft"]["report_id"] == "NWR-02"
+    assert post(client, "/reconciliation/findings", findings(region="Tallowby", groups=[], proposal=AGREE))["draft"]["report_id"] == "NWR-02"
 
 
 def test_a_draft_is_refused_with_409_and_nothing_is_saved(client, store):
@@ -743,17 +746,17 @@ def test_a_draft_is_refused_with_409_and_nothing_is_saved(client, store):
     assert refused(findings(groups=g)) == "A group is marked explained by an open order, and no open order is on: REC-501. Nothing was saved."
     g = marlow_groups() + [group("The report was not received", [], CANNOT)]
     assert "the report for Marlow Reach is complete" in refused(findings(groups=g))
-    assert refused(findings(proposal=PLAIN)) == (
-        "The proposal is for the inventory team alone, and 1 group is marked no cause shown or cannot be told. The proposal for that "
-        "is: for the inventory team, with rows the records do not explain. Nothing was saved.")
+    assert refused(findings(proposal=CHECK_EACH)) == (
+        "The proposal sent is: check each likely cause and decide which records to correct. The marks of the groups call for: look "
+        "into the rows the records do not explain. Nothing was saved.")
     ilvane = [group("The records show no cause", ["REC-521", "REC-522"], NO_CAUSE)]
     assert refused(findings(region="Port Ilvane", groups=ilvane)) == (
         "The report for Port Ilvane is not complete: nothing was received from RES-2012. One group, marked cannot be told, names that "
         "equipment. Nothing was saved.")
     ilvane.append(group("The report was not received", [], CANNOT, resources=["RES-2012"]))
-    assert "2 groups are marked no cause shown or cannot be told" in refused(findings(region="Port Ilvane", groups=ilvane, proposal=PLAIN))
-    assert "In no group: REC-501, REC-502," in refused(findings(groups=[]))
-    for bad in (findings(proposal="release the ports"), {"groups": [], "proposal": PLAIN}, {"region": "Tallowby"},
+    assert "The marks of the groups call for: ask for the report again" in refused(findings(region="Port Ilvane", groups=ilvane))
+    assert "In no group: REC-501, REC-502," in refused(findings(groups=[], proposal=AGREE))
+    for bad in (findings(proposal="release the ports"), findings(proposal="for the inventory team"), {"groups": [], "proposal": AGREE}, {"region": "Tallowby"},
                 findings(groups=[group("x", ["REC-501"], "certain")]), findings(groups=[{"rows": ["REC-501"], "mark": LIKELY}])):
         assert post(client, path, bad, 422)["applied"] is False
     assert store.data == before and get(client, path)["count"] == 0
@@ -884,7 +887,7 @@ def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_re
     answers += [post(client, "/reconciliation/findings", findings()), get(client, "/reconciliation/findings", region="Marlow Reach"),
                 post(client, "/reconciliation/findings", findings(groups=g), 409),
                 post(client, "/reconciliation/findings", findings(groups=marlow_groups()[:4]), 409),
-                post(client, "/reconciliation/findings", findings(proposal=PLAIN), 409),
+                post(client, "/reconciliation/findings", findings(proposal=CHECK_EACH), 409),
                 post(client, "/reconciliation/findings", findings(region="Port Ilvane", groups=[group("x", ["REC-521", "REC-522"], NO_CAUSE)]), 409),
                 post(client, "/ports/PORT-2531-05/correction", {"status": "in service", "service_id": "SVC-3530", "speed_profile": 300, **TEAM}, 409),
                 post(client, "/ports/PORT-2530-06/correction", {"status": "free", **TEAM}, 409),
@@ -923,7 +926,7 @@ def test_another_operator_date_moves_every_date_of_the_part():
     assert set(first) >= {"inv_ports", "inv_net_reports", "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections"}
     assert [k for k in first if k.startswith("inv_")] == ["inv_sites", "inv_resources", "inv_services", "inv_ports", "inv_net_reports",
                                                           "inv_net_row_numbers", "inv_net_order_log", "inv_net_drafts", "inv_net_corrections",
-                                                          "inv_serviceability"]
+                                                          "inv_net_row_drafts", "inv_serviceability"]
 
 
 def test_the_order_ids_the_rows_name_are_those_of_the_design_s_table():
@@ -968,8 +971,96 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for needle in sorted(wanted) + ["Marlow Reach", "Tallowby", "Port Ilvane", "Eastmere", "REC-521", "REC-522", "RES-2012", "SVC-3534",
                                     "get_inventory_reconciliation", "save_reconciliation_findings", "list_inventory_drafts",
                                     "correct_inventory_record", "list_ports_on_resource", "PORT-2511-07", LIKELY, NO_CAUSE, OPEN_ORDER,
-                                    CANNOT, PLAIN, WITH_ROWS, "28 Nov 2026 at 05:00", "14 Mar 2026", "27 Nov 2026 at 01:40"]:
+                                    CANNOT, ASK_AGAIN, LOOK_INTO, CHECK_EACH, NOT_YET, AGREE, "28 Nov 2026 at 05:00", "14 Mar 2026", "27 Nov 2026 at 01:40"]:
         assert needle in text, needle
     assert chr(0x2014) not in text
     for word in ("yesterday", "tomorrow", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"):
         assert not re.search(rf"\b{word}\b", text.lower()), word
+
+
+# ------------------------------------------------------------------ the day of the report, one row, and one row saved apart
+
+def test_the_day_of_the_report_is_the_operator_date_and_another_day_holds_no_report(client):
+    whole = rec(client, "Marlow Reach")
+    assert whole["day"] == TODAY and whole["day_written_out"] == "28 Nov 2026" and whole["list_held_for_the_day"] is True
+    for written in (TODAY, "28 Nov 2026", "28 November 2026"):
+        same = get(client, "/reconciliation", region="Marlow Reach", day=written)
+        assert same["items"] == whole["items"] and same["list_held_for_the_day"] is True
+    other = get(client, "/reconciliation", region="Marlow Reach", day="27 Nov 2026")
+    assert other["list_held_for_the_day"] is False and other["day"] == "2026-11-27"
+    assert other["items"] == [] and other["count"] == 0 and other["could_not_be_compared"] == [] and other["counted"]["rows"] == 0
+    assert other["sentence"] == "The inventory holds the report for Marlow Reach taken on 28 Nov 2026 at 05:00 and no report taken on 27 Nov 2026."
+    ilvane = get(client, "/reconciliation", region="Port Ilvane", day="2026-11-29")
+    assert ilvane["could_not_be_compared"] == [] and "no report taken on 29 Nov 2026" in ilvane["sentence"]
+    bad = get(client, "/reconciliation", 422, region="Marlow Reach", day="last week")
+    assert "is not one" in bad["detail"] and "Nothing was read or saved." in bad["detail"]
+
+
+def test_one_row_is_read_alone_as_the_region_gives_it(client):
+    whole = rows_of(client)
+    one = get(client, "/reconciliation", region="Marlow Reach", row_id="rec 508")
+    assert one["asked_for"] == "REC-508" and one["items"] == [whole["REC-508"]] and one["count"] == 1
+    assert one["counted"] == {"in_inventory_not_on_network": 0, "on_network_not_in_inventory": 1, "both_with_a_field_that_differs": 0, "rows": 1}
+    assert one["counted_sentence"] == ("Rows: 1. In the inventory and not on the network: 0. On the network and not in the inventory: 1. "
+                                       "On both, with a field that differs: 0.")
+    assert one["sentence"].startswith("REC-508 is a row of the reconciliation of Marlow Reach, read alone: ")
+    assert one["sentence"].endswith("The other rows of the region and the equipment that could not be compared are not part of this read.")
+    ilvane = get(client, "/reconciliation", region="Port Ilvane", row_id="REC-521")
+    assert ilvane["could_not_be_compared"] == [] and ilvane["could_not_be_compared_left_out"] is True
+    assert ilvane["report"]["not_received_from"] == ["RES-2012"]   # the report is the region's, as it stands
+    later = get(client, "/reconciliation", region="Marlow Reach", row_id="REC-508", day="27 Nov 2026")
+    assert later["items"] == [] and later["list_held_for_the_day"] is False
+
+
+def test_a_row_the_reconciliation_does_not_hold_answers_404_in_two_sentences(client, store):
+    before = copy.deepcopy(store.data)
+    gone = get(client, "/reconciliation", 404, region="Marlow Reach", row_id="REC-599")
+    assert gone["detail"] == "The reconciliation holds no row with the id REC-599. Nothing else was read and nothing was saved."
+    there = get(client, "/reconciliation", 404, region="Marlow Reach", row_id="REC-521")
+    assert there["detail"] == ("The reconciliation of Marlow Reach holds no row with the id REC-521: it is a row of the reconciliation "
+                               "of Port Ilvane. Nothing else was read and nothing was saved.")
+    assert store.data == before
+
+
+def test_one_row_is_saved_apart_from_the_findings_of_the_region(client, store):
+    g = [group("The records show no cause", ["REC-508"], NO_CAUSE)]
+    out = post(client, "/reconciliation/findings", findings(groups=g, row_id="rec-508"))
+    assert out["row_id"] == "REC-508" and out["draft"]["version"] == 1 and out["draft"]["row_id"] == "REC-508"
+    assert out["message"] == ("Findings version 1 for REC-508 of Marlow Reach are saved as a draft, kept apart from the findings of "
+                              "the region. No record of the inventory was corrected and nothing was changed on the network.")
+    assert get(client, "/reconciliation/findings", region="Marlow Reach")["count"] == 0
+    kept = get(client, "/reconciliation/findings", row_id="REC-508")
+    assert [v["version"] for v in kept["items"]] == [1] and kept["sentence"] == "Drafts of findings saved for REC-508 asked for alone: 1."
+    assert get(client, "/reconciliation/findings", row_id="REC-501")["sentence"] == "No draft of findings is saved for REC-501 asked for alone."
+    assert post(client, "/reconciliation/findings", findings(groups=g, row_id="REC-508"))["draft"]["version"] == 2
+    ilvane = post(client, "/reconciliation/findings", findings(region="Port Ilvane", row_id="REC-521",
+                                                               groups=[group("The records show no cause", ["REC-521"], NO_CAUSE)]))
+    assert ilvane["draft"]["groups"][0]["rows"] == ["REC-521"]   # a report that is not complete asks no cannot-be-told group of one row
+    assert rec(client, "Marlow Reach")["drafts_on_file"] == {"reconciliation_findings": 0}
+
+
+def test_one_row_saved_apart_is_refused_when_it_is_not_that_row_alone(client, store):
+    needs_orders(store, "ORD-4421")
+    before = copy.deepcopy(store.data)
+
+    def refused(body):
+        out = post(client, "/reconciliation/findings", body, 409)
+        assert out["detail"].endswith("Nothing was saved.")
+        return out["detail"]
+
+    assert refused(findings(groups=marlow_groups()[:1], row_id="REC-501", proposal=CHECK_EACH)) == (
+        "Findings for REC-501 asked for alone hold one group with that row alone and no equipment. Nothing was saved.")
+    assert "holds no row named: REC-521" in refused(findings(groups=[group("x", ["REC-521"], NO_CAUSE)], row_id="REC-521"))
+    assert "no order and no change is behind: REC-508" in refused(findings(groups=[group("x", ["REC-508"], LIKELY)], row_id="REC-508",
+                                                                           proposal=CHECK_EACH))
+    assert "call for: nothing to correct yet: every row has an open order" in refused(
+        findings(groups=[group("x", ["REC-507"], OPEN_ORDER)], row_id="REC-507"))
+    assert store.data == before
+
+
+@pytest.mark.parametrize("marks, wanted", [
+    ([CANNOT, NO_CAUSE, LIKELY], ASK_AGAIN), ([NO_CAUSE, LIKELY, OPEN_ORDER], LOOK_INTO), ([LIKELY, OPEN_ORDER], CHECK_EACH),
+    ([OPEN_ORDER], NOT_YET), ([], AGREE)])
+def test_the_proposal_is_the_first_the_marks_call_for(marks, wanted):
+    from operator_demo.systems.inventory_network import proposal_for
+    assert proposal_for(marks) == wanted

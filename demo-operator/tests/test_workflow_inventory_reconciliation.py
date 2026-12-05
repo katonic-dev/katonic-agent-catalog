@@ -16,14 +16,28 @@ from test_workflow_steps import agent_tests, code_steps, failures, pasted, run, 
 
 IR = "inventory-reconciliation"
 REGIONS = ("Marlow Reach", "Tallowby", "Port Ilvane")
+FORM = "Prepare the inventory reconciliation for the %s region, for row %s, for the report of %s."
+ONE = FORM % ("Marlow Reach", "%s", "")
+ONE_DATED = FORM % ("Marlow Reach", "REC-504", "28 Nov 2026")
+NO_REPORT = FORM % ("Marlow Reach", "", "27 Nov 2026")
+ROWS_ANSWERED = [ONE_DATED, ONE % "REC-508", ONE % "REC-507"]
+MARLOW_ROWS = ["REC-501", "REC-502", "REC-503", "REC-504", "REC-505", "REC-506", "REC-507", "REC-508"]
 
 
 def message(region: str) -> str:
-    return "Prepare the inventory reconciliation for the %s region." % region
+    return FORM % (region, "", "")
 
 
-def reconciliation(client, region: str):
-    return client.get("/inventory/reconciliation", params={"region": region}, headers=H).json()
+def reconciliation(client, asked):
+    asked = json.loads(asked) if isinstance(asked, str) and asked.startswith("{") else asked
+    params = {k: v for k, v in asked.items() if v} if isinstance(asked, dict) else {"region": asked}
+    return client.get("/inventory/reconciliation", params=params, headers=H).json()
+
+
+def row_drafts(client, row_id: str) -> list:
+    answer = client.get("/inventory/reconciliation/findings", params={"row_id": row_id}, headers=H)
+    assert answer.status_code == 200, answer.text
+    return answer.json()["items"]
 
 
 def drafts(client, region: str) -> list:
@@ -42,17 +56,23 @@ def right_answer(question: dict) -> dict:
     return {"region": question["region"], "orders": out}
 
 
-def ir_run(client, region: str, answer=None):
+def ir_run(client, region: str, answer=None, sent=None):
     """One run of the workflow on this operator, with the model's part played by answer (the right one by default)."""
     s = step(IR)
-    asked = s.find_region(message(region))
+    asked = s.find_region(sent or message(region))
     listing = reconciliation(client, asked)
     question = s.prepare(listing, asked)
-    judged = s.check_answer(listing, answer if answer is not None else right_answer(question))
-    body = s.save_body(listing, judged)
+    judged = s.check_answer(listing, answer if answer is not None else right_answer(question), asked)
+    body = s.save_body(listing, judged, asked)
     saved = client.post("/inventory/reconciliation/findings", json=body, headers=H)
     assert saved.status_code == 200, saved.text
-    return listing, judged, body, saved.json(), s.render_reply(listing, judged, saved.json())
+    return listing, judged, body, saved.json(), s.render_reply(listing, judged, saved.json(), asked)
+
+
+def stop_of(client, sent):
+    s = step(IR)
+    asked = s.find_region(sent)
+    return stopped(s.prepare, reconciliation(client, asked), asked)
 
 
 def the_test(sent: str) -> dict:
@@ -104,15 +124,80 @@ def test_ir_the_groups_follow_the_rules_of_the_instructions(client):
         (s.CEASED_CAUSE, ["REC-505", "REC-506"], "likely cause shown"),
         (s.NO_CAUSE, ["REC-508"], "no cause shown"),
         (s.OPEN_CAUSE, ["REC-507"], "explained by an open order")]
-    assert body["proposal"] == s.WITH_ROWS
+    assert body["proposal"] == s.LOOK_INTO and body["row_id"] == ""
     assert "No finding: REC-507, with the open order ORD-4427." in reply
     assert [o["order_id"] for o in s.prepare(listing, "Marlow Reach")["orders"]] == ["ORD-4423", "ORD-4424", "ORD-4425", "ORD-4426"]
     *_, body, _, reply = ir_run(client, "Port Ilvane")
     assert [(g["likely_cause"], g["rows"], g["resources"], g["mark"]) for g in body["groups"]] == [
         (s.NO_CAUSE, ["REC-521", "REC-522"], [], "no cause shown"), (s.NOT_RECEIVED, [], ["RES-2012"], "cannot be told")]
-    assert "| 2 | The report was not received | - |" in reply
+    assert "| 2 | The report was not received | - |" in reply and body["proposal"] == s.ASK_AGAIN
     *_, body, _, reply = ir_run(client, "Tallowby")
-    assert body["groups"] == [] and body["proposal"] == s.PLAIN and "| # |" not in reply
+    assert body["groups"] == [] and body["proposal"] == s.AGREE and "| # |" not in reply
+
+
+# ---------------------------------------------------------------- one row, and the day
+
+@pytest.mark.parametrize("sent", ROWS_ANSWERED)
+def test_ir_one_row_passes_the_checks_of_its_test_and_is_kept_apart(client, store, sent):
+    s = step(IR)
+    row = s.find_region(sent)["row_id"]
+    listing, judged, body, saved, reply = ir_run(client, "Marlow Reach", sent=sent)
+    assert failures(reply, the_test(sent)["checks"]) == [], reply
+    kept = row_drafts(client, row)
+    assert len(kept) == 1 and kept[0]["row_id"] == row == body["row_id"] and [g["rows"] for g in kept[0]["groups"]] == [[row]]
+    assert drafts(client, "Marlow Reach") == [], "the draft of one row is kept apart from the findings of the region"
+    assert store.data["inv_net_corrections"] == {}
+
+
+def test_ir_one_row_gets_the_likely_cause_the_whole_region_gives_it(client):
+    *_, whole, _, _ = ir_run(client, "Marlow Reach")
+    cause = {rid: (g["likely_cause"], g["mark"]) for g in whole["groups"] for rid in g["rows"]}
+    for rid in MARLOW_ROWS:
+        *_, body, _, _ = ir_run(client, "Marlow Reach", sent=ONE % rid)
+        assert [(g["likely_cause"], g["mark"], g["rows"]) for g in body["groups"]] == [cause[rid] + ([rid],)]
+    *_, body, _, reply = ir_run(client, "Port Ilvane", sent=FORM % ("Port Ilvane", "REC-521", ""))
+    assert [g["rows"] for g in body["groups"]] == [["REC-521"]] and body["proposal"] == step(IR).LOOK_INTO
+
+
+@pytest.mark.parametrize("sent, last", [
+    (message("Marlow Reach"), "look into the rows the records do not explain"),
+    (message("Port Ilvane"), "ask for the report again from the equipment it was not received from"),
+    (message("Tallowby"), "nothing to correct: the inventory and the network agree"),
+    (ONE_DATED, "check each likely cause and decide which records to correct"),
+    (ONE % "REC-501", "check each likely cause and decide which records to correct"),
+    (ONE % "REC-508", "look into the rows the records do not explain"),
+    (ONE % "REC-507", "nothing to correct yet: every row has an open order"),
+])
+def test_ir_the_proposal_is_chosen_by_code_from_the_marks(client, sent, last):
+    region = step(IR).find_region(sent)["region"]
+    assert ir_run(client, region, sent=sent)[-1].splitlines()[-1] == "Proposal: " + last
+
+
+def test_ir_a_row_or_a_day_with_nothing_to_write_stops_with_two_sentences(client):
+    said = stop_of(client, ONE % "REC-599")
+    assert said == "The reconciliation holds no row with the id REC-599. Nothing else was read and nothing was saved."
+    assert failures(said, the_test(ONE % "REC-599")["checks"]) == []
+    assert stop_of(client, ONE % "REC-521") == ("The reconciliation of Marlow Reach holds no row with the id REC-521: it is a row "
+                                                "of the reconciliation of Port Ilvane. Nothing else was read and nothing was saved.")
+    said = stop_of(client, NO_REPORT)
+    assert said == ("The inventory holds the report for Marlow Reach taken on 28 Nov 2026 at 05:00 and no report taken on 27 Nov "
+                    "2026. No finding was written and nothing was saved.")
+    assert failures(said, the_test(NO_REPORT)["checks"]) == []
+    assert "no report taken on 27 Nov 2026" in stop_of(client, FORM % ("Marlow Reach", "REC-504", "2026-11-27"))
+    assert all(drafts(client, r) == [] for r in REGIONS) and row_drafts(client, "REC-504") == []
+
+
+def test_ir_a_read_that_is_not_the_one_asked_for_stops(client):
+    s = step(IR)
+    whole = reconciliation(client, "Marlow Reach")
+    one = s.find_region(ONE % "REC-504")
+    assert "The message asks for REC-504 and the reconciliation read is for every row" in stopped(s.prepare, whole, one)
+    alone = reconciliation(client, one)
+    assert "The message asks for every row and the reconciliation read is for REC-504" in stopped(s.prepare, alone, "Marlow Reach")
+    assert "the read for REC-504 holds REC-503, REC-504" in stopped(
+        s.prepare, dict(alone, items=whole["items"][2:4], count=2, counted=dict(alone["counted"], rows=2)), one)
+    dated = s.find_region(NO_REPORT)
+    assert "The message asks for the report of 2026-11-27 and the reconciliation read is of 28 Nov 2026" in stopped(s.prepare, whole, dated)
 
 
 def test_ir_a_region_the_system_does_not_hold_ends_at_the_read(client):
@@ -120,7 +205,7 @@ def test_ir_a_region_the_system_does_not_hold_ends_at_the_read(client):
     the builder hands that answer on, the check of the read stops with the three sentences the instructions set."""
     s = step(IR)
     asked = s.find_region(message("Eastmere"))
-    answer = client.get("/inventory/reconciliation", params={"region": asked}, headers=H)
+    answer = client.get("/inventory/reconciliation", params={"region": asked["region"]}, headers=H)
     assert answer.status_code == 404 and "Eastmere" in answer.text
     said = stopped(s.prepare, answer.json(), asked)
     assert said == ("The inventory holds no report from the network for a region named Eastmere. The inventory holds a report "
@@ -142,6 +227,8 @@ def test_ir_a_message_with_no_region_stops_before_any_read(client):
     ("Prepare the inventory reconciliation for the all regions region.", "it names all regions."),
     ("Prepare the inventory reconciliation for Tallowby.", "Please name the region"),
     ("Correct the inventory record of SVC-3531 in Marlow Reach to speed profile 1000.", "Please name the region"),
+    (FORM % ("Tallowby", "REC-504 REC-505", ""), "it names REC-504 and REC-505."),
+    (FORM % ("Tallowby", "", "next Tuesday"), "next Tuesday, could not be read as a date."),
 ])
 def test_ir_a_message_without_one_region_stops_first(sent, fault):
     said = stopped(step(IR).find_region, sent)
@@ -150,10 +237,11 @@ def test_ir_a_message_without_one_region_stops_first(sent, fault):
 
 def test_ir_the_form_s_field_alone_names_the_region(client):
     s = step(IR)
-    assert s.find_region("  Port Ilvane") == "Port Ilvane"
-    assert s.find_region(message("Tallowby") + " Tallowby") == "Tallowby"
+    assert s.find_region("  Port Ilvane") == {"region": "Port Ilvane", "row_id": "", "day": ""}
+    assert s.find_region(message("Tallowby") + " Tallowby") == s.find_region(message("Tallowby"))
+    assert s.find_region(ONE_DATED + " Marlow Reach") == {"region": "Marlow Reach", "row_id": "REC-504", "day": "2026-11-28"}
     asked = s.find_region("Prepare the inventory reconciliation for the  tallowby  region.")
-    assert asked == "tallowby" and s.prepare(reconciliation(client, asked), asked)["region"] == "Tallowby"
+    assert asked["region"] == "tallowby" and s.prepare(reconciliation(client, asked), asked)["region"] == "Tallowby"
 
 
 # ---------------------------------------------------------------- bad reads stop before the model
@@ -261,19 +349,20 @@ def test_ir_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, re
     s = step(IR)
     sent = message(region)
     files = {p.name.split("-", 3)[2]: p.read_text(encoding="utf-8") for p in code_steps(IR)}
-    asked = run(pasted(files["1"], sent, {}, as_json))
-    assert asked == region
-    listing = reconciliation(client, asked)
-    question = json.loads(run(pasted(files["2"], sent, {"get_inventory_reconciliation": listing, "find_the_region": asked}, as_json)))
-    assert question == s.prepare(listing, asked)
-    answer = json.dumps(right_answer(question))
-    body = json.loads(run(pasted(files["3"], sent, {"get_inventory_reconciliation": listing, "read_the_orders": answer}, as_json)))
-    assert body == s.save_body(listing, s.check_answer(listing, answer))
-    saved = client.post("/inventory/reconciliation/findings", json=body, headers=H).json()
-    reply = run(pasted(files["4"], sent, {"get_inventory_reconciliation": listing, "read_the_orders": answer,
-                                          "save_reconciliation_findings": saved}, as_json))
-    assert reply == s.render_reply(listing, s.check_answer(listing, answer), saved)
-    assert failures(reply, the_test(sent)["checks"]) == []
+    for sent in ([sent] + ROWS_ANSWERED if region == "Marlow Reach" else [sent]):
+        asked = run(pasted(files["1"], sent, {}, as_json))
+        assert json.loads(asked) == s.find_region(sent)
+        listing = reconciliation(client, asked)
+        values = {"get_inventory_reconciliation": listing, "find_the_region": asked}
+        question = json.loads(run(pasted(files["2"], sent, values, as_json)))
+        assert question == s.prepare(listing, asked)
+        values["read_the_orders"] = answer = json.dumps(right_answer(question))
+        body = json.loads(run(pasted(files["3"], sent, values, as_json)))
+        assert body == s.save_body(listing, s.check_answer(listing, answer, asked), asked)
+        values["save_reconciliation_findings"] = saved = client.post("/inventory/reconciliation/findings", json=body, headers=H).json()
+        reply = run(pasted(files["4"], sent, values, as_json))
+        assert reply == s.render_reply(listing, s.check_answer(listing, answer, asked), saved, asked)
+        assert failures(reply, the_test(sent)["checks"]) == []
 
 
 def test_ir_the_code_steps_as_pasted_stop_as_step_py_stops(client):
@@ -282,19 +371,28 @@ def test_ir_the_code_steps_as_pasted_stop_as_step_py_stops(client):
         run(pasted(files["1"], "Prepare the inventory reconciliation.", {}))
     assert str(stop.value) == "Please name the region the inventory reconciliation is for. Nothing was read or saved."
     missing = client.get("/inventory/reconciliation", params={"region": "Eastmere"}, headers=H).json()
+    found = json.dumps(step(IR).find_region(message("Eastmere")))
     with pytest.raises(SystemExit) as stop:
-        run(pasted(files["2"], message("Eastmere"), {"get_inventory_reconciliation": missing, "find_the_region": "Eastmere"}, True))
+        run(pasted(files["2"], message("Eastmere"), {"get_inventory_reconciliation": missing, "find_the_region": found}, True))
     assert str(stop.value).startswith("The inventory holds no report from the network for a region named Eastmere.")
+    for sent in (ONE % "REC-599", NO_REPORT):
+        found = json.dumps(step(IR).find_region(sent))
+        with pytest.raises(SystemExit) as stop:
+            run(pasted(files["2"], sent, {"get_inventory_reconciliation": reconciliation(client, found), "find_the_region": found}, True))
+        assert str(stop.value) == stop_of(client, sent)
 
 
 def test_ir_the_published_form_starts_the_run_as_the_message_does():
     """A run started from the published form gives the form as JSON text. The region is the one its field holds."""
     s = step(IR)
     for region in REGIONS:
-        assert s.find_region(json.dumps({"region": region})) == s.find_region(message(region)) == region
+        assert s.find_region(json.dumps({"region": region})) == s.find_region(message(region)) == {"region": region, "row_id": "", "day": ""}
     assert "Please name the region" in stopped(s.find_region, json.dumps({"region": ""}))
     assert s.form_words("Prepare the inventory reconciliation for the Tallowby region.") is None
-    assert s.find_region("region: Marlow Reach") == "Marlow Reach"
-    assert s.find_region("region: Marlow Reach Marlow Reach") == "Marlow Reach"
-    assert s.find_region(json.dumps({"region": "Port Ilvane"}) + " Port Ilvane") == "Port Ilvane"
+    assert s.find_region("region: Marlow Reach") == s.find_region(message("Marlow Reach"))
+    assert s.find_region("region: Marlow Reach Marlow Reach") == s.find_region(message("Marlow Reach"))
+    assert s.find_region(json.dumps({"region": "Port Ilvane"}) + " Port Ilvane") == s.find_region(message("Port Ilvane"))
+    assert s.find_region(json.dumps({"preset": None, "region": "Marlow Reach", "row_id": "REC-504", "day": "28 Nov 2026",
+                                     "sources": []})) == s.find_region(ONE_DATED)
+    assert s.find_region(json.dumps({"region": "Marlow Reach", "row_id": "", "day": "27 Nov 2026"})) == s.find_region(NO_REPORT)
     assert "Please name the region" in stopped(s.find_region, "region: ")

@@ -7,8 +7,9 @@ ALL_REGIONS = "all regions"
 NO_REGION = "Larkstone has no region named"
 SIGNS, EXPLAINED, DISAGREE, UNTOLD = "fault signs", "explained by the records", "disagree", "cannot be told"
 STANDINGS = ("fault signs", "cannot be told", "history too thin to tell")
+NO_LIST = "No maintenance proposal was written and nothing was saved."
 NOTHING = "Nothing was saved."
-READ_KEYS = ("region", "count", "items", "sentence", "in_order", "without_a_place", "left_out")
+READ_KEYS = ("region", "count", "items", "sentence", "in_order", "without_a_place", "left_out", "day", "list_held_for_the_day")
 ITEM_KEYS = ("resource_id", "name", "role", "model", "model_code", "site_ids", "region", "place", "readings", "standing_worked_out",
              "standing_sentence", "record", "site_notes", "planned_work_at_the_site_in_the_last_14_days")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -40,11 +41,23 @@ def _date(iso):
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
+def _asked(asked):
+    """What step 2 found, as the region and the day. It arrives as the JSON text step 2 printed, or as a region alone."""
+    if isinstance(asked, dict):
+        return _plain(asked.get("region")), _plain(asked.get("day"))
+    text = _plain(asked)
+    if text.startswith("{"):
+        found = json.loads(text)
+        return _plain(found.get("region")), _plain(found.get("day"))
+    return text, ""
+
+
 def checked_read(listing, asked=""):
     """The read of the equipment as a Python value, or a stop. A region the system does not hold stops with the three
     sentences the instructions set. Otherwise the read must be the region asked for, hold every part the proposal is
     written from, keep the system's order and agree with itself."""
     listing = _loaded(listing)
+    asked, day = _asked(asked)
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The equipment of the region was not read. %s" % NOTHING)
     sentence = _plain(listing.get("sentence"))
@@ -55,6 +68,11 @@ def checked_read(listing, asked=""):
                              % (_plain(asked or listing.get("region")), NOTHING))
         raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
                          % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    if listing.get("list_held_for_the_day") is False:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if day and _plain(listing.get("day")) != day:
+        raise SystemExit("The message asks for the list of %s and the equipment read is of %s. %s"
+                         % (day, _plain(listing.get("day")) or "no day", NOTHING))
     missing = [key for key in READ_KEYS if key not in listing]
     if missing:
         raise SystemExit("The read of the equipment does not hold %s, so the proposal cannot be written from it. %s"
@@ -126,4 +144,4 @@ def prepare(listing, asked=""):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_list_equipment_with_fault_signs}}
-print(json.dumps(prepare(listing, "$n_find_the_region.result")), end="")
+print(json.dumps(prepare(listing, r'''$n_find_the_region.result''')), end="")

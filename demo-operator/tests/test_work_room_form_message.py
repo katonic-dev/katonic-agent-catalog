@@ -39,14 +39,25 @@ def test_fraud_detection_reads_the_account_or_the_empty_field_of_the_work_room_f
     assert s.find_account(work_room(account_id="")) == s.find_account(json.dumps({"account_id": ""}))
 
 
-def test_fraud_detection_reads_the_whole_list_when_the_work_room_form_leaves_the_field_out():
+def test_fraud_detection_reads_the_whole_list_when_the_work_room_form_leaves_the_fields_out():
     """A field left empty is not in what the Work Room sends: the message holds the Work Room's own fields alone."""
     s = step("fraud-detection")
     assert s.form_words(work_room()) == ""
-    assert s.find_account(work_room()) == s.find_account(json.dumps({"account_id": ""})) == s.WHOLE
+    assert s.find_account(work_room()) == s.find_account(json.dumps({"account_id": ""})) == {"account_id": "", "day": ""}
+    assert s.find_account(work_room(account_id="ACC-1104", day="28 Nov 2026")) == {"account_id": "ACC-1104", "day": "2026-11-28"}
+    assert s.find_account(work_room(day="27 Nov 2026")) == {"account_id": "", "day": "2026-11-27"}
 
 
 def test_scam_report_triage_reads_the_last_day_or_none_from_the_work_room_form():
     s = step("scam-report-triage")
     assert s.find_last_day(work_room(last_day="5 Dec 2026")) == "5 Dec 2026"
     assert s.find_last_day(work_room()) == s.find_last_day(work_room(last_day="")) == s.find_last_day("") == ""
+
+
+def test_order_fallout_reads_the_order_and_the_day_or_neither_from_the_work_room_form():
+    s = step("order-fallout")
+    assert s.form_words(work_room(order_id="ORD-4401", day="28 Nov 2026")) == "ORD-4401 28 Nov 2026"
+    assert s.find_the_list(work_room(order_id="ORD-4401", day="28 Nov 2026")) == {"order_id": "ORD-4401", "day": "2026-11-28"}
+    assert s.find_the_list(work_room(order_id="ORD-4404")) == s.find_the_list("Prepare the fallout list for order ORD-4404 for the morning of .")
+    assert s.find_the_list(work_room()) == s.find_the_list(work_room(order_id="", day="")) == {"order_id": "", "day": ""}
+    assert s.find_the_list(work_room(day="27 Nov 2026")) == {"order_id": "", "day": "2026-11-27"}

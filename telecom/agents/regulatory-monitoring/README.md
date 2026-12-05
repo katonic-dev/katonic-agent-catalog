@@ -21,7 +21,7 @@ Each week reads what the operator's two regulators have published since the last
 - Lists a publication the compliance officer has already noted once, as noted earlier, and does not report it as new.
 - Says so where a regulator's feed could not be read, reports the other regulator as usual, and never says the regulator published nothing.
 - Saves the note as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the compliance officer; or for the compliance officer, with a feed that could not be read.
+- Ends with one proposal line, the next step for the compliance officer, chosen by code from the marks, the first that holds: check the regulator's own site, since a feed could not be read, where a row is marked feed not read; review the obligations the new publications bear on, where a row is marked bears on an obligation; look at the publications whose effect cannot be told, where a row is marked cannot be told; decide whether the register needs a new obligation, where a row is marked no matching obligation; decide whether to comment on the consultation, where a row is marked consultation only; otherwise nothing new to act on since the last run.
 
 ## What it does not do
 
@@ -46,8 +46,8 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `Prepare the regulatory impact note for the publications since 21 Nov 2026.`: five rows. PUB-5701 bears on OBL-01 (the final response to a complaint within 20 days in place of 30, from 1 Feb 2027, 65 days after the operator date). PUB-5702 is a consultation only (it would bear on OBL-03; comments until 15 Jan 2027). PUB-5703 asks for a coverage map, which no obligation covers. PUB-5704 was noted earlier, on 21 Nov 2026 against OBL-06. What PUB-5706 changes cannot be told: it points to an annex it did not come with. Proposal: for the compliance officer.
-- The same run after `POST /compliance/feeds/default/mdpo/unreadable?on=true` on the operator: the MCA's three publications as above, and one row for the MDPO, feed not read. Proposal: for the compliance officer, with a feed that could not be read. `POST /admin/reset/compliance` puts it back.
+- `Prepare the regulatory impact note for the publications since 21 Nov 2026.`: five rows. PUB-5701 bears on OBL-01 (the final response to a complaint within 20 days in place of 30, from 1 Feb 2027, 65 days after the operator date). PUB-5702 is a consultation only (it would bear on OBL-03; comments until 15 Jan 2027). PUB-5703 asks for a coverage map, which no obligation covers. PUB-5704 was noted earlier, on 21 Nov 2026 against OBL-06. What PUB-5706 changes cannot be told: it points to an annex it did not come with. Proposal: review the obligations the new publications bear on.
+- The same run after `POST /compliance/feeds/default/mdpo/unreadable?on=true` on the operator: the MCA's three publications as above, and one row for the MDPO, feed not read. Proposal: check the regulator's own site, since a feed could not be read. `POST /admin/reset/compliance` puts it back.
 - `Prepare the regulatory impact note for publication PUB-5702.`: one row, consultation only.
 - `Prepare the regulatory impact note for publication PUB-5799.`: the system holds no such publication. Nothing is saved.
 

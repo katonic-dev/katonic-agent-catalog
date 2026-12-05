@@ -1,15 +1,35 @@
-# Network Optimization, Code step 1: the one region the message names. The same text as find_region in step.py.
+# Network Optimization, Code step 1: the region the message names and the day of the list, as the arguments of the read. The same text as find_the_list in step.py.
 import json
 import re
 
 REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
 ALL_REGIONS = "all regions"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
 def _words(name):
     """A name as plain lower-case words, to compare two names."""
     return " ".join(str(name or "").lower().split())
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
 def form_words(message):
@@ -46,9 +66,11 @@ def form_words(message):
 
 def find_region(message):
     """The one region the message names, in the words "for the <name> region". No name stops the run with the two
-    sentences the instructions set, and two different names stop it too. The system says whether it holds the name."""
+    sentences the instructions set, and two different names stop it too. The system says whether it holds the name. A day
+    beside the region, from the form, is not part of its name."""
     words = form_words(message)
     if words is not None:
+        words = " ".join(re.sub(DATE, " ", words).split())
         # The form's field holds the region's name alone: it is read as "for the <name> region".
         named = re.sub(r"^(?:for\s+)?the\s+|\s+region$", "", words, flags=re.I)
         message = words if re.search(REGION_NAMED, words, re.I) or not named else "for the %s region" % named
@@ -64,5 +86,28 @@ def find_region(message):
     return found[0]
 
 
+def find_day(message):
+    """The day of the list, as 2026-11-28, or "" for the operator's own date: the first day written as 28 Nov 2026 or as
+    2026-11-28, in the form's fields or after the region in the message. Words after the region and "for" that are not a
+    day stop the run before any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    if day:
+        return _iso(day.group(0))
+    named = re.search(REGION_NAMED, text, re.I)
+    # The words after the region and "for", up to the full stop. The canvas may put the form's region after that stop.
+    rest = re.match(r"\s*for\s+([^.?!]*)", text[named.end():] if named else "", re.I)
+    if words is None and rest and rest.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (rest.group(1).strip(" .?!"), NOTHING_READ))
+    return ""
+
+
+def find_the_list(message):
+    """The arguments of the read: the region the message names and the day of the list ("" for the operator's own date)."""
+    day = find_day(message)
+    return {"region": find_region(message), "day": day}
+
+
 message = r'''$trigger.message'''
-print(find_region(message), end="")
+print(json.dumps(find_the_list(message)), end="")
