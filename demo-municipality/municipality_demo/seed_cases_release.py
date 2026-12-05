@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, long_date
 
 # The exemptions a part of a record may be redacted under. The others (EX-3 to EX-7) are about whole records.
 PART_EXEMPTIONS = ("EX-1", "EX-2", "EX-8")
@@ -23,6 +23,9 @@ def _marked(today, did, days, text, notes=()) -> dict:
 
 def release_records(today: date) -> list[dict]:
     m = lambda *a, **k: _marked(today, *a, **k)  # noqa: E731
+    inspected = long_date(d_ago(today, 363))      # INR-5460, as the licensing system holds it
+    collection = long_date(d_ago(today, 900))     # the assisted collection's start
+    left_out = d_ago(today, 1001)                 # the collection the complaint is about
     return [
         {"id": "FOI-6301", "records": [
             m("DOC-6401", 2, "Summary of the 210 invoices paid under CON-9302 to Northgate Civil Works for the Quay Street "
@@ -46,17 +49,17 @@ def release_records(today: date) -> list[dict]:
         ]},
         {"id": "FOI-6305", "records": [
             m("DOC-6451", 3, "Copy of inspection report INR-5460. A routine food inspection of Saltmarsh Fish Bar, 2 Wharf "
-                             "Steps, on 2 Dec 2025 by Ravi Penhallow, food inspector. The manager on duty was present. "
+                             f"Steps, on {inspected} by Ravi Penhallow, food inspector. The manager on duty was present. "
                              "The premises passed, with no finding."),
         ]},
         {"id": "FOI-6306", "records": [
-            m("DOC-6460", 1, "Assisted collection for Aurel Danning, 15 Cooper's Row, from 13 Jun 2024. The crew take the "
+            m("DOC-6460", 1, f"Assisted collection for Aurel Danning, 15 Cooper's Row, from {collection}. The crew take the "
                              "bins from the side gate and return them there. The key safe at the side gate opens with "
                              "the code 4410.",
               notes=[{"kind": "safety note", "exemption": "EX-8",
                       "text": "The key safe code is not to be shared outside the crew: it opens the house."}]),
-            m("DOC-6461", 1, "Complaint of 2024 by Aurel Danning: the bins were left at the kerb after the collection of "
-                             "4 Mar 2024. The neighbour, Hester Quayle, saw them there and phoned the depot. The waste "
+            m("DOC-6461", 1, f"Complaint of {left_out[:4]} by Aurel Danning: the bins were left at the kerb after the "
+                             f"collection of {long_date(left_out)}. The neighbour, Hester Quayle, saw them there and phoned the depot. The waste "
                              "services team apologised and the crew were reminded of the agreement."),
         ]},
     ]
