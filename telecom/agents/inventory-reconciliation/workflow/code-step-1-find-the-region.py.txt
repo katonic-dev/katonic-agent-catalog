@@ -1,16 +1,38 @@
-# Inventory Reconciliation, Code step 1: the one region the message names. The same text as find_region in step.py.
+# Inventory Reconciliation, Code step 1: what the run asks for, the region, one row or none, and the day, as the arguments of the read. The same text as find_region in step.py.
 import json
 import re
 
 REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
 REGION_ALONE = r"[A-Za-z][A-Za-z' -]{0,58}"
 ALL_REGIONS = ("all regions", "all", "every region", "any")
+ROW_ID = r"\bREC-\d+\b"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_ASKED = r"\breport\s+of\b([^,.]*)"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
 def _words(name):
     """A name as plain lower-case words, to compare two names."""
     return " ".join(str(name or "").lower().split())
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
 def form_words(message):
@@ -46,26 +68,39 @@ def form_words(message):
 
 
 def find_region(message):
-    """The one region the message names, in the words "for the <name> region", or a message that is only a region's
-    name, as the form's field gives it. No name stops the run with the two sentences the instructions set, and two
-    different names stop it too. The system says whether it holds the name."""
+    """What the run asks for: the one region the message names, in the words "for the <name> region", or a region's name
+    alone, as the form's field gives it; one row by its id, or none for every row; and the day of the report, or none for
+    the operator's own date. The answer is the arguments of the read: {"region": ..., "row_id": ..., "day": ...}. No name
+    stops the run with the two sentences the instructions set, and two different names, two rows or a day that cannot be
+    read stop it too. The system says whether it holds the name."""
     words = form_words(message)
-    if words is not None:
-        message = words
+    text = words if words is not None else " ".join(str(message or "").split())
+    rows = []
+    for rid in re.findall(ROW_ID, text, re.I):
+        if rid.upper() not in rows:
+            rows.append(rid.upper())
+    day = re.search(DATE, text)
+    given = re.search(DAY_ASKED, text, re.I)
+    rest = re.sub(ROW_ID, " ", text.replace(day.group(0), " ") if day else text, flags=re.I)
     found = []
-    for name in re.findall(REGION_NAMED, message or "", re.I):
+    for name in re.findall(REGION_NAMED, rest, re.I):
         name = " ".join(name.split())
         if _words(name) not in [_words(x) for x in found]:
             found.append(name)
-    alone = " ".join(str(message or "").split())
+    alone = " ".join(rest.split())
     if not found and alone and len(alone.split()) <= 4 and re.fullmatch(REGION_ALONE, alone):
         found.append(alone)
     if not found:
         raise SystemExit("Please name the region the inventory reconciliation is for. %s" % NOTHING_READ)
     if len(found) > 1 or _words(found[0]) in ALL_REGIONS:
         raise SystemExit("The message must name one region, and it names %s. %s" % (" and ".join(found), NOTHING_READ))
-    return found[0]
+    if len(rows) > 1:
+        raise SystemExit("The message must name one row, or none for every row of the region, and it names %s. %s"
+                         % (" and ".join(rows), NOTHING_READ))
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"region": found[0], "row_id": rows[0] if rows else "", "day": _iso(day.group(0)) if day else ""}
 
 
 message = r'''$trigger.message'''
-print(find_region(message), end="")
+print(json.dumps(find_region(message)), end="")

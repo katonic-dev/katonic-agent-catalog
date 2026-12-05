@@ -10,13 +10,15 @@ STANDINGS = (HEADING, OVER, WITHIN, UNTOLD)
 EXACTLY_ON = "A value exactly on the threshold is not over it"
 NO_REGION = "Larkstone has no region named"
 AUTHOR = "Network Optimization (workflow form)"
-PROPOSAL = "for the capacity planning team"
+PROPOSALS = ((OVER, "look first at the links over the threshold"), (HEADING, "plan for the links heading for congestion"),
+             (UNTOLD, "check why the readings are missing for the links that cannot be told"))
+NOTHING_TO_ACT = "nothing to act on: every link is within"
+NO_LIST = "No capacity recommendation was written and nothing was saved."
 DECIDES = "For the capacity planning team to decide. An engineer makes every change through the change process."
 ENGINEER = "An engineer makes the change through the change process."
-NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told")
+READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told", "day", "list_held_for_the_day")
 ITEM_KEYS = ("resource_id", "name", "region", "measures_worked_out", "other_path", "other_path_sentence")
 MEASURE_KEYS = ("standing_worked_out", "standing_sentence", "busy_hour_average_percent", "growth_points_per_week",
                 "weeks_until_threshold", "peak", "cannot_be_told_reason")
@@ -58,6 +60,17 @@ def when(iso):
     return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
 
 
+def _asked(asked):
+    """What step 2 found, as the region and the day. It arrives as the JSON text step 2 printed, or as a region alone."""
+    if isinstance(asked, dict):
+        return _plain(asked.get("region")), _plain(asked.get("day"))
+    text = _plain(asked)
+    if text.startswith("{"):
+        found = json.loads(text)
+        return _plain(found.get("region")), _plain(found.get("day"))
+    return text, ""
+
+
 def _outage_equipment(peak):
     """The id of the equipment the outage of a peak's hour was on, as the system's sentence on the peak names it."""
     said = re.search(r"\boutage %s on (RES-\d{4})\b" % re.escape(peak["outage_id"]), peak.get("sentence") or "")
@@ -69,6 +82,7 @@ def checked_read(listing, asked=""):
     three sentences the instructions set. Otherwise the read must be the region asked for, hold every part the reply
     is written from, and agree with itself."""
     listing = _loaded(listing)
+    asked, day = _asked(asked)
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The links of the region were not read. %s" % NOTHING)
     sentence = _plain(listing.get("sentence"))
@@ -79,6 +93,10 @@ def checked_read(listing, asked=""):
                              % (_plain(asked or listing.get("region")), NOTHING))
         raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
                          % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    if listing.get("list_held_for_the_day") is False:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if day and _plain(listing.get("day")) != day:
+        raise SystemExit("The message asks for the list of %s and the links read are of %s. %s" % (day, _plain(listing.get("day")) or "no day", NOTHING))
     region = _plain(listing.get("region"))
     if _words(region) == ALL_REGIONS:
         raise SystemExit("The read lists the links of every region and not of one region. %s" % NOTHING)
@@ -208,6 +226,12 @@ def _in_a_few_words(item):
     return first[:1].lower() + first[1:]
 
 
+def proposal(rows):
+    """The next step the proposal names: the first of PROPOSALS whose mark a row holds, or nothing to act on."""
+    marks = [r["mark"] for r in rows]
+    return next((words for mark, words in PROPOSALS if mark in marks), NOTHING_TO_ACT)
+
+
 def summary_lines(listing):
     """The lines under the heading Summary, without the line that says whether the draft was saved."""
     region = _plain(listing["region"])
@@ -224,7 +248,7 @@ def save_body(listing, asked=""):
     rows = [{"link": r["link"], "mark": r["mark"], "recommendation": r["recommendation"], "readings": r["readings"]}
             for r in table_rows(listing)]
     return {"region": _plain(listing["region"]), "summary": "\n".join(summary_lines(listing)), "rows": rows,
-            "proposal": PROPOSAL, "drafted_by": AUTHOR}
+            "proposal": proposal(rows), "drafted_by": AUTHOR}
 
 
 def render_reply(listing, saved, asked=""):
@@ -244,10 +268,10 @@ def render_reply(listing, saved, asked=""):
         "| # | Link | Busy-hour average | Trend | Recommendation | Mark |", "|---|---|---|---|---|---|"]
     out += ["| %d | %s %s | %s | %s | %s | %s |" % (n, r["link"], r["name"], r["average"], r["trend"], r["recommendation"], r["mark"])
             for n, r in enumerate(table_rows(listing), start=1)]
-    return "\n".join(out + ["", "Proposal: " + PROPOSAL])
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_list_links_by_headroom}}
 saved = {{n_save_capacity_recommendation}}
-print(render_reply(listing, saved, "$n_find_the_region.result"), end="")
+print(render_reply(listing, saved, r'''$n_find_the_region.result'''), end="")

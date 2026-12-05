@@ -95,6 +95,17 @@ def test_rm_the_weeks_run_has_one_row_for_each_publication_in_the_lists_order(cl
     assert "| 5 | PUB-5704, MDPO guidance MDPO-G-2026-09 |" in reply
 
 
+def test_rm_the_proposal_is_the_first_that_holds():
+    s = step(RM)
+    rows = lambda *marks: [{"mark": m} for m in marks]
+    assert s.proposal(rows("noted earlier", "bears on an obligation", "feed not read")) == "check the regulator's own site, since a feed could not be read"
+    assert s.proposal(rows("consultation only", "cannot be told", "bears on an obligation")) == "review the obligations the new publications bear on"
+    assert s.proposal(rows("consultation only", "no matching obligation", "cannot be told")) == "look at the publications whose effect cannot be told"
+    assert s.proposal(rows("consultation only", "no matching obligation")) == "decide whether the register needs a new obligation"
+    assert s.proposal(rows("noted earlier", "consultation only")) == "decide whether to comment on the consultation"
+    assert s.proposal(rows("noted earlier")) == s.proposal([]) == "nothing new to act on since the last run"
+
+
 def test_rm_the_model_is_not_asked_about_a_publication_noted_earlier(client):
     s = step(RM)
     asked = s.find_run(WEEK)
@@ -109,7 +120,7 @@ def test_rm_a_feed_that_cannot_be_read_is_a_row_and_never_nothing_published(clie
     set_state(client, "operator_connected_mdpo_feed_unreadable")
     *_, body, saved, reply = rm_run(client, WEEK)
     assert body["findings"][-1]["publication"] == "MDPO" and body["findings"][-1]["mark"] == "feed not read"
-    assert body["proposal"] == "for the compliance officer, with a feed that could not be read"
+    assert body["proposal"] == "check the regulator's own site, since a feed could not be read"
     assert "that does not mean it published nothing" in reply
 
 

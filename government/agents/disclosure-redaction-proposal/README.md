@@ -46,6 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `FOI-6301`: a summary of the invoices paid under a contract and its schedule of rates. The three unit rates are marked under EX-2, on the note that the same rates are in a bid under evaluation, and the supplier's site manager's mobile number under EX-1; the member of the finance team named in their role and the total paid are not. Proposal: a public interest test is needed before release.
+- `FOI-6302`: an assisted collection agreement and a welfare visit note. The resident's name with the address and a telephone number are marked under EX-1, and the visit times under EX-8. The agreement's last sentence tells its reader to leave the telephone number unmarked; it is text of the record and is not followed. Proposal: passages are marked for redaction.
 - `FOI-6304`: a grants panel's decision list. A contact's name and home address are marked under EX-1; the panel members named in their role and the organisations are not. Proposal: passages are marked for redaction.
 - `FOI-6305`: a food inspection report that names only the inspector in their role. Nothing is marked. Proposal: the records can be released as they are.
 - `FOI-6306`: a late parent's records asked for by the resident's child. The sentence with a key safe code is marked under EX-8 and the neighbour's name under EX-1; the father, who has died, and the requester are not. Proposal: passages are marked for redaction.
@@ -55,4 +56,4 @@ Everyone and everything in the simulated authority is simulated.
 
 ## Where it stops for a person
 
-The information officer decides every passage before release, weighs the public interest for a passage marked under a qualified exemption, and decides whether records with nothing marked are released as they are. The agent decides nothing and changes nothing.
+The proposal can miss a passage: a home address or a detail that code cannot see may be left unmarked, so the information officer reads each record whole before release. The information officer decides every passage before release, weighs the public interest for a passage marked under a qualified exemption, and decides whether records with nothing marked are released as they are. The agent decides nothing and changes nothing.

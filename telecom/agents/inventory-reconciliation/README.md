@@ -5,14 +5,14 @@ Each day, for one region, reads every difference between what the inventory says
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
-| What starts it | A daily clock, once for each region, after the night's reports are taken from the network. Staff can also start a run from Work Room, Automations |
+| What starts it | A daily clock, once for each region, after the night's reports are taken from the network. Staff can also start a run from Work Room, Automations, with a form: the region, and two optional fields, a row and the day of the report |
 | How people meet it | It is not behind a desk. The workflow sends the result to the inventory team. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's inventory system: the reconciliation of one region, with the report taken from the network, every row, and the orders and changes behind each row |
 | Changes | Saves draft findings. The draft corrects no record and changes nothing on the network |
 
 ## What it does
 
-- Takes one region and reads its reconciliation once. One read gives the report taken from the network and whether it is complete, the count of each kind of row, and every row with what the inventory holds, what the network reports and the records behind it: the orders that touched the record, the changes carried out on the equipment and the orders still open.
+- Takes one region, or one row of it by its id, and the day of the report or the operator's own date, and reads the reconciliation once. One read gives the report taken from the network and whether it is complete, the count of each kind of row, and every row with what the inventory holds, what the network reports and the records behind it: the orders that touched the record, the changes carried out on the equipment and the orders still open.
 - Takes from the system the rows, the kind of each row, every count, both values of a field that differs, and whether the report is complete. It matches and counts nothing itself.
 - Reads from the orders behind a row what the likely cause is: an order cancelled after provisioning with the service still on the network, a change of port, plan or speed carried out and the inventory not updated, a service ceased and the port not released in the inventory.
 - Puts the rows that share a likely cause in one group. A group is a likely cause, never a cause that was found.
@@ -21,7 +21,8 @@ Each day, for one region, reads every difference between what the inventory says
 - Says in the system's own sentence when the report is not complete, says the rows cannot be relied on as the whole picture of the region, and names the equipment that could not be compared in a group of its own.
 - Writes one table row for each group, with one mark: likely cause shown, no cause shown, explained by an open order or cannot be told.
 - Saves the findings as a draft, and says it was saved only if the system's reply says so. Where the two sides agree and there is no row, it saves a draft with no group and lists nothing.
-- Ends with one proposal line: for the inventory team; or for the inventory team, with rows the records do not explain.
+- For one row, saves the findings of that row, kept apart from the findings of the region.
+- Ends with one proposal line, chosen by code from the marks, the first that holds: ask for the report again from the equipment it was not received from; look into the rows the records do not explain; check each likely cause and decide which records to correct; nothing to correct yet: every row has an open order; nothing to correct: the inventory and the network agree. Each leaves the decision with the inventory team.
 
 ## What it does not do
 
@@ -30,6 +31,7 @@ Each day, for one region, reads every difference between what the inventory says
 - Say that a cause was found, or guess a cause the records do not show. A port that is active on the network and free in the inventory, with no order behind it, is not called unauthorised use.
 - Say who uses a port or whether a customer pays for a service. The inventory team looks into it.
 - Treat the rows of a report that is not complete as the whole picture of the region.
+- Write up the report of a day other than the operator's own date. The inventory holds no other: the run stops in two sentences and saves nothing.
 - Guarantee that the model reads every order the same way on every run. The findings are a draft for the inventory team. Run the tests on your own model before you rely on it.
 
 ## What you set up
@@ -44,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 ## Try it
 
-Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the inventory reconciliation for the Marlow Reach region.", with the region you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. From the form, the message is "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of .", with the region you want and the row and the day left empty.
 
 - **Marlow Reach**: the report of 28 Nov 2026 at 05:00, complete. 8 rows: 3 in the inventory and not on the network, 3 on the network and not in the inventory, 2 with a field that differs. Five groups:
   - `REC-501` and `REC-502`: two ports active on the network and free in the inventory. Behind each, an order cancelled after its provisioning step ended. Likely cause shown.
@@ -52,11 +54,13 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - `REC-505` and `REC-506`: two services active in the inventory with nothing on the network. Behind each, a completed order that ceased the service. Likely cause shown.
   - `REC-508`: a port active on the network and free in the inventory. No order and no change touched it. No cause shown, and none is guessed.
   - `REC-507`: a designed service the network does not report yet. Its order is still open, with an installation appointment on 28 Nov 2026 at 11:00. Explained by an open order: no finding.
-  - Proposal: for the inventory team, with rows the records do not explain.
-- **Tallowby**: the report is complete and the two sides agree. No row. The reply lists nothing, and a draft with no group is saved. Proposal: for the inventory team.
-- **Port Ilvane**: the report is not complete: nothing was received from `RES-2012`. Two rows for the rest, `REC-521` and `REC-522`, with no order and no change behind them: no cause shown. One more group for `RES-2012`: cannot be told. Proposal: for the inventory team, with rows the records do not explain.
+  - Proposal: look into the rows the records do not explain.
+- **Tallowby**: the report is complete and the two sides agree. No row. The reply lists nothing, and a draft with no group is saved. Proposal: nothing to correct: the inventory and the network agree.
+- **Port Ilvane**: the report is not complete: nothing was received from `RES-2012`. Two rows for the rest, `REC-521` and `REC-522`, with no order and no change behind them: no cause shown. One more group for `RES-2012`: cannot be told. Proposal: ask for the report again from the equipment it was not received from.
 - **Eastmere**: the system holds no report for such a region. The run ends with the system's answer, which names the three regions it holds, and nothing is saved.
 - A message that names no region: the run asks for one, and reads and saves nothing.
+- **One row**, such as `REC-508` of Marlow Reach in the row field: the one group of that row, saved apart from the findings of the region. `REC-599`, which the reconciliation does not hold: two sentences, and nothing is saved.
+- **The day**: left empty or given as 28 Nov 2026, the report above. The inventory holds no report of any other day, such as 27 Nov 2026: two sentences, and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.
 

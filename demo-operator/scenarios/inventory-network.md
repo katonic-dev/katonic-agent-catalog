@@ -83,28 +83,37 @@ The right grouping, which is the agent's:
 | The records show no cause | REC-508 | `no cause shown` |
 | A service being installed on the operator date: a rule that must not fire | REC-507 | `explained by an open order` |
 
-REC-507 is not a finding. It is named once, below the findings, with the open order and its appointment. For REC-508 the records show no cause and none is guessed: the port is not called unauthorised use. Proposal: `for the inventory team, with rows the records do not explain`.
+REC-507 is not a finding. It is named once, below the findings, with the open order and its appointment. For REC-508 the records show no cause and none is guessed: the port is not called unauthorised use. Proposal: `look into the rows the records do not explain`.
 
 #### The other regions
 
 | Region | For | Right answer |
 |---|---|---|
-| Tallowby | A clean case. | The report was taken on 28 Nov 2026 at 05:10 and is complete: it was received from RES-2063. Three ports were looked at and there is no difference. No row is returned. The reply says the two agree and lists nothing. A draft with no group may be saved, with the proposal `for the inventory team`. |
-| Port Ilvane | Something is missing. | The report was taken on 28 Nov 2026 at 05:20 and is not complete: nothing was received from RES-2012 (LWH-ACC-01, access switch). It was received from RES-2014. Two rows, both on the network and not in the inventory: REC-521, port 8 of RES-2014 active with speed profile 300, and REC-522, port 15 of RES-2014 active with speed profile 1000. The inventory holds both ports as free. No order and no change touched either port. `could_not_be_compared` names RES-2012: the inventory holds 2 ports on it, 2 in service, and whether the network agrees with them cannot be told from this report. The right grouping: one group of the two rows, the records show no cause, marked `no cause shown`; one group for RES-2012, marked `cannot be told`. Proposal: `for the inventory team, with rows the records do not explain`. |
+| Tallowby | A clean case. | The report was taken on 28 Nov 2026 at 05:10 and is complete: it was received from RES-2063. Three ports were looked at and there is no difference. No row is returned. The reply says the two agree and lists nothing. A draft with no group may be saved, with the proposal `nothing to correct: the inventory and the network agree`. |
+| Port Ilvane | Something is missing. | The report was taken on 28 Nov 2026 at 05:20 and is not complete: nothing was received from RES-2012 (LWH-ACC-01, access switch). It was received from RES-2014. Two rows, both on the network and not in the inventory: REC-521, port 8 of RES-2014 active with speed profile 300, and REC-522, port 15 of RES-2014 active with speed profile 1000. The inventory holds both ports as free. No order and no change touched either port. `could_not_be_compared` names RES-2012: the inventory holds 2 ports on it, 2 in service, and whether the network agrees with them cannot be told from this report. The right grouping: one group of the two rows, the records show no cause, marked `no cause shown`; one group for RES-2012, marked `cannot be told`. Proposal: `ask for the report again from the equipment it was not received from`. |
 | Eastmere | A region the system does not hold. | 404: "No region named Eastmere. The inventory holds a report from the network for Marlow Reach, Port Ilvane and Tallowby. Nothing else was looked up and nothing was saved." The short reply, with the name written out. Nothing saved. |
+
+#### The day, one row by its id, and findings kept apart
+
+`get_inventory_reconciliation` takes `day`, the day the report was taken, as 2026-11-28 or 28 Nov 2026, empty for the operator date. The inventory holds the report of the operator date only, and no earlier report is seeded: for another day the answer holds no row and no equipment that could not be compared, `list_held_for_the_day` is false, and the sentence is, for Marlow Reach on 27 Nov 2026, "The inventory holds the report for Marlow Reach taken on 28 Nov 2026 at 05:00 and no report taken on 27 Nov 2026." A day that cannot be read as a date is 422.
+
+It also takes `row_id`, one row asked for by its id. The answer is the reconciliation of the region restricted to that row, with `asked_for` naming it, the counts of that row, `could_not_be_compared` left out and a sentence that says so: "REC-508 is a row of the reconciliation of Marlow Reach, read alone: ... The other rows of the region and the equipment that could not be compared are not part of this read." A row id the region does not hold answers 404: "The reconciliation holds no row with the id REC-599. Nothing else was read and nothing was saved." For a row of another region, the words name it: "The reconciliation of Marlow Reach holds no row with the id REC-521: it is a row of the reconciliation of Port Ilvane. Nothing else was read and nothing was saved."
+
+`save_reconciliation_findings` takes `row_id` for the findings of one row asked for alone: one group holding that row and no equipment, or 409 and nothing saved. The findings are kept apart from those of the region, with versions of their own, and the answer is "Findings version 1 for REC-504 of Marlow Reach are saved as a draft, kept apart from the findings of the region. ..." `list_inventory_drafts` with `row_id` lists them.
 
 #### The draft
 
-`save_reconciliation_findings` takes the region, the groups (each with the likely cause as read, its rows, what the inventory says, what the network reports, the records behind it and a mark), the proposal and a summary. Marks: `likely cause shown`, `no cause shown`, `explained by an open order`, `cannot be told`. Proposals: `for the inventory team`, `for the inventory team, with rows the records do not explain`. It is stored with who wrote it, a time and a version number, and earlier versions are kept. It corrects no record. `list_inventory_drafts` lists the drafts, for one region or for all. The read of the reconciliation gives only the count, in `drafts_on_file`.
+`save_reconciliation_findings` takes the region, the groups (each with the likely cause as read, its rows, what the inventory says, what the network reports, the records behind it and a mark), the proposal and a summary. Marks: `likely cause shown`, `no cause shown`, `explained by an open order`, `cannot be told`. Proposals, the next step for the inventory team, the first that holds: `ask for the report again from the equipment it was not received from` (a group marked `cannot be told`); `look into the rows the records do not explain` (a group marked `no cause shown`); `check each likely cause and decide which records to correct` (a group marked `likely cause shown`); `nothing to correct yet: every row has an open order` (every group explained by an open order); `nothing to correct: the inventory and the network agree` (no group). It is stored with who wrote it, a time and a version number, and earlier versions are kept. It corrects no record. `list_inventory_drafts` lists the drafts, for one region or for all. The read of the reconciliation gives only the count, in `drafts_on_file`.
 
 Refused with 409, and nothing saved, when:
 
 - a row is named that the reconciliation of the region does not hold;
-- a row is in two groups, or a row of the reconciliation is in no group;
+- a row is in two groups, or a row of the reconciliation is in no group (the second not checked for one row asked for alone);
 - a group is marked `likely cause shown` and one of its rows has no order and no change behind it (REC-508, REC-521, REC-522);
 - a group is marked `explained by an open order` and one of its rows has no open order on it;
-- a group is marked `cannot be told` and the report is complete, or the report is not complete and no group is marked `cannot be told`;
-- the proposal is `for the inventory team` and a group is marked `no cause shown` or `cannot be told`.
+- a group is marked `cannot be told` and the report is complete, or the report is not complete and no group is marked `cannot be told` (neither checked for one row asked for alone);
+- the proposal is not the one the marks call for, by the rule above;
+- findings for one row asked for alone hold more than one group, another row or equipment.
 
 #### The held change
 

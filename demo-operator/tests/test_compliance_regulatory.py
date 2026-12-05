@@ -33,7 +33,7 @@ def week(client, since="2026-11-21"):
     return get(client, f"/publications?since={since}")
 
 
-def note_body(findings=None, proposal="for the compliance officer", **extra):
+def note_body(findings=None, proposal="review the obligations the new publications bear on", **extra):
     findings = findings or [{"publication": "PUB-5701", "what_it_says": "The final response is due within 20 days in place of 30.",
                              "obligations": ["OBL-01"], "owner": "Head of Customer Care", "dates": "1 Feb 2027, 65 days after the operator date",
                              "mark": "bears on an obligation"}]
@@ -191,12 +191,12 @@ def test_noting_a_publication_is_a_change_for_a_named_person(client):
 
 def test_an_impact_note_is_a_draft_and_names_only_obligations_of_the_register(client, store):
     before = copy.deepcopy(store.data["cp_publications"])
-    saved = post(client, "/impact-notes", note_body(proposal="Proposal: for the compliance officer."))
-    assert saved["draft"]["version"] == 1 and saved["draft"]["proposal"] == "for the compliance officer"
+    saved = post(client, "/impact-notes", note_body(proposal="Proposal: review the obligations the new publications bear on."))
+    assert saved["draft"]["version"] == 1 and saved["draft"]["proposal"] == "review the obligations the new publications bear on"
     assert saved["draft"]["last_run"] == "2026-11-21" and store.data["cp_publications"] == before
     feed_row = {"publication": "mdpo", "what_it_says": "The MDPO's publications could not be read.", "mark": "Feed not read"}
     second = post(client, "/impact-notes", note_body(findings=note_body()["findings"] + [feed_row],
-                                                      proposal="for the compliance officer, with a feed that could not be read"))
+                                                      proposal="check the regulator's own site, since a feed could not be read"))
     assert second["draft"]["version"] == 2 and second["draft"]["findings"][1]["publication"] == "MDPO"
     assert get(client, "/impact-notes?last_run=2026-11-21")["count"] == 2 and get(client, "/impact-notes?last_run=2026-11-14")["count"] == 0
     refused = post(client, "/impact-notes", note_body(findings=[{**note_body()["findings"][0], "obligations": ["OBL-11"]}]), 409)
@@ -205,6 +205,26 @@ def test_an_impact_note_is_a_draft_and_names_only_obligations_of_the_register(cl
     assert "not a regulator" in post(client, "/impact-notes", note_body(findings=[{**feed_row, "publication": "PUB-5706"}]), 409)["detail"]
     post(client, "/impact-notes", note_body(proposal="for the change board"), 422)
     assert get(client, "/impact-notes")["count"] == 2
+
+
+ROW = {"what_it_says": "Words of the publication.", "obligations": [], "owner": "-", "dates": "-"}
+
+
+@pytest.mark.parametrize("marks, words", [
+    (["bears on an obligation", "feed not read"], "check the regulator's own site, since a feed could not be read"),
+    (["consultation only", "cannot be told", "bears on an obligation"], "review the obligations the new publications bear on"),
+    (["consultation only", "no matching obligation", "cannot be told"], "look at the publications whose effect cannot be told"),
+    (["noted earlier", "consultation only", "no matching obligation"], "decide whether the register needs a new obligation"),
+    (["noted earlier", "consultation only"], "decide whether to comment on the consultation"),
+    (["noted earlier"], "nothing new to act on since the last run"),
+])
+def test_the_proposal_of_an_impact_note_is_the_first_that_holds(client, marks, words):
+    pubs = ["PUB-5701", "PUB-5702", "PUB-5703"]
+    findings = [{**ROW, "publication": "MDPO" if m == "feed not read" else pubs[n], "mark": m} for n, m in enumerate(marks)]
+    assert post(client, "/impact-notes", note_body(findings=findings, proposal=words))["draft"]["proposal"] == words
+    other = next(w for w in ("nothing new to act on since the last run", "review the obligations the new publications bear on") if w != words)
+    refused = post(client, "/impact-notes", note_body(findings=findings, proposal=other), 409)["detail"]
+    assert "call for: " + words in refused and refused.endswith("Nothing was saved.")
 
 
 # ------------------------------------------------------------------ returns

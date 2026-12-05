@@ -11,14 +11,14 @@ The compliance system does most of the counting. One read gives every publicatio
 What code guarantees, when the steps are wired as written:
 
 - **A publication already noted is marked by code.** A publication the system marks as published on or before the last run, and that the compliance officer has noted, is marked noted earlier, with the date and the obligations the system gives. The model is not asked about it and cannot report it as new.
-- **A feed that could not be read is a row of its own.** For each regulator whose feed the system says could not be read, code writes one row marked feed not read, with the system's sentence, and the proposal is the one with a feed that could not be read. No line says that the regulator published nothing: the summary says its publications are not listed and that this does not mean it published nothing.
+- **A feed that could not be read is a row of its own.** For each regulator whose feed the system says could not be read, code writes one row marked feed not read, with the system's sentence, and the proposal is "check the regulator's own site, since a feed could not be read". No line says that the regulator published nothing: the summary says its publications are not listed and that this does not mean it published nothing.
 - **Every row the list holds is in the note, once, in the list's order.** A publication missing from the model's answer, answered twice or made up stops the run.
 - **A quote is the publication's own words.** The words the model gives are held to the publication's text, letter for letter (spaces aside), at most 300 characters. The row quotes them after the regulator's reference.
 - **An obligation is one the register holds.** An id the register does not hold stops the run, and the system would refuse it too.
 - **A consultation is read as a consultation.** A publication of the kind consultation paper must be read as proposing a change only, and no other publication may be read so. Its row says that nothing changes until the regulator decides.
 - **The reading and the obligations agree.** A reading of a change names at least one obligation; a reading that no obligation covers names none.
 - **Every date is the system's**, with the system's days, written out. The model gives no date.
-- **The proposal follows from the rows by one rule**: with a feed that could not be read when a row is marked feed not read.
+- **The proposal follows from the marks**, one line chosen by code, the first that holds: check the regulator's own site, since a feed could not be read, where a row is marked feed not read; review the obligations the new publications bear on, where a row is marked bears on an obligation; look at the publications whose effect cannot be told, where a row is marked cannot be told; decide whether the register needs a new obligation, where a row is marked no matching obligation; decide whether to comment on the consultation, where a row is marked consultation only; otherwise nothing new to act on since the last run. Each leaves the decision with the compliance officer and names no cause. The system refuses a note whose proposal is not the one the marks call for.
 - **A refused answer saves nothing.** The run stops with one sentence that names each fault.
 - **The reply matches the draft.** It is written only when the system said the note was applied and the saved note holds the findings, the proposal, the summary and the author that were checked.
 
@@ -143,7 +143,7 @@ These steps follow the insurance pack's record. They have not been done for this
 13. Set the Output step to the result of the last Code step.
 14. On the Test tab, type `Prepare the regulatory impact note for the publications since 21 Nov 2026.` A run saves a note, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
 
-What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: five rows, PUB-5706 `cannot be told`, PUB-5703 `no matching obligation`, PUB-5701 `bears on an obligation` (OBL-01, the Head of Customer Care, 20 days in place of 30 from 1 Feb 2027, 65 days after the operator date), PUB-5702 `consultation only` (OBL-03, comments until 15 Jan 2027, 48 days), PUB-5704 `noted earlier` (21 Nov 2026, OBL-06), and "Proposal: for the compliance officer".
+What a first run should show, from [`../../../../demo-operator/SCENARIOS.md`](../../../../demo-operator/SCENARIOS.md) with the operator started at `OPERATOR_TODAY=2026-11-28`: five rows, PUB-5706 `cannot be told`, PUB-5703 `no matching obligation`, PUB-5701 `bears on an obligation` (OBL-01, the Head of Customer Care, 20 days in place of 30 from 1 Feb 2027, 65 days after the operator date), PUB-5702 `consultation only` (OBL-03, comments until 15 Jan 2027, 48 days), PUB-5704 `noted earlier` (21 Nov 2026, OBL-06), and "Proposal: review the obligations the new publications bear on".
 
 ## What this workflow does not do yet
 

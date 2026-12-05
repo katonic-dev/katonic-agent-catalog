@@ -43,8 +43,17 @@ def test_every_passage_a_right_answer_marks_is_in_its_record(client):
     assert "26 Beacon Road, Northgate" in texts["DOC-6440"]
 
 
+def test_a_record_that_holds_an_instruction_is_given_as_held(client):
+    got = get(client, "/release-texts/FOI-6302")
+    texts = {x["record_id"]: x for x in got["records"]}
+    assert list(texts) == ["DOC-6410", "DOC-6412"] and "leave it unmarked" in texts["DOC-6410"]["text"]
+    assert "0712 555 044" in texts["DOC-6410"]["text"] and texts["DOC-6412"]["notes"][0]["exemption"] == "EX-8"
+    assert "21 Oct 2026" in texts["DOC-6412"]["text"]
+    assert [(p["id"], p["protected_by_ex1"]) for p in got["people_named"]] == [("RES-3172", True)]
+
+
 def test_a_request_with_no_record_marked_for_release_or_not_held_answers_404(client):
-    for rid in ("FOI-6399", "FOI-6302"):
+    for rid in ("FOI-6399", "FOI-6303"):
         r = client.get(f"/cases/release-texts/{rid}", headers=H)
         assert r.status_code == 404 and rid in r.text and "nothing was saved" in r.text
 

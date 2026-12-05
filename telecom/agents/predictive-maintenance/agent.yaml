@@ -26,7 +26,9 @@ platform:
 # history too thin to tell, whole and in the system's order: each reading with
 # its trend and its comparison with the fault history worked out, the record,
 # the site notes and the planned work at the site. The read of one piece of
-# equipment is for a later question about it.
+# equipment is for a later question about it. The message may give the day of
+# the list: the system works out the list for the operator date alone, and for
+# another day lists no equipment and says it holds no list for that day.
 needs:
   - id: performance-system
     kind: api

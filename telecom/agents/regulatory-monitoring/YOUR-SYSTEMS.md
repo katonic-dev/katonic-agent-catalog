@@ -66,6 +66,7 @@ The agent works out no date and no count. Whether a publication came after the l
 
 - the date of the last run is not a date;
 - the note holds no finding, or a mark or the proposal is not one of the fixed choices;
+- the proposal is not the one the marks of the findings call for, the first that holds: check the regulator's own site, since a feed could not be read, where a row is marked feed not read; review the obligations the new publications bear on, where a row is marked bears on an obligation; look at the publications whose effect cannot be told, where a row is marked cannot be told; decide whether the register needs a new obligation, where a row is marked no matching obligation; decide whether to comment on the consultation, where a row is marked consultation only; otherwise nothing new to act on since the last run;
 - an obligation named is not in the register;
 - a finding names a publication the system does not hold;
 - a row marked feed not read names something other than one of the two regulators.

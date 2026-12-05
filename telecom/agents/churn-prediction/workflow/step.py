@@ -8,30 +8,38 @@ gives the approved offers with their conditions as facts and the one rule of the
 a note against the customer record: whether a note or a contact says the customer asked not to be sent offers. That is
 the one judgement of this job, and the model step gives it. Code applies every other rule: a fall of usage across a
 suspension, a customer who may not be contacted, the conditions of each offer and the rule of the list. Code writes
-every row, the summary, the body of the save and the reply.
+every row, the summary, the body of the save and the reply, and chooses the proposal by a fixed rule.
 
-find_segment(message)                        the segment the message names
-checked_read(listing, asked)                 the read of the segment's subscribers, or a stop
-checked_offers(offers)                       the read of the approved offers, or a stop
-prepare(listing, offers, asked)              the question for the model: the lines it reads, with their notes
-check_answer(listing, offers, answer)        the model's answer held to what was read, or a stop
-save_body(listing, offers, judged)           the body of save_retention_list
-render_reply(listing, offers, judged, saved) the reply, in the shape the agent's instructions set
+find_segment(message)                               what the run asks for: the segment, one line or none, and the day
+checked_read(listing, asked)                        the read of the subscribers, or a stop
+checked_offers(offers)                              the read of the approved offers, or a stop
+prepare(listing, offers, asked)                     the question for the model: the lines it reads, with their notes
+check_answer(listing, offers, answer, asked)        the model's answer held to what was read, or a stop
+save_body(listing, offers, judged, asked)           the body of save_retention_list
+render_reply(listing, offers, judged, saved, asked) the reply, in the shape the agent's instructions set
 
-listing is what list_subscribers_with_leaving_signs returns, offers what list_approved_retention_offers returns, answer
-the model's JSON and saved what save_retention_list returns. A function that cannot go on stops with one plain sentence
-(SystemExit), and the step after it does not run.
+listing is what list_subscribers_with_leaving_signs returns, called with the arguments find_segment gives; asked is what
+find_segment gives, as JSON text or as a dict; offers is what list_approved_retention_offers returns, answer the model's
+JSON and saved what save_retention_list returns. With a line's id the read holds that one line as the list gives it, and
+every function below writes its row by the same rules as for the whole segment. A function that cannot go on stops with
+plain sentences (SystemExit), and the step after it does not run.
 """
 import json
 import re
 
 SEGMENT_WORD = r"\b(consumers?|business(?:es)?)\b"
 LINE_ID = r"\bLIN-\d+\b"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_ASKED = r",\s*for\s+(?!line\b)([^,.]*)"
+ASKS_FOR = r"\bretention\b"
 OFFERED, NO_CONTACT, NO_FIT, NOT_A_SIGN, DISAGREE = "offer proposed", "no contact", "no offer fits", "not a sign", "disagree"
 ASKED, SILENT = "asked not to be sent offers", "says nothing against offers"
 ANSWER_MARKS = (ASKED, SILENT)
 NO_OFFER = "-"
-PROPOSAL = "for the retention team"
+SETTLE_FIRST = "settle the records that disagree before any contact"
+DECIDE_OFFERS = "decide on the offers proposed, line by line"
+DECIDE_NO_FIT = "decide what to do for the lines no approved offer fits"
+NOTHING_TO_OFFER = "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"
 AUTHOR = "Churn Prediction (workflow form)"
 RULE = "the offer with the lowest number is proposed"
 DECIDES = ("The retention team decides who is contacted and with what. A measure that is met is a sign, not a forecast. "
@@ -45,10 +53,12 @@ HEADING = "Draft retention list. For the retention team. Not issued."
 NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
 EMPTY = "No retention list was written and nothing was saved."
+NO_ENTRY = "No retention entry was written and nothing was saved."
+NOT_HELD = "The customer system holds no line with the id %s. Nothing else was read and nothing was saved."
 USAGE_DOWN = "CH-1"
 SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
 ON_OFFERS = r"offer|contact|marketing"
-READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured")
+READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured", "day", "list_held_for_the_day")
 ITEM_KEYS = ("line", "customer", "account", "contacts_of_the_last_90_days", "added_by_the_operator")
 FACT_KEYS = ("line_kind", "plan_id", "unpaid_balance", "account_has_an_unpaid_balance", "tenure_months", "marketing_contact",
              "sentence")
@@ -100,20 +110,75 @@ def _number(offer_id):
     return int(str(offer_id).split("-")[-1])
 
 
-def find_segment(message):
-    """The one segment the message names, consumer or business. No segment stops the run with the two sentences the
-    instructions set. A message that names a line, or both segments, stops too: this workflow reads one segment's list."""
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def form_words(message):
+    """The words of the form's fields where the run was started from the form and not from a typed message. The Work Room
+    gives the form as JSON text, such as {"preset": null, "segment": "consumer", "line_id": "", "day": "", "sources": []}:
+    only a field that holds text or a number is a word of the form. None for a typed message."""
     text = " ".join(str(message or "").split())
-    lines = sorted(set(re.findall(LINE_ID, text, re.I)))
-    if lines:
-        raise SystemExit("This workflow prepares the retention list of one segment, and the message names the line %s. A single "
-                         "line is not read here. %s" % (", ".join(l.upper() for l in lines), NOTHING_READ))
+    if not text.startswith("{"):
+        return None
+    try:
+        form, end = json.JSONDecoder().raw_decode(text)
+    except ValueError:
+        return None
+    if not isinstance(form, dict):
+        return None
+    values = [str(v) for v in form.values() if isinstance(v, (str, int, float)) and not isinstance(v, bool)] + [text[end:]]
+    return " ".join(" ".join(values).split())
+
+
+def find_segment(message):
+    """What the run asks for: the segment, consumer or business; one line by its id, or none for the whole segment; and the
+    day of the list, or none for the operator's own date. The answer is the arguments of the read: {"segment": ...,
+    "line_id": ..., "day": ...}. With a line named, the segment is not needed: the read gives the line's own. With no line,
+    a message that names no segment stops with the two sentences the instructions set, and one that names both stops too.
+    A message that names two lines, gives a day that cannot be read, or does not ask for the retention list, stops before
+    any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    if words is None and not re.search(ASKS_FOR, text, re.I):
+        raise SystemExit("The message does not ask for the retention list. This workflow prepares the draft retention list for "
+                         "the retention team and nothing else: it contacts no customer, sends no offer and changes no record. %s"
+                         % NOTHING_READ)
+    named = []
+    for found in re.findall(LINE_ID, text, re.I):
+        if found.upper() not in named:
+            named.append(found.upper())
+    if len(named) > 1:
+        raise SystemExit("The message must name one line, or none for the whole segment, and it names %s. %s"
+                         % (" and ".join(named), NOTHING_READ))
     found = sorted({"business" if w.lower().startswith("business") else "consumer" for w in re.findall(SEGMENT_WORD, text, re.I)})
-    if not found:
+    if not named and not found:
         raise SystemExit("Please name the segment the retention list is for, consumer or business. %s" % NOTHING_READ)
-    if len(found) > 1:
+    if not named and len(found) > 1:
         raise SystemExit("The message must name one segment, consumer or business, and it names both. %s" % NOTHING_READ)
-    return found[0]
+    day = re.search(DATE, text)
+    given = re.search(DAY_ASKED, text, re.I)
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"segment": found[0] if len(found) == 1 else "", "line_id": named[0] if named else "",
+            "day": _iso(day.group(0)) if day else ""}
+
+
+def _asked(asked):
+    """What find_segment gave, as a dict: {"segment": ..., "line_id": ..., "day": ...}. Nothing given asks for no segment,
+    no line and the operator's own date."""
+    asked = _loaded(asked) if asked else {}
+    return {"segment": _plain((asked or {}).get("segment")).lower(), "line_id": _plain((asked or {}).get("line_id")).upper(),
+            "day": _plain((asked or {}).get("day"))}
 
 
 def _later_period(measure):
@@ -125,11 +190,14 @@ def _later_period(measure):
     return ("%s-%02d-01" % (year, MONTHS.index(first) + 1), "%s-%02d-31" % (until, MONTHS.index(last) + 1))
 
 
-def checked_read(listing, asked=""):
-    """The read of the segment's subscribers as a Python value, or a stop. A list that holds no line stops with the system's
-    sentence and the sentence the instructions set. Otherwise the read must be the segment asked for, hold every part the
-    list is written from, keep the order of the lines' ids and agree with itself."""
-    listing = _loaded(listing)
+def checked_read(listing, asked=None):
+    """The read of the subscribers as a Python value, or a stop. A line the system does not hold, a day the system holds no
+    list for, a segment's list that holds no line, and one line that is not on its list, each stop with the sentences the
+    instructions set. Otherwise the read must be what was asked for, hold every part the list is written from, keep the
+    order of the lines' ids and agree with itself."""
+    listing, asked = _loaded(listing), _asked(asked)
+    if isinstance(listing, dict) and "items" not in listing and asked["line_id"] and "holds no line" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % asked["line_id"])
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The subscribers of the segment were not read. %s" % NOTHING)
     missing = [key for key in READ_KEYS if key not in listing]
@@ -137,11 +205,19 @@ def checked_read(listing, asked=""):
         raise SystemExit("The read of the subscribers does not hold %s, so the list cannot be written from it. %s"
                          % (", ".join(missing), NOTHING))
     segment = _plain(listing["segment"]).lower()
-    if asked and segment != _plain(asked).lower():
-        raise SystemExit("The message names the %s segment and the list read is of %s. %s" % (_plain(asked), segment or "no segment", NOTHING))
+    if asked["day"] and _iso(asked["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of %s and the list read is of %s. %s"
+                         % (asked["day"], _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != asked["line_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (asked["line_id"] or "the whole segment", _plain(listing.get("asked_for")) or "the whole segment", NOTHING))
+    if not asked["line_id"] and asked["segment"] and segment != asked["segment"]:
+        raise SystemExit("The message names the %s segment and the list read is of %s. %s" % (asked["segment"], segment or "no segment", NOTHING))
     items = listing["items"]
-    if not items:
+    if listing["list_held_for_the_day"] is not True:
         raise SystemExit("%s %s" % (_sentence(listing["sentence"]), EMPTY))
+    if not items:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NO_ENTRY if asked["line_id"] else EMPTY))
     if listing["count"] != len(items):
         raise SystemExit("The read of the %s list gives %s lines and lists %d. %s" % (segment, listing["count"], len(items), NOTHING))
     faults, ids = [], []
@@ -175,6 +251,8 @@ def checked_read(listing, asked=""):
         faults.append("a line is listed twice")
     if not faults and ids != sorted(ids):
         faults.append("the lines are not in the order of their ids")
+    if asked["line_id"] and ids != [asked["line_id"]]:
+        faults.append("the read for %s holds %s" % (asked["line_id"], ", ".join(str(i) for i in ids) or "no line"))
     if faults:
         raise SystemExit("The read of the %s list cannot be used: %s. %s" % (segment, "; ".join(faults), NOTHING))
     return listing
@@ -245,7 +323,7 @@ def _to_read(item):
     return bool(item["customer"].get("marketing_contact")) and bool(_left(item)) and bool(_records(item))
 
 
-def prepare(listing, offers, asked=""):
+def prepare(listing, offers, asked=None):
     """The question for the model: each line whose customer record allows marketing contact, with a measure met that is a
     sign, and with a note or a contact, given with the account's notes and the contacts. The rest is marked by code."""
     listing = checked_read(listing, asked)
@@ -261,11 +339,11 @@ def prepare(listing, offers, asked=""):
     return {"segment": _plain(listing["segment"]), "lines": out}
 
 
-def check_answer(listing, offers, answer):
+def check_answer(listing, offers, answer, asked=None):
     """The model's answer held to what was read. Every line the question gave is judged once, with one of the two marks.
     asked not to be sent offers names one record of that line and quotes its words letter for letter, and the words speak
     of offers or contact. says nothing against offers quotes nothing. Any fault stops the run before the save."""
-    listing = checked_read(listing)
+    listing = checked_read(listing, asked)
     checked_offers(offers)
     answer = _loaded(answer)
     asked = {item["line"]["id"]: item for item in listing["items"] if _to_read(item)}
@@ -395,47 +473,73 @@ def table_rows(listing, offers, judged):
     return [_row(item, offers, judged) for item in listing["items"]]
 
 
-def summary_lines(listing, rows):
+def proposal(rows):
+    """The next step for the retention team, from the marks of the rows, the first of these that holds: a row marked
+    disagree; a row marked offer proposed; a row marked no offer fits; otherwise nothing to offer."""
+    marks = {r["mark"] for r in rows}
+    if DISAGREE in marks:
+        return SETTLE_FIRST
+    if OFFERED in marks:
+        return DECIDE_OFFERS
+    if NO_FIT in marks:
+        return DECIDE_NO_FIT
+    return NOTHING_TO_OFFER
+
+
+def summary_lines(listing, rows, asked=None):
+    """The lines under the heading Summary, without the line that says whether the draft was saved. For one line: the line
+    with its customer and the system's sentence on it, then the offer proposed or the mark."""
+    if _asked(asked)["line_id"]:
+        item, row = listing["items"][0], rows[0]
+        said = ("Offer proposed: %s" % row["offer_named"]) if row["mark"] == OFFERED else ("No offer proposed: %s" % row["mark"])
+        return ["Line %s, %s (%s). %s" % (row["line"], _plain(item["customer"].get("name")), item["customer"]["id"],
+                                          _sentence(listing["sentence"])), said, DECIDES]
     proposed = ["%s (%s)" % (r["line"], r["offer"]) for r in rows if r["mark"] == OFFERED]
     other = ["%s (%s)" % (r["line"], r["mark"]) for r in rows if r["mark"] != OFFERED]
     return [_sentence(listing["sentence"]), "Offer proposed: %s" % ("; ".join(proposed) or "none"),
             "No offer proposed: %s" % ("; ".join(other) or "none"), DECIDES]
 
 
-def save_body(listing, offers, judged):
+def save_body(listing, offers, judged, asked=None):
     """The body of save_retention_list: the segment, one entry for each line in the order of the list, the proposal, the
-    summary and the author. An entry with no offer proposed sends a hyphen and no other offer."""
-    listing = checked_read(listing)
+    summary and the author, and for one line its id, so that the system keeps the entry apart from the segment's list. An
+    entry with no offer proposed sends a hyphen and no other offer."""
+    listing = checked_read(listing, asked)
     offers = checked_offers(offers)
     rows = table_rows(listing, offers, judged)
     entries = [{"line_id": r["line"], "reasons": "%s. %s" % (r["measures"], r["reason"]), "offer": r["offer"],
                 "offers_also_fitting": r["also"], "mark": r["mark"]} for r in rows]
-    return {"segment": _plain(listing["segment"]), "entries": entries, "proposal": PROPOSAL,
-            "summary": "\n".join(summary_lines(listing, rows)), "drafted_by": AUTHOR}
+    return {"segment": _plain(listing["segment"]), "entries": entries, "proposal": proposal(rows),
+            "summary": "\n".join(summary_lines(listing, rows, asked)), "drafted_by": AUTHOR, "line_id": _asked(asked)["line_id"]}
 
 
-def render_reply(listing, offers, judged, saved):
+def render_reply(listing, offers, judged, saved, asked=None):
     """The reply in the shape the instructions set. Written only when the system says the draft was applied, the draft it
     holds is the body that was checked, and every line of its list has an entry."""
-    listing = checked_read(listing)
+    listing = checked_read(listing, asked)
     offers = checked_offers(offers)
     saved = _loaded(saved)
-    body = save_body(listing, offers, judged)
+    body = save_body(listing, offers, judged, asked)
     draft = (saved or {}).get("draft") or {}
     if not (saved or {}).get("applied"):
         raise SystemExit("The system did not say the retention list was saved: %s %s"
                          % (_plain((saved or {}).get("detail") or "no answer."), NOTHING))
     mine = [(e["line_id"], e["offer"], list(e["offers_also_fitting"]), e["mark"]) for e in body["entries"]]
     kept = [(e.get("line_id"), e.get("offer"), list(e.get("offers_also_fitting") or []), e.get("mark")) for e in draft.get("entries", [])]
-    if kept != mine or draft.get("summary") != body["summary"] or draft.get("proposal") != body["proposal"]:
+    if (kept != mine or draft.get("summary") != body["summary"] or draft.get("proposal") != body["proposal"]
+            or _plain(draft.get("line_id")).upper() != body["line_id"]):
         raise SystemExit("The saved retention list is not the one that was checked. Read the saved retention lists before relying on it.")
     if saved.get("lines_of_the_list_with_no_entry") or saved.get("entries_for_lines_not_on_the_list"):
         raise SystemExit("The system says the saved retention list does not match its list: %s Read the saved retention lists "
                          "before relying on it." % _sentence(saved.get("sentence")))
     rows = table_rows(listing, offers, judged)
-    out = ["Summary"] + summary_lines(listing, rows)
-    out.append("Saved: the draft retention list was saved as version %s. %s" % (draft["version"], _sentence(saved.get("sentence"))))
+    out = ["Summary"] + summary_lines(listing, rows, asked)
+    if body["line_id"]:
+        out.append("Saved: the draft retention entry of %s was saved as version %s, kept apart from the %s segment's retention "
+                   "list." % (body["line_id"], draft["version"], body["segment"]))
+    else:
+        out.append("Saved: the draft retention list was saved as version %s. %s" % (draft["version"], _sentence(saved.get("sentence"))))
     out += ["", HEADING, "", "| # | Subscriber | Measures met | Reason | Offer proposed | Mark |", "|---|---|---|---|---|---|"]
     out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["subscriber"], r["measures"], r["reason"], r["offer_named"], r["mark"])
             for n, r in enumerate(rows, start=1)]
-    return "\n".join(out + ["", "Proposal: " + PROPOSAL])
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])

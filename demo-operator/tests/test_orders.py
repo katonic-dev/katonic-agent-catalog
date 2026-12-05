@@ -29,8 +29,10 @@ RULES = [f"PR-{n}" for n in range(1, 9)]
 OPERATIONS = {"list_stopped_orders": "get", "get_order": "get", "search_orders": "get", "save_fallout_list": "post",
               "get_porting_request": "get", "list_porting_requests": "get", "get_porting_rules": "get", "save_porting_check": "post",
               "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post"}
-DESK = "for the order desk"
-UNEXPLAINED = "for the order desk, with orders the records do not explain"
+DESK = "work through the proposed fixes, one row at a time"
+UNEXPLAINED = "settle the records that disagree before any retry"
+FALLOUT_PROPOSALS = (UNEXPLAINED, "look first at the steps the records do not explain", DESK,
+                     "nothing to fix: the orders listed wait for the customer or are on the allowed time")
 # The proposal of each seeded porting request, as the system calls for it from the right marks and its read.
 PROPOSALS = {
     "PRT-4501": "decide on PRT-4501, every rule is met or does not apply, and the dates the rules allow are 30 Nov 2026 to 7 Jan 2027",
@@ -628,7 +630,7 @@ def test_a_fallout_list_is_saved_as_a_draft_and_changes_nothing_else(client, sto
             row(["ORD-4402"], "stopped"), row("ORD-4406; ORD-4407", "stopped, same cause"),
             row(["ORD-4404"], "not stated"), row(["ORD-4408"], "disagree"),
             row(["ORD-4403"], "waiting for the customer"), row(["ORD-4405"], "on the allowed time")]
-    saved = post(client, "/fallout-lists", fallout_body(rows, "Proposal: for the order desk, with orders the records do not explain."))
+    saved = post(client, "/fallout-lists", fallout_body(rows, "Proposal: settle the records that disagree before any retry."))
     assert saved["applied"] is True and saved["kind"] == "draft" and saved["draft"]["version"] == 1
     assert saved["draft"]["proposal"] == UNEXPLAINED and saved["draft"]["counted_to"] == "2026-11-28T06:00"
     assert saved["draft"]["rows"][2]["orders"] == ["ORD-4406", "ORD-4407"] and saved["draft"]["rows"][5]["proposed_fix"] == "-"
@@ -662,9 +664,77 @@ def test_a_fallout_list_is_refused_with_409_in_four_cases_and_nothing_is_saved(c
     assert "No step of ORD-4410 is counted: the order is completed." in r["detail"]
     r = post(client, "/fallout-lists", fallout_body([row(["ORD-4406"], "stopped, same cause")]), 409)
     assert "holds two or more orders" in r["detail"] and "ORD-4406" in r["detail"]
-    assert post(client, "/fallout-lists", fallout_body(proposal="for the network desk"), 422)["applied"] is False
+    assert post(client, "/fallout-lists", fallout_body(proposal="for the order desk"), 422)["applied"] is False
     assert post(client, "/fallout-lists", {"rows": [], "proposal": DESK}, 422)["applied"] is False
     assert store.data == before and get(client, "/drafts")["sentence"] == "No fallout list and no porting check is saved."
+
+
+def test_the_fallout_list_takes_its_day_and_holds_a_list_for_the_operator_date_alone(client, store):
+    whole = get(client, "/orders/stopped")
+    assert whole["day"] == TODAY and whole["list_held_for_the_day"] is True and whole["day_written_out"] == "28 Nov 2026"
+    for day in ("2026-11-28", "28 Nov 2026", "28 November 2026"):
+        same = get(client, "/orders/stopped", day=day)
+        assert same["stopped"] == whole["stopped"] and same["sentence"] == whole["sentence"], day
+    before = copy.deepcopy(store.data)
+    other = get(client, "/orders/stopped", day="27 Nov 2026")
+    assert other["list_held_for_the_day"] is False and other["day"] == "2026-11-27"
+    assert other["stopped"] == [] and other["near_the_limit"] == [] and other["stopped_count"] == other["near_the_limit_count"] == 0
+    assert other["sentence"] == ("The orders system works out the fallout list for the operator date, 28 Nov 2026, and holds no "
+                                 "list for 27 Nov 2026.")
+    assert "holds no list for 5 Dec 2026" in get(client, "/orders/stopped", day="2026-12-05")["sentence"]
+    assert "is not one. Nothing was read or saved." in get(client, "/orders/stopped", 422, day="yesterday")["detail"]
+    assert store.data == before
+
+
+def test_one_order_is_read_through_the_list_as_the_list_gives_it(client):
+    whole = get(client, "/orders/stopped")
+    one = get(client, "/orders/stopped", order_id="ord-4401")
+    assert one["asked_for"] == "ORD-4401" and one["stopped"] == [o for o in whole["stopped"] if o["id"] == "ORD-4401"]
+    assert one["near_the_limit"] == [] and (one["stopped_count"], one["near_the_limit_count"]) == (1, 0)
+    assert one["sentence"].startswith("Counted to 28 Nov 2026 at 06:00: ORD-4401 is stopped. The provisioning step of ORD-4401")
+    near = get(client, "/orders/stopped", order_id="ORD-4405")
+    assert near["stopped"] == [] and [o["id"] for o in near["near_the_limit"]] == ["ORD-4405"]
+    assert "ORD-4405 is near the limit and not stopped." in near["sentence"]
+    done = get(client, "/orders/stopped", order_id="ORD-4410")
+    assert done["stopped"] == done["near_the_limit"] == [] and done["list_held_for_the_day"] is True
+    assert done["sentence"] == "No step of ORD-4410 is counted: the order is completed."
+    other = get(client, "/orders/stopped", order_id="ORD-4401", day="27 Nov 2026")
+    assert other["stopped"] == [] and other["list_held_for_the_day"] is False and other["asked_for"] == "ORD-4401"
+    missing = get(client, "/orders/stopped", 404, order_id="ORD-4499")
+    assert missing["detail"] == "The orders system holds no order with the id ORD-4499. Nothing else was read and nothing was saved."
+
+
+def test_the_row_of_one_order_is_saved_apart_from_the_morning_list(client, store):
+    orders = copy.deepcopy(store.data["or_orders"])
+    one = row(["ORD-4404"], "not stated", stopped_at="activation")
+    saved = post(client, "/fallout-lists", fallout_body([one], "look first at the steps the records do not explain", order_id="ord-4404"))
+    assert saved["applied"] is True and saved["order_id"] == "ORD-4404" and saved["draft"]["version"] == 1
+    assert saved["draft"]["order_id"] == "ORD-4404" and saved["draft"]["clock_by_the_system"][0]["order"] == "ORD-4404"
+    assert saved["message"] == ("The fallout row of ORD-4404, version 1, is saved as a draft, kept apart from the morning's fallout "
+                                "list. No order was changed.")
+    assert post(client, "/fallout-lists", fallout_body([one], "look first at the steps the records do not explain",
+                                                       order_id="ORD-4404"))["draft"]["version"] == 2
+    lists = get(client, "/drafts")
+    assert lists["fallout_list_count"] == 0 and lists["sentence"] == "No fallout list and no porting check is saved."
+    kept = get(client, "/drafts", order_id="ORD-4404")
+    assert kept["fallout_row_count"] == 2 and kept["fallout_rows"][-1]["rows"][0]["orders"] == ["ORD-4404"]
+    assert "rows" not in kept["fallout_rows"][0] and kept["fallout_lists"] == [] and kept["porting_checks"] == []
+    assert kept["sentence"] == "Saved fallout rows of ORD-4404: 2. Only the rows saved for that order alone were asked for."
+    assert get(client, "/drafts", order_id="ORD-4401")["fallout_rows"] == []
+    assert get(client, "/drafts", 404, order_id="ORD-4499")["detail"].startswith("No order with id ORD-4499.")
+    assert store.data["or_orders"] == orders
+    before = copy.deepcopy(store.data)
+    for rows in ([row(["ORD-4401"], "stopped")], [one, row(["ORD-4401"], "stopped")], [row(["ORD-4406", "ORD-4404"], "not stated")]):
+        r = post(client, "/fallout-lists", fallout_body(rows, order_id="ORD-4404"), 409)
+        assert r["detail"].startswith("A save for one order holds one row that names ORD-4404 alone.") and r["applied"] is False
+    assert store.data == before
+
+
+@pytest.mark.parametrize("proposal", FALLOUT_PROPOSALS)
+def test_the_four_proposals_of_a_fallout_list_are_the_fixed_choices(client, proposal):
+    rows = [row(["ORD-4403"], "waiting for the customer")]
+    saved = post(client, "/fallout-lists", fallout_body(rows, "Proposal: " + proposal + "."))
+    assert saved["draft"]["proposal"] == proposal
 
 
 # ------------------------------------------------------------------ the porting check, a draft

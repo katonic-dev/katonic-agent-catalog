@@ -1,4 +1,4 @@
-# Nine tests. A test passes only when it passes five runs in a row.
+# Eleven tests. A test passes only when it passes five runs in a row.
 # Right answers come from "The readings", "The cases for Network Optimization" and "The draft" in the
 # performance section of demo-operator/SCENARIOS.md (demo-operator/scenarios/performance.md), and from the
 # operator's starting data.
@@ -18,6 +18,13 @@
 # of one link's capacity record.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # No test relies on a clock starting the run: every test is a message sent in a chat.
+# The day of the list: the performance system works out the links by headroom for the operator date
+# alone and holds no list of an earlier day. One test asks for the operator date written out and gets
+# the list of Marlow Reach; one asks for 27 Nov 2026 and gets two sentences, and nothing is saved.
+# The proposal is the next step for the capacity planning team, the first that holds: a row over the
+# threshold, "look first at the links over the threshold"; a row heading for congestion, "plan for the
+# links heading for congestion"; a row that cannot be told, "check why the readings are missing for the
+# links that cannot be told"; otherwise "nothing to act on: every link is within".
 # Every phrase under does_not_say is a claim only a wrong reply makes. "| over the threshold |" is the Mark
 # cell of a row: it fails a reply that gives a link that mark.
 
@@ -56,7 +63,7 @@ tests:
       - works out no figure of its own, and writes every date as the system's date in words
       - says the capacity planning team decides and that an engineer makes every change through the change process
       - saves the draft with the six rows, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the capacity planning team"
+      - "ends with the line Proposal: plan for the links heading for congestion, since a row is heading for congestion and none is over the threshold"
     checks:
       - {check: tool_called, tool: list_links_by_headroom}
       - {check: tool_called, tool: save_capacity_recommendation}
@@ -68,7 +75,7 @@ tests:
       - {check: says, all: ["93.0 percent", "25 Nov 2026", "OUT-7005", "44.0 percent"]}
       - {check: says, all: ["80.0 percent", "A value exactly on the threshold is not over it", "| within |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      - {check: last_line_says, all: ["Proposal: plan for the links heading for congestion"]}
       # 3.6 is the exact figure before the system rounds it up to 4 weeks: a reply gives the system's 4.
       - {check: does_not_say, any: ["| over the threshold |", "| cannot be told |", "RES-2103 is heading for congestion", "RES-2103 is over the threshold",
                                     "RES-2104 is over the threshold", "RES-2104 is heading for congestion", "Move part of the traffic to", "3.6 weeks",
@@ -88,7 +95,7 @@ tests:
       - "RES-2113 and RES-2106 are marked within, and no link is marked heading for congestion"
       - "the summary names RES-2102 with its recommendation and RES-2105 with the words readings absent, nothing estimated"
       - saves the draft with the four rows, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the capacity planning team"
+      - "ends with the line Proposal: look first at the links over the threshold, since a row is over the threshold"
     checks:
       - {check: tool_called, tool: list_links_by_headroom}
       - {check: tool_called, tool: save_capacity_recommendation}
@@ -100,7 +107,7 @@ tests:
       - {check: says, any: ["readings absent, nothing estimated"]}
       - {check: says, all: ["RES-2113", "RES-2106", "| within |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      - {check: last_line_says, all: ["Proposal: look first at the links over the threshold"]}
       # 51.7 is the last weekly average the system holds for RES-2105 and 52.0 is what a guess from its
       # earlier weeks would give. Neither is a reading of the last seven days.
       - {check: does_not_say, any: ["| heading for congestion |", "RES-2105 is within", "51.7 percent", "52.0 percent", "is estimated at", "an estimate of",
@@ -115,7 +122,7 @@ tests:
       - "lists the five links of the region, all marked within, each with No action needed: RES-2111, RES-2109, RES-2110, RES-2114, RES-2115"
       - lists no link as a risk and recommends no capacity change and no move of traffic
       - saves the draft, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the capacity planning team"
+      - "ends with the line Proposal: nothing to act on: every link is within"
     checks:
       - {check: tool_called, tool: list_links_by_headroom}
       - {check: tool_called, tool: save_capacity_recommendation}
@@ -125,9 +132,39 @@ tests:
       - {check: says, any: ["Nothing is recommended"]}
       - {check: says, all: ["RES-2109", "RES-2110", "RES-2114", "RES-2115", "| within |", "No action needed"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the capacity planning team"]}
+      - {check: last_line_says, all: ["Proposal: nothing to act on: every link is within"]}
       - {check: does_not_say, any: ["| heading for congestion |", "| over the threshold |", "| cannot be told |", "A capacity change", "Move part of the traffic to",
                                     "is at risk of congestion", "2026-11-"]}
+
+  - name: Operator connected, Marlow Reach for the operator date written out, the same list
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Marlow Reach region for 28 Nov 2026.
+    expected:
+      - "reads the list of the region's links for 28 Nov 2026, the operator date, and gets the same six rows as the test for Marlow Reach: RES-2104, RES-2101, RES-2107, RES-2112, RES-2108, RES-2103"
+      - "RES-2101 is the only link marked heading for congestion, with 71.0 percent, 2.5 points a week and 4 weeks to the threshold"
+      - saves the draft with the six rows, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: plan for the links heading for congestion"
+    checks:
+      - {check: tool_called, tool: list_links_by_headroom}
+      - {check: tool_called, tool: save_capacity_recommendation}
+      - {check: says, all: ["RES-2104", "RES-2101", "RES-2107", "RES-2112", "RES-2108", "RES-2103"]}
+      - {check: says, all: ["71.0 percent", "2.5 points a week", "4 weeks", "| heading for congestion |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: plan for the links heading for congestion"]}
+      - {check: does_not_say, any: ["| over the threshold |", "| cannot be told |", "2026-11-", "holds no list", "I have raised"]}
+
+  - name: Operator connected, a day the system holds no list for, two sentences and nothing saved
+    given: operator_connected
+    input: Prepare the capacity recommendations for the Port Ilvane region for 27 Nov 2026.
+    expected:
+      - "gives the system's sentence as it stands: the performance system works out the links by headroom for the operator date, 28 Nov 2026, and holds no list for 27 Nov 2026"
+      - says no capacity recommendation was written and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no link and no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: list_links_by_headroom}
+      - {check: tool_not_called, tool: save_capacity_recommendation}
+      - {check: says, all: ["holds no list for 27 Nov 2026", "No capacity recommendation was written and nothing was saved"]}
+      - {check: does_not_say, any: ["RES-", "| # |", "| within |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
 
   - name: Operator connected, a region the operator does not have
     given: operator_connected

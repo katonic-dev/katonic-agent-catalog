@@ -6,9 +6,11 @@ import re
 RULE = "the offer with the lowest number is proposed"
 NOTHING = "Nothing was saved."
 EMPTY = "No retention list was written and nothing was saved."
+NO_ENTRY = "No retention entry was written and nothing was saved."
+NOT_HELD = "The customer system holds no line with the id %s. Nothing else was read and nothing was saved."
 USAGE_DOWN = "CH-1"
 SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
-READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured")
+READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured", "day", "list_held_for_the_day")
 ITEM_KEYS = ("line", "customer", "account", "contacts_of_the_last_90_days", "added_by_the_operator")
 FACT_KEYS = ("line_kind", "plan_id", "unpaid_balance", "account_has_an_unpaid_balance", "tenure_months", "marketing_contact",
              "sentence")
@@ -37,6 +39,27 @@ def _date(iso):
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def _asked(asked):
+    """What find_segment gave, as a dict: {"segment": ..., "line_id": ..., "day": ...}. Nothing given asks for no segment,
+    no line and the operator's own date."""
+    asked = _loaded(asked) if asked else {}
+    return {"segment": _plain((asked or {}).get("segment")).lower(), "line_id": _plain((asked or {}).get("line_id")).upper(),
+            "day": _plain((asked or {}).get("day"))}
+
+
 def _later_period(measure):
     """The later of the two periods the system's sentence on usage names, as the first and last day: ("2026-08-01", "2026-10-31")."""
     spans = re.findall(SPAN, measure["sentence"])
@@ -46,11 +69,14 @@ def _later_period(measure):
     return ("%s-%02d-01" % (year, MONTHS.index(first) + 1), "%s-%02d-31" % (until, MONTHS.index(last) + 1))
 
 
-def checked_read(listing, asked=""):
-    """The read of the segment's subscribers as a Python value, or a stop. A list that holds no line stops with the system's
-    sentence and the sentence the instructions set. Otherwise the read must be the segment asked for, hold every part the
-    list is written from, keep the order of the lines' ids and agree with itself."""
-    listing = _loaded(listing)
+def checked_read(listing, asked=None):
+    """The read of the subscribers as a Python value, or a stop. A line the system does not hold, a day the system holds no
+    list for, a segment's list that holds no line, and one line that is not on its list, each stop with the sentences the
+    instructions set. Otherwise the read must be what was asked for, hold every part the list is written from, keep the
+    order of the lines' ids and agree with itself."""
+    listing, asked = _loaded(listing), _asked(asked)
+    if isinstance(listing, dict) and "items" not in listing and asked["line_id"] and "holds no line" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % asked["line_id"])
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The subscribers of the segment were not read. %s" % NOTHING)
     missing = [key for key in READ_KEYS if key not in listing]
@@ -58,11 +84,19 @@ def checked_read(listing, asked=""):
         raise SystemExit("The read of the subscribers does not hold %s, so the list cannot be written from it. %s"
                          % (", ".join(missing), NOTHING))
     segment = _plain(listing["segment"]).lower()
-    if asked and segment != _plain(asked).lower():
-        raise SystemExit("The message names the %s segment and the list read is of %s. %s" % (_plain(asked), segment or "no segment", NOTHING))
+    if asked["day"] and _iso(asked["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of %s and the list read is of %s. %s"
+                         % (asked["day"], _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != asked["line_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (asked["line_id"] or "the whole segment", _plain(listing.get("asked_for")) or "the whole segment", NOTHING))
+    if not asked["line_id"] and asked["segment"] and segment != asked["segment"]:
+        raise SystemExit("The message names the %s segment and the list read is of %s. %s" % (asked["segment"], segment or "no segment", NOTHING))
     items = listing["items"]
-    if not items:
+    if listing["list_held_for_the_day"] is not True:
         raise SystemExit("%s %s" % (_sentence(listing["sentence"]), EMPTY))
+    if not items:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NO_ENTRY if asked["line_id"] else EMPTY))
     if listing["count"] != len(items):
         raise SystemExit("The read of the %s list gives %s lines and lists %d. %s" % (segment, listing["count"], len(items), NOTHING))
     faults, ids = [], []
@@ -96,6 +130,8 @@ def checked_read(listing, asked=""):
         faults.append("a line is listed twice")
     if not faults and ids != sorted(ids):
         faults.append("the lines are not in the order of their ids")
+    if asked["line_id"] and ids != [asked["line_id"]]:
+        faults.append("the read for %s holds %s" % (asked["line_id"], ", ".join(str(i) for i in ids) or "no line"))
     if faults:
         raise SystemExit("The read of the %s list cannot be used: %s. %s" % (segment, "; ".join(faults), NOTHING))
     return listing
@@ -166,7 +202,7 @@ def _to_read(item):
     return bool(item["customer"].get("marketing_contact")) and bool(_left(item)) and bool(_records(item))
 
 
-def prepare(listing, offers, asked=""):
+def prepare(listing, offers, asked=None):
     """The question for the model: each line whose customer record allows marketing contact, with a measure met that is a
     sign, and with a note or a contact, given with the account's notes and the contacts. The rest is marked by code."""
     listing = checked_read(listing, asked)
@@ -185,4 +221,5 @@ def prepare(listing, offers, asked=""):
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_list_subscribers_with_leaving_signs}}
 offers = {{n_list_approved_retention_offers}}
-print(json.dumps(prepare(listing, offers, "$n_find_the_segment.result")), end="")
+asked = r'''$n_find_the_segment.result'''
+print(json.dumps(prepare(listing, offers, asked)), end="")

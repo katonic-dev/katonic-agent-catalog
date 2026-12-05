@@ -9,6 +9,8 @@ follows from the link's standing by the rules of the agent's instructions, and e
 fields. So there is no model step: code writes every row, the summary, the body of the save and the reply.
 
 find_region(message)               the one region name the message gives
+find_day(message)                  the day of the list the message gives, or none for the operator's own date
+find_the_list(message)             the region and the day, as the arguments of the read
 checked_read(listing, asked)       the read of the region's links, or a stop
 save_body(listing, asked)          the body of save_capacity_recommendation
 render_reply(listing, saved, asked)   the reply, in the shape the agent's instructions set
@@ -28,13 +30,18 @@ STANDINGS = (HEADING, OVER, WITHIN, UNTOLD)
 EXACTLY_ON = "A value exactly on the threshold is not over it"
 NO_REGION = "Larkstone has no region named"
 AUTHOR = "Network Optimization (workflow form)"
-PROPOSAL = "for the capacity planning team"
+# The proposal names the next step for the capacity planning team: the first of these that holds, by the marks of the rows.
+PROPOSALS = ((OVER, "look first at the links over the threshold"), (HEADING, "plan for the links heading for congestion"),
+             (UNTOLD, "check why the readings are missing for the links that cannot be told"))
+NOTHING_TO_ACT = "nothing to act on: every link is within"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+NO_LIST = "No capacity recommendation was written and nothing was saved."
 DECIDES = "For the capacity planning team to decide. An engineer makes every change through the change process."
 ENGINEER = "An engineer makes the change through the change process."
 NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told")
+READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told", "day", "list_held_for_the_day")
 ITEM_KEYS = ("resource_id", "name", "region", "measures_worked_out", "other_path", "other_path_sentence")
 MEASURE_KEYS = ("standing_worked_out", "standing_sentence", "busy_hour_average_percent", "growth_points_per_week",
                 "weeks_until_threshold", "peak", "cannot_be_told_reason")
@@ -76,6 +83,19 @@ def when(iso):
     return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
 
 
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
 def form_words(message):
     """The words of the form's field where the run was started from the form and not from a typed message. The step is
     given the message with the form's field after it. The published form gives its fields as JSON text, such as
@@ -110,9 +130,11 @@ def form_words(message):
 
 def find_region(message):
     """The one region the message names, in the words "for the <name> region". No name stops the run with the two
-    sentences the instructions set, and two different names stop it too. The system says whether it holds the name."""
+    sentences the instructions set, and two different names stop it too. The system says whether it holds the name. A day
+    beside the region, from the form, is not part of its name."""
     words = form_words(message)
     if words is not None:
+        words = " ".join(re.sub(DATE, " ", words).split())
         # The form's field holds the region's name alone: it is read as "for the <name> region".
         named = re.sub(r"^(?:for\s+)?the\s+|\s+region$", "", words, flags=re.I)
         message = words if re.search(REGION_NAMED, words, re.I) or not named else "for the %s region" % named
@@ -128,6 +150,40 @@ def find_region(message):
     return found[0]
 
 
+def find_day(message):
+    """The day of the list, as 2026-11-28, or "" for the operator's own date: the first day written as 28 Nov 2026 or as
+    2026-11-28, in the form's fields or after the region in the message. Words after the region and "for" that are not a
+    day stop the run before any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    if day:
+        return _iso(day.group(0))
+    named = re.search(REGION_NAMED, text, re.I)
+    # The words after the region and "for", up to the full stop. The canvas may put the form's region after that stop.
+    rest = re.match(r"\s*for\s+([^.?!]*)", text[named.end():] if named else "", re.I)
+    if words is None and rest and rest.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (rest.group(1).strip(" .?!"), NOTHING_READ))
+    return ""
+
+
+def find_the_list(message):
+    """The arguments of the read: the region the message names and the day of the list ("" for the operator's own date)."""
+    day = find_day(message)
+    return {"region": find_region(message), "day": day}
+
+
+def _asked(asked):
+    """What step 2 found, as the region and the day. It arrives as the JSON text step 2 printed, or as a region alone."""
+    if isinstance(asked, dict):
+        return _plain(asked.get("region")), _plain(asked.get("day"))
+    text = _plain(asked)
+    if text.startswith("{"):
+        found = json.loads(text)
+        return _plain(found.get("region")), _plain(found.get("day"))
+    return text, ""
+
+
 def _outage_equipment(peak):
     """The id of the equipment the outage of a peak's hour was on, as the system's sentence on the peak names it."""
     said = re.search(r"\boutage %s on (RES-\d{4})\b" % re.escape(peak["outage_id"]), peak.get("sentence") or "")
@@ -139,6 +195,7 @@ def checked_read(listing, asked=""):
     three sentences the instructions set. Otherwise the read must be the region asked for, hold every part the reply
     is written from, and agree with itself."""
     listing = _loaded(listing)
+    asked, day = _asked(asked)
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The links of the region were not read. %s" % NOTHING)
     sentence = _plain(listing.get("sentence"))
@@ -149,6 +206,10 @@ def checked_read(listing, asked=""):
                              % (_plain(asked or listing.get("region")), NOTHING))
         raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
                          % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    if listing.get("list_held_for_the_day") is False:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if day and _plain(listing.get("day")) != day:
+        raise SystemExit("The message asks for the list of %s and the links read are of %s. %s" % (day, _plain(listing.get("day")) or "no day", NOTHING))
     region = _plain(listing.get("region"))
     if _words(region) == ALL_REGIONS:
         raise SystemExit("The read lists the links of every region and not of one region. %s" % NOTHING)
@@ -278,6 +339,12 @@ def _in_a_few_words(item):
     return first[:1].lower() + first[1:]
 
 
+def proposal(rows):
+    """The next step the proposal names: the first of PROPOSALS whose mark a row holds, or nothing to act on."""
+    marks = [r["mark"] for r in rows]
+    return next((words for mark, words in PROPOSALS if mark in marks), NOTHING_TO_ACT)
+
+
 def summary_lines(listing):
     """The lines under the heading Summary, without the line that says whether the draft was saved."""
     region = _plain(listing["region"])
@@ -294,7 +361,7 @@ def save_body(listing, asked=""):
     rows = [{"link": r["link"], "mark": r["mark"], "recommendation": r["recommendation"], "readings": r["readings"]}
             for r in table_rows(listing)]
     return {"region": _plain(listing["region"]), "summary": "\n".join(summary_lines(listing)), "rows": rows,
-            "proposal": PROPOSAL, "drafted_by": AUTHOR}
+            "proposal": proposal(rows), "drafted_by": AUTHOR}
 
 
 def render_reply(listing, saved, asked=""):
@@ -314,7 +381,7 @@ def render_reply(listing, saved, asked=""):
         "| # | Link | Busy-hour average | Trend | Recommendation | Mark |", "|---|---|---|---|---|---|"]
     out += ["| %d | %s %s | %s | %s | %s | %s |" % (n, r["link"], r["name"], r["average"], r["trend"], r["recommendation"], r["mark"])
             for n, r in enumerate(table_rows(listing), start=1)]
-    return "\n".join(out + ["", "Proposal: " + PROPOSAL])
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
 
 
 if __name__ == "__main__":
@@ -323,4 +390,4 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1].endswith(".json"):
         print(json.dumps(save_body(json.load(open(sys.argv[1], encoding="utf-8")), sys.argv[2]), indent=1))
     else:
-        print(find_region(" ".join(sys.argv[1:])))
+        print(json.dumps(find_the_list(" ".join(sys.argv[1:]))))
