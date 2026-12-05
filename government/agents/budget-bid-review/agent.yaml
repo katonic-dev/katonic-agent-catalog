@@ -20,7 +20,7 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: null                  # no step calls a model
 
 # The workflow's form sends the bid's id and reads the reply. One read gives the
 # bid as submitted (the department, the title, the amount asked for, whether the

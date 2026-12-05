@@ -21,7 +21,7 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: null                  # no step calls a model
 
 # The workflow's form sends the agenda item's id and reads the reply. One read
 # gives the whole case: the report author's file (title, committee, meeting
