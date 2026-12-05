@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import (seed_licensing_enforcement, seed_licensing_inspections, seed_licensing_permits, seed_licensing_renewals,
-               seed_licensing_drawings, seed_licensing_due, seed_licensing_visits)
+               seed_licensing_drawings, seed_licensing_due, seed_licensing_premises, seed_licensing_visits)
 from .seed_common import d_ago, long_date
 
 FOOD, TRADING, INDUSTRIAL = "food business licence", "general trading licence", "light industrial licence"
@@ -140,7 +140,7 @@ def build_licensing(today: date) -> dict:
     for part in (seed_licensing_permits.build_permits(today), seed_licensing_inspections.build_inspections(today),
                  seed_licensing_renewals.build_renewals(today), seed_licensing_enforcement.build_enforcement(today),
                  seed_licensing_visits.build_visits(today), seed_licensing_drawings.build_drawings(today),
-                 seed_licensing_due.build_due(today)):
+                 seed_licensing_due.build_due(today), seed_licensing_premises.build_premises(today)):
         own.update(part)
     return own
 
