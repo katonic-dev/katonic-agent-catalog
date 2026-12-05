@@ -32,10 +32,15 @@ KINDS = (DISCOUNT, LEVEL, OTHER, DIFFER)
 FIELDS = ("service", "speed", "service level", "term", "address")
 CONFIRMED, SPEED_ABOVE, NOT_FOUND = "confirmed", "speed above what the address takes", "address not found"
 MARK_OF_STANDING = {CONFIRMED: "confirmed", SPEED_ABOVE: "speed above what the address takes", NOT_FOUND: "could not be confirmed"}
-COMPLETE = "for the account manager and the pricing desk, complete"
-POINTS = "for the account manager, with points that could not be confirmed"
-FOR_DISCOUNT = "for the pricing desk, a discount is asked for"
-FOR_SILENCE = "for the pricing desk, the price rules do not cover it"
+PASS_DISCOUNT = "pass the discount asked for on %s to the pricing desk to decide, the draft holds the price list's figures"
+PASS_TERM = "pass the %s of %s to the pricing desk to decide, the price rules hold no factor for %s"
+PASS_SILENT = "pass %s to the pricing desk to decide, a row of it is marked rules silent"
+ASK_ADDRESS = "ask the customer about the %s of %s before %s is quoted, the inventory does not find %s"
+ASK_SPEED_ONE = "ask the customer about the speed of line %s before %s is quoted, its address takes at most %s"
+ASK_SPEEDS = "ask the customer about the speeds of lines %s before %s is quoted, their addresses take less than the speeds asked"
+SETTLE_KEYED = "settle with the customer which of the text and keyed %s holds before %s is quoted, %s"
+ASK_BEYOND = "ask the customer about what %s asks that the price rules do not offer, the draft prices only what was keyed"
+DECIDE_QUOTE = "decide on a quote for %s with the pricing desk, every line of it is confirmed and priced by the system"
 QUOTE_LIMIT = 300
 NOT_A_LINE = "not a site line"   # the Site cell of a row that is not a site line: a hyphen there reads as a table rule to the desk
 AUTHOR = "Enterprise Quote Preparation (workflow form)"
@@ -291,15 +296,42 @@ def quote_rows(requirement, rules, judged):
     return rows
 
 
-def proposal(rows):
+def _lines(numbers):
+    return ("line " if len(numbers) == 1 else "lines ") + _listed(numbers)
+
+
+def proposal(requirement, rows):
+    """The next step, the first of seven that fits, from the rows and the read alone. None makes, approves or sends a quote,
+    works out a discount or chooses for the customer. Every id, line and figure is the read's."""
+    rid = requirement["id"]
     marks = [r["mark"] for r in rows]
+
+    def lines_marked(mark):
+        return sorted(r["line"] for r in rows if r["mark"] == mark and r["line"] is not None)
     if "for the pricing desk" in marks:
-        return FOR_DISCOUNT
+        return PASS_DISCOUNT % rid
     if "rules silent" in marks:
-        return FOR_SILENCE
-    if any(m != "confirmed" for m in marks):
-        return POINTS
-    return COMPLETE
+        terms = _no_factor_terms(requirement)
+        if not terms:
+            return PASS_SILENT % rid
+        words = _listed(["%s-month" % m for m in terms]) + (" term" if len(terms) == 1 else " terms")
+        return PASS_TERM % (words, rid, "it" if len(terms) == 1 else "them")
+    lost = lines_marked("could not be confirmed")
+    if lost:
+        one = len(lost) == 1
+        return ASK_ADDRESS % ("address" if one else "addresses", _lines(lost), rid, "it" if one else "them")
+    above = lines_marked("speed above what the address takes")
+    if len(above) == 1:
+        line = next(ln for ln in requirement["lines"] if ln["line"] == above[0])
+        return ASK_SPEED_ONE % (above[0], rid, line["worked_out"]["serviceability"].get("top_speed"))
+    if above:
+        return ASK_SPEEDS % (_listed(above), rid)
+    differ = lines_marked("disagree")
+    if differ:
+        return SETTLE_KEYED % (_lines(differ), rid, "the two differ" if len(differ) == 1 else "each line differs from the text")
+    if "not in the catalogue" in marks:
+        return ASK_BEYOND % rid
+    return DECIDE_QUOTE % rid
 
 
 def points(requirement, judged):
@@ -367,7 +399,7 @@ def save_body(requirement, rules, judged):
     rows = quote_rows(requirement, rules, judged)
     manager, desk = points(requirement, judged)
     body = {"rows": rows, "points_for_the_account_manager": manager, "points_for_the_pricing_desk": desk,
-            "proposal": proposal(rows), "summary": "\n".join(summary_lines(requirement, rules, judged)), "drafted_by": AUTHOR}
+            "proposal": proposal(requirement, rows), "summary": "\n".join(summary_lines(requirement, rules, judged)), "drafted_by": AUTHOR}
     if any("_" in str(v) for row in rows for v in row.values()) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the quote never shows. %s"
                          % (requirement["id"], NOTHING))

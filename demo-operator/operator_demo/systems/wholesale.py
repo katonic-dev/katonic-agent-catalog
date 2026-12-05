@@ -25,12 +25,13 @@ LINE = ("Agreements with partner operators as numbered clauses, the standard ter
 POINTS = ("RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9")
 POINT = Literal["RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9"]
 REVIEW_MARK = Literal["same in substance", "differs", "missing", "disagree", "not on file", "neither text addresses it"]
-NO_DIFFERENCE = "for the wholesale manager and the legal team, no difference found"
-POINTS_DIFFER = "for the wholesale manager and the legal team, with points that differ"
-NOT_ON_FILE = "for the wholesale manager and the legal team, with a part of the agreement not on file"
-REVIEW_PROPOSAL = Literal["for the wholesale manager and the legal team, no difference found",
-                          "for the wholesale manager and the legal team, with points that differ",
-                          "for the wholesale manager and the legal team, with a part of the agreement not on file"]
+# The proposals of an agreement review: each names the wholesale manager's next step and leaves every point to the
+# wholesale manager and the legal team. The ids come from the agreement's record and the rows of the review.
+ASK_FOR_SCHEDULE = "ask the partner for {schedules} before {points} {verb} decided, {pronoun} not on file with {agreement}"
+SETTLE_ONE_PART = "settle which of {parts} holds for {point} first, the two say different things"
+SETTLE_PARTS = "settle which part holds for {points} first, two parts of {agreement} say different things on each"
+READ_AND_DECIDE = "read {points} beside {standard} and decide {pronoun} with the legal team"
+DECIDE_AGREEMENT = "decide on {agreement} with the legal team, every point of the checklist is the same in substance as {standard}"
 DECISION = Literal["accepted for signature", "returned to the partner", "declined"]
 
 EARLIER_RATE = "the earlier rate used after the rate changed"
@@ -43,10 +44,7 @@ CAUSE = Literal["the earlier rate used after the rate changed", "a day counted i
                 "the operator holds no record of the route", "the records show no cause", "-"]
 ROW_MARK = Literal["agrees", "within tolerance", "differs", "declared twice", "no own record"]
 TOTALS_MARK = Literal["agrees", "disagree"]
-NO_DIFFERENCE_OVER = "for the settlement analyst, no difference over the tolerance"
-TO_DECIDE = "for the settlement analyst, with differences to decide"
-SETTLEMENT_PROPOSAL = Literal["for the settlement analyst, no difference over the tolerance",
-                              "for the settlement analyst, with differences to decide"]
+NOTHING_TO_ACT = "nothing to act on, every row agrees or is within tolerance and the totals agree"
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 NUMBER_WORDS = {2: "two", 3: "three", 4: "four"}
 PLURAL = {"minute": "minutes", "megabyte": "megabytes", "message": "messages"}
@@ -106,6 +104,11 @@ def rows_words(numbers: list[int]) -> str:
     return f"{'Row' if len(numbers) == 1 else 'Rows'} {in_a_row(numbers)}"
 
 
+def _letters(text: str) -> str:
+    """A text by its letters and figures alone: capitals, spaces and punctuation make no difference."""
+    return "".join(c for c in str(text).lower() if c.isalnum())
+
+
 def _flat(text: str) -> str:
     return " ".join(str(text).strip().lower().replace("_", " ").split())
 
@@ -161,16 +164,22 @@ class ReviewFinding(ForgivingModel):
 class AgreementReview(ForgivingModel):
     findings: list[ReviewFinding] = Field(..., min_length=1, description="One row for each of the nine checklist points RC-1 to RC-9, "
                                           "each once. They are stored in the order of the checklist.")
-    proposal: REVIEW_PROPOSAL = Field(..., description="no difference found: every row is same in substance. with points that differ: "
-                                      "a row is not same in substance and no row is not on file. with a part of the agreement not on "
-                                      "file: a row is not on file, whatever else differs. Send the words without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step for the wholesale manager, the first of these that fits, "
+                          "with the ids of the agreement and of the review's rows: where a row is not on file, 'ask the partner for "
+                          "Schedule C before RC-8 is decided, it is not on file with AGR-5301'; where one row is marked disagree, "
+                          "'settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things' "
+                          "(for two or more, 'settle which part holds for RC-3 and RC-5 first, two parts of AGR-5303 say different "
+                          "things on each'); where any other row is not same in substance, 'read RC-1, RC-4 and RC-9 beside STD-3 "
+                          "and decide each with the legal team' (for one row, 'decide it'); otherwise 'decide on AGR-5302 with the "
+                          "legal team, every point of the checklist is the same in substance as STD-2'. Send the words without the "
+                          "word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the review. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_choice(value, REVIEW_PROPOSAL.__args__)
+        return _clean_choice(value, ())
 
 
 class AgreementDecision(ForgivingModel):
@@ -207,16 +216,22 @@ class SettlementDifferences(ForgivingModel):
                                       "adds to each the figures of its own measure.")
     totals_mark: TOTALS_MARK = Field(..., description="agrees: the statement's rows add up to the total the partner states. disagree: "
                                      "they do not.")
-    proposal: SETTLEMENT_PROPOSAL = Field(..., description="no difference over the tolerance: every row agrees or is within tolerance, "
-                                          "and the totals agree. with differences to decide: any other. Send the words without the word "
-                                          "Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step for the settlement analyst, the first of these that fits, "
+                          "with the row numbers and the figures of the system's measure: where the rows do not add up to the stated "
+                          "total, 'settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD "
+                          "3,490.00'; where a row has no own record, 'ask the partner for the records behind row 5 before deciding it, "
+                          "the operator holds none for its route'; where a row differs and the records show no cause, 'look into row 2 "
+                          "first, the records show no cause for its difference'; where other rows differ or are declared twice, 'read "
+                          "rows 2 and 4 with their likely causes and decide what is disputed' (for one row, 'read row 2 with its likely "
+                          "cause and decide whether to dispute it'); otherwise 'nothing to act on, every row agrees or is within "
+                          "tolerance and the totals agree'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_choice(value, SETTLEMENT_PROPOSAL.__args__)
+        return _clean_choice(value, ())
 
 
 class SettlementDispute(ForgivingModel):
@@ -388,17 +403,46 @@ def build(ctx: Ctx):
                 problems.append(f"{f.checklist_point} names {sid} clause {n}, and {sid} has clauses 1 to {std['clause_count']}")
         return problems
 
+    def review_proposal(a: dict, findings: list) -> str:
+        """The next step the rows of a review and the agreement's record call for, the first of four that fits."""
+        order = {p: i for i, p in enumerate(POINTS)}
+        rows = sorted(findings, key=lambda f: order[f.checklist_point])
+
+        def parts(f) -> list[str]:
+            return [x.strip() for x in f.agreement_clauses.split(";") if x.strip() and x.strip() != "-"]
+        absent = [f for f in rows if f.mark == "not on file"]
+        if absent:
+            cited = {_flat(x) for f in absent for x in parts(f)}
+            names = [s["schedule"] for s in not_on_file(a) if cited & {_flat(r) for r in s["referred_to_by"]}]
+            names = names or [s["schedule"] for s in not_on_file(a)]
+            return ASK_FOR_SCHEDULE.format(schedules=in_a_row(names), points=in_a_row([f.checklist_point for f in absent]),
+                                           verb="are" if len(absent) > 1 else "is",
+                                           pronoun="it is" if len(names) == 1 else "they are", agreement=a["id"])
+        disagree = [f for f in rows if f.mark == "disagree"]
+        if len(disagree) == 1:
+            return SETTLE_ONE_PART.format(parts=in_a_row(parts(disagree[0])), point=disagree[0].checklist_point)
+        if disagree:
+            return SETTLE_PARTS.format(points=in_a_row([f.checklist_point for f in disagree]), agreement=a["id"])
+        sid = STANDARD_OF_KIND[a["kind"]]
+        off = [f.checklist_point for f in rows if f.mark != "same in substance"]
+        if off:
+            return READ_AND_DECIDE.format(points=in_a_row(off), standard=sid, pronoun="it" if len(off) == 1 else "each")
+        return DECIDE_AGREEMENT.format(agreement=a["id"], standard=sid)
+
     @reg(app, "post", "/agreements/{agreement_id}/reviews", "save_agreement_review", "Save a review of an agreement (draft)",
          "Save the review of one agreement against the checklist: one finding for each of RC-1 to RC-9 (the checklist point, what the "
          "agreement says and the parts of it the row rests on, what the standard says and its clause, and the mark: same in "
-         "substance, differs, missing, disagree, not on file, neither text addresses it), then the proposal (for the wholesale "
-         "manager and the legal team, no difference found; ... with points that differ; ... with a part of the agreement not on "
-         "file) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
+         "substance, differs, missing, disagree, not on file, neither text addresses it), then the proposal (the next step "
+         "for the wholesale manager, the first of four that fits, with the ids of the agreement and the rows: ask the partner for "
+         "a schedule not on file before the rows that rest on it are decided; settle which part holds where two parts disagree; "
+         "read the rows not same in substance beside the standard and decide them with the legal team; or decide on the "
+         "agreement with the legal team) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
          "versions kept. It accepts and rejects nothing, changes no status and writes to no partner. Refused with 422, and nothing "
          "saved, when a checklist point is left out or given twice. Refused with 409, and nothing saved, when a reference is not a "
          "clause or paragraph the agreement or its standard holds, when a row is marked not on file and every schedule the "
          "agreement refers to is on file, when a row is marked missing or neither text addresses it and the standard's own clause "
-         "on the point says the opposite, or when the proposal does not follow from the marks: the refusal says which.")
+         "on the point says the opposite, or when the proposal is not the next step the rows and the agreement's record call for: the "
+         "refusal says which, and names the proposal they call for.")
     def save_agreement_review(body: AgreementReview, agreement_id: str = agr_p):
         a = agreement_or_404(agreement_id)
         given = [f.checklist_point for f in body.findings]
@@ -423,17 +467,16 @@ def build(ctx: Ctx):
             if f.mark == "neither text addresses it" and covered:
                 problems.append(f"{f.checklist_point} is marked neither text addresses it, and {sid} clause "
                                 f"{d()['wh_checklist'][f.checklist_point]['standard_clause']} addresses it")
-        marks = [f.mark for f in body.findings]
-        wanted = (NOT_ON_FILE if "not on file" in marks else POINTS_DIFFER if any(m != "same in substance" for m in marks)
-                  else NO_DIFFERENCE)
-        if body.proposal != wanted:
-            problems.append(f"the marks call for the proposal \"{wanted}\" and the proposal is \"{body.proposal}\"")
+        wanted = review_proposal(a, body.findings)
+        if _letters(body.proposal) != _letters(wanted):
+            problems.append(f"the rows and the record of {a['id']} call for the proposal \"{wanted}\" and the proposal is "
+                            f"\"{body.proposal}\"")
         if problems:
             raise conflict("The review is not saved: " + "; ".join(problems) + ". Nothing was saved.")
         order = {p: i for i, p in enumerate(POINTS)}
         rows = sorted((f.model_dump() for f in body.findings), key=lambda r: order[r["checklist_point"]])
         v = st.add_draft(a, "review_drafts", {"agreement_id": a["id"], "standard_terms": sid, "findings": rows,
-                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                               "proposal": wanted, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "agreement_id": a["id"], "draft": v,
                 "message": f"Version {v['version']} of the review is saved on {a['id']} as a draft. Nothing was accepted or rejected, "
                            "and nothing was sent to the partner."}
@@ -814,14 +857,42 @@ def build(ctx: Ctx):
             return "within tolerance"
         return "differs"
 
+    def settlement_proposal(m: dict) -> str:
+        """The next step the measure calls for, the first of five that fits, with the measure's own row numbers and figures."""
+        def rows(numbers: list[int]) -> str:
+            return f"{'row' if len(numbers) == 1 else 'rows'} {in_a_row(numbers)}"
+        t = m["totals"]
+        if t["rows_and_stated_total_agree"] != "yes":
+            return (f"settle the stated total first, the rows add up to {money(cents(t['rows_re_added']))} and the statement states "
+                    f"{money(cents(t['stated_total']))}")
+        no_record = [x["row"] for x in m["rows"] if expected_mark(x) == "no own record"]
+        if no_record:
+            one = len(no_record) == 1
+            return (f"ask the partner for the records behind {rows(no_record)} before deciding {'it' if one else 'them'}, the operator "
+                    f"holds none for {'its route' if one else 'their routes'}")
+        no_cause = [x["row"] for x in m["rows"] if expected_mark(x) == "differs"
+                    and x.get("statement_rate_is_an_earlier_rate_of_the_period") != "yes"
+                    and not (isinstance(x["days_at_the_edges"], dict) and x["days_at_the_edges"].get("day_equal_to_the_difference"))]
+        if no_cause:
+            return (f"look into {rows(no_cause)} first, the records show no cause for "
+                    f"{'its difference' if len(no_cause) == 1 else 'their differences'}")
+        open_rows = [x["row"] for x in m["rows"] if expected_mark(x) in ("differs", "declared twice", "no own record")]
+        if len(open_rows) == 1:
+            return f"read {rows(open_rows)} with its likely cause and decide whether to dispute it"
+        if open_rows:
+            return f"read {rows(open_rows)} with their likely causes and decide what is disputed"
+        return NOTHING_TO_ACT
+
     CAUSES_FOR = {"agrees": ("-",), "within tolerance": ("-", ROUNDING), "declared twice": (TWICE,), "no own record": (NO_ROUTE,),
                   "differs": (EARLIER_RATE, DAY_TWICE, NO_CAUSE)}
 
     @reg(app, "post", "/statements/{statement_id}/differences", "save_settlement_differences", "Save the differences on a settlement statement (draft)",
          "Save the differences found on one statement for the settlement analyst: one entry for each row of the statement (the row "
-         "number, the likely cause, the mark and what the records show), the totals mark (agrees or disagree), the proposal (for the "
-         "settlement analyst, no difference over the tolerance; for the settlement analyst, with differences to decide) and an "
-         "optional summary. The system adds to each row the figures of its own measure, and the totals as it gives them. This is a "
+         "number, the likely cause, the mark and what the records show), the totals mark (agrees or disagree), the proposal (the "
+         "next step for the settlement analyst, the first of five that fits, with the row numbers and figures of the system's "
+         "measure: settle the stated total first, where the rows do not add up to it; ask the partner for the records behind a row "
+         "the operator holds no record of; look into a row that differs with no cause in the records; read the rows that differ or "
+         "are declared twice and decide what is disputed; or nothing to act on) and an optional summary. The system adds to each row the figures of its own measure, and the totals as it gives them. This is a "
          "draft: stored with who wrote it, a time and a version number, with earlier versions kept. It raises no dispute, pays "
          "nothing, changes no status and writes nothing to the partner. Refused with 422, and nothing saved, when a row of the "
          "statement is left out or given twice, or a row number is not a row of the statement. Refused with 409, and nothing saved, "
@@ -830,7 +901,8 @@ def build(ctx: Ctx):
          "route with no record each go with their own mark; a row that agrees has no cause), when a cause rests on a fact the "
          "measure does not give (the earlier rate where the statement's rate is not an earlier rate of the period; a day counted in "
          "both periods where no day at the edges equals the difference), when the totals mark says the opposite of the system's "
-         "totals, or when the proposal does not follow from the marks: the refusal says which.")
+         "totals, or when the proposal is not the next step the measure calls for: the refusal says which, and names the "
+         "proposal the measure calls for.")
     def save_settlement_differences(body: SettlementDifferences, statement_id: str = stm_p):
         s = statement_or_404(statement_id)
         m = measure(s)
@@ -864,10 +936,9 @@ def build(ctx: Ctx):
         if (body.totals_mark == "agrees") != agree:
             problems.append(f"the totals are marked {body.totals_mark}, and the rows {'do' if agree else 'do not'} add up to the stated "
                             "total")
-        open_rows = [r.row for r in body.rows if r.mark in ("differs", "declared twice", "no own record")]
-        wanted = TO_DECIDE if open_rows or not agree else NO_DIFFERENCE_OVER
-        if body.proposal != wanted:
-            problems.append(f"the marks call for the proposal \"{wanted}\" and the proposal is \"{body.proposal}\"")
+        wanted = settlement_proposal(m)
+        if _letters(body.proposal) != _letters(wanted):
+            problems.append(f"the measure calls for the proposal \"{wanted}\" and the proposal is \"{body.proposal}\"")
         if problems:
             raise conflict("The differences are not saved: " + "; ".join(problems) + ". Nothing was saved.")
         rows = []
@@ -877,7 +948,7 @@ def build(ctx: Ctx):
                          "own_records": x["own_records"]["in_words"], "difference": x["difference"]["in_words"],
                          "within_tolerance": x["within_tolerance"]})
         v = st.add_draft(s, "difference_drafts", {"statement_id": s["id"], "rows": rows, "totals": m["totals"],
-                                                  "totals_mark": body.totals_mark, "proposal": body.proposal, "summary": body.summary},
+                                                  "totals_mark": body.totals_mark, "proposal": wanted, "summary": body.summary},
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "statement_id": s["id"], "draft": v,
                 "message": f"Version {v['version']} of the differences is saved on {s['id']} as a draft. No dispute was raised, nothing "

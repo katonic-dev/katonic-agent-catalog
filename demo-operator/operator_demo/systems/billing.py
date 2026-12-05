@@ -26,7 +26,13 @@ DRAFT_SETS = ("findings_drafts", "investigation_drafts")
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 
 RUN_MARK = Literal["likely cause shown", "no cause shown", "explained", "within tolerance", "incomplete"]
-RUN_PROPOSAL = Literal["for the revenue assurance team", "for the revenue assurance team, the comparison is incomplete"]
+# The proposals of revenue assurance findings: the next step for the team, filled from the run and the groups sent. The save
+# works out the one that follows and refuses any other.
+RUN_PROPOSAL_LOAD = "load the {files} of {days} and run the comparison again before deciding on any row"
+RUN_PROPOSAL_NO_CAUSE = "look into {rows} first, the records show no cause"
+RUN_PROPOSAL_LIKELY = "check {rows} first, the largest group with a likely cause: {cause}"
+RUN_PROPOSAL_EXPLAINED = "nothing to act on, the records explain every difference over the tolerance"
+RUN_PROPOSAL_NOTHING_OVER = "nothing to act on, no difference is over the tolerance"
 DISPUTE_MARK = Literal["supports the charge", "does not support the charge", "in time", "out of time", "within the limit",
                        "over the limit", "disagree", "worth a look", "missing", "rules silent"]
 DISPUTE_PROPOSAL = Literal["for billing staff, credit in full supported by the records",
@@ -72,6 +78,31 @@ def quantity(q, unit: str) -> str:
 def in_a_row(items: list) -> str:
     items = [str(x) for x in items]
     return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
+
+
+def _letters(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isalnum())
+
+
+def run_proposal(run: dict, any_over: bool, groups: list) -> str:
+    """The proposal that follows from a run, whether any of its rows is over the tolerance, and the groups sent with its
+    findings: the first of five that fits."""
+    if not run["complete"]:
+        files = run["usage_files_not_loaded"]
+        return RUN_PROPOSAL_LOAD.format(files="usage file" if len(files) == 1 else "usage files",
+                                        days=in_a_row([long_date(x) for x in files]) if files else "the period")
+    if not any_over:
+        return RUN_PROPOSAL_NOTHING_OVER
+    words = lambda rows: f"{'row' if len(rows) == 1 else 'rows'} {in_a_row(rows)}"
+    none = [g for g in groups if g.mark == "no cause shown"]
+    if none:
+        return RUN_PROPOSAL_NO_CAUSE.format(rows=words(list(dict.fromkeys(none[0].rows))))
+    shown = [g for g in groups if g.mark == "likely cause shown"]
+    if shown:
+        largest = max(shown, key=lambda g: (len(set(g.rows)), -min(g.rows)))
+        cause = " ".join(largest.likely_cause.split())
+        return RUN_PROPOSAL_LIKELY.format(rows=words(list(dict.fromkeys(largest.rows))), cause=cause[:1].lower() + cause[1:])
+    return RUN_PROPOSAL_EXPLAINED
 
 
 def span(minutes: int) -> str:
@@ -151,16 +182,17 @@ class RevenueAssuranceFindings(ForgivingModel):
     groups: list[FindingGroup] = Field(..., min_length=1, description="One entry for each group of rows, the groups with a likely "
                                        "cause first. Every row of the run belongs in one group. The system adds the count and the "
                                        "total of each group itself.")
-    proposal: RUN_PROPOSAL = Field(..., description="for the revenue assurance team: the run's comparison is complete. for the "
-                                   "revenue assurance team, the comparison is incomplete: the run says its comparison is not "
-                                   "complete. Send the words without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step, the first of these five that fits, with the run's dates "
+                          "and the groups' rows and cause filled in. A comparison that is not complete: load the usage file of "
+                          "<the days the run names> and run the comparison again before deciding on any row. No row over the "
+                          "tolerance: nothing to act on, no difference is over the tolerance. A group marked no cause shown: look "
+                          "into rows <its rows> first, the records show no cause. A group marked likely cause shown: check rows "
+                          "<the rows of the largest such group, the first where two are as large> first, the largest group with a "
+                          "likely cause: <its likely cause>. Otherwise: nothing to act on, the records explain every difference "
+                          "over the tolerance. Capitals, punctuation and a leading Proposal: make no difference.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
-    @field_validator("proposal", mode="before")
-    @classmethod
-    def _proposal_as_written(cls, value):
-        return _clean_proposal(value, RUN_PROPOSAL.__args__)
 
 
 class BillingCorrection(ForgivingModel):
@@ -777,12 +809,17 @@ def build(ctx: Ctx):
     @reg(app, "post", "/runs/{run_id}/findings", "save_revenue_assurance_findings", "Save the findings on a revenue assurance run (draft)",
          "Save the findings on one run for the revenue assurance team: the groups, each with the likely cause as read from the "
          "records, the numbers of its rows, what the records show and a mark (likely cause shown, no cause shown, explained, within "
-         "tolerance, incomplete), then the proposal (for the revenue assurance team; for the revenue assurance team, the "
-         "comparison is incomplete) and an optional summary. The system adds to each group the count of its rows and their total, "
+         "tolerance, incomplete), then the proposal, the next step for the team, and an optional summary. The proposal is the "
+         "first of five that fits, filled from the run and the groups: load the usage file of the days the run names and run the "
+         "comparison again before deciding on any row; nothing to act on, no difference is over the tolerance; look into the rows "
+         "of the first group marked no cause shown first, the records show no cause; check the rows of the largest group marked "
+         "likely cause shown first, the largest group with a likely cause, with its cause; nothing to act on, the records explain "
+         "every difference over the tolerance. Capitals, punctuation and a leading 'Proposal:' make no difference. The system adds to each group the count of its rows and their total, "
          "and names any row of the run that is in no group. This is a draft: stored with who wrote it, a time and a version "
          "number, with earlier versions kept. It changes nothing else: no bill is corrected and no row is marked. Refused with "
          "409, and nothing saved, when a row number is not a row of the run, when a row is in more than one group, or when the "
-         "proposal does not agree with what the run says about its comparison being complete: the refusal says which.")
+         "proposal is not the one that follows from the run and the groups: the refusal says which, and gives the proposal "
+         "that follows.")
     def save_revenue_assurance_findings(body: RevenueAssuranceFindings, run_id: str = run_p):
         run = run_or_404(run_id)
         numbers = {row["row"] for row in run["rows"]}
@@ -793,12 +830,10 @@ def build(ctx: Ctx):
             raise conflict(f"{run['id']} has no row {in_a_row(unknown)}: its rows are numbered 1 to {len(run['rows'])}. Nothing was saved.")
         if twice:
             raise conflict(f"Row {in_a_row(twice)} of {run['id']} is in more than one group. A row goes in one group only. Nothing was saved.")
-        wants_incomplete = body.proposal.endswith("incomplete")
-        if wants_incomplete and run["complete"]:
-            raise conflict(f"The comparison of {run['id']} is complete, and the proposal says it is incomplete. Nothing was saved.")
-        if not wants_incomplete and not run["complete"]:
-            raise conflict(f"The comparison of {run['id']} is not complete, and the proposal does not say so. The proposal for such a "
-                           "run is: for the revenue assurance team, the comparison is incomplete. Nothing was saved.")
+        wanted = run_proposal(run, bool(run_head(run)["rows_over_tolerance"]), body.groups)
+        if _letters(body.proposal.strip()) not in (_letters(wanted), "proposal" + _letters(wanted)):
+            raise conflict(f"The proposal does not follow from {run['id']} and the groups sent. The proposal that follows is: {wanted}. "
+                           "Nothing was saved.")
         groups = []
         for g in body.groups:
             s = sum_rows(run, g.rows)
@@ -807,7 +842,7 @@ def build(ctx: Ctx):
                            "total": s["total"], "what_the_records_show": g.what_the_records_show, "mark": g.mark})
         left = sorted(numbers - set(sent))
         v = st.add_draft(run, "findings_drafts", {"run_id": run["id"], "groups": groups, "rows_in_no_group": left,
-                                                  "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                                  "proposal": wanted, "summary": body.summary}, body.drafted_by)
         note = (f" {'Row' if len(left) == 1 else 'Rows'} {in_a_row(left)} of the run {'is' if len(left) == 1 else 'are'} in no group."
                 if left else " Every row of the run is in a group.")
         return {"applied": True, "kind": "draft", "run_id": run["id"], "draft": v,

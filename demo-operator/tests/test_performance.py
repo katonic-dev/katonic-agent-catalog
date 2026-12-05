@@ -546,7 +546,7 @@ def test_reset_of_performance_leaves_a_draft_saved_in_another_system_alone(clien
     path = next((p for p, item in doc.get("paths", {}).items() for op in item.values() if op.get("operationId") == "save_ticket_enrichment"), None)
     if path is None:
         pytest.skip("the assurance system has no draft operation yet")
-    body = {"summary": "A summary.", "findings": [], "proposal": "for the engineer who owns the ticket"}
+    body = {"summary": "A summary.", "findings": [], "proposal": "read past ticket TT-6012 first, the system matched it on the same model and probable cause"}
     r = client.post("/assurance" + path.replace("{ticket_id}", "TT-6001"), json=body, headers=H)
     if r.status_code != 200:
         pytest.skip(f"the assurance draft does not take the plain body this test sends ({r.status_code})")

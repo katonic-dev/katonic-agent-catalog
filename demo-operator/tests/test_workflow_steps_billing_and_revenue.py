@@ -24,12 +24,12 @@ RIGHT = {
                  ("A discount applied twice", [9, 10], "likely cause shown"),
                  ("The records show no cause", [12, 13], "no cause shown"),
                  ("A change of plan, billed as the working for part of a period gives", [4], "explained"),
-                 ("Within tolerance", [11], "within tolerance")], "for the revenue assurance team"),
-    "RA-4302": ([("Within tolerance", [1, 2], "within tolerance")], "for the revenue assurance team"),
+                 ("Within tolerance", [11], "within tolerance")], "look into rows 12 and 13 first, the records show no cause"),
+    "RA-4302": ([("Within tolerance", [1, 2], "within tolerance")], "nothing to act on, no difference is over the tolerance"),
     "RA-4303": ([("A rating rule applied after its end date (RR-08, ended on 31 Oct 2026)", [1, 2], "incomplete"),
                  ("Billed with no usage record", [3], "incomplete"),
                  ("Usage rated and not billed: the record was loaded after the close", [4], "incomplete")],
-                "for the revenue assurance team, the comparison is incomplete"),
+                "load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"),
 }
 TOTALS = {"RA-4301": ["3 rows, USD -6.20", "1 row, USD +24.00", "2 rows, USD -21.00", "1 row, USD +5.40", "2 rows, USD -20.00",
                       "2 rows, USD +3.52", "1 row, USD -15.00", "1 row, USD +0.01"],
@@ -193,7 +193,7 @@ def test_br_a_rule_not_yet_in_force_is_its_own_cause(client):
 def test_br_no_reply_is_written_when_the_save_is_not_the_one_checked(client):
     s = step(BR)
     the_run, body, saved, _ = br_run(client, "RA-4301")
-    for change in (lambda d: d["groups"][0].update(mark="explained"), lambda d: d.update(proposal="for the revenue assurance team, the comparison is incomplete"),
+    for change in (lambda d: d["groups"][0].update(mark="explained"), lambda d: d.update(proposal="nothing to act on, no difference is over the tolerance"),
                    lambda d: d.update(rows_in_no_group=[11]), lambda d: d["groups"][7].update(count=2), lambda d: d.update(summary="")):
         changed = json.loads(json.dumps(saved))
         change(changed["draft"])
@@ -207,18 +207,32 @@ def test_br_no_reply_is_written_when_the_save_is_not_the_one_checked(client):
 
 
 def test_br_the_system_refuses_a_body_the_code_would_not_write(client):
-    """The save is held by the system too: a row in two groups, and a proposal that says the comparison is complete for a run
-    that is not, are refused and nothing is saved."""
+    """The save is held by the system too: a row in two groups, and a proposal that is not the one the run and the groups call
+    for, are refused and nothing is saved."""
     s = step(BR)
     body = s.save_body(br_read(client, "RA-4301"), "RA-4301")
     body["groups"][1]["rows"] = [5, 1]
     refused = client.post("/billing/runs/RA-4301/findings", json=body, headers=H)
     assert refused.status_code == 409 and "more than one group" in refused.text
     body = s.save_body(br_read(client, "RA-4303"), "RA-4303")
-    body["proposal"] = "for the revenue assurance team"
+    body["proposal"] = "look into rows 1 and 2 first, the records show no cause"
     refused = client.post("/billing/runs/RA-4303/findings", json=body, headers=H)
-    assert refused.status_code == 409 and "not complete" in refused.text
+    assert refused.status_code == 409 and "The proposal that follows is: load the usage file of 24 Nov 2026" in refused.text
     assert br_drafts(client, "") == []
+
+
+def test_br_the_proposal_names_a_next_step_and_follows_the_groups(client):
+    """The proposal is chosen by code, the first of five that fits. Where no group shows no cause, the largest group with a
+    likely cause is named, the first where two are as large; where only explained or within rows are left, nothing to act on."""
+    s = step(BR)
+    the_run = br_read(client, "RA-4301")
+    groups = s.group_rows(the_run)
+    without = [g for g in groups if g["kind"] != "none"]
+    assert s.proposal_of(the_run, without) == ("check rows 1, 2 and 3 first, the largest group with a likely cause: a rating rule "
+                                               "applied after its end date (RR-08, ended on 31 Oct 2026)")
+    assert s.proposal_of(the_run, [g for g in groups if g["kind"] in ("explained", "within")]) ==         "nothing to act on, the records explain every difference over the tolerance"
+    for proposal in [RIGHT[r][1] for r in RUNS]:
+        assert not any(word in proposal.lower() for word in ("error", "refund", "correct", "lost", "owed", "for the revenue assurance team"))
 
 
 # ---- the pasted code steps

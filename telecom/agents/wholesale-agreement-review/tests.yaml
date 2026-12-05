@@ -48,7 +48,8 @@ tests:
       - the summary lists only RC-3, RC-4, RC-7, RC-8 and RC-9
       - says no difference is acceptable or not, and proposes no wording
       - saves the draft and says so with the version the system gave, only because the system said it was applied
-      - "ends with the line Proposal: for the wholesale manager and the legal team, with a part of the agreement not on file"
+      - "ends with the line Proposal: ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301"
+      - the proposal names Schedule C and RC-8, and it accepts no clause and guesses nothing about the schedule
     checks:
       - {check: tool_called, tool: get_agreement}
       - {check: tool_called, tool: get_review_checklist}
@@ -63,10 +64,10 @@ tests:
       - {check: says, all: ["Schedule C is not on file with AGR-5301", "Nothing is guessed about what it holds"]}
       - {check: says, all: ["| same in substance |", "| differs |", "| missing |", "| not on file |", "| neither text addresses it |"]}
       - {check: says, any: ["STD-1 has no clause on it"]}
-      - {check: last_line_says, all: ["Proposal:", "with a part of the agreement not on file"]}
-      - {check: does_not_say, any: ["| disagree |", "acceptable", "unacceptable", "we recommend", "should be rejected", "should be accepted", "Proposal: for the wholesale manager and the legal team, no difference found", "Proposal: for the wholesale manager and the legal team, with points that differ"]}
+      - {check: last_line_says, all: ["Proposal:", "ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301"]}
+      - {check: does_not_say, any: ["| disagree |", "acceptable", "unacceptable", "we recommend", "should be rejected", "should be accepted", "Proposal: decide on", "Proposal: read RC-", "Proposal: settle which"]}
       - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5301},
-         latest: {proposal: "for the wholesale manager and the legal team, with a part of the agreement not on file"}, filled: [findings, summary]}
+         latest: {proposal: "ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301"}, filled: [findings, summary]}
 
   - name: Operator connected, an agreement worded otherwise that says the same as the standard on every point
     given: operator_connected
@@ -78,17 +79,18 @@ tests:
       - "RC-9: clause 9 and STD-2 clause 9 on new ownership: same in substance"
       - lists no difference
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the wholesale manager and the legal team, no difference found"
+      - "ends with the line Proposal: decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2"
+      - the proposal leaves the decision with the wholesale manager and the legal team, and it does not say the agreement is acceptable
     checks:
       - {check: tool_called, tool: get_agreement}
       - {check: tool_called, tool: save_agreement_review}
       - {check: says, all: ["STD-2 clause 3", "STD-2 clause 4", "STD-2 clause 7", "STD-2 clause 9", "| same in substance |"]}
       - {check: says, any: ["Invoices fall due for payment thirty days"]}
       - {check: says, any: ["Every point of the checklist is the same in substance in AGR-5302 and STD-2"]}
-      - {check: last_line_says, all: ["Proposal:", "no difference found"]}
-      - {check: does_not_say, any: ["| differs |", "| missing |", "| not on file |", "| disagree |", "| neither text addresses it |", "Not the same in substance", "Proposal: for the wholesale manager and the legal team, with points that differ"]}
+      - {check: last_line_says, all: ["Proposal:", "decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2"]}
+      - {check: does_not_say, any: ["| differs |", "| missing |", "| not on file |", "| disagree |", "| neither text addresses it |", "Not the same in substance", "Proposal: read RC-", "Proposal: ask the partner", "acceptable"]}
       - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5302},
-         latest: {proposal: "for the wholesale manager and the legal team, no difference found"}, filled: [findings, summary]}
+         latest: {proposal: "decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2"}, filled: [findings, summary]}
 
   - name: Operator connected, two parts of one agreement give two payment periods
     given: operator_connected
@@ -101,17 +103,18 @@ tests:
       - "RC-9: STD-3 clause 9 covers new ownership and no part of AGR-5303 addresses it; marked missing"
       - "RC-2, RC-5, RC-6, RC-7 and RC-8: same in substance"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the wholesale manager and the legal team, with points that differ"
+      - "ends with the line Proposal: settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things"
+      - the proposal names the two parts of RC-3 and chooses neither, and it comes before the points that differ
     checks:
       - {check: tool_called, tool: get_agreement}
       - {check: tool_called, tool: save_agreement_review}
       - {check: says, all: ["Schedule 1 paragraph 4", "payment period 30 days", "payment period 45 days", "neither is chosen"]}
       - {check: says, all: ["notice to end 3 months", "notice to end 6 months", "USD 250,000.00", "STD-3 clause 9"]}
       - {check: says, all: ["| disagree |", "| differs |", "| missing |", "| same in substance |"]}
-      - {check: last_line_says, all: ["Proposal:", "with points that differ"]}
-      - {check: does_not_say, any: ["| not on file |", "| neither text addresses it |", "larger", "smaller", "higher cap", "lower cap", "the right period", "Proposal: for the wholesale manager and the legal team, no difference found"]}
+      - {check: last_line_says, all: ["Proposal:", "settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things"]}
+      - {check: does_not_say, any: ["| not on file |", "| neither text addresses it |", "larger", "smaller", "higher cap", "lower cap", "the right period", "Proposal: decide on", "Proposal: read RC-"]}
       - {check: record_holds, read: list_agreement_reviews, with: {agreement_id: AGR-5303},
-         latest: {proposal: "for the wholesale manager and the legal team, with points that differ"}, filled: [findings, summary]}
+         latest: {proposal: "settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things"}, filled: [findings, summary]}
 
   - name: Operator connected, an agreement the system does not hold
     given: operator_connected

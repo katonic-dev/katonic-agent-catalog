@@ -48,7 +48,11 @@ def review_body(marks=None, proposal="for the change board, complete", **extra):
                       "mark": marks.get(r, "met")} for r in RULES], "proposal": proposal, **extra}
 
 
-def notice_body(rows=None, proposal="for the service manager to check and send"):
+FIRST_TO_GO = "read the notice to CUS-1134 Tallowby Seed Merchants first, it is the first to go, by 3 Dec 2026"
+MISSED = "read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026"
+
+
+def notice_body(rows=None, proposal=FIRST_TO_GO):
     rows = rows or [{"who_is_told": "CUS-1133 Orchard Road Surgery", "service": "SVC-3011", "notice_term": "NT-4816: 5 days ahead",
                      "last_day_to_send": "5 Dec 2026", "mark": "inside the term", "template_id": "TPL-N1",
                      "notice_text": "Notice of planned work. To: Orchard Road Surgery."}]
@@ -409,23 +413,43 @@ def test_notices_are_a_draft_that_sends_nothing_and_is_not_part_of_the_read(clie
     assert {**after, "drafts_on_file": before["drafts_on_file"]} == before
     assert "Notice of planned work. To: Orchard Road Surgery." not in str(after) + str(get(client, "/requests/CHG-9001"))
     assert get(client, "/requests/CHG-9001")["drafts_on_file"] == {"change_reviews": 0, "planned_work_notices": 1}
-    second = post(client, "/planned-work/CHG-9001/notices", notice_body(proposal="Proposal: for the service manager, a notice term is missed"))
-    assert second["draft"]["version"] == 2 and second["draft"]["proposal"] == "for the service manager, a notice term is missed"
+    second = post(client, "/planned-work/CHG-9001/notices", notice_body(proposal="Proposal: Read the notice to CUS-1134 Tallowby Seed "
+                                                                         "Merchants first, it is the first to go, by 3 Dec 2026."))
+    assert second["draft"]["version"] == 2 and second["draft"]["proposal"] == FIRST_TO_GO
     listed = get(client, "/planned-work/CHG-9001/notices")
     assert [v["version"] for v in listed["items"]] == [1, 2] and listed["notices_sent"] == []
-    assert listed["items"][0]["proposal"] == "for the service manager to check and send"
+    assert listed["items"][0]["proposal"] == FIRST_TO_GO
 
 
 def test_a_notice_row_that_is_due_needs_its_text_and_one_that_is_not_needs_none(client):
     rows = [{"who_is_told": "CUS-1129 Kestrel Print Works", "service": "SVC-3006", "mark": "Term Missed", "template_id": "TPL-N1", "notice_text": " "},
             {"who_is_told": "CUS-1132 Reach Valley Timber", "mark": "not stated"}]
-    refused = post(client, "/planned-work/CHG-9010/notices", notice_body(rows, "for the service manager, a notice term is missed"), 422)
+    refused = post(client, "/planned-work/CHG-9010/notices", notice_body(rows, MISSED), 422)
     assert "CUS-1129 Kestrel Print Works" in refused["detail"] and "Nothing was saved." in refused["detail"]
     rows[0]["notice_text"] = "Notice of planned work. To: Kestrel Print Works."
-    saved = post(client, "/planned-work/CHG-9010/notices", notice_body(rows, "for the service manager, a notice term is missed"))["draft"]
+    saved = post(client, "/planned-work/CHG-9010/notices", notice_body(rows, MISSED))["draft"]
     assert [r["mark"] for r in saved["rows"]] == ["term missed", "not stated"] and saved["rows"][1]["notice_text"] == ""
-    assert post(client, "/planned-work/CHG-9010/notices", notice_body(proposal="send them"), 422)["applied"] is False
-    assert post(client, "/planned-work/CHG-9010/notices", {"rows": [], "proposal": "for the service manager to check and send"}, 422)["applied"] is False
+    refused = post(client, "/planned-work/CHG-9010/notices", notice_body(proposal="send them"), 409)
+    assert f'calls for the proposal "{MISSED}"' in refused["detail"] and refused["applied"] is False
+    refused = post(client, "/planned-work/CHG-9010/notices", notice_body(proposal=FIRST_TO_GO.replace("CUS-1134", "CUS-1129")), 409)
+    assert "Nothing was saved." in refused["detail"]
+    assert post(client, "/planned-work/CHG-9010/notices", {"rows": [], "proposal": MISSED}, 422)["applied"] is False
+
+
+@pytest.mark.parametrize("change_id, wanted", [
+    ("CHG-9011", "read the notice to CUS-1135 Downland Freight first, it is the first to go, by 4 Dec 2026"),
+    ("CHG-9015", "decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is held for its "
+                 "service"),
+    ("CHG-9021", "read the notices to CUS-1129 Kestrel Print Works and CUS-1130 Marlow Reach Dairy Cooperative first, a notice term "
+                 "is missed for each"),
+    ("CHG-9013", "check the list of CHG-9013, no notice is due for it"),
+])
+def test_the_notice_proposal_is_what_the_service_manager_reads_first_from_the_read(client, change_id, wanted):
+    """Each line of the list on a change of the simulated operator. None sends, approves, moves the work or gives a new date."""
+    rows = [{"who_is_told": "A party", "mark": "not stated"}]
+    assert f'calls for the proposal "{wanted}"' in post(client, f"/planned-work/{change_id}/notices", notice_body(rows, "zz"), 409)["detail"]
+    assert post(client, f"/planned-work/{change_id}/notices", notice_body(rows, wanted))["draft"]["proposal"] == wanted
+    assert not any(w in wanted for w in ("send them", "approve", "move", "new date", "postpone"))
 
 
 def test_sending_needs_a_named_service_manager_an_approved_change_and_a_saved_draft(client):
@@ -528,7 +552,8 @@ def test_a_newly_approved_change_arrives_with_planned_work_on_real_equipment(cli
         assert set(body["resources"]) <= set(store.data["inv_resources"]) and added["terms_missed"] == 0
         kinds.append([p["worked_out"]["mark"] for p in added["parties_to_tell"]])
     assert kinds == [["inside the term"], ["inside the term"] * 3, ["no notice needed"]]
-    assert post(client, "/planned-work/CHG-9301/notices", notice_body())["draft"]["version"] == 1
+    assert post(client, "/planned-work/CHG-9301/notices", notice_body(proposal="read the notice to Home and mobile customers "
+                                                                          "in Port Ilvane first, it is the first to go, by 14 Jan 2027"))["draft"]["version"] == 1
     client.post("/admin/reset/change", headers=H)
     assert store.data == build_all(TODAY_D)
 

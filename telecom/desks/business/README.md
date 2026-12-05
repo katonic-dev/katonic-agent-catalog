@@ -65,7 +65,7 @@ A mark that is not a failure is never red, and no mark is green. No mark is a de
 
 **A decision on this desk is a record and nothing more.** It makes no quote, submits no tender, sends no report and grants no credit. "Send to pricing" does not call the business system's `approve_quote`, "Accept the answers" does not call `submit_tender_response`, and "Send the report" does not call `send_service_level_report`: the desk calls no change operation of the operator in this pack. The account manager, the pricing desk, the bid manager and the service manager record their own decisions in the business system. In the Service Level Report workflow, the sending waits for the service manager's approval at its own Approve step. The person who entered a case cannot decide it.
 
-A button is marked "Agent's proposal" where the proposal is a step this desk has. "for the account manager and the pricing desk, complete" and the two proposals "for the pricing desk, ..." mark Send to pricing. "for the account manager, with points that could not be confirmed" marks Ask the customer. "for the bid manager, every question has a source" marks Accept the answers. "for the service manager to check and send" marks Send the report. The other proposals mark no button: the person decides what follows.
+A button is marked "Agent's proposal" where the proposal is a step this desk has. A quote proposal that starts "pass" (a discount or a term for the pricing desk) or "decide on a quote for" marks Send to pricing. One that starts "ask the customer about" or "settle with the customer" marks Ask the customer. A proposal on a tender marks no button: it names what the bid manager reads, settles or decides first, such as "ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026", and the bid manager decides whether the answers stand. "for the service manager to check and send" marks Send the report. The other proposals mark no button: the person decides what follows.
 
 The server refuses a decision the kind does not offer.
 
@@ -86,16 +86,16 @@ In the order of the queue.
 | CTR-4805, October 2026 | Service report | Two notes of TT-6808 give different causes: OUT-7807 disagree; SL-1 99.843 percent, missed. Proposal: with an outage the terms do not settle |
 | CTR-4899 | Service report | A short reply: the business system holds no such contract |
 | CTR-4801, November 2026 | Service report | A short reply: the month is not over, and nothing is measured |
-| TND-4701 | Tender | Nine rows: questions 1, 2 and 4 answered; 3 close, not the same (ANS-04); 5 source expired (CRT-02); 6 answered, source on its expiry day (ANS-07); 7 and 9 no source; 8 disagree (ANS-10 and ANS-11). Four answer cards. Proposal: with questions that have no usable source |
-| TND-4702 | Tender | Four rows answered, four answer cards. Proposal: every question has a source |
+| TND-4701 | Tender | Nine rows: questions 1, 2 and 4 answered; 3 close, not the same (ANS-04); 5 source expired (CRT-02); 6 answered, source on its expiry day (ANS-07); 7 and 9 no source; 8 disagree (ANS-10 and ANS-11). Four answer cards. Proposal: ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026 |
+| TND-4702 | Tender | Four rows answered, four answer cards. Proposal: read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026 |
 | TND-4799 | Tender | A short reply: the business system holds no such tender |
-| REQ-4601 | Quote | Three lines confirmed; USD 43,200.00, connection charges waived. Proposal: complete |
-| REQ-4602 | Quote | Line 2 asks 1 Gbps where the top speed is 300 Mbps: speed above what the address takes; USD 14,360.00 for 1 of 2 lines |
-| REQ-4603 | Quote | "Unit 4, Quarry Lane, Dunmere" is not found: could not be confirmed; USD 4,640.00 for 1 of 2 lines |
-| REQ-4604 | Quote | "15 percent off, as discussed": a row for the pricing desk; the quote stays at USD 50,400.00. Proposal: a discount is asked for |
-| REQ-4605 | Quote | Availability of 99.99 percent is asked: not in the catalogue, the two levels offered named |
-| REQ-4606 | Quote | A term of 60 months: no factor and no total; rules silent. Proposal: the price rules do not cover it |
-| REQ-4607 | Quote | Line 2 keyed at 100 Mbps, the text says 1 Gbps: disagree; priced as keyed |
+| REQ-4601 | Quote | Three lines confirmed; USD 43,200.00, connection charges waived. Proposal: decide on a quote for REQ-4601 with the pricing desk, every line of it is confirmed and priced by the system |
+| REQ-4602 | Quote | Line 2 asks 1 Gbps where the top speed is 300 Mbps: speed above what the address takes; USD 14,360.00 for 1 of 2 lines. Proposal: ask the customer about the speed of line 2 before REQ-4602 is quoted, its address takes at most 300 Mbps |
+| REQ-4603 | Quote | "Unit 4, Quarry Lane, Dunmere" is not found: could not be confirmed; USD 4,640.00 for 1 of 2 lines. Proposal: ask the customer about the address of line 2 before REQ-4603 is quoted, the inventory does not find it |
+| REQ-4604 | Quote | "15 percent off, as discussed": a row for the pricing desk; the quote stays at USD 50,400.00. Proposal: pass the discount asked for on REQ-4604 to the pricing desk to decide, the draft holds the price list's figures |
+| REQ-4605 | Quote | Availability of 99.99 percent is asked: not in the catalogue, the two levels offered named. Proposal: ask the customer about what REQ-4605 asks that the price rules do not offer, the draft prices only what was keyed |
+| REQ-4606 | Quote | A term of 60 months: no factor and no total; rules silent. Proposal: pass the 60-month term of REQ-4606 to the pricing desk to decide, the price rules hold no factor for it |
+| REQ-4607 | Quote | Line 2 keyed at 100 Mbps, the text says 1 Gbps: disagree; priced as keyed. Proposal: settle with the customer which of the text and keyed line 2 holds before REQ-4607 is quoted, the two differ |
 | REQ-4699 | Quote | A short reply: the business system holds no such requirement |
 
 Between them: cases that go straight through (REQ-4601, TND-4702, CTR-4803), cases that go back (REQ-4602, REQ-4603, REQ-4605, REQ-4607 to the customer), cases where the rules or the terms are silent (REQ-4606, CTR-4804), and cases the system does not hold (REQ-4699, TND-4799, CTR-4899). Every mark and every proposal of the three agents is in the queue.

@@ -20,11 +20,11 @@ Sets a SIM swap request against the operator's seven-step identity procedure, on
 - Shows both values where the request and the account disagree, each after the id of its record, and chooses neither.
 - Says so where the procedure does not cover a request, such as one made by a person who holds a power of attorney and is not recorded on the account.
 - Saves the check as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the member of staff, every step is present; for the member of staff, with a point to settle first; for the fraud desk before any approval; or for the fraud desk, the procedure does not cover it. Where a proposal for the fraud desk and one for the member of staff both fit, the fraud desk's is given.
+- Ends with one proposal line that names the next step, the first of seven that fits, with the ids of the request: pass it to the fraud desk to decide, where a row is procedure silent; pass it to the fraud desk before any approval, where a row is inside the limit (with the hours since the last SIM change), where the last SIM change could not be read, where ID-6 finds a change on the account inside its days, or where another row is worth a look; settle the steps marked missing or disagree before the request is decided; otherwise look at the request's documents before deciding it, because the check read them from their text only. No proposal approves or refuses the swap.
 
 ## What it does not do
 
-- Approve or refuse a swap, or record a decision. A member of staff decides every swap. "Every step is present" is a statement about the procedure, not an approval.
+- Approve or refuse a swap, or record a decision. A member of staff decides every swap. "Every step is present" is a statement about the procedure, not an approval, and the proposal then names the documents the member of staff still looks at.
 - Change a SIM, a request or an account.
 - Tell a customer anything, or ask a customer for a document.
 - Accuse anybody. The check says what the request and the account show.
@@ -51,14 +51,14 @@ The identity procedure is also kept as a document, [`identity-procedure-for-a-si
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. Every request was received on 27 Nov 2026 and waits for a member of staff to decide.
 
-- `SWP-1701`: everything the procedure asks for is present. Seven rows. Proposal: for the member of staff, every step is present.
-- `SWP-1702`: the one document sent is a picture of a household water bill, and no document number was given. ID-2 is missing. Proposal: for the member of staff, with a point to settle first.
-- `SWP-1703`: the request gives the date of birth 14 Mar 1988 and the account holds 14 Mar 1986. ID-3 is marked disagree and neither is chosen.
-- `SWP-1704`: the SIM last changed on 26 Nov 2026 at 20:10, 20 hours before the request. ID-5 is inside the limit. Proposal: for the fraud desk before any approval.
-- `SWP-1705`: the SIM last changed exactly 24 hours before the request, which is outside the limit. ID-5 is present. Proposal: for the member of staff, every step is present.
-- `SWP-1706`: the address was changed 2 days before the request and the contact number 1 day before. Two rows for ID-6, both worth a look, and eight rows in all. Proposal: for the fraud desk before any approval.
-- `SWP-1707`: a SIM change 9,600 hours before and a change of address 61 days before. Neither fires. Proposal: for the member of staff, every step is present.
-- `SWP-1708`: made by a person who holds a power of attorney and is not recorded on the account. ID-1 is marked procedure silent, ID-2 and ID-3 disagree. Proposal: for the fraud desk, the procedure does not cover it.
+- `SWP-1701`: everything the procedure asks for is present. Seven rows. Proposal: look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its text only.
+- `SWP-1702`: the one document sent is a picture of a household water bill, and no document number was given. ID-2 is missing. Proposal: settle ID-2 before SWP-1702 is decided, it is marked missing.
+- `SWP-1703`: the request gives the date of birth 14 Mar 1988 and the account holds 14 Mar 1986. ID-3 is marked disagree and neither is chosen. Proposal: settle ID-3 before SWP-1703 is decided, it is marked disagree.
+- `SWP-1704`: the SIM last changed on 26 Nov 2026 at 20:10, 20 hours before the request. ID-5 is inside the limit. Proposal: pass SWP-1704 to the fraud desk before any approval, the SIM of LIN-1234 changed 20 hours before the request.
+- `SWP-1705`: the SIM last changed exactly 24 hours before the request, which is outside the limit. ID-5 is present. Proposal: look at SWP-1705-D1 before deciding SWP-1705, the check read the document from its text only.
+- `SWP-1706`: the address was changed 2 days before the request and the contact number 1 day before. Two rows for ID-6, both worth a look, and eight rows in all. Proposal: pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on ACC-1136 inside its days.
+- `SWP-1707`: a SIM change 9,600 hours before and a change of address 61 days before. Neither fires. Proposal: look at SWP-1707-D1 before deciding SWP-1707, the check read the document from its text only.
+- `SWP-1708`: made by a person who holds a power of attorney and is not recorded on the account. ID-1 is marked procedure silent, ID-2 and ID-3 disagree. Proposal: pass SWP-1708 to the fraud desk to decide, no step of the identity procedure covers it.
 
 Everyone and everything in the simulated operator is simulated.
 

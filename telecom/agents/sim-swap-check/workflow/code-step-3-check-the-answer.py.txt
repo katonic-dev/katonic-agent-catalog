@@ -15,10 +15,19 @@ QUOTE_LIMIT = 300
 SHOWN_LIMIT = 100
 AUTHOR = "SIM Swap Check (workflow form)"
 NOTHING = "Nothing was checked or saved."
-EVERY_STEP = "for the member of staff, every step is present"
-SETTLE = "for the member of staff, with a point to settle first"
-FRAUD_DESK = "for the fraud desk before any approval"
-SILENT = "for the fraud desk, the procedure does not cover it"
+EVERY_STEP = "every step present"
+SETTLE = "a point to settle"
+FRAUD_DESK = "the fraud desk first"
+SILENT = "the procedure silent"
+FOR_THE_DESK = "pass %s to the fraud desk to decide, no step of the identity procedure covers it"
+SIM_CHANGED = "pass %s to the fraud desk before any approval, the SIM of %s changed %s before the request"
+SIM_NOT_READ = "pass %s to the fraud desk before any approval, the last SIM change of %s could not be read"
+ACCOUNT_CHANGED = "pass %s to the fraud desk before any approval, ID-6 finds a change on %s inside its days"
+DECISION_RECORDED = "pass %s to the fraud desk before any approval, a decision is already recorded on the request"
+SETTLE_ONE = "settle %s before %s is decided, it is marked %s"
+SETTLE_MANY = "settle %s before %s is decided, each is marked missing or disagree"
+LOOK_AT_ONE = "look at %s before deciding %s, the check read the document from its text only"
+LOOK_AT_MANY = "look at %s before deciding %s, the check read the documents from their text only"
 FURTHER = "-"
 COULD_NOT_READ = "The network's record of the last SIM change could not be read, so the hours before the request were not counted."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -451,8 +460,8 @@ def check_rows(request, procedure, lookup, judged):
     return rows + _further_rows(request, judged)
 
 
-def proposal(rows):
-    """The first line of the list that fits: the fraud desk's proposals come before the member of staff's."""
+def route(rows):
+    """Who looks first: the fraud desk's two routes come before the member of staff's two."""
     marks = [row["mark"] for row in rows]
     if "procedure silent" in marks:
         return SILENT
@@ -461,6 +470,39 @@ def proposal(rows):
     if "missing" in marks or "disagree" in marks:
         return SETTLE
     return EVERY_STEP
+
+
+def proposal(request, lookup, rows):
+    """The next step, the first of seven that fits, from the rows and the reads. Each names a step for the fraud desk or the
+    member of staff and approves nothing: where every step is present, it names the documents that were judged from their
+    text only, for the member of staff to look at. Every id and figure is the read's."""
+    kind, rid = route(rows), request["id"]
+    if kind == SILENT:
+        return FOR_THE_DESK % rid
+    if kind == FRAUD_DESK:
+        if any(r["mark"] == "inside the limit" for r in rows) and lookup:
+            return SIM_CHANGED % (rid, request["line_id"], _hours(lookup.get("hours_before_request")))
+        if any(r["step"] == "ID-5" and r["mark"] == "missing" for r in rows):
+            return SIM_NOT_READ % (rid, request["line_id"])
+        if any(r["step"] == "ID-6" and r["mark"] == "worth a look" for r in rows):
+            return ACCOUNT_CHANGED % (rid, request["account_id"])
+        return DECISION_RECORDED % rid
+    if kind == SETTLE:
+        steps, marks = [], []
+        for r in rows:
+            name = "the further finding" if r["step"] == FURTHER else r["step"]
+            if r["mark"] in ("missing", "disagree") and name not in steps:
+                steps.append(name)
+                marks.append(r["mark"])
+        if len(steps) == 1:
+            return SETTLE_ONE % (steps[0], rid, marks[0])
+        return SETTLE_MANY % (_listed(steps), rid)
+    documents = [d["id"] for d in request.get("documents") or [] if d.get("id")]
+    return (LOOK_AT_ONE if len(documents) == 1 else LOOK_AT_MANY) % (_listed(documents) or rid, rid)
+
+
+def _hours(count):
+    return "less than 1 hour" if not count else "1 hour" if count == 1 else "{:,} hours".format(count)
 
 
 def _how_made(request):
@@ -485,7 +527,7 @@ def summary_lines(request, procedure, lookup, judged):
     else:
         lines.append(" ".join("%s is marked %s: %s" % ("A further finding" if row["step"] == FURTHER else row["step"], row["mark"],
                                                        _sentence(_lower_start(row["what"]))) for row in open_rows))
-    chosen = proposal(rows)
+    chosen = route(rows)
     needs = []
     for row in open_rows:
         need = NEEDS.get((row["step"], row["mark"]))
@@ -510,10 +552,12 @@ def save_body(request, procedure, lookup, judged):
     body's fields at the top level, as the tool imported from the operator's OpenAPI file takes them: the rows, the
     proposal, the summary and the author."""
     rows = check_rows(request, procedure, lookup, judged)
+    read, steps = checked_reads(request, procedure)
     body = {"request_id": judged["request_id"],
             "rows": [{"step": r["step"], "what_the_request_and_the_account_show": r["what"] or "-", "source": r["source"] or "-",
                       "mark": r["mark"]} for r in rows],
-            "proposal": proposal(rows), "summary": "\n".join(summary_lines(request, procedure, lookup, judged)), "drafted_by": AUTHOR}
+            "proposal": proposal(read, checked_lookup(read, steps, lookup), rows),
+            "summary": "\n".join(summary_lines(request, procedure, lookup, judged)), "drafted_by": AUTHOR}
     if any("_" in str(value) for row in body["rows"] for value in row.values()) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the check never shows. %s"
                          % (judged["request_id"], NOTHING))

@@ -36,8 +36,8 @@ Write one row for every rule the porting rules hold, in the rules' order. Each r
 6. The two rules on the port date. The dates are the system's. Each of the two rows gives the system's sentence on the dates allowed, in full. Where the date asked for falls inside, both marks are met. Where it falls too early, the rule on the earliest date is not met and the rule on the latest date is met. Where it falls too late, the rule on the latest date is not met and the rule on the earliest date is met. Move no date and propose no other date: the row gives the dates the rules allow and nothing more.
 7. The rule on a range. Give the system's sentence on the range in full. A request for one number: the mark is does not apply. A range of which every number is on the losing account: met. A range of which a number is not on the losing account: not met, with each such number named as the system names it, followed by this sentence, word for word: "The porting desk decides whether the rest may go." Do not propose that the other numbers are ported and do not say that they can be.
 8. Where the rules are silent. Beside the case of step 1, read the request's free text, the losing operator's record and the notes for a matter that bears on whether the port may go ahead and that no rule speaks of, such as a request made for an account holder who has died. The row of the rule nearest to the matter is then marked rules silent, gives the fact with its source, and says that no rule speaks of it. Never use the mark for something a rule does speak of and the request only lacks.
-9. The proposal. Go down this list and take the first line that fits. A row is marked rules silent: for the porting desk, the rules do not cover it. A row is marked not met, missing or different, with a note: for the porting desk, with points to settle. Otherwise, with every row marked met or does not apply: for the porting desk, complete.
-10. What the proposal means. Complete is a statement about the rules. It is not an approval and it does not say the port should go ahead. Points to settle does not say the port should be rejected.
+9. The proposal names the next step of the porting desk: the first of the five lines in the reply's shape that fits, with the ids, numbers and dates of the read.
+10. What the proposal means. Every rule met is a statement about the rules. It is not an approval and it does not say the port should go ahead. A rule to settle does not say the port should be rejected. No proposal approves or rejects the port, moves a date, tells the customer or writes to another operator.
 11. The status. The check reads the same whatever the status of the request. A request already approved or rejected is still checked, and the check changes nothing about it.
 
 ## Saving your draft
@@ -72,10 +72,12 @@ Nobody is accused. The check says what the request and the records show. It does
   Source is where the fact comes from: the request's id, the losing operator's name for its record, and the account's id for a note.
   Mark is exactly one of these six, in lower case: met; not met; missing; different, with a note; does not apply; rules silent.
   A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell in another column than Rule holds only "-".
-- A blank line, then the last line, which starts "Proposal:" and is exactly one of these three:
-  "Proposal: for the porting desk, complete"
-  "Proposal: for the porting desk, with points to settle"
-  "Proposal: for the porting desk, the rules do not cover it"
+- A blank line, then the last line, which starts "Proposal:" and names the next step of the porting desk. It is the first of these five that fits, with the ids, numbers and dates of the read in the place of the examples:
+  "Proposal: decide what holds for PR-1 of PRT-4590, the porting rules do not say", where a row is marked rules silent; for two or more, "for PR-1 and PR-4 of PRT-4590";
+  "Proposal: settle +999 555 0300 before PRT-4590 is decided, it is not on the losing operator's record", where PR-8 is marked not met: every number of the range the system gives as not on the losing account; for two or more, "+999 555 0300 and +999 555 0301" and "they are";
+  "Proposal: decide whether the note on ACC-1195 settles the name of PRT-4590, the request and the losing operator's record give two names", where a row is marked different, with a note: the account of the request; for the reference number, "the reference number" and "two reference numbers"; for both, "the name and reference number" and "two names and two reference numbers";
+  "Proposal: settle PR-4 before PRT-4590 is decided, it is marked missing", where one row is marked not met or missing, with its mark; for two or more, "Proposal: settle PR-4 and PR-6 before PRT-4590 is decided, each is marked not met or missing";
+  "Proposal: decide on PRT-4590, every rule is met or does not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan 2027", in every other case, with the dates the system gives.
   Write nothing after that line.
 
 ## The marks
@@ -93,7 +95,7 @@ Nobody is accused. The check says what the request and the records show. It does
 - A row with two values that differ shows both, each after the record that gives it, and chooses neither.
 - A row marked different, with a note shows the note with its date and its author's role.
 - The summary gives the dates the rules allow as the system gives them, and holds no count of marks.
-- The marks, the saved draft and the proposal agree with the list of step 9.
+- The marks, the saved draft and the proposal agree, and the proposal is the first of the five that fits, with every id, number and date the read's.
 - No row says that a port should go ahead, be rejected or be moved to another date.
 - The reply says the draft was saved only if the system said it was applied.
 
