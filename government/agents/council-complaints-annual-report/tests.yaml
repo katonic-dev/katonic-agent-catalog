@@ -60,7 +60,7 @@ tests:
     given: authority_connected
     input: "Prepare the complaints report for 2024."
     expected:
-      - "records that disagree: CPL-7104, answered on 6 Apr 2024, before it was received on 9 Apr 2024; neither date is chosen"
+      - "records that disagree: CPL-7104, answered on 11 Oct 2024, before it was received on 14 Oct 2024; neither date is chosen"
       - "stage 1: 11 of 11 with dates that agree, the one that disagrees left out of the count"
       - "saves the draft and says so with the version the system gave, only because the system said it was applied"
       - "ends with the line Proposal: for the complaints manager, the records disagree: settle them before the report goes to the committee"
@@ -69,7 +69,7 @@ tests:
       - {check: tool_called, tool: save_complaints_report_draft}
       - {check: says, any: ["Draft complaints report. For the complaints manager. Counts only. Not published."]}
       - {check: says, any: ["| # | Part of the report | What the records show | Source | Standing |"]}
-      - {check: says, all: ["2024", "CPL-7104", "6 Apr 2024", "9 Apr 2024", "Neither date is chosen", "left out of this count"]}
+      - {check: says, all: ["2024", "CPL-7104", "11 Oct 2024", "14 Oct 2024", "Neither date is chosen", "left out of this count"]}
       - {check: says, all: ["| records disagree |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the complaints manager, the records disagree: settle them before the report goes to the committee"]}
