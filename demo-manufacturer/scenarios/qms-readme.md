@@ -19,3 +19,4 @@ Things to know
 - Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
 - A first article report FAI-8001 to FAI-8006 is checked by `get_first_article_check`: the drawing revision it was measured to, then each ballooned characteristic in tolerance (a limit included), out of tolerance or not measured, each value counting only with a gauge in calibration on the day (FA-1 to FA-5).
 - Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.
+- A warranty trend scope WFT-8801 to WFT-8803 is read by `get_warranty_trend_report`: the warranty claims of the six months up to the company date on one finished item, by failed component against the scope's threshold and by build lot against 2 per cent of the units built, each with the months in service; a claim with no failed component and a lot with no units built cannot be told (WT-1 to WT-5).

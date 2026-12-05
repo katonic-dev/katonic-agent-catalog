@@ -5,14 +5,14 @@ from __future__ import annotations
 
 from ..common import Ctx, make_subapp
 from . import (qms_approvals, qms_first_article, qms_gauges, qms_inspection, qms_ncr, qms_notices, qms_patterns,
-               qms_procedures, qms_scar, qms_warranty)
+               qms_procedures, qms_scar, qms_trends, qms_warranty)
 
 KEY = "qms"
 TITLE = "QMS"
 LINE = "Quality management: specifications, gauges, inspection records and non-conformance reports."
 
 PARTS: list = [qms_ncr, qms_scar, qms_warranty, qms_procedures, qms_gauges, qms_inspection, qms_patterns, qms_approvals,
-               qms_notices, qms_first_article]
+               qms_notices, qms_first_article, qms_trends]
 
 
 def build(ctx: Ctx):
