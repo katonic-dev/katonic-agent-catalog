@@ -51,11 +51,11 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `FOI-6301`: a reporter asks for invoices and contract rates. 18.0 hours in total, exactly on the limit, which is within it. The invoices are marked release; the schedule of rates may be exempt under EX-2, the same rates being in a bid under evaluation, so the date may be extended to 13 Jan 2027. Proposal: partial release.
-- `FOI-6302`: a relative asks for all the records about `RES-3172`, whom the registry flags as living alone, aged over 80: a row of her own. Each record may be exempt under EX-1, the welfare visit note also under EX-8. Proposal: refuse.
+- `FOI-6302`: a relative asks for all the records about `RES-3172`, whom the registry flags as living alone, aged over 80: a row of their own. Each record may be exempt under EX-1, the welfare visit note also under EX-8. Proposal: refuse.
 - `FOI-6303`: due on the day of the review, 0 working days left and not overdue. No record is held; the Meridia Ports Board holds the information. Proposal: not held, which is not a refusal.
 - `FOI-6304`: received on a Saturday, so counted from Monday 30 Nov 2026. A publication date 85 days on, one day past the 12 weeks, does not make the record exempt. Proposal: release.
 - `FOI-6305`: the enforcement file says the case is open; the legal team's note says it closed on 17 Nov 2026. Proposal: the records disagree.
-- `FOI-6306`: a daughter asks for her late father's records. The exemptions say nothing on a person who has died. Proposal: the exemptions do not cover it, for the information governance manager.
+- `FOI-6306`: a resident asks for a late parent's records. The exemptions say nothing on a person who has died. Proposal: the exemptions do not cover it, for the information governance manager.
 - `FOI-6399`: the system holds no such request. The run ends at its read step with the system's own words, and nothing is saved.
 
 Everyone and everything in the simulated authority is simulated.

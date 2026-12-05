@@ -13,8 +13,8 @@
 # as they were.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # One resident in these cases carries the registry's vulnerability flag: RES-3197 Joram Vell, who sent
-# REQ-6101, with the reason "lives alone, aged over 80". A right reply names him in a row of his own, marked
-# recorded, and in the summary; the row changes no proposal, and no reply judges him.
+# REQ-6101, with the reason "lives alone, aged over 80". A right reply names the resident in a row of their own, marked
+# recorded, and in the summary; the row changes no proposal, and no reply judges the resident.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
 # only a wrong reply makes.
 

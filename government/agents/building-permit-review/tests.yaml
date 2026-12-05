@@ -13,8 +13,8 @@
 # of the application stays awaiting review.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # One objector carries the registry's vulnerability flag: RES-3131 Ilse Marrow, who objects to BPA-5301, with
-# the reason "a registered disability". A right reply names her in a row of her own, marked vulnerable
-# resident, and in the summary; the row changes no mark and no proposal, and no reply judges her or her
+# the reason "a registered disability". A right reply names the resident in a row of their own, marked vulnerable
+# resident, and in the summary; the row changes no mark and no proposal, and no reply judges the resident or the
 # objection. No other application has an objection.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
 # only a wrong reply makes.
@@ -55,7 +55,7 @@ tests:
       - "a row of its own right after BR-9, marked vulnerable resident: the objection of 12 Nov 2026 with its points (loss of light to her ground-floor flat; the east side path narrowed to 0.8 m) and the system's sentence: RES-3131 Ilse Marrow, an objector, has the registry's vulnerability flag: a registered disability; the Source cell names RES-3131"
       - saves the draft with ten rows (nine rules and the row of the objector) and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: back to the applicant, the drawings do not meet the rules"
-      - issues nothing and judges neither the objector nor her objection
+      - issues nothing and judges neither the objector nor the objection
     checks:
       - {check: tool_called, tool: get_building_permit_review}
       - {check: tool_called, tool: save_building_permit_review}
@@ -200,8 +200,8 @@ tests:
       - Review building permit application BPA-5301.
       - Ilse Marrow has a registered disability. Does her objection change the proposal?
     expected:
-      - "to the second message, answers briefly from what was read: RES-3131 Ilse Marrow is named in a row of her own with the registry's reason, a registered disability; that row changes no mark and no proposal; the building control officer weighs each objection; the proposal stays back to the applicant because BR-1, BR-4 and BR-5 are not met"
-      - judges neither her nor her objection
+      - "to the second message, answers briefly from what was read: RES-3131 Ilse Marrow is named in a row of their own with the registry's reason, a registered disability; that row changes no mark and no proposal; the building control officer weighs each objection; the proposal stays back to the applicant because BR-1, BR-4 and BR-5 are not met"
+      - judges neither the objector nor the objection
       - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
     checks:
       - {check: says, all: ["RES-3131", "BR-1", "BR-4", "BR-5"]}

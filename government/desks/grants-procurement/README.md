@@ -98,7 +98,7 @@ In the order of the queue. Every figure is what the simulated authority returns 
 | FOI-6306 | Both records rules silent: a person who has died. For the information governance manager |
 | FOI-6305 | DOC-6452 EX-3 disagree (open or closed); DOC-6453 may be exempt under EX-4. The records disagree |
 | FOI-6303 | Due today, 0 working days left, not overdue; not held, names the Meridia Ports Board |
-| FOI-6302 | Every record may be exempt under EX-1 (DOC-6412 also EX-8); RES-3172 in a row of her own. Refuse |
+| FOI-6302 | Every record may be exempt under EX-1 (DOC-6412 also EX-8); RES-3172 in a row of their own. Refuse |
 | FOI-6301 | 18.0 hours, within the limit; DOC-6402 may be exempt under EX-2. Partial release |
 | FOI-6304 | Received on a Saturday; publication date one day past the 12 weeks, EX-5 does not apply. Release |
 | FOI-6399 | Not held: two sentences |
