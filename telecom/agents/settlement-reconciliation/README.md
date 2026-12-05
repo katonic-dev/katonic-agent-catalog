@@ -19,7 +19,7 @@ Sets a partner operator's monthly settlement statement beside the operator's own
 - Puts a row within tolerance down to a currency rounding only where the partner's cover note says the amounts were converted from another currency, and quotes the note's words.
 - Where the partner's stated total and its rows do not add up to the same, gives both and chooses neither.
 - Saves the differences as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the settlement analyst, no difference over the tolerance; or with differences to decide.
+- Ends with one proposal line that names the settlement analyst's next step, the first of five that fits, with the row numbers and figures of the system's measure: settle the stated total first, where the rows do not add up to it; ask the partner for the records behind a row the operator holds no record of; look into a row that differs with no cause in the records; read the rows that differ or are declared twice and decide what is disputed; or nothing to act on, where every row agrees or is within tolerance and the totals agree. The proposal decides nothing.
 
 ## What it does not do
 
@@ -45,9 +45,9 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `STM-5401`: Halden Telecom, October 2026, six rows. Row 2 uses the rate of the first half of the month for the whole of it (USD 320.00, 15.38 percent); row 3 is exactly on the tolerance of 1.0 percent and so within it; row 4 holds a day of the month before, which `STM-5405` already carried; row 5 is a route the operator holds no record of; row 6 repeats row 3. The rows less the operator's own: USD 1,530.00. Proposal: with differences to decide.
-- `STM-5402`: Skerry Mobile, roaming. Two rows differ by a cent or two, within tolerance, and the cover note says the amounts were converted from the partner's currency. Proposal: no difference over the tolerance.
-- `STM-5403`: Quillhaven Telecom. Row 2 differs by 6,000 minutes and USD 90.00 and the records show no cause. The partner states USD 3,490.00 and its rows add up to USD 3,440.00: both given, marked disagree.
+- `STM-5401`: Halden Telecom, October 2026, six rows. Row 2 uses the rate of the first half of the month for the whole of it (USD 320.00, 15.38 percent); row 3 is exactly on the tolerance of 1.0 percent and so within it; row 4 holds a day of the month before, which `STM-5405` already carried; row 5 is a route the operator holds no record of; row 6 repeats row 3. The rows less the operator's own: USD 1,530.00. Proposal: ask the partner for the records behind row 5 before deciding it, the operator holds none for its route.
+- `STM-5402`: Skerry Mobile, roaming. Two rows differ by a cent or two, within tolerance, and the cover note says the amounts were converted from the partner's currency. Proposal: nothing to act on, every row agrees or is within tolerance and the totals agree.
+- `STM-5403`: Quillhaven Telecom. Row 2 differs by 6,000 minutes and USD 90.00 and the records show no cause. The partner states USD 3,490.00 and its rows add up to USD 3,440.00: both given, marked disagree. Proposal: settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00.
 - `STM-5499`: the system holds no such statement. Nothing is saved.
 
 Everyone and everything in the simulated operator is simulated, the partner operators included.

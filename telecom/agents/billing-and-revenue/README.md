@@ -21,7 +21,7 @@ After a bill cycle closes, reads the run that sets what the rating gives beside 
 - Writes one table row for each group, with the system's sentences in full and one mark: likely cause shown, no cause shown, explained, within tolerance or incomplete.
 - Saves the findings as a draft. The billing system adds the count and the total of each group, and the table gives them as the system gave them. It adds up nothing itself.
 - Says the findings were saved only if the system's reply says so.
-- Ends with one proposal line: for the revenue assurance team; or for the revenue assurance team, the comparison is incomplete.
+- Ends with one proposal line that names the next step for the team, the first of five that fits: load the usage file the run names and run the comparison again, for a comparison that is not complete; nothing to act on, where no difference is over the tolerance; look into the rows whose records show no cause first; check the largest group with a likely cause first; or nothing to act on, where the records explain every difference over the tolerance. Code picks it from the run and fills in its rows, dates and cause. It decides nothing.
 
 ## What it does not do
 
@@ -57,8 +57,9 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - rows 12 and 13: over tolerance, and the records show no cause. 2 rows, USD +3.52. Row 12 is USD +0.02, which is over the tolerance.
   - row 4: a change of plan whose billed amount equals the working. Explained, no finding.
   - row 11: USD +0.01, exactly on the tolerance. Within tolerance, no finding.
-- `RA-4302`: the cycle that closed on 20 Oct 2026. Two rows, both within tolerance. Nothing is raised.
-- `RA-4303`: the business accounts' cycle that closed on 25 Nov 2026. The usage file of 24 Nov 2026 was not loaded. The four rows are grouped and every group is marked incomplete. Proposal: for the revenue assurance team, the comparison is incomplete.
+  Proposal: look into rows 12 and 13 first, the records show no cause.
+- `RA-4302`: the cycle that closed on 20 Oct 2026. Two rows, both within tolerance. Nothing is raised. Proposal: nothing to act on, no difference is over the tolerance.
+- `RA-4303`: the business accounts' cycle that closed on 25 Nov 2026. The usage file of 24 Nov 2026 was not loaded. The four rows are grouped and every group is marked incomplete. Proposal: load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row.
 - `RA-4399`: the system holds no such run. The run stops at the read and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.

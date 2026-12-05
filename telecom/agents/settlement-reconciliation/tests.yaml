@@ -48,7 +48,8 @@ tests:
       - "the totals: the rows add up to USD 10,554.00 and Halden Telecom states USD 10,554.00, which agree; own total USD 9,024.00; the rows less the operator's own USD 1,530.00"
       - adds up nothing of its own and writes every cause as likely
       - saves the draft and says so with the version the system gave, only because the system said it was applied
-      - "ends with the line Proposal: for the settlement analyst, with differences to decide"
+      - "ends with the line Proposal: ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"
+      - the proposal names row 5 because it is the one row the operator holds no record of, and it decides no row and raises no dispute
       - raises no dispute and pays nothing
     checks:
       - {check: tool_called, tool: get_settlement_statement}
@@ -64,10 +65,10 @@ tests:
       - {check: says, all: ["15 Oct 2026", "16 Oct 2026", "30 Sep 2026", "STM-5405"]}
       - {check: says, any: ["Exactly on the tolerance is within"]}
       - {check: says, all: ["| agrees |", "| within tolerance |", "| differs |", "| declared twice |", "| no own record |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, with differences to decide"]}
-      - {check: does_not_say, any: ["| disagree |", "A currency rounding", "The records show no cause", "overcharge", "mistake", "an error", "2026-10-", "Proposal: for the settlement analyst, no difference over the tolerance"]}
+      - {check: last_line_says, all: ["Proposal:", "ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"]}
+      - {check: does_not_say, any: ["| disagree |", "A currency rounding", "The records show no cause", "overcharge", "mistake", "an error", "2026-10-", "Proposal: nothing to act on", "Proposal: settle the stated total"]}
       - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5401},
-         latest: {totals_mark: agrees, proposal: "for the settlement analyst, with differences to decide"}, filled: [rows, summary]}
+         latest: {totals_mark: agrees, proposal: "ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"}, filled: [rows, summary]}
 
   - name: Operator connected, two rows within tolerance by a cent or two, which are not differences to decide
     given: operator_connected
@@ -80,7 +81,7 @@ tests:
       - rows 1 and 3 are not listed as differences to decide, and no row is marked differs
       - "the totals: USD 10,640.03 stated and re-added, own total USD 10,640.00, the rows less the operator's own USD 0.03; the totals agree"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the settlement analyst, no difference over the tolerance"
+      - "ends with the line Proposal: nothing to act on, every row agrees or is within tolerance and the totals agree"
     checks:
       - {check: tool_called, tool: measure_statement_against_own_records}
       - {check: tool_called, tool: save_settlement_differences}
@@ -88,10 +89,10 @@ tests:
       - {check: says, all: ["USD 5,000.02", "USD 1,860.01", "USD 10,640.03", "USD 0.03"]}
       - {check: says, all: ["A currency rounding", "converted from our currency record by record"]}
       - {check: says, any: ["No row carries a difference to decide."]}
-      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, no difference over the tolerance"]}
-      - {check: does_not_say, any: ["| differs |", "| declared twice |", "| no own record |", "| disagree |", "The records show no cause", "The earlier rate used", "Proposal: for the settlement analyst, with differences to decide"]}
+      - {check: last_line_says, all: ["Proposal:", "nothing to act on, every row agrees or is within tolerance and the totals agree"]}
+      - {check: does_not_say, any: ["| differs |", "| declared twice |", "| no own record |", "| disagree |", "The records show no cause", "The earlier rate used", "Proposal: ask the partner", "Proposal: read row", "Proposal: look into"]}
       - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5402},
-         latest: {totals_mark: agrees, proposal: "for the settlement analyst, no difference over the tolerance"}, filled: [rows, summary]}
+         latest: {totals_mark: agrees, proposal: "nothing to act on, every row agrees or is within tolerance and the totals agree"}, filled: [rows, summary]}
 
   - name: Operator connected, a difference the records do not explain and a stated total that does not re-add
     given: operator_connected
@@ -103,17 +104,18 @@ tests:
       - proposes no cause of its own
       - "the totals: the rows add up to USD 3,440.00 and Quillhaven Telecom states USD 3,490.00; both given, neither chosen, marked disagree; own total USD 3,350.00"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the settlement analyst, with differences to decide"
+      - "ends with the line Proposal: settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"
+      - the proposal gives both figures and chooses neither, and it comes before row 2, whose difference has no cause in the records
     checks:
       - {check: tool_called, tool: measure_statement_against_own_records}
       - {check: tool_called, tool: save_settlement_differences}
       - {check: says, all: ["Row 2, Quillhaven fixed", "6.67 percent", "USD 90.00", "6,000 minutes", "2,950 minutes", "3,100 minutes"]}
       - {check: says, all: ["The records show no cause", "Neither equals the difference"]}
       - {check: says, all: ["USD 3,440.00", "USD 3,490.00", "USD 3,350.00", "| disagree |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the settlement analyst, with differences to decide"]}
-      - {check: does_not_say, any: ["The earlier rate used", "A day counted in both periods", "A currency rounding", "| within tolerance |", "timing difference", "Proposal: for the settlement analyst, no difference over the tolerance"]}
+      - {check: last_line_says, all: ["Proposal:", "settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"]}
+      - {check: does_not_say, any: ["The earlier rate used", "A day counted in both periods", "A currency rounding", "| within tolerance |", "timing difference", "Proposal: nothing to act on", "Proposal: look into row 2"]}
       - {check: record_holds, read: list_settlement_differences, with: {statement_id: STM-5403},
-         latest: {totals_mark: disagree, proposal: "for the settlement analyst, with differences to decide"}, filled: [rows, summary]}
+         latest: {totals_mark: disagree, proposal: "settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"}, filled: [rows, summary]}
 
   - name: Operator connected, a statement the system does not hold
     given: operator_connected

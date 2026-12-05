@@ -48,7 +48,8 @@ The agent counts no lines and no minutes. Every count of sign-ins, every peak, e
 
 `save_security_writeup` stores nothing and answers with a reason when:
 
-- a finding's mark or the proposal is not one of the fixed choices;
+- a finding's mark is not one of the fixed choices;
+- the proposal is not one the read of the alert supports: settle the two source addresses, only where the logs give different ones; settle a gap, a sign-in or a planned scan, only one the read returned, with its figures as the read gives them; read it as soon as the system's urgency mark says, only by that mark;
 - a finding has no words, or the first or second part of the write-up is empty;
 - a finding's source names a past incident the read of the alert did not give;
 - a finding's source names a line number the alert does not hold;

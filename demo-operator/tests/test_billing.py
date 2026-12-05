@@ -31,8 +31,11 @@ OPERATIONS = {"get_bill": "get", "list_bills_for_account": "get", "get_tariff": 
               "save_revenue_assurance_findings": "post", "get_bill_dispute": "get", "list_bill_disputes": "get",
               "get_adjustment_rules": "get", "save_dispute_investigation": "post", "list_billing_drafts": "get",
               "record_billing_correction": "post", "record_dispute_outcome": "post"}
-TEAM = "for the revenue assurance team"
-INCOMPLETE = "for the revenue assurance team, the comparison is incomplete"
+LIKELY = "check rows 1, 2 and 3 first, the largest group with a likely cause: a rating rule applied after its end date"
+NO_CAUSE = "look into rows 12 and 13 first, the records show no cause"
+LOAD = "load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"
+NOTHING_OVER = "nothing to act on, no difference is over the tolerance"
+EXPLAINED = "nothing to act on, the records explain every difference over the tolerance"
 CREDIT_FULL = "for billing staff, credit in full supported by the records"
 NOT_SUPPORTED = "for billing staff, not supported by the records"
 STAFF = {"decided_by": "Odile Farrant", "role": "billing staff"}
@@ -69,7 +72,7 @@ def total_of(client, rid, rows):
     return post(client, "/runs/sum", {"run_id": rid, "rows": rows})
 
 
-def findings(groups=None, proposal=TEAM, **extra):
+def findings(groups=None, proposal=LIKELY, **extra):
     groups = groups or [{"likely_cause": "A rating rule applied after its end date", "rows": [1, 2, 3],
                          "what_the_records_show": "RR-08 ended before the usage dates.", "mark": "likely cause shown"}]
     return {"groups": groups, "proposal": proposal, **extra}
@@ -731,13 +734,13 @@ def test_findings_are_a_draft_with_the_system_s_count_and_total_and_are_not_part
                "mark": "likely cause shown"},
               {"likely_cause": "A discount applied twice", "rows": "9; 10", "mark": "Likely cause shown"},
               {"likely_cause": "the records show no cause", "rows": [12, 13], "mark": "no cause shown"}]
-    saved = post(client, "/runs/RA-4301/findings", findings(groups, proposal="Proposal: for the revenue assurance team", drafted_by="billing-and-revenue"))
+    saved = post(client, "/runs/RA-4301/findings", findings(groups, proposal="Proposal: Look into rows 12 and 13 first, the records show no cause.", drafted_by="billing-and-revenue"))
     assert saved["applied"] is True and saved["kind"] == "draft" and saved["draft"]["version"] == 1
     assert [(g["rows"], g["count_and_total"], g["mark"]) for g in saved["draft"]["groups"]] == \
         [([1, 2, 3], "3 rows, USD -6.20", "likely cause shown"), ([9, 10], "2 rows, USD -20.00", "likely cause shown"),
          ([12, 13], "2 rows, USD +3.52", "no cause shown")]
     assert saved["draft"]["rows_in_no_group"] == [4, 5, 6, 7, 8, 11] and "Rows 4, 5, 6, 7, 8 and 11 of the run are in no group." in saved["message"]
-    assert saved["draft"]["groups"][1]["what_the_records_show"] == "-" and saved["draft"]["proposal"] == TEAM
+    assert saved["draft"]["groups"][1]["what_the_records_show"] == "-" and saved["draft"]["proposal"] == NO_CAUSE
     r = run(client, "RA-4301")
     assert r["drafts_on_file"] == {"revenue_assurance_findings": 1} and "A discount applied twice" not in json.dumps(r)
     assert {k: v for k, v in store.data["bl_runs"]["RA-4301"].items() if k != "findings_drafts"} == before
@@ -753,15 +756,23 @@ def test_findings_are_refused_with_409_and_say_what_was_wrong(client, store):
     assert r["detail"] == "RA-4301 has no row 14: its rows are numbered 1 to 13. Nothing was saved."
     two = [{"likely_cause": "x", "rows": [1, 2], "mark": "likely cause shown"}, {"likely_cause": "y", "rows": [2], "mark": "no cause shown"}]
     assert "Row 2 of RA-4301 is in more than one group" in post(client, "/runs/RA-4301/findings", findings(two), 409)["detail"]
-    assert "is complete, and the proposal says it is incomplete" in post(client, "/runs/RA-4301/findings", findings(proposal=INCOMPLETE), 409)["detail"]
+    early = post(client, "/runs/RA-4301/findings", findings(proposal=LOAD), 409)["detail"]
+    assert early == f"The proposal does not follow from RA-4301 and the groups sent. The proposal that follows is: {LIKELY}. Nothing was saved."
     late = post(client, "/runs/RA-4303/findings", findings(), 409)
-    assert "is not complete, and the proposal does not say so" in late["detail"] and "Nothing was saved." in late["detail"]
+    assert f"The proposal that follows is: {LOAD}." in late["detail"] and "Nothing was saved." in late["detail"]
+    old = post(client, "/runs/RA-4301/findings", findings(proposal="for the revenue assurance team"), 409)["detail"]
+    assert "does not follow from RA-4301" in old
+    one_more = [{"likely_cause": "x", "rows": [5], "mark": "likely cause shown"}, {"likely_cause": "y", "rows": [6, 7], "mark": "likely cause shown"}]
+    assert "check rows 6 and 7 first, the largest group with a likely cause: y." in post(client, "/runs/RA-4301/findings", findings(one_more), 409)["detail"]
     assert post(client, "/runs/RA-4301/findings", findings([{"likely_cause": "x", "rows": [1], "mark": "an error"}]), 422)["applied"] is False
     assert post(client, "/runs/RA-4301/findings", {**findings(), "groups": []}, 422)["applied"] is False
     assert store.data == before
-    ok = post(client, "/runs/RA-4303/findings", findings([{"likely_cause": "x", "rows": [1, 2, 3, 4], "mark": "incomplete"}], proposal=INCOMPLETE))
+    ok = post(client, "/runs/RA-4303/findings", findings([{"likely_cause": "x", "rows": [1, 2, 3, 4], "mark": "incomplete"}], proposal=LOAD))
     assert ok["applied"] is True and ok["draft"]["groups"][0]["count_and_total"] == "4 rows, USD -6.40" and "Every row of the run is in a group." in ok["message"]
-    within = post(client, "/runs/RA-4302/findings", findings([{"likely_cause": "Rounding, within the tolerance", "rows": [1, 2], "mark": "within tolerance"}]))
+    within = post(client, "/runs/RA-4302/findings", findings([{"likely_cause": "Rounding, within the tolerance", "rows": [1, 2], "mark": "within tolerance"}], proposal=NOTHING_OVER))
+    assert within["draft"]["proposal"] == NOTHING_OVER
+    explained = post(client, "/runs/RA-4301/findings", findings([{"likely_cause": "x", "rows": [4], "mark": "explained"}], proposal=EXPLAINED))
+    assert explained["draft"]["proposal"] == EXPLAINED
     assert within["draft"]["groups"][0]["count_and_total"] == "2 rows, USD 0.00"
 
 

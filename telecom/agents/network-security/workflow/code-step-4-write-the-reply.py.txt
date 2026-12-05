@@ -21,7 +21,13 @@ HEADING = "Draft security write-up. For the security team. Not issued."
 PARTS = ("What the alert is", "What the records show", "Past incidents like it and what each turned out to be",
          "What the records do not show")
 PART_FIELDS = ("what_the_alert_is", "what_the_records_show", "past_incidents_like_it", "what_the_records_do_not_show")
-PLAIN, SETTLE = "for the security team", "for the security team, with a point that needs settling first"
+SETTLE_ADDRESS = "settle which source address is right first, the logs give %s"
+SETTLE_GAP = "settle the gap of %s minutes in %s first, from %s to %s"
+READ_SIGN_IN = "read the sign-in that succeeded at %s first, %s line %s"
+CONFIRM_SCAN = "confirm that the planned scan on the record of %s ran"
+READ_BY_URGENCY = {"high": "read it first, the system marks its urgency high",
+                   "medium": "read it after any alert marked high, the system marks its urgency medium",
+                   "low": "read it after the alerts marked high or medium, the system marks its urgency low"}
 DECIDES = "The security team decides what the alert is and how to respond."
 NOT_SAY = "The records do not say what the alert is: the security team decides."
 KIND_SAYS = "The kind says what was measured, not what the alert is."
@@ -338,8 +344,26 @@ def findings(alert, judged):
     return rows
 
 
-def proposal(rows):
-    return SETTLE if any(row["mark"] in ("missing", "disagree") for row in rows) else PLAIN
+def proposal(alert, rows):
+    """The next step for the security team, the first of five that fits, each filled from the system's fields. It names
+    a step and how soon to read, and never what the alert is."""
+    alert = _loaded(alert)
+    if any(row["mark"] == "disagree" for row in rows):
+        given = []
+        for b in alert["readings"]["addresses"].get("by_log") or []:
+            given += [x for x in b.get("source_addresses") or [] if x not in given]
+        return SETTLE_ADDRESS % " and ".join(given)
+    gaps = [(item, gap) for item in alert["log_coverage"].get("items") or [] for gap in item.get("gaps") or []]
+    if any(row["mark"] == "missing" for row in rows) and gaps:
+        item, gap = gaps[0]
+        return SETTLE_GAP % (gap["minutes"], item["log"], gap["from_clock"], gap["to_clock"])
+    after = _after_failures(alert)
+    if after:
+        return READ_SIGN_IN % (after[0]["clock"], alert["id"], after[0]["line"])
+    scans = [row["source"] for row in rows if row["mark"] == "matches a planned scan"]
+    if scans:
+        return CONFIRM_SCAN % scans[0]
+    return READ_BY_URGENCY[alert["urgency_worked_out"]["mark"]]
 
 
 def urgency_words(alert):
@@ -444,7 +468,7 @@ def save_body(alert, judged):
     alert = _loaded(alert)
     rows = findings(alert, judged)
     return {"alert_id": alert["id"], "findings": rows, **dict(zip(PART_FIELDS, write_up(alert, judged))),
-            "proposal": proposal(rows), "drafted_by": AUTHOR, "not_accepted": list(judged["faults"])}
+            "proposal": proposal(alert, rows), "drafted_by": AUTHOR, "not_accepted": list(judged["faults"])}
 
 
 def render_reply(alert, judged, saved):
