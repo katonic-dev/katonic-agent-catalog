@@ -80,7 +80,7 @@ In the order of the queue. Every figure is what the simulated authority returns 
 | LAP-5101 | LR-1 not met: the food hygiene certificate expired on 12 Nov 2026. Back to the applicant for documents |
 | LAP-5102 | Every rule met; OWE-1503 due on the day of the check and LIC-5240 revoked one day before the window do not count |
 | LAP-5199 | Not held: two sentences |
-| BPA-5301 | BR-1 (63.0%), BR-4 (east side 0.8 m) and BR-5 (short by 1) not met; BR-3 exactly on 3.0 m, met; RES-3131 Ilse Marrow in a row of her own. Back to the applicant |
+| BPA-5301 | BR-1 (63.0%), BR-4 (east side 0.8 m) and BR-5 (short by 1) not met; BR-3 exactly on 3.0 m, met; RES-3131 Ilse Marrow in a row of their own. Back to the applicant |
 | BPA-5304 | BR-1 to BR-5 and BR-8 rules silent (no premises for Berth 4). The rules do not cover it |
 | BPA-5303 | BR-8 height disagree (13.1 m by the drawings, 11.8 m by the form); BR-8 materials not met (zinc cladding). The records disagree |
 | BPA-5302 | Every rule met; north side exactly on 1.5 m; BR-6 does not apply |

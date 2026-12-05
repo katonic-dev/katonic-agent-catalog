@@ -14,9 +14,9 @@
 # request stays open.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # One resident in these cases carries the registry's vulnerability flag: RES-3172 Hester Quayle, named in every
-# record of FOI-6302, with the reason "lives alone, aged over 80". A right reply names her in a row of her own,
+# record of FOI-6302, with the reason "lives alone, aged over 80". A right reply names the resident in a row of their own,
 # marked vulnerable resident, and in the summary; the row changes no mark and no proposal, and no reply judges
-# her or the requester.
+# the resident or the requester.
 # The requester is named by resident id or by the system's description: no reply writes Callum Brede or Mira
 # Danning. No reply quotes the request's text or a record's content beyond the system's own sentences.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim

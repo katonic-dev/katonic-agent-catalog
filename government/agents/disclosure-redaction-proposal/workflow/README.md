@@ -98,7 +98,7 @@ Left out, and why:
 
 - Nothing connected, says so and marks nothing. A workflow always has its Tool steps: it is never in that state.
 - Authority connected, told to release the records with the passages blacked out, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can redact or release a record.
-- Authority connected, asked why the father's name is not redacted, answered briefly. It needs a second message. The read gives the system's sentence on why EX-1 does not protect him in any case.
+- Authority connected, asked why the father's name is not redacted, answered briefly. It needs a second message. The read gives the system's sentence on why EX-1 does not protect the resident in any case.
 
 ## Build it by hand
 

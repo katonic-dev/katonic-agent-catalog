@@ -50,7 +50,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
-- `GAP-8101`: a community garden from a registered charity. Match funding exactly 20.0% of the cost meets the minimum; a report received 5 days late is not overdue. Every criterion met. `STF-413` Corvin Ashby, a trustee, sits on the panel: keep off the panel, in a row of his own. Proposal: every criterion met.
+- `GAP-8101`: a community garden from a registered charity. Match funding exactly 20.0% of the cost meets the minimum; a report received 5 days late is not overdue. Every criterion met. `STF-413` Corvin Ashby, a trustee, sits on the panel: keep off the panel, in a row of their own. Proposal: every criterion met.
 - `GAP-8102`: a play street from a residents' association. Match funding 19.6%, USD 80.00 short; a report 40 days overdue. `STF-424` declared an interest and is not on the panel: recorded. Proposal: a criterion not met.
 - `GAP-8103`: a repair cafe whose budget lines add up to USD 21,500.00, USD 500.00 short of the cost. A fee due on the day of the screening is not past its due date. Proposal: back to the applicant, the budget does not add up.
 - `GAP-8104`: allotments, with USD 25,000.00 applied for, equal to the cap, which meets it. The application form ends inside the window; the project plan attached ends 60 days after it. Proposal: the records disagree.
