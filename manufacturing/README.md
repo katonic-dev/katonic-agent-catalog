@@ -43,6 +43,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 24 | [First Article Inspection Check](agents/first-article-inspection-check/) | When a first article report is submitted, lists each characteristic of the drawing as in tolerance, out of tolerance or not measured, with the drawing revision checked | Workflow, event-triggered | Work Room, Automations |
 | 25 | [Alternate Component Substitution Check](agents/alternate-component-substitution-check/) | When an alternate component is proposed, lists its approvals and the assemblies, open orders and stock the substitution touches | Workflow, event-triggered | Work Room, Automations |
 | 26 | [Preventive Maintenance Compliance Report](agents/preventive-maintenance-compliance-report/) | Each week, reports preventive maintenance compliance by line against the target, with the backlog and each overdue task on a critical asset | Workflow, scheduled | Work Room, Automations |
+| 27 | [Repeat Failure Asset Review](agents/repeat-failure-asset-review/) | Each month, lists the assets with repeated failures of one code in the last 12 months, with the time between them, the downtime and the cost | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 
