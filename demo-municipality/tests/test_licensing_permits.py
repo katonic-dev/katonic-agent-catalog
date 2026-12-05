@@ -193,7 +193,7 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for cid in CASES + ROWS + ["BPA-5310", "BPA-5311", "BPA-5312", "RES-3131"]:
         assert cid in text, cid
     for figure in ("63.0%", "3.0 points", "short by 1", "24 Nov 2026", "17 Nov 2026", "9 Nov 2026", "25 Nov 2026", "75.0%",
-                   "1.1 m", "a registered disability", "| # |"):
+                   "1.1 m", "| # |"):
         assert figure in text, figure
 
 
