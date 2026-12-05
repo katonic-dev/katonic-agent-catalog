@@ -29,7 +29,13 @@ RULE = Literal["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "
 REVIEW_MARK = Literal["met", "not met", "not stated", "disagree", "rules silent"]
 REVIEW_PROPOSAL = Literal["for the change board, complete", "back to the requester", "for the change manager, the rules do not cover it"]
 NOTICE_MARK = Literal["inside the term", "term missed", "no notice needed", "not stated"]
-NOTICE_PROPOSAL = Literal["for the service manager to check and send", "for the service manager, a notice term is missed"]
+# The proposals of a set of notices: each names what the service manager reads or decides first, filled from the read of
+# the planned work. None sends a notice, approves it, moves the work or proposes a new date.
+READ_MISSED = "read the notice to {party} first, {term} is missed by {short}, its last day to send was {last}"
+READ_MISSED_MANY = "read the notices to {parties} first, a notice term is missed for each"
+DECIDE_UNTOLD = "decide whether and how {parties} {verb} told before the notices go, no notice term is held for {whose}"
+READ_FIRST_TO_GO = "read the notice to {party} first, it is the first to go, by {last}"
+NOTHING_DUE = "check the list of {change}, no notice is due for it"
 
 WORDS_NOTE = ("A change request uses the words of the public standard TMF655 for status, priority, impact, risk, requestDate, "
               "plannedStartTime, plannedEndTime, actualStartTime and actualEndTime. The status values are the standard's: "
@@ -39,6 +45,20 @@ WORDS_NOTE = ("A change request uses the words of the public standard TMF655 for
 
 def _flat(text: str) -> str:
     return " ".join(text.strip().lower().replace("_", " ").split())
+
+
+def _n(count: int, one: str) -> str:
+    return f"{count:,} {one if count == 1 else one + 's'}"
+
+
+def _and(items: list) -> str:
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}" if items else ""
+
+
+def _letters(text: str) -> str:
+    """A text by its letters and figures alone: capitals, spaces and punctuation make no difference."""
+    return "".join(c for c in str(text).lower() if c.isalnum())
 
 
 def _clean_proposal(value, choices):
@@ -112,16 +132,21 @@ class NoticeRow(ForgivingModel):
 
 class PlannedWorkNotices(ForgivingModel):
     rows: list[NoticeRow] = Field(..., min_length=1, description="One row for each party the read of the planned work lists.")
-    proposal: NOTICE_PROPOSAL = Field(..., description="for the service manager to check and send: no term is missed. for the service "
-                                      "manager, a notice term is missed: at least one row is marked term missed. Send the words without "
-                                      "the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="What the service manager reads or decides first, the first of these that "
+                          "fits, with the parties, terms and dates of the read: where one party's term is missed, 'read the notice to "
+                          "CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026' (for "
+                          "two or more, 'read the notices to A and B first, a notice term is missed for each'); where a party is not "
+                          "stated, 'decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is "
+                          "held for its service'; where a notice is due, 'read the notice to CUS-1134 Tallowby Seed Merchants first, "
+                          "it is the first to go, by 3 Dec 2026', the party with the earliest last day to send; otherwise 'check the "
+                          "list of CHG-9013, no notice is due for it'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_proposal(value, NOTICE_PROPOSAL.__args__)
+        return _clean_proposal(value, ())
 
 
 class SendNotice(ForgivingModel):
@@ -762,14 +787,41 @@ def build(ctx: Ctx):
                        sentence=(f"{len(items)} saved set(s) of notices on {c['id']}." if items
                                  else f"No set of notices is saved on {c['id']}."))
 
+    def notice_proposal(c: dict) -> str:
+        """What the service manager reads or decides first, the first of five that fits, from the read of the planned work."""
+        parties = planned_work(c)["added_by_the_operator"].get("parties_to_tell") or []
+
+        def marked(mark: str) -> list:
+            return [x for x in parties if x["worked_out"]["mark"] == mark]
+        missed = marked("term missed")
+        if len(missed) == 1:
+            x = missed[0]
+            return READ_MISSED.format(party=x["party"], term=x["notice_term"]["id"], last=long_date(x["worked_out"]["last_day_to_send"]),
+                                      short=_n(x["worked_out"]["days_short_of_the_term"], "day"))
+        if missed:
+            return READ_MISSED_MANY.format(parties=_and([x["party"] for x in missed]))
+        untold = marked("not stated")
+        if untold:
+            one = len(untold) == 1
+            return DECIDE_UNTOLD.format(parties=_and([x["party"] for x in untold]), verb="is" if one else "are",
+                                        whose="its service" if one else "their services")
+        due = marked("inside the term")
+        if due:
+            first = min(due, key=lambda x: x["worked_out"]["last_day_to_send"])
+            return READ_FIRST_TO_GO.format(party=first["party"], last=long_date(first["worked_out"]["last_day_to_send"]))
+        return NOTHING_DUE.format(change=c["id"])
+
     @reg(app, "post", "/planned-work/{change_id}/notices", "save_planned_work_notices", "Save the notices of planned work for a change (draft)",
          "Save the notices prepared for one approved change: one row for each party told (who is told, the service, the notice term, "
-         "the last day to send, the mark, the template and the whole text of the notice), then the proposal (for the service manager "
-         "to check and send; for the service manager, a notice term is missed) and an optional summary. This is a draft: stored with "
+         "the last day to send, the mark, the template and the whole text of the notice), then the proposal (what the service manager "
+         "reads or decides first, the first of four that fits, filled from the read: the notice whose term is missed, with its term, "
+         "the days short and its last day; whether and how a party with no notice term is told; the notice that is the first to go, "
+         "by its last day; or the list, where no notice is due) and an optional summary. This is a draft: stored with "
          "who wrote it, a time and a version number, with earlier versions kept. It sends nothing, tells no customer, moves no work "
          "and changes no status. Refused with 409, and nothing saved, when the change is not approved or is already carried out: a "
          "notice follows approval. Refused with 422, and nothing saved, when a row marked inside the term or term missed has no "
-         "notice text.")
+         "notice text. Refused with 409, and nothing saved, when the proposal is not the one the read of the planned work calls "
+         "for: the refusal names it.")
     def save_planned_work_notices(body: PlannedWorkNotices, change_id: str = chg_p):
         c = change_or_404(change_id)
         if c["status"] not in NOTICE_DUE or c["actualStartTime"]:
@@ -779,8 +831,12 @@ def build(ctx: Ctx):
         if empty:
             raise HTTPException(422, "A row marked inside the term or term missed holds the whole text of its notice. No text for: "
                                      f"{'; '.join(empty)}. Nothing was saved.")
+        wanted = notice_proposal(c)
+        if _letters(body.proposal) != _letters(wanted):
+            raise conflict(f"The read of the planned work of {c['id']} calls for the proposal \"{wanted}\", and the proposal is "
+                           f"\"{body.proposal}\". Nothing was saved.")
         v = st.add_draft(c, "notice_drafts", {"change_id": c["id"], "rows": [r.model_dump() for r in body.rows],
-                                             "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                             "proposal": wanted, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "change_id": c["id"], "draft": v,
                 "message": f"Version {v['version']} of the notices is saved on {c['id']} as a draft. Nothing was sent."}
 

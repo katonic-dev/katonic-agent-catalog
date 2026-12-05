@@ -8,8 +8,13 @@ ANSWERS, CLOSE, NOTHING_ANSWERS, DISAGREE = ("answers the question", "close, not
                                              "two sources answer it and disagree")
 JUDGEMENTS = (ANSWERS, CLOSE, NOTHING_ANSWERS, DISAGREE)
 SOURCES_NEEDED = {ANSWERS: 1, CLOSE: 1, NOTHING_ANSWERS: 0, DISAGREE: 2}
-EVERY = "for the bid manager, every question has a source"
-SOME_WITHOUT = "for the bid manager, with questions that have no usable source"
+RENEW_ONE = "ask the %s to renew %s before question %s is answered, it expired on %s"
+RENEW_MANY = "ask the owners of %s to renew them before questions %s are answered, each has expired"
+SETTLE_PAIR = "settle which of %s holds before question %s is answered, the two approved answers disagree"
+SETTLE_PAIRS = "settle which source holds for questions %s before they are answered, two approved answers disagree on each"
+DECIDE_UNANSWERED = "decide what is done with %s before %s closes on %s, %s not answered from an approved source"
+CHECK_RENEWED = "check whether %s %s renewed before %s %s out, the operator date is %s expiry day"
+READ_EACH = "read each answer of %s and decide on it before the tender closes on %s"
 ANSWERED_MARKS = ("answered", "answered, source on its expiry day")
 AUTHOR = "Tender Response (workflow form)"
 NOTHING = "Nothing was drafted or saved."
@@ -204,8 +209,47 @@ def response_rows(tender, found, judged):
     return rows
 
 
-def proposal(rows):
-    return EVERY if all(r["mark"] in ANSWERED_MARKS for r in rows) else SOME_WITHOUT
+def _questions(rows):
+    return ("question " if len(rows) == 1 else "questions ") + _listed([r["question"] for r in rows])
+
+
+def proposal(tender, found, rows):
+    """The next step of the bid manager, the first of five that fits, from the rows and the reads alone. None approves an
+    answer, submits the response, writes an answer or names a customer. Every id, question and date is the read's."""
+    tender, per = checked_reads(tender, found)
+
+    def marked(*marks):
+        return [r for r in rows if r["mark"] in marks]
+
+    def ids_where(rs, test):
+        out = []
+        for r in rs:
+            for sid in r["source_ids"]:
+                if test(_match(per, r["question"], sid)["in_date_on_the_operator_date"]) and sid not in out:
+                    out.append(sid)
+        return out
+    expired = marked("source expired")
+    if expired:
+        gone = ids_where(expired, lambda note: not note["in_date"])
+        if len(expired) == 1 and len(gone) == 1:
+            m = _match(per, expired[0]["question"], gone[0])
+            return RENEW_ONE % (m.get("owner_role") or "owner", gone[0], expired[0]["question"], when(m["expires_on"]))
+        return RENEW_MANY % (_listed(gone), _listed([r["question"] for r in expired]))
+    disagree = marked("disagree")
+    if len(disagree) == 1:
+        return SETTLE_PAIR % (_listed(disagree[0]["source_ids"]), disagree[0]["question"])
+    if disagree:
+        return SETTLE_PAIRS % _listed([r["question"] for r in disagree])
+    unanswered = marked(CLOSE, "no source")
+    if unanswered:
+        return DECIDE_UNANSWERED % (_questions(unanswered), tender["id"], when(tender["closes_on"]),
+                                    "it is" if len(unanswered) == 1 else "they are")
+    on_day = marked("answered, source on its expiry day")
+    if on_day:
+        ids = ids_where(on_day, lambda note: note.get("expires_on_the_operator_date"))
+        return CHECK_RENEWED % (_listed(ids), "is" if len(ids) == 1 else "are", _questions(on_day),
+                                "goes" if len(on_day) == 1 else "go", "its" if len(ids) == 1 else "their")
+    return READ_EACH % (tender["id"], when(tender["closes_on"]))
 
 
 def summary_lines(tender, found, judged):
@@ -242,7 +286,7 @@ def save_body(tender, found, judged):
     rows = response_rows(tender, found, judged)
     body = {"rows": [{"question": r["question"], "mark": r["mark"], "source_ids": r["source_ids"], "answer_text": r["answer_text"],
                       "note": r["note"]} for r in rows],
-            "proposal": proposal(rows), "summary": "\n".join(summary_lines(tender, found, judged)), "drafted_by": AUTHOR}
+            "proposal": proposal(tender, found, rows), "summary": "\n".join(summary_lines(tender, found, judged)), "drafted_by": AUTHOR}
     if any("_" in str(r[k]) for r in rows for k in ("text", "source", "in_date", "answer_text")) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the response never shows. %s"
                          % (tender["id"], NOTHING))

@@ -133,7 +133,10 @@ def test_pwn_an_approved_change_that_arrives_is_written_too(client):
     for change_id in ("CHG-9301", "CHG-9302", "CHG-9303"):
         *_, body, _, reply = pwn_run(client, change_id)
         marks[change_id] = [r["mark"] for r in body["rows"]]
-        assert reply.splitlines()[-1] == "Proposal: for the service manager to check and send"
+        last = reply.splitlines()[-1]
+        assert last.startswith("Proposal: read the notice to ") and ", it is the first to go, by " in last or (
+            last == "Proposal: check the list of CHG-9303, no notice is due for it"), last
+        assert last.endswith(body["proposal"])
     assert marks == {"CHG-9301": ["inside the term"], "CHG-9302": ["inside the term"] * 3, "CHG-9303": ["no notice needed"]}
 
 

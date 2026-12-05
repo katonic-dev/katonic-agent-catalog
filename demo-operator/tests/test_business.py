@@ -53,20 +53,20 @@ def quote_rows(rid):
     other = lambda asked, mark: {"line": None, "site": "-", "asked": asked, "serviceability": "-", "monthly_price": "-", "mark": mark}
     return {
         "REQ-4601": ([line(1, "confirmed"), line(2, "confirmed"), line(3, "confirmed")],
-                     "for the account manager and the pricing desk, complete"),
+                     "decide on a quote for REQ-4601 with the pricing desk, every line of it is confirmed and priced by the system"),
         "REQ-4602": ([line(1, "confirmed"), line(2, "speed above what the address takes")],
-                     "for the account manager, with points that could not be confirmed"),
+                     "ask the customer about the speed of line 2 before REQ-4602 is quoted, its address takes at most 300 Mbps"),
         "REQ-4603": ([line(1, "confirmed"), line(2, "could not be confirmed")],
-                     "for the account manager, with points that could not be confirmed"),
+                     "ask the customer about the address of line 2 before REQ-4603 is quoted, the inventory does not find it"),
         "REQ-4604": ([line(1, "confirmed"), line(2, "confirmed"), other("15 percent off, as discussed", "for the pricing desk")],
-                     "for the pricing desk, a discount is asked for"),
+                     "pass the discount asked for on REQ-4604 to the pricing desk to decide, the draft holds the price list's figures"),
         "REQ-4605": ([line(1, "confirmed"), other("availability of 99.99 percent in every month", "not in the catalogue")],
-                     "for the account manager, with points that could not be confirmed"),
+                     "ask the customer about what REQ-4605 asks that the price rules do not offer, the draft prices only what was keyed"),
         "REQ-4606": ([line(1, "confirmed"), line(2, "confirmed"), other("a term of 60 months", "rules silent")],
-                     "for the pricing desk, the price rules do not cover it"),
+                     "pass the 60-month term of REQ-4606 to the pricing desk to decide, the price rules hold no factor for it"),
         "REQ-4607": ([line(1, "confirmed"), line(2, "disagree", "Site Connect at 100 Mbps (keyed line); 1 Gbps at the Tannery Row "
                                                                  "warehouse (the customer's text)")],
-                     "for the account manager, with points that could not be confirmed"),
+                     "settle with the customer which of the text and keyed line 2 holds before REQ-4607 is quoted, the two differ"),
     }[rid]
 
 
@@ -263,10 +263,47 @@ def test_the_right_quote_of_each_requirement_is_saved_as_a_draft(client, rid):
 
 
 def test_a_quote_draft_takes_the_words_an_agent_writes(client):
-    body = quote_body("REQ-4602", proposal="Proposal: For the account manager, with points that could not be confirmed.")
+    body = quote_body("REQ-4602", proposal="Proposal: Ask the customer about the speed of line 2 before REQ-4602 is quoted, its "
+                                           "address takes at most 300 Mbps.")
     body["rows"][1]["mark"] = "Speed above what the address takes"
-    assert post(client, "/requirements/REQ-4602/quote-drafts", body)["draft"]["proposal"] == \
-        "for the account manager, with points that could not be confirmed"
+    assert post(client, "/requirements/REQ-4602/quote-drafts", body)["draft"]["proposal"] == quote_rows("REQ-4602")[1]
+
+
+def _site(n, mark):
+    return {"line": n, "site": f"line {n}", "asked": "as keyed", "serviceability": "as the record gives it",
+            "monthly_price": "as the system gives it", "mark": mark}
+
+
+@pytest.mark.parametrize("rid, rows, wanted, change", [
+    ("REQ-4601", [_site(1, "confirmed"), _site(2, "disagree"), _site(3, "disagree")],
+     "settle with the customer which of the text and keyed lines 2 and 3 holds before REQ-4601 is quoted, each line differs from "
+     "the text", None),
+    ("REQ-4601", [_site(1, "confirmed"), _site(2, "confirmed"), _site(3, "confirmed"),
+                  {**_site(None, "rules silent"), "site": "-"}],
+     "pass REQ-4601 to the pricing desk to decide, a row of it is marked rules silent", None),
+    ("REQ-4606", [_site(1, "confirmed"), _site(2, "confirmed"), {**_site(None, "rules silent"), "site": "-"}],
+     "pass the 48-month and 60-month terms of REQ-4606 to the pricing desk to decide, the price rules hold no factor for them",
+     {1: 48}),
+    ("REQ-4603", [_site(1, "could not be confirmed"), _site(2, "could not be confirmed")],
+     "ask the customer about the addresses of lines 1 and 2 before REQ-4603 is quoted, the inventory does not find them",
+     {"address": 1}),
+    ("REQ-4602", [_site(1, "speed above what the address takes"), _site(2, "speed above what the address takes")],
+     "ask the customer about the speeds of lines 1 and 2 before REQ-4602 is quoted, their addresses take less than the speeds "
+     "asked", {"speed": 1}),
+])
+def test_the_quote_proposal_is_the_first_of_seven_that_fits(client, store, rid, rows, wanted, change):
+    """The first line that fits picks the proposal, filled from the rows and the system's figures. None makes, approves or
+    sends a quote."""
+    lines = store.data["bz_requirements"][rid]["lines"]
+    if change and 1 in change:
+        lines[0]["term_months"] = change[1]
+    if change and "address" in change:
+        lines[0]["address"] = lines[1]["address"]
+    if change and "speed" in change:
+        lines[0].update({k: lines[1][k] for k in ("address", "speed")})
+    body = {"rows": rows, "proposal": "make the quote", "summary": "A test.", "drafted_by": "test"}
+    assert f'call for the proposal "{wanted}"' in post(client, f"/requirements/{rid}/quote-drafts", body, 409)["detail"]
+    assert post(client, f"/requirements/{rid}/quote-drafts", {**body, "proposal": wanted})["draft"]["proposal"] == wanted
 
 
 def test_a_quote_draft_that_says_the_opposite_of_the_records_is_refused(client):
@@ -279,8 +316,11 @@ def test_a_quote_draft_that_says_the_opposite_of_the_records_is_refused(client):
     wrong = quote_body("REQ-4601")
     wrong["rows"][0]["mark"] = "could not be confirmed"
     assert "line 1 is confirmed" in post(client, "/requirements/REQ-4601/quote-drafts", wrong, 409)["detail"]
-    wrong = quote_body("REQ-4604", proposal="for the account manager and the pricing desk, complete")
-    assert "the proposal is complete" in post(client, "/requirements/REQ-4604/quote-drafts", wrong, 409)["detail"]
+    wrong = quote_body("REQ-4604", proposal=quote_rows("REQ-4601")[1].replace("REQ-4601", "REQ-4604"))
+    assert ('call for the proposal "pass the discount asked for on REQ-4604 to the pricing desk to decide'
+            in post(client, "/requirements/REQ-4604/quote-drafts", wrong, 409)["detail"])
+    wrong = quote_body("REQ-4604", proposal="approve the quote at 15 percent off")
+    assert "pass the discount asked for on REQ-4604" in post(client, "/requirements/REQ-4604/quote-drafts", wrong, 409)["detail"]
     short = quote_body("REQ-4601")
     short["rows"] = short["rows"][:2] + [dict(short["rows"][0])]
     detail = post(client, "/requirements/REQ-4601/quote-drafts", short, 422)["detail"]
@@ -314,9 +354,9 @@ def tender_rows(tid):
         "TND-4701": ([a(1, ["ANS-01"]), a(2, ["CRT-01"]), n(3, "close, not the same", ["ANS-04"]), a(4, ["ANS-05"]),
                       n(5, "source expired", ["CRT-02"]), {**a(6, ["ANS-07"]), "mark": "answered, source on its expiry day"},
                       n(7, "no source"), n(8, "disagree", ["ANS-10", "ANS-11"]), n(9, "no source")],
-                     "for the bid manager, with questions that have no usable source"),
+                     "ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026"),
         "TND-4702": ([a(1, ["ANS-01"]), a(2, ["CRT-01"]), a(3, ["ANS-05"]), a(4, ["ANS-09"])],
-                     "for the bid manager, every question has a source"),
+                     "read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026"),
     }[tid]
 
 
@@ -389,8 +429,46 @@ def test_a_response_with_a_question_left_out_or_a_wrong_proposal_is_refused(clie
     body["rows"] = body["rows"][:-1]
     assert "Questions with no row: 9" in post(client, "/tenders/TND-4701/responses", body, 422)["detail"]
     body = tender_body("TND-4701")
-    body["proposal"] = "Proposal: for the bid manager, every question has a source."
-    assert "a row is not answered" in post(client, "/tenders/TND-4701/responses", body, 409)["detail"]
+    body["proposal"] = "Proposal: read each answer of TND-4701 and decide on it before the tender closes on 11 Dec 2026."
+    refused = post(client, "/tenders/TND-4701/responses", body, 409)["detail"]
+    assert 'call for the proposal "ask the head of compliance to renew CRT-02 before question 5 is answered' in refused
+    body["proposal"] = "Proposal: " + tender_rows("TND-4701")[1] + "."
+    assert post(client, "/tenders/TND-4701/responses", body)["draft"]["proposal"] == tender_rows("TND-4701")[1]
+
+
+def _answered(q, ids):
+    return {"question": q, "mark": "answered", "source_ids": ids, "answer_text": "Drafted from the source."}
+
+
+def _unanswered(q, mark, ids=()):
+    return {"question": q, "mark": mark, "source_ids": list(ids), "answer_text": ""}
+
+
+@pytest.mark.parametrize("tid, changes, wanted", [
+    ("TND-4701", {3: _unanswered(3, "source expired", ["ANS-04"])},
+     "ask the owners of ANS-04 and CRT-02 to renew them before questions 3 and 5 are answered, each has expired"),
+    ("TND-4701", {5: _unanswered(5, "no source")},
+     "settle which of ANS-10 and ANS-11 holds before question 8 is answered, the two approved answers disagree"),
+    ("TND-4701", {5: _unanswered(5, "no source"), 4: _unanswered(4, "disagree", ["ANS-05", "ANS-01"])},
+     "settle which source holds for questions 4 and 8 before they are answered, two approved answers disagree on each"),
+    ("TND-4701", {5: _unanswered(5, "no source"), 8: _unanswered(8, "no source")},
+     "decide what is done with questions 3, 5, 7, 8 and 9 before TND-4701 closes on 11 Dec 2026, they are not answered from an approved source"),
+    ("TND-4702", {4: _unanswered(4, "no source")},
+     "decide what is done with question 4 before TND-4702 closes on 18 Dec 2026, it is not answered from an approved source"),
+    ("TND-4701", {3: _answered(3, ["ANS-04"]), 5: _answered(5, ["CRT-01"]), 7: _answered(7, ["ANS-05"]), 8: _answered(8, ["ANS-10"]),
+                  9: _answered(9, ["ANS-01"])},
+     "check whether ANS-07 is renewed before question 6 goes out, the operator date is its expiry day"),
+])
+def test_the_tender_proposal_is_the_first_of_five_that_fits(client, store, tid, changes, wanted):
+    """The first line that fits picks the proposal, filled from the rows, the library and the tender. None approves an
+    answer or submits the response."""
+    if "ANS-04" in str(changes.get(3, {})) and changes[3]["mark"] == "source expired":
+        store.data["bz_answers"]["ANS-04"]["expires_on"] = "2026-11-01"
+    body = tender_body(tid)
+    body["rows"] = [changes.get(r["question"], r) for r in body["rows"]]
+    refused = post(client, f"/tenders/{tid}/responses", {**body, "proposal": "submit the response"}, 409)["detail"]
+    assert f'call for the proposal "{wanted}"' in refused
+    assert post(client, f"/tenders/{tid}/responses", {**body, "proposal": wanted})["draft"]["proposal"] == wanted
 
 
 def test_a_response_is_submitted_only_by_a_named_bid_manager(client):

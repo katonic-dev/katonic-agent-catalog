@@ -57,8 +57,8 @@ The agent compares no value and counts no day. Same, different and missing for e
 - a row names a rule the porting rules do not have, or a rule has two rows;
 - a rule PR-1 to PR-8 has no row;
 - a mark says the opposite of the system's own comparison or count, such as met where the name is different or the last port is too recent, or not met where the figure meets the limit;
-- the proposal says complete and a row is marked not met, missing, different with a note or rules silent;
-- a mark or the proposal is not one of the fixed choices.
+- the proposal is not the one the rows and the read call for: what holds for a rule marked rules silent; otherwise the numbers of a range not on the losing operator's record; otherwise whether the note settles a name or reference number; otherwise the rules marked not met or missing; otherwise a decision on the request, with the dates the rules allow;
+- a mark is not one of the fixed choices.
 
 Your layer makes the same checks, or the code step before the save does. The check against the system's own result needs your layer to keep the comparisons and counts, not only to return them.
 

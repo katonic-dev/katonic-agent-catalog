@@ -53,7 +53,7 @@ A mark that is not a failure is never red, and no mark is green: the rows that n
 
 **A decision on this desk is a record and nothing more.** It closes no request, approves no change, moves no work, sends no notice and touches no equipment. "Put to the board as complete" does not call the change system's `record_change_decision`, and "Send the notices" does not call its `send_planned_work_notice`: the desk calls no change operation of the operator in this pack. The change board's decision and the sending of each notice are recorded in the change system by the people who take them. The person who entered a case cannot decide it.
 
-A button is marked "Agent's proposal" where the proposal is a step this desk has. "for the change board, complete" marks Put to the board as complete. "back to the requester" marks Back to the requester. "for the change manager, the rules do not cover it" marks To the change manager. "for the service manager to check and send" marks Send the notices. "for the service manager, a notice term is missed" marks no button: the service manager decides what follows.
+A button is marked "Agent's proposal" where the proposal is a step this desk has. "for the change board, complete" marks Put to the board as complete. "back to the requester" marks Back to the requester. "for the change manager, the rules do not cover it" marks To the change manager. A proposal on notices marks no button: it names what the service manager reads or decides first, such as "read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026", and the service manager decides whether the notices go.
 
 The server refuses a decision the kind does not offer.
 
@@ -68,18 +68,18 @@ In the order of the queue, which is the order of the planned start.
 | Case | Kind | Planned work | What the agent should find |
 |---|---|---|---|
 | CHG-9005, cooling fan of a radio unit | Change review | 4 Dec 2026, 00:30 to 02:30 | Nine rows met. CR-7: raised exactly 5 working days before, which meets the rule. Proposal: for the change board, complete |
-| CHG-9010, optical module at Kestrel Hill | Planned work notices | 4 Dec 2026, 01:00 to 03:00 | Two parties. The term NT-4813 of Kestrel Print Works is missed by 4 days, and its notice is still written. The regional notice is inside its term. Proposal: for the service manager, a notice term is missed |
+| CHG-9010, optical module at Kestrel Hill | Planned work notices | 4 Dec 2026, 01:00 to 03:00 | Two parties. The term NT-4813 of Kestrel Print Works is missed by 4 days, and its notice is still written. The regional notice is inside its term. Proposal: read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026 |
 | CHG-9007, a partner's work on a shared mast | Change review | 8 Dec 2026, 09:00 to 13:00 | Nine rows marked rules silent: the rules are written for the operator's own teams. Proposal: for the change manager, the rules do not cover it |
 | CHG-9001, software upgrade of a line terminal | Change review | 10 Dec 2026, 01:00 to 03:00 | Nine rows met. The request is already approved, and the review reads the same. Proposal: for the change board, complete |
-| CHG-9001 | Planned work notices | 10 Dec 2026, 01:00 to 03:00 | Three parties, three notices, all inside their terms: two business customers and 140 home lines. Proposal: for the service manager to check and send |
-| CHG-9011, move of a customer's access fibre | Planned work notices | 11 Dec 2026, 01:00 to 03:00 | One notice of reduced resilience, not of an outage: the service keeps its first path. Proposal: for the service manager to check and send |
+| CHG-9001 | Planned work notices | 10 Dec 2026, 01:00 to 03:00 | Three parties, three notices, all inside their terms: two business customers and 140 home lines. Proposal: read the notice to CUS-1134 Tallowby Seed Merchants first, it is the first to go, by 3 Dec 2026 |
+| CHG-9011, move of a customer's access fibre | Planned work notices | 11 Dec 2026, 01:00 to 03:00 | One notice of reduced resilience, not of an outage: the service keeps its first path. Proposal: read the notice to CUS-1135 Downland Freight first, it is the first to go, by 4 Dec 2026 |
 | CHG-9002, software upgrade of an access switch | Change review | 14 Dec 2026, 01:00 to 02:30 | CR-2 not met: the rollback plan holds only "Revert if needed." CR-8 not stated: the request gives no rollback time. Proposal: back to the requester |
 | CHG-9003, optical modules on a link | Change review | 15 Dec 2026, 01:00 to 03:00 | CR-5 not met: with CHG-9013 on the same date, both paths of four services are taken. Proposal: back to the requester |
 | CHG-9004, re-splicing of a fibre | Change review | 16 Dec 2026, 02:00 to 06:00 | CR-3 not met: the planned end is 60 minutes after the end of the window. CR-8 not met: 90 minutes too long. Proposal: back to the requester |
 | CHG-9006, power unit of a line terminal | Change review | 17 Dec 2026, 00:30 to 02:00 | CR-1 disagree: the request names RES-2014 and step 3 of the method of procedure restarts RES-2041. Proposal: back to the requester |
 | CHG-9012, power unit of an access switch | Planned work notices | 18 Dec 2026, 00:30 to 02:30 | A short reply: the change is not approved, so no notice is drafted |
 | CHG-9008, line card of a router | Change review | 23 Dec 2026, 01:00 to 03:00 | CR-9 not met: the day is inside the year-end freeze. Proposal: back to the requester |
-| CHG-9015, software upgrade of a core router | Planned work notices | 7 Jan 2027, 00:30 to 03:00 | Two parties and no notice: one needs no notice, one has no notice term on file (not stated). Proposal: for the service manager to check and send |
+| CHG-9015, software upgrade of a core router | Planned work notices | 7 Jan 2027, 00:30 to 03:00 | Two parties and no notice: one needs no notice, one has no notice term on file (not stated). Proposal: decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is held for its service |
 | CHG-9999, an id entered by hand | Change review | none | A short reply: the change system holds no such request |
 
 Between them: cases that go straight through (CHG-9001, CHG-9005, CHG-9011), cases that go back (CHG-9002, CHG-9003, CHG-9004, CHG-9006, CHG-9008), one where the rules are silent (CHG-9007) and one the system does not hold (CHG-9999). Every mark and every proposal of the two agents is in the queue.
@@ -92,7 +92,6 @@ Between them: cases that go straight through (CHG-9001, CHG-9005, CHG-9011), cas
 - **Send back to the agent is a link under the buttons**, not a button beside them (`app.js`, the decision panel).
 - **An edit is shown as rows and cards only after a decision.** After "Edit the text", "Show as a table" shows the version on file with the line "You have edited the draft", not the edit (`app.js`, where the rows and the cards are read from the saved version).
 - **A notice card shows the "For" line as the first paragraph of the notice.** The engine cannot set a line of a card apart from the rest.
-- **One thing comes from the agent, not the engine.** Where no party gets a notice (CHG-9015), the agent's proposal is still "for the service manager to check and send", so "Send the notices" carries the mark "Agent's proposal" on a case with no notice.
 
 ## Which engine it needs
 

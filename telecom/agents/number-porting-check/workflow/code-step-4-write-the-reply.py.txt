@@ -14,9 +14,13 @@ OPEN_MARKS = ("not met", "missing", "different, with a note", "rules silent")
 QUOTE_LIMIT = 300
 AUTHOR = "Number Porting Check (workflow form)"
 NOTHING = "Nothing was checked or saved."
-COMPLETE = "for the porting desk, complete"
-SETTLE = "for the porting desk, with points to settle"
-SILENT = "for the porting desk, the rules do not cover it"
+DECIDE_SILENT = "decide what holds for %s of %s, the porting rules do not say"
+SETTLE_NUMBERS = "settle %s before %s is decided, %s not on the losing operator's record"
+DECIDE_NOTE = "decide whether the note on %s settles the %s of %s, the request and the losing operator's record give %s"
+SETTLE_ONE_RULE = "settle %s before %s is decided, it is marked %s"
+SETTLE_RULES = "settle %s before %s is decided, each is marked not met or missing"
+DECIDE_ON = "decide on %s, every rule is met or does not apply, and the dates the rules allow are %s"
+TWO_OF = {"name": "two names", "reference number": "two reference numbers"}
 NOTE_SENTENCE = "The system gives the two as different and does not read the note."
 SILENT_SENTENCE = "The porting rules do not say what holds in this case."
 RANGE_SENTENCE = "The porting desk decides whether the rest may go."
@@ -409,11 +413,27 @@ def _text_name(text_id):
     return "The free text of %s" % text_id.rsplit(" free text", 1)[0]
 
 
-def proposal(rows):
-    marks = [row["mark"] for row in rows]
-    if "rules silent" in marks:
-        return SILENT
-    return SETTLE if any(m in OPEN_MARKS for m in marks) else COMPLETE
+def proposal(request, rows):
+    """The next step of the porting desk, the first of five that fits, from the rows and the read alone. None approves or
+    rejects the port, moves a date, tells the customer or writes to another operator. Every id, number and date is the
+    read's."""
+    marks = dict((row["rule"], row["mark"]) for row in rows)
+    rules = [row["rule"] for row in rows]
+    silent = [x for x in rules if marks[x] == "rules silent"]
+    if silent:
+        return DECIDE_SILENT % (_listed(silent), request["id"])
+    absent = list(_added(request)["range"].get("not_on_the_losing_account") or [])
+    if marks.get("PR-8") == "not met" and absent:
+        return SETTLE_NUMBERS % (_listed(absent), request["id"], "it is" if len(absent) == 1 else "they are")
+    noted = [COMPARED[x] for x in rules if x in COMPARED and marks[x] == "different, with a note"]
+    if noted:
+        return DECIDE_NOTE % (request["account_id"], _listed(noted), request["id"], _listed([TWO_OF[f] for f in noted]))
+    open_rules = [x for x in rules if marks[x] in ("not met", "missing")]
+    if len(open_rules) == 1:
+        return SETTLE_ONE_RULE % (open_rules[0], request["id"], marks[open_rules[0]])
+    if open_rules:
+        return SETTLE_RULES % (_listed(open_rules), request["id"])
+    return DECIDE_ON % (request["id"], dates_allowed(request))
 
 
 def dates_allowed(request):
@@ -489,7 +509,7 @@ def save_body(request, rules, judged):
     rows = check_rows(request, rules, judged)
     body = {"rows": [{"rule": r["rule"], "what_the_request_and_the_records_show": r["what"] or "-", "source": r["source"] or "-",
                       "mark": r["mark"]} for r in rows],
-            "dates_allowed": dates_allowed(_loaded(request)), "proposal": proposal(rows),
+            "dates_allowed": dates_allowed(_loaded(request)), "proposal": proposal(_loaded(request), rows),
             "summary": "\n".join(summary_lines(request, rules, judged)), "drafted_by": AUTHOR}
     if any("_" in str(value) for row in body["rows"] for value in row.values()) or "_" in body["summary"]:
         raise SystemExit("A row or the summary of %s holds a word with an underscore, which the check never shows. %s"
