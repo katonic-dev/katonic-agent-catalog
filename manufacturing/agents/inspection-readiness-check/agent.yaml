@@ -1,0 +1,37 @@
+id: inspection-readiness-check
+name: Inspection Readiness Check
+pack: manufacturing
+area: Quality
+summary: 'Reads an inspection lot due from the QMS, its inspection plan and the specification revision of each
+  characteristic, the gauges with their calibration dates and the inspector''s authorisation, and lists what is not
+  ready against the rules IK-1 to IK-5. It never starts or signs the inspection.'
+type: workflow
+form: event-triggered
+started_by: An inspection lot being created, or a quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or an inspection lot that is created, sends one message with the inspection lot and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read an inspection lot with its readiness worked out, and to save a draft readiness check
+  operations:
+  - get_inspection_readiness
+  - save_inspection_readiness
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality engineer starts the inspection. The agent starts and signs nothing.
+- Where a plan, specification or gauge is not held, the agent says what cannot be told and guesses nothing.
+- The agent assigns no inspector and changes no plan, specification or gauge.
+# Saving a readiness check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_inspection_readiness
+  waits_for_approval: false

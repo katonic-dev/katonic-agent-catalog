@@ -10,3 +10,5 @@ Things to know
 - Arrival: `warranty-claim-received` (WCL-9170 onwards), from two rotating templates.
 - A failed calibration GCR-7401 to GCR-7406 is traced by `get_gauge_impact`: measurements from the day of the gauge's last good calibration to the day of the failure, both days included, and the lots they passed with what was shipped of each (GI-1 to GI-5).
 - Arrival: `gauge-calibration-failed` (GCR-7470 onwards), from two rotating templates.
+- An inspection lot ILT-7601 to ILT-7606 is checked by `get_inspection_readiness`: the plan at the lot's revision, each specification at the plan's revision, each gauge due for calibration on or after the day the lot is due, and the inspector authorised for the plan's highest class (IK-1 to IK-5).
+- Arrival: `inspection-lot-created` (ILT-7670 onwards), from two rotating templates.

@@ -15,7 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 31 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 28 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 35 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
@@ -48,6 +48,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Arrival: `warranty-claim-received` (WCL-9170 onwards), from two rotating templates.
 - A failed calibration GCR-7401 to GCR-7406 is traced by `get_gauge_impact`: measurements from the day of the gauge's last good calibration to the day of the failure, both days included, and the lots they passed with what was shipped of each (GI-1 to GI-5).
 - Arrival: `gauge-calibration-failed` (GCR-7470 onwards), from two rotating templates.
+- An inspection lot ILT-7601 to ILT-7606 is checked by `get_inspection_readiness`: the plan at the lot's revision, each specification at the plan's revision, each gauge due for calibration on or after the day the lot is due, and the inspector authorised for the plan's highest class (IK-1 to IK-5).
+- Arrival: `inspection-lot-created` (ILT-7670 onwards), from two rotating templates.
 
 ### CMMS
 
@@ -121,6 +123,7 @@ These routes need the key.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/gauge-calibration-failed` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "gauge-calibration-failed", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/inspection-lot-created` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "inspection-lot-created", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/lot-held-as-suspect` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "lot-held-as-suspect", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-request-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-request-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
