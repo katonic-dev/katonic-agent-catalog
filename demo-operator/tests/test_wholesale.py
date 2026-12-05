@@ -109,11 +109,11 @@ def test_the_standard_terms_come_by_kind_or_id_and_the_roaming_terms_have_no_cla
     assert "satellite" in get(client, "/standard-terms?kind=satellite", 404)["detail"]
 
 
-def test_the_six_partners_are_invented_and_named_so(client):
+def test_the_six_partners_are_simulated_and_named_so(client):
     body = get(client, "/partners")
     assert [p["name"] for p in body["items"]] == ["Tessaly Mobile", "Corran Networks", "Vale and Hythe Fibre", "Halden Telecom",
                                                   "Skerry Mobile", "Quillhaven Telecom"]
-    assert all("is an invented partner operator" in p["text"] for p in body["items"])
+    assert all("is a simulated partner operator" in p["text"] for p in body["items"])
 
 
 # ------------------------------------------------------------------ agreements

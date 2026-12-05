@@ -9,7 +9,7 @@
 states:
   nothing_connected: The agent as built, with no claims or policy tools attached.
   insurer_connected: >
-    The claims and policy systems of the invented insurer connected and their
+    The claims and policy systems of the simulated insurer connected and their
     tools attached. The insurer at its starting data.
 
 tests:

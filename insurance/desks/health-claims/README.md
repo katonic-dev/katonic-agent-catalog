@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's health claims team. Three kinds of case sit in one queue. A provider's request for approval is set against the member's plan and the medical policy. A medical claim that the claims engine has held is set out with a suggested determination. A provider's invoice is set out line by line against the tariff and the contract. Each kind goes to its own agent. A person decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its members, its providers, its claims, its invoices and all their documents are invented. Nothing here is a real decision on a member's care or on a claim.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its members, its providers, its claims, its invoices and all their documents are simulated. Nothing here is a real decision on a member's care or on a claim.
 
 ## The three kinds of case
 
@@ -98,7 +98,7 @@ The server refuses a decision the kind does not offer.
 | PI-9503, a shockwave therapy session | Provider invoice | Line 2 not on the tariff, no agreement in writing. Difference USD 55.00. Proposal: query with the provider |
 | PI-9505, two medicines at the full price | Provider invoice | Lines 2 and 3, discount not applied. Difference USD 4.20. Proposal: query with the provider |
 
-Every proposal the three agents can make is in the queue, except three the invented insurer has no record for: a held claim referred to the medical reviewer, and an invoice referred to a claims officer (a line under the tariff, or a decision already recorded).
+Every proposal the three agents can make is in the queue, except three the simulated insurer has no record for: a held claim referred to the medical reviewer, and an invoice referred to a claims officer (a line under the tariff, or a decision already recorded).
 
 ## Which engine it needs
 
@@ -142,7 +142,7 @@ Build the three agents from [`pre-authorisation-preparation`](../../agents/pre-a
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount, sentence, clause and working line in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list, and every id, date, amount, sentence, clause and working line in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/health-claims/desk.config.json node demo/fake-platform.js

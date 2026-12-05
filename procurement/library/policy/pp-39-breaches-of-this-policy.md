@@ -1,8 +1,8 @@
-# PP-39 Breaches of this policy (invented)
+# PP-39 Breaches of this policy (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-39 Breaches of this policy.** Report a breach to the procurement lead.
 

@@ -1,6 +1,6 @@
 # Scenarios: the cases and their right answers
 
-Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket and record below.
+Larkstone Telecom is simulated, and so is every person, business, site, piece of equipment, ticket and record below.
 
 This page lists every case the simulated operator holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
@@ -33,7 +33,7 @@ The first group built twelve sites, 17 pieces of equipment, 17 links and 18 serv
 | SIT-111 | Lantern Wharf radio site | Port Ilvane | access site (radio site) | RES-2012 access switch, RES-2013 radio unit |
 | SIT-112 | Saltmarsh Lane cabinet | Port Ilvane | access site (fibre cabinet) | RES-2014 fibre line terminal |
 
-Models are invented and named by role: core router LR-9, aggregation router AR-4, access switch AS-2, radio unit RU-7, fibre line terminal FT-3, log collection server LS-2, optical link OL-10 (10 Gbit/s) and OL-1 (1 Gbit/s).
+Models are simulated and named by role: core router LR-9, aggregation router AR-4, access switch AS-2, radio unit RU-7, fibre line terminal FT-3, log collection server LS-2, optical link OL-10 (10 Gbit/s) and OL-1 (1 Gbit/s).
 
 | Link | From | To |
 |---|---|---|
@@ -1816,7 +1816,7 @@ The rules say nothing about a number the losing operator holds with no registere
 
 A check is one row for each of PR-1 to PR-8 in order. Marks: `met`, `not met`, `missing`, `different, with a note`, `does not apply`, `rules silent`. Proposals: `for the porting desk, complete`, `for the porting desk, with points to settle`, `for the porting desk, the rules do not cover it`.
 
-Every request has the status `open`. The losing operators are invented: Northmere Mobile and Calloway Telecom.
+Every request has the status `open`. The losing operators are simulated: Northmere Mobile and Calloway Telecom.
 
 | Request | For | What the service returns | Right answer |
 |---|---|---|---|
@@ -2090,7 +2090,7 @@ SL-4 reads the same in every case: the report of October 2026 is due by 30 Nov 2
 
 ## Wholesale (system: wholesale)
 
-The wholesale system holds six partner operators, the review checklist RC-1 to RC-9, Larkstone's standard terms STD-1 to STD-3, six agreements, six settlement statements and the operator's own records of the same traffic by route and by day. Every partner operator is invented. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The wholesale system holds six partner operators, the review checklist RC-1 to RC-9, Larkstone's standard terms STD-1 to STD-3, six agreements, six settlement statements and the operator's own records of the same traffic by route and by day. Every partner operator is simulated. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 The partners: Tessaly Mobile (PTN-601, roaming, in Tordane), Corran Networks (PTN-602, interconnect), Vale and Hythe Fibre (PTN-603, wholesale access) have each sent an agreement for review. Halden Telecom (PTN-604, interconnect), Skerry Mobile (PTN-605, roaming, in Veshara) and Quillhaven Telecom (PTN-606, interconnect) each have an agreement in force and send a statement each month.
 
@@ -2188,7 +2188,7 @@ The plain records around the cases: STM-5404 (Skerry Mobile), STM-5405 (Halden T
 
 ## Compliance (system: compliance)
 
-The compliance system holds the publications of two invented regulators, the Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO), the obligations register OBL-01 to OBL-10, the five returns RET-5501 to RET-5505 with their formats, the records the quarter's return is worked out from, the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6, the data subject requests DSR-5601 to DSR-5607, and the staff policies POL-11 to POL-15. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
+The compliance system holds the publications of two simulated regulators, the Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO), the obligations register OBL-01 to OBL-10, the five returns RET-5501 to RET-5505 with their formats, the records the quarter's return is worked out from, the privacy procedure PP-1 to PP-8, the data map DM-1 to DM-6, the data subject requests DSR-5601 to DSR-5607, and the staff policies POL-11 to POL-15. Every figure below is for the operator date 28 Nov 2026 and is what the service returns.
 
 The system does the sums, the counts and the dates. It does not say which obligation a publication bears on, it reads no note, it leaves no record out of a figure on its own reading, and it does not say what is released or erased. Those are the agents' readings, for a person.
 

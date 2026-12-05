@@ -1,8 +1,8 @@
-# SLP-22 How long a registration runs (invented)
+# SLP-22 How long a registration runs (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-22 How long a registration runs.** PD-8: An approved registration runs 90 days from its approval; on the 90th day it is still in force.
 

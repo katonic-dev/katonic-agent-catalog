@@ -1,8 +1,8 @@
-# HB-24 Raising a grievance (invented)
+# HB-24 Raising a grievance (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-24 Raising a grievance.** If you have a problem at work that talking it over has not settled, you can raise a grievance on the grievance form, with your line manager or the HR team. It starts at the informal stage: your line manager hears it, acknowledges it in writing within 3 working days, meets you within 5 working days and gives you the outcome within 10 working days. You can ask for the formal stage in writing on the form. The rules this section restates, word for word: GR-1: Stage. These rules cover a grievance raised by an employee. A grievance is taken at the formal stage when the employee asks for the formal stage in writing on the grievance form, or when GR-5 routes it to the specialist. Otherwise it starts at the informal stage. GR-2: Deadlines. Each last date is counted in working days after the day the grievance was received (handed to the line manager or to the HR team), the day received left out and the last date counted. Informal stage: acknowledged in writing within 3 working days, a meeting held within 5, the outcome given within 10. Formal stage: acknowledged in writing within 3 working days, a hearing held within 10, the written decision within 20. An acknowledgement recorded, or a meeting or hearing booked, on or before its last date meets the rule; on the last date is in time. An open step is due while its last date is today or ahead, and overdue once it has passed. GR-3: Hearer. At the informal stage the hearer is the raiser's line manager on the register; at the formal stage, that line manager's own manager on the register.
 

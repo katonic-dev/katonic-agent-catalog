@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's reconciliation analysts. After each reconciliation run, every unmatched item becomes a break in the queue. The Reconciliation Break agent gathers both sides of the break, examines each candidate entry, and proposes the match or the adjusting entry with the evidence and the matching rule it relied on. Where nothing can be resolved, it says so, lists what it checked, and refers the break to a person. The analyst decides. Nothing is posted without approval.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its correspondent banks, its accounts and all their entries are invented. Nothing here is a real ledger.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its correspondent banks, its accounts and all their entries are simulated. Nothing here is a real ledger.
 
 ## What the analyst sees
 
@@ -56,7 +56,7 @@ It needs the settings-driven case desk engine, [katonic-case-desk](https://githu
 
 ## Run it
 
-If the agent reads the invented bank, start the bank with `BANK_TODAY=2026-11-24`: the demo cases and the stand-in's replies are fixed at that date. Clone the engine and this catalog side by side, then, in the engine's folder:
+If the agent reads the simulated bank, start the bank with `BANK_TODAY=2026-11-24`: the demo cases and the stand-in's replies are fixed at that date. Clone the engine and this catalog side by side, then, in the engine's folder:
 
 ```bash
 npm install
@@ -83,7 +83,7 @@ Build the agent from [`reconciliation-break`](../../agents/reconciliation-break/
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the break id in its title. Each follows the right answers in the invented bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the break id in its title. Each follows the right answers in the simulated bank's scenario list. Each says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/banking/desks/reconciliation/desk.config.json node demo/fake-platform.js

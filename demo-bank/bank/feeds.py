@@ -1,8 +1,8 @@
-"""Regulator test feeds: two invented RSS 2.0 feeds that a scheduled monitoring workflow can be tested against.
+"""Regulator test feeds: two simulated RSS 2.0 feeds that a scheduled monitoring workflow can be tested against.
 
 They are not one of the bank's systems and not a real regulator. They need no key, have no MCP address and are
 not in any OpenAPI document. Each feed stands in for one live regulator feed and copies its layout: the "fca" feed
-has one element per line, the "ecb" feed has all its items on one long line. Every item is invented.
+has one element per line, the "ecb" feed has all its items on one long line. Every item is simulated.
 
 A tester picks a series (any short token) for each test run. A series starts at the starting items. Only what the
 admin routes change is stored, in the record set feed_series, so POST /admin/reset/feeds puts every series back.
@@ -29,48 +29,48 @@ FEEDS = ("fca", "ecb")
 SERIES = re.compile(r"[a-z0-9-]{1,40}")
 LINK_BASE = "https://feeds.meridian-demo.example"
 CHANNEL = {
-    "fca": ("Test copy of a regulator news feed (FCA slot), invented items, Meridian demo bank",
-            "Test copy of a regulator news feed, invented items, Meridian demo bank. It stands in for the FCA news "
+    "fca": ("Test copy of a regulator news feed (FCA slot), simulated items, Meridian demo bank",
+            "Test copy of a regulator news feed, simulated items, Meridian demo bank. It stands in for the FCA news "
             "feed in tests. Nothing in it was published by any regulator."),
-    "ecb": ("Test copy of a regulator press feed (ECB slot), invented items, Meridian demo bank",
-            "Test copy of a regulator press feed, invented items, Meridian demo bank. It stands in for the ECB press "
+    "ecb": ("Test copy of a regulator press feed (ECB slot), simulated items, Meridian demo bank",
+            "Test copy of a regulator press feed, simulated items, Meridian demo bank. It stands in for the ECB press "
             "feed in tests. Nothing in it was published by any regulator."),
 }
 # Starting items, newest first, with their age in days at the bank date.
 START = {
     "fca": [
-        (0, "Test notice: clearer fee tables for invented savings accounts"),
-        (1, "Test consultation: plain wording in invented loan agreements"),
-        (3, "Test statement: invented review of branch opening hours"),
-        (6, "Test guidance: handling invented complaints about card fees"),
-        (9, "Test notice: updated contact address for invented firms"),
-        (13, "Test speech: invented remarks on fair treatment of savers"),
-        (18, "Test policy statement: invented rules for payment reminders"),
-        (24, "Test notice: invented register maintenance & downtime"),
+        (0, "Test notice: clearer fee tables for simulated savings accounts"),
+        (1, "Test consultation: plain wording in simulated loan agreements"),
+        (3, "Test statement: simulated review of branch opening hours"),
+        (6, "Test guidance: handling simulated complaints about card fees"),
+        (9, "Test notice: updated contact address for simulated firms"),
+        (13, "Test speech: simulated remarks on fair treatment of savers"),
+        (18, "Test policy statement: simulated rules for payment reminders"),
+        (24, "Test notice: simulated register maintenance & downtime"),
     ],
     "ecb": [
-        (0, "Test press release: invented interest rate decision held steady"),
-        (2, "Test press release: invented survey of bank lending conditions"),
-        (4, "Test speech: invented address on payments in a small economy"),
-        (7, "Test press release: invented results of a liquidity exercise"),
-        (10, "Test interview: invented questions on digital cash"),
-        (14, "Test press release: invented statistics on household deposits"),
-        (19, "Test blog post: invented notes on supervisory priorities"),
-        (25, "Test press release: invented calendar of supervisory meetings"),
+        (0, "Test press release: simulated interest rate decision held steady"),
+        (2, "Test press release: simulated survey of bank lending conditions"),
+        (4, "Test speech: simulated address on payments in a small economy"),
+        (7, "Test press release: simulated results of a liquidity exercise"),
+        (10, "Test interview: simulated questions on digital cash"),
+        (14, "Test press release: simulated statistics on household deposits"),
+        (19, "Test blog post: simulated notes on supervisory priorities"),
+        (25, "Test press release: simulated calendar of supervisory meetings"),
     ],
 }
 # Items that POST /admin/feeds/.../publish adds, in this order. After the last, the list starts again with a round number.
 NEW = {
-    "fca": ["Test notice: invented rules on dormant accounts", "Test consultation: invented limits on overdraft charges",
-            "Test statement: invented review of mortgage arrears handling", "Test guidance: invented checks on new payees",
-            "Test notice: invented reporting dates for small firms", "Test policy statement: invented record keeping rules",
-            "Test speech: invented remarks on vulnerable customers", "Test notice: invented changes to the firm register",
-            "Test consultation: invented disclosure of savings rates", "Test statement: invented outcome of a fee review"],
-    "ecb": ["Test press release: invented monetary policy statement", "Test speech: invented address on bank resilience",
-            "Test press release: invented consolidated banking data", "Test interview: invented questions on inflation",
-            "Test press release: invented minutes of a policy meeting", "Test blog post: invented notes on climate risk",
-            "Test press release: invented supervisory fees for next year", "Test speech: invented remarks on cash use",
-            "Test press release: invented euro area bank lending figures", "Test interview: invented questions on payments"],
+    "fca": ["Test notice: simulated rules on dormant accounts", "Test consultation: simulated limits on overdraft charges",
+            "Test statement: simulated review of mortgage arrears handling", "Test guidance: simulated checks on new payees",
+            "Test notice: simulated reporting dates for small firms", "Test policy statement: simulated record keeping rules",
+            "Test speech: simulated remarks on vulnerable customers", "Test notice: simulated changes to the firm register",
+            "Test consultation: simulated disclosure of savings rates", "Test statement: simulated outcome of a fee review"],
+    "ecb": ["Test press release: simulated monetary policy statement", "Test speech: simulated address on bank resilience",
+            "Test press release: simulated consolidated banking data", "Test interview: simulated questions on inflation",
+            "Test press release: simulated minutes of a policy meeting", "Test blog post: simulated notes on climate risk",
+            "Test press release: simulated supervisory fees for next year", "Test speech: simulated remarks on cash use",
+            "Test press release: simulated euro area bank lending figures", "Test interview: simulated questions on payments"],
 }
 
 
@@ -110,7 +110,7 @@ def _xml_fca(items: list[dict]) -> str:
              f"    <description>{escape(desc)}</description>", "    <language>en</language>"]
     for it in items:
         lines += ["    <item>", f"      <title>{escape(it['title'])}</title>", f"      <link>{it['link']}</link>",
-                  f"      <description>{escape(it['title'])}. Invented test item.</description>",
+                  f"      <description>{escape(it['title'])}. Simulated test item.</description>",
                   f"      <pubDate>{_rfc822(date.fromisoformat(it['date']), 'fca')}</pubDate>",
                   f'      <guid isPermaLink="false">{it["id"]}</guid>', "    </item>"]
     return "\n".join(lines + ["  </channel>", "</rss>", ""])
@@ -122,7 +122,7 @@ def _xml_ecb(items: list[dict]) -> str:
             f"<description>{escape(desc)}</description><language>en</language>")
     body = "".join(
         f"<item><title>{escape(it['title'])}</title><link>{it['link']}</link>"
-        f"<description><![CDATA[<p>{escape(it['title'])}. Invented test item.</p>]]></description>"
+        f"<description><![CDATA[<p>{escape(it['title'])}. Simulated test item.</p>]]></description>"
         f"<pubDate>{_rfc822(date.fromisoformat(it['date']), 'ecb')}</pubDate>"
         f'<guid isPermaLink="false">{it["id"]}</guid></item>' for it in items)
     return "\n".join(['<?xml version="1.0" encoding="UTF-8"?>', head, body, "</channel></rss>", ""])

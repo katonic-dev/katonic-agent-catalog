@@ -62,7 +62,7 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - `TER-2605`: an account a partner looks after: the rules are silent. Proposal: for the sales director, the rules do not cover it.
 - `TER-2699`: the system answers 404: "No territory with id TER-2699. The sales system holds no territory with that id. Nothing else was looked up and nothing was saved."
 
-Everyone and everything in the simulated company is invented. The step test [`test_workflow_steps_sales_territory_coverage_check.py`](../../../demo-company/tests/test_workflow_steps_sales_territory_coverage_check.py) holds the workflow form to every case above.
+Everyone and everything in the simulated company is simulated. The step test [`test_workflow_steps_sales_territory_coverage_check.py`](../../../demo-company/tests/test_workflow_steps_sales_territory_coverage_check.py) holds the workflow form to every case above.
 
 ## Where it stops for a person
 

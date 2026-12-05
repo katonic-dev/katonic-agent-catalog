@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the close and controls desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, journals, statements, balances and close tasks are invented. A decision here records what a member of the finance team decided; it posts no journal, matches and enters no item, settles no balance, marks no task done, sets no lock date and sends nothing.",
+  "$comment": "What makes the generic case desk the close and controls desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, journals, statements, balances and close tasks are simulated. A decision here records what a member of the finance team decided; it posts no journal, matches and enters no item, settles no balance, marks no task done, sets no lock date and sends nothing.",
   "desk": {
     "id": "close-controls",
     "name": "Close and controls desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the journal, the statement, the month or the checklist the case names, read from the company's ledger.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, accounts, people",
-    "demoNote": "Demo data: the company, its entities, staff and records are invented. Nothing here posts a journal, matches an item, settles a balance, marks a task done or sets a lock date.",
+    "demoNote": "Demo data: the company, its entities, staff and records are simulated. Nothing here posts a journal, matches an item, settles a balance, marks a task done or sets a lock date.",
     "listFields": [
       "when"
     ],

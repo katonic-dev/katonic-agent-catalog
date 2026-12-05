@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the licensing desk of a city authority. Four kinds of case sit in one queue: the check of a business licence application, the review of a building permit application, the follow-up of an inspection report and the monthly list of licences due for renewal. Each kind goes to its own agent. An official decides.
 
-Port Ilvane Municipality (an invented authority), its businesses, residents, premises, applications, inspection reports and licences are invented. Nothing here grants a licence, issues a permit, serves a notice or records a lapse.
+Port Ilvane Municipality (a simulated authority), its businesses, residents, premises, applications, inspection reports and licences are simulated. Nothing here grants a licence, issues a permit, serves a notice or records a lapse.
 
 ## The four kinds of case
 
@@ -70,7 +70,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The nineteen demo cases
 
-In the order of the queue. Every figure is what the invented authority returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated authority returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -129,7 +129,7 @@ The kind of a case is the value of its "Kind of work" field: `Licence applicatio
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LAP-5101:` or `December 2026:`). Each follows its agent's Output section and the right answers of the invented authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LAP-5101:` or `December 2026:`). Each follows its agent's Output section and the right answers of the simulated authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/government/desks/licensing/desk.config.json PORT=8612 node demo/fake-platform.js

@@ -44,7 +44,7 @@ steps:
       outage: The form's field, the outage's id.
       draft_version: The saved draft's version, from the Code step "Take the version".
       sent_by: The name of the duty manager who approved at the approval step. Never the workflow.
-    # On the invented utility this step sends nothing real: it records which version was sent, by whom, when and to
+    # On the simulated utility this step sends nothing real: it records which version was sent, by whom, when and to
     # which parties.
 result: workflow             # the reply of the Code step "Write the reply", step 6 of workflow/README.md, given out by the Result step; never the approval record
 checks_on_a_cluster:

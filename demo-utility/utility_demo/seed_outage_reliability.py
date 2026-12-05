@@ -1,4 +1,4 @@
-"""Outage, part 3: the quarterly reliability return to the Meridia Energy and Water Commission (invented), its format, and
+"""Outage, part 3: the quarterly reliability return to the Meridia Energy and Water Commission (simulated), its format, and
 the interruption records of the two quarters that the outages of part 1 do not cover.
 
 A quarter is the three whole months that end on the last day of the last full month before the utility date (for the

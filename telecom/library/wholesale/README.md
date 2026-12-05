@@ -1,6 +1,6 @@
-# Wholesale documents (invented)
+# Wholesale documents (simulated)
 
-Larkstone Telecom's standard terms for its three kinds of agreement with a partner operator, the checklist every review of an agreement covers, and four documents of the partners: three agreements sent for review and one settlement statement. Larkstone Telecom and every partner operator are invented. Nothing here describes a real operator, a real agreement, a real rate or a real country.
+Larkstone Telecom's standard terms for its three kinds of agreement with a partner operator, the checklist every review of an agreement covers, and four documents of the partners: three agreements sent for review and one settlement statement. Larkstone Telecom and every partner operator are simulated. Nothing here describes a real operator, a real agreement, a real rate or a real country.
 
 | Document | Where it goes | Files |
 |---|---|---|

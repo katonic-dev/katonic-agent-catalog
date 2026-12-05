@@ -62,7 +62,7 @@ def letters(text) -> str:
 
 def country_by_the_list(d: dict, written: str | None) -> str | None:
     """The country the list makes of a name as written, or None when the list holds no such name. The list is the
-    register's invented countries with the names each is also written as."""
+    register's simulated countries with the names each is also written as."""
     want = letters(written)
     if not want:
         return None

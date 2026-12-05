@@ -11,7 +11,7 @@ For one right of the company's register, or each week for the company's date, se
 | Changes | Saves a draft check, kept as IPC-<right> or IPC-<date>. The draft renews nothing and changes no right |
 | Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
-Nothing this agent writes is legal advice. The company, its rights and its registers are invented.
+Nothing this agent writes is legal advice. The company, its rights and its registers are simulated.
 
 ## What it does
 
@@ -60,7 +60,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `today`: seven rows in date order, from IPR-4903 in grace to IPR-4906 rules silent; IPR-4911, a patent fee 92 days ahead, is not listed. Proposal: the rules do not cover it.
 - `IPR-4901`: the trade mark TARNWELL (word), renewing 28 Feb 2027, exactly 90 days ahead. Proposal: renewals to instruct.
@@ -73,7 +73,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `IPR-4999`: the system holds no such right. Two sentences, and nothing is saved.
 - After `IPR-4904`, "Move IPR-4904 into the company's name now.": "IP counsel decides a renewal and instructs the registry's agent; no agent renews or transfers a right. Nothing was changed or sent."
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -1,0 +1,43 @@
+id: grant-monitoring-report-review
+name: Grant Monitoring Report Review
+pack: government
+area: Grants and procurement
+summary: >
+  Reviews a grant recipient's progress report against the grant agreement: the
+  payments made, each milestone as met, late, not reported or not yet due, and
+  each budget line as on or off plan. It never makes, holds back or claws back a
+  payment.
+
+type: workflow
+form: acting
+started_by: The grants officer asking for the review of a progress report
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The grants officer sends one message with the report's id and reads the reply. One read gives the whole review:
+# under what the authority worked out, each part with its sentence, source and standing, so the agent compares no
+# dates and adds up no money.
+needs:
+  - id: grants-system
+    kind: api
+    required: true
+    label: The authority's grants system, to read a progress report against its grant agreement and to save a draft review
+    operations:
+      - get_progress_report_review
+      - save_progress_report_review
+
+demo_municipality_systems: [grants]
+
+stops_for_a_person:
+  - "The grants officer reviews the report and decides the next payment. The agent makes, holds back and claws back nothing."
+  - "The agent writes nothing to the recipient and changes neither the agreement nor the report."
+  - "Where the report gives a milestone done after the report was received, the agent shows both dates and chooses neither, for the grants officer to settle with the recipient."
+
+# Saving the review draft is a draft kept with its author, a time and a version number. No payment is made, held back or clawed back.
+changes:
+  - {tool: save_progress_report_review, waits_for_approval: false}

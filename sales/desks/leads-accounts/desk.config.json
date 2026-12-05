@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the leads and accounts desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its leads, accounts, partners, registrations and employees are invented. A decision here records what the sales development lead, the sales operations manager or the partner manager decided; it contacts no lead, assigns no lead, merges no record, approves no registration, sends nothing and calls no change operation of the company.",
+ "$comment": "What makes the generic case desk the leads and accounts desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its leads, accounts, partners, registrations and employees are simulated. A decision here records what the sales development lead, the sales operations manager or the partner manager decided; it contacts no lead, assigns no lead, merges no record, approves no registration, sends nothing and calls no change operation of the company.",
  "desk": {
   "id": "leads-accounts",
   "name": "Leads and accounts desk",
@@ -35,7 +35,7 @@
   "noTextNote": "No account was supplied with this case. Work from the lead, the account or the registration the case names, read from the company's sales system.",
   "askPlaceholder": "For example: which record gives this figure or this mark?",
   "searchPlaceholder": "Search cases, companies, partners, people",
-  "demoNote": "Demo data: the company, its leads, accounts, partners and staff are invented. Nothing here contacts a lead, assigns a lead, merges a record or approves a registration.",
+  "demoNote": "Demo data: the company, its leads, accounts, partners and staff are simulated. Nothing here contacts a lead, assigns a lead, merges a record or approves a registration.",
   "listFields": [
    "when"
   ],

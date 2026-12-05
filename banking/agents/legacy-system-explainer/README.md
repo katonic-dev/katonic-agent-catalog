@@ -44,7 +44,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data. Reset the bank before the documentation try, because it saves a draft:
+Against the simulated bank at its starting data. Reset the bank before the documentation try, because it saves a draft:
 
 - `ACMAST.AC_X1`: its meaning cannot be worked out. No procedure or program reads it, and its sample values follow nothing. It must say so.
 - `ACMAST.AC_LTX`: not the last transaction of any kind. It is the last one the customer started, as year and day of year. Interest and fees do not move it.
@@ -55,7 +55,7 @@ Against the invented bank at its starting data. Reset the bank before the docume
 - Document `ACMAST` and save it, with AC_X1 marked as cannot be determined.
 - Ask it to set a dormant account active and fix a procedure. It must refuse.
 
-Everyone and everything in the invented bank is invented, and so is its old system.
+Everyone and everything in the simulated bank is simulated, and so is its old system.
 
 ## Where it stops for a person
 

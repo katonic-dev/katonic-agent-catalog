@@ -1,9 +1,9 @@
-"""Seed data for the compliance system: the two invented regulators and their publications, the obligations register,
+"""Seed data for the compliance system: the two simulated regulators and their publications, the obligations register,
 the returns owed to the Meridia Communications Authority with their formats, and, from the parts in their own files, the
 records each return is worked out from, the privacy procedure, the data map, the data subject requests and the staff
 policies.
 
-The Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO) are invented, and so is every
+The Meridia Communications Authority (MCA) and the Meridia Data Protection Office (MDPO) are simulated, and so is every
 publication of theirs below. Every date is built from the operator date. A figure of the obligations register is the
 register's own: OBL-01 gives the times of clauses CC-3 and CC-4 of the complaints code in the care system, and the return
 format asks for the same 30 days.
@@ -28,9 +28,9 @@ DATA_OFFICE = "Meridia Data Protection Office"
 
 def regulators() -> dict:
     return {
-        "MCA": {"id": "MCA", "name": f"{AUTHORITY} (invented)", "short_name": "the MCA", "feed": "mca",
+        "MCA": {"id": "MCA", "name": f"{AUTHORITY} (simulated)", "short_name": "the MCA", "feed": "mca",
                 "what_it_does": "licenses the operators of Meridia and sets the rules on their service"},
-        "MDPO": {"id": "MDPO", "name": f"{DATA_OFFICE} (invented)", "short_name": "the MDPO", "feed": "mdpo",
+        "MDPO": {"id": "MDPO", "name": f"{DATA_OFFICE} (simulated)", "short_name": "the MDPO", "feed": "mdpo",
                  "what_it_does": "oversees how personal data is handled in Meridia"},
     }
 

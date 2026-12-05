@@ -1,5 +1,5 @@
 {
-  "$comment": "Six invented record checks for the demo, one restaurant each, October 2026. Made by make_cases.py from the records the invented retailer (demo-retailer) holds for the period 2026-10 at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its restaurants and every reading are invented. Nothing here is food safety guidance.",
+  "$comment": "Six simulated record checks for the demo, one restaurant each, October 2026. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds for the period 2026-10 at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its restaurants and every reading are simulated. Nothing here is food safety guidance.",
   "checks": [
     {
       "title": "R-014 Rowanmere Kitchen Harbour Street",

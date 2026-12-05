@@ -59,7 +59,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `NDA-9601`: Pennock Agritech, exactly 3 years and exactly 30 days. Proposal: the NDA follows the playbook.
 - `NDA-9602`: Ostley Hydraulics, exactly 5 years, the law of Ostrenia and mutual non-solicitation of exactly 12 months, with three reply points. Proposal: fallback positions to decide.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `NDA-9607`: Quillan Composites, no return or destruction and no governing law. Proposal: required terms missing.
 - `NDA-9699`: the system holds no such NDA. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented, and no law named here is a real one.
+Everyone and everything in the simulated company is simulated, and no law named here is a real one.
 
 ## Where it stops for a person
 

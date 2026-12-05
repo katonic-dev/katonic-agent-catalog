@@ -16,9 +16,9 @@ WAITING = "waitForApproval"
 LIVE = ("acknowledged", "requestForAuthorization", WAITING, "approved", "scheduled", "inProgress")
 NOTICE_DUE = ("approved", "scheduled")
 
-BOARD_MEMBER = "Imre Halvard"            # invented: a member of the change board
-CORE_MANAGER = "Ottilie Farrow"          # invented: the core network manager
-PARTNER = "Brackenfell Communications"   # invented: a partner operator that shares a mast with Larkstone
+BOARD_MEMBER = "Imre Halvard"            # simulated: a member of the change board
+CORE_MANAGER = "Ottilie Farrow"          # simulated: the core network manager
+PARTNER = "Brackenfell Communications"   # simulated: a partner operator that shares a mast with Larkstone
 
 
 def _rules() -> dict:

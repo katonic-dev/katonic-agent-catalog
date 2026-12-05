@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the deal desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its accounts, contacts, staff, opportunities, quotes and order forms are invented. A decision here records what the sales operations manager, the deal desk manager or the approver the discount matrix names decided; it approves, signs, sends and books nothing, changes no record and calls no change operation of the company, record_deal_approval included.",
+ "$comment": "What makes the generic case desk the deal desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its accounts, contacts, staff, opportunities, quotes and order forms are simulated. A decision here records what the sales operations manager, the deal desk manager or the approver the discount matrix names decided; it approves, signs, sends and books nothing, changes no record and calls no change operation of the company, record_deal_approval included.",
  "desk": {
   "id": "deal",
   "name": "Deal desk",
@@ -36,7 +36,7 @@
   "noTextNote": "No account was supplied with this case. Work from the opportunity, the quote or the order form the case names, read from the company's sales system.",
   "askPlaceholder": "For example: which record gives this figure or this date?",
   "searchPlaceholder": "Search cases, accounts, people",
-  "demoNote": "Demo data: the company, its customers, staff, opportunities, quotes and order forms are invented. Nothing here approves a discount, signs, sends or books anything.",
+  "demoNote": "Demo data: the company, its customers, staff, opportunities, quotes and order forms are simulated. Nothing here approves a discount, signs, sends or books anything.",
   "listFields": [
    "when"
   ],

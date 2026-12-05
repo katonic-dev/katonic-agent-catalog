@@ -1,0 +1,44 @@
+id: ombudsman-enquiry-response-pack
+name: Ombudsman Enquiry Response Pack
+pack: government
+area: Citizen services
+summary: >
+  For one enquiry from the ombudsman about a complaint that has been through
+  both stages, prepares the response pack: the chronology of the complaint from
+  its file, each stage against the complaint rules' time, and the index of the
+  documents the enquiry asks for, each held or not held. It never sends the pack
+  or offers a remedy.
+
+type: workflow
+form: acting
+started_by: The complaints manager asking for the response pack of an ombudsman enquiry
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The complaints manager sends one message with the enquiry's id and reads the reply. One read gives the whole pack:
+# under what the authority worked out, each part with its sentence, source and standing, so the agent reads no
+# document's text.
+needs:
+  - id: cases-system
+    kind: api
+    required: true
+    label: The authority's case system, to read an ombudsman enquiry as the parts of the response pack and to save a draft pack
+    operations:
+      - get_ombudsman_enquiry_pack
+      - save_ombudsman_pack_draft
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - "The complaints manager checks the pack and sends the response. The agent sends nothing to the ombudsman."
+  - "The agent offers no remedy and says nothing about whether the complaint should have been upheld."
+  - "Where a reply is dated before the request it answers, the agent shows both dates and chooses neither, for the complaints manager to settle with the service."
+
+# Saving the pack draft is a draft kept with its author, a time and a version number. Nothing is sent to the ombudsman and no complaint is changed.
+changes:
+  - {tool: save_ombudsman_pack_draft, waits_for_approval: false}

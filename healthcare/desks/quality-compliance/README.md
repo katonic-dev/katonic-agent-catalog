@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the quality and compliance desk of a hospital and clinic network. Three kinds of case sit in one queue: the review of an incident report, the check of a clinical audit sample, and the check of a credentialing file for a privileges request or renewal. Each kind goes to its own agent. A manager, a lead or an officer decides.
 
-Halverne Health (an invented organisation), its patients, practitioners, incident reports, audit samples and credentialing files are invented. Nothing on this desk is clinical advice.
+Halverne Health (a simulated organisation), its patients, practitioners, incident reports, audit samples and credentialing files are simulated. Nothing on this desk is clinical advice.
 
 ## The three kinds of case
 
@@ -73,7 +73,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The eighteen demo cases
 
-In the order of the queue. Every figure is what the invented organisation returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated organisation returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -131,7 +131,7 @@ The kind of a case is the value of its "Kind of work" field: `Incident`, `Audit 
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INC-9101:`). Each follows its agent's Output section and the right answers of the invented organisation's scenario list, and every id, date, figure and sentence of the system in it is what the organisation returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `INC-9101:`). Each follows its agent's Output section and the right answers of the simulated organisation's scenario list, and every id, date, figure and sentence of the system in it is what the organisation returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/healthcare/desks/quality-compliance/desk.config.json PORT=8662 node demo/fake-platform.js

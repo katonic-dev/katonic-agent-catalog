@@ -16,7 +16,7 @@
 states:
   nothing_connected: The agent as built, with no partner tools attached.
   insurer_connected: >
-    The reinsurance and partners system of the invented insurer connected and
+    The reinsurance and partners system of the simulated insurer connected and
     the agent's three tools attached. The insurer at its starting data.
 
 tests:

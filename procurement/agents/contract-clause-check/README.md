@@ -56,12 +56,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Contract Clause Check (automation)".
 - **The form.** One field, "Draft contract": the contract's id.
 - **What a run does.** It takes the message "Check the clauses of draft contract" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A webhook. When a draft contract is submitted for review, the arrival `contract-draft` calls the workflow's webhook with the draft's id. On the invented company, `POST /admin/simulate/contract-draft` makes one arrive, numbered from `CTR-8670`.
+- **What else starts it.** A webhook. When a draft contract is submitted for review, the arrival `contract-draft` calls the workflow's webhook with the draft's id. On the simulated company, `POST /admin/simulate/contract-draft` makes one arrive, numbered from `CTR-8670`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the procurement lead.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CTR-8650`: a goods draft with the 20 required clauses, a liability cap exactly the yearly value and payment exactly 30 days, both within the library. Proposal: the clauses follow the library.
 - `CTR-8651`: a services draft with two required clauses missing. Proposal: back to the category manager, required clauses missing.
@@ -71,7 +71,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CTR-8655`: a publicity clause the library does not hold: rules silent. Proposal: the rules do not cover it.
 - `CTR-8699`: the system holds no such contract. Two sentences, and nothing is saved. `CTR-8601`, an active contract, gets the system's sentence, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

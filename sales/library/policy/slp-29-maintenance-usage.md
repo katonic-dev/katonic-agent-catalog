@@ -1,8 +1,8 @@
-# SLP-29 Maintenance usage (invented)
+# SLP-29 Maintenance usage (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-29 Maintenance usage.** The visits used under a maintenance subscription are recorded each year, and the record is closed at the year's end.
 

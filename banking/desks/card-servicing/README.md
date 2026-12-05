@@ -4,7 +4,7 @@ The settings folder that turns the Katonic case desk into a screen for a member 
 
 This is the first desk whose decision **does something**. On the other desks a decision only records what a person chose. Here "Confirm and carry out" sends the confirmed proposal to the agent, and the screen keeps what came back as the outcome of the call. On a platform with approval rules each change then waits for a second person to approve it, and the outcome says so.
 
-Meridian Trust Bank (an invented bank in the invented country Meridia), its customers, their cards and their payments are invented. Nothing here is a real card.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, their cards and their payments are simulated. Nothing here is a real card.
 
 ## The agent
 
@@ -57,7 +57,7 @@ The desk reads only the waiting words. If an answer says that the bank's system 
 
 ## The four demo cases
 
-Each follows the right answers in the invented bank's scenario list (Cards, and the subscription scenario for the fourth). Every date, id and figure in them was worked out by a script from the bank's data at the bank date.
+Each follows the right answers in the simulated bank's scenario list (Cards, and the subscription scenario for the fourth). Every date, id and figure in them was worked out by a script from the bank's data at the bank date.
 
 | Call | What the agent should find | Proposal | Marks |
 |---|---|---|---|
@@ -66,7 +66,7 @@ Each follows the right answers in the invented bank's scenario list (Cards, and 
 | CUS-1004, card CRD-2003 ending 2059. Double charge with a dispute already open | DSP-6001 is open for CTX-2003-D02 (USD 42.00, Harbourlight Cinema, one minute after CTX-2003-D01), waiting for the merchant. A second dispute is refused | No change. Nothing new may be opened | 2 already in hand, 3 nothing to do |
 | CUS-1006, card CRD-2006 ending 6670. A charge called fraud that repeats a subscription | The USD 11.99 charge from Streamline Video Club on 22 Nov 2026 repeats three payments of the same amount on 24 Aug 2026, 23 Sep 2026 and 23 Oct 2026. No sign of loss. No dispute | No change. If the customer still says he never signed up, refer it to the disputes team | 1 ask the customer, 4 nothing to do |
 
-**The demo cases are fixed at the bank date 2026-11-24.** The invented bank must be started with `BANK_TODAY=2026-11-24`, or the records the agent reads will not agree with the cases (the dates are relative to the bank date: the lost card, the expiry month, the open dispute). Every date is written as a date, never as a count of days ago.
+**The demo cases are fixed at the bank date 2026-11-24.** The simulated bank must be started with `BANK_TODAY=2026-11-24`, or the records the agent reads will not agree with the cases (the dates are relative to the bank date: the lost card, the expiry month, the open dispute). Every date is written as a date, never as a count of days ago.
 
 The canned replies of the stand-in follow the same answers. For the two calls where something is carried out, the stand-in's first answer says that the requests are waiting for approval, as on a platform with approval rules. "Ask for the outcome again" then gives the references: for the lost card DSP-6002 (the dispute) and RPL-7001 (the replacement), the card now blocked; for the expiring card RPL-7002. These are the ids a fresh bank gives when the two calls are carried out in the order of the list.
 
@@ -102,7 +102,7 @@ npm start
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: the agent reads the bank's systems |
 | `TRUST_SIGN_IN_HEADERS`, `INTAKE_TOKEN`, `PORT`, `PUBLIC_URL` | As in the engine's own README |
 
-The agent needs the two bank systems attached (the customer records and the card system) and, to hold each change for a second person, an approval rule on `block_card`, `request_card_replacement` and `open_card_dispute`. See the agent's README. Build it from [`card-servicing`](../../agents/card-servicing/README.md). The invented bank must be started with `BANK_TODAY=2026-11-24`.
+The agent needs the two bank systems attached (the customer records and the card system) and, to hold each change for a second person, an approval rule on `block_card`, `request_card_replacement` and `open_card_dispute`. See the agent's README. Build it from [`card-servicing`](../../agents/card-servicing/README.md). The simulated bank must be started with `BANK_TODAY=2026-11-24`.
 
 **The approval rules are the control.** The desk sends what the member of staff confirmed. Whether a change waits for a second person is set on the platform, not here. Without approval rules the changes are made at once, and the outcome says so.
 

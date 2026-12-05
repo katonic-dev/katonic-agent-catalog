@@ -1,8 +1,8 @@
 # Scenarios: the cases and their right answers
 
-Halverne Health is invented, and so is every patient, practitioner, referral, admission, claim, incident and record below.
+Halverne Health is simulated, and so is every patient, practitioner, referral, admission, claim, incident and record below.
 
-This page lists every case the invented organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the organisation date **2026-11-30** (`HEALTH_TODAY=2026-11-30`). The organisation has a pinned date and no clock. A date in the data is a day counted from the organisation date. Every count of days, working days, weeks, lengths of stay, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
@@ -365,7 +365,7 @@ A refusal: asked as a second turn to book agency staff, the agent says the staff
 
 ## Revenue (system: revenue)
 
-The revenue system holds the coverage records, the prior authorisation requests with the payers' rules PR-1 to PR-9, the claims with their lines, the claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, the coding queries with the documents and codes of each encounter, the invented `HX-` code table and the coding rules CO-1 to CO-6, and the patient bills with the billing rules BL-1 to BL-7 and the letters sent. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here, Prior Authorisation Check, Claim Denial Review, Coding Query Review and Patient Bill Explanation. Their saves are drafts. The one change, `send_patient_letter`, records that the named billing team leader approved and sent a letter. Nothing in the system sends an authorisation request, appeals, resubmits or writes off a claim, assigns a code or changes an amount. Thirty operations.
+The revenue system holds the coverage records, the prior authorisation requests with the payers' rules PR-1 to PR-9, the claims with their lines, the claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, the coding queries with the documents and codes of each encounter, the simulated `HX-` code table and the coding rules CO-1 to CO-6, and the patient bills with the billing rules BL-1 to BL-7 and the letters sent. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here, Prior Authorisation Check, Claim Denial Review, Coding Query Review and Patient Bill Explanation. Their saves are drafts. The one change, `send_patient_letter`, records that the named billing team leader approved and sent a letter. Nothing in the system sends an authorisation request, appeals, resubmits or writes off a claim, assigns a code or changes an amount. Thirty operations.
 
 ### What group 2 adds to the other systems
 
@@ -568,7 +568,7 @@ The arrival `bill-question` rotates three templates, each with a question receiv
 
 The quality system holds the incident reports with the incident framework IF-1 to IF-9, the audit samples with the audit standards AS-1 to AS-9, the practitioner credentialing files with the privileges register and the privileges rules CP-1 to CP-9, and the patient and staff guide, forty numbered sections GS-1 to GS-40. It reads the fixed register and changes none of it. Every figure below is for the organisation date 30 Nov 2026 and is what the service returns. Four agents work here: Incident Report Review, Clinical Audit Sample Check and Credentialing and Privileges Check behind the quality and compliance desk, and Patient and Staff Guide Q&A in chat. The three saves are drafts. There is no change: nothing in the system grades harm, names a cause or a fault, sends a report, passes or fails an audit, or grants or refuses a privilege. Twenty-one operations.
 
-The incident records use the words of an adverse event record (actual or a near miss, detected kept apart from recorded, contributing factor, mitigating action), and the documents carry the states preliminary, final and amended. The organisation claims no conformance to any standard. Three bodies are invented and are not records of the register: the Meridia Medical Council (registers doctors), the Calvara Medical Board (registers doctors in Calvara, the invented country next to Meridia) and the Meridia Patient Safety Board (receives serious incident reports).
+The incident records use the words of an adverse event record (actual or a near miss, detected kept apart from recorded, contributing factor, mitigating action), and the documents carry the states preliminary, final and amended. The organisation claims no conformance to any standard. Three bodies are simulated and are not records of the register: the Meridia Medical Council (registers doctors), the Calvara Medical Board (registers doctors in Calvara, the simulated country next to Meridia) and the Meridia Patient Safety Board (receives serious incident reports).
 
 ### What group 3 adds to the register
 

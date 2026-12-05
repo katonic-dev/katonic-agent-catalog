@@ -19,7 +19,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_cases import CLOCK_RULE, NONE_MATCH, TWO_MATCH, day_counted_from, route
 from ..seed_common import long_date, long_time
 from ..seed_registry import premises_of, resident_of, vulnerability_of
-from . import cases_guide, cases_information, cases_replies
+from . import cases_complaints, cases_guide, cases_information, cases_ombudsman, cases_release, cases_replies
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -93,7 +93,7 @@ class RequestTriage(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The case system of the invented authority, in the words of the Open311 GeoReport v2 standard (service, service "
+        "The case system of the simulated authority, in the words of the Open311 GeoReport v2 standard (service, service "
         "code, service request, status, agency responsible, expected datetime), without any claim of conformance. It holds "
         "the services with their definitions; residents' service requests and complaints; the routing rules RR-1 to RR-9 "
         "with their teams and service levels in working days; the clock that gives each request its due date; the team's "
@@ -337,4 +337,7 @@ def build(ctx: Ctx):
     cases_replies.register(app, ctx)
     cases_guide.register(app, ctx)
     cases_information.register(app, ctx)
+    cases_release.register(app, ctx)
+    cases_complaints.register(app, ctx)
+    cases_ombudsman.register(app, ctx)
     return app

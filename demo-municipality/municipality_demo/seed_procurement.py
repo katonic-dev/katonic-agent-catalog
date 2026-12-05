@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from . import seed_procurement_suppliers
+from . import seed_procurement_notices, seed_procurement_suppliers
 from .seed_common import at, d_ago, long_date
 
 BUYER = "Port Ilvane Municipality"
@@ -184,6 +184,7 @@ def build_procurement(today: date) -> dict:
            "pr_evaluation_rules": {rid: {"id": rid, "title": title, "rule": text} for rid, title, text in EVALUATION_RULES},
            "pr_calls": {}}
     own.update(seed_procurement_suppliers.build_suppliers(today))
+    own.update(seed_procurement_notices.build_notices(today))  # awards whose contract notice is not yet published
     return own
 
 

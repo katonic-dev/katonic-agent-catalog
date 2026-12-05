@@ -12,7 +12,7 @@ summary: A run sets out the reply check of one ticket under the reply rules RD-1
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
-  called_by: The service desk's own tool, when a customer's message arrives on a ticket waiting on the service team. The company has no arrival for that, so on the invented company it is started by hand or from the resolutions desk.
+  called_by: The service desk's own tool, when a customer's message arrives on a ticket waiting on the service team. The company has no arrival for that, so on the simulated company it is started by hand or from the resolutions desk.
   event: null
   schedule: null
 form:

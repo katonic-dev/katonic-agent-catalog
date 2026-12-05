@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the underwriting desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its brokers, its insureds, its submissions, its referrals, its precedents, its policies and its claims are invented.",
+  "$comment": "What makes the generic case desk the underwriting desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its brokers, its insureds, its submissions, its referrals, its precedents, its policies and its claims are simulated.",
   "desk": {
     "id": "underwriting",
     "name": "Underwriting desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the record the case names, read from the insurer's underwriting system.",
     "askPlaceholder": "For example: which document speaks of the sprinklers?",
     "searchPlaceholder": "Search by insured, broker, record id, class or kind",
-    "demoNote": "Demo data: the insurer, its brokers, its insureds, its submissions, its referrals, its policies and its claims are invented. Nothing here is a real decision on a risk.",
+    "demoNote": "Demo data: the insurer, its brokers, its insureds, its submissions, its referrals, its policies and its claims are simulated. Nothing here is a real decision on a risk.",
     "listFields": [
       "reference"
     ],

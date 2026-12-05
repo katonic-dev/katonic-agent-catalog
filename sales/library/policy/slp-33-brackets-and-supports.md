@@ -1,8 +1,8 @@
-# SLP-33 Brackets and supports (invented)
+# SLP-33 Brackets and supports (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-33 Brackets and supports.** The heavy wall brackets come in boxes of 20, and the pipe support channel in 3 m lengths.
 

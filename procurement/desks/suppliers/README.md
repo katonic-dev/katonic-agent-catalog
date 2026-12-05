@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the supplier desk of a company's procurement team. Four kinds of case sit in one queue: the check of a prospective supplier's onboarding, a supplier's quarterly scorecard, the review of a supplier's risk record, and the check of a supplier's catalogue prices for a month. Each kind goes to its own agent. The procurement lead, the category manager or the buyer decides.
 
-Tarnwell Group (an invented company), its suppliers, prospective suppliers, staff, checks, receipts, invoices, orders, risk entries and price lines are invented.
+Tarnwell Group (a simulated company), its suppliers, prospective suppliers, staff, checks, receipts, invoices, orders, risk entries and price lines are simulated.
 
 ## The four kinds of case
 
@@ -64,7 +64,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-nine demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -139,7 +139,7 @@ The kind of a case is the value of its "Kind of work" field: `Supplier onboardin
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `SOB-8201:`, `SCO-VEN-504-2026-Q3:`, `VEN-504:` or `VEN-525, November 2026:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `SOB-8201:`, `SCO-VEN-504-2026-Q3:`, `VEN-504:` or `VEN-525, November 2026:`). Each follows its agent's Output section and the right answers of the simulated company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/procurement/desks/suppliers/desk.config.json PORT=8822 node demo/fake-platform.js

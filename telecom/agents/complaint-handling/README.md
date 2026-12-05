@@ -61,7 +61,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `CMP-1507`: she asks for USD 200.00 for lost working time. The code does not cover it. Proposal: for the complaints officer, with a point the code does not cover.
 - `CMP-1599`: the system holds no such complaint. Two sentences, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

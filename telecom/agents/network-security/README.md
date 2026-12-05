@@ -60,7 +60,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `SEC-1905`: 38 failed sign-ins on an access switch, then a sign-in from the same address that succeeded (line 41). That is row 1, marked worth a look. In `PSI-31` no sign-in succeeded. Proposal: for the security team.
 - `SEC-1999`: the system holds no such alert. Two sentences, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

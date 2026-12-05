@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the research desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the case, draft, decisions and rules settings. The bank (Meridian Trust Bank), the exchange, the companies and their filings are invented. The desk publishes nothing and gives no rating.",
+  "$comment": "What makes the generic case desk the research desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the case, draft, decisions and rules settings. The bank (Meridian Trust Bank), the exchange, the companies and their filings are simulated. The desk publishes nothing and gives no rating.",
   "desk": {
     "id": "research",
     "name": "Research desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No summary was supplied with this request. Work from the company the request names, read from the research system.",
     "askPlaceholder": "For example: which line of the filing did this figure come from?",
     "searchPlaceholder": "Search by company, id or period",
-    "demoNote": "Demo data: the bank, the exchange, the companies and their filings are invented. Nothing here is investment research.",
+    "demoNote": "Demo data: the bank, the exchange, the companies and their filings are simulated. Nothing here is investment research.",
     "listFields": [
       "reference"
     ],

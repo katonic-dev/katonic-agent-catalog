@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from .seed_base import d_ago
 from .seed_orders import _NAMES
 
-NOTICE = "Rowanmere Group is invented, and so is this document. It is not the document of any real retailer."
+NOTICE = "Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer."
 CARE_ADDRESS = "care@rowanmere-market.example"
 
 # ---------------------------------------------------------------- help articles
@@ -65,8 +65,8 @@ def help_articles() -> list[dict]:
 
 
 def help_articles_markdown() -> str:
-    out = ["# Help Articles (invented)", "",
-           "Rowanmere Group is invented, and so is this document. It is not the document of any real retailer.", "",
+    out = ["# Help Articles (simulated)", "",
+           "Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer.", "",
            "The help articles of Rowanmere Market's online shop, as the customer care team uses them. Twelve articles, "
            "HA-01 to HA-12.", ""]
     for a, t, _, b in HELP_ARTICLES:
@@ -114,8 +114,8 @@ PROCEDURE_NOT_DECIDED = ("This procedure does not decide whether the company was
 
 
 def complaints_procedure_markdown() -> str:
-    out = ["# Complaints Procedure (invented)", "",
-           "Rowanmere Group is invented, and so is this document. It is not the procedure of any real retailer.", "",
+    out = ["# Complaints Procedure (simulated)", "",
+           "Rowanmere Group is simulated, and so is this document. It is not the procedure of any real retailer.", "",
            "Version: 2.1. Owner: Customer Relations Lead. It covers complaints about Rowanmere Market's stores and online shop.", ""]
     for number, title, clauses in _PROCEDURE:
         out += [f"## {number}. {title}", ""]

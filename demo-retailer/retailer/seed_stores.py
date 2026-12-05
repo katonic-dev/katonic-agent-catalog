@@ -1,4 +1,4 @@
-"""Stores and restaurants of the invented group."""
+"""Stores and restaurants of the simulated group."""
 
 from __future__ import annotations
 

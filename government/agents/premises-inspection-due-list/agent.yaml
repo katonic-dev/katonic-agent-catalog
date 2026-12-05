@@ -1,0 +1,44 @@
+id: premises-inspection-due-list
+name: Premises Inspection Due List
+pack: government
+area: Licensing
+summary: >
+  For one month, lists the food inspections due: each premises with its risk
+  category, the intervention frequency, the last food inspection and the due
+  date the system works out, with the inspections already overdue and the
+  premises with no risk category in the authority's month. It never sets a risk
+  category or books a visit.
+
+type: workflow
+form: acting
+started_by: The environmental health manager asking for the food inspections due in a month
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk sends one message with the month and reads the reply. One read gives the whole list: the month and, under
+# what the authority worked out, each premises with its sentence, source and standing, so the agent does not read the
+# categories, the inspection reports or the registry apart.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read a month of the inspection plan as its due list and to save a draft due list
+    operations:
+      - get_inspection_due_list
+      - save_inspection_due_list
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - "The environmental health manager sets every risk category and books every visit. The agent sets no category, books no visit and records no inspection."
+  - "Where the business a risk category names is not the one the registry holds at the premises, the agent shows both and chooses neither, for the manager to settle before the visit is booked."
+  - "A premises with a food inspection but no risk category is listed with no due date: the agent never guesses a category."
+
+# Saving the due list is a draft kept with its author, a time and a version number. No category is set and no visit is booked.
+changes:
+  - {tool: save_inspection_due_list, waits_for_approval: false}

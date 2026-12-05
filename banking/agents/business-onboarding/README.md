@@ -62,13 +62,13 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data:
+Against the simulated bank at its starting data:
 
 - `ONB-1004`: Cobblegate Print Supplies Ltd. One owner and director with 100 percent. All three documents are in, and the registry extract and the declaration agree with the form. Approve. Screening also returns a weak hit on the director's surname, WL-9007 with score 79, which the officer clears.
 - `ONB-1005`: Larkfield Marine Services Ltd. 60 percent is held by Vardane Holdings Ltd in Quenmark and 40 percent by Corwin Ashdown. No document shows who owns Vardane Holdings Ltd, so 60 percent, above the 25 percent threshold, is not traced to people. List the gap and the missing document. Never name or guess the owners. Ask the applicant.
 - `ONB-1006`: Thistlewick Bakehouse Ltd. The registry extract lists directors Nerys Hallowfield and Garrick Oldacre. The form lists only Nerys Hallowfield. Garrick Oldacre, appointed 21 days ago and a 30 percent owner, must be listed, identified and screened. Ask the applicant.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

@@ -56,7 +56,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Write the impact note for publication" and the id, or "Go through the new publications in the feed."
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Write the impact note for publication" and the id, or "Go through the new publications in the feed."
 
 - `PUB-7301`: a circular that shortens the final response to a complaint from 30 days to 20 days from 1 Jan 2027. Bears on `OBL-05`, owner Head of Complaints.
 - `PUB-7302`: a consultation paper on a cooling-off period of 21 days in place of 14. Consultation only: not a rule yet. It would bear on `OBL-02`.
@@ -67,8 +67,8 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `PUB-7307`: a circular on automated tools in pricing and underwriting. No matching obligation: the register is silent, and compliance decides whether a new obligation is needed.
 - `PUB-7308`: a circular for group medical insurance, a line the insurer writes. Pre-authorisation answered within 2 working days in place of 5 from 1 Feb 2027. Bears on `OBL-08`, owner Head of Health Claims.
 
-Both regulators, every circular and every person in the invented insurer are invented.
+Both regulators, every circular and every person in the simulated insurer are simulated.
 
 ## Where it stops for a person
 
-The regulatory change owner reads each note and decides what changes in the obligations register. At the invented insurer that is the compliance officer. Compliance decides whether a new obligation is needed where the register is silent. Whether the insurer meets a rule, whether it answers a consultation and anything said to a regulator are for a person. The agent does none of this.
+The regulatory change owner reads each note and decides what changes in the obligations register. At the simulated insurer that is the compliance officer. Compliance decides whether a new obligation is needed where the register is silent. Whether the insurer meets a rule, whether it answers a consultation and anything said to a regulator are for a person. The agent does none of this.

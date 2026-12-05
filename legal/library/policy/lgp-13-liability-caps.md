@@ -1,8 +1,8 @@
-# LGP-13 Liability caps (invented)
+# LGP-13 Liability caps (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-13 Liability caps.** The company's liability under its customer terms is capped. MK-5: The liability cap is given in percent of the agreement's yearly value. A cap equal to the yearly value is standard; exactly 150.0% is fallback.
 

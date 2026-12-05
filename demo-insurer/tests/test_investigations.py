@@ -72,7 +72,7 @@ def test_ids_do_not_collide_with_the_other_systems_and_keep_their_ranges():
     assert len(data["policies"]) == 14 and len(data["claims"]) == 10  # the policy and claims systems are as they were
 
 
-def test_no_document_holds_a_bare_date_or_counts_days_and_everything_is_marked_invented():
+def test_no_document_holds_a_bare_date_or_counts_days_and_everything_is_marked_simulated():
     data = build_investigations(TODAY_D)
     texts = [doc["text"] for c in data["investigation_claims"].values() for doc in c["documents"]]
     texts += [n["text"] for n in data["public_notices"].values()]
@@ -87,7 +87,7 @@ def test_no_document_holds_a_bare_date_or_counts_days_and_everything_is_marked_i
     assert all(p["phone"].startswith("+999 555 ") for p in people)
     assert all(p["bank_account"].startswith("DEMO-ACCT-") for p in people if p["kind"] == "person")
     assert all(p["address"].endswith(", Meridia") for p in people)
-    assert all(n["invented"] is True and "invented" in n["source"] for n in data["public_notices"].values())
+    assert all(n["simulated"] is True and "simulated" in n["source"] for n in data["public_notices"].values())
 
 
 # ---------------------------------------------------------------- leakage review: the standards and the list

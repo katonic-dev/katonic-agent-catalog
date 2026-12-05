@@ -44,7 +44,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `TND-4701`, from the Marlow Reach District Council, nine questions. Questions 1, 2 and 4 answered from ANS-01, CRT-01 and ANS-05. Question 3: ANS-04 is about the core network, not one access line, close, not the same. Question 5: CRT-02 expired on 31 Oct 2026, source expired. Question 6: ANS-07's expiry day is the operator date, answered, source on its expiry day. Question 7: ANS-05 matched on the word "managed" only, no source. Question 8: ANS-10 and ANS-11 disagree on the hours of the support desk. Question 9: no customer reference, no source. Proposal: with questions that have no usable source.
 - `TND-4702`, from the Tallowby Harbour Board, four questions, each answered from its source. Proposal: every question has a source.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

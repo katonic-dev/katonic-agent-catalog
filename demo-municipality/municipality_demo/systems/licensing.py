@@ -23,7 +23,8 @@ from ..seed_licensing_inspections import reports_at
 from ..seed_licensing_renewals import licences_of_resident
 from ..seed_registry import (business_of, businesses_owned_by, money_owed_by, name_of, owed_measure, premises_of,
                              resident_of)
-from . import licensing_inspections, licensing_permits, licensing_renewals
+from . import (licensing_drawings, licensing_due, licensing_enforcement, licensing_inspections, licensing_permits,
+               licensing_premises, licensing_renewals, licensing_visits)
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before, words
 
 KEY = "licensing"
@@ -69,7 +70,7 @@ class LicenceCheck(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The licensing system of the invented authority. It holds business licence applications with their documents and "
+        "The licensing system of the simulated authority. It holds business licence applications with their documents and "
         "the licence rules LR-1 to LR-9; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to "
         "RN-7; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; "
         "and inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to "
@@ -415,4 +416,9 @@ def build(ctx: Ctx):
     licensing_permits.register(app, ctx)
     licensing_inspections.register(app, ctx)
     licensing_renewals.register(app, ctx)
+    licensing_enforcement.register(app, ctx)
+    licensing_visits.register(app, ctx)
+    licensing_drawings.register(app, ctx)
+    licensing_due.register(app, ctx)
+    licensing_premises.register(app, ctx)
     return app

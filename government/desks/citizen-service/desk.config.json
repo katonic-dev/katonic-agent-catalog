@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the citizen service desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its residents, premises, service requests, replies and assistance applications are invented.",
+  "$comment": "What makes the generic case desk the citizen service desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its residents, premises, service requests, replies and assistance applications are simulated.",
   "desk": {
     "id": "citizen-service",
     "name": "Citizen service desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No account was supplied with this case. Work from the request or the application the case names, read from the authority's case or benefits system.",
     "askPlaceholder": "For example: which record gives this date or this mark?",
     "searchPlaceholder": "Search by request, application, resident, address or kind",
-    "demoNote": "Demo data: the authority, its residents, premises, requests, replies and applications are invented. Nothing here routes a request, sends a reply or pays assistance.",
+    "demoNote": "Demo data: the authority, its residents, premises, requests, replies and applications are simulated. Nothing here routes a request, sends a reply or pays assistance.",
     "listFields": [
       "when"
     ],

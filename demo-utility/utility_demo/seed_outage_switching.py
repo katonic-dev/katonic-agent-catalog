@@ -5,7 +5,7 @@ work with its holder and the holder's crew, the customers the plan says are off 
 names with their backup arrangement, the author and the checker. A device a plan operates is a step of the plan; the
 network model keeps only each device's normal state and no plan changes it.
 
-People named here are invented and appear only where a record needs a name (the author, the checker, a permit holder).
+People named here are simulated and appear only where a record needs a name (the author, the checker, a permit holder).
 """
 
 from __future__ import annotations

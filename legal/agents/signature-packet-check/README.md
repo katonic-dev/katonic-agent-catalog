@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `SIG-9801`: AGR-9757, USD 1,000,000.00 a year, signed by the managing director of Tarnwell Distribution, exactly the limit of SA-3. Proposal: ready for signature.
 - `SIG-9802`: AGR-9758, USD 400,000.00 a year, signed by the sales director, who signs up to USD 250,000.00. Proposal: back to the requester, a signatory with authority.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `SIG-9807`: no version approved. The system's sentence, and nothing is saved.
 - `SIG-9849`: the system holds no such packet. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

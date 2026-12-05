@@ -1,6 +1,6 @@
-# Campaign Brief Template (invented)
+# Campaign Brief Template (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the document of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer.
 
 Version: 1.0. Owner: Head of Marketing. Every campaign of the Rowanmere Market loyalty programme starts with a brief in these eleven sections, in this order.
 

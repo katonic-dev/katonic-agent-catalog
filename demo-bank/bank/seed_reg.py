@@ -1,4 +1,4 @@
-"""Seed data, part 7: publications of an invented regulator, the Meridia Financial Conduct Authority (invented).
+"""Seed data, part 7: publications of a simulated regulator, the Meridia Financial Conduct Authority (simulated).
 
 Each publication is written to give a known result when it is compared with the policies in
 banking/policy-library (MTB-POL-014, MTB-POL-021, MTB-POL-033, MTB-STD-041). SCENARIOS.md lists the right verdicts.
@@ -10,7 +10,7 @@ from datetime import date, timedelta
 
 from .seed_base import d_ago
 
-REGULATOR_NAME = "Meridia Financial Conduct Authority (invented)"
+REGULATOR_NAME = "Meridia Financial Conduct Authority (simulated)"
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
 

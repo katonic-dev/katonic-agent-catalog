@@ -1,4 +1,4 @@
-"""Builds cases.json for the loss prevention desk from the invented retailer's own records.
+"""Builds cases.json for the loss prevention desk from the simulated retailer's own records.
 
 Fourteen cases, as the retailer's systems hold them when the retailer's date is 24 November 2026:
 the four orders flagged for a fraud review, a till audit for each of four sites (the site with the
@@ -21,7 +21,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_loss_prevention_desk_cases.py runs the same comparison, and
 builds every case again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -49,10 +49,10 @@ KIND_ORDER = "Flagged order"
 KIND_TILL = "Till audit"
 KIND_STOCK = "Stock loss"
 
-COMMENT = ("Fourteen invented cases for the demo: four orders flagged for a fraud review, four till audits (one site each) and "
-           "six stock loss cases (three stores and three lines). Made by make_cases.py from the records the invented retailer "
+COMMENT = ("Fourteen simulated cases for the demo: four orders flagged for a fraud review, four till audits (one site each) and "
+           "six stock loss cases (three stores and three lines). Made by make_cases.py from the records the simulated retailer "
            "(demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the "
-           "script. Rowanmere Group, its customers, its colleagues and every record are invented.")
+           "script. Rowanmere Group, its customers, its colleagues and every record are simulated.")
 
 NO_LINE = "A till row carries no line, so none of these can be tied to a line that lost stock."
 AGAINST_ORDERS = "The customer's earlier orders"

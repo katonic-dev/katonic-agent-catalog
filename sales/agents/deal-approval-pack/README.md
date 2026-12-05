@@ -56,11 +56,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Deal Approval Pack".
 - **The form.** One field, "Opportunity": the opportunity's id.
 - **What a run does.** It takes the message "Prepare the deal approval pack for" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds a pack, the run stops at an approval step for the approver the matrix names, who sees the table and the whole pack. Only on approval does the next step record the approval, in the approver's name. On a decline nothing is recorded. The workflow's result is the reply, word for word, either way.
-- **What else starts it.** A webhook. When a deal approval is requested, the arrival `approval-requested` calls the workflow's webhook with the opportunity's id. On the invented company, `POST /admin/simulate/approval-requested` makes one arrive, numbered from `OPP-1580`.
+- **What else starts it.** A webhook. When a deal approval is requested, the arrival `approval-requested` calls the workflow's webhook with the opportunity's id. On the simulated company, `POST /admin/simulate/approval-requested` makes one arrive, numbered from `OPP-1580`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `OPP-1511`: QUO-1811 at 20.0%, exactly the sales director's limit; margin 31.3%; the pack is drafted for Saskia Brandreth. Proposal: a pack is drafted. After she approves, the workflow records DAP-1811; a second record is refused.
 - `OPP-1512`: QUO-1812 is still a draft, so no quote is sent. Proposal: back to the account executive, the quote is not ready.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `OPP-1515`: QUO-1815 adds a most favoured customer price clause: rules silent. Proposal: the rules do not cover it.
 - `OPP-1599`: the system holds no such opportunity. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

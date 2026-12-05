@@ -17,7 +17,7 @@
 states:
   nothing_connected: The agent as built, with no conduct tools attached.
   insurer_connected: >
-    The conduct system of the invented insurer connected and the agent's
+    The conduct system of the simulated insurer connected and the agent's
     three tools attached. The insurer at its starting data.
 
 tests:

@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the fraud desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its accounts, its lines, its SIM swap requests and its scam reports are invented.",
+ "$comment": "What makes the generic case desk the fraud desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its accounts, its lines, its SIM swap requests and its scam reports are simulated.",
  "desk": {
   "id": "fraud",
   "name": "Fraud desk",
@@ -32,7 +32,7 @@
   "noTextNote": "No account was supplied with this case. Work from the SIM swap request or the period the case names, read from the operator's fraud system.",
   "askPlaceholder": "For example: which record gives the time of the last SIM change?",
   "searchPlaceholder": "Search by id, line or sender",
-  "demoNote": "Demo data: the operator, its customers, its accounts, its lines, its SIM swap requests and its scam reports are invented. Nothing here is a real person, a real request or a real decision, and nothing here says that anyone did anything.",
+  "demoNote": "Demo data: the operator, its customers, its accounts, its lines, its SIM swap requests and its scam reports are simulated. Nothing here is a real person, a real request or a real decision, and nothing here says that anyone did anything.",
   "listFields": [
    "arrived"
   ],

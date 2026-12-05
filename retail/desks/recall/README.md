@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a retailer's Quality team when a supplier recalls a batch. The agent prepares the recall pack in three parts: where the batch went, the instruction to the stores, and the notice to customers. A quality lead decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its suppliers, its customers, its colleagues and every batch, store and order are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its suppliers, its customers, its colleagues and every batch, store and order are simulated.
 
 ## The one kind of case
 
@@ -66,13 +66,13 @@ The person who entered a recall cannot issue it.
 | BT-90001 Olive oil, 1 litre bottle | Two stores, S-103 (60) and S-108 (48), and two orders, RM-58147 and RM-58158. The supplier reports that the bottles may not be sealed |
 | BT-90002 Chilled ready meals, pack of four | Three stores, S-101 (36), S-102 (24) and S-105 (12), and two orders, RM-58136 and RM-58160. The supplier reports that milk is not named on the label |
 
-These are the records the invented retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
+These are the records the simulated retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
 
 The retailer's starting data holds one recalled batch, BT-44031. The two others are the first two recalls the retailer makes when a recall arrives (`POST /admin/simulate/recalled-batch`, twice). The cases script makes them the same way, from the same seed, so the queue is not one case. The seed holds no other recalled batch.
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each recall carries the recall in the supplier's words, the batch record, the stores, the orders, what is not on the batch record (another batch of the same line, and orders that hold the line and were not picked from this batch) and the recall procedure. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each recall carries the recall in the supplier's words, the batch record, the stores, the orders, what is not on the batch record (another batch of the same line, and orders that hold the line and were not picked from this batch) and the recall procedure. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -108,7 +108,7 @@ npm start
 | `KATONIC_BASE_URL`, `KATONIC_API_KEY` | The platform's agent API, and a key with the Chat scope |
 | `RECALL_PREPARATION_AGENT_ID` | The agent for a recalled batch. If it is empty, drafting a recall fails and says which setting to fill |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is not Recalled batch. The desk asks it only to say that the kind is not recognised, and such a case offers only "Ask the agent again" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented quality lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated quality lead |
 | `SEED_DEMO` | `true` loads the three demo recalls on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each recall carries its records and the recall procedure |
 
@@ -126,6 +126,6 @@ The demo platform shows how the desk works. It does not test the agent.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, the clock, and the `routing` setting with the drafting instruction |
 | `cases.json` | The three demo recalls, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section the agent needs before the desk is pointed at it |

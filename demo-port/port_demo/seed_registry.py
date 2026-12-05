@@ -2,7 +2,7 @@
 
 One function gives the records of each kind: party_records, vessel_records, location_records (berths, yard blocks, the
 warehouse, depots), location_code_records, country_records, driver_records and vehicle_records. A later group adds its
-records by appending to the list its kind's function returns: group 2 adds parties PTY-1150 to PTY-1169 and the invented
+records by appending to the list its kind's function returns: group 2 adds parties PTY-1150 to PTY-1169 and the simulated
 countries; group 3 adds parties PTY-1170 to PTY-1190, drivers from DRV-640 and vehicles from VEH-740. Each function takes
 the operator date, so every date it holds is built from it.
 
@@ -72,7 +72,7 @@ PARTIES = [
 
 
 # Group 2, customs and trade: importers, consignees and free zone depositors in Meridia, and overseas consignors, each
-# consignor in one of the invented countries of country_records.
+# consignor in one of the simulated countries of country_records.
 PARTIES_CUSTOMS = [
     ("PTY-1150", "Quellmoor Seafoods", "customer (importer)", "Meridia"),
     ("PTY-1151", "Pellbury Agri Supplies", "customer (importer)", "Meridia"),
@@ -209,7 +209,7 @@ def location_records(today: date) -> list[dict]:
 
 
 def location_code_records(today: date) -> list[dict]:
-    """The operator's own invented location codes. QM is from the range kept for user assignment: no real country's."""
+    """The operator's own simulated location codes. QM is from the range kept for user assignment: no real country's."""
     return [
         {"code": "QMILV", "name": "Port Ilvane", "functions": ["port"], "country_code": "QM"},
         {"code": "QMRWD", "name": "Ropewalk Inland Depot", "functions": ["rail terminal", "road terminal"], "country_code": "QM",
@@ -220,7 +220,7 @@ def location_code_records(today: date) -> list[dict]:
 
 
 def country_records(today: date) -> list[dict]:
-    """The invented countries. Group 1 holds Meridia; group 2 appends the three countries of its trade, each with the names
+    """The simulated countries. Group 1 holds Meridia; group 2 appends the three countries of its trade, each with the names
     the customs system takes as the same country (also_written). The codes are from the range kept for user assignment."""
     out = [{"code": "QM", "name": "Meridia", "home": True}]
     out += [

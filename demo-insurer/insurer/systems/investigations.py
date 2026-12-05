@@ -454,7 +454,7 @@ def build(ctx: Ctx):
         return claim_links(claim_or_404(claim_id), d()["investigation_claims"], d()["investigation_parties"])
 
     @reg(app, "get", "/public-notices", "search_public_notices", "Search the public notices",
-         "Search the public notices the insurer keeps: court lists and press items. All of them are invented. Any word of the text "
+         "Search the public notices the insurer keeps: court lists and press items. All of them are simulated. Any word of the text "
          "may match the headline, the text, the source or the person named. With no text, every notice is listed. Each notice is "
          "whole: id, kind (court_list or press_item), source, the date published, headline, text, the person it names, and the date "
          "or year of birth and the address it gives for that person. A notice that names somebody with a party's name is not yet a "
@@ -473,7 +473,7 @@ def build(ctx: Ctx):
          "the address agree; a_different_person when the date of birth differs; cannot_tell otherwise) and a sentence. With no "
          "notice the list is empty and the sentence says so. A notice about the same person is a public record of what it says. It "
          "is not a finding about any claim. A notice about a different person says nothing about the party. All notices are "
-         "invented. A firm has no notices here.")
+         "simulated. A firm has no notices here.")
     def get_public_notices_for_party(party_id: str = pty_p):
         p = party_or_404(party_id)
         rows = notices_for_party(p, d()["public_notices"])

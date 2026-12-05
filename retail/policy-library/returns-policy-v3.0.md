@@ -1,6 +1,6 @@
-# Returns Policy (invented)
+# Returns Policy (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the policy of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the policy of any real retailer.
 
 Version: 3.0. Owner: Head of Customer Care. It covers orders from Rowanmere Market's online shop.
 

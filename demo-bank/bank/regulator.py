@@ -1,4 +1,4 @@
-"""The Meridia Financial Conduct Authority (invented): a regulator's public website.
+"""The Meridia Financial Conduct Authority (simulated): a regulator's public website.
 
 It is not one of the bank's systems. It needs no key, has no MCP address and is not in any OpenAPI document.
 Routes: /regulator/feed.xml (RSS 2.0), /regulator/publications.json and /regulator/publications/{id} (an HTML page).
@@ -16,10 +16,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from .common import Ctx, public_scheme
-from .config import INVENTED_NOTICE
+from .config import SIMULATED_NOTICE
 from .seed_reg import REGULATOR_NAME
 
-DESCRIPTION = ("The public website of an invented financial regulator. It publishes circulars, guidelines, notices and "
+DESCRIPTION = ("The public website of a simulated financial regulator. It publishes circulars, guidelines, notices and "
                "consultation papers.")
 
 
@@ -81,7 +81,7 @@ def make_router(ctx: Ctx) -> APIRouter:
                 f"<small>{html.escape(REGULATOR_NAME)} &middot; {html.escape(p['kind'])} &middot; {p['publication_id']} "
                 f"&middot; published {p['published']} &middot; {status}</small>"
                 f"<h1>{html.escape(p['title'])}</h1>{paras}"
-                f"<hr><small>{html.escape(INVENTED_NOTICE)} This regulator is invented too.</small></body></html>")
+                f"<hr><small>{html.escape(SIMULATED_NOTICE)} This regulator is simulated too.</small></body></html>")
         return HTMLResponse(page)
 
     return router

@@ -1,6 +1,6 @@
 ## Table row
 
-| terminal | /terminal | Vessel calls with their pre-arrival notices, documents, dangerous goods manifests and stowage plans and the berth rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; containers with their events and holds; dangerous goods declarations with the invented class table and SG-1 to SG-9; contracts, closures, demurrage and detention disputes with DD-1 to DD-9 and the reply sent; release requests with their delivery orders, holds and charges and CR-1 to CR-7; the equipment groups with their machines, meters and service plans and EM-1 to EM-6 | 39 |
+| terminal | /terminal | Vessel calls with their pre-arrival notices, documents, dangerous goods manifests and stowage plans and the berth rules BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5; containers with their events and holds; dangerous goods declarations with the simulated class table and SG-1 to SG-9; contracts, closures, demurrage and detention disputes with DD-1 to DD-9 and the reply sent; release requests with their delivery orders, holds and charges and CR-1 to CR-7; the equipment groups with their machines, meters and service plans and EM-1 to EM-6 | 39 |
 
 ## Things to know
 

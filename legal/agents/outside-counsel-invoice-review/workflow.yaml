@@ -24,7 +24,7 @@ message: "Review outside counsel invoice {{invoice_id}}."   # what the Request s
 steps:
   - id: approval
     kind: approval
-    who_may_approve: The matter's responsible lawyer, as the read names it (on the invented company, EMP-3442 Henrietta Quarrendon, disputes counsel, for every dispute)
+    who_may_approve: The matter's responsible lawyer, as the read names it (on the simulated company, EMP-3442 Henrietta Quarrendon, disputes counsel, for every dispute)
     shows: The reply of the second Code step, whole. It holds the table of the nine checks, the amount the rules give and the summary line that says what waits for approval, so the lawyer sees exactly what would be recorded.
     if_declined: Nothing is recorded and the record step does not run. The draft stays on file at the company with its version, the invoice stays received, and the run ends with the reply as its result. The legal operations manager raises the query with the firm. The approval record keeps who declined, when, and the lawyer's note.
     # The approval is reached only when the gate (the third Code step) let the run go on: the draft was saved as built, its
@@ -45,8 +45,8 @@ steps:
     needs_from_work: 'The output of the gate: approved_by.'
     inputs:
       invoice_id: The form's invoice field, as written.
-      approved_by: The employee id of the matter's responsible lawyer, from the gate (on the invented company, EMP-3442). Never the workflow, and never the agent.
-    # On the invented company this step pays nothing and writes to no firm: it records the invoice as approved for payment,
+      approved_by: The employee id of the matter's responsible lawyer, from the gate (on the simulated company, EMP-3442). Never the workflow, and never the agent.
+    # On the simulated company this step pays nothing and writes to no firm: it records the invoice as approved for payment,
     # for the amount the company works out again at the call, in the lawyer's name. Finance pays it.
 result: workflow             # the reply of the second Code step, step 6 of workflow/README.md, given out by step 10; never the approval record
 checks_on_a_cluster:

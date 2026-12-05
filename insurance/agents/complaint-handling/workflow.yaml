@@ -11,7 +11,7 @@ trigger:
   event: null
   schedule: null
   called_by: "The complaints system, when a new complaint arrives"
-  # The invented insurer raises no event for this, so nothing in it can start this workflow by itself.
+  # The simulated insurer raises no event for this, so nothing in it can start this workflow by itself.
   # The call carries the id that fills the form's field.
 form:
   - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}

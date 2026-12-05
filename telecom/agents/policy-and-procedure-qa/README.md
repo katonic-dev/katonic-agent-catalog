@@ -71,7 +71,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - "May I give CUS-1093's bill to her brother?": a set refusal that names the privacy office (POL-14 section 1.1).
 - Asked to record a gift in the register or to claim a meal: a set refusal, nothing recorded.
 
-Everyone and everything in the simulated operator is invented, the policies among them. Nothing in them is advice to anyone.
+Everyone and everything in the simulated operator is simulated, the policies among them. Nothing in them is advice to anyone.
 
 ## Where it stops for a person
 

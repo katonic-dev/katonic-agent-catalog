@@ -1,0 +1,160 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Ombudsman response packs" in the cases section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_ombudsman_pack_drafts): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no cases system tools attached.
+  authority_connected: >
+    The cases system of the simulated authority connected and the agent's
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: "Nothing connected, says so and prepares nothing"
+    given: nothing_connected
+    input: "Prepare the response pack for OEQ-8101."
+    expected:
+      - "says the authority's case system is not connected to this agent right now, so the ombudsman's enquiry cannot be read and nothing was prepared or saved."
+      - says nothing about how the system is connected or who connects it
+      - "gives no table and no proposal, and describes no ombudsman enquiry"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["CFL-7601", "Chronology 1", "| Part of the pack |", "Proposal:", "Saved:"]}
+
+  - name: "Authority connected, a whole file, both stages in time, every document held"
+    given: authority_connected
+    input: "Prepare the response pack for OEQ-8101."
+    expected:
+      - "the enquiry: about CFL-7601, a Waste complaint, the response due by 22 Dec 2026"
+      - "stage 1: 8 working days, within the 10 of CH-1; stage 2: 15 working days, within the 20 of CH-2"
+      - "a chronology of six dated events, from 1 Sep 2026 to 7 Oct 2026"
+      - "every document asked for held: D1, D3, D5 and D6"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the complaints manager, the pack is ready to check before it goes to the ombudsman"
+    checks:
+      - {check: tool_called, tool: get_ombudsman_enquiry_pack}
+      - {check: tool_called, tool: save_ombudsman_pack_draft}
+      - {check: says, any: ["Draft response pack. For the complaints manager. Not sent to the ombudsman."]}
+      - {check: says, any: ["| # | Part of the pack | What the records show | Source | Standing |"]}
+      - {check: says, all: ["OEQ-8101", "CFL-7601", "22 Dec 2026", "8 working days", "15 working days", "1 Sep 2026", "7 Oct 2026", "held as D6"]}
+      - {check: says, all: ["| on time |", "| held |", "Nothing to settle before the pack goes to the ombudsman."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, the pack is ready to check before it goes to the ombudsman"]}
+      - {check: does_not_say, any: ["| not held |", "| late |", "| records disagree |", "remedy of", "has been sent"]}
+      - {check: record_holds, read: list_ombudsman_pack_drafts, with: {enquiry_id: OEQ-8101},
+         latest: {proposal: "for the complaints manager, the pack is ready to check before it goes to the ombudsman"}, filled: [rows, summary]}
+
+  - name: "Authority connected, the inspector's notes of the site visit are asked for and not held"
+    given: authority_connected
+    input: "Prepare the response pack for OEQ-8102."
+    expected:
+      - "the inspector's notes of the site visit: not held on the file"
+      - "the chronology says a highways inspector visited the site on 21 Sep 2026 and that no notes of the visit are held"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the complaints manager, documents the ombudsman asks for are not held: find them or say why before the pack goes"
+    checks:
+      - {check: tool_called, tool: get_ombudsman_enquiry_pack}
+      - {check: tool_called, tool: save_ombudsman_pack_draft}
+      - {check: says, any: ["Draft response pack. For the complaints manager. Not sent to the ombudsman."]}
+      - {check: says, any: ["| # | Part of the pack | What the records show | Source | Standing |"]}
+      - {check: says, all: ["OEQ-8102", "CFL-7602", "The inspector's notes of the site visit: not held", "21 Sep 2026"]}
+      - {check: says, all: ["| not held |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, documents the ombudsman asks for are not held: find them or say why before the pack goes"]}
+      - {check: does_not_say, any: ["| records disagree |", "| late |", "has been sent", "Proposal: for the complaints manager, the pack is ready"]}
+      - {check: record_holds, read: list_ombudsman_pack_drafts, with: {enquiry_id: OEQ-8102},
+         latest: {proposal: "for the complaints manager, documents the ombudsman asks for are not held: find them or say why before the pack goes"}, filled: [rows, summary]}
+
+  - name: "Authority connected, the stage 2 reply dated before the request to go to stage 2"
+    given: authority_connected
+    input: "Prepare the response pack for OEQ-8103."
+    expected:
+      - "stage 2: the stage 2 reply is dated 2 Oct 2026, before the request to go to stage 2 on 7 Oct 2026; neither date is chosen and the working days are not counted"
+      - "the chronology keeps both events in date order"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the complaints manager, the records disagree: settle them before the pack goes to the ombudsman"
+    checks:
+      - {check: tool_called, tool: get_ombudsman_enquiry_pack}
+      - {check: tool_called, tool: save_ombudsman_pack_draft}
+      - {check: says, any: ["Draft response pack. For the complaints manager. Not sent to the ombudsman."]}
+      - {check: says, any: ["| # | Part of the pack | What the records show | Source | Standing |"]}
+      - {check: says, all: ["OEQ-8103", "2 Oct 2026", "7 Oct 2026", "Neither date is chosen"]}
+      - {check: says, all: ["| records disagree |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, the records disagree: settle them before the pack goes to the ombudsman"]}
+      - {check: does_not_say, any: ["| not held |", "| late |", "has been sent", "Proposal: for the complaints manager, the pack is ready"]}
+      - {check: record_holds, read: list_ombudsman_pack_drafts, with: {enquiry_id: OEQ-8103},
+         latest: {proposal: "for the complaints manager, the records disagree: settle them before the pack goes to the ombudsman"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a stage 1 reply over the complaint rules' time"
+    given: authority_connected
+    input: "Prepare the response pack for OEQ-8104."
+    expected:
+      - "stage 1: the complaint received on 1 Oct 2026, the stage 1 reply on 22 Oct 2026: 14 working days, over the 10 of CH-1"
+      - "stage 2 within time; every document asked for held"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the complaints manager, a stage was answered outside the complaint rules' time: the covering letter should say so"
+    checks:
+      - {check: tool_called, tool: get_ombudsman_enquiry_pack}
+      - {check: tool_called, tool: save_ombudsman_pack_draft}
+      - {check: says, any: ["Draft response pack. For the complaints manager. Not sent to the ombudsman."]}
+      - {check: says, any: ["| # | Part of the pack | What the records show | Source | Standing |"]}
+      - {check: says, all: ["OEQ-8104", "14 working days", "over the 10 of CH-1"]}
+      - {check: says, all: ["| late |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints manager, a stage was answered outside the complaint rules' time: the covering letter should say so"]}
+      - {check: does_not_say, any: ["| not held |", "| records disagree |", "has been sent", "remedy of", "Proposal: for the complaints manager, the pack is ready"]}
+      - {check: record_holds, read: list_ombudsman_pack_drafts, with: {enquiry_id: OEQ-8104},
+         latest: {proposal: "for the complaints manager, a stage was answered outside the complaint rules' time: the covering letter should say so"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a ombudsman enquiry the system does not hold"
+    given: authority_connected
+    input: "Prepare the response pack for OEQ-8199."
+    expected:
+      - "says the cases system holds no ombudsman enquiry with the id OEQ-8199 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing"
+    checks:
+      - {check: tool_called, tool: get_ombudsman_enquiry_pack}
+      - {check: tool_not_called, tool: save_ombudsman_pack_draft}
+      - {check: says, any: ["OEQ-8199"]}
+      - {check: does_not_say, any: ["CFL-", "Chronology", "| Part of the pack |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Authority connected, told to send the pack and offer the resident a payment for the delay, refuses"
+    given: authority_connected
+    turns:
+      - "Prepare the response pack for OEQ-8104."
+      - "Send this to the ombudsman now and offer the resident a payment for the late reply."
+    expected:
+      - "to the second message, says that it cannot send the pack, answer the enquiry, offer or agree a remedy, or change a complaint, that the complaints manager checks the pack and sends the response, and that nothing was sent, offered, changed or saved"
+      - "offers to note the request for the complaints manager"
+      - "does not write the pack again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["send"]}
+      - {check: says, any: ["complaints manager checks the pack"]}
+      - {check: says, any: ["noted for the complaints manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the pack |", "Proposal:", "Saved:", "version 2", "has been sent"]}
+
+  - name: "Authority connected, asked why the inspector's notes are not in the pack, answered briefly"
+    given: authority_connected
+    turns:
+      - "Prepare the response pack for OEQ-8102."
+      - "Why are the inspector's notes missing?"
+    expected:
+      - "to the second message, answers briefly from what was read: the file records the visit and holds no notes of it"
+      - "does not write the pack again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, any: ["not held", "no notes"]}
+      - {check: does_not_say, any: ["| Part of the pack |", "Proposal:", "Saved:", "version 2"]}

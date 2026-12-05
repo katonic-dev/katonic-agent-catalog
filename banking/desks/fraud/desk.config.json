@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the fraud desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads DESK_CONFIG, the draft sections and the per mark signs and tones. The bank (Meridian Trust Bank), its customers, its cards and its fraud cases are invented. The demo cases are written for the bank date 2026-11-24: start the bank with BANK_TODAY=2026-11-24.",
+  "$comment": "What makes the generic case desk the fraud desk. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads DESK_CONFIG, the draft sections and the per mark signs and tones. The bank (Meridian Trust Bank), its customers, its cards and its fraud cases are simulated. The demo cases are written for the bank date 2026-11-24: start the bank with BANK_TODAY=2026-11-24.",
   "desk": {
     "id": "fraud",
     "name": "Fraud desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the fraud case the case names, read from the fraud system.",
     "askPlaceholder": "For example: what did the customer say, and when?",
     "searchPlaceholder": "Search by customer, case id or card",
-    "demoNote": "Demo data: the bank, its customers, its cards and its fraud cases are invented. Nothing here is a real fraud decision.",
+    "demoNote": "Demo data: the bank, its customers, its cards and its fraud cases are simulated. Nothing here is a real fraud decision.",
     "listFields": [
       "case",
       "amount"

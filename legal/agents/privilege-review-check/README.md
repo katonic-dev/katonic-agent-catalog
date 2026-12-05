@@ -55,11 +55,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Privilege Review Check".
 - **The form.** One field, "Review batch": the batch's id.
 - **What a run does.** It takes the message "Check review batch" with that id and "for privilege". It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When a batch is collected, the arrival `review-batch-ready` calls the workflow's webhook with the batch's id. On the invented company, `POST /admin/simulate/review-batch-ready` makes one arrive, numbered from `PRV-4520`.
+- **What else starts it.** A webhook. When a batch is collected, the arrival `review-batch-ready` calls the workflow's webhook with the batch's id. On the simulated company, `POST /admin/simulate/review-batch-ready` makes one arrive, numbered from `PRV-4520`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `PRV-4501`: four documents with no lawyer and no mark, one sent to the other side's domain. Proposal: no document flagged.
 - `PRV-4502`: an email by disputes counsel flagged; a memo marked privileged with no lawyer flagged; an email to the firm and to the claimant's buyer shared outside with dellow-construction.example; two documents not flagged. Proposal: documents to review for privilege.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `PRV-4506`: the system's sentence that the batch is still being collected, and nothing is saved.
 - `PRV-4599`: the system holds no such batch. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented. Nothing here is legal advice.
+Everyone and everything in the simulated company is simulated. Nothing here is legal advice.
 
 ## Where it stops for a person
 

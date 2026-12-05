@@ -55,11 +55,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Quote Comparison (automation)".
 - **The form.** One field, "Request for quotation": the request's id.
 - **What a run does.** It takes the message "Compare the quotes for" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved draft holds an award, the run stops at an approval step for the category manager, who sees the table and the whole notice. Only on approval does the next step record the award and the notice as sent, in the category manager's name. On a decline nothing is recorded. The workflow's result is the reply, word for word, either way.
-- **What else starts it.** A webhook. When a request closes, the arrival `rfq-closed` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/rfq-closed` makes one arrive, numbered from `RFQ-7770`.
+- **What else starts it.** A webhook. When a request closes, the arrival `rfq-closed` calls the workflow's webhook with the request's id. On the simulated company, `POST /admin/simulate/rfq-closed` makes one arrive, numbered from `RFQ-7770`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `RFQ-7701`: three compliant quotes, one received exactly at the closing time; `QTE-7803` from Lowmoor Metals has the highest weighted score, 93.41. The award notice is drafted. Proposal: an award is drafted.
 - `RFQ-7702`: one quote offers 5 trucks against 6, so 2 of the 3 compliant quotes needed. Proposal: back to the buyer, too few compliant quotes.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `RFQ-7706`: closes on 3 Dec 2026 at 12:00. The system's sentence, and nothing is saved.
 - `RFQ-7799`: the system holds no such request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

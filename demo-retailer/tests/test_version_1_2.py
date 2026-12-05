@@ -199,13 +199,13 @@ def test_the_returns_policy_is_served_and_is_the_document_in_the_policy_library(
     assert numbers == ["1.1", "1.2", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "3.4", "4.1", "4.2", "5.1", "5.2", "5.3", "6.1", "6.2"]
     assert p["excluded_categories"] == ["chilled_food", "frozen_food", "fresh_produce", "bakery", "personal_care", "gift_cards",
                                         "made_to_order"]
-    assert "invented" in p["notice"] and p["text"] == returns_policy_markdown()
+    assert "simulated" in p["notice"] and p["text"] == returns_policy_markdown()
     for s in p["sections"]:
         for c in s["conditions"]:
             assert f"{c['condition']} {c['text']}" in p["text"]
     doc = LIBRARY / "returns-policy-v3.0.md"
     if doc.exists():
-        assert doc.read_text(encoding="utf-8") == p["text"] and "invented" in p["text"].splitlines()[0]
+        assert doc.read_text(encoding="utf-8") == p["text"] and "simulated" in p["text"].splitlines()[0]
 
 
 def test_the_ten_return_requests_match_the_scenario_table(client, store):
@@ -435,7 +435,7 @@ def test_help_articles_are_served_searched_and_are_the_document_in_the_policy_li
         assert f"## {a['article_id']}. {a['title']}\n\n{a['body']}" in text
     doc = LIBRARY / "help-articles.md"
     if doc.exists():
-        assert doc.read_text(encoding="utf-8") == text and "invented" in text.splitlines()[0]
+        assert doc.read_text(encoding="utf-8") == text and "simulated" in text.splitlines()[0]
     assert get(client, "/care/help-articles", q="refund arrive approved")["items"][0]["article_id"] == "HA-05"
     assert get(client, "/care/help-articles", q="forgotten password")["items"][0]["article_id"] == "HA-11"
     assert get(client, "/care/help-articles", q="neighbour")["items"][0]["article_id"] == "HA-12"
@@ -505,13 +505,13 @@ def test_the_complaints_procedure_is_served_and_is_the_document_in_the_policy_li
     for c, (letter, written, sect, due, _) in zip(p["classes"], table):
         assert (c["class"], f"`{c['classification']}`", c["section"], f"{c['response_due_days']} days") == (letter, written, sect, due)
     assert p["order_when_more_than_one_fits"] == [c["classification"] for c in p["classes"]]
-    assert p["text"] == complaints_procedure_markdown() and "invented" in p["notice"]
+    assert p["text"] == complaints_procedure_markdown() and "simulated" in p["notice"]
     for s in p["sections"]:
         for c in s["clauses"]:
             assert f"{c['clause']} {c['text']}" in p["text"]
     doc = LIBRARY / "complaints-procedure-v2.1.md"
     if doc.exists():
-        assert doc.read_text(encoding="utf-8") == p["text"] and "invented" in p["text"].splitlines()[0]
+        assert doc.read_text(encoding="utf-8") == p["text"] and "simulated" in p["text"].splitlines()[0]
 
 
 def test_the_eight_complaints_match_the_scenario_table(client, store):
@@ -613,7 +613,7 @@ def test_the_brand_voice_guide_is_in_the_policy_library():
     if not doc.exists():
         pytest.skip("the policy library is not next to this copy of the retailer")
     text = doc.read_text(encoding="utf-8")
-    assert "invented" in text.splitlines()[0] and "Version: 1.2" in text
+    assert "simulated" in text.splitlines()[0] and "Version: 1.2" in text
     rules = [line.split()[0] for line in text.splitlines() if line.startswith("V-")]
     assert rules == [f"V-{n}" for n in range(1, 14)]
     for words in ("no longer than 80 words", "care@rowanmere-market.example", "The Rowanmere Market team", "gets no drafted reply"):
@@ -693,7 +693,7 @@ def test_the_eight_delivery_notes_match_the_scenario_table(client, store):
         for _, _, _, amount in found:
             assert f"{amount:,.2f} net" in answer, number
         note = get(client, f"/purchasing/delivery-notes/{number}")
-        assert note["text"].startswith("INVENTED SAMPLE") and number in note["text"] and po in note["text"]
+        assert note["text"].startswith("SIMULATED SAMPLE") and number in note["text"] and po in note["text"]
         assert [r["delivery_note"] for r in get(client, "/purchasing/goods-receipts", po_number=po)["items"]] == [number]
     assert difference(client, "DN-4135") == [("short_delivery", "Mozzarella, shredded", 200, 4900.00)]
     assert difference(client, "DN-4142") == [("wrong_item", "Pizza box, large", 8000, 4400.00)]
@@ -1165,7 +1165,7 @@ def test_the_openapi_documents_describe_version_1_2(client):
     counts = {}
     for system in ("orders", "care", "purchasing"):
         doc = client.get(f"/{system}/openapi.json").json()
-        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "invented" in doc["info"]["description"]
+        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "simulated" in doc["info"]["description"]
         ops = [op for item in doc["paths"].values() for op in item.values()]
         counts[system] = len(ops)
         for op in ops:

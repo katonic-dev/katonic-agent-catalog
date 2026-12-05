@@ -43,7 +43,7 @@ A record the system does not hold ends the run at its read step, with the system
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `BIL-5101`: electricity, USD 412.30 for 92 days against USD 198.40 for 61 days on `BIL-5109`. The two bills before were made from estimated reads; this one from an actual read, which catches up 242 kWh (USD 70.66) they missed. With the longer period that explains it. Proposal: the bill is explained.
 - `BIL-5102`: water, 118 cubic metres against 38, 3.1 times, while the meter recorded continuous flow on 41 days. The letter asks the customer to check for a leak on their side of the meter and names none as found. Proposal: a point to check first.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `BIL-5104`: the bill's closing read is 18,402; the meter system holds 18,240 for the same day. Both stand. Proposal: for billing staff, the records disagree.
 - `BIL-5199`: the system holds no such bill. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

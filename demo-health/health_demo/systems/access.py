@@ -76,7 +76,7 @@ class Triage(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The access system of the invented hospital and clinic network. It holds the service table (each clinical service "
+        "The access system of the simulated hospital and clinic network. It holds the service table (each clinical service "
         "with its ages, whether it offers the two week pathway and the items a referral must carry), the referral criteria "
         "RC-1 to RC-9, the referrals received with their urgency, items and letter, the appointments, the waiting list rules "
         "WL-1 to WL-8 and the waiting list entries with their clock start and pauses. For a referral one read measures every "

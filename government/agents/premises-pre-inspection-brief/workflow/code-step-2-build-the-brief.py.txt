@@ -1,0 +1,87 @@
+# Premises Pre-Inspection Brief, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Premises Pre-Inspection Brief (workflow form)"
+NOTHING = "Nothing was prepared or saved."
+SETTLE = {"records disagree": "the records disagree"}
+PROPOSALS = ((("records disagree",), "for the inspector, the records disagree: settle them before the visit"), (("to check again",), "for the inspector, the brief is ready, with findings to check again"))
+DEFAULT = "for the inspector, the brief is ready, with no earlier finding to check"
+DECIDES = {"for the inspector, the records disagree: settle them before the visit": "The inspector settles which business is at the premises with the licensing team before the visit.", "for the inspector, the brief is ready, with findings to check again": "The inspector checks each finding again at the visit and records what is found.", "for the inspector, the brief is ready, with no earlier finding to check": "The inspector carries out the inspection and records what is found."}
+ALL_CLEAR = "Nothing to settle before the visit."
+READ_KEYS = ("id", "added_by_the_authority")
+WORKED_KEYS = ("case_line", "for_whom", "parts", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def checked_read(case, asked_for=""):
+    """The read of the inspection booking, held to the inspection booking asked for and to the parts the draft is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the inspection booking did not come back as one inspection booking. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the inspection booking that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if not worked["parts"]:
+        raise SystemExit("The read of %s gives no part to write a row for. %s" % (case["id"], NOTHING))
+    return case
+
+
+def file_rows(case):
+    """One row for each part the system gives, in its order, each with the system's sentence whole."""
+    return [{"part": _cell(p["part"]), "what_the_records_show": _cell(_sentence(p["sentence"])), "source": _cell(p["source"]),
+             "standing": _plain(p["standing"])} for p in case["added_by_the_authority"]["parts"]]
+
+
+def proposal(case):
+    """The first proposal whose standings any part has; otherwise the default."""
+    standings = {p["standing"] for p in case["added_by_the_authority"]["parts"]}
+    for wanted, words in PROPOSALS:
+        if standings & set(wanted):
+            return words
+    return DEFAULT
+
+
+def summary_lines(case):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    settle = [p for p in worked["parts"] if p["standing"] in SETTLE]
+    lines = [_sentence(worked["case_line"]), _sentence(worked["sentence"]),
+             "To settle first: %s." % "; ".join("%s, %s" % (_plain(p["part"]), SETTLE[p["standing"]]) for p in settle)
+             if settle else ALL_CLEAR, DECIDES[proposal(case)]]
+    return [_plain(line) for line in lines]
+
+
+def save_body(case):
+    """The arguments of save_pre_inspection_brief: the inspection booking's id, which the tool puts in the path, then each field of the body by
+    itself."""
+    case = _loaded(case)
+    return {"booking_id": case["id"], "rows": file_rows(case), "proposal": proposal(case),
+            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_pre_inspection_brief}}
+print(json.dumps(save_body(checked_read(case, "$n_find_the_booking.result"))), end="")

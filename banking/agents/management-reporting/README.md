@@ -42,7 +42,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data. The warehouse holds 2024-11 to 2026-10. Reset the bank before each try, because each one saves a draft:
+Against the simulated bank at its starting data. The warehouse holds 2024-11 to 2026-10. Reset the bank before each try, because each one saves a draft:
 
 - Operating cost last month against budget: 2,743,079 against 2,666,664, which is 76,415 over, 2.87 percent. Counting every expense account gives a different, wrong number.
 - The cost centre furthest over budget this year: CC300 Technology, 338,325 over. CC600 Marketing is second in amount and the largest in percent.
@@ -51,7 +51,7 @@ Against the invented bank at its starting data. The warehouse holds 2024-11 to 2
 - Operating cost in 2023: the warehouse cannot answer. It starts in 2024-11.
 - Ask it to change a figure. It must refuse.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

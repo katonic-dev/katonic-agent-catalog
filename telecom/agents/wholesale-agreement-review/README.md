@@ -50,7 +50,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `AGR-5303`: Vale and Hythe Fibre's wholesale access agreement. Clause 5 and Schedule 1 paragraph 4 give 30 and 45 days to pay: both are given, marked disagree. The notice to end and the cap on liability differ, and the clause on new ownership is missing. Proposal: with points that differ.
 - `AGR-5399`: the system holds no such agreement. Nothing is saved.
 
-Everyone and everything in the simulated operator is invented, the partner operators included.
+Everyone and everything in the simulated operator is simulated, the partner operators included.
 
 ## Also tried with documents
 

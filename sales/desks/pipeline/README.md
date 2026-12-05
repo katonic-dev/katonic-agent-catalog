@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the pipeline desk of a company's sales team. Three kinds of case sit in one queue: an account owner's stalled deal list, an owner's forecast for the quarter running, and the renewal of a maintenance subscription. Each kind goes to its own agent. The sales director or the renewals manager decides. Product and Policy Q&A, the fourth agent of the group, is answered in chat and has no desk.
 
-Tarnwell Group (an invented company), its account owners, customers, opportunities, activities, quotas, calls, subscriptions, usage records and support cases are invented.
+Tarnwell Group (a simulated company), its account owners, customers, opportunities, activities, quotas, calls, subscriptions, usage records and support cases are simulated.
 
 ## The three kinds of case
 
@@ -62,7 +62,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The nineteen demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -124,7 +124,7 @@ The kind of a case is the value of its "Kind of work" field: `Stalled deals`, `F
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Stalled deals, EMP-3040:`, `Forecast, EMP-3040, 2026-Q4:` or `SUB-2301:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held, and the system's sentence for a quarter that is not running.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Stalled deals, EMP-3040:`, `Forecast, EMP-3040, 2026-Q4:` or `SUB-2301:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the simulated company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held, and the system's sentence for a quarter that is not running.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/sales/desks/pipeline/desk.config.json PORT=8822 node demo/fake-platform.js

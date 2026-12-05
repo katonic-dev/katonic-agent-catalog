@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the investigations desk. Two agents sit behind it. The routing setting picks the agent and the drafting instruction by the case's kind: Alert investigation goes to the AML Investigation agent, Media screening to the Adverse Media Screening agent. Needs the case desk engine that reads DESK_CONFIG, routing and waitingStatuses. Start it with DESK_CONFIG pointing at this file. The bank (Meridian Trust Bank), its customers, its alerts and its press archive are invented.",
+  "$comment": "What makes the generic case desk the investigations desk. Two agents sit behind it. The routing setting picks the agent and the drafting instruction by the case's kind: Alert investigation goes to the AML Investigation agent, Media screening to the Adverse Media Screening agent. Needs the case desk engine that reads DESK_CONFIG, routing and waitingStatuses. Start it with DESK_CONFIG pointing at this file. The bank (Meridian Trust Bank), its customers, its alerts and its press archive are simulated.",
   "desk": {
     "id": "investigations",
     "name": "Investigations desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the alert or the subject the case names, read from the bank's systems.",
     "askPlaceholder": "For example: which record did you take that from?",
     "searchPlaceholder": "Search by customer, id or kind",
-    "demoNote": "Demo data: the bank, its customers, its alerts and its press archive are invented. Nothing here is a real investigation.",
+    "demoNote": "Demo data: the bank, its customers, its alerts and its press archive are simulated. Nothing here is a real investigation.",
     "listFields": [
       "kind",
       "reference"

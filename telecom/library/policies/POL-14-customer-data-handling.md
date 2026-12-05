@@ -1,8 +1,8 @@
-# POL-14 Customer data handling (invented)
+# POL-14 Customer data handling (simulated)
 
-Larkstone Telecom (invented). Staff policy POL-14, version 1.0. Owner: the privacy officer.
+Larkstone Telecom (simulated). Staff policy POL-14, version 1.0. Owner: the privacy officer.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
 
 ## What this policy is for
 

@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's compliance team. Two kinds of case sit in one queue, by the date each is due. A return owed to the regulator is prepared item by item of its format, with every figure the compliance system worked out, for the compliance officer. A data subject request is set against the privacy procedure and the data map, with what is in scope, what concerns other people and what is kept by law, for the privacy officer. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator), its regulator the Meridia Communications Authority, the Meridia Data Protection Office, its returns, its customers and their requests are invented. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.
+Larkstone Telecom (a simulated operator), its regulator the Meridia Communications Authority, the Meridia Data Protection Office, its returns, its customers and their requests are simulated. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.
 
 ## The two kinds of case
 

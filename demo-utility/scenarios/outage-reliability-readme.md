@@ -1,6 +1,6 @@
 ## Table row (the reliability part of the outage system; add its count to the outage row)
 
-| outage (reliability return) | /outage | Quarterly reliability returns to the Meridia Energy and Water Commission (invented) with the regulator's format of 12 lines, and the interruption records of the quarters the outages do not cover | 4 (list_reliability_returns, get_reliability_return, list_reliability_return_drafts, save_reliability_return) |
+| outage (reliability return) | /outage | Quarterly reliability returns to the Meridia Energy and Water Commission (simulated) with the regulator's format of 12 lines, and the interruption records of the quarters the outages do not cover | 4 (list_reliability_returns, get_reliability_return, list_reliability_return_drafts, save_reliability_return) |
 
 ## Things to know
 

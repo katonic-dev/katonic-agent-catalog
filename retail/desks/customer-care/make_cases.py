@@ -1,4 +1,4 @@
-"""Builds cases.json for the customer care desk from the invented retailer's own records.
+"""Builds cases.json for the customer care desk from the simulated retailer's own records.
 
 Thirty cases, as the care and orders systems hold them when the retailer's date is 24 November 2026:
 six customer tickets (four that a help article answers and two that none does), all ten return
@@ -12,7 +12,7 @@ Each case carries the records its agent needs, because the desk's agents work fr
 The service's own answer sets (which article answers a ticket, the right proposal for a return, the
 class of a complaint, which reviews go to a person) are never read.
 
-A case shows a customer by an invented name, an order number and an address that ends in .invalid, and
+A case shows a customer by a simulated name, an order number and an address that ends in .invalid, and
 nothing else about the customer: no customer id, no card, address or device reference.
 
 Usage, from anywhere:
@@ -21,7 +21,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_customer_care_desk_cases.py runs the same comparison, and builds
 every case again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -50,10 +50,10 @@ KIND_RETURN = "Return request"
 KIND_COMPLAINT = "Complaint"
 KIND_REVIEW = "Public review"
 
-COMMENT = ("Thirty invented cases for the demo: six customer tickets, ten return requests, eight complaints and six public "
-           "reviews. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date "
+COMMENT = ("Thirty simulated cases for the demo: six customer tickets, ten return requests, eight complaints and six public "
+           "reviews. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date "
            "2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its customers "
-           "and every record are invented.")
+           "and every record are simulated.")
 
 NO_ORDER = "none named"
 NO_HISTORY = "None. The contact history holds no earlier contact."
@@ -83,7 +83,7 @@ def document_body(text: str) -> list:
     out = []
     for line in text.splitlines():
         line = line.strip()
-        if not line or line.startswith("# ") or line.startswith("Rowanmere Group is invented"):
+        if not line or line.startswith("# ") or line.startswith("Rowanmere Group is simulated"):
             continue
         if line.startswith("## "):
             out.append(line[3:])

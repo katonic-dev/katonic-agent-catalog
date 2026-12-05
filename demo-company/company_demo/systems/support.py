@@ -29,7 +29,7 @@ PARTS = [support_contacts, support_resolutions, support_quality, support_service
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The support system of the invented Tarnwell Group, the customer service team's records. It holds the service "
+        "The support system of the simulated Tarnwell Group, the customer service team's records. It holds the service "
         "profile of each customer with its authorised contacts, the customer contacts, the customers' orders as the service "
         "desk holds them, the five service teams with their routing words, inbound emails, tickets with their messages, "
         "history and promised updates, calls and chats with their transcripts and events, refund requests, complaints, the "

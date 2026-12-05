@@ -1,0 +1,89 @@
+"""Seed of the licensing system, part 5: code enforcement. Violation reports, the enforcement steps taken on each and the
+enforcement policy EP-1 to EP-6.
+
+A violation report names the premises, the business the reporter names, who reported it and when, the kind of violation
+and what was seen. Each enforcement step gives its date, what it was and who took it. The policy lists, for a kind it
+covers, the options for the next step. Nothing here serves a notice, fines anyone or closes a case.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from .seed_common import d_ago
+
+KINDS_COVERED = ("goods on the pavement", "trading after the licensed hours", "trade waste on the highway")
+
+ENFORCEMENT_POLICY = [
+    ("EP-1", "First breach",
+     "A breach of a kind the policy covers, with no earlier violation of the same kind at the premises in the 24 months "
+     "before the report and no step yet taken on it. Options: advice to the business; a warning letter.",
+     ["advice to the business", "a warning letter"]),
+    ("EP-2", "Repeat breach",
+     "An earlier violation of the same kind at the premises in the 24 months before the report, or a warning letter "
+     "already sent on this case. Options: a final warning letter; a formal notice, for the licensing manager to consider.",
+     ["a final warning letter", "a formal notice, for the licensing manager to consider"]),
+    ("EP-3", "Notice not complied with",
+     "A formal notice served on this case whose date to comply has passed, with a visit after that date that found it not "
+     "complied with. Options: works in default, for the licensing manager to consider; a referral to the legal adviser for "
+     "a prosecution, for the licensing manager to consider.",
+     ["works in default, for the licensing manager to consider",
+      "a referral to the legal adviser for a prosecution, for the licensing manager to consider"]),
+    ("EP-4", "The 24 months",
+     "An earlier violation counts when it was reported on or after the same date 24 months before this report.", []),
+    ("EP-5", "Money owed",
+     "Money the business or its owner owes the authority is set out in the case file and recovered apart. It does not "
+     "change the step.", []),
+    ("EP-6", "Kinds covered",
+     "The policy covers goods on the pavement, trading after the licensed hours and trade waste on the highway. A kind it "
+     "does not cover is for the licensing manager.", []),
+]
+
+
+def _step(today, days, what, by, comply_by=None, complied=None) -> dict:
+    return {"on": d_ago(today, days), "step": what, "by": by,
+            "comply_by": d_ago(today, comply_by) if comply_by is not None else None, "found_complied": complied}
+
+
+def _report(today, vid, *, premises, business, reported, by, kind, seen, steps=(), status="open") -> dict:
+    return {"id": vid, "premises_id": premises, "business_id": business, "reported_on": d_ago(today, reported),
+            "reported_by": by, "kind": kind, "what_was_seen": seen, "status": status, "steps": list(steps)}
+
+
+def violation_records(today: date) -> list[dict]:
+    v = lambda vid, **kw: _report(today, vid, **kw)  # noqa: E731
+    s = lambda *a, **kw: _step(today, *a, **kw)  # noqa: E731
+    return [
+        v("ENF-5601", premises="PRM-1145", business="BUS-2145", reported=6, by="STF-401", kind="goods on the pavement",
+          seen="Eleven bicycles on stands on the pavement outside 48 Ferry Row, leaving less than a metre to pass."),
+        v("ENF-5602", premises="PRM-1111", business="BUS-2123", reported=5, by="STF-405",
+          kind="trading after the licensed hours",
+          seen="The takeaway served customers at 23:40; its licence allows trading until 23:00.",
+          steps=[s(3, "a warning letter", "STF-401")]),
+        v("ENF-5603", premises="PRM-1137", business="BUS-2137", reported=70, by="STF-406", kind="trade waste on the highway",
+          seen="Some forty used tyres stacked on the verge of the estate road outside Unit 9.",
+          steps=[s(62, "a warning letter", "STF-401"), s(40, "a formal notice to remove the tyres", "STF-402", comply_by=12),
+                 s(5, "a visit after the date to comply, which found the tyres still on the verge", "STF-406", complied=False)]),
+        v("ENF-5604", premises="PRM-1107", business="BUS-2136", reported=4, by="STF-406", kind="goods on the pavement",
+          seen="Rolls of paper on pallets on the pavement outside 3 Rope Walk."),
+        v("ENF-5605", premises="PRM-1118", business="BUS-2115", reported=3, by="STF-405",
+          kind="amplified music in the street",
+          seen="A speaker on the shop step playing music into Ferry Row at 18:30."),
+        # earlier violations the repeats are measured against
+        v("ENF-5581", premises="PRM-1111", business="BUS-2123", reported=420, by="STF-405",
+          kind="trading after the licensed hours", seen="Customers served at 23:25.", status="closed",
+          steps=[s(415, "advice to the business", "STF-401")]),
+        v("ENF-5582", premises="PRM-1145", business="BUS-2145", reported=737, by="STF-401", kind="goods on the pavement",
+          seen="Bicycles on the pavement outside 48 Ferry Row.", status="closed",
+          steps=[s(735, "advice to the business", "STF-401")]),
+    ]
+
+
+def build_enforcement(today: date) -> dict:
+    return {"lc_violation_reports": {r["id"]: r for r in violation_records(today)},
+            "lc_enforcement_policy": {i: {"id": i, "title": t, "rule": text, "options": opts}
+                                      for i, t, text, opts in ENFORCEMENT_POLICY}}
+
+
+def counts(d: dict) -> dict:
+    return {"violation reports open": sum(1 for r in d.get("lc_violation_reports", {}).values() if r.get("status") == "open")}

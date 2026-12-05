@@ -1,8 +1,8 @@
-# HB-37 Pension (invented)
+# HB-37 Pension (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-37 Pension.** You join the company pension plan when you start. The company pays a share of your base salary into it, set by your grade. The grade table, pension, the company's share: G1 5%; G2 5%; G3 6%; G4 6%; G5 7%; G6 7%; G7 8%.
 

@@ -1,13 +1,13 @@
 # Building the insurance agents on your cluster
 
-This page takes you through building the insurance agents on your own Katonic cluster: the invented insurer first, then one tool connection for each of its systems, then the agents one at a time, then their workflows. Read it with the index in [README.md](README.md).
+This page takes you through building the insurance agents on your own Katonic cluster: the simulated insurer first, then one tool connection for each of its systems, then the agents one at a time, then their workflows. Read it with the index in [README.md](README.md).
 
 Nothing here is secret. The address of your cluster, your sign-in and the insurer's key are yours: they are not in this repository and must never be put into it.
 
 ## What you need before you start
 
 1. **A Katonic cluster and a sign-in on it** that may create agents, import tools and set tool approval policies. Each person signs in for themselves. If a sign-in page appears in the middle of the work, stop and ask them: nobody types another person's password, token or key.
-2. **The invented insurer running on that cluster with all nine systems**, its key check on and its date pinned with `INSURER_TODAY=2026-11-26`. Deploy it from `demo-insurer/main.py` as the [install guide](../demo-bank/docs/install-on-katonic.md) says, with the settings `INSURER_API_KEY` and `INSURER_TODAY`. Check: `GET <insurer>/health` says `insurer_date` 2026-11-26, and `GET <insurer>/<system>/openapi.json` answers for each of `policy`, `claims`, `health`, `underwriting`, `investigations`, `servicing`, `conduct`, `portfolio`, `reinsurance`.
+2. **The simulated insurer running on that cluster with all nine systems**, its key check on and its date pinned with `INSURER_TODAY=2026-11-26`. Deploy it from `demo-insurer/main.py` as the [install guide](../demo-bank/docs/install-on-katonic.md) says, with the settings `INSURER_API_KEY` and `INSURER_TODAY`. Check: `GET <insurer>/health` says `insurer_date` 2026-11-26, and `GET <insurer>/<system>/openapi.json` answers for each of `policy`, `claims`, `health`, `underwriting`, `investigations`, `servicing`, `conduct`, `portfolio`, `reinsurance`.
 3. **The insurer's key**, from the person who deployed it. Keep it in a file outside this repository. Read it from the file when a command needs it; never print it, and never write it into a report, a note, a message or a commit.
 4. **This repository, cloned**, and Python to run the insurer's tests: from `demo-insurer`, `python -m pytest -q`.
 
@@ -89,7 +89,7 @@ Each of the 21 workflow agents has two workflow forms beside its chat form. The 
 
 Each agent's folder also holds `workflow.canvas.yaml`: the same three steps in the form the builder's YAML editor reads, with a placeholder where the agent's id goes. The quick way to build a wrapper is to paste that file into the YAML editor of a blank workflow, apply it, and pick the agent in the Agent step.
 
-**The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are checked locally against the invented insurer: `python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`.
+**The `workflow/` folder, the fixed steps.** It holds the steps as a table, the text of every Code step, the full prompt of the model step where there is one, and how to build it by hand in the workflow builder. All 21 are checked locally against the simulated insurer: `python -m pytest tests/test_workflow_steps*.py -q` from `demo-insurer`.
 
 What to know about the workflow builder before you build one:
 

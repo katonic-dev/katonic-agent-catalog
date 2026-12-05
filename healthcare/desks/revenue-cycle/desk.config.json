@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the revenue cycle desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, payers, requests, claims, coding queries and bills are invented. Nothing on this desk is clinical advice.",
+  "$comment": "What makes the generic case desk the revenue cycle desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, payers, requests, claims, coding queries and bills are simulated. Nothing on this desk is clinical advice.",
   "desk": {
     "id": "revenue-cycle",
     "name": "Revenue cycle desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the request, the claim, the coding query or the bill the case names, read from the organisation's revenue system.",
     "askPlaceholder": "For example: which record gives this amount or this mark?",
     "searchPlaceholder": "Search cases, patients, payers",
-    "demoNote": "Demo data: the organisation, its patients, payers, requests, claims, queries and bills are invented. Nothing here is clinical advice. Nothing here sends a request, appeals a claim, assigns a code or sends a letter.",
+    "demoNote": "Demo data: the organisation, its patients, payers, requests, claims, queries and bills are simulated. Nothing here is clinical advice. Nothing here sends a request, appeals a claim, assigns a code or sends a letter.",
     "listFields": [
       "when"
     ],

@@ -21,6 +21,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, is_working_day, long_date, long_time, usd
 from ..seed_grants import DISTRICTS
 from ..seed_registry import business_of, money_owed_by, owed_measure, premises_of, resident_of
+from . import grants_monitoring
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "grants"
@@ -93,7 +94,7 @@ class GrantScreening(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The grants system of the invented authority, in the words of 360Giving (grant programme, funding organisation, "
+        "The grants system of the simulated authority, in the words of 360Giving (grant programme, funding organisation, "
         "recipient organisation, amount applied for, amount awarded, planned dates), without any claim of conformance. It "
         "holds the Port Ilvane Community and Environment Fund (grant programme PICEF) and its rounds GRD-81 to GRD-85 with "
         "their caps, match funding minimum, project window, admitted and excluded applicant types and panel; the grant "
@@ -572,4 +573,5 @@ def build(ctx: Ctx):
         return listing(unique, sentence=(f"Looked for: {looked}. Found {len(unique)}." if unique else
                                          f"Looked for: {looked}. The grants system holds no grant report that matches."))
 
+    grants_monitoring.register(app, ctx)
     return app

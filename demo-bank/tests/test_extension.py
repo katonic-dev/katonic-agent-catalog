@@ -79,7 +79,7 @@ def test_landing_page_lists_new_systems_and_the_regulator(client):
     for s in NEW:
         assert f"/{s}/openapi.json" in text and f"/{s}/mcp" in text and f"/{s}/docs" in text
     section = text.split("A regulator's public website")[1]
-    assert "invented" in section[:300].lower() and "/regulator/feed.xml" in section and "no MCP address" in section
+    assert "simulated" in section[:300].lower() and "/regulator/feed.xml" in section and "no MCP address" in section
     assert "/regulator/mcp" not in text
     assert client.get("/regulator/mcp", headers=H).status_code == 404
 
@@ -112,7 +112,7 @@ def test_new_data_links_to_existing_records(store):
     assert store.counts()["news_articles"] == 25 and store.counts()["regulator_publications"] == 6
 
 
-def test_data_has_no_real_countries_and_only_invented_outlets(store):
+def test_data_has_no_real_countries_and_only_simulated_outlets(store):
     outlets = {a["outlet"] for a in store.data["news_articles"].values()}
     assert outlets == {"The Meridia Courier", "Port Ilvane Business Daily"}
     allowed = {"XM", "XA", "XB", "XQ", "XR", "XT", "QN", "QP"}
@@ -470,8 +470,8 @@ def feed_items(client):
 
 def test_feed_needs_no_key_and_is_well_formed_rss(client):
     r, channel, items = feed_items(client)
-    assert "xml" in r.headers["content-type"] and r.headers["x-demo-data"] == "invented"
-    assert "invented" in channel.find("title").text.lower() and len(items) == 6
+    assert "xml" in r.headers["content-type"] and r.headers["x-demo-data"] == "simulated"
+    assert "simulated" in channel.find("title").text.lower() and len(items) == 6
     for it in items:
         assert [c.tag for c in it] == ["title", "link", "pubDate", "guid", "description"]
         assert it.find("guid").text.startswith("MFCA-2026-") and it.find("link").text.startswith("http://testserver/regulator/publications/")
@@ -493,7 +493,7 @@ def test_publications_json_matches_the_feed_and_pages_have_numbered_paragraphs(c
     assert [x["link"] for x in j["items"]] == [it.find("link").text for it in items]
     page = client.get("/regulator/publications/MFCA-2026-045")
     assert "text/html" in page.headers["content-type"] and "<b>1.</b>" in page.text and "<b>5.</b>" in page.text
-    assert "consent" in page.text and "dispute" in page.text and "invented" in page.text.lower()
+    assert "consent" in page.text and "dispute" in page.text and "simulated" in page.text.lower()
     assert client.get("/regulator/publications/MFCA-2026-999").status_code == 404
 
 
@@ -532,7 +532,7 @@ def test_simulated_publication_appears_in_the_feed(client, store):
     for n in range(5):
         r = post(client, "/admin/simulate/regulator-publication", {})
         assert r["event_type"] == "regulator-publication" and r["system"] == "regulator"
-        assert r["item_id"] in r["message"] and "invented" in r["message"].lower()
+        assert r["item_id"] in r["message"] and "simulated" in r["message"].lower()
         seen.append(r["item_id"])
         _, _, items = feed_items(client)
         assert len(items) == 6 + n + 1

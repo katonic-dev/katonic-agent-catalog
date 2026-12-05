@@ -53,7 +53,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `CHG-9007`: a partner operator's work on a shared mast. No rule covers it. Nine rows marked rules silent. Proposal: for the change manager, the rules do not cover it.
 - `CHG-9008`: planned for 23 Dec 2026, inside the freeze `FRZ-1`. CR-9 is not met.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

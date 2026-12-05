@@ -78,7 +78,7 @@ def _ids(ids):
 
 def _clean(text):
     """A text of the procedure as it is printed: without the word in brackets that marks the bank as made up."""
-    return _plain(re.sub(r"\s*\((?:invented|simulated)\)", "", str(text or "")))
+    return _plain(re.sub(r"\s*\((?:simulated)\)", "", str(text or "")))
 
 
 def when(stamp):

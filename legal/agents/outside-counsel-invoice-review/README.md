@@ -56,11 +56,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Outside Counsel Invoice Review".
 - **The form.** One field, "Law firm invoice": the invoice's id.
 - **What a run does.** It takes the message "Review outside counsel invoice" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved review proposes to approve, the run stops at an approval step for the matter's responsible lawyer, who sees the table and the amount the rules give. Only on approval does the next step record the invoice as approved for payment, in the lawyer's name. On a decline nothing is recorded, and the legal operations manager raises the query with the firm. The workflow's result is the reply, word for word, either way.
-- **What else starts it.** A webhook. When an invoice is received, the arrival `counsel-invoice` calls the workflow's webhook with the invoice's id. On the invented company, `POST /admin/simulate/counsel-invoice` makes one arrive, numbered from `OCI-4670`.
+- **What else starts it.** A webhook. When an invoice is received, the arrival `counsel-invoice` calls the workflow's webhook with the invoice's id. On the simulated company, `POST /admin/simulate/counsel-invoice` makes one arrive, numbered from `OCI-4670`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `OCI-4601`: 8.0 hours on 10 Nov 2026 and a court fee of USD 500.00, both exactly on the limit and within; fees to date USD 26,450.00 of USD 80,000.00, 33.1%. Proposal: approve as invoiced, USD 8,950.00. After the responsible lawyer approves, the workflow records it as approved for payment by EMP-3442; a second record is refused.
 - `OCI-4602`: a partner at USD 540.00 (USD 260.00 over), 9.5 hours in a day (USD 600.00) and training (USD 500.00). Proposal: approve with reductions, USD 9,450.00.
@@ -71,7 +71,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `OCI-4611`: the system's sentence that it was approved on 15 Oct 2026, and nothing is saved.
 - `OCI-4699`: the system holds no such invoice. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented. Nothing here is legal advice.
+Everyone and everything in the simulated company is simulated. Nothing here is legal advice.
 
 ## Where it stops for a person
 

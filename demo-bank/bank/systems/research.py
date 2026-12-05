@@ -1,4 +1,4 @@
-"""Research: filings, prices and consensus estimates of invented listed companies, for equity research."""
+"""Research: filings, prices and consensus estimates of simulated listed companies, for equity research."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 
 KEY = "research"
 TITLE = "Equity research data"
-LINE = "Filings, share prices and consensus estimates of invented listed companies on an invented exchange."
+LINE = "Filings, share prices and consensus estimates of simulated listed companies on a simulated exchange."
 
 
 class SourcedFigure(BaseModel):
@@ -30,7 +30,7 @@ class Report(BaseModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds filings, share prices and consensus estimates of invented listed companies, so that research reports can be drafted. "
+                      description="This system holds filings, share prices and consensus estimates of simulated listed companies, so that research reports can be drafted. "
                                   "A report is a draft for an analyst to check. Nothing is published.")
     st = ctx.store
     d = lambda: st.data

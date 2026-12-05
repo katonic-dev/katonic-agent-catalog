@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Product terms MTB-PRD-051: Everyday Current Account, terms and fees
 
 Version 2.0. Owner: Head of Retail Banking. Approved by the Product Committee, 3 March 2026. Next review: March 2027.

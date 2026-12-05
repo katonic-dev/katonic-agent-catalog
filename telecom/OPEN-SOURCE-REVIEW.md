@@ -10,7 +10,7 @@ Nothing was installed, built or run. Each repository was read at the commit name
 
 ### signaldesk
 
-`github.com/binodsapkota/signaldesk`, commit `a48c435`, MIT. A small telecom customer-care desk: a concierge and five specialists (technical support, billing, account, plans, retention) that hand a conversation to one another, with an invented carrier's data and a set of scored test conversations. About 3,700 lines of C#. A hobby project with one commit, and the only telecom-specific find of the first search.
+`github.com/binodsapkota/signaldesk`, commit `a48c435`, MIT. A small telecom customer-care desk: a concierge and five specialists (technical support, billing, account, plans, retention) that hand a conversation to one another, with a simulated carrier's data and a set of scored test conversations. About 3,700 lines of C#. A hobby project with one commit, and the only telecom-specific find of the first search.
 
 Read: every agent definition, every tool, the approval pause, the data, the rule-based placeholder agents and the 19 test conversations.
 

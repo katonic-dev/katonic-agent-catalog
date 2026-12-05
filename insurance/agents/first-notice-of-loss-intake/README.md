@@ -48,14 +48,14 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `LR-3001`: a complete report. Policy `POL-2011` was in force on 25 Nov 2026, nobody was injured and no other party was involved. The proposal is to register, and the registration waits for approval.
 - `LR-3002`: the number given, `POL-2021`, does not exist. The reporter's name finds `POL-2012`. The report gives no date of the loss, so cover is not checked. The proposal is to ask the reporter for the date.
 - `LR-3003`: policy `POL-2013` was cancelled on 17 Oct 2026 and the loss was on 24 Nov 2026. The proposal is to refer to a handler. No registration is asked for and no claim is refused.
 - `LR-3004`: a person was injured and another party is involved. The proposal is to refer to a handler.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

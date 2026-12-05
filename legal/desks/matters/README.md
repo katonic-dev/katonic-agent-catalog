@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the matters desk of a company's in-house legal team. Four kinds of case sit in one queue: the summary of a dispute's file when a document is added to it, the privilege check of a batch of documents collected for disclosure, the review of a law firm's invoice when it arrives, and a matter's budget against its spend for a month that has ended. Each kind goes to its own agent. Disputes counsel or the matter's responsible lawyer decides.
 
-Tarnwell Group (an invented company), its matters, law firms, invoices, documents and staff are invented. Nothing here is legal advice.
+Tarnwell Group (a simulated company), its matters, law firms, invoices, documents and staff are simulated. Nothing here is legal advice.
 
 ## The four kinds of case
 
@@ -59,7 +59,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The thirty-one demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -133,7 +133,7 @@ The kind of a case is the value of its "Kind of work" field: `Dispute file`, `Re
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `MAT-4401:`, `PRV-4501:`, `OCI-4601:`, `MAT-4401, October 2026:` or `MAT-4499: id given by phone, dispute`). Each follows its agent's Output section and the right answers of the invented company's scenario list: the rows and the summary lines are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. A set reply is the system's own sentence, and a case not held gets the two sentences. [`test_matters_desk_cases.py`](../../../demo-company/tests/test_matters_desk_cases.py) holds every reply to the workflow's own reply and to the system's sentences.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `MAT-4401:`, `PRV-4501:`, `OCI-4601:`, `MAT-4401, October 2026:` or `MAT-4499: id given by phone, dispute`). Each follows its agent's Output section and the right answers of the simulated company's scenario list: the rows and the summary lines are written by the agent's own workflow code (`step.py`) from what the company returns for 30 Nov 2026, and the Saved line says that the reply comes from the stand-in and that nothing was saved. A set reply is the system's own sentence, and a case not held gets the two sentences. [`test_matters_desk_cases.py`](../../../demo-company/tests/test_matters_desk_cases.py) holds every reply to the workflow's own reply and to the system's sentences.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/legal/desks/matters/desk.config.json PORT=8951 node demo/fake-platform.js

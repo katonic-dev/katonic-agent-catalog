@@ -72,7 +72,7 @@ class Readiness(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The inpatient system of the invented hospital. It holds the encounters (admissions) with the ward, bed, consultant "
+        "The inpatient system of the simulated hospital. It holds the encounters (admissions) with the ward, bed, consultant "
         "responsible, expected date of discharge, destination and discharge plan, and each record behind a discharge "
         "criterion; the discharge criteria DC-1 to DC-9; the bed closures as each record gives them; the daily capacity "
         "snapshot of each ward; and the escalation rules EL-1 to EL-6. For an encounter one read measures every criterion; for "

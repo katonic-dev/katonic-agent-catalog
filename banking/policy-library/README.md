@@ -1,6 +1,6 @@
-# Policy library of an invented bank
+# Policy library of a simulated bank
 
-Meridian Trust Bank does not exist. These policies were written so that agents in this pack have something to read, cite and compare against. Each one says on its first line that the bank is invented.
+Meridian Trust Bank does not exist. These policies were written so that agents in this pack have something to read, cite and compare against. Each one says on its first line that the bank is simulated.
 
 | File | Policy |
 |---|---|
@@ -11,7 +11,7 @@ Meridian Trust Bank does not exist. These policies were written so that agents i
 | `MTB-PRD-051-current-account-terms-and-fees.md` | Everyday Current Account: terms and fees |
 | `MTB-PRD-052-savings-account-terms.md` | Saver Account: terms, interest tiers and notice |
 
-The two product terms (MTB-PRD-051 and MTB-PRD-052) are what the Banking Support agent answers from, together with the customer records of the invented bank. The three policies also ship with the regulatory change desk in [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk). The standard is what the Third-Party Risk Assessment agent marks a supplier against.
+The two product terms (MTB-PRD-051 and MTB-PRD-052) are what the Banking Support agent answers from, together with the customer records of the simulated bank. The three policies also ship with the regulatory change desk in [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk). The standard is what the Third-Party Risk Assessment agent marks a supplier against.
 
 ## How to use them
 

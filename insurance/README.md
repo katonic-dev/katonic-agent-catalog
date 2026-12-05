@@ -1,6 +1,6 @@
 # Insurance pack
 
-31 agents an insurer can build on the Katonic platform, and the desks people use them through. They are written against one invented company, Thornmere Mutual Insurance: motor, home, commercial property and group medical cover in the invented country Meridia.
+31 agents an insurer can build on the Katonic platform, and the desks people use them through. They are written against one simulated company, Thornmere Mutual Insurance: motor, home, commercial property and group medical cover in the simulated country Meridia.
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent.
 
@@ -10,8 +10,8 @@ Every agent follows one rule: it prepares the work, and a person makes the decis
 
 ## Three things to know before you read the tables
 
-- **"Workflow" says how the agent is meant to be started.** An agent marked "Workflow, event-triggered" or "Workflow, scheduled" also works as a chat agent, and its tests send the message a person or a system would send. Each of the 21 workflow agents has a `workflow.yaml` that wraps the chat agent for Work Room, Automations: the trigger (an event, a clock or a call, and always by hand), the form and the one message the agent's tests send. Each also has a `workflow/` folder: the same job as fixed steps for the workflow builder, where tools read, a model gives only the judgement, code holds that judgement to what was read, and the insurer's system does every sum. Seven of them need no model at all. Each is checked locally against the invented insurer, with a test playing the model's part. [Settlement Calculation](agents/settlement-calculation/workflow/README.md) is the one to read first.
-- **Wordings and documents are records here.** A real insurer keeps policy wordings, tables of benefits and claim documents as files, many of them scanned. The invented insurer serves them as clean text with numbered clauses, so that an agent can be tried before any document store is connected. Where an agent has also been tried with the wording as a document in a knowledge source, its State says so, with the result as it was.
+- **"Workflow" says how the agent is meant to be started.** An agent marked "Workflow, event-triggered" or "Workflow, scheduled" also works as a chat agent, and its tests send the message a person or a system would send. Each of the 21 workflow agents has a `workflow.yaml` that wraps the chat agent for Work Room, Automations: the trigger (an event, a clock or a call, and always by hand), the form and the one message the agent's tests send. Each also has a `workflow/` folder: the same job as fixed steps for the workflow builder, where tools read, a model gives only the judgement, code holds that judgement to what was read, and the insurer's system does every sum. Seven of them need no model at all. Each is checked locally against the simulated insurer, with a test playing the model's part. [Settlement Calculation](agents/settlement-calculation/workflow/README.md) is the one to read first.
+- **Wordings and documents are records here.** A real insurer keeps policy wordings, tables of benefits and claim documents as files, many of them scanned. The simulated insurer serves them as clean text with numbered clauses, so that an agent can be tried before any document store is connected. Where an agent has also been tried with the wording as a document in a knowledge source, its State says so, with the result as it was.
 - **The system does the sums.** Days between dates, whether a policy was in force, limits, deductibles and totals come from the insurer's systems. The agent's work is the reading: which clause bears on the facts, which invoice line the wording does not cover, what is missing, where two records disagree.
 
 ## The agents
@@ -77,7 +77,7 @@ A desk is the shared case desk ([katonic-case-desk](https://github.com/katonic-d
 
 ## A short way in
 
-Three agents show the pack in a quarter of an hour, against the invented insurer:
+Three agents show the pack in a quarter of an hour, against the simulated insurer:
 
 1. **Coverage Check** on claim `CLM-4004`: a car driven off from a petrol station with the key in the ignition. The wording says nothing about a key left in a vehicle. The agent says so and sends the point to the adjuster.
 2. **Settlement Calculation** on claim `CLM-4001`: four repair lines. One is not covered, one is over a limit, the deductible comes off, and the working is shown.
@@ -90,7 +90,7 @@ Three agents show the pack in a quarter of an hour, against the invented insurer
 3. **A knowledge source.** Wordings, tables of benefits, guidelines and procedures, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, run the invented insurer in [`demo-insurer/`](../demo-insurer/README.md). It offers the first two routes, and [its scenario list](../demo-insurer/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, run the simulated insurer in [`demo-insurer/`](../demo-insurer/README.md). It offers the first two routes, and [its scenario list](../demo-insurer/SCENARIOS.md) gives the right answer for every case.
 
 ## Where the designs come from
 

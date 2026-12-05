@@ -85,10 +85,10 @@ def units_text(code: str, n: int) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The revenue system of the invented hospital and clinic network. It holds the coverage records with any eligibility "
+        "The revenue system of the simulated hospital and clinic network. It holds the coverage records with any eligibility "
         "reply from the payer; the prior authorisation requests with the payers' rules PR-1 to PR-9; the claims with their "
         "lines and the claim responses with the amounts by category and the payers' reason codes, with the denial rules DN-1 "
-        "to DN-7; the coding queries with the documents and codes of each encounter, the invented HX- code table and the coding "
+        "to DN-7; the coding queries with the documents and codes of each encounter, the simulated HX- code table and the coding "
         "rules CO-1 to CO-6; and the patient bills with the payments, the patient's question and the billing rules BL-1 to "
         "BL-7, and the letters sent. The three payers are ORG-501 Meridia Health Fund, ORG-502 Harbourline Health Insurance and "
         "ORG-503 Tallowby Mutual Health. For each case one read gives the whole case with every rule measured under "
@@ -360,7 +360,7 @@ def build(ctx: Ctx):
                        sentence=f"{len(d().get('rv_reason_codes', {}))} reason codes across the three payers.")
 
     @reg(app, "get", "/coding-rules", "get_code_table_and_coding_rules", "Get the HX- code table and the coding rules CO-1 to CO-6",
-         "Read the organisation's invented HX- code table, each code with its kind (procedure or diagnosis), its name and, for a "
+         "Read the organisation's simulated HX- code table, each code with its kind (procedure or diagnosis), its name and, for a "
          "diagnosis, the documentation it requires (empty when the table gives none), and the coding rules CO-1 to CO-6. An open "
          "query on its 7th working day is not overdue; more than 7 is overdue. It suggests no code.")
     def get_code_table_and_coding_rules():

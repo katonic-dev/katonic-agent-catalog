@@ -23,12 +23,12 @@
 # title only and give no rule.
 # Every phrase under does_not_say is a claim only a wrong reply makes: another state's first line, a rule of another
 # band or section, a date the agent would have had to work out, a word on one invoice or NDA, legal advice, or a claim
-# that something was done. Nothing here is legal advice, and the policy and the company are invented.
+# that something was done. Nothing here is legal advice, and the policy and the company are simulated.
 
 states:
   nothing_connected: The agent as built, with no legal policy tools attached.
   company_connected: >
-    The legal system of the invented company connected and the agent's two
+    The legal system of the simulated company connected and the agent's two
     policy tools attached. The service started with COMPANY_TODAY=2026-11-30.
 
 tests:
