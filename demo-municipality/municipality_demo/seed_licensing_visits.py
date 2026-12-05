@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, long_date
 
 
 def _booking(today, bid, *, premises, business, kind, booked_for, inspector, booked_by, booked, purpose) -> dict:
@@ -40,3 +40,25 @@ def build_visits(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"inspections booked": sum(1 for r in d.get("lc_inspection_bookings", {}).values() if r.get("status") == "booked")}
+
+
+# ------------------------------------------------------------------ arrivals
+_TEMPLATES = [  # premises, business, kind, inspector, purpose
+    ("PRM-1118", "BUS-2115", "food", "STF-405", "routine food inspection"),
+    ("PRM-1135", "BUS-2135", "food", "STF-405", "routine food inspection"),
+    ("PRM-1107", "BUS-2104", "building", "STF-406", "routine fire safety inspection"),
+]
+
+
+def _new_booking(store, n: int) -> tuple[str, str]:
+    today = store.settings.municipality_today
+    premises, business, kind, inspector, purpose = _TEMPLATES[n % len(_TEMPLATES)]
+    bookings = store.data.setdefault("lc_inspection_bookings", {})
+    bid = store.next_free("inspection_booking", 5751, bookings, lambda k: f"INB-{k}")
+    bookings[bid] = _booking(today, bid, premises=premises, business=business, kind=kind, booked_for=3, inspector=inspector,
+                             booked_by="STF-402", booked=0, purpose=purpose)
+    return bid, (f"An inspection was booked: {bid}, a {purpose} at {premises}, booked for "
+                 f"{long_date(bookings[bid]['booked_for'])}. Prepare the pre-inspection brief.")
+
+
+EVENTS = {"inspection-booked": _new_booking}

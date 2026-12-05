@@ -1,6 +1,11 @@
 """The licensing system, part 5: code enforcement case files and the enforcement policy. Every right answer of
 scenarios/licensing-enforcement.md proved against the service, and every refusal."""
-from conftest import H
+from datetime import date
+
+from municipality_demo.seed import build_all
+from conftest import H, TODAY
+
+TODAY_D = date.fromisoformat(TODAY)
 
 
 def get(client, path, status=200):
@@ -84,3 +89,16 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/violation-reports/ENF-5699/drafts", {"rows": [row], "proposal": "for the licensing manager, the options "
                                                         "of the enforcement policy are set out"}, 404)
     assert get(client, "/violation-reports/ENF-5601/drafts")["count"] == 0
+
+
+def test_a_new_violation_report_arrives_from_three_rotating_templates(client, store):
+    seen = []
+    for n in range(4):
+        made = client.post("/admin/simulate/violation-report", headers=H).json()
+        assert made["system"] == "licensing" and made["item_id"] == f"ENF-565{n + 1}" and made["item_id"] in made["message"]
+        report = get(client, f"/violation-reports/{made['item_id']}")
+        assert report["id"] == made["item_id"] and report["reported_on"] == TODAY and report["status"] == "open"
+        seen.append(report["premises_id"])
+    assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
+    client.post("/admin/reset/licensing", headers=H)
+    assert store.data == build_all(TODAY_D) and store.simulated == {}
