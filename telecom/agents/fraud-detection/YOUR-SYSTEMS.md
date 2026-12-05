@@ -25,6 +25,7 @@ Each part is marked one of three ways:
 | The period: the seven days up to the operator date, with a sentence | Computed | A rule on the date |
 | For each account: its id, kind, opening date, service address and any block of numbers for its own use | Raw | The CRM's account record |
 | For each account: the customer's id, name and kind | Joined | Account to customer, by the customer's id |
+| For each account: the customer's marker, whether the customer record says the customer is recorded as vulnerable, with a sentence that gives the day and the role that recorded it. It carries no reason | Joined | Account to customer record, where care staff keep the marker by the operator's procedure for vulnerable customers |
 | For each account: every line with its number, kind, opening date and status | Joined | Account to line provisioning |
 | For each account: the notes on the account, each with its author's role, date and text | Raw | The CRM's notes |
 | For each account: the seven patterns, each with the measured value in words, the threshold, the standing (met, not met, cannot be told) and a sentence | Joined, then Computed | Each pattern's records gathered by line, then measured against its figure (see the next table) |
@@ -64,7 +65,7 @@ This read is a rules register: the operator's written patterns. Most parts are R
 
 ## What the agent takes as given
 
-The agent measures nothing. Every standing, every distance, count, sum and ratio, and every sentence that says which way a limit falls is the system's, as is the comparison of the two addresses. The code steps write each row from the system's sentences and read no figure of their own. Your layer returns the same standings and figures. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent measures nothing. Every standing, every distance, count, sum and ratio, and every sentence that says which way a limit falls is the system's, as is the comparison of the two addresses. The code steps write each row from the system's sentences and read no figure of their own. Code gives the account of a customer recorded as vulnerable a row of its own and proposes needs a person for it where a pattern is met, so the marker must arrive with every customer, true or false, and never inferred. Your layer returns the same standings and figures. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -75,6 +76,7 @@ The agent measures nothing. Every standing, every distance, count, sum and ratio
 - a row names a pattern other than FP-1 to FP-7;
 - an entry proposes refer and holds no row;
 - an entry proposes no referral and holds a row marked met;
+- the entry of an account whose customer is recorded as vulnerable holds no row marked recorded as vulnerable or proposes refer, or the entry of any other account holds such a row. The refusal names the account and the customer;
 - a mark or a proposed step is not one of the fixed choices.
 
 Your layer makes the same checks, or the code step before the save does.
@@ -85,7 +87,7 @@ The simulated operator keeps each draft of the referral list with who wrote it, 
 
 ## What reaches the model
 
-One step calls the model, and only where an account of the run holds a note. For each such account it is given the account's id, each line's id and status, each pattern's standing and the system's sentence, the system's sentence on calls by day, and each note with its date, its author's role and its text. It is also given every written pattern with its title and test. The pattern sentences can carry personal data: an identity document number, a service address, a line's number and the sites where a line registered. The customer's name, the account record, the address comparison and the records behind each measure are not sent.
+One step calls the model, and only where an account of the run holds a note. For each such account it is given the account's id, each line's id and status, each pattern's standing and the system's sentence, the system's sentence on calls by day, and each note with its date, its author's role and its text. It is also given every written pattern with its title and test. The pattern sentences can carry personal data: an identity document number, a service address, a line's number and the sites where a line registered. The customer's name, the account record, the customer's marker, the address comparison and the records behind each measure are not sent. Code places the marker in the row and the summary, and no answer of the model can add it or take it away.
 
 ## The largest piece of work
 

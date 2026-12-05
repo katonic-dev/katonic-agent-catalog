@@ -13,7 +13,7 @@ from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_fo
 from ..seed_care import (ACK_WORKING_DAYS, ANSWERED, CATEGORIES, CLOSED, CONTACT_DAYS, FINAL_DAYS, OMBUDSMAN, OMBUDSMAN_DAYS,
                          call_back)
 from ..seed_common import MERIDIA_HOLIDAYS, MONTHS, add_working_days, days_between, long_date, usd, working_days_after
-from ..seed_customer import account_whole, contacts_of
+from ..seed_customer import VULNERABLE_PROCEDURE, account_whole, contacts_of, is_vulnerable
 from ..store import now_iso
 
 KEY = "care"
@@ -23,10 +23,16 @@ LINE = ("Complaints with every date the complaints code sets, the complaints cod
 
 DRAFT_SETS = ("response_drafts",)
 MARK = Literal["recorded", "in time", "not yet due", "due today", "late", "applies", "disagree", "missing", "code silent",
-               "not a complaint"]
+               "not a complaint", "recorded as vulnerable"]
+VULNERABLE = "recorded as vulnerable"
 NOT_A_COMPLAINT = "not a complaint, for the care team"
-PROPOSAL = Literal["for the complaints officer to check and send", "for the senior complaints officer",
-                   "for the complaints officer, with a point the code does not cover", "not a complaint, for the care team"]
+# A proposal for a customer the customer record says is recorded as vulnerable names the operator's procedure for
+# vulnerable customers, after the proposal's own words, so that a desk matching a proposal by its first words reads it
+# as the same step.
+WITH_PROCEDURE = ", with " + VULNERABLE_PROCEDURE
+PROPOSALS = ("for the complaints officer to check and send", "for the senior complaints officer",
+             "for the complaints officer, with a point the code does not cover", "not a complaint, for the care team")
+PROPOSAL = Literal[PROPOSALS + tuple(p + WITH_PROCEDURE for p in PROPOSALS)]
 NO_CATEGORY = ("", "-", "none", "no category", "not a complaint", "does not apply")
 
 
@@ -224,7 +230,8 @@ class ResponseRow(ForgivingModel):
                        "given in time are in time; acknowledged late and given late are late). applies for a clause that bears "
                        "on this complaint. disagree when two records say different things. missing when something the response "
                        "needs is not held. code silent when the complaints code does not cover the point. not a complaint when "
-                       "the record is not a complaint under CC-1.")
+                       "the record is not a complaint under CC-1. recorded as vulnerable for the row that gives the customer "
+                       "record's marker, on a complaint whose customer the record says is recorded as vulnerable, and on no other.")
 
 
 class ComplaintResponseDraft(ForgivingModel):
@@ -244,7 +251,9 @@ class ComplaintResponseDraft(ForgivingModel):
     proposal: PROPOSAL = Field(..., description="for the complaints officer to check and send: the usual case. for the senior "
                                "complaints officer: CC-8 applies. for the complaints officer, with a point the code does not "
                                "cover: the code is silent on something the customer asks for. not a complaint, for the care "
-                               "team: the record is not a complaint under CC-1. Send the words without the word Proposal in front.")
+                               "team: the record is not a complaint under CC-1. Where the customer record says the customer is "
+                               "recorded as vulnerable, the proposal is followed by: , with the operator's procedure for "
+                               "vulnerable customers. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -545,12 +554,16 @@ def build(ctx: Ctx):
          "mark: recorded, in time, not yet due, due today, late, applies, disagree, missing, code silent, not a complaint); the "
          "response to the customer as text; the log entry; the proposal (for the complaints officer to check and send; for the "
          "senior complaints officer; for the complaints officer, with a point the code does not cover; not a complaint, for the "
-         "care team) and an optional summary. Where the record is not a complaint, the category and the response are left empty. "
+         "care team; each followed by \", with the operator's procedure for vulnerable customers\" where the customer is recorded as "
+         "vulnerable) and an optional summary. Where the record is not a complaint, the category and the response are left empty. "
          "This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing "
          "else: the status of the complaint stays as it was, nothing is sent to the customer, nothing is acknowledged and "
-         "nothing is given. Refused with 409, and nothing saved, in two cases: the complaint is with an outside body (CC-7: the "
-         "regulatory affairs team has it, and the refusal names the body and the date); or a category is not one of the five of "
-         "CC-2, which is also the case when the proposal treats the record as a complaint and no main category is sent. A mark "
+         "nothing is given. Refused with 409, and nothing saved, in three cases: the complaint is with an outside body (CC-7: the "
+         "regulatory affairs team has it, and the refusal names the body and the date); a category is not one of the five of "
+         "CC-2, which is also the case when the proposal treats the record as a complaint and no main category is sent; or the "
+         "draft does not hold the customer record's marker as the record holds it: for a customer recorded as vulnerable, no row "
+         "marked recorded as vulnerable or a proposal that does not name the operator's procedure for vulnerable customers, and "
+         "for any other customer, such a row or such a proposal. The refusal names the row. A mark "
          "or a proposal that is not one of the fixed choices answers 422.")
     def save_complaint_response(body: ComplaintResponseDraft, complaint_id: str = cmp_p):
         c = complaint_or_404(complaint_id)
@@ -566,6 +579,21 @@ def build(ctx: Ctx):
                            "is not a complaint is saved without one. Nothing was saved.")
         if second == main:
             second = ""
+        acc_whole = account_whole(d(), c["account_id"]) if d().get("cu_accounts") is not None else None
+        cust = acc_whole["customer"] if acc_whole else None
+        marked = [row.point for row in body.rows if row.mark == VULNERABLE]
+        named = body.proposal.endswith(WITH_PROCEDURE)
+        if cust and is_vulnerable(cust) and (not marked or not named):
+            raise conflict(f"The customer record of {cust['id']} says the customer of {c['id']} is recorded as vulnerable, and the "
+                           + ("draft holds no row marked recorded as vulnerable" if not marked else
+                              "proposal does not name the operator's procedure for vulnerable customers") + ". The row of the "
+                           "marker comes first, and the proposal names the procedure. Nothing was saved.")
+        if (not cust or not is_vulnerable(cust)) and (marked or named):
+            who = f"the customer record of {cust['id']}" if cust else "the customer system"
+            raise conflict((f"The row \"{marked[0]}\" of the draft on {c['id']} is marked recorded as vulnerable" if marked else
+                            f"The proposal of the draft on {c['id']} names the operator's procedure for vulnerable customers")
+                           + f", and {who} does not record the customer as vulnerable. Only the operator's own record says so. "
+                           "Nothing was saved.")
         payload = {"complaint_id": c["id"], "category": main or None, "second_category": second or None,
                    "rows": [row.model_dump() for row in body.rows], "response": body.response, "log_entry": body.log_entry,
                    "proposal": body.proposal, "summary": body.summary}

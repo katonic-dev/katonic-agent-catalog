@@ -38,6 +38,10 @@ PEOPLE = [
     (27, "Octavia Renshaw", "1982-01-30", "MID-826-419-06", "9 Orchard Rise, Marlow Reach, Meridia", "PLN-05", 412, 24),
 ]
 
+# The customers care staff recorded as vulnerable, by the operator's own procedure: id number, and the days before the
+# operator date the marker was recorded. The marker carries no reason.
+RECORDED_AS_VULNERABLE = {24: 150}
+
 
 def _term_ends(today: date, opened_days: int, months: int) -> str:
     """The day the minimum term ends: the months of the term after the day the line was opened, counted as 365 days a year."""
@@ -52,7 +56,9 @@ def customer_records(today: date) -> dict:
         number = f"+999 555 22{n}"
         opened = d_ago(today, opened_days)
         plan_name, kind = PLANS[plan]
-        customers.append(customer(f"CUS-10{n}", name, date_of_birth=born, document_number=document))
+        marked = RECORDED_AS_VULNERABLE.get(n)
+        customers.append(customer(f"CUS-10{n}", name, date_of_birth=born, document_number=document,
+                                  recorded_as_vulnerable_on=None if marked is None else d_ago(today, marked)))
         accounts.append(account(f"ACC-13{n}", f"CUS-10{n}", opened=opened, service_address=address, contact_number=number))
         lines.append(line(f"LIN-12{n}", f"ACC-13{n}", number, opened=opened, kind=kind, plan_id=plan, plan_name=plan_name,
                           sim_last_changed=f"{opened}T10:00", opened_with_document_number=document, opened_at_address=address,

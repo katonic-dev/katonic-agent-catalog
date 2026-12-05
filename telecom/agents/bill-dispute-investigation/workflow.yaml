@@ -23,6 +23,7 @@ result_goes_to: The customer care desk
 checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (DSP-4201 to DSP-4206). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts saved in billing, and the dispute is still open with no outcome recorded.
+  - For DSP-4205, whose customer CUS-1050 is recorded as vulnerable, the saved draft's first finding is marked recorded as vulnerable and its proposal names the operator's procedure for vulnerable customers. No other dispute of the tests has that row, and the amount, the figures and the other findings are as without it.
   - Started once with DSP-4299. The run ends at the step that reads the dispute, with the system's own words, and nothing is saved.
   - The operator holds no credit record that a run made, and no dispute is decided after any run. The workflow has no step that records an outcome or writes to the customer.
   - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.

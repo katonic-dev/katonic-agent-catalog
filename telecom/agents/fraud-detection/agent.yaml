@@ -6,8 +6,10 @@ summary: >
   Each night, reads the accounts the screening put up, each already measured
   against the operator's written fraud patterns, sets the notes on each account
   beside what the system measured, and prepares a draft referral list for the
-  fraud desk. It says what was measured and seen and accuses nobody. It
-  suspends no line, blocks no number and contacts no customer.
+  fraud desk. A pattern met on the account of a customer the operator's
+  record marks as recorded as vulnerable is not proposed for referral: a
+  person looks first. It says what was measured and seen and accuses nobody.
+  It suspends no line, blocks no number and contacts no customer.
 
 type: workflow
 form: scheduled
@@ -53,6 +55,7 @@ stops_for_a_person:
   - Only the fraud desk's own decision can ask for a line to be suspended. The agent suspends no line, blocks no number and contacts no customer.
   - Where a note on the account explains a pattern that is met, the agent shows the note beside the pattern and proposes that a person looks. It never drops the account and never proposes it as a plain referral.
   - Where a note and the records raise a point no written pattern covers, and where the system says two records give two different facts, the agent shows what each record says, chooses neither and proposes that a person looks.
+  - Where the customer record says the customer is recorded as vulnerable, the agent gives the marker as the stated reason and proposes needs a person, never refer, since a referral can end in a bar on a customer who may be the victim. The marker is the operator's own record, and the agent never sets, clears or judges it.
   - The agent says of no person that they committed fraud, made calls or did anything else. It says what was measured and what the records show.
 
 # Saving a referral list is a draft kept with its author, a time and a version

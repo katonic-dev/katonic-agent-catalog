@@ -13,15 +13,17 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import days_between, long_date, usd
-from ..seed_customer import contacts_of
+from ..seed_customer import contacts_of, is_vulnerable, vulnerable_marker
 from ..seed_customer_leaving import (COMPLAINTS_DAYS, COMPLAINTS_LEAST, CONTACTS_DAYS, DROPPED_CALLS_LEAST, ENQUIRIES_LEAST,
                                      ENQUIRY_DAYS, FIBRE, MEASURE_IDS, PORTING_ENQUIRY, QUALITY_DAYS, SEGMENTS, SLOW_DAYS_LEAST,
                                      TERM_ENDS_WITHIN_DAYS, USAGE_DROP_PERCENT, month_before, month_key, month_label)
 
 NO_OFFER = "-"
-MARK = Literal["offer proposed", "no contact", "no offer fits", "not a sign", "disagree"]
+VULNERABLE = "recorded as vulnerable"
+MARK = Literal["offer proposed", "no contact", "no offer fits", "not a sign", "disagree", "recorded as vulnerable"]
 PROPOSAL = Literal["settle the records that disagree before any contact", "decide on the offers proposed, line by line",
                    "decide what to do for the lines no approved offer fits",
+                   "decide with the operator's procedure for vulnerable customers whether any contact is made",
                    "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"]
 MET, NOT_MET, NOT_APPLY, NOT_TOLD = "met", "not met", "does not apply", "cannot be told"
 KIND_WORDS = {"mobile postpaid": "a postpaid mobile line", "mobile prepaid": "a prepaid mobile line", FIBRE: "a home fibre line"}
@@ -79,7 +81,9 @@ class RetentionEntry(ForgivingModel):
                        "contact when the customer may not be contacted for marketing: no offer goes with it. no offer fits when "
                        "no approved offer's conditions are met. not a sign when the measure is met for a cause that is not a "
                        "sign of leaving. disagree when two records say different things on a point an offer turns on: no offer "
-                       "goes with it until a person settles it.")
+                       "goes with it until a person settles it. recorded as vulnerable when the customer record says the "
+                       "customer is recorded as vulnerable, and only then: no offer goes with it, and the retention team "
+                       "decides with the operator's procedure for vulnerable customers whether any contact is made.")
 
     @field_validator("offers_also_fitting", mode="before")
     @classmethod
@@ -104,7 +108,9 @@ class RetentionList(ForgivingModel):
     proposal: PROPOSAL = Field(..., description="The next step for the retention team, the first of these that holds. settle the "
                                "records that disagree before any contact: an entry is marked disagree. decide on the offers "
                                "proposed, line by line: an entry is marked offer proposed. decide what to do for the lines no "
-                               "approved offer fits: an entry is marked no offer fits. nothing to offer: each line is barred from "
+                               "approved offer fits: an entry is marked no offer fits. decide with the operator's procedure for "
+                               "vulnerable customers whether any contact is made: an entry is marked recorded as vulnerable. "
+                               "nothing to offer: each line is barred from "
                                "marketing contact or its measure is not read as a sign: every other list. Send the words without "
                                "the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the list. May be left empty.")
@@ -276,7 +282,7 @@ def register(app, ctx: Ctx) -> None:
         return {
             "line": {k: ln.get(k) for k in ("id", "number", "kind", "plan_id", "plan_name", "status", "status_history",
                                             "minimum_term_ends")},
-            "customer": {"id": cus["id"], "name": cus["name"], "marketing_contact": allowed},
+            "customer": {"id": cus["id"], "name": cus["name"], "marketing_contact": allowed, "vulnerable": vulnerable_marker(cus)},
             "account": {"id": acc["id"], "unpaid_balance": round(unpaid, 2), "tenure_months": acc.get("tenure_months"),
                         "notes": acc.get("notes", [])},
             "contacts_of_the_last_90_days": [{k: c.get(k) for k in ("id", "date", "channel", "author_role", "about", "note")}
@@ -320,7 +326,9 @@ def register(app, ctx: Ctx) -> None:
          "the lines' ids. The segment is consumer or business, by the kind of the account. Each item is one case in one call. "
          "line: the id, the number, the kind (mobile postpaid, mobile prepaid or home fibre), the plan's id and name, the "
          "status, the status history (each status with the day it began, the day it ended and the reason) and the day the "
-         "minimum term ends. customer: the id, the name and whether marketing contact is allowed. account: the id, the unpaid "
+         "minimum term ends. customer: the id, the name, whether marketing contact is allowed, and vulnerable: whether the "
+         "customer record says the customer is recorded as vulnerable, the date it was recorded and the role of the person who "
+         "recorded it, with a sentence (the marker is the operator's own record and carries no reason). account: the id, the unpaid "
          "balance in USD, the tenure in months as the system counts it, and the notes, each with its author's role and date. "
          "contacts_of_the_last_90_days: each contact with its id, date, channel, the author's role, a few words on the "
          "matter and the note as text. Under added_by_the_operator, what the system worked out: measures, all six, each with "
@@ -404,7 +412,8 @@ def register(app, ctx: Ctx) -> None:
 
     @reg(app, "get", "/lines/{line_id}/leaving-measures", "get_subscriber_leaving_measures", "Get the leaving measures of one line",
          "Read one line as the list of subscribers with signs of leaving gives it, in one call: the line with its plan, status, "
-         "status history and the day its minimum term ends; the customer with whether marketing contact is allowed; the account "
+         "status history and the day its minimum term ends; the customer with whether marketing contact is allowed and whether "
+         "the customer is recorded as vulnerable, with a sentence; the account "
          "with its unpaid balance, its tenure in months and its notes; the contacts of the last 90 days; and under "
          "added_by_the_operator all six measures, each with its value, threshold, met as true or false and a "
          "sentence, then measures_met, on_the_list (true when one measure or more is met), segment and "
@@ -442,14 +451,16 @@ def register(app, ctx: Ctx) -> None:
          "Save a retention list as a draft for the retention team. The body holds the segment (consumer or business) and one "
          "entry for each line: the line's id, the reasons in one line, the one approved offer proposed by its id or a hyphen for "
          "none, the ids of other approved offers that also fit where there are any, and a mark (offer proposed, no contact, no "
-         "offer fits, not a sign, disagree). Then the proposal, which is always: for the retention team, and an optional "
+         "offer fits, not a sign, disagree, recorded as vulnerable). Then the proposal, the next step for the retention team as one of the fixed lines, and an optional "
          "summary. This is a draft: stored for the segment with who wrote it, a time and a version number, with earlier "
          "versions kept. It changes nothing else: no customer is contacted, no offer is sent or applied, and no line, account "
          "or customer record changes. The retention team decides who is contacted and with what, with its own tools. Refused "
-         "with 409, and nothing saved, in two cases: an entry names an offer the catalogue does not hold; an entry proposes an "
-         "offer for a customer whose marketing contact is not allowed. The refusal names the lines and the offers. A line the "
+         "with 409, and nothing saved, in four cases: an entry names an offer the catalogue does not hold; an entry proposes an "
+         "offer for a customer whose marketing contact is not allowed; an entry for a customer recorded as vulnerable is not "
+         "marked recorded as vulnerable or proposes an offer; an entry marked recorded as vulnerable is for a customer the "
+         "customer record does not record as vulnerable. The refusal names the lines, the customers and the offers. A line the "
          "system does not hold answers 404 with the id written out, and nothing is saved. The system checks those points and "
-         "nothing else: it does not check a reason, a mark or whether an offer's conditions are met. The answer says how many "
+         "nothing else: it does not check a reason, any other mark or whether an offer's conditions are met. The answer says how many "
          "lines of the system's list for the segment have an entry and names those that have none. With line_id, the entry of "
          "one line asked for by its id: the body holds exactly one entry, for that line, and the draft is kept apart from the "
          "segment's retention list, with versions of its own for that line; the answer then counts nothing against the "
@@ -481,6 +492,19 @@ def register(app, ctx: Ctx) -> None:
             raise conflict("Marketing contact is not allowed for the customer of " + _n(len(barred), "entry", "entries")
                            + " that proposes an offer: " + "; ".join(barred) + ". A customer who may not be contacted for "
                            "marketing is listed with no offer. Nothing was saved.")
+        left_off = [f"{e['line_id']} (customer {e['customer_id']}, marked {e['mark']}, offer {e['offer']})" for e in entries
+                    if is_vulnerable(d()["cu_customers"][e["customer_id"]]) and (e["mark"] != VULNERABLE or e["offer"] != NO_OFFER)]
+        if left_off:
+            raise conflict("The customer record says the customer of " + _n(len(left_off), "entry", "entries") + " is recorded "
+                           "as vulnerable, and the entry is not marked recorded as vulnerable with no offer: " + "; ".join(left_off)
+                           + ". A line of a customer recorded as vulnerable is marked recorded as vulnerable, with no offer. "
+                           "Nothing was saved.")
+        put_on = [f"{e['line_id']} (customer {e['customer_id']})" for e in entries
+                  if e["mark"] == VULNERABLE and not is_vulnerable(d()["cu_customers"][e["customer_id"]])]
+        if put_on:
+            raise conflict("The customer record does not record the customer as vulnerable for " + _n(len(put_on), "entry", "entries")
+                           + " marked recorded as vulnerable: " + "; ".join(put_on) + ". Only the operator's own record "
+                           "says a customer is recorded as vulnerable. Nothing was saved.")
         one = " ".join(str(body.line_id or "").split()).upper()
         if one:
             if [e["line_id"] for e in entries] != [one]:

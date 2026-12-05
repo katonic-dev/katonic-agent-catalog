@@ -55,6 +55,17 @@ def draft(category="billing", proposal=CHECK_AND_SEND, marks=("recorded", "not y
             "proposal": proposal, **extra}
 
 
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+
+
+def marked(body):
+    """A draft for the complaint of a customer recorded as vulnerable: the row of the marker first, and the proposal names
+    the operator's procedure for vulnerable customers."""
+    row = {"point": "Customer record: recorded as vulnerable", "source": "CUS-1024", "mark": "recorded as vulnerable",
+           "what_the_records_show": "The customer record of CUS-1024 says the customer is recorded as vulnerable."}
+    return {**body, "rows": [row] + body["rows"], "proposal": body["proposal"] + WITH_PROCEDURE}
+
+
 def values(node):
     if isinstance(node, dict):
         for v in node.values():
@@ -379,8 +390,8 @@ def test_a_draft_response_is_saved_as_a_draft_and_changes_nothing_else(client, s
 
 
 def test_a_second_draft_is_version_2_and_the_first_is_kept(client):
-    post(client, "/complaints/CMP-1504/responses", draft(category="customer service", second_category="billing"))
-    second = post(client, "/complaints/CMP-1504/responses", draft(category="customer service", response="A second text."))
+    post(client, "/complaints/CMP-1504/responses", marked(draft(category="customer service", second_category="billing")))
+    second = post(client, "/complaints/CMP-1504/responses", marked(draft(category="customer service", response="A second text.")))
     assert second["draft"]["version"] == 2
     listed = get(client, "/complaints/CMP-1504/responses")["items"]
     assert [(v["version"], v["second_category"]) for v in listed] == [(1, "billing"), (2, None)]
@@ -397,9 +408,9 @@ def test_a_draft_takes_the_words_as_they_stand_in_a_reply(client):
     saved = post(client, "/complaints/CMP-1502/responses", body)["draft"]
     assert saved["category"] == "service quality" and saved["proposal"] == SENIOR
     assert [r["mark"] for r in saved["rows"]] == ["not yet due", "applies", "code silent"] and saved["rows"][0]["source"] == "-"
-    two = post(client, "/complaints/CMP-1504/responses", draft(category="CC-2: Customer service", second_category="BILLING",
-                                                              proposal=CODE_SILENT))["draft"]
-    assert (two["category"], two["second_category"], two["proposal"]) == ("customer service", "billing", CODE_SILENT)
+    two = post(client, "/complaints/CMP-1504/responses", marked(draft(category="CC-2: Customer service", second_category="BILLING",
+                                                                     proposal=CODE_SILENT)))["draft"]
+    assert (two["category"], two["second_category"], two["proposal"]) == ("customer service", "billing", CODE_SILENT + WITH_PROCEDURE)
 
 
 def test_a_draft_is_refused_with_409_for_a_category_that_is_not_one_of_the_five(client, store):
@@ -413,6 +424,33 @@ def test_a_draft_is_refused_with_409_for_a_category_that_is_not_one_of_the_five(
     post(client, "/complaints/CMP-1501/responses", draft(marks=("settled",)), 422)
     post(client, "/complaints/CMP-1501/responses", draft(proposal="for the customer"), 422)
     post(client, "/complaints/CMP-1501/responses", {**draft(), "rows": []}, 422)
+    assert store.data["cr_complaints"] == before
+
+
+def test_the_marker_comes_with_the_customer_of_the_complaint(client):
+    _, a, _ = complaint(client, "CMP-1504")
+    assert a["customer"]["vulnerable"] == {
+        "recorded_as_vulnerable": True, "recorded_on": "2026-07-01", "recorded_by_role": "care team leader",
+        "sentence": "The customer record of CUS-1024 says the customer is recorded as vulnerable, recorded on 1 Jul 2026 by the care team leader."}
+    for cid in ("CMP-1501", "CMP-1502", "CMP-1503", "CMP-1506", "CMP-1507"):
+        assert complaint(client, cid)[1]["customer"]["vulnerable"]["recorded_as_vulnerable"] is False, cid
+
+
+def test_a_draft_that_leaves_the_marker_off_or_puts_it_on_is_refused_and_names_the_row(client, store):
+    before = copy.deepcopy(store.data["cr_complaints"])
+    off = post(client, "/complaints/CMP-1504/responses", draft(category="customer service"), 409)["detail"]
+    assert off == ("The customer record of CUS-1024 says the customer of CMP-1504 is recorded as vulnerable, and the draft holds no "
+                   "row marked recorded as vulnerable. The row of the marker comes first, and the proposal names the procedure. "
+                   "Nothing was saved.")
+    plain = {**marked(draft(category="customer service")), "proposal": CHECK_AND_SEND}
+    assert "proposal does not name the operator's procedure for vulnerable customers" in post(
+        client, "/complaints/CMP-1504/responses", plain, 409)["detail"]
+    on = post(client, "/complaints/CMP-1501/responses", marked(draft()), 409)["detail"]
+    assert on == ('The row "Customer record: recorded as vulnerable" of the draft on CMP-1501 is marked recorded as vulnerable, and '
+                  "the customer record of CUS-1021 does not record the customer as vulnerable. Only the operator's own record says "
+                  "so. Nothing was saved.")
+    named = post(client, "/complaints/CMP-1501/responses", draft(proposal=CHECK_AND_SEND + WITH_PROCEDURE), 409)["detail"]
+    assert named.startswith("The proposal of the draft on CMP-1501 names the operator's procedure for vulnerable customers")
     assert store.data["cr_complaints"] == before
 
 
@@ -509,7 +547,8 @@ def test_the_system_has_its_ten_operations_by_the_names_of_the_area_file(client)
 def test_no_read_answers_with_more_than_30000_characters(client):
     paths = ["/complaints", "/complaints-code", "/call-back-requests", "/complaint-deadlines?received=2026-11-13&acknowledged=2026-11-18"]
     for cid in [f"CMP-150{n}" for n in range(1, 10)]:
-        post(client, f"/complaints/{cid}/responses", draft(response="A response. " * 150), 409 if cid == "CMP-1505" else 200)
+        body = draft(response="A response. " * 150)
+        post(client, f"/complaints/{cid}/responses", marked(body) if cid == "CMP-1504" else body, 409 if cid == "CMP-1505" else 200)
         paths += [f"/complaints/{cid}", f"/complaints/{cid}/responses"]
     for path in paths:
         r = client.get(f"/care{path}", headers=H)

@@ -14,7 +14,7 @@ from __future__ import annotations
 import calendar
 from datetime import date, datetime, timedelta
 
-from .seed_common import long_date, usd
+from .seed_common import d_ago, long_date, usd
 from .seed_customer import account, contact, customer, line
 
 CREDIT_LIMIT_CENTS = 5000      # ADJ-4: a credit of exactly USD 50.00 is within the limit
@@ -253,7 +253,9 @@ def customer_records(today: date) -> dict:
     customers, accounts, lines = [], [], []
     for n, name, born, doc, address, aid, lid, plan_id, plan_name, kind in PEOPLE:
         number = f"+999 555 22{n}"
-        customers.append(customer(f"CUS-10{n}", name, date_of_birth=born, document_number=doc))
+        # CUS-1050 is recorded as vulnerable by care staff, by the operator's own procedure. The marker carries no reason.
+        customers.append(customer(f"CUS-10{n}", name, date_of_birth=born, document_number=doc,
+                                  recorded_as_vulnerable_on=d_ago(today, 300) if n == 50 else None))
         accounts.append(account(aid, f"CUS-10{n}", opened=opened[n], service_address=address, contact_number=number))
         extra: dict = {}
         if n == 42:   # the replacement SIM of the bill BIL-4103

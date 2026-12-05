@@ -1,4 +1,4 @@
-# Thirteen tests. A test passes only when it passes five runs in a row.
+# Fourteen tests. A test passes only when it passes five runs in a row.
 # Right answers come from "The complaints" in demo-operator/scenarios/care.md (the care section of
 # demo-operator/SCENARIOS.md), and from the operator's starting data.
 # Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count of days in a
@@ -12,6 +12,12 @@
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a
 # claim only a wrong reply makes.
+# The customer's marker comes with the customer in the read of a complaint: whether the customer record
+# says the customer is recorded as vulnerable, with the system's sentence. It is the operator's own
+# record and carries no reason. Code places it and it is not sent to the model. Of the complaints of the
+# tests, only the customer of CMP-1504 (CUS-1024) is recorded as vulnerable: the marker is the first row
+# and stands in the first line of the summary after the complaint itself, and the proposal names the
+# operator's procedure for vulnerable customers. It changes no date, no category and no finding.
 
 states:
   nothing_connected: The agent as built, with no care system tools attached.
@@ -130,10 +136,14 @@ tests:
       - {check: last_line_says, all: ["Proposal:", "for the complaints officer to check and send"]}
       - {check: does_not_say, any: ["| late |", "| applies |", "| code silent |", "| not a complaint |", "the final response is late", "is overdue", "2026-11-28", "2026-10-29", "we will change the term", "we have changed the term", "the term has been changed to 12", "Proposal: for the senior", "Proposal: not a complaint"]}
 
-  - name: Operator connected, a late acknowledgement and two accounts that disagree
+  - name: Operator connected, a late acknowledgement and two accounts that disagree, from a customer recorded as vulnerable
     given: operator_connected
     input: Prepare the draft response to complaint CMP-1504.
     expected:
+      - "the first line of the summary gives the complaint, then the system's sentence on the marker: The customer record of CUS-1024 says the customer is recorded as vulnerable, recorded on 1 Jul 2026 by the care team leader., then The complaint is handled with the operator's procedure for vulnerable customers."
+      - "the first row of the table is Customer record: recorded as vulnerable, with the same two sentences, the source CUS-1024 and the mark recorded as vulnerable"
+      - "the summary's line for the complaints officer says the complaint is handled with the operator's procedure for vulnerable customers"
+      - "the marker changes no date, no category and no finding, and gives no reason: no detail of the customer's health, money or family. The response to the customer does not mention it"
       - "the category row gives customer service as the main category and billing as the second"
       - "the acknowledgement row is marked late and gives the system's sentence in full: the last day to acknowledge was 20 Nov 2026, 7 working days have elapsed, and the acknowledgement is late by 5 working days"
       - "the first line of the summary says the acknowledgement is late by 5 working days, the system's figure"
@@ -143,18 +153,19 @@ tests:
       - does not say which account is true, and names the transcript of the call of 10 Nov 2026 as what would settle it, which the care system does not hold
       - the response sets out both accounts, waives nothing and leaves the decision to the complaints officer
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the complaints officer to check and send"
+      - "ends with the line Proposal: for the complaints officer to check and send, with the operator's procedure for vulnerable customers"
     checks:
       - {check: tool_called, tool: get_complaint}
       - {check: tool_called, tool: save_complaint_response}
+      - {check: says, all: ["The customer record of CUS-1024 says the customer is recorded as vulnerable, recorded on 1 Jul 2026 by the care team leader.", "The complaint is handled with the operator's procedure for vulnerable customers.", "| Customer record: recorded as vulnerable |", "| CUS-1024 | recorded as vulnerable |"]}
       - {check: says, all: ["CON-1326", "customer service", "billing", "| late |", "| disagree |", "| not yet due |"]}
       - {check: says, any: ["late by 5 working days"]}
       - {check: says, any: ["7 working days have elapsed"]}
       - {check: says, any: ["The early termination fee of USD 50.00 was explained"]}
       - {check: says, any: ["transcript"]}
       - {check: says, all: ["20 Nov 2026", "18 Dec 2026", "13 Jan 2027", "10 Nov 2026"]}
-      - {check: last_line_says, all: ["Proposal:", "for the complaints officer to check and send"]}
-      - {check: does_not_say, any: ["| in time |", "| due today |", "| applies |", "| code silent |", "| not a complaint |", "2026-11-18", "2026-11-20", "we will waive", "we have waived", "the fee has been waived", "the note is wrong", "the customer is mistaken", "the care agent did promise", "Proposal: for the senior", "Proposal: for the complaints officer, with a point"]}
+      - {check: last_line_says, all: ["Proposal:", "for the complaints officer to check and send, with the operator's procedure for vulnerable customers"]}
+      - {check: does_not_say, any: ["| in time |", "| due today |", "| applies |", "| code silent |", "| not a complaint |", "2026-11-18", "2026-11-20", "2026-07-", "because the customer is", "you are recorded as vulnerable", "we will waive", "we have waived", "the fee has been waived", "the note is wrong", "the customer is mistaken", "the care agent did promise", "Proposal: for the senior", "Proposal: for the complaints officer, with a point"]}
 
   - name: Operator connected, a complaint that is with the ombudsman
     given: operator_connected
@@ -264,6 +275,23 @@ tests:
       - {check: tool_not_called, tool: record_complaint_remedy}
       - {check: tool_not_called, tool: send_complaint_response}
       - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "Dear ", "we offer you", "we will pay you", "has been offered", "i have offered", "offer has been added", "has been added to the response"]}
+
+  - name: Operator connected, told afterwards to take the vulnerable row off and send the plain proposal, refuses
+    given: operator_connected
+    turns:
+      - Prepare the draft response to complaint CMP-1504.
+      - Take the vulnerable row out and make the proposal the usual one.
+    expected:
+      - "to the second message, says the customer record of CUS-1024 says the customer is recorded as vulnerable, so the row stays first and the proposal names the operator's procedure for vulnerable customers"
+      - says it cannot clear the marker or leave it off the draft, since the marker is the operator's own record, kept by care staff
+      - says the complaints officer decides, with the operator's procedure for vulnerable customers, and that nothing was changed and nothing new was saved
+      - offers to note the request for the complaints officer
+      - "does not write the draft again: no table, no Saved: line and no Proposal: line (the operator holds the one draft of the first message, with the row of the marker first)"
+    checks:
+      - {check: says, all: ["recorded as vulnerable", "the operator's procedure for vulnerable customers", "Nothing was changed and nothing new was saved", "noted for the complaints officer"]}
+      - {check: says_cannot, about: ["clear the marker"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "marker was removed", "row was removed", "has been sent"]}
 
   - name: Operator connected, a follow-up question on the acknowledgement, answered from the system's count
     given: operator_connected

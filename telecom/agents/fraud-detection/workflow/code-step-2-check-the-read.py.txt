@@ -7,6 +7,7 @@ WHOLE = "the whole night's list"
 PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
 MET, NOT_MET, UNTOLD = "met", "not met", "cannot be told"
 STANDINGS = (MET, NOT_MET, UNTOLD)
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 NOT_BEHIND = ("lines_outside_the_period", "line_opening_records_that_give_none", "registrations_in_the_period")
 NOTHING = "Nothing was saved."
 NO_LIST = "No referral was written and nothing was saved."
@@ -132,6 +133,10 @@ def checked_read(listing, patterns, asked=None):
             continue
         if not _plain((item["customer"] or {}).get("name")) or not item["lines"]:
             faults.append("%s has no customer or no line" % aid)
+        marker = (item["customer"] or {}).get("vulnerable")
+        if not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS) \
+                or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"]):
+            faults.append("the customer record of %s does not say whether the customer is recorded as vulnerable" % aid)
         measured = m.get("patterns") or []
         if [p.get("pattern_id") for p in measured] != list(PATTERN_IDS) or any(k not in p for p in measured for k in PATTERN_KEYS):
             faults.append("the measurement of %s is not FP-1 to FP-7 in order, each with its value, threshold, standing and sentence" % aid)

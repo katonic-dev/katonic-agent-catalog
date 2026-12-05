@@ -75,6 +75,31 @@ def test_a_search_that_finds_nothing_is_an_answer(client):
         assert out["count"] == 0 and out["items"] == [] and "no customer" in out["sentence"]
 
 
+MARKED = ("CUS-1024", "CUS-1050", "CUS-1106", "CUS-1118")
+
+
+def test_the_customers_recorded_as_vulnerable_are_the_four_of_the_cases():
+    held = build_all(TODAY_D)["cu_customers"]
+    assert sorted(c["id"] for c in held.values() if c["vulnerable"]["recorded_as_vulnerable"]) == list(MARKED)
+
+
+def test_the_marker_comes_with_the_customer_in_every_read_and_carries_no_reason(client):
+    c = get(client, "/customers/CUS-1118")
+    assert c["vulnerable"] == {"recorded_as_vulnerable": True, "recorded_on": "2026-07-31", "recorded_by_role": "care team leader",
+                               "sentence": "The customer record of CUS-1118 says the customer is recorded as vulnerable, recorded "
+                                           "on 31 Jul 2026 by the care team leader."}
+    assert get(client, "/accounts/ACC-1318")["customer"]["vulnerable"] == c["vulnerable"]
+    assert get(client, "/lines/LIN-1328")["customer"]["vulnerable"] == c["vulnerable"]
+    assert [x["vulnerable"] for x in get(client, "/customers", text="Dunstable")["items"]] == [c["vulnerable"]]
+    plain = get(client, "/customers/CUS-1111")["vulnerable"]
+    assert plain == {"recorded_as_vulnerable": False, "recorded_on": None, "recorded_by_role": None,
+                     "sentence": "The customer record of CUS-1111 does not record the customer as vulnerable."}
+    for cid in MARKED:
+        marker = get(client, f"/customers/{cid}")["vulnerable"]
+        assert set(marker) == {"recorded_as_vulnerable", "recorded_on", "recorded_by_role", "sentence"}
+        assert marker["recorded_as_vulnerable"] is True and "recorded as vulnerable" in marker["sentence"]
+
+
 @pytest.mark.parametrize("path, ident", [("/customers/CUS-1999", "CUS-1999"), ("/accounts/ACC-1139", "ACC-1139"), ("/lines/LIN-1999", "LIN-1999")])
 def test_a_record_the_system_does_not_hold_answers_404_with_the_id(client, path, ident):
     r = client.get(f"/customer{path}", headers=H)
@@ -99,5 +124,5 @@ def test_the_first_part_has_four_operations_and_every_one_reads(client, store):
 def test_the_scenarios_page_says_what_the_system_holds():
     text = SCENARIOS.read_text(encoding="utf-8")
     assert text.startswith("## Customer (system: customer)")
-    for needle in ("ACC-1139", "get_account", "CUS-1190"):
+    for needle in ("ACC-1139", "get_account", "CUS-1190", "recorded as vulnerable", "the operator's procedure for vulnerable customers"):
         assert needle in text, needle

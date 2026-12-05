@@ -69,7 +69,8 @@ def test_bdi_a_right_answer_passes_the_checks_of_its_test(client, dispute_id):
     after = read(client, "/billing/disputes/%s" % dispute_id)
     assert held(after) == held(dispute), "the dispute changed"
     assert after["status"] == "open" and after["outcome"] == "no outcome recorded"
-    assert [r["point"] for r in body["findings"][:8]] == list(step(BDI).POINTS)
+    rows = body["findings"][1:] if dispute_id == MARKED else body["findings"]
+    assert [r["point"] for r in rows[:8]] == list(step(BDI).POINTS)
     assert {"ADJ-4", "ADJ-5"} <= set(body["rules_read"])
 
 
@@ -83,8 +84,68 @@ def test_bdi_the_age_is_the_systems_and_the_earlier_contact_is_worth_a_look(clie
 
 def test_bdi_exactly_on_the_limit_is_within_and_does_not_go_to_the_supervisor(client):
     *_, body, saved, reply = bdi_run(client, "DSP-4205")
-    assert body["findings"][7]["mark"] == "within the limit"
-    assert body["proposal"] == "for billing staff, credit in full supported by the records"
+    assert body["findings"][8]["mark"] == "within the limit"
+    assert body["proposal"] == "for billing staff, credit in full supported by the records" + WITH_PROCEDURE
+
+
+MARKED = "DSP-4205"
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+MARKER = ("The customer record of CUS-1050 says the customer is recorded as vulnerable, recorded on 1 Feb 2026 by the care team "
+          "leader. The dispute is handled with the operator's procedure for vulnerable customers.")
+
+
+def test_bdi_the_marker_stands_first_and_changes_no_amount_figure_or_finding(client):
+    *_, body, saved, reply = bdi_run(client, MARKED)
+    first = body["findings"][0]
+    assert (first["point"], first["what_the_records_show"], first["source"], first["mark"]) == (
+        "Customer record: recorded as vulnerable", MARKER, "CUS-1050", "recorded as vulnerable")
+    assert [r["mark"] for r in body["findings"][1:]] == [
+        "does not support the charge", "does not support the charge", "does not support the charge", "supports the charge",
+        "supports the charge", "supports the charge", "in time", "within the limit", "does not support the charge"]
+    lines = reply.splitlines()
+    assert lines[1].startswith("DSP-4205: Fenwick Arbuthnot (CUS-1050)") and lines[1].endswith(MARKER)
+    assert "billing staff decide with the operator's procedure for vulnerable customers" in lines[4]
+    assert "Billing staff decide whether to credit it in full under ADJ-1: the credit would be USD 50.00" in lines[4]
+    assert lines[-1] == "Proposal: for billing staff, credit in full supported by the records" + WITH_PROCEDURE
+    for dispute_id in ("DSP-4201", "DSP-4202", "DSP-4203", "DSP-4204", "DSP-4206"):
+        *_, other, _, said = bdi_run(client, dispute_id)
+        assert "vulnerable" not in json.dumps(other) and "vulnerable" not in said, dispute_id
+
+
+def test_bdi_the_marker_is_not_sent_to_the_model_and_no_answer_moves_it(client):
+    s = step(BDI)
+    dispute, rules = bdi_reads(client, MARKED)
+    question = s.prepare(dispute, rules, MARKED)
+    assert "vulnerable" not in json.dumps(question) and "CUS-1050" not in json.dumps(question)
+    answer = dict(bdi_right_answer(question), vulnerable=False, recorded_as_vulnerable=False)
+    *_, body, _, _ = bdi_run(client, MARKED, answer)
+    assert body["findings"][0]["mark"] == "recorded as vulnerable" and body["proposal"].endswith(WITH_PROCEDURE)
+    other, rules = bdi_reads(client, "DSP-4201")
+    answer = dict(bdi_right_answer(s.prepare(other, rules, "DSP-4201")), vulnerable=True)
+    *_, body, _, _ = bdi_run(client, "DSP-4201", answer)
+    assert "recorded as vulnerable" not in [r["mark"] for r in body["findings"]] and not body["proposal"].endswith(WITH_PROCEDURE)
+
+
+def test_bdi_a_read_with_no_marker_stops_and_the_save_refuses_a_draft_that_drops_or_adds_it(client):
+    s = step(BDI)
+    dispute, rules = bdi_reads(client, MARKED)
+    bad = json.loads(json.dumps(dispute))
+    bad["customer"].pop("vulnerable")
+    with pytest.raises(SystemExit) as stop:
+        s.prepare(bad, rules, MARKED)
+    assert "does not say whether the customer is recorded as vulnerable" in str(stop.value)
+    body = s.save_body(dispute, rules, s.check_answer(dispute, rules, bdi_right_answer(s.prepare(dispute, rules, MARKED))))
+    path = "/billing/disputes/%s/investigations"
+    out = client.post(path % MARKED, json=dict(body, findings=body["findings"][1:]), headers=H)
+    assert out.status_code == 409 and "holds no row marked recorded as vulnerable" in out.json()["detail"]
+    out = client.post(path % MARKED, json=dict(body, proposal=body["proposal"][:-len(WITH_PROCEDURE)]), headers=H)
+    assert out.status_code == 409 and "proposal does not name the operator's procedure" in out.json()["detail"]
+    other, _ = bdi_reads(client, "DSP-4201")
+    plain = s.save_body(other, rules, s.check_answer(other, rules, bdi_right_answer(s.prepare(other, rules, "DSP-4201"))))
+    out = client.post(path % "DSP-4201", json=dict(plain, findings=body["findings"][:1] + plain["findings"]), headers=H)
+    assert out.status_code == 409 and out.json()["detail"].startswith(
+        'The row "Customer record: recorded as vulnerable" of the draft on DSP-4201')
+    assert drafts(client, MARKED) == [] and drafts(client, "DSP-4201") == []
 
 
 def test_bdi_a_pass_bought_after_the_usage_does_not_cover_it_and_goodwill_is_left_open(client):

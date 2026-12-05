@@ -6,7 +6,7 @@ from fastapi import Path, Query
 
 from . import customer_contacts, customer_leaving
 from ..common import Ctx, listing, make_subapp, not_found, reg
-from ..seed_customer import account_whole, line_by_number, lines_of
+from ..seed_customer import account_whole, line_by_number, lines_of, vulnerable_marker
 
 KEY = "customer"
 TITLE = "Customer"
@@ -36,7 +36,7 @@ def build(ctx: Ctx):
 
     def customer_whole(c: dict) -> dict:
         accounts = [account_whole(d(), a["id"]) for a in d()["cu_accounts"].values() if a["customer_id"] == c["id"]]
-        return {**c, "accounts": accounts, "account_count": len(accounts), "line_count": sum(a["line_count"] for a in accounts)}
+        return {**c, "vulnerable": vulnerable_marker(c), "accounts": accounts, "account_count": len(accounts), "line_count": sum(a["line_count"] for a in accounts)}
 
     @reg(app, "get", "/customers", "search_customers", "Search the customers",
          "Find customers by a name or by a phone number. A customer matches when the name holds any one of the words sent, never "
@@ -59,8 +59,10 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/customers/{customer_id}", "get_customer", "Get one customer",
          "Read one customer, whole, in one call: the id, the name, whether a person or a business, the date of birth and the "
-         "identity document the operator holds for a person, whether the customer may be contacted for marketing, and every "
-         "account of theirs with its lines. An id the system does not hold answers 404 with the id written out. It reads only.")
+         "identity document the operator holds for a person, whether the customer may be contacted for marketing, whether "
+         "the customer is recorded as vulnerable, and every account of theirs with its lines. The marker recorded as vulnerable "
+         "is the operator's own record, set by care staff by the operator's procedure for vulnerable customers: it gives the "
+         "date it was recorded and the role of the person who recorded it, with a sentence, and it carries no reason. An id the system does not hold answers 404 with the id written out. It reads only.")
     def get_customer(customer_id: str = cus_p):
         c = d()["cu_customers"].get(customer_id.strip().upper())
         if c is None:
@@ -71,7 +73,8 @@ def build(ctx: Ctx):
          "Read one account, whole, in one call: the account with its service address, billing address, contact number, the people "
          "recorded as authorised to act on it, its notes (each with its author's role and its date) and the changes made on it "
          "(each with what changed, the channel and the date); the customer; and every line of the account with its number, plan, "
-         "SIM and the record of how it was opened. A note is text as a member of staff wrote it. The system does not read it. An "
+         "SIM and the record of how it was opened. The customer comes with whether they are recorded as vulnerable, as the read of "
+         "the customer gives it. A note is text as a member of staff wrote it. The system does not read it. An "
          "id the system does not hold answers 404 with the id written out. It reads only.")
     def get_account(account_id: str = acc_p):
         acc = account_whole(d(), account_id.strip().upper())
@@ -83,13 +86,15 @@ def build(ctx: Ctx):
          "Read one line, whole: its id, phone number, kind, plan, status, the date it was opened, the record of how it was opened "
          "(the identity document number and the service address given then, which may differ from what the account holds), and "
          "its SIM with the date and time the SIM last changed. The account and the customer come with it, and the count of other "
-         "lines on the account. An id the system does not hold answers 404 with the id written out. It reads only.")
+         "lines on the account. The customer comes with whether they are recorded as vulnerable, as the read of the "
+         "customer gives it. An id the system does not hold answers 404 with the id written out. It reads only.")
     def get_line(line_id: str = lin_p):
         ln = d()["cu_lines"].get(line_id.strip().upper())
         if ln is None:
             raise not_found("line", line_id, "The customer system holds no line with that id. Nothing else was looked up.")
         acc = d()["cu_accounts"][ln["account_id"]]
-        return {**ln, "account": acc, "customer": d()["cu_customers"][acc["customer_id"]],
+        cus = d()["cu_customers"][acc["customer_id"]]
+        return {**ln, "account": acc, "customer": {**cus, "vulnerable": vulnerable_marker(cus)},
                 "other_lines_on_the_account": len(lines_of(d(), acc["id"])) - 1}
 
     # The contact history with transcripts and cases, and the signs of a subscriber leaving, are parts of this

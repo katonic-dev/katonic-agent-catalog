@@ -26,6 +26,7 @@ Each part is marked one of three ways:
 | The outcome where one is recorded | Raw | The dispute record |
 | The count of investigations on file | Computed | A count in the draft store |
 | The customer: name and id, and the line with its number, plan, status, add-ons and minimum term | Joined | Dispute to the CRM's account, customer and line records |
+| The customer's marker: whether the customer record says the customer is recorded as vulnerable, the day it was recorded, the role that recorded it, and a sentence. It carries no reason | Joined | Dispute to the CRM's customer record, where care staff keep the marker by the operator's procedure for vulnerable customers |
 | The bill whole, as the read of a bill gives it, with what is behind every line and the previous bill beside it | Joined, then Computed | Every join and difference of the bill read |
 | The usage records behind the disputed lines, each with date, time, quantity, zone, number called, rating rule, amount and the day it was loaded | Joined | Disputed lines to the rated usage records |
 | The tariffs with their numbered terms, and the rating rules with their rate and dates | Joined | Disputed lines and the line's plan to the tariff and rating rule tables |
@@ -49,7 +50,7 @@ Each part is marked one of three ways:
 
 ## What the agent takes as given
 
-The agent counts nothing. The disputed amount, the age of the charge and its standing, the amount against the limit, the usage check, the second billing check, the time between usage and purchase, the count of goodwill credits and the days between the end of the term and the cease are all the system's, with the system's sentences. Code sets the rules against those standings and chooses the proposal from them, so the standings must arrive as fields with the same values. Your layer returns the same figures and standings, with exactly 90 days in time, exactly the limit within and exactly 48 hours inside. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent counts nothing. The disputed amount, the age of the charge and its standing, the amount against the limit, the usage check, the second billing check, the time between usage and purchase, the count of goodwill credits and the days between the end of the term and the cease are all the system's, with the system's sentences. Code sets the rules against those standings and chooses the proposal from them, so the standings must arrive as fields with the same values. It takes the customer's marker from the customer record as it is: code places the row of the marker first, the words in the first line of the summary and the words on the operator's procedure for vulnerable customers in the proposal. Your layer returns the same figures and standings, with exactly 90 days in time, exactly the limit within and exactly 48 hours inside. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -57,6 +58,7 @@ The agent counts nothing. The disputed amount, the age of the charge and its sta
 
 - a rule named is not one of `ADJ-1` to `ADJ-8`;
 - a mark or the proposal is not one of the fixed choices, or the body has no finding;
+- the customer record says the customer is recorded as vulnerable and the draft holds no finding marked recorded as vulnerable, or its proposal does not name the operator's procedure for vulnerable customers; or the customer record does not, and the draft holds such a finding or names that procedure. The reason names the row;
 - the system holds no such dispute.
 
 The system does not check a finding against the records. Your layer makes the same checks, or the code step before the save does.
@@ -67,7 +69,7 @@ The simulated operator keeps each investigation on the dispute, with who wrote i
 
 ## What reaches the model
 
-One step calls the model. It is given the dispute's id, what the customer says in the customer's words, the disputed lines with description and amount only, and the notes of the contacts from before the dispute was opened, each with its id and date. The customer's name, the account and line, the phone numbers, the usage records, the bill and every figure are not sent. The customer's words and the notes are free text and may hold personal data.
+One step calls the model. It is given the dispute's id, what the customer says in the customer's words, the disputed lines with description and amount only, and the notes of the contacts from before the dispute was opened, each with its id and date. The customer's name, the account and line, the phone numbers, the usage records, the bill and every figure are not sent. The customer's marker is not sent either: code places it, so no answer of the model can add it or take it away. The customer's words and the notes are free text and may hold personal data.
 
 ## The largest piece of work
 

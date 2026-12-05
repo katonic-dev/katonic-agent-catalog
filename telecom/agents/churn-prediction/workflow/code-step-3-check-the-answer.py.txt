@@ -4,12 +4,14 @@ import json
 import re
 
 OFFERED, NO_CONTACT, NO_FIT, NOT_A_SIGN, DISAGREE = "offer proposed", "no contact", "no offer fits", "not a sign", "disagree"
+VULNERABLE = "recorded as vulnerable"
 ASKED, SILENT = "asked not to be sent offers", "says nothing against offers"
 ANSWER_MARKS = (ASKED, SILENT)
 NO_OFFER = "-"
 SETTLE_FIRST = "settle the records that disagree before any contact"
 DECIDE_OFFERS = "decide on the offers proposed, line by line"
 DECIDE_NO_FIT = "decide what to do for the lines no approved offer fits"
+DECIDE_VULNERABLE = "decide with the operator's procedure for vulnerable customers whether any contact is made"
 NOTHING_TO_OFFER = "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"
 AUTHOR = "Churn Prediction (workflow form)"
 RULE = "the offer with the lowest number is proposed"
@@ -17,6 +19,8 @@ DECIDES = ("The retention team decides who is contacted and with what. A measure
            "No customer was contacted and no offer was sent.")
 NO_FIT_SENTENCE = "No approved offer's conditions are met. The retention team decides."
 NOT_ALLOWED = "Marketing contact is not allowed, so no offer is proposed."
+VULNERABLE_SENTENCE = ("The customer is recorded as vulnerable, so no offer is proposed. The retention team decides with the "
+                       "operator's procedure for vulnerable customers whether any contact is made.")
 SUSPENDED = ("The usage fell while the line was suspended, so the measure is not read as a sign of leaving. "
              "No offer is proposed.")
 DISAGREE_SENTENCE = "The two records disagree and neither is chosen. No offer is proposed until a person settles it."
@@ -31,6 +35,7 @@ READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured", "day", "
 ITEM_KEYS = ("line", "customer", "account", "contacts_of_the_last_90_days", "added_by_the_operator")
 FACT_KEYS = ("line_kind", "plan_id", "unpaid_balance", "account_has_an_unpaid_balance", "tenure_months", "marketing_contact",
              "sentence")
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 CONDITION_KEYS = ("plan_kinds", "plan_ids", "leaving_measures_any_of", "account_has_no_unpaid_balance", "least_tenure_months")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -164,6 +169,9 @@ def checked_read(listing, asked=None):
             faults.append("the facts of %s do not hold %s" % (lid, ", ".join(lacks)))
         elif (facts["marketing_contact"] == "allowed") is not bool(item["customer"].get("marketing_contact")):
             faults.append("the facts of %s and its customer record say different things on marketing contact" % lid)
+        marker = item["customer"].get("vulnerable")
+        if not isinstance(marker, dict) or any(key not in marker for key in MARKER_KEYS)                 or not isinstance(marker["recorded_as_vulnerable"], bool) or not _plain(marker["sentence"]):
+            faults.append("the customer record of %s does not say whether the customer is recorded as vulnerable" % lid)
         if any(m["id"] == USAGE_DOWN and m["met"] and _later_period(m) is None for m in measures):
             faults.append("the sentence on %s of %s does not name its two periods" % (USAGE_DOWN, lid))
     if len(set(ids)) != len(ids):
@@ -236,10 +244,16 @@ def _left(item):
     return [m for m in item["added_by_the_operator"]["measures"] if m["met"] and m["id"] not in explained]
 
 
+def _vulnerable(item):
+    """True when the customer record says the customer is recorded as vulnerable. The read gives it: nothing else does."""
+    return (item["customer"].get("vulnerable") or {}).get("recorded_as_vulnerable") is True
+
+
 def _to_read(item):
-    """True when a reader has something to set beside the customer record: contact is allowed, a measure met is left once
-    a suspension is set aside, and the line has a note or a contact."""
-    return bool(item["customer"].get("marketing_contact")) and bool(_left(item)) and bool(_records(item))
+    """True when a reader has something to set beside the customer record: contact is allowed, the customer is not recorded
+    as vulnerable, a measure met is left once a suspension is set aside, and the line has a note or a contact."""
+    return (bool(item["customer"].get("marketing_contact")) and not _vulnerable(item) and bool(_left(item))
+            and bool(_records(item)))
 
 
 def check_answer(listing, offers, answer, asked=None):
@@ -318,8 +332,9 @@ def _named(offer):
 
 
 def _row(item, offers, judged):
-    """One row of the list: the subscriber, the measures met, the reason, the offer proposed and the mark, by the four
-    readings of the instructions in their order."""
+    """One row of the list: the subscriber, the measures met, the reason, the offer proposed and the mark, by the readings
+    of the instructions in their order. A customer the customer record says is recorded as vulnerable is marked so before
+    any other reading, with no offer: the system's sentence on the marker and what follows from it stand in the reason."""
     lid = item["line"]["id"]
     added = item["added_by_the_operator"]
     met = [m for m in added["measures"] if m["met"]]
@@ -327,6 +342,8 @@ def _row(item, offers, judged):
     held = _suspension(item)
     reason = [_sentence(m["sentence"]) for m in met] + [_sentence(added["facts_an_offer_turns_on"]["sentence"])]
     offer, also = NO_OFFER, []
+    if _vulnerable(item):
+        held, left = None, []
     if held:
         e = held["entry"]
         span = "from %s to %s" % (_date(e["from"]), _date(e["to"])) if e.get("to") else "from %s, with no end recorded" % _date(e["from"])
@@ -334,7 +351,10 @@ def _row(item, offers, judged):
         if held["note"]:
             n = held["note"]
             reason.append("Note of %s by the %s: %s" % (_date(n["date"]), _plain(n.get("author_role")), _quoted(n.get("text"))))
-    if not left:
+    if _vulnerable(item):
+        mark = VULNERABLE
+        reason += [_sentence(item["customer"]["vulnerable"]["sentence"]), VULNERABLE_SENTENCE]
+    elif not left:
         mark = NOT_A_SIGN
         reason.append(SUSPENDED)
     else:
@@ -378,7 +398,8 @@ def table_rows(listing, offers, judged):
 
 def proposal(rows):
     """The next step for the retention team, from the marks of the rows, the first of these that holds: a row marked
-    disagree; a row marked offer proposed; a row marked no offer fits; otherwise nothing to offer."""
+    disagree; a row marked offer proposed; a row marked no offer fits; a row marked recorded as vulnerable; otherwise
+    nothing to offer."""
     marks = {r["mark"] for r in rows}
     if DISAGREE in marks:
         return SETTLE_FIRST
@@ -386,6 +407,8 @@ def proposal(rows):
         return DECIDE_OFFERS
     if NO_FIT in marks:
         return DECIDE_NO_FIT
+    if VULNERABLE in marks:
+        return DECIDE_VULNERABLE
     return NOTHING_TO_OFFER
 
 

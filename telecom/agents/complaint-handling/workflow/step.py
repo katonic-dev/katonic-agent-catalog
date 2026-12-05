@@ -13,6 +13,11 @@ note say different things, whether the customer says a medical or safety device 
 customer asks for that no clause speaks of. The model step answers each by choosing a mark from a closed list and
 quoting the words, letter for letter. Code holds every quote to the text it is said to come from.
 
+The customer's marker, which says whether the customer record says the customer is recorded as vulnerable, comes with
+the customer in the same read. It is the operator's own record and carries no reason. Code places it: the first row of
+the table, the line of the summary after the complaint itself, and the words of the proposal. It is never sent to the
+model, so no answer of the model can add it or take it away. It changes no date, no category and no finding.
+
 find_complaint_id(message)                   the one complaint id in the message
 prepare(complaint, asked_for)                checks the read and builds the question the model answers
 check_answer(complaint, code, answer)        holds the model's answer to what was read, or stops
@@ -46,6 +51,11 @@ CHECK = "for the complaints officer to check and send"
 SENIOR = "for the senior complaints officer"
 SILENT = "for the complaints officer, with a point the code does not cover"
 CARE = "not a complaint, for the care team"
+VULNERABLE = "recorded as vulnerable"
+VULNERABLE_POINT = "Customer record: recorded as vulnerable"
+WITH_PROCEDURE = ", with the operator's procedure for vulnerable customers"
+VULNERABLE_SENTENCE = "The complaint is handled with the operator's procedure for vulnerable customers."
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 DECISION = "Decision on this point: for the complaints officer to complete."
 WHAT_WE_DO = "What we will do: for the complaints officer to complete."
 CLAUSES = tuple("CC-%d" % n for n in range(1, 10))
@@ -118,6 +128,11 @@ def checked_read(complaint, asked_for=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the draft cannot be written from it. %s"
                          % (complaint["id"], ", ".join(missing), NOTHING))
+    marker = (added["customer"] or {}).get("vulnerable")
+    if not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS) \
+            or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"]):
+        raise SystemExit("The customer record of %s does not say whether the customer is recorded as vulnerable. %s"
+                         % (complaint["id"], NOTHING))
     ids = [contact.get("id") for contact in added["contact_history"].get("items") or []]
     if len(ids) != len(set(ids)) or not all(ids):
         raise SystemExit("The contacts of %s cannot be told apart by their ids. %s" % (complaint["id"], NOTHING))
@@ -352,6 +367,15 @@ def check_answer(complaint, code, answer):
 
 # ---------------------------------------------------------------- the rows, from the system's fields and the checked quotes
 
+def _vulnerable(complaint):
+    """True when the system's marker says the customer of the complaint is recorded as vulnerable."""
+    return complaint["added_by_the_operator"]["customer"]["vulnerable"]["recorded_as_vulnerable"] is True
+
+
+def _marker_words(complaint):
+    return "%s %s" % (_sentence(complaint["added_by_the_operator"]["customer"]["vulnerable"]["sentence"]), VULNERABLE_SENTENCE)
+
+
 def _row(point, shows, source, mark):
     return {"point": point, "what_the_records_show": _plain(shows) or "-", "source": _plain(source) or "-", "mark": mark}
 
@@ -367,8 +391,15 @@ def _who_made_it(complaint):
 
 
 def findings(complaint, code, judged):
-    """Every row of the table, in the order of the instructions' steps."""
+    """Every row of the table, in the order of the instructions' steps. For a customer the customer record says is
+    recorded as vulnerable, the row of the marker comes first."""
     complaint, code = _loaded(complaint), _loaded(code)
+    first = ([_row(VULNERABLE_POINT, _marker_words(complaint), complaint["added_by_the_operator"]["customer"].get("id", ""), VULNERABLE)]
+             if _vulnerable(complaint) else [])
+    return first + _findings(complaint, code, judged)
+
+
+def _findings(complaint, code, judged):
     cid, dates = complaint["id"], complaint["added_by_the_operator"]["deadlines"]
     if judged["kind"] != A_COMPLAINT:
         return [_row("Whether it is a complaint", '%s is %s: "%s" No dissatisfaction is expressed. %s' % (
@@ -417,14 +448,17 @@ def findings(complaint, code, judged):
 
 
 def proposal(rows):
+    """The first of the four that holds, followed by the words on the operator's procedure for vulnerable customers where
+    the table holds the row of the marker."""
     marks = [row["mark"] for row in rows]
+    then = WITH_PROCEDURE if VULNERABLE in marks else ""
     if "not a complaint" in marks:
-        return CARE
+        return CARE + then
     if "applies" in marks:
-        return SENIOR
+        return SENIOR + then
     if "code silent" in marks:
-        return SILENT
-    return CHECK
+        return SILENT + then
+    return CHECK + then
 
 
 def _findings_line(rows):
@@ -457,9 +491,10 @@ def summary_lines(complaint, code, judged):
     first = "Complaint %s from %s (%s), line %s, by %s, received %s, about %s." % (
         complaint["id"], customer.get("name", ""), customer.get("id", ""), complaint.get("line_id", ""), complaint.get("channel", ""),
         when(complaint["received"]), complaint.get("about", ""))
+    marker = [_marker_words(complaint)] if _vulnerable(complaint) else []
     if judged["kind"] != A_COMPLAINT:
-        return [first, "It is not a complaint under CC-1: it is %s, and no dissatisfaction is expressed. The care team answers it." % judged["kind"]]
-    lines = [" ".join([first] + _date_flags(dates))]
+        return [" ".join([first] + marker), "It is not a complaint under CC-1: it is %s, and no dissatisfaction is expressed. The care team answers it." % judged["kind"]]
+    lines = [" ".join([first] + marker + _date_flags(dates))]
     lines.append("It is a complaint under CC-1. Category under CC-2: %s%s." % (judged["main"], "; second: %s" % judged["second"] if judged["second"] else ""))
     lines.append("Acknowledgement: %s, last day %s. Final response: %s, last day %s. Ombudsman: first day %s." % (
         dates["acknowledgement"]["status"], when(dates["acknowledgement"]["last_day"]), dates["final_response"]["status"],
@@ -473,6 +508,8 @@ def summary_lines(complaint, code, judged):
         todo.append("what the code does not cover is for the complaints officer to decide")
     if "disagree" in marks or "missing" in marks:
         todo.append("where two records disagree or a record is not held, the complaints officer settles it")
+    if VULNERABLE in marks:
+        todo.append("the customer is recorded as vulnerable, so the complaint is handled with the operator's procedure for vulnerable customers")
     lines.append("For the complaints officer: %s." % "; ".join(todo))
     return lines
 

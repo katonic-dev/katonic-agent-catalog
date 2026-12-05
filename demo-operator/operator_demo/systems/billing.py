@@ -13,7 +13,7 @@ from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_fo
 from ..seed_billing import (CREDIT_LIMIT_CENTS, DECIDED, DISPUTE_DAYS, GOODWILL_HOURS, OPEN, TARIFF_OF_PLAN, TOLERANCE_CENTS,
                             amount_of, cents, close_before, part_cents, period_of)
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between
-from ..seed_customer import account_whole, contacts_of
+from ..seed_customer import VULNERABLE_PROCEDURE, account_whole, contacts_of, is_vulnerable
 from ..store import now_iso
 
 KEY = "billing"
@@ -34,13 +34,19 @@ RUN_PROPOSAL_LIKELY = "check {rows} first, the largest group with a likely cause
 RUN_PROPOSAL_EXPLAINED = "nothing to act on, the records explain every difference over the tolerance"
 RUN_PROPOSAL_NOTHING_OVER = "nothing to act on, no difference is over the tolerance"
 DISPUTE_MARK = Literal["supports the charge", "does not support the charge", "in time", "out of time", "within the limit",
-                       "over the limit", "disagree", "worth a look", "missing", "rules silent"]
-DISPUTE_PROPOSAL = Literal["for billing staff, credit in full supported by the records",
-                           "for billing staff, credit in part supported by the records",
-                           "for billing staff, not supported by the records",
-                           "for billing staff, not supported by the records, goodwill rule open",
-                           "for the billing supervisor, outside the time limit",
-                           "for billing staff, the adjustment rules do not cover it"]
+                       "over the limit", "disagree", "worth a look", "missing", "rules silent", "recorded as vulnerable"]
+VULNERABLE = "recorded as vulnerable"
+# A proposal on the dispute of a customer the customer record says is recorded as vulnerable names the operator's
+# procedure for vulnerable customers, after the proposal's own words, so that a desk matching a proposal by its first
+# words reads it the same way. The marker changes no amount, no figure and no finding.
+WITH_PROCEDURE = ", with " + VULNERABLE_PROCEDURE
+DISPUTE_PROPOSALS = ("for billing staff, credit in full supported by the records",
+                     "for billing staff, credit in part supported by the records",
+                     "for billing staff, not supported by the records",
+                     "for billing staff, not supported by the records, goodwill rule open",
+                     "for the billing supervisor, outside the time limit",
+                     "for billing staff, the adjustment rules do not cover it")
+DISPUTE_PROPOSAL = Literal[DISPUTE_PROPOSALS + tuple(p + WITH_PROCEDURE for p in DISPUTE_PROPOSALS)]
 OUTCOME = Literal["credit in full", "credit in part", "no credit", "goodwill credit"]
 
 WORDS_NOTE = ("A bill uses the words of the public standard TMF678: it is a customerBill with a state (sent for a bill that was "
@@ -217,13 +223,17 @@ class InvestigationFinding(ForgivingModel):
                                "point. in time or out of time: the age of the charge as the system gives it. within the limit or "
                                "over the limit: the amount as the system gives it. disagree: the customer's account and a record "
                                "say different things. worth a look: a point a person should read. missing: a record that is "
-                               "needed is not held. rules silent: no adjustment rule covers the point.")
+                               "needed is not held. rules silent: no adjustment rule covers the point. recorded as vulnerable: "
+                               "the row that gives the customer record's marker, on a dispute whose customer the record says is "
+                               "recorded as vulnerable, and on no other.")
 
 
 class DisputeInvestigation(ForgivingModel):
     findings: list[InvestigationFinding] = Field(..., min_length=1, description="One row for each point of the investigation.")
     proposal: DISPUTE_PROPOSAL = Field(..., description="Exactly one of the six proposals, as written in the description of this "
-                                       "operation. Send the words without the word Proposal in front.")
+                                       "operation. Where the customer record says the customer is recorded as vulnerable, the "
+                                       "proposal is followed by: , with the operator's procedure for vulnerable customers. Send the "
+                                       "words without the word Proposal in front.")
     rules_read: list[str] = Field(default_factory=list, description="The adjustment rules the investigation rests on, by id, for "
                                   "example [ADJ-3, ADJ-5]. Leave empty when no rule covers the dispute.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
@@ -1084,6 +1094,9 @@ def build(ctx: Ctx):
         figures = dispute_figures(x, b)
         records = [usage_record_view(d()["bl_usage"][u]) for ln in lines for u in ln["usage_ids"]]
         person = who(x["account_id"], x["line_id"])
+        acc = account_whole(d(), x["account_id"]) if person["held_by_the_customer_system"] == "yes" else None
+        if acc is not None:
+            person = {**person, "vulnerable": acc["customer"]["vulnerable"]}
         plan_tariff = TARIFF_OF_PLAN.get((person.get("line") or {}).get("plan_id") or "")
         tariff_ids = sorted({ln["tariff_id"] for ln in lines if ln["tariff_id"]} | ({plan_tariff} if plan_tariff else set()))
         rule_ids = sorted({ln["rating_rule_id"] for ln in lines if ln["rating_rule_id"]})
@@ -1127,7 +1140,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/disputes/{dispute_id}", "get_bill_dispute", "Get one bill dispute with its bill, its records and the system's figures",
          "Read one bill dispute, whole, in one call. It gives the dispute (the date it was opened, the channel, what the customer "
-         "says in the customer's words, the disputed lines); the customer; the bill as the read of a bill gives it, with what is "
+         "says in the customer's words, the disputed lines); the customer, with the customer record's marker: whether the "
+         "customer is recorded as vulnerable, the day it was recorded, the role that recorded it and a sentence, and no reason; "
+         "the bill as the read of a bill gives it, with what is "
          "behind every line; the usage records behind the disputed line, each with its date, time, quantity and amount; the "
          "tariffs with their numbered terms and the rating rules behind the line; the three bills before the disputed bill, each "
          "with its id, its total, the amount of the same kind of charge on it and whether a dispute is held on it; and the contact "
@@ -1150,18 +1165,37 @@ def build(ctx: Ctx):
     @reg(app, "post", "/disputes/{dispute_id}/investigations", "save_dispute_investigation", "Save the investigation of a bill dispute (draft)",
          "Save the investigation of one dispute for billing staff: the findings, one row for each point with what the records "
          "show, the source and a mark (supports the charge, does not support the charge, in time, out of time, within the limit, "
-         "over the limit, disagree, worth a look, missing, rules silent); the adjustment rules read, by id; exactly one proposal; "
-         "and an optional summary. The proposals are: for billing staff, credit in full supported by the records; for billing "
+         "over the limit, disagree, worth a look, missing, rules silent, recorded as vulnerable); the adjustment rules read, by "
+         "id; exactly one proposal; and an optional summary. The proposals are: for billing staff, credit in full supported by the records; for billing "
          "staff, credit in part supported by the records; for billing staff, not supported by the records; for billing staff, not "
          "supported by the records, goodwill rule open; for the billing supervisor, outside the time limit; for billing staff, the "
-         "adjustment rules do not cover it. This is a draft: stored with who wrote it, a time and a version number, with earlier "
+         "adjustment rules do not cover it. Where the customer record says the customer is recorded as vulnerable, each is followed "
+         "by \", with the operator's procedure for vulnerable customers\". This is a draft: stored with who wrote it, a time and a version number, with earlier "
          "versions kept. It changes nothing else: the dispute stays open, no credit is recorded, no outcome is set and nothing is "
-         "sent to the customer. Refused with 409, and nothing saved, when a rule named is not one of ADJ-1 to ADJ-8.")
+         "sent to the customer. Refused with 409, and nothing saved, when a rule named is not one of ADJ-1 to ADJ-8, or when "
+         "the draft does not hold the customer record's marker as the record holds it: for a customer recorded as vulnerable, no "
+         "row marked recorded as vulnerable or a proposal that does not name the operator's procedure for vulnerable customers; "
+         "for any other customer, such a row or such a proposal. The refusal names the row.")
     def save_dispute_investigation(body: DisputeInvestigation, dispute_id: str = dsp_p):
         x = dispute_or_404(dispute_id)
         unknown = [r for r in body.rules_read if r not in ADJ_IDS]
         if unknown:
             raise conflict(f"The adjustment rules are ADJ-1 to ADJ-8. Not one of them: {in_a_row(unknown)}. Nothing was saved.")
+        acc = account_whole(d(), x["account_id"]) if d().get("cu_accounts") and d().get("cu_customers") is not None else None
+        cust = acc["customer"] if acc else None
+        marked = [f.point for f in body.findings if f.mark == VULNERABLE]
+        named = body.proposal.endswith(WITH_PROCEDURE)
+        if cust and is_vulnerable(cust) and (not marked or not named):
+            raise conflict(f"The customer record of {cust['id']} says the customer of {x['id']} is recorded as vulnerable, and the "
+                           + ("draft holds no row marked recorded as vulnerable" if not marked else
+                              "proposal does not name the operator's procedure for vulnerable customers") + ". The row of the "
+                           "marker comes first, and the proposal names the procedure. Nothing was saved.")
+        if (not cust or not is_vulnerable(cust)) and (marked or named):
+            whose = f"the customer record of {cust['id']}" if cust else "the customer system"
+            raise conflict((f"The row \"{marked[0]}\" of the draft on {x['id']} is marked recorded as vulnerable" if marked else
+                            f"The proposal of the draft on {x['id']} names the operator's procedure for vulnerable customers")
+                           + f", and {whose} does not record the customer as vulnerable. Only the operator's own record says so. "
+                           "Nothing was saved.")
         rules = sorted(dict.fromkeys(body.rules_read), key=ADJ_IDS.index)
         v = st.add_draft(x, "investigation_drafts", {"dispute_id": x["id"], "findings": [f.model_dump() for f in body.findings],
                                                      "rules_read": rules, "proposal": body.proposal, "summary": body.summary},
