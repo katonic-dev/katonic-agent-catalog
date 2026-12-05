@@ -20,7 +20,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between, usd
 from ..seed_registry import business_of
-from . import procurement_suppliers
+from . import procurement_notices, procurement_suppliers
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "procurement"
@@ -506,4 +506,5 @@ def build(ctx: Ctx):
         return {**b, "tenderer_name": tenderer_name(b), "received_written_out": long_time(b["received_at"])}
 
     procurement_suppliers.register(app, ctx)
+    procurement_notices.register(app, ctx)
     return app

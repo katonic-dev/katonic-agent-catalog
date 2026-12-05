@@ -19,7 +19,7 @@ PART_FILES = {"grants": ["grants", "grants-monitoring"],
               "council": ["council", "council-minutes"],
               "licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals", "licensing-enforcement", "licensing-visits", "licensing-drawings", "licensing-due"],
               "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release", "cases-complaints", "cases-ombudsman"],
-              "procurement": ["procurement", "procurement-suppliers"]}
+              "procurement": ["procurement", "procurement-suppliers", "procurement-notices"]}
 
 HEAD = """# Scenarios: the cases and their right answers
 
