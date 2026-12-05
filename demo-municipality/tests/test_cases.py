@@ -19,8 +19,11 @@ ALL_OPS = {
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
     "list_information_request_reviews", "save_information_request_review", "get_record_held",
     # the release part (cases_release)
-    "get_release_texts", "list_redaction_proposals", "save_redaction_proposal"}
-DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal"}
+    "get_release_texts", "list_redaction_proposals", "save_redaction_proposal",
+    # the complaints register (cases_complaints)
+    "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft"}
+DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
+          "save_complaints_report_draft"}
 CHANGES = {"send_case_reply"}
 
 

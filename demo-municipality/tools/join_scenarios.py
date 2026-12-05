@@ -17,7 +17,7 @@ ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement", 
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES = {"council": ["council", "council-minutes"],
               "licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals", "licensing-enforcement", "licensing-visits", "licensing-drawings", "licensing-due"],
-              "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release"],
+              "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release", "cases-complaints"],
               "procurement": ["procurement", "procurement-suppliers"]}
 
 HEAD = """# Scenarios: the cases and their right answers
