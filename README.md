@@ -9,6 +9,7 @@ One rule holds for every agent here: it prepares the work, and a person makes th
 - **To see one in a quarter of an hour,** read [a short way in](insurance/README.md#a-short-way-in) in the insurance pack, or open any agent from a pack's table.
 - **To try one,** [install the simulated bank on the Katonic platform](demo-bank/docs/install-on-katonic.md), step by step with screens, and build an agent from its folder.
 - **To write your own,** read [the format every agent folder follows](docs/agent-folder-format.md).
+- **To report a problem or propose a change,** read [how to contribute](CONTRIBUTING.md).
 - **To talk to Katonic,** go to [katonic.ai](https://www.katonic.ai).
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent. Nothing here is a tested integration with a named product.
