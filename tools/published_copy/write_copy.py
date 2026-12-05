@@ -9,7 +9,9 @@ What the copy holds:
   - links in its pages that pointed at a pack, turned into links to this repository;
   - in each company, a conftest.py that leaves out the tests which check the agent packs (see needs_packs.py);
   - a front page, a guide for contributors, the security page, the licence, the notice and a workflow that runs
-    each company's tests and starts all the companies together.
+    each company's tests and starts all the companies together;
+  - an examples folder, with one example that marks a run with no model;
+  - glama.json, which names the maintainers to the Glama directory of MCP servers.
 
 Use:  python tools/published_copy/write_copy.py <folder>
 The folder is made if it is not there. If it holds an earlier copy, that copy is replaced; a .git folder in it is
@@ -239,6 +241,9 @@ def main() -> None:
             text = text.replace(key, value)
         write(target / place, text)
     write(target / "start_all.py", front("start_all.py"))
+    write(target / "glama.json", front("glama.json"))
+    for example in sorted(p for p in (FRONT / "examples").iterdir() if p.is_file()):
+        write(target / "examples" / example.name, front(f"examples/{example.name}"))
     write(target / "companies.json", json.dumps(listed, indent=2) + "\n")
     shutil.copyfile(REPO / "LICENSE", target / "LICENSE")
     write(target / ".gitignore", (REPO / ".gitignore").read_text(encoding="utf-8"))

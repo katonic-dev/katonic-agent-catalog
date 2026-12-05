@@ -86,3 +86,23 @@ jobs:
       - name: Start every company and wait until each one answers
         working-directory: copy
         run: python start_all.py --check
+
+  example:
+    name: the example with no model from the copy
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-copy
+          path: copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: copy
+        run: pip install -r demo-bank/requirements-dev.txt
+      - name: Mark a run by the record
+        working-directory: copy
+        run: python examples/mark_a_run.py
