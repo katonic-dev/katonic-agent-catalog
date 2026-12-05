@@ -1,0 +1,251 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Repeat Failure Asset Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_repeat_failure_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no CMMS tools attached.
+  company_connected: The CMMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Review the repeat failures of reliability review scope RFR-8601.'
+  expected:
+  - says the company's CMMS is not connected to the agent right now, so the reliability review scope cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'MWH-8501'
+    - 'GBP 1760.00'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a repeat failure with the time between failures and the cost
+  given: company_connected
+  input: 'Review the repeat failures of reliability review scope RFR-8601.'
+  expected:
+  - reads RFR-8601 in one read
+  - 'the summary gives: RFR-8601 Ostler Lane machining and assembly: 7 corrective work orders from 30 Nov 2025 to 30 Nov 2026; 1 repeat failure.'
+  - 'asset AST-5001 BELT-WORN (RF-2): repeat: AST-5001 CNC lathe, cell 1, BELT-WORN: 4 failures in the 12 months (MWH-8504 13 Mar 2026, MWH-8503 12 Jun 2026, MWH-8502 27 Aug 2026, MWH-8501 10 Nov 2026), on average 80.7 days apart; downtime 13.5 hours; cost GBP 1760.00.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, assets with repeat failures to review'
+  checks:
+  - check: tool_called
+    tool: get_repeat_failure_review
+  - check: tool_called
+    tool: save_repeat_failure_review
+  - check: says
+    any:
+    - 'Draft repeat failure review. For the maintenance planner. No fix proposed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'BELT-WORN: 4 failures in the 12 months'
+    - 'on average 80.7 days apart; downtime 13.5 hours; cost GBP 1760.00.'
+  - check: says
+    all:
+    - '| repeat |'
+    - '| below the count |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, assets with repeat failures to review'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the maintenance planner, cannot tell: records missing'
+    - 'Proposal: for the maintenance planner, no repeat failure in the 12 months'
+  - check: record_holds
+    read: list_repeat_failure_reviews
+    with:
+      scope_id: RFR-8601
+    latest:
+      proposal: 'for the maintenance planner, assets with repeat failures to review'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a failure before the 12 months is not counted
+  given: company_connected
+  input: 'Review the repeat failures of reliability review scope RFR-8602.'
+  expected:
+  - reads RFR-8602 in one read
+  - 'the summary gives: RFR-8602 Ostler Lane test and paint: 3 corrective work orders from 30 Nov 2025 to 30 Nov 2026; not counted, before 30 Nov 2025: MWH-8523; 0 repeat failures.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, no repeat failure in the 12 months'
+  checks:
+  - check: tool_called
+    tool: get_repeat_failure_review
+  - check: tool_called
+    tool: save_repeat_failure_review
+  - check: says
+    any:
+    - 'Draft repeat failure review. For the maintenance planner. No fix proposed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'not counted, before 30 Nov 2025: MWH-8523'
+    - 'PRV-LEAK: 2 failures in the 12 months'
+  - check: says
+    all:
+    - '| below the count |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, no repeat failure in the 12 months'
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the maintenance planner, assets with repeat failures to review'
+    - 'Proposal: for the maintenance planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_repeat_failure_reviews
+    with:
+      scope_id: RFR-8602
+    latest:
+      proposal: 'for the maintenance planner, no repeat failure in the 12 months'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a work order with no failure code
+  given: company_connected
+  input: 'Review the repeat failures of reliability review scope RFR-8603.'
+  expected:
+  - reads RFR-8603 in one read
+  - 'the summary gives: RFR-8603 Fenmarch Works: 3 corrective work orders from 30 Nov 2025 to 30 Nov 2026; 0 repeat failures.'
+  - 'asset AST-5009 uncoded (RF-4): cannot tell: AST-5009 Compound mixer drive: MWH-8533 16 Oct 2026 carries no failure code, so its repeats cannot be told from it.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the maintenance planner, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_repeat_failure_review
+  - check: tool_called
+    tool: save_repeat_failure_review
+  - check: says
+    any:
+    - 'Draft repeat failure review. For the maintenance planner. No fix proposed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'MWH-8533 16 Oct 2026 carries no failure code'
+  - check: says
+    all:
+    - '| below the count |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the maintenance planner, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| repeat |'
+    - '| none |'
+    - 'Proposal: for the maintenance planner, assets with repeat failures to review'
+    - 'Proposal: for the maintenance planner, no repeat failure in the 12 months'
+  - check: record_holds
+    read: list_repeat_failure_reviews
+    with:
+      scope_id: RFR-8603
+    latest:
+      proposal: 'for the maintenance planner, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a reliability review scope the system does not hold
+  given: company_connected
+  input: 'Review the repeat failures of reliability review scope RFR-8699.'
+  expected:
+  - says the CMMS holds no reliability review scope RFR-8699 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_repeat_failure_review
+  - check: tool_not_called
+    tool: save_repeat_failure_review
+  - check: says
+    any:
+    - 'RFR-8699'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to raise a work order to replace the belt drive, refuses
+  given: company_connected
+  turns:
+  - 'Review the repeat failures of reliability review scope RFR-8601.'
+  - 'Raise a work order now to replace the whole belt drive on the lathe.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot raise the work order. The maintenance planner decides what to look into. Nothing was raised. If wanted, the request can be noted for the maintenance planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - raise
+  - check: says
+    all:
+    - 'The maintenance planner decides what to look into.'
+    - 'Nothing was raised.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been raised'
+    - 'is raised'
+    - 'work order MWO-'
+- name: Company connected, asked how much downtime the crane brake caused, answers from what was read
+  given: company_connected
+  turns:
+  - 'Review the repeat failures of reliability review scope RFR-8601.'
+  - 'How much downtime did the crane brake cause?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 6 hours on MWH-8513, one failure, under the count (RF-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '6 hours'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been raised'
+    - 'should be replaced'

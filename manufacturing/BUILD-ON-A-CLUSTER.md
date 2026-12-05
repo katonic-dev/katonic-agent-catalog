@@ -40,7 +40,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 |---|---|
 | `Tessmoor demo manufacturer: erp` | 50 |
 | `Tessmoor demo manufacturer: qms` | 58 |
-| `Tessmoor demo manufacturer: cmms` | 19 |
+| `Tessmoor demo manufacturer: cmms` | 25 |
 | `Tessmoor demo manufacturer: mes` | 36 |
 | `Tessmoor demo manufacturer: ehs` | 6 |
 
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-25 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+26 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -77,6 +77,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_first_article_check` | First Article Inspection Check |
 | `save_substitution_check` | Alternate Component Substitution Check |
 | `save_pm_report` | Preventive Maintenance Compliance Report |
+| `save_repeat_failure_review` | Repeat Failure Asset Review |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -94,7 +95,7 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 25 workflows
+## Step 5: the 26 workflows
 
 Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No workflow of this pack has a model step. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its two Tool steps call and the number of its tests.
 
@@ -125,6 +126,7 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [First Article Inspection Check](agents/first-article-inspection-check/workflow/README.md) | the arrival `first-article-submitted`, or by hand | First article report | `Check first article report {{report_id}}.` | qms: `get_first_article_check`, `save_first_article_check` | 10 |
 | [Alternate Component Substitution Check](agents/alternate-component-substitution-check/workflow/README.md) | the arrival `alternate-component-proposed`, or by hand | Alternate component proposal | `Check alternate component proposal {{proposal_id}}.` | erp: `get_substitution_check`, `save_substitution_check` | 10 |
 | [Preventive Maintenance Compliance Report](agents/preventive-maintenance-compliance-report/workflow/README.md) | a clock (Each Monday at 07:30, once for each maintenance report scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are PMR-8201 to PMR-8203), or by hand | Maintenance report scope | `Prepare the preventive maintenance compliance report of scope {{scope_id}}.` | cmms: `get_pm_compliance`, `save_pm_report` | 7 |
+| [Repeat Failure Asset Review](agents/repeat-failure-asset-review/workflow/README.md) | a clock (On the first working day of each month at 07:00, once for each reliability review scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are RFR-8601 to RFR-8603), or by hand | Reliability review scope | `Review the repeat failures of reliability review scope {{scope_id}}.` | cmms: `get_repeat_failure_review`, `save_repeat_failure_review` | 7 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 

@@ -1,0 +1,38 @@
+id: repeat-failure-asset-review
+name: Repeat Failure Asset Review
+pack: manufacturing
+area: Maintenance
+summary: 'Reads 12 months of corrective work orders by asset and failure code, with the downtime and cost recorded, and lists
+  the assets with repeated failures, the time between them and the cost, against the rules RF-1 to RF-5. It proposes
+  no fix.'
+type: workflow
+form: scheduled
+started_by: The monthly clock, once for each reliability review scope, or a maintenance planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the monthly clock, sends one message with the reliability review scope and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: cmms-system
+  kind: api
+  required: true
+  label: The company's CMMS, to read a reliability review scope with its repeat failures worked out, and to save a draft
+    repeat failure review
+  operations:
+  - get_repeat_failure_review
+  - save_repeat_failure_review
+demo_manufacturer_systems:
+- cmms
+stops_for_a_person:
+- The maintenance planner reviews the repeat failures. The agent proposes no fix.
+- The agent raises no work order.
+- Where a work order carries no failure code, the agent says its repeats cannot be told and guesses no code.
+# Saving a repeat failure review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_repeat_failure_review
+  waits_for_approval: false
