@@ -21,9 +21,11 @@ ALL_OPS = {
     # the release part (cases_release)
     "get_release_texts", "list_redaction_proposals", "save_redaction_proposal",
     # the complaints register (cases_complaints)
-    "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft"}
+    "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft",
+    # the ombudsman's enquiries (cases_ombudsman)
+    "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
-          "save_complaints_report_draft"}
+          "save_complaints_report_draft", "save_ombudsman_pack_draft"}
 CHANGES = {"send_case_reply"}
 
 
