@@ -1,0 +1,250 @@
+# Committee Minutes Draft, Code step 4: write the reply once the system says the draft was saved. The same text as check_answer and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Committee Minutes Draft (workflow form)"
+HEADING = "Draft minutes. For the committee clerk. Not approved and not published."
+NOT_RECORDED = ("for the committee clerk, the notes give a decision the record does not hold: confirm it before the "
+                "minutes go to the chair")
+NO_NOTES = "for the committee clerk, the officer's notes are not held: the discussion is not minuted"
+DECLARED = "for the committee clerk, interests were declared: check each before the minutes go to the chair"
+READY = "for the committee clerk, the minutes are ready to check before they go to the chair"
+KINDS = ("discussion", "interest", "decision")
+END_MARKS = " .,;:!?\"'“”‘’"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def parse_answer(answer):
+    """The model's answer as a dict: given as a dict, as JSON text (with or without a code fence), or as a dict that
+    holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("The reading of the notes is not one JSON object, so nothing was saved.")
+    if not isinstance(answer, dict):
+        raise SystemExit("The reading of the notes is not one JSON object, so nothing was saved.")
+    return answer
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _sentences(text):
+    """The text as its sentences, each with where it starts and ends in the text as one line."""
+    text, out, start = _plain(text), [], 0
+    for found in re.finditer(r"[.!?](?=\s|$)", text):
+        out.append((start, found.end(), text[start:found.end()].strip()))
+        start = found.end() + 1
+    if start < len(text):
+        out.append((start, len(text), text[start:].strip()))
+    return out
+
+
+def whole_sentence(text, quote):
+    """The whole sentence of the text that holds the quote, or the sentences it runs across; None when the quote is not in
+    the text. A quote is compared with the end marks at either end stripped."""
+    text, bare = _plain(text), _bare(quote)
+    at = text.find(bare) if bare else -1
+    if at < 0:
+        return None
+    return " ".join(s for start, end, s in _sentences(text) if start < at + len(bare) and end > at)
+
+
+def _surname(name):
+    return _plain(name).split()[-1]
+
+
+def check_answer(case, answer):
+    """The model's answer held to the notes: the meeting is the one read; every sentence is in the notes, given once, to
+    an item on the agenda and of a kind on the list; a sentence that starts with an item's number is given to that item;
+    a declaration holds the word interest and names a member present; and every sentence of the notes that declares an
+    interest is marked as one. Gives each sentence, whole, in the order of the notes. Any fault stops the run before the
+    save."""
+    case, answer = _loaded(case), parse_answer(answer)
+    numbers = [it["number"] for it in case["items"]]
+    notes = _plain(case["notes"])
+    faults, kept, seen = [], [], set()
+    if _bare(answer.get("meeting_id")) != case["id"]:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("meeting_id")) or "no meeting", case["id"]))
+    given = answer.get("sentences")
+    if not isinstance(given, list):
+        faults.append("the answer must give the sentences as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        kind, quote = _bare(item.get("kind")).lower(), _bare(item.get("quote"))
+        try:
+            number = int(str(item.get("item")).strip())
+        except ValueError:
+            number = None
+        if number not in numbers:
+            faults.append("item %s is not on the agenda of %s" % (_plain(item.get("item")) or "with no number", case["id"]))
+            continue
+        if kind not in KINDS:
+            faults.append("a sentence of item %d is of the kind %s, which is not one of %s"
+                          % (number, kind or "none", ", ".join(KINDS)))
+            continue
+        held = whole_sentence(notes, quote)
+        if not held:
+            faults.append("a sentence given to item %d is not in the officer's notes" % number)
+            continue
+        if held in seen:
+            faults.append("a sentence of the notes is given twice")
+            continue
+        starts = re.match(r"Item (\d+)\b", held)
+        if starts and int(starts.group(1)) != number:
+            faults.append("a sentence that starts Item %s is given to item %d" % (starts.group(1), number))
+            continue
+        if kind == "interest":
+            if "interest" not in held.lower():
+                faults.append("a sentence given as a declaration of interest does not declare one")
+                continue
+            if not any(re.search(r"\b%s\b" % re.escape(_surname(p)), held) for p in case["present"]):
+                faults.append("a declaration of interest names no member present at %s" % case["id"])
+                continue
+        seen.add(held)
+        kept.append({"item": number, "kind": kind, "sentence": held, "at": notes.find(held)})
+    for start, end, s in _sentences(notes):
+        if "declared an interest" in s.lower() and not any(k["sentence"] == s and k["kind"] == "interest" for k in kept):
+            faults.append("a sentence of the notes declares an interest and is not marked as one")
+    if faults:
+        raise SystemExit("The reading of the notes of %s was refused, so nothing was saved: %s."
+                         % (case["id"], "; ".join(faults)))
+    kept.sort(key=lambda k: k["at"])
+    return {"sentences": [{k: v for k, v in s.items() if k != "at"} for s in kept]}
+
+
+def _quoted(sentences):
+    return " ".join('"%s"' % _plain(s) for s in sentences)
+
+
+def minutes_rows(case, checked):
+    """Every row of the table: Present, Declarations of interest, then each agenda item in order."""
+    worked = case["added_by_the_authority"]
+    said = checked["sentences"]
+    rows = [{"part": "Present", "what_the_records_show": _cell(worked["attendance"]), "source": "the clerk's record",
+             "standing": "recorded"}]
+    interests = [s for s in said if s["kind"] == "interest"]
+    if not worked["notes_held"]:
+        rows.append({"part": "Declarations of interest", "what_the_records_show": "The officer's notes are not held, so no "
+                     "declaration can be read from them.", "source": "-", "standing": "no notes"})
+    elif interests:
+        rows.append({"part": "Declarations of interest", "what_the_records_show": _cell("Declared: " + " ".join(
+            '"%s" (item %d)' % (s["sentence"], s["item"]) for s in interests)), "source": "the officer's notes",
+            "standing": "declared"})
+    else:
+        rows.append({"part": "Declarations of interest", "what_the_records_show": "No declaration of interest is in the "
+                     "officer's notes.", "source": "the officer's notes", "standing": "none declared"})
+    for it in case["items"]:
+        talk = [s["sentence"] for s in said if s["item"] == it["number"] and s["kind"] == "discussion"]
+        decided = [s["sentence"] for s in said if s["item"] == it["number"] and s["kind"] == "decision"]
+        if not worked["notes_held"]:
+            first = "The officer's notes are not held."
+        elif talk:
+            first = "Discussed: " + _quoted(talk)
+        else:
+            first = "No discussion is in the officer's notes."
+        if it["resolution"]:
+            text, source, standing = "%s %s" % (first, it["resolution_sentence"]), "the clerk's record", "as recorded"
+        elif decided:
+            text = "%s The notes say: %s %s" % (first, _quoted(decided), it["resolution_sentence"])
+            source, standing = "the officer's notes", "not recorded"
+        else:
+            text, source, standing = "%s %s" % (first, it["resolution_sentence"]), "the clerk's record", "no decision"
+        rows.append({"part": _cell("Item %d %s" % (it["number"], it["title"])), "what_the_records_show": _cell(text),
+                     "source": source, "standing": standing})
+    return rows
+
+
+def proposal(case, checked):
+    """The first of the instructions' four proposals that holds."""
+    standings = {r["standing"] for r in minutes_rows(case, checked)}
+    if "not recorded" in standings:
+        return NOT_RECORDED
+    if "no notes" in standings:
+        return NO_NOTES
+    if "declared" in standings:
+        return DECLARED
+    return READY
+
+
+def summary_lines(case, checked):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    said = checked["sentences"]
+    talk = sum(1 for s in said if s["kind"] == "discussion")
+    interests = sum(1 for s in said if s["kind"] == "interest")
+    decided = sum(1 for s in said if s["kind"] == "decision")
+    found = ("Minuted: %d item%s, %d sentence%s of discussion, %d declaration%s of interest, %d decision%s in the notes."
+             % (len(case["items"]), "" if len(case["items"]) == 1 else "s", talk, "" if talk == 1 else "s",
+                interests, "" if interests == 1 else "s", decided, "" if decided == 1 else "s"))
+    decides = {NOT_RECORDED: "The committee clerk confirms the decision in the notes with the chair, or strikes it, "
+                             "before the minutes go to the chair.",
+               NO_NOTES: "The committee clerk adds the discussion from the meeting, or minutes the resolutions alone, "
+                         "before the minutes go to the chair.",
+               DECLARED: "The committee clerk checks each declaration before the minutes go to the chair to be signed.",
+               READY: "The committee clerk checks the minutes before they go to the chair to be signed."}
+    lines = [_sentence(worked["case_line"]), _sentence(worked["sentence"]), found, decides[proposal(case, checked)]]
+    return [_plain(line) for line in lines]
+
+
+def save_body(case, checked):
+    """The arguments of save_minutes_draft: the meeting's id, which the tool puts in the path, then each field of the body
+    by itself."""
+    case = _loaded(case)
+    return {"meeting_id": case["id"], "rows": minutes_rows(case, checked), "proposal": proposal(case, checked),
+            "summary": "\n".join(summary_lines(case, checked)), "drafted_by": AUTHOR}
+
+
+def render_reply(case, checked, saved):
+    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
+    case, saved = _loaded(case), _loaded(saved)
+    body = save_body(case, checked)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The council system did not say that the minutes draft of %s was saved. No reply was written. %s"
+                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("meeting_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved minutes draft of %s, version %s, does not hold the minutes that were built. No reply "
+                         "was written. Read the drafts on the meeting before relying on any of them."
+                         % (case["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(case, checked) + [
+        "Saved: version %s of the minutes is saved as a draft. The minutes are not approved or published, and the "
+        "meeting's record is unchanged." % draft["version"], "", HEADING, "",
+        "| # | Part | What the minutes say | Source | Standing |", "|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["part"], r["what_the_records_show"], r["source"], r["standing"])
+            for n, r in enumerate(body["rows"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_meeting_for_minutes}}
+answer = $n_read_the_notes
+saved = {{n_save_minutes_draft}}
+print(render_reply(case, check_answer(case, answer), saved), end="")
