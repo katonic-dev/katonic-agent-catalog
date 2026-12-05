@@ -11,7 +11,7 @@ from ..common import Ctx, listing, make_subapp, reg
 from ..seed_cmms import PERMIT_KINDS
 from ..seed_common import days_between, long_date
 from ..seed_erp import name_of, who
-from . import cmms_requests
+from . import cmms_pm, cmms_requests
 from .checks import draft_models, join, measure, plural, register_check
 
 KEY = "cmms"
@@ -27,7 +27,7 @@ PROPOSALS = (NOT_READY, ISOLATION, REPEAT, READY)
 HISTORY_DAYS = 90
 
 # The modules that register the operations of another agent's records on this app, each with register(app, ctx).
-PARTS: list = [cmms_requests]
+PARTS: list = [cmms_requests, cmms_pm]
 
 
 def job_pack_of(d: dict, w: dict) -> dict:
