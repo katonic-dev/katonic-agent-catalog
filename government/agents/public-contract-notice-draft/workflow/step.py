@@ -4,7 +4,7 @@ The authority's procurement system already does the whole of this job but the wr
 gives each field of the contract details notice under the notice rules CN-1 to CN-9 with the system's sentence and
 standing: given, missing where the team did not record it, records disagree where the value as awarded and as signed
 differ, and the day the notice is due or how long it is overdue. So code writes every row and every line of the summary
-from those fields and sentences, and the workflow has no model step. Nothing in it publishes the notice.
+out of those fields and sentences, and the workflow has no model step. Nothing in it publishes the notice.
 
 find_id(message)                    the one contract award id in the message
 checked_read(case, asked_for)       holds the read to the contract award asked for, or stops
