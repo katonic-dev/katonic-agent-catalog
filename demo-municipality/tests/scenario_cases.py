@@ -90,5 +90,8 @@ CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"
 # Council Complaints Annual Report
 CASES += ["2025", "2024", "2023", "2026", "2019"]
 
+# Ombudsman Enquiry Response Pack
+CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8199"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
