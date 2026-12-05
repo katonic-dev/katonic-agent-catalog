@@ -19,7 +19,7 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: null                  # no step calls a model
 
 # The desk, or the workflow's trigger, sends one message with the violation report's id and reads the reply. One read
 # gives the whole case file: the report as received and, under what the authority worked out, each part with its
