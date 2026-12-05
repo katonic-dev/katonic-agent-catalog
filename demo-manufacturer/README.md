@@ -14,7 +14,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 44 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 50 |
 | qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 58 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
@@ -40,6 +40,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - `get_exception_review` sets out one planner's exception messages of the night's planning run, MPR-7701 to MPR-7706, grouped by item: each still standing or settled by the records, with on hand, allocated and the other open orders; an order due on the company date is not past due (SY-1 to SY-5).
 - `get_completion_variance` holds a completed order, PRO-7231 to PRO-7236, to its standards: materials within 5 per cent and labour within 10 per cent either way (exactly on the tolerance is within), scrap up to 2 per cent, and nothing recorded is missing (FV-1 to FV-5).
 - Arrival: `production-order-completed` (PRO-7270 onwards), from two rotating templates.
+- An alternate component proposal ALT-8101 to ALT-8106 is read by `get_substitution_check`: the alternate's engineering and part approvals, each released bill of materials that uses the original, each open production and purchase order that needs it, and the stock of both (AS-1 to AS-5).
+- Arrival: `alternate-component-proposed` (ALT-8170 onwards), from two rotating templates.
 
 ### QMS
 
@@ -130,6 +132,7 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/alternate-component-proposed` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "alternate-component-proposed", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/first-article-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "first-article-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
