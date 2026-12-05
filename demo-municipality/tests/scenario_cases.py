@@ -81,5 +81,8 @@ CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"
 # Disclosure Redaction Proposal
 CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
 
+# Premises Inspection Due List
+CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]

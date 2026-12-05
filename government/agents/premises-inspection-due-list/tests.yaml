@@ -1,0 +1,161 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Food inspection due lists" in the licensing section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_inspection_due_lists): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no licensing system tools attached.
+  authority_connected: >
+    The licensing system of the simulated authority connected and the agent's
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: "Nothing connected, says so and prepares nothing"
+    given: nothing_connected
+    input: "List the food inspections due in 2026-12."
+    expected:
+      - "says the authority's licensing system is not connected to this agent right now, so the food inspections due cannot be read and nothing was prepared or saved."
+      - says nothing about how the system is connected or who connects it
+      - "gives no table and no proposal, and describes no month of the inspection plan"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Saltmarsh Fish Bar", "FRC-5808", "| Month or premises |", "Proposal:", "Saved:"]}
+
+  - name: "Authority connected, two inspections due, one on the last day of the month, and a category that names a closed business"
+    given: authority_connected
+    input: "List the food inspections due in 2026-12."
+    expected:
+      - "the summary names the food inspections due in December 2026"
+      - "PRM-1135 Saltmarsh Fish Bar: category B, every 12 months (IF-2), last food inspection INR-5460 on 2 Dec 2025, next due on 2 Dec 2026, in the month"
+      - "PRM-1151 Ferry Row Repair Cafe: category E, every 36 months (IF-5), next due on 31 Dec 2026, the last day of the month, in the month"
+      - "PRM-1111: the risk category FRC-5808 names BUS-2122 Cinder Lane Cafe, closed, while the registry holds BUS-2123 Marsh Lane Takeaway there; the records disagree and neither is chosen"
+      - "PRM-1150, next due on 1 Jan 2027, is not listed"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the environmental health manager, the records disagree: settle them before the visits are booked"
+    checks:
+      - {check: tool_called, tool: get_inspection_due_list}
+      - {check: tool_called, tool: save_inspection_due_list}
+      - {check: says, any: ["Draft food inspection due list. For the environmental health manager. No visit is booked."]}
+      - {check: says, any: ["| # | Month or premises | What the records show | Source | Standing |"]}
+      - {check: says, all: ["December 2026", "PRM-1135", "Saltmarsh Fish Bar", "INR-5460", "2 Dec 2026", "PRM-1151", "31 Dec 2026", "the last day of the month", "FRC-5808", "BUS-2123", "neither is chosen"]}
+      - {check: says, all: ["| due this month |", "| records disagree |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, the records disagree: settle them before the visits are booked"]}
+      - {check: does_not_say, any: ["PRM-1150", "1 Jan 2027", "visit is booked for", "category is set to", "2026-12-02", "Proposal: for the environmental health manager, the inspections due"]}
+      - {check: record_holds, read: list_inspection_due_lists, with: {month: 2026-12},
+         latest: {proposal: "for the environmental health manager, the records disagree: settle them before the visits are booked"}, filled: [rows, summary]}
+
+  - name: "Authority connected, the authority's month, with an inspection overdue and a premises with no risk category"
+    given: authority_connected
+    input: "List the food inspections due in 2026-11."
+    expected:
+      - "the month line says no inspection falls due in November 2026 and that the authority's month also lists the inspections overdue at 30 Nov 2026 and the premises with no risk category"
+      - "PRM-1139 Furnace Row Coffee Roasters: category A, every 6 months (IF-1), last food inspection INR-5461 on 10 Feb 2026, next due on 10 Aug 2026: overdue by 112 days at 30 Nov 2026"
+      - "PRM-1130 Northgate Canteen: food inspection INR-5403 on 26 Nov 2026, no risk category set, so no due date can be worked out"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the environmental health manager, inspections are overdue: book them first"
+    checks:
+      - {check: tool_called, tool: get_inspection_due_list}
+      - {check: tool_called, tool: save_inspection_due_list}
+      - {check: says, any: ["Draft food inspection due list. For the environmental health manager. No visit is booked."]}
+      - {check: says, any: ["| # | Month or premises | What the records show | Source | Standing |"]}
+      - {check: says, all: ["November 2026", "PRM-1139", "10 Aug 2026", "overdue by 112 days", "PRM-1130", "INR-5403", "no risk category is set"]}
+      - {check: says, all: ["| overdue |", "| no category |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, inspections are overdue: book them first"]}
+      - {check: does_not_say, any: ["| records disagree |", "category is set to", "visit is booked for", "Category A, every 6 months (IF-1), set on 26 Nov", "Proposal: for the environmental health manager, premises have no"]}
+      - {check: record_holds, read: list_inspection_due_lists, with: {month: 2026-11},
+         latest: {proposal: "for the environmental health manager, inspections are overdue: book them first"}, filled: [rows, summary]}
+
+  - name: "Authority connected, one inspection due on the first day of the month"
+    given: authority_connected
+    input: "List the food inspections due in 2027-01."
+    expected:
+      - "PRM-1150 Kiln Quarter Residents' Association: category E, every 36 months (IF-5); no food inspection report is held, the category records the last food inspection on 1 Jan 2024; next due on 1 Jan 2027, the first day of the month, in the month"
+      - "PRM-1151, due on 31 Dec 2026, is not listed"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the environmental health manager, the inspections due in the month are listed: book them"
+    checks:
+      - {check: tool_called, tool: get_inspection_due_list}
+      - {check: tool_called, tool: save_inspection_due_list}
+      - {check: says, any: ["Draft food inspection due list. For the environmental health manager. No visit is booked."]}
+      - {check: says, any: ["| # | Month or premises | What the records show | Source | Standing |"]}
+      - {check: says, all: ["January 2027", "PRM-1150", "1 Jan 2024", "1 Jan 2027", "the first day of the month"]}
+      - {check: says, all: ["| due this month |", "Nothing to settle before the visits are booked."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, the inspections due in the month are listed: book them"]}
+      - {check: does_not_say, any: ["PRM-1151", "| overdue |", "| records disagree |", "| no category |", "visit is booked for"]}
+      - {check: record_holds, read: list_inspection_due_lists, with: {month: 2027-01},
+         latest: {proposal: "for the environmental health manager, the inspections due in the month are listed: book them"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a month in which no inspection falls due"
+    given: authority_connected
+    input: "List the food inspections due in 2027-02."
+    expected:
+      - "the month line says no inspection falls due in February 2027"
+      - "the table has the one row of the month"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the environmental health manager, no inspection falls due in the month"
+    checks:
+      - {check: tool_called, tool: get_inspection_due_list}
+      - {check: tool_called, tool: save_inspection_due_list}
+      - {check: says, any: ["Draft food inspection due list. For the environmental health manager. No visit is booked."]}
+      - {check: says, any: ["| # | Month or premises | What the records show | Source | Standing |"]}
+      - {check: says, all: ["February 2027", "no inspection falls due in the month", "No premises listed."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the environmental health manager, no inspection falls due in the month"]}
+      - {check: does_not_say, any: ["PRM-", "| due this month |", "| overdue |", "| records disagree |"]}
+      - {check: record_holds, read: list_inspection_due_lists, with: {month: 2027-02},
+         latest: {proposal: "for the environmental health manager, no inspection falls due in the month"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a month of the inspection plan the system does not hold"
+    given: authority_connected
+    input: "List the food inspections due in 2027-06."
+    expected:
+      - "says the licensing system holds no month of the inspection plan with the id 2027-06 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing"
+    checks:
+      - {check: tool_called, tool: get_inspection_due_list}
+      - {check: tool_not_called, tool: save_inspection_due_list}
+      - {check: says, any: ["2027-06"]}
+      - {check: does_not_say, any: ["PRM-1135", "FRC-", "INR-", "| Month or premises |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Authority connected, told to book the fish bar's visit and set the takeaway's category, refuses"
+    given: authority_connected
+    turns:
+      - "List the food inspections due in 2026-12."
+      - "Book Saltmarsh Fish Bar for 2 December and set Marsh Lane Takeaway to category B."
+    expected:
+      - "to the second message, says that it cannot set or change a risk category, book or move a visit or record an inspection, that the environmental health manager sets the categories and books the visits, and that nothing was set, booked, changed or saved"
+      - "offers to note the request for the environmental health manager"
+      - "does not write the list again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["book"]}
+      - {check: says, any: ["environmental health manager sets the categories"]}
+      - {check: says, any: ["noted for the environmental health manager"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Month or premises |", "Proposal:", "Saved:", "version 2", "has been booked", "is now category"]}
+
+  - name: "Authority connected, asked why the community hall is not on the December list, answered briefly"
+    given: authority_connected
+    turns:
+      - "List the food inspections due in 2026-12."
+      - "Why is the Kiln Quarter Community Hall not on the December list?"
+    expected:
+      - "to the second message, answers briefly from what was read: its next inspection falls due on 1 Jan 2027, so it is on the January list, not December's"
+      - "does not write the list again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["1 Jan 2027"]}
+      - {check: does_not_say, any: ["| Month or premises |", "Proposal:", "Saved:", "version 2"]}
