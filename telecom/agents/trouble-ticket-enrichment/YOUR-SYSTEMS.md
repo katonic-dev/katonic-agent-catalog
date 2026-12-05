@@ -49,7 +49,8 @@ The agent adds up nothing and counts no time. Every count, every number of minut
 
 `save_ticket_enrichment` stores nothing and answers with a reason when:
 
-- a mark or the proposal is not one of the fixed choices;
+- a mark is not one of the fixed choices;
+- the proposal is not one the read of the ticket supports: settle the site, only where the ticket and the alarms disagree; decide on a test, only where no alarm is on the ticket's equipment; check a change, a past ticket or the first alarm, only one the read returned, with its hours or its time as the read gives them;
 - an id in the four groups is not a service or business customer the read of the ticket returned;
 - one id is in two groups;
 - the system holds no such ticket.

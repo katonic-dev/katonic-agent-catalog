@@ -8,7 +8,7 @@ import typing
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path
 from pydantic import Field, model_validator
 
 from ..common import ForgivingModel, conflict, listing, not_found, reg
@@ -20,7 +20,15 @@ CANNOT = "cannot be told"
 MAX_SIMILAR = 3
 
 MARKS = Literal["recorded", "like a past incident", "matches a planned scan", "missing", "disagree", "worth a look"]
-PROPOSALS = Literal["for the security team", "for the security team, with a point that needs settling first"]
+# The proposals of a write-up: each names the security team's next step, or how soon to read the alert by the system's
+# urgency mark, and is filled from the read of the alert. None says what the alert is.
+SETTLE_ADDRESS = "settle which source address is right first, the logs give {addresses}"
+SETTLE_GAP = "settle the gap of {minutes} minutes in {log} first, from {start} to {end}"
+READ_SIGN_IN = "read the sign-in that succeeded at {clock} first, {alert} line {line}"
+CONFIRM_SCAN = "confirm that the planned scan on the record of {incident} ran"
+READ_BY_URGENCY = {"high": "read it first, the system marks its urgency high",
+                   "medium": "read it after any alert marked high, the system marks its urgency medium",
+                   "low": "read it after the alerts marked high or medium, the system marks its urgency low"}
 WRITE_UP_PARTS = ("What the alert is", "What the records show", "Past incidents like it and what each turned out to be",
                   "What the records do not show")
 
@@ -111,10 +119,36 @@ class SecurityWriteup(Loose):
     what_the_records_do_not_show: str = Field("", description="Part 4, 'What the records do not show': the gaps, what cannot be "
                                               "told, and what only the security team can confirm. Write 'Nothing further.' when "
                                               "there is nothing to add.")
-    proposal: PROPOSALS = Field(..., description="One of the two proposals, without the word Proposal: for the security team, "
-                                "when nothing needs settling first; for the security team, with a point that needs settling "
-                                "first, when two records disagree or something needed is missing.")
+    proposal: str = Field(..., min_length=1, description="The security team's next step, without the word Proposal, filled with "
+                          "the ids and figures of the read of the alert. One of: settle which source address is right first, the "
+                          "logs give 198.51.100.77 and 10.20.4.9 (where the logs disagree); settle the gap of 29 minutes in the "
+                          "device's own sign-in log first, from 13:22 to 13:51; read the sign-in that succeeded at 03:14 first, "
+                          "SEC-1905 line 41 (a sign-in from an address that had failed); confirm that the planned scan on the record "
+                          "of PSI-27 ran (a past incident the read gave); or, by the system's urgency mark, read it first, the "
+                          "system marks its urgency high; read it after any alert marked high, the system marks its urgency "
+                          "medium; read it after the alerts marked high or medium, the system marks its urgency low. A proposal "
+                          "never says what the alert is.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+
+def writeup_proposals(view: dict) -> list[str]:
+    """Every proposal the read of an alert supports, each filled from that read: settle the two source addresses, only
+    where the logs give different ones; settle each gap in a log; read each sign-in that succeeded from an address that
+    had failed; confirm the planned scan of a past incident the read gave; and read it as soon as the urgency mark says."""
+    out = []
+    reads = view["readings"]
+    if reads["addresses"].get("logs_give_the_same_source_address") == "no":
+        given = []
+        for b in reads["addresses"].get("by_log") or []:
+            given += [x for x in b.get("source_addresses") or [] if x not in given]
+        out.append(SETTLE_ADDRESS.format(addresses=" and ".join(given)))
+    out += [SETTLE_GAP.format(minutes=gap["minutes"], log=item["log"], start=gap["from_clock"], end=gap["to_clock"])
+            for item in view["log_coverage"].get("items") or [] for gap in item.get("gaps") or []]
+    out += [READ_SIGN_IN.format(clock=x["clock"], alert=view["id"], line=x["line"])
+            for x in reads["sign_ins"].get("succeeded_items") or [] if x.get("from_an_address_that_failed_before")]
+    out += [CONFIRM_SCAN.format(incident=p["id"]) for p in view["similar_past_incidents"].get("items") or []]
+    out.append(READ_BY_URGENCY[view["urgency_worked_out"]["mark"]])
+    return out
 
 
 def _shift(iso: str, minutes: int) -> str:
@@ -553,13 +587,14 @@ def register(app, ctx) -> None:
          "Save the write-up prepared for the security team: the findings (each with the finding, what the record shows, its "
          "source and one of the six marks: recorded, like a past incident, matches a planned scan, missing, disagree, worth a "
          "look), the write-up in four parts (what the alert is; what the records show; past incidents like it and what each "
-         "turned out to be; what the records do not show), and one of the two proposals: for the security team; or for the "
-         "security team, with a point that needs settling first. The four parts are stored in that order, each under its "
+         "turned out to be; what the records do not show), and the proposal: the security team's next step, or how soon to "
+         "read the alert by the system's urgency mark, filled from the read of the alert. The four parts are stored in that order, each under its "
          "heading. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It changes "
          "nothing else: not the alert's state, not whether it is acknowledged. It blocks no address, changes no "
          "configuration, closes no alert and sends the write-up to nobody. A mark or the proposal may be written in plain "
          "words as in a reply; capitals, a closing full stop and a leading 'Proposal:' make no difference. Refused with 422, "
-         "with nothing saved, when a mark or the proposal is not one of the fixed choices or when the first or the second "
+         "with nothing saved, when a mark is not one of the fixed choices, when the proposal is not one the read of the alert "
+         "supports (the refusal lists those it supports), or when the first or the second "
          "part of the write-up is empty. Refused with 409, with nothing saved, when a finding's source names a past incident "
          "that the read of the alert did not give, or a line number the alert does not hold. An alert the system does not "
          "hold answers 404 and saves nothing.")
@@ -582,11 +617,17 @@ def register(app, ctx) -> None:
                            f"{', line '.join(str(n) for n in beyond)}. "
                            + (f"Its lines are numbered 1 to {line_count}." if line_count else "It holds no log line.")
                            + " Nothing was saved.")
+        offered = writeup_proposals(view)
+        sent_proposal = _letters(body.proposal)
+        proposal = next((x for x in offered if _letters(x) in (sent_proposal, sent_proposal.removeprefix("proposal"))), None)
+        if proposal is None:
+            raise HTTPException(422, f"The proposal is not one the read of {a['id']} supports. It supports: "
+                                     f"{'; '.join(offered)}. Nothing was saved.")
         texts = (body.what_the_alert_is, body.what_the_records_show, body.past_incidents_like_it, body.what_the_records_do_not_show)
         payload = {"alert_id": a["id"], "findings": [f.model_dump() for f in body.findings],
                    "write_up": [{"part": n + 1, "heading": heading, "text": text}
                                 for n, (heading, text) in enumerate(zip(WRITE_UP_PARTS, texts))],
-                   "proposal": body.proposal}
+                   "proposal": proposal}
         v = st.add_draft(a, "writeup_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "alert_id": a["id"], "draft": v,
                 "message": f"Version {v['version']} of the write-up of {a['id']} was saved as a draft. The alert itself is unchanged."}

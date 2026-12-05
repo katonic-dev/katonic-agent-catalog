@@ -37,7 +37,7 @@ Where the run says its comparison is not complete, group the rows in the same wa
 - Send one group for each row of your table: the text of the cell "Likely cause", the row numbers of the group as a list of numbers, the text of the cell "What the records show", and the mark in the same plain words as the table.
 - Send the proposal in its plain words, without the word Proposal in front. Send the lines of your Summary, without the line that starts "Saved:", as the summary. Name the author as Billing & Revenue.
 - The save is a draft. It corrects no bill, marks no row and changes nothing in the run.
-- The system refuses findings in which a row is in two groups, a row is not a row of the run, or the proposal does not agree with what the run says about its comparison being complete, and it names any row that is in no group. A save the system refuses is not sent again: say what the system said and that nothing was saved.
+- The system refuses findings in which a row is in two groups, a row is not a row of the run, or the proposal is not the one that follows from the run and the groups, and it names any row that is in no group. A save the system refuses is not sent again: say what the system said and that nothing was saved.
 - Say it was saved only if the system's reply says it was applied, with the version it gave, and only when the saved draft holds the groups, the proposal and the summary that were sent and names no row in no group.
 
 ## Output
@@ -60,10 +60,13 @@ Write "likely cause". Never call a difference or an amount an error, a mistake o
   What the records show is, for each row of the group in turn, the system's sentence on the row's difference, then the records that bear on the cause in the system's words, with their ids. Within tolerance: the sentence on the difference is enough. A change of plan: the system's sentence on the change and its sentence on the working, and where the billed amount is not the working, the billed lines with their amounts. A rule not in force: the sentence of each usage record rated under a rule that was not in force, and the billed lines with the rule each names. Usage loaded after the close: the sentence of each record loaded after the close, and the system's sentence on the rated side and the billed side. No usage record: the system's sentence on the rated side and the billed side. Discounts: the sentence of each discount on record, and the system's sentence on the rated side and the billed side, which counts the discounts applied on the bill. No cause: the sentence of every usage record, the change of plan or the system's words that there is none, the discounts on record or the system's words that there is none, and the system's sentence on the rated side and the billed side.
   Mark is exactly one of these five, in lower case: likely cause shown, no cause shown, explained, within tolerance, incomplete.
   A cell is one line of plain text with no line break, no HTML and no vertical bar.
-- A blank line, then the last line, which starts "Proposal:" and is exactly one of these two:
-  "Proposal: for the revenue assurance team"
-  "Proposal: for the revenue assurance team, the comparison is incomplete"
-  The second is for a run whose comparison the system says is not complete, and only for such a run. Write nothing after that line.
+- A blank line, then the last line, which starts "Proposal:" and names the next step for the revenue assurance team. It is the first of these five that fits, with the dates, the rows and the cause filled in from the run and the table:
+  "Proposal: load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row", for a run whose comparison the system says is not complete, with each day the run names as a usage file not loaded, written as the system writes a date ("usage files" where it names more than one);
+  "Proposal: nothing to act on, no difference is over the tolerance", where the run has no row over tolerance;
+  "Proposal: look into rows 12 and 13 first, the records show no cause", with the rows of the group whose records show no cause;
+  "Proposal: check rows 1, 2 and 3 first, the largest group with a likely cause: a rating rule applied after its end date (RR-08, ended on 31 Oct 2026)", with the rows of the group with a likely cause that has the most rows, the first of them in the table where two have as many, and its cause cell with a small first letter;
+  "Proposal: nothing to act on, the records explain every difference over the tolerance", in every other case.
+  The proposal names a step. It does not say a difference is an error and decides nothing: the team decides. Write nothing after that line.
 
 ## The marks
 - likely cause shown: the records of the rows show a likely cause. The team decides whether it is one.
@@ -79,7 +82,8 @@ Write "likely cause". Never call a difference or an amount an error, a mistake o
 - A row whose billed amount equals the working is explained, and is not among the findings.
 - No cause is written that the records do not show, and no difference is called an error.
 - For a rule that was not in force, the reply does not say which amount is the right one.
-- An incomplete run is said to be incomplete in the system's sentence, every group has the mark incomplete and the proposal says so.
+- An incomplete run is said to be incomplete in the system's sentence, every group has the mark incomplete and the proposal names the usage file to load.
+- The proposal is the first of the five that fits, and every row, date and cause in it is the run's or the table's.
 - The summary, the table and the saved draft agree, and the last line is the proposal.
 - The reply says the draft was saved only if the system said it was applied.
 

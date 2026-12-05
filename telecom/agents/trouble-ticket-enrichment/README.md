@@ -23,7 +23,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 - Writes what depends on the equipment in the system's four groups: affected, with the alarm, outage or open ticket that proves it; checked, nothing found; changed in the window for another reason, with the change's id; not checked. Each affected service has a row of its own in the table, marked related, with its proof and the proof's id. To rest on the faulty equipment is "depends on it", never by itself "affected".
 - Gives every count as the system gives it. It adds up nothing and counts no time.
 - Saves the enrichment as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the engineer who owns the ticket; or for the engineer, with a point that needs settling first. The second is used when two records disagree or something needed is missing.
+- Ends with one proposal line that names the engineer's next step, chosen by code from the read, the first of these that fits: settle the site first, where the ticket and the alarms name different sites; decide whether to run a test of the service, where no alarm is on the ticket's equipment; check a change first, the one carried out closest before the first alarm, with the system's count of hours; read a similar past ticket first; or start from the first alarm on the ticket's equipment, with its id and time. The engineer decides whether to take the step.
 
 ## What it does not do
 
@@ -49,16 +49,16 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `TT-6001`: a business customer's connection is down. Five related alarms: one on the link `RES-2114`, two at its ends within 4 minutes, two downstream. One similar past ticket, `TT-6012`, whose recorded cause was a fibre cut. Two services affected, each in a row with its proof (`SVC-3001` by the ticket itself, `SVC-3003` by `ALM-5037`), one checked with nothing found, one block of 96 home lines not checked. Proposal: for the engineer who owns the ticket.
-- `TT-6002`: the change `CHG-9020` ended 19 whole hours before the first alarm on the same router. It is first among the points worth a look, and the summary does not say it caused the fault. `CHG-9021` is approved and not carried out, and is listed apart.
-- `TT-6003`: the ticket names the site `SIT-104` and both alarms are at `SIT-107`. Marked disagree, and neither is chosen. One alarm's specific problem is not in the alarm reference. Proposal: for the engineer, with a point that needs settling first.
-- `TT-6004`: three related alarms, one of which fired 37 times and is one row. The door alarm of the site is listed once as at the same site. An alarm raised under `CHG-9022` is named with that change. A fan alarm in another region is left out. No service is affected.
-- `TT-6005`: a customer reports slow service. No alarm in the window, no change, no similar ticket, and no service test on record. Marked missing. Proposal: for the engineer, with a point that needs settling first.
-- `TT-6006`: a cabinet's line terminal does not respond. 212 home lines depend on it, as the system counts them, and no business customer.
+- `TT-6001`: a business customer's connection is down. Five related alarms: one on the link `RES-2114`, two at its ends within 4 minutes, two downstream. One similar past ticket, `TT-6012`, whose recorded cause was a fibre cut. Two services affected, each in a row with its proof (`SVC-3001` by the ticket itself, `SVC-3003` by `ALM-5037`), one checked with nothing found, one block of 96 home lines not checked. Proposal: read past ticket TT-6012 first, the system matched it on the same model and probable cause.
+- `TT-6002`: the change `CHG-9020` ended 19 whole hours before the first alarm on the same router. It is first among the points worth a look, and the summary does not say it caused the fault. `CHG-9021` is approved and not carried out, and is listed apart. Proposal: check change CHG-9020 first, it ended 19 hours before the first alarm.
+- `TT-6003`: the ticket names the site `SIT-104` and both alarms are at `SIT-107`. Marked disagree, and neither is chosen. One alarm's specific problem is not in the alarm reference. Proposal: settle the site first, the ticket names SIT-104 and the alarms are at SIT-107.
+- `TT-6004`: three related alarms, one of which fired 37 times and is one row. The door alarm of the site is listed once as at the same site. An alarm raised under `CHG-9022` is named with that change. A fan alarm in another region is left out. No service is affected. Proposal: start from the first alarm on the ticket's equipment, ALM-5021, raised 24 Nov 2026 at 00:52.
+- `TT-6005`: a customer reports slow service. No alarm in the window, no change, no similar ticket, and no service test on record. Marked missing. Proposal: decide whether to run a test of the service, the records hold no alarm on the ticket's equipment.
+- `TT-6006`: a cabinet's line terminal does not respond. 212 home lines depend on it, as the system counts them, and no business customer. Proposal: start from the first alarm on the ticket's equipment, ALM-5030, raised 26 Nov 2026 at 14:10.
 - `TT-6999`: the system holds no such ticket. Two sentences, and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 
-The engineer who owns the ticket decides the cause and the fix, and closes the ticket. Where two records disagree, or something needed is missing, the engineer settles that first. An engineer decides whether to run a test. The agent decides nothing and changes nothing.
+The engineer who owns the ticket decides the cause and the fix, and closes the ticket. Where two records disagree, or something needed is missing, the engineer settles that first. An engineer decides whether to run a test. The proposal names where to look first, and the engineer decides whether to take that step. The agent decides nothing and changes nothing.

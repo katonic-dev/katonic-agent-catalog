@@ -15,8 +15,9 @@ SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "wholesale.md
 NOT_ON_FILE = "for the wholesale manager and the legal team, with a part of the agreement not on file"
 DIFFER = "for the wholesale manager and the legal team, with points that differ"
 SAME = "for the wholesale manager and the legal team, no difference found"
-TO_DECIDE = "for the settlement analyst, with differences to decide"
-NONE_OVER = "for the settlement analyst, no difference over the tolerance"
+ASK_FOR_RECORDS = "ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"
+SETTLE_TOTAL = "settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"
+NOTHING_TO_ACT = "nothing to act on, every row agrees or is within tolerance and the totals agree"
 
 # The right review of each agreement: point -> (the parts of the agreement, the standard's clause, the mark).
 REVIEWS = {
@@ -37,10 +38,10 @@ REVIEWS = {
 DIFFERENCES = {
     "STM-5401": ({1: ("-", "agrees"), 2: ("the earlier rate used after the rate changed", "differs"), 3: ("-", "within tolerance"),
                   4: ("a day counted in both periods", "differs"), 5: ("the operator holds no record of the route", "no own record"),
-                  6: ("declared twice", "declared twice")}, "agrees", TO_DECIDE),
+                  6: ("declared twice", "declared twice")}, "agrees", ASK_FOR_RECORDS),
     "STM-5402": ({1: ("a currency rounding", "within tolerance"), 2: ("-", "agrees"), 3: ("a currency rounding", "within tolerance")},
-                 "agrees", NONE_OVER),
-    "STM-5403": ({1: ("-", "agrees"), 2: ("the records show no cause", "differs")}, "disagree", TO_DECIDE),
+                 "agrees", NOTHING_TO_ACT),
+    "STM-5403": ({1: ("-", "agrees"), 2: ("the records show no cause", "differs")}, "disagree", SETTLE_TOTAL),
 }
 
 
@@ -440,8 +441,13 @@ def test_the_right_differences_of_each_statement_are_saved_as_a_draft_and_change
     ("STM-5401", {2: ("a day counted in both periods", "differs")}, None, None, "no day at the edges of the period equals the difference"),
     ("STM-5403", {2: ("a day counted in both periods", "differs")}, None, None, "no day at the edges of the period equals the difference"),
     ("STM-5403", {}, "agrees", None, "the totals are marked agrees, and the rows do not add up to the stated total"),
-    ("STM-5402", {}, None, TO_DECIDE, f'the marks call for the proposal "{NONE_OVER}"'),
-    ("STM-5403", {}, None, NONE_OVER, f'the marks call for the proposal "{TO_DECIDE}"'),
+    ("STM-5402", {}, None, ASK_FOR_RECORDS, f'the measure calls for the proposal "{NOTHING_TO_ACT}"'),
+    ("STM-5403", {}, None, NOTHING_TO_ACT, f'the measure calls for the proposal "{SETTLE_TOTAL}"'),
+    ("STM-5403", {}, None, "look into row 2 first, the records show no cause for its difference",
+     f'the measure calls for the proposal "{SETTLE_TOTAL}"'),
+    ("STM-5401", {}, None, ASK_FOR_RECORDS.replace("row 5", "row 6"), f'the measure calls for the proposal "{ASK_FOR_RECORDS}"'),
+    ("STM-5401", {}, None, "read rows 2, 4 and 6 with their likely causes and decide what is disputed",
+     f'the measure calls for the proposal "{ASK_FOR_RECORDS}"'),
 ])
 def test_differences_that_say_the_opposite_of_the_measure_are_refused_and_nothing_saved(client, statement_id, change, totals, proposal, fault):
     detail = post(client, f"/statements/{statement_id}/differences", differences_body(statement_id, change, totals, proposal), 409)["detail"]
@@ -461,8 +467,9 @@ def test_differences_take_the_words_an_agent_writes(client):
     body["rows"][0]["likely_cause"] = "A currency rounding."
     body["rows"][1]["likely_cause"] = ""
     body["rows"][1]["mark"] = "Agrees"
-    body["proposal"] = "Proposal: for the settlement analyst, no difference over the tolerance."
-    assert post(client, "/statements/STM-5402/differences", body)["draft"]["rows"][0]["likely_cause"] == "a currency rounding"
+    body["proposal"] = "Proposal: Nothing to act on, every row agrees or is within tolerance and the totals agree."
+    draft = post(client, "/statements/STM-5402/differences", body)["draft"]
+    assert draft["rows"][0]["likely_cause"] == "a currency rounding" and draft["proposal"] == NOTHING_TO_ACT
 
 
 def test_a_dispute_is_a_change_for_a_named_settlement_analyst(client):

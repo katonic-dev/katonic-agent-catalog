@@ -20,11 +20,12 @@ CONVERTED_WORDS = "The amounts in USD below were converted from our currency rec
 RIGHT = {
     "STM-5401": ([("agrees", "-"), ("differs", "the earlier rate used after the rate changed"), ("within tolerance", "-"),
                   ("differs", "a day counted in both periods"), ("no own record", "the operator holds no record of the route"),
-                  ("declared twice", "declared twice")], "agrees", "for the settlement analyst, with differences to decide"),
+                  ("declared twice", "declared twice")], "agrees",
+                 "ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"),
     "STM-5402": ([("within tolerance", "a currency rounding"), ("agrees", "-"), ("within tolerance", "a currency rounding")], "agrees",
-                 "for the settlement analyst, no difference over the tolerance"),
+                 "nothing to act on, every row agrees or is within tolerance and the totals agree"),
     "STM-5403": ([("agrees", "-"), ("differs", "the records show no cause")], "disagree",
-                 "for the settlement analyst, with differences to decide"),
+                 "settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"),
 }
 
 
@@ -112,9 +113,36 @@ def test_sr_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     wrong = {"statement_id": "STM-5402", "cover_note": {"mark": s.NOT_CONVERTED, "says": ""}}
     body = s.save_body(statement, measure, s.check_answer(statement, measure, wrong))
     assert [(r["mark"], r["likely_cause"]) for r in body["rows"]] == [("within tolerance", "-"), ("agrees", "-"), ("within tolerance", "-")]
-    assert body["proposal"] == "for the settlement analyst, no difference over the tolerance"
+    assert body["proposal"] == "nothing to act on, every row agrees or is within tolerance and the totals agree"
     saved = client.post("/wholesale/statements/STM-5402/differences", json=body, headers=H)
     assert saved.status_code == 200, "the system cannot see it either"
+
+
+def _differs_with(row, earlier_rate):
+    """A row of the measure turned into one that differs, with the earlier rate as its cause or with no cause in the records."""
+    row.update({"operator_holds_records_of_the_route": "yes", "same_on_both_sides": "no", "within_tolerance": "no",
+                "statement_rate_is_an_earlier_rate_of_the_period": "yes" if earlier_rate else "no", "days_at_the_edges": None})
+
+
+def test_sr_the_proposal_is_the_first_of_five_that_fits_and_names_the_rows_of_the_measure(client):
+    """The two later lines of the list, which no statement of the simulated operator reaches, on measures changed by hand.
+    The system's save calls for the same line from the same measure."""
+    s = step(SR)
+    statement, measure = sr_reads(client, "STM-5401")
+    judged = {"statement_id": "STM-5401", "converted": False, "says": ""}
+    changed = copy.deepcopy(measure)
+    _differs_with(changed["rows"][4], earlier_rate=False)
+    assert s.proposal_of(changed, judged) == "look into row 5 first, the records show no cause for its difference"
+    _differs_with(changed["rows"][4], earlier_rate=True)
+    assert s.proposal_of(changed, judged) == "read rows 2, 4, 5 and 6 with their likely causes and decide what is disputed"
+    statement, measure = sr_reads(client, "STM-5403")
+    changed = copy.deepcopy(measure)
+    changed["totals"]["rows_and_stated_total_agree"] = "yes"
+    assert s.proposal_of(changed, judged) == "look into row 2 first, the records show no cause for its difference"
+    _differs_with(changed["rows"][1], earlier_rate=True)
+    assert s.proposal_of(changed, judged) == "read row 2 with its likely cause and decide whether to dispute it"
+    for line in [s.proposal_of(m, judged) for m in (measure, changed)]:
+        assert not any(word in line for word in ("error", "overcharge", "owes", "is owed", "the cause is", "dispute raised"))
 
 
 ANSWER = {"statement_id": "STM-5402", "cover_note": {"mark": "says the amounts were converted from another currency", "says": CONVERTED_WORDS}}
