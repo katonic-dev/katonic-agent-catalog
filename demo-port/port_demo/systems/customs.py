@@ -1,4 +1,4 @@
-"""Customs: import declarations with their documents and certificates, the operator's invented tariff, import tax and country
+"""Customs: import declarations with their documents and certificates, the operator's simulated tariff, import tax and country
 list, and the customs rules CU-1 to CU-9 (Import Declaration Check). The other parts register on the same app: the document
 sets and the document rules DR-1 to DR-6 (customs_documents), the free zone stock with FZ-1 to FZ-9 (customs_freezone), and
 the customer service guide CG-1 to CG-40 (customs_guide).
@@ -108,10 +108,10 @@ def printed(value) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The customs system of the invented port and logistics operator. It holds the import declarations its customs broker "
+        "The customs system of the simulated port and logistics operator. It holds the import declarations its customs broker "
         "team drafts and files, each with its document set (the commercial invoice, the packing list and each transport "
-        "document with its status), the certificates of origin and import permits, the operator's own invented tariff with "
-        "its general and preference rates and restricted headings, the import tax, the invented country list and the customs "
+        "document with its status), the certificates of origin and import permits, the operator's own simulated tariff with "
+        "its general and preference rates and restricted headings, the import tax, the simulated country list and the customs "
         "rules CU-1 to CU-9; the document sets with the document rules DR-1 to DR-6; the free zone stock of the Northgate Free "
         "Zone Bonded Warehouse (WHS-41) with its stock lines, movements, count calendar and the stock rules FZ-1 to FZ-9; and "
         "the customer service guide, forty numbered sections CG-1 to CG-40. It reads the fixed register and the terminal's "
@@ -461,11 +461,11 @@ def build(ctx: Ctx):
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/customs-rules", "get_customs_rules", "Get the customs rules, the tariff, the import tax and the country list",
          "Read the customs rules CU-1 to CU-9, each with its id and text; the data elements CU-1 requires; the operator's "
-         "invented tariff, each heading with its description, general rate, preference rate for goods of Ostrenia (empty where "
+         "simulated tariff, each heading with its description, general rate, preference rate for goods of Ostrenia (empty where "
          "the trade preference gives none), whether it is restricted and the office that issues the permit; the import tax "
          "(10 per cent of the declared customs value plus the duty); the tolerances (CU-2: 0.5 per cent of the worked-out "
          "customs value, exactly 0.5 per cent meets it; CU-5: 2.0 per cent of the declared gross weight, exactly 2.0 per cent "
-         "meets it); and the country list, each invented country with the names the system takes as the same country. It "
+         "meets it); and the country list, each simulated country with the names the system takes as the same country. It "
          "reads only.")
     def get_customs_rules():
         return listing(list(d().get("cu_customs_rules", {}).values()),
@@ -479,7 +479,7 @@ def build(ctx: Ctx):
                        declarant=BROKER_TEAM)
 
     @reg(app, "get", "/tariff/{heading}", "get_tariff_heading", "Get one heading of the operator's tariff",
-         "Read one heading of the operator's invented tariff: heading, description, general_rate, preference_rate_ostrenia "
+         "Read one heading of the operator's simulated tariff: heading, description, general_rate, preference_rate_ostrenia "
          "(empty where there is none), restricted (yes or no) and permit_from. A heading the tariff does not hold answers 404 "
          "with the sentence \"the tariff holds no heading\" and the heading written out. It never suggests a heading. It reads "
          "only.")

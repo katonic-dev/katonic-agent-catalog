@@ -53,7 +53,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `RET-5505`: the planned test recorded as unplanned, both records given and the point put first. Proposal: with items to settle first.
 - `RET-5599`: the system holds no such return. Nothing is saved.
 
-Everyone and everything in the simulated operator is invented, and so is its regulator.
+Everyone and everything in the simulated operator is simulated, and so is its regulator.
 
 ## Also tried with documents
 

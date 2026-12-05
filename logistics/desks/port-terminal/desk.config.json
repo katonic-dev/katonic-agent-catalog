@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the port and terminal desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its vessels, lines, shippers, customers, containers, declarations and disputes are invented. A decision here records what an officer decided; it clears no vessel, allocates no berth, accepts no dangerous goods, waives or charges nothing and sends nothing to a customer.",
+  "$comment": "What makes the generic case desk the port and terminal desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its vessels, lines, shippers, customers, containers, declarations and disputes are simulated. A decision here records what an officer decided; it clears no vessel, allocates no berth, accepts no dangerous goods, waives or charges nothing and sends nothing to a customer.",
   "desk": {
     "id": "port-terminal",
     "name": "Port and terminal desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No account was supplied with this case. Work from the call, the plan, the declaration or the dispute the case names, read from the operator's terminal system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, vessels, parties",
-    "demoNote": "Demo data: the operator, its vessels, lines, shippers, customers, containers and records are invented. Nothing here clears a vessel, allocates a berth, accepts dangerous goods, waives a charge or sends a reply.",
+    "demoNote": "Demo data: the operator, its vessels, lines, shippers, customers, containers and records are simulated. Nothing here clears a vessel, allocates a berth, accepts dangerous goods, waives a charge or sends a reply.",
     "listFields": [
       "when"
     ],

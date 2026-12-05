@@ -1,8 +1,8 @@
-# PP-13 Purchase orders (invented)
+# PP-13 Purchase orders (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-13 Purchase orders.** Raise a purchase order before you order, except for a purchase PP-17 allows; finance's FP-3 and FP-4 apply.
 

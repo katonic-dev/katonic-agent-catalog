@@ -1,8 +1,8 @@
-# CG-37 Weather and terminal closures (invented)
+# CG-37 Weather and terminal closures (simulated)
 
-Ilvane Ports and Logistics (invented). A section of the customer service guide.
+Ilvane Ports and Logistics (simulated). A section of the customer service guide.
 
-> Ilvane Ports and Logistics is invented, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
+> Ilvane Ports and Logistics is simulated, and so is this document. It is written for demonstration. Nothing here describes a real port, a real service, a real charge or a real country.
 
 **CG-37 Weather and terminal closures.** The terminal may close for high winds or other weather. A closure is shown in the customer portal. An appointment that falls in a closure is moved without charge. A day the terminal was closed at any time does not count towards demurrage (CG-6).
 

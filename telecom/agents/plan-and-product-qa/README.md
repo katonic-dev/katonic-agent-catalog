@@ -81,7 +81,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - "What does data cost in Brask?": the catalogue and the published terms do not say. The catalogue holds no zone for Brask and gives no rate.
 - "Why is my bill higher this month?": not a plan or product question. The care team explains a bill.
 
-Everyone and everything in the simulated operator is invented, the plans, the prices and the countries among them.
+Everyone and everything in the simulated operator is simulated, the plans, the prices and the countries among them.
 
 ## Where it stops for a person
 

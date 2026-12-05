@@ -43,7 +43,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `SWP-8001`: work on `TX-624` through `SEC-1214`. All eight rules met: earthed at step 3 before the permit at step 4, the plan and the model both give 88 customers. The customers behind the normally open tie switch `TS-701` are not counted. Proposal: for the control engineer, complete.
 - `SWP-8002`: work on `TX-641`. SR-1 not met (`LV-6411` is not in the model), SR-2 not met (the earth is step 5, after the permit at step 4), SR-6 not met (`UP-4112`, on life support, is not named with a backup). Proposal: back to the planner.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `SWP-8004`: the plan says 45 customers and the model gives 61, marked disagree with both figures; the plan was checked by its own author. Proposal: back to the planner.
 - `SWP-8099`: the system holds no such plan. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

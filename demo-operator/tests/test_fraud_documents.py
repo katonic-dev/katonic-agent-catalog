@@ -27,7 +27,7 @@ def test_the_markdown_file_is_what_the_data_gives(doc_id):
     doc = docs.DOCUMENTS[doc_id]
     text = (docs.OUT / f"{doc['file']}.md").read_text(encoding="utf-8")
     assert text == docs.markdown(doc), "run tools/make_fraud_documents.py again"
-    assert "invented" in text.splitlines()[0]
+    assert "simulated" in text.splitlines()[0]
 
 
 def test_every_rule_of_the_fraud_system_is_in_a_document_word_for_word():
@@ -56,4 +56,4 @@ def test_a_pdf_stands_beside_each_markdown_file(doc_id):
 
 def test_the_folder_has_a_readme_that_is_what_the_script_writes():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert readme == docs.readme() and "invented" in readme.splitlines()[0]
+    assert readme == docs.readme() and "simulated" in readme.splitlines()[0]

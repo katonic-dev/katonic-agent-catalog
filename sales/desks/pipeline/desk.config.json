@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the pipeline desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its account owners, customers, opportunities, quotas, calls and subscriptions are invented. A decision here records what the sales director or the renewals manager decided; it contacts no owner or customer, submits no forecast, changes no call, deal or price, renews nothing, sends nothing and calls no change operation of the company.",
+ "$comment": "What makes the generic case desk the pipeline desk of the sales pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its account owners, customers, opportunities, quotas, calls and subscriptions are simulated. A decision here records what the sales director or the renewals manager decided; it contacts no owner or customer, submits no forecast, changes no call, deal or price, renews nothing, sends nothing and calls no change operation of the company.",
  "desk": {
   "id": "pipeline",
   "name": "Pipeline desk",
@@ -35,7 +35,7 @@
   "noTextNote": "No account was supplied with this case. Work from the owner, the forecast or the subscription the case names, read from the company's sales system.",
   "askPlaceholder": "For example: which record gives this date or this mark?",
   "searchPlaceholder": "Search cases, owners, customers",
-  "demoNote": "Demo data: the company, its owners, customers and records are invented. Nothing here contacts a customer, submits a forecast, changes a price or renews anything.",
+  "demoNote": "Demo data: the company, its owners, customers and records are simulated. Nothing here contacts a customer, submits a forecast, changes a price or renews anything.",
   "listFields": [
    "when"
   ],

@@ -50,7 +50,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `MC-9101`: held as a duplicate, and it is one. `MC-9011` is for the same member, provider, code and date of service, 6 Nov 2026, and was paid on 11 Nov 2026. Proposal: do not pay, for the assessor to decide.
 - `MC-9102`: held as a duplicate, and it is not one. `MC-9012` has the same code, but its date of service is 10 Nov 2026 against 17 Nov 2026, 7 days apart. Proposal: pay as the plan allows, USD 33.60.
@@ -59,7 +59,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `MC-9105`: held for medical necessity. The clinical notes, `MC-9105-D1`, meet all three criteria of MP-301. Proposal: pay as the plan allows, USD 620.00.
 - `MC-9106`: held for medical necessity. Criteria 1 and 3 of MP-302 are met. The file holds no report by the treating physiotherapist, so criterion 2 is not stated. Proposal: ask the provider.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

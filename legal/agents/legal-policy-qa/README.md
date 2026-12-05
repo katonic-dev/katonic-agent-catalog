@@ -10,11 +10,11 @@ Answers a question from a member of staff about how to work with the legal team 
 | Reads from | The company's legal policy: forty numbered sections, LGP-1 to LGP-40 |
 | Changes | Nothing. It saves nothing and both of its operations read |
 
-Nothing this agent says is legal advice. The company and its policy are invented, and the policy describes no real law, court or country.
+Nothing this agent says is legal advice. The company and its policy are simulated, and the policy describes no real law, court or country.
 
 ## Where the sections come from
 
-A company keeps its legal policy as documents, and this agent would answer from those documents in a knowledge source. Here the invented company's legal system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`legal/library/policy/`](../../library/policy/README.md).
+A company keeps its legal policy as documents, and this agent would answer from those documents in a knowledge source. Here the simulated company's legal system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`legal/library/policy/`](../../library/policy/README.md).
 
 ## What it does
 
@@ -72,7 +72,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "Who handles my request to review a USD 300,000 a year customer contract?": answered from LGP-6. The general counsel (EMP-3440), above USD 250,000.00 a year.
 - Then "And if it is exactly USD 250,000?": answered from LGP-6. Commercial counsel (EMP-3441); the band is up to and including USD 250,000.00.
@@ -83,7 +83,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "Is our NDA with Ostley Hydraulics enforceable?": the set sentence, then LGP-2: commercial counsel decides an NDA.
 - "What is the capital of Ostrenia?": "I answer from the legal policy only."
 
-Everyone and everything in the invented company is invented, the policy among it.
+Everyone and everything in the simulated company is simulated, the policy among it.
 
 ## Where it stops for a person
 

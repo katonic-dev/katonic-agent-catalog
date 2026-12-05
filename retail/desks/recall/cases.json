@@ -1,5 +1,5 @@
 {
-  "$comment": "Three invented cases for the demo: the recalled batch BT-44031 and two recalls with a smaller reach, BT-90001 and BT-90002, which are the first two recalls the retailer's seed makes when one arrives. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its customers, its colleagues and every record are invented.",
+  "$comment": "Three simulated cases for the demo: the recalled batch BT-44031 and two recalls with a smaller reach, BT-90001 and BT-90002, which are the first two recalls the retailer's seed makes when one arrives. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its customers, its colleagues and every record are simulated.",
   "cases": [
     {
       "title": "BT-44031 Pasta sauce, six jars",

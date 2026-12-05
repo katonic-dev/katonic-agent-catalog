@@ -55,11 +55,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Matter Budget Report".
 - **The form.** Two fields, "Matter" (the matter's id) and "Month (name and year)".
 - **What a run does.** It takes the message "Prepare the budget report for" with the matter's id, "for" and the month. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A clock, on the fourth working day of each month at 08:00, one schedule for each open matter with a budget, each carrying its matter's id and the month before. October's runs were on 5 Nov 2026 and the next clock day is 4 Dec 2026, so on the invented company, whose date is pinned at 30 Nov 2026, every case is run by hand.
+- **What else starts it.** A clock, on the fourth working day of each month at 08:00, one schedule for each open matter with a budget, each carrying its matter's id and the month before. October's runs were on 5 Nov 2026 and the next clock day is 4 Dec 2026, so on the simulated company, whose date is pinned at 30 Nov 2026, every case is run by hand.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`, each for October 2026:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`, each for October 2026:
 
 - `MAT-4401`: every phase within; total USD 18,000.00 of USD 80,000.00, 22.5%. Proposal: within budget.
 - `MAT-4402`: pleadings USD 20,000.00 of USD 20,000.00, exactly 100.0%: near, not over. Proposal: near the budget.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `MAT-4402` for November 2026: the system's sentence that the month has not ended, and nothing is saved. `MAT-4411`: the system's sentence that it holds no budget.
 - `MAT-4499`: the system holds no such matter. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented. Nothing here is legal advice.
+Everyone and everything in the simulated company is simulated. Nothing here is legal advice.
 
 ## Where it stops for a person
 

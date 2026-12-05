@@ -1,5 +1,5 @@
 {
-  "$comment": "Ten invented cases for the demo, from the invented bank Meridian Trust Bank. Four alert investigations (TMA-3001 structuring, TMA-3002 pass-through, TMA-3003 higher-risk country, TMA-3004 a benign payroll spike) go to the AML Investigation agent. Six media screenings (adverse coverage, a namesake, a related person, a company namesake, good news) go to the Adverse Media Screening agent. Each case names only what the bank's systems hold. The title starts with the customer or the subject: the kind and the id are shown beside it.",
+  "$comment": "Ten simulated cases for the demo, from the simulated bank Meridian Trust Bank. Four alert investigations (TMA-3001 structuring, TMA-3002 pass-through, TMA-3003 higher-risk country, TMA-3004 a benign payroll spike) go to the AML Investigation agent. Six media screenings (adverse coverage, a namesake, a related person, a company namesake, good news) go to the Adverse Media Screening agent. Each case names only what the bank's systems hold. The title starts with the customer or the subject: the kind and the id are shown beside it.",
   "cases": [
     {
       "title": "Brightwater Cash and Carry Ltd: cash deposits",

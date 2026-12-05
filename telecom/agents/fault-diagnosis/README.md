@@ -66,7 +66,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `SVC-3707`: no line test on file, and the customer was not asked about a test. Marked missing. Proposal: for the support engineer, something is missing.
 - `SVC-3799`: the system holds no such service. Nothing is asked for or saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

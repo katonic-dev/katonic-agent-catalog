@@ -54,7 +54,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A Code step's output is written `$n_<step>.result`.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`. An output pasted as JSON is then still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_legal_contracts.py`](../../../../demo-company/tests/test_workflow_steps_legal_contracts.py) holds it to the invented company and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_legal_contracts.py`](../../../../demo-company/tests/test_workflow_steps_legal_contracts.py) holds it to the simulated company and holds each code file to it.
 
 ## The trigger
 

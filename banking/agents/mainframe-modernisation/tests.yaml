@@ -8,7 +8,7 @@
 states:
   nothing_connected: The agent as built, with no legacy system tools attached.
   bank_connected: >
-    The legacy system of the invented bank connected and its tools attached.
+    The legacy system of the simulated bank connected and its tools attached.
     The bank at its starting data.
 
 tests:

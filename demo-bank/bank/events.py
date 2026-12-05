@@ -110,12 +110,12 @@ def _screening(store: Store, n: int) -> tuple[str, str]:
     ]
     cid, e, score = templates[n % 4]
     eid = f"WL-{9500 + store.next_number('sim_wl', 1)}"
-    d["watchlist"][eid] = {"entry_id": eid, "list_name": "Meridia Consolidated Demonstration List (invented)",
+    d["watchlist"][eid] = {"entry_id": eid, "list_name": "Meridia Consolidated Demonstration List (simulated)",
                            "category": e["category"], "name": e["name"], "aliases": [], "date_of_birth": e["dob"],
                            "year_of_birth": int(e["dob"][:4]) if e["dob"] else None,
                            "place_of_birth": e["pob"], "address": e["addr"], "nationality": e["nat"],
                            "nationality_name": None, "id_number": e["idn"], "listed_on": d_ago(today, 20),
-                           "reason": "Invented example entry.", "related_persons": []}
+                           "reason": "Simulated example entry.", "related_persons": []}
     aid = f"SCR-{2100 + store.next_number('sim_scr', 1)}"
     d["screening_alerts"][aid] = {"alert_id": aid, "status": "open", "created": today.isoformat(), "customer_id": cid,
                                   "entry_id": eid, "match_score": score, "matched_fields": ["name (similar)"],

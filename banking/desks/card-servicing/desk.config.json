@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the card servicing screen. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine at a version that reads decisions[].act (a decision the agent carries out). The bank (Meridian Trust Bank), its customers and their cards are invented.",
+  "$comment": "What makes the generic case desk the card servicing screen. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine at a version that reads decisions[].act (a decision the agent carries out). The bank (Meridian Trust Bank), its customers and their cards are simulated.",
   "desk": {
     "id": "card-servicing",
     "name": "Card servicing screen",
@@ -33,7 +33,7 @@
     "noTextNote": "No note of the call was supplied. Work from the card and the customer the case names, read from the bank's systems.",
     "askPlaceholder": "For example: which payment is the customer asking about?",
     "searchPlaceholder": "Search by customer, card or topic",
-    "demoNote": "Demo data: the bank, its customers and their cards are invented. Nothing here is a real card.",
+    "demoNote": "Demo data: the bank, its customers and their cards are simulated. Nothing here is a real card.",
     "listFields": [
       "topic",
       "card"

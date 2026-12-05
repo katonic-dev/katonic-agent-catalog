@@ -4,7 +4,7 @@ The registry is the fixed register every other system reads and none changes. El
 
 ### Parties
 
-PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the invented countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
+PTY-1101 to PTY-1140 (group 1), PTY-1150 to PTY-1169 (group 2, with the simulated countries QO, QV and QW) and PTY-1170 to PTY-1185 (group 3, customers of the freight arm), each with one kind. PTY-1199 is not held.
 
 | Ids | Kind |
 |---|---|
@@ -51,4 +51,4 @@ VEH-701 to VEH-712 are own fleet tractor units of 44 tonnes, VEH-707 and VEH-708
 ### Refusals and things to know
 
 - A record the register does not hold answers 404 with the id written out: PTY-1199, VSL-299, BLK-F9, DRV-699, VEH-799, and any other id.
-- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its invented countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.
+- The register is fixed. Groups 2 and 3 add their parties (PTY-1150 to PTY-1169; PTY-1170 to PTY-1185, with PTY-1186 to PTY-1190 free), group 2 its simulated countries, and group 3 the driver DRV-640 (no vehicle; VEH-740 upward stays free), by appending to the lists in `seed_registry.py`.

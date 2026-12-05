@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the business desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are invented.",
+  "$comment": "What makes the generic case desk the business desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are simulated.",
   "desk": {
     "id": "business",
     "name": "Business desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the requirement, the tender or the contract the case names, read from the operator's business system.",
     "askPlaceholder": "For example: which record gives the top speed at the second site?",
     "searchPlaceholder": "Search by id, customer or kind",
-    "demoNote": "Demo data: the operator, its business customers, their requirements, tenders, contracts, tickets and outages are invented. Nothing here sends a quote, submits a tender, sends a report or gives a customer a credit.",
+    "demoNote": "Demo data: the operator, its business customers, their requirements, tenders, contracts, tickets and outages are simulated. Nothing here sends a quote, submits a tender, sends a report or gives a customer a credit.",
     "listFields": [
       "due"
     ],

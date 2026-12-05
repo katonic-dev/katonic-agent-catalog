@@ -1,4 +1,4 @@
-"""Builds cases.json for the pricing and replenishment desk from the invented retailer's own records.
+"""Builds cases.json for the pricing and replenishment desk from the simulated retailer's own records.
 
 Twelve cases, as the pricing and stock systems hold them when the retailer's date is 24 November 2026:
 one price review for each category that has a line with a published competitor price (eight), one
@@ -17,7 +17,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_pricing_and_replenishment_desk_cases.py runs the same comparison,
 and builds every case again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -41,11 +41,11 @@ NOTHING_TO_ORDER = "SUP-317"
 KIND_PRICE = "Price change"
 KIND_ORDER = "Replenishment order"
 
-COMMENT = ("Twelve invented cases for the demo: eight price reviews, one for each category with a published competitor "
+COMMENT = ("Twelve simulated cases for the demo: eight price reviews, one for each category with a published competitor "
            "price, and four replenishment cases, one for each supplier with a line that runs out and one with nothing to "
-           "order. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date "
+           "order. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date "
            "2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, "
-           "its competitors and every record are invented.")
+           "its competitors and every record are simulated.")
 
 
 def money(v) -> str:

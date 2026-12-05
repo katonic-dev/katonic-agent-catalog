@@ -93,7 +93,7 @@ def route_of(*, dg_damaged_or_held: bool, hold_by_four: bool, late_open: bool, d
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The freight system of the invented port and logistics operator. It holds the shipments of its freight forwarding and "
+        "The freight system of the simulated port and logistics operator. It holds the shipments of its freight forwarding and "
         "trucking arm, each with its customer, carrier, lane, goods and count on the transport document, its container, and "
         "every event with its time, place, classifier (actual or estimated) and the record that gives it; the exceptions raised "
         "on shipments with the exception rules EX-1 to EX-9; the customer contracts with their service level, claim threshold, "

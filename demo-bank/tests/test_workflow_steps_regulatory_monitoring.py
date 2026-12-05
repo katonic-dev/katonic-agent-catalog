@@ -210,7 +210,7 @@ def test_rm_the_tidy_step_gives_one_line_per_item_with_the_title_plain(client):
         for line, item in zip(lines, view):
             when, title, link = line.split(" | ")
             assert title == item["title"] and link == item["link"] and s._day(when) == day(item["date"])
-    assert "Test notice: invented register maintenance & downtime" in s.tidy_feed(fetch(client, "t1", "fca"))
+    assert "Test notice: simulated register maintenance & downtime" in s.tidy_feed(fetch(client, "t1", "fca"))
 
 
 # ---------------------------------------------------------------- the first Code step reads every shape of its input

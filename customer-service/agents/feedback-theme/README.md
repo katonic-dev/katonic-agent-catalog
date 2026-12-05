@@ -61,14 +61,14 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - October 2026: FT-1 delivery timing moved, 8 comments, average 1.75 against 3.33 in September; FT-2 delivery handling reported at exactly 5 comments; FT-4 adviser help reported; FT-3, FT-5 and FT-6 below the threshold; FBK-4823 and FBK-4824 in no theme; a name, an email address or a phone number removed from FBK-4802, FBK-4806, FBK-4811 and FBK-4820. Proposal: themes ready.
 - September 2026: every theme below the threshold; FBK-4830, "I want to make a formal complaint about the invoice errors.", for the complaints handler. Proposal: a comment for the complaints handler first.
 - August 2026: FBK-4835 not in English, counted apart: rules silent. Proposal: the rules do not cover it.
 - November 2026: the month ends on 30 Nov 2026. The set reply, and nothing is saved.
 
-Everyone and everything in the invented company is invented, the comments among it.
+Everyone and everything in the simulated company is simulated, the comments among it.
 
 ## Where it stops for a person
 

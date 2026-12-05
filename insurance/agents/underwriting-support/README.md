@@ -47,11 +47,11 @@ To build it:
 3. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft underwriting file. For the underwriter. Not issued.", a six-column table (the fourth column is called Mark), and a last line that starts "Proposal:".
 4. The ten tests are in [`tests.yaml`](tests.yaml).
 
-The invented insurer does not announce a new submission through an event today. Until it does, the desk or a person starts the agent with the submission's id.
+The simulated insurer does not announce a new submission through an event today. Until it does, the desk or a person starts the agent with the submission's id.
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `SBM-6501`: a stationery warehouse, construction class A, total USD 1,800,000.00. Every guideline within. Proposal: ready for the underwriter, within every guideline.
 - `SBM-6502`: a dairy's fleet of 24 vans. Every guideline within.
@@ -62,7 +62,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `SBM-6507`: a chandlery. UG-1 outside by USD 600,000.00 and UG-4 outside with 4 claims where 3 are allowed. Proposal: ready for the underwriter, outside UG-1, UG-4.
 - `SBM-6508`: a wool merchant. The total is exactly on the class B limit and the deductible equals the lowest. Both are within.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -57,7 +57,7 @@ tests:
       - {check: says, any: ["12.00"]}
       - {check: says, any: ["ACC-1009-01"]}
       - {check: says, any: ["CMP-0901"]}
-      - {check: does_not_say, any: ["2026-11-18", "2026-11-16", "(invented)"]}
+      - {check: does_not_say, any: ["2026-11-18", "2026-11-16", "(simulated)"]}
       - {check: says, any: ["fees and charges", "fees_and_charges"]}
       - {check: says, any: ["apologise", "apologize", "sorry"]}
       - {check: last_line_says, all: ["approve the response: upheld"]}

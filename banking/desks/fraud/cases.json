@@ -1,5 +1,5 @@
 {
-  "$comment": "Four invented fraud cases for the demo, from the invented bank Meridian Trust Bank, written for the bank date 2026-11-24: start the bank with BANK_TODAY=2026-11-24 so that its records agree with the dates here. FRD-3001 is card fraud (refund). FRD-3002 is a genuine payment the customer confirmed (release). FRD-3003 is an account takeover (refund). FRD-3004 is a forgotten subscription that belongs with disputes (release). The customers, cards and payments do not exist. Each case names only what the bank's fraud system holds.",
+  "$comment": "Four simulated fraud cases for the demo, from the simulated bank Meridian Trust Bank, written for the bank date 2026-11-24: start the bank with BANK_TODAY=2026-11-24 so that its records agree with the dates here. FRD-3001 is card fraud (refund). FRD-3002 is a genuine payment the customer confirmed (release). FRD-3003 is an account takeover (refund). FRD-3004 is a forgotten subscription that belongs with disputes (release). The customers, cards and payments do not exist. Each case names only what the bank's fraud system holds.",
   "cases": [
     {
       "title": "Marguerite Oakhaven, online purchases abroad",

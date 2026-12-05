@@ -1,8 +1,8 @@
-# POL-11 Acceptable use of the operator's equipment (invented)
+# POL-11 Acceptable use of the operator's equipment (simulated)
 
-Larkstone Telecom (invented). Staff policy POL-11, version 1.0. Owner: the head of IT security.
+Larkstone Telecom (simulated). Staff policy POL-11, version 1.0. Owner: the head of IT security.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
 
 ## What this policy is for
 

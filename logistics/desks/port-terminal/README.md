@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the port and terminal desk of a container terminal. Four kinds of case sit in one queue: the readiness check of a vessel call when its pre-arrival notice comes in, the review of a day's berth and yard plan, the check of a dangerous goods declaration, and the review of a customer's dispute of a demurrage or detention charge, with the reply to the customer. Each kind goes to its own agent. An officer or a manager decides.
 
-Ilvane Ports and Logistics (an invented operator), its vessels, shipping lines, shippers, customers, containers, declarations, plans and disputes are invented.
+Ilvane Ports and Logistics (a simulated operator), its vessels, shipping lines, shippers, customers, containers, declarations, plans and disputes are simulated.
 
 ## The four kinds of case
 
@@ -69,7 +69,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-three demo cases
 
-In the order of the queue. Every figure is what the invented operator returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated operator returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -135,7 +135,7 @@ The kind of a case is the value of its "Kind of work" field: `Vessel call`, `Ber
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `VC-5101:`, `PLAN-2026-11-30:`, `DGD-5204:` or `DND-5303:`). Each follows its agent's Output section and the right answers of the invented operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `VC-5101:`, `PLAN-2026-11-30:`, `DGD-5204:` or `DND-5303:`). Each follows its agent's Output section and the right answers of the simulated operator's scenario list, and every id, date, time, figure and sentence of the system in it is what the operator returns for 30 Nov 2026, built by a script from the operator's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/logistics/desks/port-terminal/desk.config.json PORT=8672 node demo/fake-platform.js

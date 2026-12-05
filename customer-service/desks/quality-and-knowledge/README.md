@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the quality and knowledge desk of a company's customer service team. Four kinds of case sit in one queue: the review of one call or chat, the review of a week's sample of them, a month's knowledge gaps and a month's feedback themes. Each kind goes to its own workflow. The quality and training lead, the knowledge base owner or the customer service lead decides. Self-Service Answer, the fourth agent of the group, is answered in chat and has no desk.
 
-Tarnwell Group (an invented company), its customers, calls, chats, tickets, orders, help articles, contact topics and survey comments are invented.
+Tarnwell Group (a simulated company), its customers, calls, chats, tickets, orders, help articles, contact topics and survey comments are simulated.
 
 ## The four kinds of case
 
@@ -68,7 +68,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The eighteen demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -129,7 +129,7 @@ The kind of a case is the value of its "Kind of work" field: `Conversation revie
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Conversation review, CHT-4401:`, `Weekly sample, the week of 23 Nov 2026:`, `Knowledge gaps, October 2026:` or `Feedback themes, October 2026:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for a conversation not held, and the system's sentence for a week or a month that has not ended with the sentence that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `Conversation review, CHT-4401:`, `Weekly sample, the week of 23 Nov 2026:`, `Knowledge gaps, October 2026:` or `Feedback themes, October 2026:`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the simulated company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, figure and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for a conversation not held, and the system's sentence for a week or a month that has not ended with the sentence that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/customer-service/desks/quality-and-knowledge/desk.config.json PORT=8832 node demo/fake-platform.js

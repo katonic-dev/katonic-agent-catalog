@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an operator's network operations team. Four kinds of case sit in one queue. A trouble ticket gets a summary of what the records hold about it. A customer's fault on a home broadband line gets a diagnosis against the diagnosis procedure. A closed incident gets the first draft of its review. A security alert gets a write-up for the security team. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator in the invented country Meridia), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are invented. Nothing here is a real fault, a real alert or a real decision.
+Larkstone Telecom (a simulated operator in the simulated country Meridia), its customers, its sites, its equipment, its tickets, its customers' faults, its incidents and its security alerts are simulated. Nothing here is a real fault, a real alert or a real decision.
 
 ## The four kinds of case
 

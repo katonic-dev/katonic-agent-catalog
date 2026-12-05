@@ -43,7 +43,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `RXB-611`, awaiting review, four exceptions from the reads of 29 Nov 2026. `RX-6101` is a high read, 3.4 times the daily average, after two estimated reads; measured from the last actual read it is 1.0 times, so: accept the read, and no meter check. `RX-6102` reads 90 kWh lower than the last actual read: send a reader. `RX-6103` shows no use for 139 days while `ACC-3013` moved in on 30 Sep 2026: meter check. `RX-6104` names a meter the meter system does not hold, while `WO-9010` records it fitted: records disagree. Proposal: a record to settle first.
 - `RXB-613`, awaiting review. `RX-6107` holds no value: the reader had no access and the system says no read for 27 Nov 2026 can be used, so: estimate, with the last actual read and the daily average, and never a read of zero. `RX-6108` reads 81 kWh lower than the last actual read: send a reader. Proposal: every exception has an action.
@@ -51,7 +51,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - The message with no batch, as the clock's run sends it: the agent reviews `RXB-611`, the batch awaiting review.
 - `RXB-619`: the system holds no such batch. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

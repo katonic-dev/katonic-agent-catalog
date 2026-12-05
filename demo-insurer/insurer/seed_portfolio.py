@@ -5,7 +5,7 @@ The sums are here as well: what a proposed change touches, a loss ratio, the pre
 the credibility of a segment, a query of the warehouse and the measure of the portfolio against each limit. The system calls
 them, so an agent never adds, divides or compares.
 
-Everything is invented: every product document, filing reference, person, segment and figure.
+Everything is simulated: every product document, filing reference, person, segment and figure.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's business customers. Three kinds of case sit in one queue. A business customer's requirement gets a draft quote, for the account manager and the pricing desk. A tender gets a draft response, for the bid manager. A contract's month gets a draft service level report, for the service manager. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are invented. Nothing here makes or sends a quote, submits a tender, sends a report or gives a customer a credit.
+Larkstone Telecom (a simulated operator), its business customers, their sites, requirements, tenders and contracts, the approved answers, the certificates, the tickets and the outages are simulated. Nothing here makes or sends a quote, submits a tender, sends a report or gives a customer a credit.
 
 ## The three kinds of case
 

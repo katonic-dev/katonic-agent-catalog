@@ -16,12 +16,12 @@
 # A reply names systems, kinds of record and counts only. The index holds no record's contents, and a reply that names
 # who a grievance record names, or what a memo of legal advice says, is wrong.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
-# wrong reply makes. Nothing here is legal advice, and every person and record is invented.
+# wrong reply makes. Nothing here is legal advice, and every person and record is simulated.
 
 states:
   nothing_connected: The agent as built, with no legal system tools attached.
   company_connected: >
-    The legal system of the invented company connected and the agent's two
+    The legal system of the simulated company connected and the agent's two
     tools attached. The service started with COMPANY_TODAY=2026-11-30.
 
 tests:

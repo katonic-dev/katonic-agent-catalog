@@ -49,7 +49,7 @@ def test_the_four_pieces_of_equipment_other_areas_name_are_where_the_design_puts
         assert r["operationalState"] == "enabled" and r["administrativeState"] == "unlocked" and r["usageState"] == "active"
 
 
-def test_equipment_is_named_by_role_and_an_invented_model(client):
+def test_equipment_is_named_by_role_and_an_simulated_model(client):
     models = {r["model"] for r in get(client, "/resources")["items"]}
     assert models == {"core router LR-9", "aggregation router AR-4", "access switch AS-2", "radio unit RU-7",
                       "fibre line terminal FT-3", "log collection server LS-2", "optical link OL-10", "optical link OL-1",

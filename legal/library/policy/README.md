@@ -1,6 +1,6 @@
-# The legal policy (invented)
+# The legal policy (simulated)
 
-The legal policy of Tarnwell Group, an invented group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, asking legal for help, response targets, NDAs, signing authority, the company's customer terms and markups, signature packets, contract obligations, disputes and deadlines, legal holds, privilege, outside counsel and their invoices, matter budgets, requests for personal data, the IP register and renewals, and regulatory questions. Nothing here describes a real company, a real rule, a real law or a real country.
+The legal policy of Tarnwell Group, a simulated group of three companies, as documents: one Markdown file for each of the forty numbered sections on who decides, asking legal for help, response targets, NDAs, signing authority, the company's customer terms and markups, signature packets, contract obligations, disputes and deadlines, legal holds, privilege, outside counsel and their invoices, matter budgets, requests for personal data, the IP register and renewals, and regulatory questions. Nothing here describes a real company, a real rule, a real law or a real country.
 
 | Section | File |
 |---|---|
@@ -47,7 +47,7 @@ The legal policy of Tarnwell Group, an invented group of three companies, as doc
 
 ## Why they are here
 
-The invented company serves each section as a numbered record through its legal system (`search_legal_policy`, `get_legal_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Legal Policy Q&A agent with a knowledge source.
+The simulated company serves each section as a numbered record through its legal system (`search_legal_policy`, `get_legal_policy_section`), so that an agent can be tried before any document store is connected. A real company keeps its policy as documents. These files are the same texts as documents, for trying the Legal Policy Q&A agent with a knowledge source.
 
 Some things in the texts are kept on purpose. LGP-9 says only a lawyer of the legal team signs an NDA for the company, and LGP-10 restates SA-1, which lets the managing director of the entity it binds sign one too; neither is corrected, so an answer states both. LGP-25 covers law firm invoices and their approval, and no section speaks of paying a firm ahead of its work, so a question the policy does not answer has a real case. Several sections restate the rules of the company's legal system word for word after their own lead sentence (LGP-6 restates the triage rule TG-3, LGP-8 the NDA rules NR-3 to NR-6, LGP-10 the signing authority SA-1 to SA-5, LGP-25 the billing guidelines BG-1 to BG-4 and BG-9, LGP-27 the personal data rules DS-2 and DS-3, and so on). Sections held by their title only say so and give no rule.
 

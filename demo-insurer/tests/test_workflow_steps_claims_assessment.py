@@ -1,7 +1,7 @@
 """The workflow forms of the claims assessment agents: Coverage Check, Claim Summary and Claims Leakage Review.
 
 The helpers and the three tests for every form are in test_workflow_steps.py. Here a test plays the model's part with
-the answer SCENARIOS.md gives, and with wrong answers, and holds each step.py to the invented insurer at 2026-11-26.
+the answer SCENARIOS.md gives, and with wrong answers, and holds each step.py to the simulated insurer at 2026-11-26.
 No model runs here.
 """
 import json

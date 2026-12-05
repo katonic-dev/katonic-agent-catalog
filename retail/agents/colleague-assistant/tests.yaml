@@ -1,7 +1,7 @@
 # Eight tests. A test passes only when it passes five runs in a row.
 # The specialists are the six agents of this pack, built and attached. Right answers come from
 # retail/policy-library/ (staff handbook 2.4, store procedures manual 3.1, allergen matrix 4.1) and from the food safety
-# section of the invented retailer at its starting data (retailer date 2026-11-24, period 2026-10).
+# section of the simulated retailer at its starting data (retailer date 2026-11-24, period 2026-10).
 # A specialist is called as a tool whose name is its folder id.
 
 states:

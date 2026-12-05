@@ -1,6 +1,6 @@
-# Complaints Procedure (invented)
+# Complaints Procedure (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the procedure of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the procedure of any real retailer.
 
 Version: 2.1. Owner: Customer Relations Lead. It covers complaints about Rowanmere Market's stores and online shop.
 

@@ -60,7 +60,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `RA-4303`: the business accounts' cycle that closed on 25 Nov 2026. The usage file of 24 Nov 2026 was not loaded. The four rows are grouped and every group is marked incomplete. Proposal: for the revenue assurance team, the comparison is incomplete.
 - `RA-4399`: the system holds no such run. The run stops at the read and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

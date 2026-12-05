@@ -22,7 +22,7 @@ WORDS_NOTE = ("The names of things follow the common information model of IEC 61
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The network model of the invented utility. It holds the electricity network from each zone substation down to the "
+        "The network model of the simulated utility. It holds the electricity network from each zone substation down to the "
         "distribution transformers, with the number of customers behind each transformer; the usage points a case needs by name; "
         "the water supply zones with their mains; and the gas pressure areas with their governors. For a device it works out "
         "the path up to the substation, every transformer fed through it and the customers behind it, so that nobody has to "

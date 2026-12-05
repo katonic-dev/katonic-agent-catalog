@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Product terms MTB-PRD-052: Saver Account, terms
 
 Version 1.5. Owner: Head of Retail Banking. Approved by the Product Committee, 3 March 2026. Next review: March 2027.

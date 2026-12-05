@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the assets and compliance desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its assets, its outages, its reliability returns, its regulator and its connection applications are invented.",
+  "$comment": "What makes the generic case desk the assets and compliance desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its assets, its outages, its reliability returns, its regulator and its connection applications are simulated.",
   "desk": {
     "id": "assets-compliance",
     "name": "Assets and compliance desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No account was supplied with this case. Work from the inspection round, the reliability return or the connection application the case names, read from the utility's systems.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search by round, return, application, asset, transformer, place or kind",
-    "demoNote": "Demo data: the utility, its assets, its outages, its returns, its regulator and its applicants are invented. Nothing here raises a work order, files a return or approves a connection.",
+    "demoNote": "Demo data: the utility, its assets, its outages, its returns, its regulator and its applicants are simulated. Nothing here raises a work order, files a return or approves a connection.",
     "listFields": [
       "when"
     ],

@@ -2,7 +2,7 @@
 
 One row for each line: what it is, what it sells for, what it costs, and who supplies it. Seven of the lines are
 the grocery, chilled, frozen and personal care items the online shop's orders already name, with the same ids and
-prices. Everything here is invented.
+prices. Everything here is simulated.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from datetime import date, timedelta
 
 from .seed_base import VAT_RATE, money
 
-NOTICE = "Rowanmere Group is invented, and so is this document. It is not the document of any real retailer."
+NOTICE = "Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer."
 
 CATEGORIES = ["ambient_grocery", "chilled_food", "frozen_food", "bakery", "fresh_produce", "drinks", "household",
               "personal_care"]

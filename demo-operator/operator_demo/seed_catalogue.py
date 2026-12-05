@@ -1,7 +1,7 @@
 """Seed data for the catalogue system: plans, add-ons, roaming zones and rates, devices, the published terms and the
 approved retention offers.
 
-Everything is invented. The catalogue gives no people. A plan and an add-on use three words of the public standard TMF620
+Everything is simulated. The catalogue gives no people. A plan and an add-on use three words of the public standard TMF620
 (lifecycleStatus, productOfferingPrice, productOfferingTerm); everything else is the operator's own, in plain words.
 
 Three things are kept on purpose:

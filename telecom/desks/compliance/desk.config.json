@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the compliance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its regulator, its returns, its customers and their requests are invented.",
+  "$comment": "What makes the generic case desk the compliance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its regulator, its returns, its customers and their requests are simulated.",
   "desk": {
     "id": "compliance",
     "name": "Compliance desk",
@@ -32,7 +32,7 @@
     "noTextNote": "No account was supplied with this case. Work from the return or the request the case names, read from the operator's compliance system.",
     "askPlaceholder": "For example: which record gives the figure without the outage's tickets?",
     "searchPlaceholder": "Search by id, outage, customer or requester",
-    "demoNote": "Demo data: the operator, its regulator, its returns, its customers and their requests are invented. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.",
+    "demoNote": "Demo data: the operator, its regulator, its returns, its customers and their requests are simulated. Nothing here is a real person, a real return or a real decision, and nothing is sent to any regulator or any person.",
     "listFields": [
       "queue"
     ],

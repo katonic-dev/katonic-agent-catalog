@@ -249,7 +249,7 @@ TREND_LINES = {"CH-5508": "rising", "FZ-5603": "rising", "BK-5702": "rising", "D
 def make_market_notes(today: date) -> dict:
     notes = [{"note_id": i, "dated": d_ago(today, ago), "source": source, "in_writing": written, "text": text}
              for i, ago, source, written, text in _NOTES]
-    lines = ["MARKET NOTES (invented). Kept by the buying office of Rowanmere Market. Every source and figure is made up.",
+    lines = ["MARKET NOTES (simulated). Kept by the buying office of Rowanmere Market. Every source and figure is made up.",
              "Each line: note id | date | source | in writing or not | the note.", ""]
     lines += [f"{n['note_id']} | {n['dated']} | {n['source']} | {'in writing' if n['in_writing'] else 'not in writing'} | {n['text']}"
               for n in notes]

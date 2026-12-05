@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the investigations desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its claimants, its claims, its parties and its public notices are invented.",
+  "$comment": "What makes the generic case desk the investigations desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its claimants, its claims, its parties and its public notices are simulated.",
   "desk": {
     "id": "investigations",
     "name": "Investigations desk",
@@ -33,7 +33,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the claim the case names, read from the insurer's investigations system.",
     "askPlaceholder": "For example: which record gives the date of the estimate?",
     "searchPlaceholder": "Search by claimant, claim id or kind",
-    "demoNote": "Demo data: the insurer, its claimants, its claims, its parties and its public notices are invented. Nothing here is a finding about a claim or about any person.",
+    "demoNote": "Demo data: the insurer, its claimants, its claims, its parties and its public notices are simulated. Nothing here is a finding about a claim or about any person.",
     "listFields": [
       "reference"
     ],

@@ -21,7 +21,7 @@ from operator_demo.seed_common import long_date  # noqa: E402
 LIBRARY = Path(__file__).resolve().parents[2] / "telecom" / "library"
 OUT = LIBRARY / "site-manuals"
 OUT_ASSURANCE = LIBRARY / "service-assurance"
-NOTICE = ("Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real "
+NOTICE = ("Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real "
           "operator, a real site or real equipment, and nothing here is an instruction for real work on site.")
 DATA = build_all(date(2026, 11, 28))   # the dates of revision are written for the operator date 28 Nov 2026
 MANUALS = DATA["fd_site_manuals"]
@@ -36,7 +36,7 @@ def page_line(p: dict) -> str:
 
 def markdown(m: dict) -> str:
     site = DATA["inv_sites"][m["site_id"]]
-    lines = [f"# {m['id']} {m['title']} (invented)", "", f"Larkstone Telecom (invented). Site manual {m['id']}, for {site['name']}, "
+    lines = [f"# {m['id']} {m['title']} (simulated)", "", f"Larkstone Telecom (simulated). Site manual {m['id']}, for {site['name']}, "
              f"{m['site_id']}, in the {m['zone']} zone of the {site['region']} region.", "", f"> {NOTICE}", "", "## Pages", ""]
     for p in m["pages"]:
         lines += [page_line(p), ""]
@@ -44,8 +44,8 @@ def markdown(m: dict) -> str:
 
 
 def procedure_markdown() -> str:
-    lines = ["# The diagnosis procedure for a customer's fault (invented)", "",
-             "Larkstone Telecom (invented). The diagnosis procedure DG-1 to DG-7, for a customer's fault on a home broadband line.",
+    lines = ["# The diagnosis procedure for a customer's fault (simulated)", "",
+             "Larkstone Telecom (simulated). The diagnosis procedure DG-1 to DG-7, for a customer's fault on a home broadband line.",
              "", f"> {NOTICE}", "", "## Steps", ""]
     for s in DATA["as_diagnosis_procedure"].values():
         lines += [f"**{s['id']} {s['title']}.** {s['text']}", ""]
@@ -58,8 +58,8 @@ def fault_markdown() -> str:
     names = {"lowest_optical_power_dbm": ("lowest optical power", "dBm"), "highest_temperature_c": ("highest temperature", "degrees C"),
              "lowest_battery_voltage_v": ("lowest battery voltage", "V"), "battery_age_months": ("battery age", "months"),
              "errors_a_day": ("errors on the port", "a day")}
-    lines = ["# The fault history of the network equipment (invented)", "",
-             "Larkstone Telecom (invented). The past faults FLT-01 to FLT-13, each with the model it was on, what failed, its date, "
+    lines = ["# The fault history of the network equipment (simulated)", "",
+             "Larkstone Telecom (simulated). The past faults FLT-01 to FLT-13, each with the model it was on, what failed, its date, "
              "and the readings of the 14 days before it as the performance system summarised them then.", "", f"> {NOTICE}", "",
              "## Past faults", ""]
     for f in DATA["pf_fault_history"].values():
@@ -84,7 +84,7 @@ def pdf(title: str, intro: str, heading: str, paragraphs: list[str], path: Path,
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{footer_id}. Larkstone Telecom (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{footer_id}. Larkstone Telecom (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
@@ -92,7 +92,7 @@ def pdf(title: str, intro: str, heading: str, paragraphs: list[str], path: Path,
     for text in paragraphs:
         story.append(Paragraph(_bold(text), body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=title, author="Larkstone Telecom (invented)")
+                            title=title, author="Larkstone Telecom (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
@@ -114,7 +114,7 @@ def write(folder: Path, name: str, text: str) -> None:
     heading_at = next(i for i, x in enumerate(lines) if x.startswith("## "))
     paragraphs = [x for x in lines[heading_at + 1:] if x.strip()]
     try:
-        pdf(title, intro, lines[heading_at][3:], paragraphs, folder / f"{name}.pdf", title.split(" (invented)")[0])
+        pdf(title, intro, lines[heading_at][3:], paragraphs, folder / f"{name}.pdf", title.split(" (simulated)")[0])
         print("wrote", name, "as Markdown and PDF")
     except ImportError:
         print("wrote", name, "as Markdown only: the reportlab package is not installed")

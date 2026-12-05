@@ -13,7 +13,7 @@ states:
   bank_connected: >
     The manager, which holds no tool, with its three specialists attached,
     each specialist with only the tools agent.yaml gives it. The IT
-    operations system of the invented bank connected. The bank at its
+    operations system of the simulated bank connected. The bank at its
     starting data.
   incident_evidence_alone: >
     The specialist Incident Evidence built on its own, with only its three

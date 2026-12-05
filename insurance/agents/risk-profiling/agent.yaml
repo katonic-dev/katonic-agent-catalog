@@ -22,7 +22,7 @@ platform:
   tier: reasoning
 
 # The query is structured, not free text: one measure, up to two fields to
-# group by, and filters from fixed lists. The invented insurer's portfolio
+# group by, and filters from fixed lists. The simulated insurer's portfolio
 # system runs it, does the sums and the shares, and returns the query in
 # words. It also measures the warehouse against each concentration limit. The
 # agent compares no figure to a limit itself.

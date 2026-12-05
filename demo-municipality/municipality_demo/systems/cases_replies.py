@@ -309,7 +309,7 @@ def register(app, ctx: Ctx) -> None:
          "held for the team leader and not for an agent: the wrapper of Citizen Correspondence Reply calls it only after the "
          "team leader approves. sent_by, the team leader's name, is required. With no version given, the latest saved draft "
          "is sent. The draft becomes a sent reply under its reply id, with its text and format, who sent it and when, and the "
-         "request's history notes it. The invented authority sends nothing real. Refused with 409 and the sentence 'No draft "
+         "request's history notes it. The simulated authority sends nothing real. Refused with 409 and the sentence 'No draft "
          "reply is saved for this request. Nothing was sent.' when no draft is saved; refused with 409 when no draft has the "
          "version given or that version is already sent; refused with 422 when no name is given. It closes nothing and "
          "changes no status.")
@@ -337,7 +337,7 @@ def register(app, ctx: Ctx) -> None:
             st.save()
         return {"applied": True, "kind": "change", "request_id": r["id"], "sent": record,
                 "message": (f"Reply {record['id']} (draft version {version}) of {r['id']} is recorded as sent by "
-                            f"{body.sent_by}. Nothing real was sent: the authority is invented. The request's status is "
+                            f"{body.sent_by}. Nothing real was sent: the authority is simulated. The request's status is "
                             "unchanged.")}
 
     @reg(app, "get", "/replies/{reply_id}", "get_reply", "Get one reply sent",

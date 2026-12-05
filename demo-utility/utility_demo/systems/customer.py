@@ -181,7 +181,7 @@ class ArrangementAssessment(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The customer system of the invented utility. It holds the customers; their accounts, each on a usage point of the "
+        "The customer system of the simulated utility. It holds the customers; their accounts, each on a usage point of the "
         "network model; the bills, each with its lines, its total and the two reads it was made from (actual or estimated), "
         "which the meter system also holds; the payments; the tariffs and service terms as fourteen numbered sections TS-1 to "
         "TS-14; the payment arrangement requests; the arrangement policy PA-1 to PA-6; and the hardship register. For a bill it "

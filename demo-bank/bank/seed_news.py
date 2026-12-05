@@ -1,6 +1,6 @@
-"""Seed data, part 6: an invented press archive for adverse media screening.
+"""Seed data, part 6: a simulated press archive for adverse media screening.
 
-Two invented outlets. 25 articles with fixed ids. The groups are: adverse coverage of people and companies that are
+Two simulated outlets. 25 articles with fixed ids. The groups are: adverse coverage of people and companies that are
 in the data (ART-6001 to 6006), namesakes who are plainly someone else (6007 to 6011), neutral or good news about
 customers (6012 to 6015) and unrelated noise (6016 to 6025). SCENARIOS.md has a table per subject.
 """

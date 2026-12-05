@@ -28,9 +28,9 @@ def test_the_markdown_file_is_what_the_data_gives(doc_id):
 
 
 @pytest.mark.parametrize("doc_id", IDS)
-def test_the_first_line_says_the_document_is_invented(doc_id):
+def test_the_first_line_says_the_document_is_simulated(doc_id):
     first = (docs.OUT / f"{docs.FILES[doc_id]}.md").read_text(encoding="utf-8").splitlines()[0]
-    assert first.startswith(f"# {doc_id} ") and "invented" in first
+    assert first.startswith(f"# {doc_id} ") and "simulated" in first
 
 
 @pytest.mark.parametrize("doc_id", IDS)
@@ -47,6 +47,6 @@ def test_a_pdf_stands_beside_each_markdown_file(doc_id):
     assert pdf.is_file() and pdf.read_bytes()[:5] == b"%PDF-"
 
 
-def test_the_folder_has_a_readme_that_says_the_documents_are_invented():
+def test_the_folder_has_a_readme_that_says_the_documents_are_simulated():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert "invented" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.FILES.values())
+    assert "simulated" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.FILES.values())

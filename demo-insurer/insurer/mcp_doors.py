@@ -21,7 +21,7 @@ from fastapi import FastAPI, Request
 from starlette.responses import Response, StreamingResponse
 
 from .common import Ctx, public_scheme, DemoJSONResponse, KEY_HEADER, WRAPPER, key_is_valid, effect_of
-from .config import INVENTED_NOTICE
+from .config import SIMULATED_NOTICE
 from .runs import effects_problem, parse_effects, tool_effect, unknown_names_text, unknown_tool_arguments
 
 SUPPORTED = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
@@ -230,7 +230,7 @@ def install_mcp(app: FastAPI, ctx: Ctx) -> None:
             return ok({"protocolVersion": asked if asked in SUPPORTED else SUPPORTED[-1],
                        "capabilities": {"tools": {"listChanged": False}},
                        "serverInfo": {"name": f"thornmere-mutual-insurance-{system}", "version": "1.0.0"},
-                       "instructions": f"{INVENTED_NOTICE} {summary_line}"})
+                       "instructions": f"{SIMULATED_NOTICE} {summary_line}"})
         if method == "ping":
             return ok({})
         if method == "tools/list":

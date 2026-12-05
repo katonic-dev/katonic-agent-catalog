@@ -482,7 +482,7 @@ def register(app, ctx: Ctx) -> None:
          "Record that the commercial manager approved and sent a dispute reply (change)",
          "Record that a named commercial manager approved one saved draft reply of a case and sent it in their name. This is a "
          "change for a named person, held for the commercial manager and not for an agent; the wrapper of Demurrage and "
-         "Detention Review calls it only after the commercial manager approves. The invented operator sends nothing real: it "
+         "Detention Review calls it only after the commercial manager approves. The simulated operator sends nothing real: it "
          "records on the case who sent the reply, the role, the date, the draft version it came from, the approval note and the "
          "text, and sets the case's status to answered. With no version given, the latest saved draft is sent. Refused with 409 "
          "and \"No draft reply is saved for this case. Nothing was sent.\" when no draft is saved; refused with 409, and nothing "
@@ -508,4 +508,4 @@ def register(app, ctx: Ctx) -> None:
             st.save()
         return {"applied": True, "kind": "change", "case_id": x["id"], "reply": reply,
                 "message": f"The reply on {x['id']} is recorded as sent by {body.sent_by}, from draft version {version}. Nothing "
-                           "real was sent: the operator is invented. No charge was changed."}
+                           "real was sent: the operator is simulated. No charge was changed."}

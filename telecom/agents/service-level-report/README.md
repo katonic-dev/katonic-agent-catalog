@@ -51,7 +51,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `CTR-4805`: the service desk and the field technician give different causes. Disagree; SL-1 99.843 percent, missed.
 - `CTR-4801` for November 2026: the month is not over, and nothing is measured.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

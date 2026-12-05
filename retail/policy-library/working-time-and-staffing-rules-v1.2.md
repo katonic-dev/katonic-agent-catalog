@@ -1,6 +1,6 @@
-# Working Time and Staffing Rules (invented)
+# Working Time and Staffing Rules (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the document of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer.
 
 Version: 1.2. Owner: Head of People. A draft roster is checked against these rules before it is published.
 
@@ -10,7 +10,7 @@ Hours are counted from the start of a shift to its end, and a break is part of t
 
 ## Part A. Working time rules of Meridia, as the company states them
 
-Part A states the working time rules of Meridia as the company states them for its managers. Meridia is an invented country, and these are not the rules of any real country.
+Part A states the working time rules of Meridia as the company states them for its managers. Meridia is a simulated country, and these are not the rules of any real country.
 
 ### WT-1. Maximum shift length
 

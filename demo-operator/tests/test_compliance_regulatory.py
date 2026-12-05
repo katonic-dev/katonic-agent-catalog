@@ -143,7 +143,7 @@ def test_a_feed_that_cannot_be_read_lists_none_of_its_publications(client):
     body = week(client)
     assert [p["id"] for p in body["items"]] == ["PUB-5703", "PUB-5701", "PUB-5702"] and body["regulators_not_read"] == ["MDPO"]
     mdpo = next(s for s in body["source_status"] if s["regulator"] == "MDPO")
-    assert mdpo["sentence"] == ("The feed of the Meridia Data Protection Office (invented) could not be read on 28 Nov 2026 at 06:00. "
+    assert mdpo["sentence"] == ("The feed of the Meridia Data Protection Office (simulated) could not be read on 28 Nov 2026 at 06:00. "
                                 "None of its publications is listed. That does not mean the MDPO published nothing: what it published "
                                 "cannot be told.")
     assert client.get(f"{C}/feeds/run-a/mdpo.xml").status_code == 503
@@ -157,7 +157,7 @@ def test_the_feeds_serve_the_same_publications(client):
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/rss+xml")
     for pid in ("PUB-5701", "PUB-5702", "PUB-5703", "PUB-5700", "PUB-5698"):
         assert f">{pid}</guid>" in r.text
-    assert "PUB-5704" not in r.text and "within 20 days of receiving it" in r.text and "invented" in r.text
+    assert "PUB-5704" not in r.text and "within 20 days of receiving it" in r.text and "simulated" in r.text
     mdpo = client.get(f"{C}/feeds/default/mdpo.xml").text
     assert mdpo.index("PUB-5706") < mdpo.index("PUB-5704")
     assert client.post(f"{C}/feeds/default/mca/publish").status_code == 401

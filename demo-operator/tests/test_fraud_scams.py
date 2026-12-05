@@ -501,7 +501,7 @@ def test_the_people_who_reported_are_the_customer_systems_own_records(client, st
     assert senders & held == {"+999 555 3318"}, "one sender number, and only one, is a Larkstone line"
 
 
-def test_every_sender_and_web_address_is_invented(store):
+def test_every_sender_and_web_address_is_simulated(store):
     for r in store.data["fr_scm_reports"].values():
         assert r["sender"].startswith("+999 555 ") or re.fullmatch(r"[A-Z-]+", r["sender"]), r["sender"]
         for address in re.findall(r"[a-z0-9-]+\.[a-z]{2,}", r["wording"] or ""):

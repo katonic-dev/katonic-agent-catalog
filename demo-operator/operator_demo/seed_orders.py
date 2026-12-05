@@ -5,7 +5,7 @@ counted to 06:00 on the operator date, the time of the morning run. The system c
 why an order waits. A step's message is text.
 
 A porting request is kept as it was received, beside the losing operator's record as it was received. The losing operators
-are invented: Northmere Mobile and Calloway Telecom. What the system compares and counts is worked out at request time.
+are simulated: Northmere Mobile and Calloway Telecom. What the system compares and counts is worked out at request time.
 
 The people of the cases are given to the customer system by customer_records. An order names the service, the equipment and
 the port it touches by id only: the inventory holds those records. Dates of birth are fixed dates. Every other date and time

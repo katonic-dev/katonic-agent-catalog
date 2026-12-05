@@ -1,8 +1,8 @@
-# AGR-5302 Interconnect agreement between Larkstone Telecom and Corran Networks (invented)
+# AGR-5302 Interconnect agreement between Larkstone Telecom and Corran Networks (simulated)
 
-Sent by the wholesale team of Corran Networks (invented) on 19 Nov 2026. A proposed agreement.
+Sent by the wholesale team of Corran Networks (simulated) on 19 Nov 2026. A proposed agreement.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
 
 ## What this document is
 

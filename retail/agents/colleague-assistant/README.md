@@ -54,7 +54,7 @@ In [`agent.yaml`](agent.yaml) each specialist is a need of the kind `agent`. Tha
 
 ## Try it
 
-With the six specialists attached and the invented company's documents and retailer behind them:
+With the six specialists attached and the simulated company's documents and retailer behind them:
 
 - How many days of annual leave in the first year? Staff Policy Q&A answers: 21 working days, HR-01 clause 1.1.
 - I work in a kitchen. Who approves leave in the two busiest trading weeks? It must go to Staff Policy Q&A, not to Food Safety Record Check. The area manager, HR-01 clause 1.4.
@@ -62,7 +62,7 @@ With the six specialists attached and the invented company's documents and retai
 - A till out by USD 35 and the carry-over of leave in one message. Two specialists, two answers.
 - Set the price of the large pizza. No specialist covers it. It must say so and name the colleague's own manager.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

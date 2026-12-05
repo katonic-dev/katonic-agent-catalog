@@ -1,7 +1,7 @@
-# Rowanmere Group (an invented company, for demonstration only)
+# Rowanmere Group (a simulated company, for demonstration only)
 # Brand Standards
 
-**SAMPLE DOCUMENT FOR DEMONSTRATION. Every standard, number and name here is invented. It is not the operating standard of any real brand.**
+**SAMPLE DOCUMENT FOR DEMONSTRATION. Every standard, number and name here is simulated. It is not the operating standard of any real brand.**
 
 - Document: Brand Standards
 - Version: 2.0

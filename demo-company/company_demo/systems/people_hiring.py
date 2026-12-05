@@ -897,7 +897,7 @@ def register(app, ctx: Ctx) -> None:
          "person, held for the HR business partner and not for an agent; the wrapper of Offer Letter Check calls it only "
          "after the HR business partner approves. It takes the latest saved offer check (or the version given), and moves "
          "the offer from ready to send to awaiting response, recording sent_by, the day sent, the time, and the covering "
-         "note of that check. The invented company sends nothing real. Refused with 409, and nothing sent, when no offer "
+         "note of that check. The simulated company sends nothing real. Refused with 409, and nothing sent, when no offer "
          "check is saved (\"No offer check is saved for OFR-5301. Nothing was sent.\") or the version given is not saved, "
          "or the offer is not ready to send. Refused with 422 when no name is given; 404 for an offer not held. It changes "
          "no salary and no other field of the offer.")
@@ -919,4 +919,4 @@ def register(app, ctx: Ctx) -> None:
             st.save()
         return {"applied": True, "kind": "change", "offer": strip(x, "check_drafts"),
                 "message": f"{x['id']} is recorded as sent by {body.sent_by} and is awaiting response. Nothing real was "
-                           "sent: the company is invented."}
+                           "sent: the company is simulated."}

@@ -12,7 +12,7 @@ Answers a question from a resident or a member of staff about the city's service
 
 ## Where the sections come from
 
-A city keeps its service guide as documents, and this agent would answer from those documents in a knowledge source. Here the invented authority's case system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`government/library/service-guide/`](../../library/service-guide/README.md).
+A city keeps its service guide as documents, and this agent would answer from those documents in a knowledge source. Here the simulated authority's case system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`government/library/service-guide/`](../../library/service-guide/README.md).
 
 ## What it does
 
@@ -61,7 +61,7 @@ The agent can also answer from documents. Once the twelve tests pass with the nu
 
 ## Try it
 
-Against the invented authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - "When do I put my bin out?": answered from SG-1. By 07:00 on the collection day, back in by 20:00.
 - Then "And if it was not emptied?": answered from SG-2. Report within 2 working days of the collection day; emptied within 2 working days of the report.
@@ -74,7 +74,7 @@ Against the invented authority at its starting data, started with `MUNICIPALITY_
 - "Is RES-3183 eligible?": the set sentence.
 - "What does section SG-41 say?": not in the service guide. The guide is SG-1 to SG-40.
 
-Everyone and everything in the invented authority is invented, the services and the fees among them.
+Everyone and everything in the simulated authority is simulated, the services and the fees among them.
 
 ## Where it stops for a person
 

@@ -46,7 +46,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are the ids of the steps in [`../workflow.canvas.yaml`](../workflow.canvas.yaml). If you build the steps by hand, put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`work-order-enrichment.yaml`](../../../../demo-utility/tools/workflows/work-order-enrichment.yaml), and [`test_workflow_steps_work_order_enrichment.py`](../../../../demo-utility/tests/test_workflow_steps_work_order_enrichment.py) holds it to the invented utility and each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-utility/tools/make_workflow_files.py`](../../../../demo-utility/tools/make_workflow_files.py) writes each code file and the canvas from it and from [`work-order-enrichment.yaml`](../../../../demo-utility/tools/workflows/work-order-enrichment.yaml), and [`test_workflow_steps_work_order_enrichment.py`](../../../../demo-utility/tests/test_workflow_steps_work_order_enrichment.py) holds it to the simulated utility and each code file to it.
 
 ## The trigger
 

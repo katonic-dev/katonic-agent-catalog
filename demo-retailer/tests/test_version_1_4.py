@@ -118,7 +118,7 @@ def test_a_roster_holds_colleagues_by_id_and_role_and_every_shift(client):
 def test_the_rules_are_served_and_are_the_library_document(client):
     rules = get(client, "/people/rules")
     assert (rules["document"], rules["version"], rules["owner"]) == ("Working Time and Staffing Rules", "1.2", "Head of People")
-    assert "invented" in rules["notice"] and "not the rules of any real country" in rules["part_a"]
+    assert "simulated" in rules["notice"] and "not the rules of any real country" in rules["part_a"]
     assert [r["rule"] for r in rules["rules"]] == RULE_IDS
     assert [r["part"] for r in rules["rules"]] == ["working_time"] * 8 + ["staffing"] * 3
     limits = {r["rule"]: (r["limit"], r["unit"]) for r in rules["rules"]}
@@ -129,7 +129,7 @@ def test_the_rules_are_served_and_are_the_library_document(client):
     assert "contracted hours" in rules["what_the_rules_do_not_decide"]
     text = (LIBRARY / "working-time-and-staffing-rules-v1.2.md").read_text(encoding="utf-8")
     assert text == rules_markdown() == rules["text"]
-    assert "invented" in text.splitlines()[0] and "Version: 1.2" in text
+    assert "simulated" in text.splitlines()[0] and "Version: 1.2" in text
     table = rows("WT-", ROSTER_TEXT) + rows("SR-", ROSTER_TEXT)
     assert [(r[0], r[1], r[2]) for r in table] == [(r["rule"], r["title"], r["text"]) for r in rules["rules"]]
     for r in rules["rules"]:
@@ -535,7 +535,7 @@ def test_seventeen_questions_and_where_each_is_answered(client, store):
     assert [q["asked_on"] for q in listed["items"]] == sorted(q["asked_on"] for q in listed["items"])
     manual = (LIBRARY / "franchise-operations-manual-v3.0.md").read_text(encoding="utf-8")
     standards = (LIBRARY / "brand-standards-v2.0.md").read_text(encoding="utf-8")
-    assert "invented" in manual.splitlines()[0] and "Version: 3.0" in manual
+    assert "simulated" in manual.splitlines()[0] and "Version: 3.0" in manual
     kinds = []
     for q, (qid, fid, asked, kind, where, question, short) in zip(listed["items"], table):
         one = get(client, f"/franchise/questions/{qid}")
@@ -755,7 +755,7 @@ def test_the_openapi_documents_of_version_1_4(client):
     seen = {}
     for system in ("people", "franchise", "stores"):
         doc = client.get(f"/{system}/openapi.json").json()
-        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "invented" in doc["info"]["description"].split(".")[0].lower()
+        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "simulated" in doc["info"]["description"].split(".")[0].lower()
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
@@ -764,7 +764,7 @@ def test_the_openapi_documents_of_version_1_4(client):
                 for p in op.get("parameters", []):
                     assert p.get("description"), (op["operationId"], p["name"])
         assert client.get(f"/{system}/docs").status_code == 200 and client.get(f"/{system}/").status_code in (200, 307)
-        assert client.get(f"/{system}/openapi.json").headers["x-demo-data"] == "invented"
+        assert client.get(f"/{system}/openapi.json").headers["x-demo-data"] == "simulated"
     by_system = {s: sorted(op for op, (owner, _, _) in seen.items() if owner == s) for s in ("people", "franchise", "stores")}
     assert (len(by_system["people"]), len(by_system["franchise"]), len(by_system["stores"])) == (5, 4, 11)
     assert by_system["people"] == ["get_draft_roster", "get_working_time_rules", "list_draft_rosters", "publish_roster", "save_roster_check"]
@@ -788,7 +788,7 @@ def test_the_new_systems_need_a_key(client):
         assert client.get(path).status_code == 401
         assert client.get(path, headers={"Authorization": f"Bearer {KEY}"}).status_code == 200
         assert client.get(path, headers=H).json()["demo_data"] is True
-        assert client.get(path, headers=H).headers["x-demo-data"] == "invented"
+        assert client.get(path, headers=H).headers["x-demo-data"] == "simulated"
     assert client.post(f"/people/rosters/{ROSTER}/check", json={}).status_code == 401
     assert client.post(f"/stores/incident-accounts/{ACCOUNT}/submit", json={}).status_code == 401
     assert client.post("/admin/reset/people").status_code == 401 and client.post("/admin/simulate/shift-end").status_code == 401
@@ -862,7 +862,7 @@ def test_the_drafts_of_version_1_4_are_described_for_a_tool_and_write_through(cl
     init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}
     for system in ("people", "franchise"):
         r = client.post(f"/{system}/mcp", json=init, headers=head).json()["result"]
-        assert r["serverInfo"]["name"] == f"rowanmere-group-{system}" and "invented" in r["instructions"]
+        assert r["serverInfo"]["name"] == f"rowanmere-group-{system}" and "simulated" in r["instructions"]
 
 
 def test_the_landing_page_and_the_readme_show_version_1_4(client):
