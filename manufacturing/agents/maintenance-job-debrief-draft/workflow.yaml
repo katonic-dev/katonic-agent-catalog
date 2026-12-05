@@ -1,0 +1,30 @@
+# The workflow of this agent, so that a maintenance job that is finished starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ with one model step (see workflow/README.md): a Code step finds the finished maintenance job,
+# a Tool step reads its question, a model picks one choice from each closed list, a Code step reads the answer, a Tool
+# step reads the record with every pick measured, a Code step writes every row from the system's fields and sentences,
+# a Tool step saves the draft and a last Code step writes the reply. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Maintenance Job Debrief Draft
+agent: maintenance-job-debrief-draft
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run debriefs one finished maintenance job against the rules MD-1 to MD-5. A model picks the failure code and the follow-up work from closed lists, the CMMS measures each pick, and the run saves the debrief as a draft and returns it for the maintenance planner.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: maintenance-job-finished
+  schedule: null
+  # The arrival carries the new finished maintenance job's id as its item id, and its message names it; the first Code step takes it from there.
+form:
+  - {id: job_id, label: Finished maintenance job, kind: text, required: true, example: MJD-0000}
+message: "Draft the debrief of finished maintenance job {{job_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result_goes_to: The person who started the run, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (MJD-8701, MJD-8702, MJD-8703, MJD-8704). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with list_debrief_drafts, and the record itself is as it was."
+  - "Started once with MJD-8799. The run ends at the step that reads it, with the system's own words, and nothing is saved."
+  - "Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no job and that nothing was saved."
+  - "Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the trigger. The first Code step reads the value in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."

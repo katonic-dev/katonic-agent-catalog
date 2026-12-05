@@ -1,0 +1,64 @@
+# Maintenance Job Debrief Draft, Code step 3: read the model's answer and write it for the second read. The same text as answer_of in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def answer_of(reply, question):
+    """The model's answer as JSON text for the second read: one pick for each item, each with its choice and the words
+    it rests on. The reply may come as JSON text, in a code fence, or as a value with the text under "text". A reply that
+    is not one JSON object with a list of picks, an item picked twice, or an item the question does not ask for stops the
+    run. A choice on its list is written as the list writes it. Whether a choice is on its list and its words stand in
+    the record is measured again by the system, in the second read."""
+    items = _loaded(question)["added_by_the_company"]["question"]["items"]
+    asked = [item["item"] for item in items]
+    lists = {item["item"]: [c["choice"] for c in item["choices"]] for item in items}
+    if isinstance(reply, dict) and isinstance(reply.get("text"), str) and "picks" not in reply:
+        reply = reply["text"]
+    if isinstance(reply, str):
+        text = reply.strip()
+        fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
+        try:
+            reply = json.loads(fenced.group(1) if fenced else text)
+        except ValueError:
+            raise SystemExit("The model's answer is not one JSON object. %s" % NOTHING)
+    picks = reply.get("picks") if isinstance(reply, dict) else None
+    if not isinstance(picks, list) or not all(isinstance(p, dict) for p in picks):
+        raise SystemExit("The model's answer holds no list of picks. %s" % NOTHING)
+    out = []
+    for p in picks:
+        item, choice = _plain(p.get("item")).lower(), _plain(p.get("choice"))
+        listed = [c for c in lists.get(item, []) if c.lower() == choice.lower()]
+        out.append({"item": item, "choice": listed[0] if listed else choice, "quote": _plain(p.get("quote"))})
+    names = [p["item"] for p in out]
+    twice = sorted(set(i for i in names if names.count(i) > 1))
+    if twice:
+        raise SystemExit("The model's answer picks for %s more than once. %s" % (_and(twice), NOTHING))
+    other = [i for i in names if i not in asked]
+    if other:
+        raise SystemExit("The model's answer picks for %s, which the question does not ask for. %s"
+                         % (_and([i or "an item without a name" for i in other]), NOTHING))
+    return json.dumps({"picks": out}, ensure_ascii=False)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+reply = $n_pick_the_answers
+question = {{n_get_debrief_question}}
+print(answer_of(reply, question), end="")

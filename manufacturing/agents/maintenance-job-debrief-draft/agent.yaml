@@ -1,0 +1,43 @@
+id: maintenance-job-debrief-draft
+name: Maintenance Job Debrief Draft
+pack: manufacturing
+area: Maintenance
+summary: 'Reads a finished maintenance job, the technician''s notes, the parts issued and the labour booked, and drafts the
+  completion record with a failure code picked from the code list and the follow-up work noted, each pick measured
+  by the CMMS, against the rules MD-1 to MD-5. The maintenance planner confirms it; it writes nothing to the job''s
+  history.'
+type: workflow
+form: event-triggered
+started_by: A maintenance job being finished, or a maintenance planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: balanced
+# A person in Work Room, or a maintenance job that is finished, sends one message with the finished maintenance job and reads
+# the reply. One read gives the job's question: the notes line by line and two closed lists,
+# the failure code list and the lines of the notes. A model picks one choice from each, with the words it rests on. A
+# second read gives the whole case with every pick measured: the job as held and, under what the company worked out, one
+# row for each point with a standing and a sentence, the headline, who decides, and the proposal the rules give. So code
+# writes every row.
+needs:
+- id: cmms-system
+  kind: api
+  required: true
+  label: The company's CMMS, to read a finished job's debrief question, to read the job with an answer measured, and to save
+    a draft job debrief
+  operations:
+  - get_debrief_question
+  - get_job_debrief_check
+  - save_debrief_draft
+demo_manufacturer_systems:
+- cmms
+stops_for_a_person:
+- The maintenance planner confirms the completion record or sends it back. The agent writes no failure code to the
+  job's history.
+- The agent raises no follow-up work order.
+- Where no code of the list fits the notes, the agent says so and makes up no code.
+# Saving a job debrief is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_debrief_draft
+  waits_for_approval: false
