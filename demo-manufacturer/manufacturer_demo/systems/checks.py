@@ -112,9 +112,11 @@ def draft_models(prefix: str, marks: tuple, proposals: tuple, point_help: str, r
 
 def register_check(app, ctx, *, path: str, param: str, param_help: str, kind: str, holder: str, lookup: Callable,
                    whole: Callable, draft_field: str, draft_label: str, draft_path: str, models,
-                   get_op: tuple, case_op: tuple, list_op: tuple, save_op: tuple, saved_sentence: str) -> None:
+                   get_op: tuple, case_op: tuple, list_op: tuple, save_op: tuple, saved_sentence: str,
+                   hide: tuple = ()) -> None:
     """The four operations of one check. Each op is (operationId, summary, description). lookup(id) gives the record or
-    None; whole(record) gives the record as held with the check worked out under added_by_the_company."""
+    None; whole(record) gives the record as held with the check worked out under added_by_the_company. hide names the
+    draft fields of another check on the same record, left out of this check's reads."""
     st = ctx.store
     _, body_model = models
     ident = Path(..., description=param_help)
@@ -127,7 +129,7 @@ def register_check(app, ctx, *, path: str, param: str, param_help: str, kind: st
         return r
 
     def held(record: dict) -> dict:
-        return received_only(record, {draft_field: draft_label})
+        return received_only({k: v for k, v in record.items() if k not in hide}, {draft_field: draft_label})
 
     def get_record(**kw):
         return held(found(kw[param]))

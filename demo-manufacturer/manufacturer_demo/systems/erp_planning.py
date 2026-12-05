@@ -132,7 +132,7 @@ def register(app, ctx: Ctx) -> None:
         app, ctx, path="planning-groups/{id}", param="group_id", param_help="The planning group's id, for example PLG-6101.",
         kind="planning group", holder="ERP", lookup=lambda x: d().get("erp_planning_groups", {}).get(x),
         whole=lambda g: outlook_of(d(), g, today()), draft_field="outlook_drafts", draft_label="shortage_outlooks",
-        draft_path="shortage-outlooks", models=models,
+        draft_path="shortage-outlooks", models=models, hide=("late_drafts",),
         get_op=("get_planning_group", "Get one planning group as held",
                 "Read one planning group as held: id, name, plant_id, planner_id and item_ids, the made items it plans. "
                 "Nothing is worked out here: the outlook read does that. Saved outlooks are not part of this read: "

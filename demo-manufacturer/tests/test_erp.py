@@ -65,7 +65,7 @@ def test_each_kind_of_not_ready_and_what_cannot_be_told(client):
 
 def test_the_rules_the_orders_and_an_order_not_held(client):
     assert [x["id"] for x in get(client, "/readiness-rules")["items"]] == ["RD-1", "RD-2", "RD-3", "RD-4", "RD-5"]
-    assert get(client, "/production-orders?plant_id=PLT-2")["count"] == 5
+    assert get(client, "/production-orders?plant_id=PLT-2")["count"] == 9
     assert get(client, "/production-orders/PRO-7101")["drafts_on_file"] == {"readiness_checks": 0}
     detail = get(client, "/production-orders/PRO-7199/check", 404)["detail"]
     assert detail == ("No production order with id PRO-7199. The ERP holds no production order with that id. Nothing else "
