@@ -9,7 +9,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 ## Four things to know before you read the table
 
 - **A starter pack.** Twelve agents, one proven example of each kind of work a plant does, rather than every agent it could use.
-- **A workflow agent is a workflow of fixed steps.** Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No model writes the reply, and no workflow of this pack has a model step. Each folder's `workflow/README.md` gives the steps, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
+- **A workflow agent is a workflow of fixed steps.** Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No model writes the reply. One workflow, Maintenance Job Debrief Draft, has one model step on the technician's free-text notes: the model picks a failure code and the follow-up line from closed lists, the CMMS measures each pick, and code still writes every row. Each folder's `workflow/README.md` gives the steps, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor.
 - **The system does the sums.** Quantities short, calibration dates against a start day, minutes of downtime, scrap rates against an allowance, readings against their range, days since a ship date and working days to a due date come from the company's systems as figures. The agent's work is the reading.
 - **The systems are the ones a manufacturer runs.** The ERP (planning and master data), the QMS (quality management), the CMMS (maintenance management), the MES (manufacturing execution) and the EHS system (environment, health and safety). The simulated company claims no conformance to any standard.
 
@@ -44,6 +44,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 25 | [Alternate Component Substitution Check](agents/alternate-component-substitution-check/) | When an alternate component is proposed, lists its approvals and the assemblies, open orders and stock the substitution touches | Workflow, event-triggered | Work Room, Automations |
 | 26 | [Preventive Maintenance Compliance Report](agents/preventive-maintenance-compliance-report/) | Each week, reports preventive maintenance compliance by line against the target, with the backlog and each overdue task on a critical asset | Workflow, scheduled | Work Room, Automations |
 | 27 | [Repeat Failure Asset Review](agents/repeat-failure-asset-review/) | Each month, lists the assets with repeated failures of one code in the last 12 months, with the time between them, the downtime and the cost | Workflow, scheduled | Work Room, Automations |
+| 28 | [Maintenance Job Debrief Draft](agents/maintenance-job-debrief-draft/) | When a maintenance job is finished, drafts the completion record with a failure code from the code list and the follow-up work noted, each pick measured by the CMMS, with the parts and labour set against the plan | Workflow with one model step, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_cmms_debriefs import build_debriefs, job_finished
 from .seed_cmms_failures import build_failures
 from .seed_cmms_pm import build_pm
 from .seed_cmms_requests import build_requests, request_raised
@@ -102,7 +103,7 @@ def permits(today: date) -> list[dict]:
 
 
 # Each other agent's seed adds its own record sets to the CMMS here: a function of the company date that gives a dict of sets.
-PARTS: list = [build_requests, build_pm, build_failures]
+PARTS: list = [build_requests, build_pm, build_failures, build_debriefs]
 
 
 def build_cmms(today: date) -> dict:
@@ -143,4 +144,5 @@ def work_order_raised(store, n: int):
     return wid, f"Maintenance work order {wid} is raised on {asset}: {title}, planned for {long_date(d_ahead(today, ahead))}."
 
 
-EVENTS = {"maintenance-work-order-raised": work_order_raised, "maintenance-request-raised": request_raised}
+EVENTS = {"maintenance-work-order-raised": work_order_raised, "maintenance-request-raised": request_raised,
+          "maintenance-job-finished": job_finished}
