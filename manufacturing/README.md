@@ -40,6 +40,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 21 | [Repeat Non-Conformance Pattern List](agents/repeat-non-conformance-pattern-list/) | Each week, lists for a quality review area each repeat of the last 90 days by characteristic, work centre and supplier over the count the rules set, as a corrective action to propose with its reports | Workflow, scheduled | Work Room, Automations |
 | 22 | [Production Part Approval Check](agents/production-part-approval-check/) | When a supplier submits a part approval package, lists each element its submission level requires as present, missing or failing against the drawing: dimensions, material results, capability, control plan | Workflow, event-triggered | Work Room, Automations |
 | 23 | [Supplier Non-Conformance Notice Draft](agents/supplier-non-conformance-notice-draft/) | When a non-conformance report caused by supplier material is raised, drafts the notice and corrective action request to the supplier with the lot, measurements, quantities and cost as evidence | Workflow, event-triggered | Work Room, Automations |
+| 24 | [First Article Inspection Check](agents/first-article-inspection-check/) | When a first article report is submitted, lists each characteristic of the drawing as in tolerance, out of tolerance or not measured, with the drawing revision checked | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

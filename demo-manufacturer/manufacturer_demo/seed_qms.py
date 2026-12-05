@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_qms_approvals import approval_submitted, build_approvals
+from .seed_qms_first_article import build_first_article, first_article_submitted
 from .seed_qms_gauges import build_gauges, calibration_failed
 from .seed_qms_inspection import build_inspection, inspection_lot_created
 from .seed_qms_ncr import build_ncr, non_conformance_raised
@@ -16,11 +17,12 @@ from .seed_qms_scar import build_scar
 from .seed_qms_warranty import build_warranty, warranty_claim_received
 
 PARTS: list = [build_ncr, build_scar, build_warranty, build_procedures, build_gauges, build_inspection, build_patterns,
-               build_approvals, build_notices]
+               build_approvals, build_notices, build_first_article]
 EVENTS: dict = {"non-conformance-raised": non_conformance_raised, "warranty-claim-received": warranty_claim_received,
                 "gauge-calibration-failed": calibration_failed, "inspection-lot-created": inspection_lot_created,
                 "part-approval-submitted": approval_submitted,
-                "supplier-non-conformance-raised": supplier_non_conformance_raised}
+                "supplier-non-conformance-raised": supplier_non_conformance_raised,
+                "first-article-submitted": first_article_submitted}
 
 
 def build_qms(today: date) -> dict:

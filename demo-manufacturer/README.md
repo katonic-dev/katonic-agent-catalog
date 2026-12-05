@@ -15,7 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 44 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 53 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 58 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
@@ -58,6 +58,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
 - A report caused by supplier material NCR-7821 to NCR-7824 is read by `get_supplier_notice`: the supplier, the supplier lot and goods receipt with the quantity affected, each measurement outside its specification, each cost with the total, and the request to contain within 2 and answer within 10 working days (SN-1 to SN-5).
 - Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
+- A first article report FAI-8001 to FAI-8006 is checked by `get_first_article_check`: the drawing revision it was measured to, then each ballooned characteristic in tolerance (a limit included), out of tolerance or not measured, each value counting only with a gauge in calibration on the day (FA-1 to FA-5).
+- Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.
 
 ### CMMS
 
@@ -130,6 +132,7 @@ These routes need the key.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/first-article-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "first-article-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/gauge-calibration-failed` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "gauge-calibration-failed", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/inspection-lot-created` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "inspection-lot-created", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/lot-held-as-suspect` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "lot-held-as-suspect", "item_id": "...", "system": "mes", "demo_data": true}`.

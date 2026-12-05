@@ -1,0 +1,31 @@
+# First Article Inspection Check, Code step 1: the one first article report the message names. The same text as find_report in step.py.
+import re
+
+IDS = r"(?i)\bFAI-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_report(message):
+    """The one first article report id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (report_id: FAI-8001 or report_id FAI-8001), in the form as JSON ({"report_id": "FAI-8001"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(IDS, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no first article report. Give its id, for example FAI-8001. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one first article report, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_report(message), end="")
