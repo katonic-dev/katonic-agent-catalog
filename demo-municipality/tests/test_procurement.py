@@ -14,8 +14,10 @@ SCEN = Path(__file__).resolve().parent.parent / "scenarios"
 ALL_OPS = {"get_evaluation_rules", "list_tenders", "get_tender", "get_tender_evaluation", "list_evaluation_summaries",
            "save_evaluation_summary", "get_bid",
            "get_due_diligence_rules", "get_supplier_due_diligence", "list_due_diligence_checks", "save_due_diligence",
-           "list_debarments", "list_contracts", "get_contract"}
-DRAFTS = {"save_evaluation_summary", "save_due_diligence"}
+           "list_debarments", "list_contracts", "get_contract",
+           # the notices part (procurement_notices)
+           "get_contract_notice_fields", "list_contract_notice_drafts", "save_contract_notice_draft"}
+DRAFTS = {"save_evaluation_summary", "save_due_diligence", "save_contract_notice_draft"}
 
 
 def get(client, path, status=200):

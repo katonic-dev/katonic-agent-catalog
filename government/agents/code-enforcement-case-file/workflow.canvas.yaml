@@ -1,0 +1,148 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 2200
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: report_id
+      type: text
+      label: Violation report, for example ENF-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_report
+  title: Find the report
+  kind: code
+  config:
+    language: python
+    code: "# Code Enforcement Case File, Code step 1: the one violation report id in the message. The same text as find_id in step.py.\nimport re\n\nID = r\"\\bENF-\\d{4}\\b\"\nNOTHING = \"Nothing was prepared or saved.\"\n\n\ndef find_id(message):\n    \"\"\"The one violation report id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run.\"\"\"\n    found = sorted({x.upper() for x in re.findall(ID, str(message or \"\"), re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one violation report by its id, for example ENF-5601. It names %s. %s\"\n                         % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.report_id: read both.\nmessage = r'''$trigger.message $trigger.report_id'''\nprint(find_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_enforcement_case_file
+  title: Read the case file
+  kind: tool
+  config:
+    args: '{"report_id": "$n_find_the_report.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_enforcement_case_file (licensing system connection)
+  badge: null
+- id: n_build_the_case_file
+  title: Build the case file
+  kind: code
+  config:
+    language: python
+    code: "# Code Enforcement Case File, Code step 2: check the read and print every field of the save. The same text as checked_read and save_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Code Enforcement Case File (workflow form)\"\nNOTHING = \"Nothing was prepared or saved.\"\nSETTLE = {\"records disagree\": \"the records disagree\", \"policy silent\": \"the enforcement policy does not cover it\"}\nPROPOSALS = (((\"records disagree\",), \"for the licensing manager, the records disagree: settle them first\"), ((\"policy silent\",), \"for the licensing manager, the enforcement policy does not cover it\"))\nDEFAULT = \"for the licensing manager, the options of the enforcement policy are set out\"\nDECIDES = {\"for the licensing manager, the records disagree: settle them first\": \"The licensing manager settles which business is at the premises before any next step is chosen.\", \"for the licensing manager, the enforcement policy does not cover it\": \"The licensing manager decides what is done about a kind the policy does not cover.\", \"for the licensing manager, the options of the enforcement policy are set out\": \"The licensing manager chooses the next step from the options and decides the outcome.\"}\nALL_CLEAR = \"Nothing to settle first.\"\nREAD_KEYS = (\"id\", \"added_by_the_authority\")\nWORKED_KEYS = (\"case_line\", \"for_whom\", \"parts\", \"sentence\")\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef checked_read(case, asked_for=\"\"):\n    \"\"\"The read of the violation report, held to the violation report asked for and to the parts the draft is written from.\"\"\"\n    case = _loaded(case)\n    if not isinstance(case, dict) or not case.get(\"id\"):\n        raise SystemExit(\"The read of the violation report did not come back as one violation report. %s\" % NOTHING)\n    if asked_for and case[\"id\"] != asked_for:\n        raise SystemExit(\"The message names %s and the violation report that was read is %s. %s\" % (asked_for, case[\"id\"], NOTHING))\n    worked = case.get(\"added_by_the_authority\") or {}\n    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]\n    if missing:\n        raise SystemExit(\"The read of %s lacks %s, which the draft is written from. %s\" % (case[\"id\"], \", \".join(missing), NOTHING))\n    if not worked[\"parts\"]:\n        raise SystemExit(\"The read of %s gives no part to write a row for. %s\" % (case[\"id\"], NOTHING))\n    return case\n\n\ndef file_rows(case):\n    \"\"\"One row for each part the system gives, in its order, each with the system's sentence whole.\"\"\"\n    return [{\"part\": _cell(p[\"part\"]), \"what_the_records_show\": _cell(_sentence(p[\"sentence\"])), \"source\": _cell(p[\"source\"]),\n             \"standing\": _plain(p[\"standing\"])} for p in case[\"added_by_the_authority\"][\"parts\"]]\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standings any part has; otherwise the default.\"\"\"\n    standings = {p[\"standing\"] for p in case[\"added_by_the_authority\"][\"parts\"]}\n    for wanted, words in PROPOSALS:\n        if standings & set(wanted):\n            return words\n    return DEFAULT\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    settle = [p for p in worked[\"parts\"] if p[\"standing\"] in SETTLE]\n    lines = [_sentence(worked[\"case_line\"]), _sentence(worked[\"sentence\"]),\n             \"To settle first: %s.\" % \"; \".join(\"%s, %s\" % (_plain(p[\"part\"]), SETTLE[p[\"standing\"]]) for p in settle)\n             if settle else ALL_CLEAR, DECIDES[proposal(case)]]\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_enforcement_case_file: the violation report's id, which the tool puts in the path, then each field of the body by\n    itself.\"\"\"\n    case = _loaded(case)\n    return {\"report_id\": case[\"id\"], \"rows\": file_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_enforcement_case_file}}\nprint(json.dumps(save_body(checked_read(case, \"$n_find_the_report.result\"))), end=\"\")\n"
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_enforcement_case_file
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"report_id": "$n_find_the_report.result", "rows": "$n_build_the_case_file.json.rows", "proposal": "$n_build_the_case_file.json.proposal", "summary": "$n_build_the_case_file.json.summary", "drafted_by": "$n_build_the_case_file.json.drafted_by"}'
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: save_enforcement_case_file (licensing system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Code Enforcement Case File, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Code Enforcement Case File (workflow form)\"\nHEADING = \"Draft enforcement case file. For the licensing manager. Not issued.\"\nPART_HEADER = \"Part of the file\"\nSETTLE = {\"records disagree\": \"the records disagree\", \"policy silent\": \"the enforcement policy does not cover it\"}\nPROPOSALS = (((\"records disagree\",), \"for the licensing manager, the records disagree: settle them first\"), ((\"policy silent\",), \"for the licensing manager, the enforcement policy does not cover it\"))\nDEFAULT = \"for the licensing manager, the options of the enforcement policy are set out\"\nDECIDES = {\"for the licensing manager, the records disagree: settle them first\": \"The licensing manager settles which business is at the premises before any next step is chosen.\", \"for the licensing manager, the enforcement policy does not cover it\": \"The licensing manager decides what is done about a kind the policy does not cover.\", \"for the licensing manager, the options of the enforcement policy are set out\": \"The licensing manager chooses the next step from the options and decides the outcome.\"}\nALL_CLEAR = \"Nothing to settle first.\"\nSAVED = \"Saved: version %s of the case file is saved as a draft. No notice was served, no fine set and the case is still open.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar.\"\"\"\n    return \" \".join(str(value if value is not None else \"\").replace(\"|\", \"/\").split())\n\n\ndef _sentence(text):\n    text = _plain(text)\n    return text if text[-1:] in \".!?\" else text + \".\"\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef file_rows(case):\n    \"\"\"One row for each part the system gives, in its order, each with the system's sentence whole.\"\"\"\n    return [{\"part\": _cell(p[\"part\"]), \"what_the_records_show\": _cell(_sentence(p[\"sentence\"])), \"source\": _cell(p[\"source\"]),\n             \"standing\": _plain(p[\"standing\"])} for p in case[\"added_by_the_authority\"][\"parts\"]]\n\n\ndef proposal(case):\n    \"\"\"The first proposal whose standings any part has; otherwise the default.\"\"\"\n    standings = {p[\"standing\"] for p in case[\"added_by_the_authority\"][\"parts\"]}\n    for wanted, words in PROPOSALS:\n        if standings & set(wanted):\n            return words\n    return DEFAULT\n\n\ndef summary_lines(case):\n    \"\"\"At most four lines; the Saved line is the last and is written once the system has said the draft was saved.\"\"\"\n    worked = case[\"added_by_the_authority\"]\n    settle = [p for p in worked[\"parts\"] if p[\"standing\"] in SETTLE]\n    lines = [_sentence(worked[\"case_line\"]), _sentence(worked[\"sentence\"]),\n             \"To settle first: %s.\" % \"; \".join(\"%s, %s\" % (_plain(p[\"part\"]), SETTLE[p[\"standing\"]]) for p in settle)\n             if settle else ALL_CLEAR, DECIDES[proposal(case)]]\n    return [_plain(line) for line in lines]\n\n\ndef save_body(case):\n    \"\"\"The arguments of save_enforcement_case_file: the violation report's id, which the tool puts in the path, then each field of the body by\n    itself.\"\"\"\n    case = _loaded(case)\n    return {\"report_id\": case[\"id\"], \"rows\": file_rows(case), \"proposal\": proposal(case),\n            \"summary\": \"\\n\".join(summary_lines(case)), \"drafted_by\": AUTHOR}\n\n\ndef render_reply(case, saved):\n    \"\"\"The reply in the shape the instructions set, written only when the system says the draft that was built was saved.\"\"\"\n    case, saved = _loaded(case), _loaded(saved)\n    body = save_body(case)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The licensing system did not say that the case file of %s was saved. No reply was written. %s\"\n                         % (case[\"id\"], (saved or {}).get(\"message\", \"\") if isinstance(saved, dict) else \"\"))\n    kept = {k: v for k, v in body.items() if k not in (\"report_id\", \"drafted_by\")}\n    if any(draft.get(k) != v for k, v in kept.items()) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved case file of %s, version %s, does not hold the case file that was built. No reply was \"\n                         \"written. Read the drafts on the violation report before relying on any of them.\" % (case[\"id\"], draft[\"version\"]))\n    out = [\"Summary\"] + summary_lines(case) + [SAVED % draft[\"version\"], \"\", HEADING, \"\",\n                                               \"| # | %s | What the records show | Source | Standing |\" % PART_HEADER,\n                                               \"|---|---|---|---|---|\"]\n    out += [\"| %d | %s | %s | %s | %s |\" % (n, r[\"part\"], r[\"what_the_records_show\"], r[\"source\"], r[\"standing\"])\n            for n, r in enumerate(body[\"rows\"], start=1)]\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\ncase = {{n_get_enforcement_case_file}}\nsaved = {{n_save_enforcement_case_file}}\nprint(render_reply(case, saved), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_report
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_report
+  target: n_get_enforcement_case_file
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_enforcement_case_file
+  target: n_build_the_case_file
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_build_the_case_file
+  target: n_save_enforcement_case_file
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_save_enforcement_case_file
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

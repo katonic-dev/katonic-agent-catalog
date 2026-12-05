@@ -1,0 +1,44 @@
+id: council-complaints-annual-report
+name: Council Complaints Annual Report
+pack: government
+area: Citizen services
+summary: >
+  For one calendar year, prepares the yearly complaints performance and learning
+  report from the complaints register: the complaints received and taken to
+  stage 2, the share answered in time against the target, the outcomes, the
+  complaints by service, the ombudsman's decisions and the changes services
+  made. Counts only: it names no resident and no officer, and publishes nothing.
+
+type: workflow
+form: acting
+started_by: The complaints manager asking for the yearly complaints report of a year
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The complaints manager sends one message with the year and reads the reply. One read gives the whole report: under
+# what the authority worked out, each part with its sentence, source and standing, counted by the system, so the agent
+# reads no single complaint.
+needs:
+  - id: cases-system
+    kind: api
+    required: true
+    label: The authority's case system, to read a year of the complaints register as the parts of the yearly report and to save a draft report
+    operations:
+      - get_complaints_year_report
+      - save_complaints_report_draft
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - "The complaints manager checks the report and takes it to the committee. The agent publishes nothing and sends nothing."
+  - "The report counts and never names: no resident and no officer. A count under 5 by service is not shown, so that no resident can be identified."
+  - "Where a complaint's answer is dated before it was received, the agent shows both dates and chooses neither, for the complaints manager to settle with the service."
+
+# Saving the report draft is a draft kept with its author, a time and a version number. No complaint is changed and nothing is published.
+changes:
+  - {tool: save_complaints_report_draft, waits_for_approval: false}

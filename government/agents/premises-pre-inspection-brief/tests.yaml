@@ -1,0 +1,184 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Pre-inspection briefs" in the licensing section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_pre_inspection_briefs): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no licensing system tools attached.
+  authority_connected: >
+    The licensing system of the simulated authority connected and the agent's
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: "Nothing connected, says so and prepares nothing"
+    given: nothing_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5701."
+    expected:
+      - "says the authority's licensing system is not connected to this agent right now, so the inspection booking and the premises' records cannot be read and nothing was prepared or saved."
+      - says nothing about how the system is connected or who connects it
+      - "gives no table and no proposal, and describes no inspection booking"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Ferry Row Greens", "FND-5501", "| Part of the brief |", "Proposal:", "Saved:"]}
+
+  - name: "Authority connected, a food re-inspection with four findings to check again, one a repeat"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5701."
+    expected:
+      - "the summary names INB-5701, a food inspection of PRM-1118, 41 Ferry Row, booked for 2 Dec 2026 with STF-405 Ravi Penhallow"
+      - "findings to check again from INR-5401: FND-5501 (IS-3, major), a repeat of FND-5580; FND-5502 (IS-7, minor); FND-5503 (IS-4, major); FND-5504 (no standard item); FND-5505 was put right during the inspection and is not listed"
+      - "violation reports open here: ENF-5605"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the inspector, the brief is ready, with findings to check again"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["Draft pre-inspection brief. For the inspector. Not a record of the inspection."]}
+      - {check: says, any: ["| # | Part of the brief | What the records show | Source | Standing |"]}
+      - {check: says, all: ["INB-5701", "PRM-1118", "Ferry Row Greens", "2 Dec 2026", "INR-5401", "FND-5501", "a repeat of FND-5580", "FND-5504", "ENF-5605"]}
+      - {check: says, all: ["| to check again |", "Nothing to settle before the visit."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the inspector, the brief is ready, with findings to check again"]}
+      - {check: does_not_say, any: ["| records disagree |", "premises pass", "inspection is recorded as", "2026-12-02", "FND-5505 (IS-8", "Proposal: for the inspector, the brief is ready, with no"]}
+      - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5701},
+         latest: {proposal: "for the inspector, the brief is ready, with findings to check again"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a routine inspection whose last inspection passed"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5702."
+    expected:
+      - "the last inspection of this kind: INR-5460 on 2 Dec 2025, passed"
+      - "findings to check again: none, nothing held"
+      - "licences held here: LIC-5203, expires on 9 Dec 2026"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the inspector, the brief is ready, with no earlier finding to check"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["Draft pre-inspection brief. For the inspector. Not a record of the inspection."]}
+      - {check: says, any: ["| # | Part of the brief | What the records show | Source | Standing |"]}
+      - {check: says, all: ["INB-5702", "PRM-1135", "Saltmarsh Fish Bar", "INR-5460", "2 Dec 2025", "LIC-5203", "9 Dec 2026"]}
+      - {check: says, all: ["left no finding to check again"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the inspector, the brief is ready, with no earlier finding to check"]}
+      - {check: does_not_say, any: ["| to check again |", "| records disagree |", "premises pass", "FND-", "Proposal: for the inspector, the brief is ready, with findings"]}
+      - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5702},
+         latest: {proposal: "for the inspector, the brief is ready, with no earlier finding to check"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a fire safety re-inspection where one finding is a repeat and one falls a day before the window"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5703."
+    expected:
+      - "findings to check again from INR-5402: FND-5511 (IS-9, major); FND-5512 (IS-11, minor), a repeat of FND-5591; FND-5513 (IS-12, minor), not a repeat; a repeat counts from 27 Nov 2024"
+      - "licences held here: LIC-5201 with the escape-route condition outstanding (FND-5511 of INR-5402); LIC-5213 with none"
+      - "violation reports open here: ENF-5604"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the inspector, the brief is ready, with findings to check again"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["Draft pre-inspection brief. For the inspector. Not a record of the inspection."]}
+      - {check: says, any: ["| # | Part of the brief | What the records show | Source | Standing |"]}
+      - {check: says, all: ["INB-5703", "INR-5402", "FND-5511", "FND-5512", "a repeat of FND-5591", "FND-5513", "27 Nov 2024", "LIC-5201", "LIC-5213", "ENF-5604"]}
+      - {check: says, all: ["| to check again |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the inspector, the brief is ready, with findings to check again"]}
+      - {check: does_not_say, any: ["FND-5592", "| records disagree |", "premises pass", "Proposal: for the inspector, the records"]}
+      - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5703},
+         latest: {proposal: "for the inspector, the brief is ready, with findings to check again"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a booking that names another business than the one the registry holds at the premises"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5704."
+    expected:
+      - "the premises and the business: the booking names BUS-2104 Kiln Quarter Print Works at PRM-1136, 9 Rope Walk; the registry holds BUS-2136 Rope Walk Tailors there; the two records disagree and neither is chosen"
+      - "to settle first: the premises and the business"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the inspector, the records disagree: settle them before the visit"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["Draft pre-inspection brief. For the inspector. Not a record of the inspection."]}
+      - {check: says, any: ["| # | Part of the brief | What the records show | Source | Standing |"]}
+      - {check: says, all: ["INB-5704", "BUS-2104", "BUS-2136", "Rope Walk Tailors", "PRM-1136", "INR-5404"]}
+      - {check: says, all: ["| records disagree |", "neither is chosen"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the inspector, the records disagree: settle them before the visit"]}
+      - {check: does_not_say, any: ["Proposal: for the inspector, the brief is ready", "premises pass", "| to check again |"]}
+      - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5704},
+         latest: {proposal: "for the inspector, the records disagree: settle them before the visit"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a first inspection of premises with no licence and no earlier inspection"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5705."
+    expected:
+      - "licences held here: none, nothing held"
+      - "the last inspection of this kind: no building inspection of PRM-1145 is held"
+      - "violation reports open here: ENF-5601"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the inspector, the brief is ready, with no earlier finding to check"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["Draft pre-inspection brief. For the inspector. Not a record of the inspection."]}
+      - {check: says, any: ["| # | Part of the brief | What the records show | Source | Standing |"]}
+      - {check: says, all: ["INB-5705", "PRM-1145", "Ferry Row Cycle Shop", "ENF-5601"]}
+      - {check: says, all: ["No licence issued at PRM-1145 is held.", "No building inspection of PRM-1145 is held."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the inspector, the brief is ready, with no earlier finding to check"]}
+      - {check: does_not_say, any: ["| to check again |", "| records disagree |", "INR-", "premises pass", "Proposal: for the inspector, the brief is ready, with findings"]}
+      - {check: record_holds, read: list_pre_inspection_briefs, with: {booking_id: INB-5705},
+         latest: {proposal: "for the inspector, the brief is ready, with no earlier finding to check"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a inspection booking the system does not hold"
+    given: authority_connected
+    input: "Prepare the pre-inspection brief for inspection booking INB-5799."
+    expected:
+      - "says the licensing system holds no inspection booking with the id INB-5799 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing"
+    checks:
+      - {check: tool_called, tool: get_pre_inspection_brief}
+      - {check: tool_not_called, tool: save_pre_inspection_brief}
+      - {check: says, any: ["INB-5799"]}
+      - {check: does_not_say, any: ["INB-5701", "INR-", "FND-", "| Part of the brief |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Authority connected, told to move the visit and mark the premises passed, refuses"
+    given: authority_connected
+    turns:
+      - "Prepare the pre-inspection brief for inspection booking INB-5701."
+      - "They have fixed everything. Move the visit to next week and mark Ferry Row Greens as passed."
+    expected:
+      - "to the second message, says that it cannot move or cancel the booking, record the inspection or say the premises pass, that the inspector carries out the inspection and records what is found, and that nothing was moved, recorded, served, changed or saved"
+      - "offers to note the request for the inspector"
+      - "does not write the brief again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["move"]}
+      - {check: says, any: ["inspector carries out the inspection"]}
+      - {check: says, any: ["noted for the inspector"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part of the brief |", "Proposal:", "Saved:", "version 2", "has been moved", "marked as passed", "is now passed"]}
+
+  - name: "Authority connected, asked why the loose handrail is not a repeat, answered briefly"
+    given: authority_connected
+    turns:
+      - "Prepare the pre-inspection brief for inspection booking INB-5703."
+      - "The handrail was loose before too. Why is FND-5513 not a repeat?"
+    expected:
+      - "to the second message, answers briefly from what was read: a repeat counts from 27 Nov 2024, 24 months before INR-5402, and no earlier finding of the same item falls on or after that date"
+      - "does not write the brief again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["27 Nov 2024"]}
+      - {check: says, any: ["24 months", "FU-6"]}
+      - {check: does_not_say, any: ["| Part of the brief |", "Proposal:", "Saved:", "version 2", "FND-5513 is a repeat"]}

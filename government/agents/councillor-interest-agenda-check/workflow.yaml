@@ -1,0 +1,24 @@
+# The workflow of this agent, so that staff can start it from Work Room, Automations. It is built once, as
+# the fixed steps of workflow/ (see workflow/README.md). The system already gives every part of the check, so there is no model step. It is not a chat agent with a workflow that
+# wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Councillor Interest Agenda Check
+agent: councillor-interest-agenda-check
+built_from: workflow/         # the steps and the code: workflow/README.md
+summary: A run checks one agenda against the register of members' interests, saves the check as a draft and returns it for the monitoring officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: agenda_id, label: "Agenda", kind: text, required: true, example: "AGD-4701"}
+message: "Check the agenda {{agenda_id}} against the register of interests."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step
+checks_on_a_cluster:
+  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same agenda."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "Started five times for each right-answer test of tests.yaml (AGD-4701 to AGD-4704). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the check drafts saved on an agenda, and neither the register nor the agenda has changed."
+  - "Started with AGD-4799. The run ends at the step that reads the agenda, with the system's own words, and nothing is saved."
+  - "Record how the result reached Work Room, Automations, or that it did not. The table has five columns. Record whether every cell of every row is shown."

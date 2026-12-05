@@ -17,8 +17,15 @@ ALL_OPS = {
     "search_service_guide", "get_guide_section",
     # group 3: information requests (cases_information)
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
-    "list_information_request_reviews", "save_information_request_review", "get_record_held"}
-DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review"}
+    "list_information_request_reviews", "save_information_request_review", "get_record_held",
+    # the release part (cases_release)
+    "get_release_texts", "list_redaction_proposals", "save_redaction_proposal",
+    # the complaints register (cases_complaints)
+    "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft",
+    # the ombudsman's enquiries (cases_ombudsman)
+    "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft"}
+DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
+          "save_complaints_report_draft", "save_ombudsman_pack_draft"}
 CHANGES = {"send_case_reply"}
 
 

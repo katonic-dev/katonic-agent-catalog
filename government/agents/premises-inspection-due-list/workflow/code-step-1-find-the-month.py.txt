@@ -1,0 +1,26 @@
+# Premises Inspection Due List, Code step 1: the one month in the message. The same text as find_month in step.py.
+import re
+
+MONTH_ID = r"\b(20\d\d)-(0[1-9]|1[0-2])\b(?!-\d)"
+MONTH_NAME = r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d\d)\b"
+MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"]
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_month(message):
+    """The one month the message names, by one pattern from anywhere in it: a year and month (2026-12) or a month and year
+    in words (December 2026), in a typed sentence, the bare month, the builder's test line of the form, or the published
+    form as JSON. No month, or two different months, stops the run."""
+    text = str(message or "")
+    found = {"%s-%s" % (y, m) for y, m in re.findall(MONTH_ID, text)}
+    found |= {"%s-%02d" % (y, MONTHS.index(n.lower()) + 1) for n, y in re.findall(MONTH_NAME, text, re.I)}
+    found = sorted(found)
+    if len(found) != 1:
+        raise SystemExit("The message must name one month, for example 2026-12 or December 2026. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.month: read both.
+message = r'''$trigger.message $trigger.month'''
+print(find_month(message), end="")

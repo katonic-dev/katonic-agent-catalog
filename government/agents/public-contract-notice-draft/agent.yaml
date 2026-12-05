@@ -1,0 +1,43 @@
+id: public-contract-notice-draft
+name: Public Contract Notice Draft
+pack: government
+area: Grants and procurement
+summary: >
+  Drafts the contract details notice of an awarded and signed contract: every
+  field the authority's notice rules require, from the award, the contract and
+  the registry, with the fields still missing and the day the notice is due. It
+  never publishes the notice.
+
+type: workflow
+form: acting
+started_by: The procurement officer asking for the contract details notice of an award
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The procurement officer sends one message with the award's id and reads the reply. One read gives every field: under
+# what the authority worked out, each field with its sentence, source and standing, so the agent looks nothing up and
+# counts no days.
+needs:
+  - id: procurement-system
+    kind: api
+    required: true
+    label: The authority's procurement system, to read a contract award as the fields of its notice and to save a draft notice
+    operations:
+      - get_contract_notice_fields
+      - save_contract_notice_draft
+
+demo_municipality_systems: [procurement]
+
+stops_for_a_person:
+  - "The procurement officer checks the notice and publishes it. The agent publishes nothing."
+  - "The agent fills in no field the records do not hold: a field the team did not record is missing."
+  - "Where the value as awarded and the value as signed differ, the agent shows both and chooses neither, for the procurement officer to settle with the contract file."
+
+# Saving the notice draft is a draft kept with its author, a time and a version number. Nothing is published and neither the award nor the contract changes.
+changes:
+  - {tool: save_contract_notice_draft, waits_for_approval: false}
