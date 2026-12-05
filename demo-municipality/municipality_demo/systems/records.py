@@ -2,7 +2,8 @@
 
 For a series the system works out, for each file, the day it falls due under its class of the schedule (the years kept
 counted from the day the file was closed) and what is due on the day of the check: disposal, review, nothing yet, a file
-held by a legal hold, or that it cannot be told. Nothing here destroys, transfers or reviews a record.
+on hold, or that it cannot be told. A file past its day is on hold while a legal hold stands on it, or while an
+information request or an ombudsman enquiry that names it is open. Nothing here destroys, transfers or reviews a record.
 """
 
 from __future__ import annotations
@@ -61,7 +62,8 @@ def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The records system of the simulated authority. It holds the retention schedule RS-1 to RS-5, each class with the "
         "years a file is kept, the day they are counted from and what happens then, and the file series the authority keeps "
-        "(FSR-), each with its class and its files (RCF-) with the day each was closed and any legal hold. One read of a "
+        "(FSR-), each with its class and its files (RCF-) with the day each was closed, any legal hold and the information "
+        "requests and ombudsman enquiries that name it. One read of a "
         "series works out what is due for each file on the day of the check. The save is a draft for the records manager: "
         "nothing here destroys, transfers or reviews a record."))
     st = ctx.store
@@ -78,8 +80,25 @@ def build(ctx: Ctx):
                                                       "was looked up and nothing was saved.")
         return s
 
+    def named(ident: str) -> dict:
+        """The information request or ombudsman enquiry that names a file, and whether it is open. A request is open
+        while its status says so; an enquiry is open until a response is recorded on it; an id the cases system does
+        not hold is taken as open, so that nothing is destroyed on a record that cannot be read."""
+        request = d().get("cs_information_requests", {}).get(ident)
+        if request:
+            return {"id": ident, "kind": "information request", "status": request.get("status"),
+                    "open": request.get("status") == "open"}
+        enquiry = d().get("cs_ombudsman_enquiries", {}).get(ident)
+        if enquiry:
+            answered = bool(enquiry.get("responded_on"))
+            return {"id": ident, "kind": "ombudsman enquiry", "status": "answered" if answered else "open",
+                    "open": not answered}
+        return {"id": ident, "kind": "request", "status": "not held by the cases system", "open": True}
+
     def file_measure(s, cls, f, today):
-        out = {"file": f["id"], "title": f["title"], "closed_on": f["closed_on"], "legal_hold": f["legal_hold"]}
+        asked = [named(i) for i in f.get("named_in", [])]
+        out = {"file": f["id"], "title": f["title"], "closed_on": f["closed_on"], "legal_hold": f["legal_hold"],
+               "named_in": asked}
         if not cls:
             return {**out, "standing": "cannot tell", "due_on": None, "source": s["id"], "sentence": (
                 "The series has no class of the retention schedule, so when the file falls due cannot be told.")}
@@ -97,6 +116,17 @@ def build(ctx: Ctx):
             return {**out, "standing": "on hold", "due_on": due, "source": cls["id"], "sentence": (
                 f"{closed} fell due for {what} on {long_date(due)}{on_the_day}, and it is held for {f['legal_hold']}: "
                 f"no {what} while the hold stands.")}
+        still_open = [a for a in asked if a["open"]]
+        if still_open:
+            a = still_open[0]
+            return {**out, "standing": "on hold", "due_on": due, "source": f"{cls['id']}, {a['id']}", "sentence": (
+                f"{closed} fell due for {what} on {long_date(due)}{on_the_day}, and it is named in {a['kind']} {a['id']}, "
+                f"which is open: no {what} while the {a['kind'].split()[-1]} is open.")}
+        if asked:
+            a = asked[0]
+            return {**out, "standing": f"due for {what}", "due_on": due, "source": cls["id"], "sentence": (
+                f"{closed} fell due for {what} on {long_date(due)}{on_the_day}. The {a['kind']} {a['id']}, which names "
+                f"it, is {a['status']} and holds nothing back.")}
         return {**out, "standing": f"due for {what}", "due_on": due, "source": cls["id"], "sentence": (
             f"{closed} fell due for {what} on {long_date(due)}{on_the_day}.")}
 
@@ -138,8 +168,9 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/series/{series_id}", "get_file_series", "Get one file series as kept",
          "Read one file series as it is kept: id, title, the team that keeps it, its class of the retention schedule (empty "
-         "where none was given), and each file with its id, title, the day it was closed (empty while it is open) and any "
-         "legal hold with its reason. Nothing is worked out here. An id the system does not hold answers 404 with the id "
+         "where none was given), and each file with its id, title, the day it was closed (empty while it is open), any "
+         "legal hold with its reason and the ids of the information requests and ombudsman enquiries that name it. "
+         "Nothing is worked out here. An id the system does not hold answers 404 with the id "
          "written out.")
     def get_file_series(series_id: str = series_p):
         return received_only(series_or_404(series_id), DRAFTS)
@@ -149,8 +180,9 @@ def build(ctx: Ctx):
          "Read one file series whole, in one call. First the series as kept. Then, under added_by_the_authority: the day of "
          "the check, a sentence that gives the series and its class, the class itself, and file_measures, one for each file "
          "with the day it falls due and a standing (due for disposal, due for review, not yet due, on hold, cannot tell) and "
-         "a sentence; and the count of files of each standing. A file under a legal hold that is past its day stands as on "
-         "hold; a series with no class stands as cannot tell for every file. It destroys nothing. An id the system does not "
+         "a sentence; and the count of files of each standing. A file past its day stands as on hold while a legal hold "
+         "stands on it, or while an information request or an ombudsman enquiry that names it is open; a series with no "
+         "class stands as cannot tell for every file. It destroys nothing. An id the system does not "
          "hold answers 404 with the id written out.")
     def get_retention_check(series_id: str = series_p):
         return check(series_or_404(series_id))

@@ -66,7 +66,7 @@ CASES += [
     # Budget Bid Review
     "BBD-4501", "BBD-4502", "BBD-4503", "BBD-4504", "BBD-4599",
     # Records Retention Check
-    "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4699", "RCF-4623", "RCF-4632", "RCF-4641",
+    "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4699", "RCF-4623", "RCF-4632", "RCF-4641",
 ]
 
 # Code Enforcement Case File

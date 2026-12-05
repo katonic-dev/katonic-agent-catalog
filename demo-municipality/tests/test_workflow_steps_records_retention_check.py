@@ -16,7 +16,7 @@ if RR not in FORMS:
     pytest.skip("the workflow folder of Records Retention Check is not next to this copy of the authority",
                 allow_module_level=True)
 
-SERIES = ("FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604")
+SERIES = ("FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605")
 
 
 @pytest.fixture(scope="module")
@@ -59,6 +59,14 @@ def test_rr_a_file_on_hold_is_never_due_for_disposal(authority):
     *_, args, saved, reply = rr_run(authority, "FSR-4603")
     held = [r for r in args["rows"] if r["file"].startswith("RCF-4632")][0]
     assert held["mark"] == "on hold" and "a claim against the contractor that is not settled" in held["what_the_schedule_says"]
+
+
+def test_rr_a_file_named_in_an_open_request_or_enquiry_is_on_hold(authority):
+    *_, args, saved, reply = rr_run(authority, "FSR-4605")
+    marks = {r["file"].split()[0]: r for r in args["rows"][1:]}
+    assert [marks[k]["mark"] for k in ("RCF-4651", "RCF-4652", "RCF-4653")] == ["on hold", "on hold", "due for disposal"]
+    assert "FOI-6306" in marks["RCF-4651"]["what_the_schedule_says"] and "OEQ-8102" in marks["RCF-4652"]["what_the_schedule_says"]
+    assert args["proposal"] == "for the records manager, files are due for disposal"
 
 
 @pytest.mark.parametrize("message, field", form_shapes("series_id", "FSR-4601", "Check the retention of file series FSR-4601."))

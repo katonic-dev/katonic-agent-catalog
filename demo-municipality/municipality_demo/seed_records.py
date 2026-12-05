@@ -2,9 +2,10 @@
 with its files (RCF-).
 
 A series gives its title, the team that keeps it, the class of the retention schedule it falls under (or none, where no
-class was ever given), and its files: each with a title, the day it was closed (none while it is open) and any legal hold
-with its reason. The system works out when each file falls due and what is due on the day of the check. Nothing here
-destroys, transfers or reviews a record.
+class was ever given), and its files: each with a title, the day it was closed (none while it is open), any legal hold
+with its reason, and the information requests and ombudsman enquiries that name it. The system works out when each file
+falls due and what is due on the day of the check, and holds a file back while a request or an enquiry that names it is
+open. Nothing here destroys, transfers or reviews a record.
 """
 
 from __future__ import annotations
@@ -22,10 +23,10 @@ SCHEDULE = [
 ]
 
 
-def _file(today, fid, title, closed_months_ago=None, hold=None):
+def _file(today, fid, title, closed_months_ago=None, hold=None, named_in=()):
     return {"id": fid, "title": title,
             "closed_on": months_back(today, closed_months_ago) if closed_months_ago is not None else None,
-            "legal_hold": hold}
+            "legal_hold": hold, "named_in": list(named_in)}
 
 
 def series_records(today: date) -> list[dict]:
@@ -50,6 +51,12 @@ def series_records(today: date) -> list[dict]:
         {"id": "FSR-4604", "title": "Market trader files", "kept_by": "the Markets team", "schedule_class": None,
          "files": [f("RCF-4641", "Trader file, Ferry Row fish stall", 100),
                    f("RCF-4642", "Trader file, Old Harbour flower stall", 21)]},
+        # files past their day that an information request or an ombudsman enquiry names
+        {"id": "FSR-4605", "title": "Complaint files, Waste and Streets", "kept_by": "the Environment team",
+         "schedule_class": "RS-2",
+         "files": [f("RCF-4651", "Complaint about missed assisted collections, Marsh Lane", 80, named_in=["FOI-6306"]),
+                   f("RCF-4652", "Complaint about a pothole on the estate road, Northgate", 76, named_in=["OEQ-8102"]),
+                   f("RCF-4653", "Complaint about street lights out in Northgate", 74, named_in=["FOI-6310"])]},
     ]
 
 
