@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from fractions import Fraction
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Path
 
 from ..common import Ctx, listing, reg
 from ..seed_common import long_date
@@ -227,7 +227,8 @@ def register(app, ctx: Ctx) -> None:
          "notes, and two items, each with what is asked and its closed list: the failure code, from the failure code list, "
          "and the follow-up work, from the lines of the notes. The question names no person. The read changes nothing. An "
          "id the CMMS does not hold answers 404 with the id written out.")
-    def get_debrief_question(job_id: str):
+    def get_debrief_question(job_id: str = Path(..., description="The finished maintenance job's id, for example "
+                                                               "MJD-8701.")):
         job = found(job_id)
         held = {k: v for k, v in job.items() if k != "debrief_drafts"}
         return {**held, "drafts_on_file": {"job_debriefs": len(job.get("debrief_drafts", []))},
