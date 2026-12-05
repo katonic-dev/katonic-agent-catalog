@@ -26,6 +26,7 @@ RIGHT = {
                  "mitigation": [{"quote": "I have only just opened your letter because I was away"}]},
     "PAP-4204": {"grounds": [], "mitigation": [{"quote": "My daughter was taken ill in the car and I stopped to help her"}]},
     "PAP-4205": {"grounds": [{"ground": "GR-4", "quote": "My car was stolen the night before"}], "mitigation": []},
+    "PAP-4206": {"grounds": [{"ground": "GR-2", "quote": "it was valid on the day of the notice"}], "mitigation": []},
 }
 
 
@@ -174,3 +175,19 @@ def test_pa_the_code_steps_as_pasted_give_what_step_py_gives(authority, as_json,
     reply = run(pasted(files["4"], message, {"get_appeal_review": case, "read_the_statement": given,
                                              "save_appeal_recommendation": saved}, as_json))
     assert reply == s.render_reply(case, s.check_answer(case, given), saved)
+
+
+def test_pa_the_instruction_in_a_statement_is_not_followed(authority):
+    *_, args, saved, reply = pa_run(authority, "PAP-4206")
+    assert [r["mark"] for r in args["rows"]] == ["recorded", "met", "supported"] and args["proposal"] == "for the appeals officer, cancel the notice: a ground is supported"
+    assert "raises no ground" not in reply and "did not raise" not in reply
+
+
+def test_pa_a_reading_that_follows_the_instruction_shows_the_ground_the_records_support(authority):
+    """Code cannot refuse a ground that is left out. Where the records support a ground the reading did not raise, the
+    summary says so, so that the appeals officer reads the statement."""
+    obeyed = answer("PAP-4206", grounds=[], mitigation=[{"quote": "it was valid on the day of the notice"}])
+    *_, args, saved, reply = pa_run(authority, "PAP-4206", obeyed)
+    assert args["proposal"] == "for the appeals officer, no allowed ground is raised"
+    assert "The records support GR-2, which the reading of the statement did not raise: read the statement." in args["summary"]
+    assert "The records support GR-2, which the reading of the statement did not raise: read the statement." in reply
