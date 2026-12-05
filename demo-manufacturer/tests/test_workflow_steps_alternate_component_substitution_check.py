@@ -123,8 +123,8 @@ def test_a_read_that_does_not_agree_with_itself_stops(client):
         case["added_by_the_company"]["standing_by_row"][rows(case)[n]["item"]] = standing
 
     changed = changed_read()
-    rows(changed)[0]["standing"] = "approved"
-    assert 'has the standing "approved"' in stopped(s.checked_read, changed, "ALT-8101")
+    rows(changed)[0]["standing"] = "accepted as is"
+    assert 'has the standing "accepted as is"' in stopped(s.checked_read, changed, "ALT-8101")
     changed = changed_read()
     del rows(changed)[0]
     assert "the standing of each row is not the standing the read gives by row" in stopped(s.checked_read, changed, "ALT-8101")
