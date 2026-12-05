@@ -1,0 +1,52 @@
+# Network Security, Code step 2: check the alert that was read, and print what the model is given. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+SCAN, NO_SCAN = "describes a planned scan", "describes no planned scan"
+READINGS = (SCAN, NO_SCAN)
+NOTHING = "Nothing was saved."
+READ_KEYS = ("id", "kind", "alarmRaisedTime", "perceivedSeverity", "state", "ackState", "alarmedObject", "alarmDetails",
+             "added_by_the_operator", "window", "log_lines", "readings", "log_coverage", "resource", "urgency_worked_out",
+             "similar_past_incidents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(alert, asked_for=""):
+    """The read of the alert as a Python value, or a stop: it must be the alert asked for and hold every part the
+    write-up is written from."""
+    alert = _loaded(alert)
+    if not isinstance(alert, dict) or not alert.get("id"):
+        raise SystemExit("The security alert was not read. %s" % NOTHING)
+    if asked_for and alert["id"] != asked_for:
+        raise SystemExit("The message names %s and the alert that was read is %s. %s" % (asked_for, alert["id"], NOTHING))
+    missing = [key for key in READ_KEYS if key not in alert]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the write-up cannot be written from it. %s"
+                         % (alert["id"], ", ".join(missing), NOTHING))
+    ids = [p.get("id") for p in alert["similar_past_incidents"].get("items") or []]
+    if len(ids) != len(set(ids)) or not all(ids):
+        raise SystemExit("The past incidents of %s cannot be told apart by their ids. %s" % (alert["id"], NOTHING))
+    if (alert["urgency_worked_out"] or {}).get("mark") not in ("high", "medium", "low"):
+        raise SystemExit("The read of %s gives no urgency mark of the system. %s" % (alert["id"], NOTHING))
+    return alert
+
+
+def prepare(alert, asked_for=""):
+    """Check the read, then build what the model is given: the alert's id and, for each past incident the system gave,
+    its id, its date, its kind, what was seen and what it turned out to be. It is given nothing else: no log line, no
+    reading, no address of the alert and no figure. Every row is written by code from the system's fields."""
+    alert = checked_read(alert, asked_for)
+    return {"alert_id": alert["id"], "readings": list(READINGS),
+            "past_incidents": [{"incident_id": p["id"], "date": p.get("date_written_out", ""), "kind": p.get("kind", ""),
+                                "what_was_seen": p.get("what_was_seen", ""),
+                                "what_it_turned_out_to_be": p.get("what_it_turned_out_to_be", "")}
+                               for p in alert["similar_past_incidents"].get("items") or []]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+alert = {{n_get_security_alert}}
+print(json.dumps(prepare(alert, "$n_find_the_alert.result")), end="")
