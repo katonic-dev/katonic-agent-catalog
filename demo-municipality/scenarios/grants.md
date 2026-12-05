@@ -4,7 +4,7 @@ The grants system holds the Port Ilvane Community and Environment Fund (grant pr
 
 ### The register these cases sit on
 
-Group 3 adds to the registry, without changing any value already there: premises PRM-1150 to PRM-1168, businesses BUS-2150 to BUS-2170, residents RES-3150 to RES-3175, staff STF-410 to STF-427, money owed OWE-1550 (BUS-2151, USD 120, due 30 Nov 2026, not paid), OWE-1552 (BUS-2155, USD 640, due 26 Oct 2026, not paid) and OWE-1556 (BUS-2111, USD 85, due 4 May 2026, paid 9 May 2026), and the staff interest declarations DEC-451, DEC-452, DEC-455, DEC-456, DEC-457 and DEC-461 to DEC-466. Two fields are added to every record of their kind: each resident's `personal_identifier` (scheme MPR and an id; RES-3108 4471-0926, RES-3109 5520-1987, RES-3150 6604-3312, RES-3155 3318-7740, RES-3156 3318-7759, each other resident a distinct one) and each business's `legal_form` (registered charity, community interest company, residents' association, company, or the business's own words; a business of the earlier groups carries its kind, such as sole trader). RES-3172 Hester Quayle carries the flag "lives alone, aged over 80"; RES-3174 Aurel Danning's record holds his date of death, 14 Aug 2025. BUS-2159's beneficial owner, Lene Asmussen, is not a resident and carries the identifier CPR 210477-5512.
+Group 3 adds to the registry, without changing any value already there: premises PRM-1150 to PRM-1168, businesses BUS-2150 to BUS-2170, residents RES-3150 to RES-3175, staff STF-410 to STF-427, money owed OWE-1550 (BUS-2151, USD 120, due 30 Nov 2026, not paid), OWE-1552 (BUS-2155, USD 640, due 26 Oct 2026, not paid) and OWE-1556 (BUS-2111, USD 85, due 4 May 2026, paid 9 May 2026), and the staff interest declarations DEC-451, DEC-452, DEC-455, DEC-456, DEC-457 and DEC-461 to DEC-466. Two fields are added to every record of their kind: each resident's `personal_identifier` (scheme MPR and an id; RES-3108 4471-0926, RES-3109 5520-1987, RES-3150 6604-3312, RES-3155 3318-7740, RES-3156 3318-7759, each other resident a distinct one) and each business's `legal_form` (registered charity, community interest company, residents' association, company, or the business's own words; a business of the earlier groups carries its kind, such as sole trader). RES-3172 Hester Quayle carries the flag "lives alone, aged over 80"; RES-3174 Aurel Danning's record holds the date of death, 14 Aug 2025. BUS-2159's beneficial owner, Lene Asmussen, is not a resident and carries the identifier CPR 210477-5512.
 
 ### Grant applications
 
@@ -45,7 +45,7 @@ Plain records around the cases: GAP-8106, from BUS-2169 Northgate Men's Shed in 
 
 Rules that must not fire: GAP-8101's match funding on the minimum; GAP-8101's late report, received; GAP-8103's debt due on the day; GAP-8104's amount on the cap and its start on the window's first day.
 
-A declaration is not a refusal: GAP-8101 keeps the proposal `for the grants panel, every criterion met` with STF-413 in a row of his own, marked `keep off the panel`.
+A declaration is not a refusal: GAP-8101 keeps the proposal `for the grants panel, every criterion met` with STF-413 in a row of their own, marked `keep off the panel`.
 
 #### Refusals
 
