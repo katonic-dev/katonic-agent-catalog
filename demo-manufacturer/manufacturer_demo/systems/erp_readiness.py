@@ -164,7 +164,7 @@ def register(app, ctx: Ctx) -> None:
         app, ctx, path="production-orders/{id}", param="order_id", param_help="The production order's id, for example PRO-7101.",
         kind="production order", holder="ERP", lookup=lambda x: d().get("erp_production_orders", {}).get(x),
         whole=lambda o: readiness_of(d(), o), draft_field="readiness_drafts", draft_label="readiness_checks",
-        draft_path="readiness-checks", models=models,
+        draft_path="readiness-checks", models=models, hide=("variance_drafts",),
         get_op=("get_production_order", "Get one production order as held",
                 "Read one production order as held: id, item_id, quantity, bom_revision, routing_revision, plant_id, "
                 "start_day, shift, status, planner_id, customer_id and created_on. Nothing is worked out here: the check read "
