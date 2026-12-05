@@ -21,6 +21,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, is_working_day, long_date, long_time, usd
 from ..seed_grants import DISTRICTS
 from ..seed_registry import business_of, money_owed_by, owed_measure, premises_of, resident_of
+from . import grants_monitoring
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "grants"
@@ -572,4 +573,5 @@ def build(ctx: Ctx):
         return listing(unique, sentence=(f"Looked for: {looked}. Found {len(unique)}." if unique else
                                          f"Looked for: {looked}. The grants system holds no grant report that matches."))
 
+    grants_monitoring.register(app, ctx)
     return app

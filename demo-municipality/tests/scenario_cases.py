@@ -93,5 +93,8 @@ CASES += ["2025", "2024", "2023", "2026", "2019"]
 # Ombudsman Enquiry Response Pack
 CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8199"]
 
+# Grant Monitoring Report Review
+CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8499"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
