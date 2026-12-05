@@ -1,0 +1,28 @@
+# The workflow of this agent, so that the weekly clock starts it and staff start it from Work Room, Automations. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds the maintenance report scope, a Tool step reads its
+# check, a Code step checks the read and writes every row from the system's fields and sentences, a Tool step saves
+# the draft and a last Code step writes the reply. The system already gives every standing, sentence and figure, so
+# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Preventive Maintenance Compliance Report
+agent: preventive-maintenance-compliance-report
+built_from: workflow/        # the steps and the code: workflow/README.md
+summary: A run reports the preventive maintenance compliance of one scope against the rules PM-1 to PM-5, saves the report as a draft and returns it for the maintenance planner.
+trigger:
+  kind: clock
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: "Each Monday at 07:30, once for each maintenance report scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are PMR-8201 to PMR-8203."
+form:
+  - {id: scope_id, label: Maintenance report scope, kind: text, required: true, example: PMR-0000}
+message: "Prepare the preventive maintenance compliance report of scope {{scope_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result_goes_to: The person who started the run, in Work Room
+checks_on_a_cluster:
+  - "Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml that sends one message (PMR-8201, PMR-8202, PMR-8203). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the company holds the draft the result says was saved, read with list_pm_reports, and the record itself is as it was."
+  - "Started once with PMR-8299. The run ends at the step that reads it, with the system's own words, and nothing is saved."
+  - "Started once with nothing in the field. The run ends at its first Code step, before any read, with the sentences that say the message names no scope and that nothing was saved."
+  - "Record what the Request step receives when the field is filled in, from the builder's Test tab, from the published form and from the trigger. The first Code step reads the value in each shape its README names; a shape it does not read stops the run at that step, and is to be recorded."
+  - "Each field of the save is given as its own argument, as workflow/README.md says, and the saved draft holds the rows, the proposal, the summary and the author of the run."
+  - "The workflow's result is the last Code step's text, word for word."

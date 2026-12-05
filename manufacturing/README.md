@@ -42,6 +42,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 23 | [Supplier Non-Conformance Notice Draft](agents/supplier-non-conformance-notice-draft/) | When a non-conformance report caused by supplier material is raised, drafts the notice and corrective action request to the supplier with the lot, measurements, quantities and cost as evidence | Workflow, event-triggered | Work Room, Automations |
 | 24 | [First Article Inspection Check](agents/first-article-inspection-check/) | When a first article report is submitted, lists each characteristic of the drawing as in tolerance, out of tolerance or not measured, with the drawing revision checked | Workflow, event-triggered | Work Room, Automations |
 | 25 | [Alternate Component Substitution Check](agents/alternate-component-substitution-check/) | When an alternate component is proposed, lists its approvals and the assemblies, open orders and stock the substitution touches | Workflow, event-triggered | Work Room, Automations |
+| 26 | [Preventive Maintenance Compliance Report](agents/preventive-maintenance-compliance-report/) | Each week, reports preventive maintenance compliance by line against the target, with the backlog and each overdue task on a critical asset | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

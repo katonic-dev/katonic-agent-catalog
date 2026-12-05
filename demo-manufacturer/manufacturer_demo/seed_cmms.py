@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from .seed_cmms_pm import build_pm
 from .seed_cmms_requests import build_requests, request_raised
 from .seed_common import d_ago, d_ahead, long_date
 
@@ -100,7 +101,7 @@ def permits(today: date) -> list[dict]:
 
 
 # Each other agent's seed adds its own record sets to the CMMS here: a function of the company date that gives a dict of sets.
-PARTS: list = [build_requests]
+PARTS: list = [build_requests, build_pm]
 
 
 def build_cmms(today: date) -> dict:
