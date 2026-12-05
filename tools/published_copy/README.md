@@ -9,8 +9,8 @@ This repository stays the one source. Nothing is edited in the copy.
 - Every `demo-*` folder as it is at `HEAD`, with every file, so a patch made against the copy applies here.
 - Links in its pages that pointed at a pack, or at another folder of this repository, turned into links to this repository. Links between companies stay as they are.
 - In each company, a `conftest.py` beside `pytest.ini` that leaves out the tests which check the agent packs. Those tests run here.
-- A front page, a guide for contributors, the security page, the notice, the licence and one workflow that runs each company's tests. Their text is in [`front/`](front). The counts and the table of companies are filled in when the copy is written.
-- `start_all.py`, which starts every company on its own port and on the date its tests use, and `companies.json`, the list it reads: each company's folder, name, port, date and settings.
+- A front page, a guide for contributors, the security page, the notice, the licence and one workflow that runs each company's tests and starts all the companies together. Their text is in [`front/`](front). The counts and the table of companies are filled in when the copy is written.
+- `start_all.py`, which starts every company on its own port and on the date its tests use, and `companies.json`, the list it reads: each company's folder, name, port, date and settings. With `--check` it starts them, waits until each one answers and stops them.
 - `COPIED-FROM`, which names this repository and the commit.
 
 ## Write the copy
@@ -38,4 +38,4 @@ python tools/published_copy/needs_packs.py demo-bank
 
 prints what it finds for one company and changes nothing.
 
-The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, and runs each company's tests from the copy. A test that reads a pack in a way the script does not see fails there, before anything is published.
+The workflow [`published-copy.yml`](../../.github/workflows/published-copy.yml) writes the copy for each pull request that touches a company or this folder, runs each company's tests from the copy, and starts all the companies from the copy with `python start_all.py --check`. A test that reads a pack in a way the script does not see fails there, before anything is published.
