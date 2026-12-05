@@ -52,7 +52,7 @@ def test_a_drawing_not_held_cannot_be_told(client):
 
 def test_the_rules_the_drawings_and_a_package_not_held(client):
     assert [r["id"] for r in get(client, "/pa-rules")["items"]] == ["PA-1", "PA-2", "PA-3", "PA-4", "PA-5"]
-    assert get(client, "/drawings")["count"] == 5
+    assert get(client, "/drawings")["count"] == 10
     assert get(client, "/part-approvals/PAP-7901")["level"] == 3
     missing = get(client, "/part-approvals/PAP-7999/check", 404)
     assert missing["detail"].startswith("No part approval package with id PAP-7999.") and "nothing was saved" in missing["detail"]

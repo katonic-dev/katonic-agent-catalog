@@ -17,3 +17,5 @@ Things to know
 - Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
 - A report caused by supplier material NCR-7821 to NCR-7824 is read by `get_supplier_notice`: the supplier, the supplier lot and goods receipt with the quantity affected, each measurement outside its specification, each cost with the total, and the request to contain within 2 and answer within 10 working days (SN-1 to SN-5).
 - Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
+- A first article report FAI-8001 to FAI-8006 is checked by `get_first_article_check`: the drawing revision it was measured to, then each ballooned characteristic in tolerance (a limit included), out of tolerance or not measured, each value counting only with a gauge in calibration on the day (FA-1 to FA-5).
+- Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.

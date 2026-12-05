@@ -1,0 +1,39 @@
+id: first-article-inspection-check
+name: First Article Inspection Check
+pack: manufacturing
+area: Quality
+summary: 'Reads a new or changed part''s drawing characteristics and the first article measurements from the QMS, and lists
+  each characteristic as measured and in tolerance, out of tolerance or not measured, with the drawing revision
+  checked, against the rules FA-1 to FA-5. The quality engineer accepts the first article; the agent never does.'
+type: workflow
+form: event-triggered
+started_by: A first article report being submitted, or a quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a first article report that is submitted, sends one message with the first article report and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a first article report with its characteristics worked out, and to save a draft first
+    article check
+  operations:
+  - get_first_article_check
+  - save_first_article_check
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality engineer accepts or rejects the first article. The agent does neither.
+- The agent changes no drawing and no measurement.
+- Where the drawing is not held or a gauge was out of calibration, the agent says it cannot be told and guesses
+  nothing.
+# Saving a first article check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_first_article_check
+  waits_for_approval: false
