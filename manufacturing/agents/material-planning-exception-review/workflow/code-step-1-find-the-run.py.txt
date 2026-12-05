@@ -1,0 +1,31 @@
+# Material Planning Exception Review, Code step 1: the one planning run the message names. The same text as find_run in step.py.
+import re
+
+IDS = r"(?i)\bMPR-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_run(message):
+    """The one planning run id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (run_id: MPR-7701 or run_id MPR-7701), in the form as JSON ({"run_id": "MPR-7701"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(IDS, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no planning run. Give its id, for example MPR-7701. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one planning run, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_run(message), end="")

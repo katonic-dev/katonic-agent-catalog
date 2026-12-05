@@ -35,6 +35,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 16 | [Lot Trace and Recall Scope](agents/lot-trace-and-recall-scope/) | When a lot is held as suspect, traces it through the lots made from it to the stock left, the units in the plants and the units shipped to each customer | Workflow, event-triggered | Work Room, Automations |
 | 17 | [Late Production Order List](agents/late-production-order-list/) | Each working day, lists for a planning group each started order late or likely late against its due day, with the operation behind and the customer order affected | Workflow, scheduled | Work Room, Automations |
 | 18 | [Inspection Readiness Check](agents/inspection-readiness-check/) | When an inspection lot is created, checks its plan, specification revisions, gauge calibration dates and the inspector's authorisation, and lists what is not ready | Workflow, event-triggered | Work Room, Automations |
+| 19 | [Material Planning Exception Review](agents/material-planning-exception-review/) | Each working day, sets out one planner's exception messages from the night's planning run, grouped by item, with whether each still stands and the figures behind it | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 
