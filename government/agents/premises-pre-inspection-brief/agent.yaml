@@ -15,7 +15,7 @@ form: event-triggered
 started_by: An inspection booked in the licensing system, or an inspector
 
 meets_people_through: application
-application: Licensing desk
+application: Work Room, Automations
 
 platform:
   kind: workflow

@@ -6,7 +6,7 @@ Reads the drawing sheets submitted with a building permit application and drafts
 |---|---|
 | Type and form | Workflow, acting agent |
 | What starts it | A building control officer asking for the figures of an application's drawings |
-| How people meet it | The licensing desk, or Work Room, Automations, with the form |
+| How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's licensing system: the drawing sheets as the architect's words, the figures to find and the figures on the form, in one read |
 | Changes | Saves a draft of the figures. The draft accepts nothing and leaves the application and its figures as they were |
 
@@ -37,7 +37,7 @@ Reads the drawing sheets submitted with a building permit application and drafts
 
 This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
 
-- **Where staff start it.** At the licensing desk, or in Work Room, Automations, as "Permit Drawing Figures Extraction". One field, "Building permit application": the application's id.
+- **Where staff start it.** In Work Room, Automations, as "Permit Drawing Figures Extraction". One field, "Building permit application": the application's id.
 - **No approval step.** The run saves a draft and changes nothing else.
 - **The reply.** It keeps the shape [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft drawing figures. For the building control officer. Not checked and not accepted.", a five-column table (#, Figure, What the drawings show, Sheet, Standing), and a last line that starts "Proposal:". Code writes it and does every comparison; no model writes it.
 - **An application the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved.

@@ -34,7 +34,7 @@ A run makes no model call.
 Why fixed steps and not a chat agent:
 
 - **No model writes anything.** Every row is a fixed pattern over the system's fields and sentences, so a row cannot be left out, a standing changed or a figure altered.
-- **A agenda the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
+- **An agenda the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
 - **The author on the draft is "Councillor Interest Agenda Check (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
 
 Notes on the code:
@@ -57,7 +57,7 @@ Answered:
 - Authority connected, a trustee of the club a grant is for, and land an item concerns
 - Authority connected, a member's home in the district an item covers
 - Authority connected, a member with no register entry
-- Authority connected, a agenda the system does not hold. The run ends at step 3 with the system's own words, which name AGD-4799 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
+- Authority connected, an agenda the system does not hold. The run ends at step 3 with the system's own words, which name AGD-4799 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
 Left out, and why:
 
@@ -92,7 +92,7 @@ None of this shows that the builder accepts the steps or that the variables arri
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a agenda the system does not hold (step 3), a read that is not the agenda asked for (step 4). Nothing is saved in any of these.
+- There is no Branch step, so every stop is a failed run and not a plain reply: an agenda the system does not hold (step 3), a read that is not the agenda asked for (step 4). Nothing is saved in any of these.
 - A workflow does one job on one message. A question afterwards and a request to make a finding or tell a member anything are not its job.
 - Only the agenda id is taken from the message. A message that holds three single quotes in a row breaks step 2.
 - A run that is started twice for one agenda saves two drafts, the second with the next version.

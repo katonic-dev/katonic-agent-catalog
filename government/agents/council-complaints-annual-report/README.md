@@ -8,7 +8,7 @@ For one calendar year, prepares the yearly complaints performance and learning r
 | What starts it | The complaints manager asking for the yearly complaints report of a year |
 | How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's case system: a year of the complaints register with each part of the report counted, in one read |
-| Changes | Saves a draft report draft. No complaint is changed and nothing is published. |
+| Changes | Saves a draft report. No complaint is changed and nothing is published. |
 
 ## What it does
 

@@ -8,7 +8,7 @@ For one enquiry from the ombudsman about a complaint that has been through both 
 | What starts it | The complaints manager asking for the response pack of an ombudsman enquiry |
 | How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's case system: an ombudsman enquiry with the complaint's file as the parts of the pack, in one read |
-| Changes | Saves a draft pack draft. Nothing is sent to the ombudsman and no complaint is changed. |
+| Changes | Saves a draft pack. Nothing is sent to the ombudsman and no complaint is changed. |
 
 ## What it does
 
@@ -38,7 +38,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 - **Where staff start it.** In Work Room, Automations, as "Ombudsman Enquiry Response Pack". One field, "Ombudsman enquiry": the enquiry's id, such as OEQ-8101.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 - **The reply.** It keeps the shape [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft response pack. For the complaints manager. Not sent to the ombudsman.", a five-column table (the first column is # and the second is called Part of the pack) with one row for each part, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **A ombudsman enquiry the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+- **An ombudsman enquiry the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 

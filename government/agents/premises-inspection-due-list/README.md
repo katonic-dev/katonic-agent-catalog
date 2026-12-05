@@ -6,7 +6,7 @@ For one month, lists the food inspections due: each premises with its risk categ
 |---|---|
 | Type and form | Workflow, acting agent |
 | What starts it | The environmental health manager asking for the food inspections due in a month |
-| How people meet it | The licensing desk, or Work Room, Automations, with the form |
+| How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's licensing system: the month with each food premises listed and its due date worked out, in one read |
 | Changes | Saves a draft due list. No category is set and no visit is booked. |
 
