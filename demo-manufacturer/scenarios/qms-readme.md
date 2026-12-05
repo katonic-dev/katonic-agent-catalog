@@ -13,3 +13,5 @@ Things to know
 - An inspection lot ILT-7601 to ILT-7606 is checked by `get_inspection_readiness`: the plan at the lot's revision, each specification at the plan's revision, each gauge due for calibration on or after the day the lot is due, and the inspector authorised for the plan's highest class (IK-1 to IK-5).
 - Arrival: `inspection-lot-created` (ILT-7670 onwards), from two rotating templates.
 - A quality review area QRA-7801 to QRA-7804 is read by `get_pattern_list`: the non-conformance reports of the 90 days up to the company date at its work centres (the first day counts), grouped by specification, work centre and supplier, three, four and three reports making a pattern (RN-1 to RN-5).
+- A part approval package PAP-7901 to PAP-7906 is checked by `get_part_approval_check`: the drawing at its current revision, then each element its submission level requires, every balloon inside its tolerance (a limit included) and every key characteristic with an index of at least 1.67 (PA-1 to PA-5).
+- Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.

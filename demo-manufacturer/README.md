@@ -15,7 +15,7 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 44 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 41 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 47 |
 | cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 13 |
 | mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
@@ -54,6 +54,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - An inspection lot ILT-7601 to ILT-7606 is checked by `get_inspection_readiness`: the plan at the lot's revision, each specification at the plan's revision, each gauge due for calibration on or after the day the lot is due, and the inspector authorised for the plan's highest class (IK-1 to IK-5).
 - Arrival: `inspection-lot-created` (ILT-7670 onwards), from two rotating templates.
 - A quality review area QRA-7801 to QRA-7804 is read by `get_pattern_list`: the non-conformance reports of the 90 days up to the company date at its work centres (the first day counts), grouped by specification, work centre and supplier, three, four and three reports making a pattern (RN-1 to RN-5).
+- A part approval package PAP-7901 to PAP-7906 is checked by `get_part_approval_check`: the drawing at its current revision, then each element its submission level requires, every balloon inside its tolerance (a limit included) and every key characteristic with an index of at least 1.67 (PA-1 to PA-5).
+- Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
 
 ### CMMS
 
@@ -133,6 +135,7 @@ These routes need the key.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/part-approval-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "part-approval-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/production-order-completed` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "production-order-completed", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/safety-incident-reported` makes one new item arrive in the ehs system and tells every subscriber: `{"message": "...", "event_type": "safety-incident-reported", "item_id": "...", "system": "ehs", "demo_data": true}`.
 - `POST /admin/simulate/warranty-claim-received` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "warranty-claim-received", "item_id": "...", "system": "qms", "demo_data": true}`.

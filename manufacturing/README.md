@@ -38,6 +38,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 19 | [Material Planning Exception Review](agents/material-planning-exception-review/) | Each working day, sets out one planner's exception messages from the night's planning run, grouped by item, with whether each still stands and the figures behind it | Workflow, scheduled | Work Room, Automations |
 | 20 | [Production Order Completion Variance](agents/production-order-completion-variance/) | When a production order is completed, lists each material, labour and yield variance over its tolerance and each missing confirmation against the standards | Workflow, event-triggered | Work Room, Automations |
 | 21 | [Repeat Non-Conformance Pattern List](agents/repeat-non-conformance-pattern-list/) | Each week, lists for a quality review area each repeat of the last 90 days by characteristic, work centre and supplier over the count the rules set, as a corrective action to propose with its reports | Workflow, scheduled | Work Room, Automations |
+| 22 | [Production Part Approval Check](agents/production-part-approval-check/) | When a supplier submits a part approval package, lists each element its submission level requires as present, missing or failing against the drawing: dimensions, material results, capability, control plan | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

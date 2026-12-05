@@ -17,7 +17,7 @@ ORDER = ["erp", "qms", "cmms", "mes", "ehs"]
 # A system built in parts keeps one file for each part. The first starts with the system's title line.
 PART_FILES: dict = {
     "erp": ["erp", "erp-1-readiness", "erp-2-bom-change", "erp-3-shortage", "erp-4-late", "erp-5-exceptions", "erp-6-variance"],
-    "qms": ["qms", "qms-1-ncr", "qms-2-scar", "qms-3-warranty", "qms-4-procedures", "qms-5-gauges", "qms-6-inspection", "qms-7-patterns"],
+    "qms": ["qms", "qms-1-ncr", "qms-2-scar", "qms-3-warranty", "qms-4-procedures", "qms-5-gauges", "qms-6-inspection", "qms-7-patterns", "qms-8-approvals"],
     "cmms": ["cmms", "cmms-1-job-pack", "cmms-2-requests"],
     "mes": ["mes", "mes-1-downtime", "mes-2-scrap", "mes-3-batch", "mes-4-shift", "mes-5-trace"],
     "ehs": ["ehs", "ehs-1-incident"],
