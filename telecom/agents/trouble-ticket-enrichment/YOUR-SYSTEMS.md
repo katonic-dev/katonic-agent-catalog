@@ -59,7 +59,7 @@ Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
-The simulated operator keeps each draft on the ticket, with who wrote it, a time and a version number, and keeps earlier versions. It leaves the ticket's status and notes as they were. Choose where drafts live in your estate: a table beside the ticketing system, or a field of the ticket that only a draft may fill. The desk reads them with `list_ticket_enrichments`.
+The simulated operator keeps each draft on the ticket, with who wrote it, a time and a version number, and keeps earlier versions. It leaves the ticket's status and notes as they were. Choose where drafts live in your estate: a table beside the ticketing system, or a field of the ticket that only a draft may fill. The desk reads them with `list_ticket_enrichments`. Adding the summary to the ticket is a change that waits for approval: the workflow's approval step goes to the engineer who owns the ticket, and only after an approval does `add_trouble_ticket_note` add the note, in the name of the person who approved. It is called with the version of the saved draft and no text, and the system writes the note from the summary it holds for that version, word for word, under a line that says which version of whose draft it is and who accepted it. It refuses a version no saved draft of the ticket has. Your ticketing system's own note or work log takes the note; the layer between it and the workflow reads the summary from the draft store by its version. The agent does not hold that operation.
 
 ## What reaches the model
 

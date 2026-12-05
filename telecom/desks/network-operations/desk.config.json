@@ -358,7 +358,7 @@
       "label": "Add to the ticket",
       "outcome": "for_the_ticket",
       "needsNote": false,
-      "hint": "Records that you take version {version}{edited} of the summary for the ticket, in your name. The desk adds no note to the ticket and changes no status: you add it in the assurance system. It names no cause and closes no ticket."
+      "hint": "Records that you take version {version}{edited} of the summary for the ticket, in your name. The desk adds no note to the ticket and changes no status: the summary reaches the ticket through the approval step of the Trouble Ticket Enrichment workflow, and an edit made here stays in the register. It names no cause and closes no ticket."
     },
     {
       "id": "accept_review",
@@ -480,7 +480,7 @@
     "fourEyesAllowsRedo": true
   },
   "next": {
-    "for_the_ticket": "Recorded. The desk has added nothing to the ticket and changed no status: the engineer who owns the ticket adds the summary in the assurance system, and decides the cause and the fix.",
+    "for_the_ticket": "Recorded. The desk has added nothing to the ticket and changed no status: the summary reaches the ticket when the engineer who owns the ticket approves the run at the approval step of the Trouble Ticket Enrichment workflow. The engineer decides the cause and the fix.",
     "issued": "Recorded as accepted. Nothing was issued and the review went to nobody. The incident manager owns the findings and the actions, and decides who receives the review.",
     "no_action": "Recorded as no action, with the reason you gave. Nothing changed on the ticket, the fault, the incident or the alert.",
     "investigation": "Recorded: the security team opens an investigation. The desk has blocked nothing, changed no configuration and closed no alert. The security team responds with its own tools, and decides what the alert is.",

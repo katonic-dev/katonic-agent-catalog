@@ -128,14 +128,14 @@ A field's `kind` is text, choice, date or number; a choice lists its `choices`. 
 A workflow agent whose `workflow/` folder is written is built once, as those fixed steps, and is not a chat agent with a workflow that wraps it. Its `workflow.yaml` keeps the trigger, the form and `checks_on_a_cluster`, and in place of `wraps` and the work step it names the agent, the folder and the message the workflow's Request step receives:
 
 ```yaml
-name: Trouble Ticket Enrichment          # the agent's name, with no words added
-agent: trouble-ticket-enrichment         # the agent folder whose instructions set the reply and whose tests give the cases
+name: Change Request Review             # the agent's name, with no words added
+agent: change-request-review             # the agent folder whose instructions set the reply and whose tests give the cases
 built_from: workflow/                    # the steps, the code and the prompt: workflow/README.md
 summary: One sentence on what a run does and whose desk the result is for.
-trigger: {kind: webhook, also_by_hand: true, event: trouble-ticket, schedule: null}
+trigger: {kind: webhook, also_by_hand: true, event: change-request, schedule: null}
 form:
-  - {id: ticket_id, label: Trouble ticket, kind: text, required: true, example: TT-0000}
-message: "Prepare the summary of trouble ticket {{ticket_id}}."   # the same plain message the agent's tests send
+  - {id: change_id, label: Change request, kind: text, required: true, example: CHG-0000}
+message: "Check change request {{change_id}} against the change rules."   # the same plain message the agent's tests send
 steps: []                                # only a held change, after its approval step; never a step that hands work to an agent
 result: workflow                         # the reply of the folder's last Code step
 checks_on_a_cluster:
