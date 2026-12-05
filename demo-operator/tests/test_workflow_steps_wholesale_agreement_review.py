@@ -52,9 +52,9 @@ RIGHT = {
         "RC-8": ([("clause 10", "Each line is available 99.9 percent of each month.")], "same in substance"),
         "RC-9": ([], "missing")},
 }
-PROPOSALS = {"AGR-5301": "for the wholesale manager and the legal team, with a part of the agreement not on file",
-             "AGR-5302": "for the wholesale manager and the legal team, no difference found",
-             "AGR-5303": "for the wholesale manager and the legal team, with points that differ"}
+PROPOSALS = {"AGR-5301": "ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301",
+             "AGR-5302": "decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2",
+             "AGR-5303": "settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things"}
 
 
 def answer_for(agreement_id, change=None):
@@ -138,6 +138,25 @@ def test_war_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     assert body["proposal"] == PROPOSALS["AGR-5301"]
     judged = s.check_answer(agreement, checklist, terms, answer_for("AGR-5301", {"RC-5": ([], "missing")}))
     assert s.save_body(agreement, checklist, terms, judged)["findings"][4]["mark"] == "missing"
+
+
+def test_war_the_proposal_is_the_first_of_five_that_fits_and_the_system_calls_for_the_same(client):
+    """The lines of the list that no agreement of the simulated operator reaches, on answers changed by hand. The system's
+    save takes each one, and none decides a point, accepts a clause or proposes wording."""
+    s = step(WAR)
+    rc3 = RIGHT["AGR-5303"]["RC-3"]
+    cases = [("AGR-5303", {"RC-3": ([rc3[0][0]], "differs")}, "read RC-1, RC-3, RC-4 and RC-9 beside STD-3 and decide each with the legal team"),
+             ("AGR-5303", {"RC-5": ([("clause 6", "tells the other of a breach within 48 hours"), rc3[0][1]], "disagree")},
+              "settle which part holds for RC-3 and RC-5 first, two parts of AGR-5303 say different things on each"),
+             ("AGR-5302", {"RC-3": (RIGHT["AGR-5302"]["RC-3"][0], "differs")}, "read RC-3 beside STD-2 and decide it with the legal team")]
+    for agreement_id, change, line in cases:
+        agreement, checklist, terms = war_reads(client, agreement_id)
+        judged = s.check_answer(agreement, checklist, terms, answer_for(agreement_id, change))
+        body = s.save_body(agreement, checklist, terms, judged)
+        assert body["proposal"] == line
+        saved = client.post("/wholesale/agreements/%s/reviews" % agreement_id, json=body, headers=H)
+        assert saved.status_code == 200 and saved.json()["draft"]["proposal"] == line, saved.text
+        assert not any(word in line for word in ("accept", "reject", "sign", "acceptable", "wording", "should"))
 
 
 WRONG = [

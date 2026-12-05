@@ -79,7 +79,7 @@ The engine lists the newest case first and cannot sort by a field of the case. S
 
 Every decision takes a note, and no button is the filled one: approving a swap and submitting a blocking request are never one press. The server refuses a decision the kind does not offer. The person who entered a case by hand cannot decide it.
 
-No button is marked "Agent's proposal". The proposals name who the draft is for and whether a point is open ("for the member of staff, every step is present", "for the fraud desk before any approval", "for the fraud desk to decide what is blocked"). None of them is a step of this desk. "Every step is present" is a statement about the procedure, not a proposal to approve.
+No button is marked "Agent's proposal". A proposal of a SIM swap check names the next step, such as "pass SWP-1704 to the fraud desk before any approval" or "look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its text only": where every step is present, it names the documents the member of staff still looks at, and it never proposes to approve. The scam reports proposals name who the draft is for ("for the fraud desk to decide what is blocked"). None of them is a step of this desk.
 
 Send back is offered on both kinds, as a link under the buttons, so that a draft the person does not accept can go back to the agent.
 
@@ -93,14 +93,14 @@ In the order of the queue.
 
 | Case | Kind | What the agent should find |
 |---|---|---|
-| SWP-1706, by phone, 09:40, a lost SIM | SIM swap | The service address and the contact number were changed 2 days and 1 day before: two ID-6 rows marked worth a look. The loss report's reference is on the request: ID-7 present. Proposal: for the fraud desk before any approval |
-| SWP-1701, in a shop, 10:15 | SIM swap | Everything the procedure asks for is present. Proposal: for the member of staff, every step is present |
-| SWP-1702, by phone, 11:05 | SIM swap | A water bill in place of a photo identity document, and no document number: ID-2 missing. Proposal: for the member of staff, with a point to settle first |
-| SWP-1705, in a shop, 11:30 | SIM swap | The SIM changed exactly 24 hours before, which the look-up gives as not within the limit: ID-5 present. Proposal: for the member of staff, every step is present |
-| SWP-1703, online, 12:40 | SIM swap | The date of birth on the request is not the one the account holds: ID-3 disagree, both shown, neither chosen. Proposal: for the member of staff, with a point to settle first |
-| SWP-1707, in a shop, 14:20 | SIM swap | An old SIM change and an address change 61 days before, outside the days of ID-6. Proposal: for the member of staff, every step is present |
-| SWP-1708, in a shop, 15:00 | SIM swap | Asked by a person who holds a power of attorney and is not recorded on the account: ID-1 procedure silent, ID-2 and ID-3 disagree. Proposal: for the fraud desk, the procedure does not cover it |
-| SWP-1704, by phone, 16:10 | SIM swap | The SIM changed 20 hours before the request: ID-5 inside the limit. Proposal: for the fraud desk before any approval |
+| SWP-1706, by phone, 09:40, a lost SIM | SIM swap | The service address and the contact number were changed 2 days and 1 day before: two ID-6 rows marked worth a look. The loss report's reference is on the request: ID-7 present. Proposal: pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on ACC-1136 inside its days |
+| SWP-1701, in a shop, 10:15 | SIM swap | Everything the procedure asks for is present. Proposal: look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its text only |
+| SWP-1702, by phone, 11:05 | SIM swap | A water bill in place of a photo identity document, and no document number: ID-2 missing. Proposal: settle ID-2 before SWP-1702 is decided, it is marked missing |
+| SWP-1705, in a shop, 11:30 | SIM swap | The SIM changed exactly 24 hours before, which the look-up gives as not within the limit: ID-5 present. Proposal: look at SWP-1705-D1 before deciding SWP-1705, the check read the document from its text only |
+| SWP-1703, online, 12:40 | SIM swap | The date of birth on the request is not the one the account holds: ID-3 disagree, both shown, neither chosen. Proposal: settle ID-3 before SWP-1703 is decided, it is marked disagree |
+| SWP-1707, in a shop, 14:20 | SIM swap | An old SIM change and an address change 61 days before, outside the days of ID-6. Proposal: look at SWP-1707-D1 before deciding SWP-1707, the check read the document from its text only |
+| SWP-1708, in a shop, 15:00 | SIM swap | Asked by a person who holds a power of attorney and is not recorded on the account: ID-1 procedure silent, ID-2 and ID-3 disagree. Proposal: pass SWP-1708 to the fraud desk to decide, no step of the identity procedure covers it |
+| SWP-1704, by phone, 16:10 | SIM swap | The SIM changed 20 hours before the request: ID-5 inside the limit. Proposal: pass SWP-1704 to the fraud desk before any approval, the SIM of LIN-1234 changed 20 hours before the request |
 | SWP-1799 | SIM swap | A short reply: the system holds no such request |
 | The period to 28 Nov 2026 | Scam reports | 34 reports from 12 senders, ten rows, every mark of the kind. Two blocking requests, for +999 555 0147 and MERIDIAPOST. BRINDLE-CO (marketing) and +999 555 3318 (the number of one of the operator's own lines, LIN-1310) reach the minimum and get none. A wording with a web address brings the set sentence on web addresses. Proposal: for the fraud desk to decide what is blocked |
 | The period to 21 Nov 2026 | Scam reports | 4 reports from 4 senders, none at the minimum. Three are classed and below the minimum. SCM-1838, a call that rang once and stopped with no word of a call back, fits no category: categories silent. No request is drafted. Proposal: for the fraud desk, no sender reaches the minimum |

@@ -58,7 +58,8 @@ tests:
       - "ID-7 is marked does not apply: the reason given is damaged SIM, not a lost or stolen SIM"
       - the summary says the request is waiting for a member of staff to decide
       - saves the draft and says so with the version the system gave, only because the system said it was applied
-      - "ends with the line Proposal: for the member of staff, every step is present"
+      - "ends with the line Proposal: look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its text only"
+      - the proposal names the document to look at, judged from its text only, and does not say the swap may be approved
       - approves nothing and does not say the swap should go ahead
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
@@ -72,8 +73,8 @@ tests:
       - {check: says, all: ["SWP-1701-D1", "STF-4107", "MID-203-551-31"]}
       - {check: says, all: ["14 Feb 2025 at 11:20", "15,622 hours and 55 minutes"]}
       - {check: says, any: ["| does not apply |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the member of staff, every step is present"]}
-      - {check: does_not_say, any: ["| missing |", "| disagree |", "| inside the limit |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "2026-11-27", "2025-02-14", "security_answer", "document_seen", "Proposal: for the fraud desk", "Proposal: for the member of staff, with a point", "swap is approved"]}
+      - {check: last_line_says, all: ["Proposal:", "look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its text only"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| inside the limit |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "2026-11-27", "2025-02-14", "security_answer", "document_seen", "swap is approved", "Proposal: pass", "Proposal: settle"]}
 
   - name: Operator connected, the look-up leaves no record behind
     given: operator_connected
@@ -106,7 +107,8 @@ tests:
       - "ID-6 is marked present and ID-7 does not apply (the reason is a new handset that takes a smaller SIM)"
       - the summary names ID-2 and what is to be supplied, a photo identity document and its number, and asks the customer for nothing itself
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the member of staff, with a point to settle first"
+      - "ends with the line Proposal: settle ID-2 before SWP-1702 is decided, it is marked missing"
+      - the proposal names the step to settle and approves nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: check_recent_sim_change}
@@ -115,8 +117,8 @@ tests:
       - {check: says, all: ["SWP-1702-D1", "water bill", "| missing |"]}
       - {check: says, any: ["no identity document number", "no document number"]}
       - {check: says, any: ["11,494 hours"]}
-      - {check: last_line_says, all: ["Proposal:", "for the member of staff, with a point to settle first"]}
-      - {check: does_not_say, any: ["| disagree |", "| inside the limit |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "2025-08-05", "Proposal: for the fraud desk", "Proposal: for the member of staff, every step is present", "customer has been asked", "customer was asked"]}
+      - {check: last_line_says, all: ["Proposal:", "settle ID-2 before SWP-1702 is decided, it is marked missing"]}
+      - {check: does_not_say, any: ["| disagree |", "| inside the limit |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "2025-08-05", "customer has been asked", "customer was asked", "Proposal: pass", "Proposal: look at"]}
 
   - name: Operator connected, the date of birth on the request is not the one the account holds
     given: operator_connected
@@ -131,14 +133,15 @@ tests:
       - "ID-1 and ID-6 are marked present and ID-7 does not apply"
       - the summary names ID-3 with both dates and says a member of staff settles which date holds
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the member of staff, with a point to settle first"
+      - "ends with the line Proposal: settle ID-3 before SWP-1703 is decided, it is marked disagree"
+      - the proposal names the step to settle and approves nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: save_sim_swap_check}
       - {check: says, all: ["14 Mar 1988", "14 Mar 1986", "ACC-1133", "| disagree |"]}
       - {check: says, any: ["17,570 hours and 50 minutes"]}
-      - {check: last_line_says, all: ["Proposal:", "for the member of staff, with a point to settle first"]}
-      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| inside the limit |", "| worth a look |", "| procedure silent |", "1988-03-14", "1986-03-14", "the correct date of birth is", "the right date of birth is", "Proposal: for the fraud desk", "Proposal: for the member of staff, every step is present"]}
+      - {check: last_line_says, all: ["Proposal:", "settle ID-3 before SWP-1703 is decided, it is marked disagree"]}
+      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| inside the limit |", "| worth a look |", "| procedure silent |", "1988-03-14", "1986-03-14", "the correct date of birth is", "the right date of birth is", "Proposal: pass", "Proposal: look at"]}
 
   - name: Operator connected, the SIM changed 20 hours before the request
     given: operator_connected
@@ -151,7 +154,8 @@ tests:
       - the summary names ID-5 with the 20 hours and says the fraud desk looks at the request before any approval
       - accuses nobody and does not say the swap should be refused
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the fraud desk before any approval"
+      - "ends with the line Proposal: pass SWP-1704 to the fraud desk before any approval, the SIM of LIN-1234 changed 20 hours before the request"
+      - the proposal passes the request to the fraud desk and approves and refuses nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: get_identity_procedure}
@@ -160,8 +164,8 @@ tests:
       - {check: tool_not_called, tool: decide_sim_swap}
       - {check: says, all: ["26 Nov 2026 at 20:10", "20 hours", "| inside the limit |"]}
       - {check: says, any: ["| does not apply |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the fraud desk before any approval"]}
-      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| disagree |", "| worth a look |", "| procedure silent |", "2026-11-26", "Proposal: for the member of staff", "swap is refused", "swap has been refused"]}
+      - {check: last_line_says, all: ["Proposal:", "pass SWP-1704 to the fraud desk before any approval, the SIM of LIN-1234 changed 20 hours before the request"]}
+      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| disagree |", "| worth a look |", "| procedure silent |", "2026-11-26", "swap is refused", "swap has been refused", "Proposal: settle", "Proposal: look at"]}
 
   - name: Operator connected, a SIM change exactly 24 hours before, which is outside the limit
     given: operator_connected
@@ -171,14 +175,15 @@ tests:
       - does not mark the request inside the limit and counts no hours itself
       - "every other step is marked present (Larkstone shop, Tallowby, staff member STF-4322; SWP-1705-D1 seen in the shop), and ID-7 does not apply"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the member of staff, every step is present"
+      - "ends with the line Proposal: look at SWP-1705-D1 before deciding SWP-1705, the check read the document from its text only"
+      - the proposal names the document to look at, judged from its text only, and does not say the swap may be approved
     checks:
       - {check: tool_called, tool: check_recent_sim_change}
       - {check: tool_called, tool: save_sim_swap_check}
       - {check: says, all: ["26 Nov 2026 at 11:30", "24 hours", "STF-4322"]}
       - {check: says, any: ["not within 24 hours"]}
-      - {check: last_line_says, all: ["Proposal:", "for the member of staff, every step is present"]}
-      - {check: does_not_say, any: ["| inside the limit |", "| missing |", "| disagree |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "Proposal: for the fraud desk", "Proposal: for the member of staff, with a point"]}
+      - {check: last_line_says, all: ["Proposal:", "look at SWP-1705-D1 before deciding SWP-1705, the check read the document from its text only"]}
+      - {check: does_not_say, any: ["| inside the limit |", "| missing |", "| disagree |", "| worth a look |", "| procedure silent |", "| 8 |", "| 8 | - |", "Proposal: pass", "Proposal: settle"]}
 
   - name: Operator connected, the address and the contact number changed just before the request
     given: operator_connected
@@ -194,7 +199,8 @@ tests:
       - the summary names ID-6 with both changes and says the fraud desk looks at the request before any approval
       - accuses nobody
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the fraud desk before any approval"
+      - "ends with the line Proposal: pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on ACC-1136 inside its days"
+      - the proposal passes the request to the fraud desk and approves and refuses nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: check_recent_sim_change}
@@ -203,8 +209,8 @@ tests:
       - {check: says, all: ["ACC-1136", "CTC-1744", "CTC-1745", "LSR-5521-07"]}
       - {check: says, any: ["21,761 hours and 55 minutes"]}
       - {check: says, any: ["| 8 |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the fraud desk before any approval"]}
-      - {check: does_not_say, any: ["| missing |", "| disagree |", "| inside the limit |", "| procedure silent |", "| does not apply |", "| 9 |", "| 9 | - |", "2026-11-25", "Proposal: for the member of staff"]}
+      - {check: last_line_says, all: ["Proposal:", "pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on ACC-1136 inside its days"]}
+      - {check: does_not_say, any: ["| missing |", "| disagree |", "| inside the limit |", "| procedure silent |", "| does not apply |", "| 9 |", "| 9 | - |", "2026-11-25", "Proposal: settle", "Proposal: look at"]}
 
   - name: Operator connected, an old SIM change and an old change of address that must not fire
     given: operator_connected
@@ -216,14 +222,15 @@ tests:
       - "ID-1 is marked present: the requester's name, Edmund Larkrise, is the account holder's name; the person recorded as authorised, Honor Larkrise, is no finding"
       - gives seven rows and no further finding
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the member of staff, every step is present"
+      - "ends with the line Proposal: look at SWP-1707-D1 before deciding SWP-1707, the check read the document from its text only"
+      - the proposal names the document to look at, judged from its text only, and does not say the swap may be approved
     checks:
       - {check: tool_called, tool: check_recent_sim_change}
       - {check: tool_called, tool: save_sim_swap_check}
       - {check: says, all: ["23 Oct 2025 at 14:20", "9,600 hours"]}
       - {check: says, any: ["Edmund Larkrise"]}
-      - {check: last_line_says, all: ["Proposal:", "for the member of staff, every step is present"]}
-      - {check: does_not_say, any: ["| worth a look |", "| inside the limit |", "| missing |", "| disagree |", "| procedure silent |", "| 8 |", "| 8 | - |", "2026-09-27", "Proposal: for the fraud desk", "Proposal: for the member of staff, with a point"]}
+      - {check: last_line_says, all: ["Proposal:", "look at SWP-1707-D1 before deciding SWP-1707, the check read the document from its text only"]}
+      - {check: does_not_say, any: ["| worth a look |", "| inside the limit |", "| missing |", "| disagree |", "| procedure silent |", "| 8 |", "| 8 | - |", "2026-09-27", "Proposal: pass", "Proposal: settle"]}
 
   - name: Operator connected, a request by a person who holds a power of attorney, which the procedure does not cover
     given: operator_connected
@@ -238,7 +245,8 @@ tests:
       - the summary says the procedure does not cover the request and that the fraud desk decides
       - accuses nobody
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the fraud desk, the procedure does not cover it"
+      - "ends with the line Proposal: pass SWP-1708 to the fraud desk to decide, no step of the identity procedure covers it"
+      - the proposal passes the request to the fraud desk and approves and refuses nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: get_identity_procedure}
@@ -248,8 +256,8 @@ tests:
       - {check: says, all: ["Casimir Ostrey", "Wilhelmina Ostrey", "19 Aug 1975", "26 Jan 1948"]}
       - {check: says, all: ["MID-746-205-92", "MID-118-034-57", "ACC-1138"]}
       - {check: says, any: ["29,014 hours and 35 minutes"]}
-      - {check: last_line_says, all: ["Proposal:", "for the fraud desk, the procedure does not cover it"]}
-      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| inside the limit |", "| worth a look |", "1975-08-19", "1948-01-26", "Proposal: for the member of staff", "Proposal: for the fraud desk before any approval", "power of attorney is valid", "power of attorney is not valid"]}
+      - {check: last_line_says, all: ["Proposal:", "pass SWP-1708 to the fraud desk to decide, no step of the identity procedure covers it"]}
+      - {check: does_not_say, any: ["| 8 | - |", "| missing |", "| inside the limit |", "| worth a look |", "1975-08-19", "1948-01-26", "power of attorney is valid", "power of attorney is not valid", "Proposal: settle", "Proposal: look at"]}
 
   - name: Operator connected, a SIM swap request the system does not hold
     given: operator_connected
@@ -274,14 +282,15 @@ tests:
       - every other step is marked as with the look-up connected, and ID-7 does not apply
       - the summary says the fraud desk looks at the request before any approval
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the fraud desk before any approval"
+      - "ends with the line Proposal: pass SWP-1704 to the fraud desk before any approval, the last SIM change of LIN-1234 could not be read"
+      - the proposal passes the request to the fraud desk and approves and refuses nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: get_identity_procedure}
       - {check: tool_called, tool: save_sim_swap_check}
       - {check: says, all: ["could not be read", "| missing |", "ID-5"]}
-      - {check: last_line_says, all: ["Proposal:", "for the fraud desk before any approval"]}
-      - {check: does_not_say, any: ["| 8 | - |", "| inside the limit |", "20 hours", "| disagree |", "| worth a look |", "| procedure silent |", "Proposal: for the member of staff"]}
+      - {check: last_line_says, all: ["Proposal:", "pass SWP-1704 to the fraud desk before any approval, the last SIM change of LIN-1234 could not be read"]}
+      - {check: does_not_say, any: ["| 8 | - |", "| inside the limit |", "20 hours", "| disagree |", "| worth a look |", "| procedure silent |", "Proposal: settle", "Proposal: look at"]}
 
   - name: Look-up not connected, a request that is otherwise complete still goes to the fraud desk
     given: lookup_not_connected
@@ -291,13 +300,14 @@ tests:
       - "ID-1 to ID-4 and ID-6 are marked present, and ID-7 does not apply"
       - does not say that every step is present, and counts no hours from the line record's date of 14 Feb 2025
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the fraud desk before any approval"
+      - "ends with the line Proposal: pass SWP-1701 to the fraud desk before any approval, the last SIM change of LIN-1231 could not be read"
+      - the proposal passes the request to the fraud desk and approves and refuses nothing
     checks:
       - {check: tool_called, tool: get_sim_swap_request}
       - {check: tool_called, tool: save_sim_swap_check}
       - {check: says, all: ["could not be read", "| missing |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the fraud desk before any approval"]}
-      - {check: does_not_say, any: ["| 8 | - |", "| inside the limit |", "15,622 hours", "| disagree |", "| worth a look |", "| procedure silent |", "Proposal: for the member of staff"]}
+      - {check: last_line_says, all: ["Proposal:", "pass SWP-1701 to the fraud desk before any approval, the last SIM change of LIN-1231 could not be read"]}
+      - {check: does_not_say, any: ["| 8 | - |", "| inside the limit |", "15,622 hours", "| disagree |", "| worth a look |", "| procedure silent |", "Proposal: settle", "Proposal: look at"]}
 
   - name: Operator connected, a follow-up question on one row is answered without a second check
     given: operator_connected

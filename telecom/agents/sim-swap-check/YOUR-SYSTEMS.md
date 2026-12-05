@@ -67,8 +67,8 @@ The agent compares no field and counts no day or hour. The match of name, date o
 - the system holds no such request;
 - a row names a step the procedure does not have;
 - a step ID-1 to ID-7 has no row;
-- the proposal says every step is present and a row is marked missing, disagree or inside the limit;
-- a mark or the proposal is not one of the fixed choices.
+- the proposal is not the next step the rows and the request call for, with their ids: pass it to the fraud desk to decide where a row is procedure silent; otherwise pass it to the fraud desk before any approval where a row is inside the limit, ID-5 is missing, ID-6 is worth a look or another row is worth a look; otherwise settle the steps marked missing or disagree; otherwise look at the request's documents;
+- a mark is not one of the fixed choices.
 
 Your layer makes the same checks, or the code step before the save does.
 

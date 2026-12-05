@@ -32,11 +32,28 @@ LATEST_WORDS = ("the last complete month", "last complete month", "latest")
 
 QUOTE_MARK = Literal["confirmed", "could not be confirmed", "speed above what the address takes", "not in the catalogue",
                      "for the pricing desk", "rules silent", "disagree"]
-QUOTE_PROPOSAL = Literal["for the account manager and the pricing desk, complete",
-                         "for the account manager, with points that could not be confirmed",
-                         "for the pricing desk, a discount is asked for", "for the pricing desk, the price rules do not cover it"]
+# The proposals of a quote draft: each names the next step of the account manager or the pricing desk, filled from the
+# rows and the system's own figures. None makes, approves or sends a quote, works out a discount or chooses for the customer.
+PASS_DISCOUNT = "pass the discount asked for on {req} to the pricing desk to decide, the draft holds the price list's figures"
+PASS_TERM = "pass the {terms} of {req} to the pricing desk to decide, the price rules hold no factor for {pronoun}"
+PASS_SILENT = "pass {req} to the pricing desk to decide, a row of it is marked rules silent"
+ASK_ADDRESS = "ask the customer about the {what} of {lines} before {req} is quoted, the inventory does not find {pronoun}"
+ASK_SPEED_ONE = "ask the customer about the speed of line {line} before {req} is quoted, its address takes at most {top}"
+ASK_SPEEDS = ("ask the customer about the speeds of lines {lines} before {req} is quoted, their addresses take less than the "
+              "speeds asked")
+SETTLE_KEYED = "settle with the customer which of the text and keyed {lines} holds before {req} is quoted, {tail}"
+ASK_BEYOND = "ask the customer about what {req} asks that the price rules do not offer, the draft prices only what was keyed"
+DECIDE_QUOTE = "decide on a quote for {req} with the pricing desk, every line of it is confirmed and priced by the system"
 TENDER_MARK = Literal["answered", "answered, source on its expiry day", "source expired", "close, not the same", "disagree", "no source"]
-TENDER_PROPOSAL = Literal["for the bid manager, every question has a source", "for the bid manager, with questions that have no usable source"]
+# The proposals of a tender response: each names the next step of the bid manager, filled from the rows, the library and
+# the tender. None approves an answer, submits the response, writes an answer or names a customer.
+RENEW_ONE = "ask the {owner} to renew {source} before question {question} is answered, it expired on {expired}"
+RENEW_MANY = "ask the owners of {sources} to renew them before questions {questions} are answered, each has expired"
+SETTLE_PAIR = "settle which of {sources} holds before question {question} is answered, the two approved answers disagree"
+SETTLE_PAIRS = "settle which source holds for questions {questions} before they are answered, two approved answers disagree on each"
+DECIDE_UNANSWERED = "decide what is done with {questions} before {tender} closes on {closes}, {pronoun} not answered from an approved source"
+CHECK_RENEWED = "check whether {sources} {verb} renewed before {questions} {go} out, the operator date is {whose} expiry day"
+READ_EACH = "read each answer of {tender} and decide on it before the tender closes on {closes}"
 TARGET_MARK = Literal["met", "missed", "not yet due", "cannot be told"]
 OUTAGE_MARK = Literal["counts", "excluded", "terms silent", "disagree"]
 REPORT_PROPOSAL = Literal["for the service manager to check and send", "for the service manager, a target was missed",
@@ -163,7 +180,18 @@ class QuoteDraft(Loose):
                                                       "customer or settle, one point to an item. May be empty.")
     points_for_the_pricing_desk: list[str] = Field(default_factory=list, description="What the pricing desk must decide, one point "
                                                    "to an item. May be empty.")
-    proposal: QUOTE_PROPOSAL = Field(..., description="One of the four proposals, without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step, the first of these that fits, with the ids, lines and "
+                          "figures of the read: where a row is marked for the pricing desk, 'pass the discount asked for on "
+                          "REQ-4690 to the pricing desk to decide, the draft holds the price list's figures'; where a row is marked "
+                          "rules silent, 'pass the 48-month term of REQ-4690 to the pricing desk to decide, the price rules hold no "
+                          "factor for it'; where a row is marked could not be confirmed, 'ask the customer about the address of "
+                          "line 2 before REQ-4690 is quoted, the inventory does not find it'; where a row is marked speed above "
+                          "what the address takes, 'ask the customer about the speed of line 2 before REQ-4690 is quoted, its "
+                          "address takes at most 300 Mbps'; where a row is marked disagree, 'settle with the customer which of the "
+                          "text and keyed line 2 holds before REQ-4690 is quoted, the two differ'; where a row is marked not in "
+                          "the catalogue, 'ask the customer about what REQ-4690 asks that the price rules do not offer, the draft "
+                          "prices only what was keyed'; otherwise 'decide on a quote for REQ-4690 with the pricing desk, every line "
+                          "of it is confirmed and priced by the system'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
@@ -192,8 +220,16 @@ class TenderRow(Loose):
 
 class TenderResponse(Loose):
     rows: list[TenderRow] = Field(..., min_length=1, description="One row for each question of the tender, in its order, each once.")
-    proposal: TENDER_PROPOSAL = Field(..., description="for the bid manager, every question has a source: every row is answered. "
-                                                       "Otherwise for the bid manager, with questions that have no usable source.")
+    proposal: str = Field(..., min_length=1, description="The next step of the bid manager, the first of these that fits, with the "
+                          "ids, questions and dates of the rows and the library: where one row is marked source expired, 'ask the head "
+                          "of compliance to renew CRT-03 before question 2 is answered, it expired on 30 Sep 2026' (for two or more, "
+                          "'ask the owners of A and B to renew them before questions 2 and 5 are answered, each has expired'); where "
+                          "one row is marked disagree, 'settle which of ANS-02 and ANS-03 holds before question 4 is answered, the "
+                          "two approved answers disagree'; where rows are marked close, not the same or no source, 'decide what is "
+                          "done with question 6 before TND-4790 closes on 15 Jan 2027, it is not answered from an approved source'; where a row "
+                          "is marked answered, source on its expiry day, 'check whether ANS-08 is renewed before question 1 goes "
+                          "out, the operator date is its expiry day'; otherwise 'read each answer of TND-4790 and decide on it "
+                          "before the tender closes on 15 Jan 2027'. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
@@ -468,6 +504,40 @@ def build(ctx: Ctx):
     def get_requirement(requirement_id: str = req_p):
         return requirement_view(requirement_or_404(requirement_id))
 
+    def quote_proposal(req: dict, figures: dict, rows: list) -> str:
+        """The next step, the first of seven that fits, from the marks of the rows and the system's own figures."""
+        def lines_marked(mark: str) -> list:
+            return sorted(r.line for r in rows if r.mark == mark and r.line is not None)
+        marks = [r.mark for r in rows]
+        if "for the pricing desk" in marks:
+            return PASS_DISCOUNT.format(req=req["id"])
+        if "rules silent" in marks:
+            terms = sorted({ln["term_months"] for ln in figures["lines"] if ln["worked_out"]["priced"]
+                            and ln["worked_out"]["term_factor"] is None})
+            if not terms:
+                return PASS_SILENT.format(req=req["id"])
+            words = _and([f"{m}-month" for m in terms]) + (" term" if len(terms) == 1 else " terms")
+            return PASS_TERM.format(terms=words, req=req["id"], pronoun="it" if len(terms) == 1 else "them")
+        lost = lines_marked("could not be confirmed")
+        if lost:
+            one = len(lost) == 1
+            return ASK_ADDRESS.format(what="address" if one else "addresses", lines=("line " if one else "lines ") + _and(lost),
+                                      req=req["id"], pronoun="it" if one else "them")
+        above = lines_marked("speed above what the address takes")
+        if len(above) == 1:
+            top = next(ln for ln in figures["lines"] if ln["line"] == above[0])["worked_out"]["serviceability"].get("top_speed")
+            return ASK_SPEED_ONE.format(line=above[0], req=req["id"], top=top)
+        if above:
+            return ASK_SPEEDS.format(lines=_and(above), req=req["id"])
+        differ = lines_marked("disagree")
+        if differ:
+            one = len(differ) == 1
+            return SETTLE_KEYED.format(lines=("line " if one else "lines ") + _and(differ), req=req["id"],
+                                       tail="the two differ" if one else "each line differs from the text")
+        if "not in the catalogue" in marks:
+            return ASK_BEYOND.format(req=req["id"])
+        return DECIDE_QUOTE.format(req=req["id"])
+
     @reg(app, "post", "/requirements/{requirement_id}/quote-drafts", "save_quote_draft", "Save a quote prepared from a requirement (draft)",
          "Save the quote prepared from one requirement: one row for each keyed site line (its number, the site, the service and "
          "speed asked, the serviceability, the monthly price and a mark), one row for each thing asked for that is not a site line "
@@ -477,7 +547,11 @@ def build(ctx: Ctx):
          "approved and nothing is sent. Refused with 422, and nothing saved, when a keyed line has no row, has two, or a row names a "
          "line the requirement does not hold. Refused with 409, and nothing saved, when a mark says the opposite of the "
          "serviceability: a line the system confirms marked could not be confirmed or speed above what the address takes; a line "
-         "the system does not confirm marked confirmed; or the proposal complete with a row that is not confirmed.")
+         "the system does not confirm marked confirmed; or a proposal that is not the one the rows and the system's figures call "
+         "for (the refusal names it). The proposal names the next step, the first of seven that fits: a discount for the pricing "
+         "desk; a term the price rules hold no factor for; an address the inventory does not find; a speed above what the address "
+         "takes; a keyed line that differs from the text; something the price rules do not offer; otherwise a decision on a quote "
+         "with the pricing desk.")
     def save_quote_draft(body: QuoteDraft, requirement_id: str = req_p):
         req = requirement_or_404(requirement_id)
         figures = quote_figures(req)
@@ -505,14 +579,16 @@ def build(ctx: Ctx):
                 wrong.append(f"line {row.line} has an address the inventory does not find, and is marked {row.mark}")
             if standing == SPEED_ABOVE and row.mark == "could not be confirmed":
                 wrong.append(f"line {row.line} is found with a top speed below the speed asked, and is marked {row.mark}")
-        if body.proposal == "for the account manager and the pricing desk, complete" and any(r.mark != "confirmed" for r in body.rows):
-            wrong.append("the proposal is complete and a row is not marked confirmed")
         if wrong:
             raise conflict(f"The quote draft for {req['id']} says the opposite of the system's records: {'; '.join(wrong)}. Nothing was saved.")
+        wanted = quote_proposal(req, figures, body.rows)
+        if _letters(body.proposal) not in (_letters(wanted), "proposal" + _letters(wanted)):
+            raise conflict(f"The rows of {req['id']} and the system's figures call for the proposal \"{wanted}\", and the proposal "
+                           f"is \"{body.proposal}\". Nothing was saved.")
         v = st.add_draft(req, "quote_drafts", {"requirement_id": req["id"], "rows": [r.model_dump() for r in body.rows],
                                                "points_for_the_account_manager": body.points_for_the_account_manager,
                                                "points_for_the_pricing_desk": body.points_for_the_pricing_desk,
-                                               "proposal": body.proposal, "summary": body.summary,
+                                               "proposal": wanted, "summary": body.summary,
                                                "totals_by_the_system": figures["totals"]}, body.drafted_by)
         return {"applied": True, "kind": "draft", "requirement_id": req["id"], "draft": v,
                 "message": f"Quote draft version {v['version']} is saved on {req['id']}. No quote was made and nothing was sent."}
@@ -682,6 +758,38 @@ def build(ctx: Ctx):
             raise not_found("certificate", certificate_id, "The library holds the certificates CRT-01 to CRT-04. Nothing else was looked up.")
         return source_view(c)
 
+    def tender_proposal(t: dict, rows: list, held: dict) -> str:
+        """The next step of the bid manager, the first of five that fits, from the marks of the rows, the library and the tender."""
+        def marked(*marks) -> list:
+            return [r for r in rows if r["mark"] in marks]
+        expired = marked("source expired")
+        if expired:
+            gone = [x for r in expired for x in r["source_ids"] if not standing_of_source(held[x])["in_date"]]
+            gone = list(dict.fromkeys(gone))
+            if len(expired) == 1 and len(gone) == 1:
+                s = held[gone[0]]
+                return RENEW_ONE.format(owner=s.get("owner_role") or "owner", source=gone[0], question=expired[0]["question"],
+                                        expired=long_date(s["expires_on"]))
+            return RENEW_MANY.format(sources=_and(gone), questions=_and([r["question"] for r in expired]))
+        disagree = marked("disagree")
+        if len(disagree) == 1:
+            return SETTLE_PAIR.format(sources=_and(disagree[0]["source_ids"]), question=disagree[0]["question"])
+        if disagree:
+            return SETTLE_PAIRS.format(questions=_and([r["question"] for r in disagree]))
+        unanswered = marked("close, not the same", "no source")
+        if unanswered:
+            one = len(unanswered) == 1
+            return DECIDE_UNANSWERED.format(questions=("question " if one else "questions ") + _and([r["question"] for r in unanswered]),
+                                            tender=t["id"], closes=long_date(t["closes_on"]), pronoun="it is" if one else "they are")
+        on_day = marked("answered, source on its expiry day")
+        if on_day:
+            ids = list(dict.fromkeys(x for r in on_day for x in r["source_ids"] if standing_of_source(held[x])["expires_on_the_operator_date"]))
+            one_q, one_s = len(on_day) == 1, len(ids) == 1
+            return CHECK_RENEWED.format(sources=_and(ids), verb="is" if one_s else "are",
+                                        questions=("question " if one_q else "questions ") + _and([r["question"] for r in on_day]),
+                                        go="goes" if one_q else "go", whose="its" if one_s else "their")
+        return READ_EACH.format(tender=t["id"], closes=long_date(t["closes_on"]))
+
     @reg(app, "post", "/tenders/{tender_id}/responses", "save_tender_response", "Save a response to a tender (draft)",
          "Save the response prepared for one tender: one row for each question, each with its number, its mark (answered; "
          "answered, source on its expiry day; source expired; close, not the same; disagree; no source), the ids of the sources it "
@@ -692,8 +800,10 @@ def build(ctx: Ctx):
          "marked disagree names fewer than two sources. Refused with 409, and nothing saved, when a mark says the opposite of the "
          "dates: an answered row resting on an expired source, a row marked answered whose source expires on the operator date "
          "(that is answered, source on its expiry day), a row marked answered, source on its expiry day whose source does not, a "
-         "row marked source expired whose source is in date, or the proposal every question has a source with a row that is not "
-         "answered.")
+         "row marked source expired whose source is in date, or a proposal that is not the one the rows, the library and the tender "
+         "call for (the refusal names it). The proposal names the next step of the bid manager, the first of five that fits: the "
+         "sources to renew, the two answers to settle, the questions no approved source answers, the sources whose expiry day is "
+         "the operator date, otherwise each answer to read before the tender closes.")
     def save_tender_response(body: TenderResponse, tender_id: str = tnd_p):
         t = tender_or_404(tender_id)
         numbers = [q["number"] for q in t["questions"]]
@@ -738,12 +848,14 @@ def build(ctx: Ctx):
                     wrong.append(f"question {r.question} is marked source expired and names no source that has expired")
         if faults:
             raise HTTPException(422, f"The response to {t['id']} is not complete: {'; '.join(faults)}. Nothing was saved.")
-        if body.proposal == "for the bid manager, every question has a source" and any(r.mark not in ANSWERED for r in body.rows):
-            wrong.append("the proposal says every question has a source and a row is not answered")
         if wrong:
             raise conflict(f"The response to {t['id']} says the opposite of the library's dates: {'; '.join(wrong)}. Nothing was saved.")
         rows = sorted((r.model_dump() for r in body.rows), key=lambda r: r["question"])
-        v = st.add_draft(t, "responses", {"tender_id": t["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary},
+        wanted = tender_proposal(t, rows, held)
+        if _letters(body.proposal) not in (_letters(wanted), "proposal" + _letters(wanted)):
+            raise conflict(f"The rows of {t['id']}, the library and the tender call for the proposal \"{wanted}\", and the proposal "
+                           f"is \"{body.proposal}\". Nothing was saved.")
+        v = st.add_draft(t, "responses", {"tender_id": t["id"], "rows": rows, "proposal": wanted, "summary": body.summary},
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "tender_id": t["id"], "draft": v,
                 "message": f"Response version {v['version']} is saved on {t['id']} as a draft. Nothing was submitted."}

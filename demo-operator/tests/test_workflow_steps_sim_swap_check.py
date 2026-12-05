@@ -136,8 +136,9 @@ def test_ssc_a_power_of_attorney_is_quoted_and_the_procedure_is_silent(client):
     assert [r["mark"] for r in body["rows"][1:3]] == ["disagree", "disagree"]
 
 
-@pytest.mark.parametrize("request_id, proposal", [("SWP-1704", "for the fraud desk before any approval"),
-                                                  ("SWP-1701", "for the fraud desk before any approval")])
+@pytest.mark.parametrize("request_id, proposal", [
+    ("SWP-1704", "pass SWP-1704 to the fraud desk before any approval, the last SIM change of LIN-1234 could not be read"),
+    ("SWP-1701", "pass SWP-1701 to the fraud desk before any approval, the last SIM change of LIN-1231 could not be read")])
 def test_ssc_a_look_up_with_no_answer_is_marked_missing_and_goes_to_the_fraud_desk(client, request_id, proposal):
     """Tests 12 and 13 of tests.yaml, where the look-up's step hands on no answer. No hours are counted from the line record."""
     tests = [t for t in agent_tests(SSC) if t.get("input") == MESSAGE % request_id and t["given"] == "lookup_not_connected"]
@@ -159,7 +160,7 @@ def test_ssc_a_document_that_shows_other_details_is_a_further_finding(client):
     body = s.save_body(changed, procedure, ssc_lookup(client, question), s.check_answer(changed, procedure, ssc_right_answer(question)))
     assert body["rows"][-1] == {"step": "-", "what_the_request_and_the_account_show": "SWP-1701-D1 shows the date of birth 9 Apr 1982 and "
                                 "SWP-1701 gives 9 Apr 1981; they are different.", "source": "SWP-1701-D1; SWP-1701", "mark": "disagree"}
-    assert body["proposal"] == "for the member of staff, with a point to settle first"
+    assert body["proposal"] == "settle the further finding before SWP-1701 is decided, it is marked disagree"
     assert ssc_save(client, body).status_code == 200
 
 
@@ -173,7 +174,8 @@ def test_ssc_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     answer = ssc_right_answer(question)
     answer["documents"][1] = {"document_id": "SWP-1708-D2", "mark": s.OTHER, "says": ""}
     body = s.save_body(request, procedure, ssc_lookup(client, question), s.check_answer(request, procedure, answer))
-    assert body["rows"][0]["mark"] == "missing" and body["proposal"] == "for the member of staff, with a point to settle first"
+    assert body["rows"][0]["mark"] == "missing" and body["proposal"] == ("settle ID-1, ID-2 and ID-3 before SWP-1708 is decided, each is marked missing or "
+                                                                     "disagree")
     request, procedure = ssc_reads(client, "SWP-1702")
     question = s.prepare(request, procedure, "SWP-1702")
     answer = {"request_id": "SWP-1702", "documents": [{"document_id": "SWP-1702-D1", "mark": s.PHOTO, "says": "photograph"}],

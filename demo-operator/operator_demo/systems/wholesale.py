@@ -25,12 +25,13 @@ LINE = ("Agreements with partner operators as numbered clauses, the standard ter
 POINTS = ("RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9")
 POINT = Literal["RC-1", "RC-2", "RC-3", "RC-4", "RC-5", "RC-6", "RC-7", "RC-8", "RC-9"]
 REVIEW_MARK = Literal["same in substance", "differs", "missing", "disagree", "not on file", "neither text addresses it"]
-NO_DIFFERENCE = "for the wholesale manager and the legal team, no difference found"
-POINTS_DIFFER = "for the wholesale manager and the legal team, with points that differ"
-NOT_ON_FILE = "for the wholesale manager and the legal team, with a part of the agreement not on file"
-REVIEW_PROPOSAL = Literal["for the wholesale manager and the legal team, no difference found",
-                          "for the wholesale manager and the legal team, with points that differ",
-                          "for the wholesale manager and the legal team, with a part of the agreement not on file"]
+# The proposals of an agreement review: each names the wholesale manager's next step and leaves every point to the
+# wholesale manager and the legal team. The ids come from the agreement's record and the rows of the review.
+ASK_FOR_SCHEDULE = "ask the partner for {schedules} before {points} {verb} decided, {pronoun} not on file with {agreement}"
+SETTLE_ONE_PART = "settle which of {parts} holds for {point} first, the two say different things"
+SETTLE_PARTS = "settle which part holds for {points} first, two parts of {agreement} say different things on each"
+READ_AND_DECIDE = "read {points} beside {standard} and decide {pronoun} with the legal team"
+DECIDE_AGREEMENT = "decide on {agreement} with the legal team, every point of the checklist is the same in substance as {standard}"
 DECISION = Literal["accepted for signature", "returned to the partner", "declined"]
 
 EARLIER_RATE = "the earlier rate used after the rate changed"
@@ -163,16 +164,22 @@ class ReviewFinding(ForgivingModel):
 class AgreementReview(ForgivingModel):
     findings: list[ReviewFinding] = Field(..., min_length=1, description="One row for each of the nine checklist points RC-1 to RC-9, "
                                           "each once. They are stored in the order of the checklist.")
-    proposal: REVIEW_PROPOSAL = Field(..., description="no difference found: every row is same in substance. with points that differ: "
-                                      "a row is not same in substance and no row is not on file. with a part of the agreement not on "
-                                      "file: a row is not on file, whatever else differs. Send the words without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step for the wholesale manager, the first of these that fits, "
+                          "with the ids of the agreement and of the review's rows: where a row is not on file, 'ask the partner for "
+                          "Schedule C before RC-8 is decided, it is not on file with AGR-5301'; where one row is marked disagree, "
+                          "'settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things' "
+                          "(for two or more, 'settle which part holds for RC-3 and RC-5 first, two parts of AGR-5303 say different "
+                          "things on each'); where any other row is not same in substance, 'read RC-1, RC-4 and RC-9 beside STD-3 "
+                          "and decide each with the legal team' (for one row, 'decide it'); otherwise 'decide on AGR-5302 with the "
+                          "legal team, every point of the checklist is the same in substance as STD-2'. Send the words without the "
+                          "word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the review. May be left empty.")
     drafted_by: str = DRAFTED_BY
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_choice(value, REVIEW_PROPOSAL.__args__)
+        return _clean_choice(value, ())
 
 
 class AgreementDecision(ForgivingModel):
@@ -396,17 +403,46 @@ def build(ctx: Ctx):
                 problems.append(f"{f.checklist_point} names {sid} clause {n}, and {sid} has clauses 1 to {std['clause_count']}")
         return problems
 
+    def review_proposal(a: dict, findings: list) -> str:
+        """The next step the rows of a review and the agreement's record call for, the first of four that fits."""
+        order = {p: i for i, p in enumerate(POINTS)}
+        rows = sorted(findings, key=lambda f: order[f.checklist_point])
+
+        def parts(f) -> list[str]:
+            return [x.strip() for x in f.agreement_clauses.split(";") if x.strip() and x.strip() != "-"]
+        absent = [f for f in rows if f.mark == "not on file"]
+        if absent:
+            cited = {_flat(x) for f in absent for x in parts(f)}
+            names = [s["schedule"] for s in not_on_file(a) if cited & {_flat(r) for r in s["referred_to_by"]}]
+            names = names or [s["schedule"] for s in not_on_file(a)]
+            return ASK_FOR_SCHEDULE.format(schedules=in_a_row(names), points=in_a_row([f.checklist_point for f in absent]),
+                                           verb="are" if len(absent) > 1 else "is",
+                                           pronoun="it is" if len(names) == 1 else "they are", agreement=a["id"])
+        disagree = [f for f in rows if f.mark == "disagree"]
+        if len(disagree) == 1:
+            return SETTLE_ONE_PART.format(parts=in_a_row(parts(disagree[0])), point=disagree[0].checklist_point)
+        if disagree:
+            return SETTLE_PARTS.format(points=in_a_row([f.checklist_point for f in disagree]), agreement=a["id"])
+        sid = STANDARD_OF_KIND[a["kind"]]
+        off = [f.checklist_point for f in rows if f.mark != "same in substance"]
+        if off:
+            return READ_AND_DECIDE.format(points=in_a_row(off), standard=sid, pronoun="it" if len(off) == 1 else "each")
+        return DECIDE_AGREEMENT.format(agreement=a["id"], standard=sid)
+
     @reg(app, "post", "/agreements/{agreement_id}/reviews", "save_agreement_review", "Save a review of an agreement (draft)",
          "Save the review of one agreement against the checklist: one finding for each of RC-1 to RC-9 (the checklist point, what the "
          "agreement says and the parts of it the row rests on, what the standard says and its clause, and the mark: same in "
-         "substance, differs, missing, disagree, not on file, neither text addresses it), then the proposal (for the wholesale "
-         "manager and the legal team, no difference found; ... with points that differ; ... with a part of the agreement not on "
-         "file) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
+         "substance, differs, missing, disagree, not on file, neither text addresses it), then the proposal (the next step "
+         "for the wholesale manager, the first of four that fits, with the ids of the agreement and the rows: ask the partner for "
+         "a schedule not on file before the rows that rest on it are decided; settle which part holds where two parts disagree; "
+         "read the rows not same in substance beside the standard and decide them with the legal team; or decide on the "
+         "agreement with the legal team) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
          "versions kept. It accepts and rejects nothing, changes no status and writes to no partner. Refused with 422, and nothing "
          "saved, when a checklist point is left out or given twice. Refused with 409, and nothing saved, when a reference is not a "
          "clause or paragraph the agreement or its standard holds, when a row is marked not on file and every schedule the "
          "agreement refers to is on file, when a row is marked missing or neither text addresses it and the standard's own clause "
-         "on the point says the opposite, or when the proposal does not follow from the marks: the refusal says which.")
+         "on the point says the opposite, or when the proposal is not the next step the rows and the agreement's record call for: the "
+         "refusal says which, and names the proposal they call for.")
     def save_agreement_review(body: AgreementReview, agreement_id: str = agr_p):
         a = agreement_or_404(agreement_id)
         given = [f.checklist_point for f in body.findings]
@@ -431,17 +467,16 @@ def build(ctx: Ctx):
             if f.mark == "neither text addresses it" and covered:
                 problems.append(f"{f.checklist_point} is marked neither text addresses it, and {sid} clause "
                                 f"{d()['wh_checklist'][f.checklist_point]['standard_clause']} addresses it")
-        marks = [f.mark for f in body.findings]
-        wanted = (NOT_ON_FILE if "not on file" in marks else POINTS_DIFFER if any(m != "same in substance" for m in marks)
-                  else NO_DIFFERENCE)
-        if body.proposal != wanted:
-            problems.append(f"the marks call for the proposal \"{wanted}\" and the proposal is \"{body.proposal}\"")
+        wanted = review_proposal(a, body.findings)
+        if _letters(body.proposal) != _letters(wanted):
+            problems.append(f"the rows and the record of {a['id']} call for the proposal \"{wanted}\" and the proposal is "
+                            f"\"{body.proposal}\"")
         if problems:
             raise conflict("The review is not saved: " + "; ".join(problems) + ". Nothing was saved.")
         order = {p: i for i, p in enumerate(POINTS)}
         rows = sorted((f.model_dump() for f in body.findings), key=lambda r: order[r["checklist_point"]])
         v = st.add_draft(a, "review_drafts", {"agreement_id": a["id"], "standard_terms": sid, "findings": rows,
-                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                               "proposal": wanted, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "agreement_id": a["id"], "draft": v,
                 "message": f"Version {v['version']} of the review is saved on {a['id']} as a draft. Nothing was accepted or rejected, "
                            "and nothing was sent to the partner."}

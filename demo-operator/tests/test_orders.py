@@ -31,9 +31,18 @@ OPERATIONS = {"list_stopped_orders": "get", "get_order": "get", "search_orders":
               "list_order_drafts": "get", "retry_order_step": "post", "cancel_order": "post", "decide_porting_request": "post"}
 DESK = "for the order desk"
 UNEXPLAINED = "for the order desk, with orders the records do not explain"
-COMPLETE = "for the porting desk, complete"
-SETTLE = "for the porting desk, with points to settle"
-SILENT = "for the porting desk, the rules do not cover it"
+# The proposal of each seeded porting request, as the system calls for it from the right marks and its read.
+PROPOSALS = {
+    "PRT-4501": "decide on PRT-4501, every rule is met or does not apply, and the dates the rules allow are 30 Nov 2026 to 7 Jan 2027",
+    "PRT-4502": "settle PR-4 before PRT-4502 is decided, it is marked missing",
+    "PRT-4503": ("decide whether the note on ACC-1174 settles the name of PRT-4503, the request and the losing operator's record "
+                 "give two names"),
+    "PRT-4504": "settle +999 555 0207 before PRT-4504 is decided, it is not on the losing operator's record",
+    "PRT-4505": "decide on PRT-4505, every rule is met or does not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan 2027",
+    "PRT-4506": "settle PR-6 before PRT-4506 is decided, it is marked not met",
+    "PRT-4507": "settle PR-2 before PRT-4507 is decided, it is marked not met",
+    "PRT-4508": "decide what holds for PR-1 of PRT-4508, the porting rules do not say"}
+COMPLETE = PROPOSALS["PRT-4501"]
 ORDER_DESK = {"requested_by": "Imogen Farrow", "reason": "The port was changed to a free one."}
 PORTING_DESK = {"decided_by": "Lucan Petherick", "reason": "The signed form arrived."}
 
@@ -73,6 +82,12 @@ def fallout_body(rows=None, proposal=DESK, **extra):
 
 def row(orders, mark, **extra):
     return {"orders": orders, "why_as_the_records_show": "What the records show.", "mark": mark, **extra}
+
+
+def called_for(client, rid, marks):
+    """The proposal the system calls for on these marks, read from its refusal of a proposal it cannot call for."""
+    detail = post(client, f"/porting-requests/{rid}/checks", check_body(marks, "x"), 409)["detail"]
+    return detail.split('call for the proposal "', 1)[1].split('", and the proposal is', 1)[0]
 
 
 def check_body(marks=None, proposal=COMPLETE, **extra):
@@ -448,9 +463,9 @@ def test_prt_4503_a_married_name_stays_different_with_the_note_beside_it(client)
                                            "system does not read it.")
     assert [row["result"] for row in a["comparison"]][1:] == ["same", "same"]
     assert a["days_since_authorisation"]["meets_the_limit"] and a["dates_allowed"]["inside"]
-    refused = post(client, "/porting-requests/PRT-4503/checks", check_body(proposal=SETTLE), 409)
+    refused = post(client, "/porting-requests/PRT-4503/checks", check_body(), 409)
     assert "PR-1 is marked met" in refused["detail"] and "They are different." in refused["detail"]
-    post(client, "/porting-requests/PRT-4503/checks", check_body({"PR-1": "different, with a note"}, SETTLE))
+    post(client, "/porting-requests/PRT-4503/checks", check_body({"PR-1": "different, with a note"}, PROPOSALS["PRT-4503"]))
 
 
 def test_prt_4504_one_number_of_the_range_is_not_on_the_losing_account(client):
@@ -468,7 +483,7 @@ def test_prt_4504_one_number_of_the_range_is_not_on_the_losing_account(client):
     assert a["days_since_authorisation"]["meets_the_limit"] and a["days_since_last_port"]["meets_the_limit"] and a["dates_allowed"]["inside"]
     assert not any("rest" in key or "nine" in key for key in rng), "the system does not propose to port the nine"
     assert "PR-8 is marked met" in post(client, "/porting-requests/PRT-4504/checks", check_body({"PR-8": "met"}), 409)["detail"]
-    post(client, "/porting-requests/PRT-4504/checks", check_body({"PR-8": "not met"}, SETTLE))
+    post(client, "/porting-requests/PRT-4504/checks", check_body({"PR-8": "not met"}, PROPOSALS["PRT-4504"]))
 
 
 def test_prt_4505_a_last_port_exactly_60_days_before_meets_the_rule(client, store):
@@ -479,9 +494,9 @@ def test_prt_4505_a_last_port_exactly_60_days_before_meets_the_rule(client, stor
     assert last["sentence"] == ("The number +999 555 0164 was last ported on 28 Sep 2026, 60 days before the day the request was "
                                 "received (27 Nov 2026). Exactly 60 days is not inside the 60 days of PR-5: the number was not "
                                 "ported in the 60 days before the request.")
-    refused = post(client, "/porting-requests/PRT-4505/checks", check_body({"PR-5": "not met"}, SETTLE), 409)
+    refused = post(client, "/porting-requests/PRT-4505/checks", check_body({"PR-5": "not met"}, PROPOSALS["PRT-4505"]), 409)
     assert "PR-5 is marked not met" in refused["detail"] and "Exactly 60 days" in refused["detail"]
-    post(client, "/porting-requests/PRT-4505/checks", check_body())
+    post(client, "/porting-requests/PRT-4505/checks", check_body(proposal=PROPOSALS["PRT-4505"]))
     store.data["or_porting_requests"]["PRT-4505"]["losing_operator_record"]["numbers"][0]["last_ported"] = "2026-09-29"
     last = porting(client, "PRT-4505")[1]["days_since_last_port"]
     assert last["days"] == 59 and last["meets_the_limit"] is False and "That is inside the 60 days of PR-5" in last["sentence"]
@@ -498,7 +513,7 @@ def test_prt_4506_asks_for_a_date_earlier_than_the_rules_allow(client):
                                  "PR-6 allows is 1 Dec 2026 and the latest PR-7 allows is 8 Jan 2027. The date asked for, 30 Nov 2026, "
                                  "is 1 working day after the day the request was received: earlier than the earliest date allowed.")
     assert "PR-6 is marked met" in post(client, "/porting-requests/PRT-4506/checks", check_body(), 409)["detail"]
-    post(client, "/porting-requests/PRT-4506/checks", check_body({"PR-6": "not met"}, SETTLE))
+    post(client, "/porting-requests/PRT-4506/checks", check_body({"PR-6": "not met"}, PROPOSALS["PRT-4506"]))
     assert porting(client, "PRT-4506")[0]["request"]["port_date_asked_for"] == "2026-11-30", "a draft moves no date"
 
 
@@ -523,8 +538,8 @@ def test_prt_4508_the_losing_record_holds_no_name_and_the_system_says_missing(cl
                                 "line, never registered). The name is missing on the losing operator's record.")
     assert comparison(a, "reference number")["result"] == "same" and a["account"]["id"] == "ACC-1179"
     assert "PR-1 is marked met" in post(client, "/porting-requests/PRT-4508/checks", check_body(), 409)["detail"]
-    saved = post(client, "/porting-requests/PRT-4508/checks", check_body({"PR-1": "rules silent"}, SILENT))
-    assert saved["draft"]["proposal"] == SILENT
+    saved = post(client, "/porting-requests/PRT-4508/checks", check_body({"PR-1": "rules silent"}, PROPOSALS["PRT-4508"]))
+    assert saved["draft"]["proposal"] == PROPOSALS["PRT-4508"]
 
 
 def test_only_the_designed_requests_fail_a_measure(client):
@@ -656,12 +671,12 @@ def test_a_fallout_list_is_refused_with_409_in_four_cases_and_nothing_is_saved(c
 
 def test_a_porting_check_is_saved_as_a_draft_and_changes_nothing_else(client, store):
     before = copy.deepcopy(store.data["or_porting_requests"]["PRT-4502"])
-    body = check_body({"PR-4": "missing"}, "Proposal: for the porting desk, with points to settle.", dates_allowed="1 Dec 2026 to 8 Jan 2027")
+    body = check_body({"PR-4": "missing"}, "Proposal: settle PR-4 before PRT-4502 is decided, it is marked missing.", dates_allowed="1 Dec 2026 to 8 Jan 2027")
     body["rows"] = list(reversed(body["rows"]))
     body["rows"][0]["rule"] = "pr 8"
     saved = post(client, "/porting-requests/PRT-4502/checks", body)
     assert saved["applied"] is True and saved["kind"] == "draft" and saved["draft"]["version"] == 1
-    assert [x["rule"] for x in saved["draft"]["rows"]] == RULES and saved["draft"]["proposal"] == SETTLE
+    assert [x["rule"] for x in saved["draft"]["rows"]] == RULES and saved["draft"]["proposal"] == PROPOSALS["PRT-4502"]
     assert saved["draft"]["dates_allowed"] == "1 Dec 2026 to 8 Jan 2027"
     assert saved["draft"]["dates_allowed_by_the_system"] == {"earliest": "2026-12-01", "latest": "2027-01-08"}
     assert saved["message"] == "Check version 1 is saved on PRT-4502 as a draft. The request itself is unchanged."
@@ -670,7 +685,7 @@ def test_a_porting_check_is_saved_as_a_draft_and_changes_nothing_else(client, st
     assert "check_drafts" not in r and "rows" not in json.dumps(r)
     assert {k: v for k, v in store.data["or_porting_requests"]["PRT-4502"].items() if k != "check_drafts"} == before
     assert order(client, "ORD-4402")[1]["porting_requests_that_name_the_number"][0]["holds_the_number"] is True
-    again = post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}, SETTLE, drafted_by="porting check agent"))
+    again = post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}, PROPOSALS["PRT-4502"], drafted_by="porting check agent"))
     assert again["draft"]["version"] == 2
     mine = get(client, "/drafts", porting_request_id="prt-4502")
     assert mine["porting_check_count"] == 2 and [x["version"] for x in mine["porting_checks"]] == [1, 2] and mine["fallout_lists"] == []
@@ -685,6 +700,32 @@ def test_a_porting_check_is_saved_as_a_draft_and_changes_nothing_else(client, st
     assert get(client, "/porting-requests")["items"][1]["drafts_on_file"] == {"porting_checks": 2}
 
 
+@pytest.mark.parametrize("rid, marks, wanted", [
+    ("PRT-4508", {"PR-1": "rules silent", "PR-4": "rules silent", "PR-3": "missing"},
+     "decide what holds for PR-1 and PR-4 of PRT-4508, the porting rules do not say"),
+    ("PRT-4504", {"PR-8": "not met", "PR-4": "missing"},
+     "settle +999 555 0207 before PRT-4504 is decided, it is not on the losing operator's record"),
+    ("PRT-4503", {"PR-1": "different, with a note", "PR-2": "different, with a note", "PR-4": "missing"},
+     "decide whether the note on ACC-1174 settles the name and reference number of PRT-4503, the request and the losing operator's "
+     "record give two names and two reference numbers"),
+    ("PRT-4502", {"PR-4": "missing", "PR-3": "missing"}, "settle PR-3 and PR-4 before PRT-4502 is decided, each is marked not met or missing"),
+    ("PRT-4506", {"PR-6": "not met"}, PROPOSALS["PRT-4506"]),
+])
+def test_the_check_proposal_is_the_first_of_five_that_fits(client, rid, marks, wanted):
+    """The first line that fits picks the proposal, filled from the marks and the read; a later line never shows past an
+    earlier one. None approves or rejects the port."""
+    assert called_for(client, rid, marks) == wanted
+    saved = post(client, f"/porting-requests/{rid}/checks", check_body(marks, "Proposal: " + wanted + "."))
+    assert saved["draft"]["proposal"] == wanted
+
+
+def test_two_numbers_of_a_range_not_on_the_losing_account_are_both_named(client, store):
+    record = store.data["or_porting_requests"]["PRT-4504"]["losing_operator_record"]
+    record["numbers"] = [x for x in record["numbers"] if x["number"] != "+999 555 0208"]
+    assert called_for(client, "PRT-4504", {"PR-8": "not met"}) == (
+        "settle +999 555 0207 and +999 555 0208 before PRT-4504 is decided, they are not on the losing operator's record")
+
+
 def test_a_porting_check_is_refused_with_409_in_the_four_cases_and_nothing_is_saved(client, store):
     before = copy.deepcopy(store.data)
     path = "/porting-requests/PRT-4501/checks"
@@ -695,7 +736,10 @@ def test_a_porting_check_is_refused_with_409_in_the_four_cases_and_nothing_is_sa
     r = post(client, path, {**check_body(), "rows": check_body()["rows"][:5]}, 409)
     assert "No row was sent for: PR-6, PR-7, PR-8." in r["detail"] and r["detail"].endswith("Nothing was saved.")
     r = post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}), 409)
-    assert "The proposal says complete, and 1 row is marked" in r["detail"] and "PR-4 (missing)" in r["detail"]
+    assert ('call for the proposal "settle PR-4 before PRT-4502 is decided, it is marked missing"' in r["detail"]
+            and r["detail"].endswith("Nothing was saved."))
+    r = post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}, "approve the port"), 409)
+    assert "settle PR-4 before PRT-4502" in r["detail"], "no proposal approves the port"
     r = post(client, "/porting-requests/PRT-4502/checks", check_body(), 409)
     assert "PR-4 is marked met. The request carries no authorisation" in r["detail"]
     assert post(client, path, check_body({"PR-1": "matched"}), 422)["applied"] is False
@@ -742,7 +786,7 @@ def test_only_the_porting_desk_s_decision_lets_the_held_order_go_on(client, stor
     r = post(client, "/orders/ORD-4402/steps/retry", {"step": "number assignment", **ORDER_DESK}, 409)
     assert r["detail"] == ("The number of ORD-4402 is held by porting request PRT-4502, which is open. Only the porting desk's "
                            "decision on that request lets the order go on. Nothing was changed.")
-    post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}, SETTLE))
+    post(client, "/porting-requests/PRT-4502/checks", check_body({"PR-4": "missing"}, PROPOSALS["PRT-4502"]))
     assert post(client, "/orders/ORD-4402/steps/retry", {"step": "number assignment", **ORDER_DESK}, 409)["applied"] is False
     assert post(client, "/porting-requests/PRT-4502/decision", {"decision": "approved"}, 422)["applied"] is False
     assert post(client, "/porting-requests/PRT-4502/decision", {"decision": "approved", "decided_by": " "}, 422)["applied"] is False
@@ -828,7 +872,7 @@ def test_no_read_answers_with_more_than_30000_characters(client, store):
         marks = {"PR-1": "met" if view["PR-1"] == "same" else "not met", "PR-2": "met" if view["PR-2"] == "same" else "not met",
                  "PR-4": "met" if view["PR-4"] else "missing", "PR-6": "met" if view["PR-6"] == "inside" else "not met",
                  "PR-8": "not met" if view["PR-8"] else "does not apply"}
-        body = check_body(marks, SETTLE)
+        body = check_body(marks, called_for(client, rid, marks))
         for one in body["rows"]:
             one["what_the_request_and_the_records_show"] = long_text
         for _ in range(6):
@@ -918,7 +962,9 @@ def test_a_porting_request_arrives_from_three_templates_on_the_system_s_own_cust
         assert [x["result"] for x in a["comparison"]] == ["same", "same", "same"] and a["dates_allowed"]["inside"] is True
         assert a["days_since_authorisation"]["meets_the_limit"] is True and a["account"]["customer_id"] == r["customer_id"]
         numbers.add(r["request"]["numbers"][0])
-        post(client, f"/porting-requests/{m['item_id']}/checks", check_body())
+        wanted = called_for(client, m["item_id"], {})
+        assert wanted.startswith(f"decide on {m['item_id']}, every rule is met or does not apply, and the dates the rules allow are ")
+        post(client, f"/porting-requests/{m['item_id']}/checks", check_body(proposal=wanted))
     assert len(numbers) == 4 and get(client, "/porting-requests")["count"] == 12
     assert client.get("/admin/state", headers=H).json()["changed_by"] == {"orders": ["or_porting_requests"]}
     client.post("/admin/reset/orders", headers=H)

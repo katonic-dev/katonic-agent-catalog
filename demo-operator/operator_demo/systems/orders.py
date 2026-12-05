@@ -40,10 +40,16 @@ FALLOUT_MARK = Literal["stopped", "stopped, same cause", "not stated", "disagree
 CLOCK_STOPPED_MARKS = ("stopped", "stopped, same cause", "not stated", "disagree")
 FALLOUT_PROPOSAL = Literal["for the order desk", "for the order desk, with orders the records do not explain"]
 CHECK_MARK = Literal["met", "not met", "missing", "different, with a note", "does not apply", "rules silent"]
-COMPLETE = "for the porting desk, complete"
-CHECK_PROPOSAL = Literal["for the porting desk, complete", "for the porting desk, with points to settle",
-                         "for the porting desk, the rules do not cover it"]
-STOPS_COMPLETE = ("not met", "missing", "different, with a note", "rules silent")
+# The proposals of a porting check: each names the next step of the porting desk, filled from the rows and the read of the
+# request. None approves or rejects the port, moves a date, tells the customer or writes to another operator.
+DECIDE_SILENT = "decide what holds for {rules} of {request}, the porting rules do not say"
+SETTLE_NUMBERS = "settle {numbers} before {request} is decided, {verb} not on the losing operator's record"
+DECIDE_NOTE = ("decide whether the note on {account} settles the {fields} of {request}, the request and the losing operator's "
+               "record give {twos}")
+SETTLE_ONE_RULE = "settle {rule} before {request} is decided, it is marked {mark}"
+SETTLE_RULES = "settle {rules} before {request} is decided, each is marked not met or missing"
+DECIDE_ON = "decide on {request}, every rule is met or does not apply, and the dates the rules allow are {dates}"
+NOTED_FIELDS = {"PR-1": ("name", "two names"), "PR-2": ("reference number", "two reference numbers")}
 
 WORDS_NOTE = ("An order uses the words of the public standard TMF622 for state, orderItem with its action and its product, "
               "orderDate, requestedCompletionDate, completionDate, cancellationDate and relatedParty. The state values are the "
@@ -86,6 +92,11 @@ def _query_words(text: str) -> list[str]:
 
 def _squash(number: str) -> str:
     return "".join(str(number).split())
+
+
+def _letters(text) -> str:
+    """Letters and figures only, in lower case: a proposal is read by its words, whatever its spacing and stops."""
+    return "".join(ch for ch in str(text).lower() if ch.isalnum())
 
 
 def _clean_proposal(value, choices):
@@ -204,17 +215,23 @@ class PortingCheck(ForgivingModel):
     dates_allowed: str = Field("", description="The earliest and the latest port date the rules allow, as the system gave them, in "
                                "words, for example: 30 Nov 2026 to 7 Jan 2027. May be left empty: the system's own dates are "
                                "stored beside the draft in any case.")
-    proposal: CHECK_PROPOSAL = Field(..., description="for the porting desk, complete: every row is marked met or does not apply. for "
-                                     "the porting desk, with points to settle: a row is marked not met, missing or different, with a "
-                                     "note. for the porting desk, the rules do not cover it: a row is marked rules silent. Send the "
-                                     "words without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step of the porting desk, the first of these that fits, with "
+                          "the ids, numbers and dates of the read: where a row is marked rules silent, 'decide what holds for PR-1 "
+                          "of PRT-4590, the porting rules do not say'; where PR-8 is not met, 'settle +999 555 0300 before PRT-4590 "
+                          "is decided, it is not on the losing operator's record'; where a row is marked different, with a note, "
+                          "'decide whether the note on ACC-1195 settles the name of PRT-4590, the request and the losing "
+                          "operator's record give two names'; where one row is marked not met or missing, 'settle PR-4 before "
+                          "PRT-4590 is decided, it is marked missing' (for two or more, 'settle PR-4 and PR-6 before PRT-4590 is "
+                          "decided, each is marked not met or missing'); otherwise 'decide on PRT-4590, every rule is met or does "
+                          "not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan 2027'. Send the words without the word "
+                          "Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the check. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_proposal(value, CHECK_PROPOSAL.__args__)
+        return _clean_proposal(value, ())
 
 
 def _a_name(value):
@@ -862,17 +879,40 @@ def build(ctx: Ctx):
     def get_porting_request(porting_request_id: str = prt_p):
         return full_request(request_or_404(porting_request_id))
 
+    def check_proposal(r: dict, work: dict, rows: list) -> str:
+        """The next step of the porting desk, the first of five that fits, from the marks of the rows and the read."""
+        marks = {row["rule"]: row["mark"] for row in rows}
+        silent = [x for x in RULE_IDS if marks.get(x) == "rules silent"]
+        if silent:
+            return DECIDE_SILENT.format(rules=_and(silent), request=r["id"])
+        absent = list(work["range"].get("not_on_the_losing_account") or [])
+        if marks.get("PR-8") == "not met" and absent:
+            return SETTLE_NUMBERS.format(numbers=_and(absent), request=r["id"], verb="it is" if len(absent) == 1 else "they are")
+        noted = [NOTED_FIELDS[x] for x in RULE_IDS if x in NOTED_FIELDS and marks.get(x) == "different, with a note"]
+        if noted:
+            return DECIDE_NOTE.format(account=r["account_id"], fields=_and([f for f, _ in noted]), request=r["id"],
+                                      twos=_and([w for _, w in noted]))
+        open_rules = [x for x in RULE_IDS if marks.get(x) in ("not met", "missing")]
+        if len(open_rules) == 1:
+            return SETTLE_ONE_RULE.format(rule=open_rules[0], request=r["id"], mark=marks[open_rules[0]])
+        if open_rules:
+            return SETTLE_RULES.format(rules=_and(open_rules), request=r["id"])
+        dates = work["dates_allowed"]
+        return DECIDE_ON.format(request=r["id"], dates=f"{long_date(dates['earliest'])} to {long_date(dates['latest'])}")
+
     @reg(app, "post", "/porting-requests/{porting_request_id}/checks", "save_porting_check",
          "Save a check of a porting request against the porting rules (draft)",
          "Save the check of one porting request against the porting rules: one row for each of the rules PR-1 to PR-8, each with "
          "what the request and the records show, the source and a mark (met, not met, missing, different with a note, does not "
-         "apply, rules silent); the dates the rules allow, in words; then the proposal (for the porting desk, complete; for the "
-         "porting desk, with points to settle; for the porting desk, the rules do not cover it) and an optional summary. This is "
+         "apply, rules silent); the dates the rules allow, in words; then the proposal (the next step of the porting desk, the "
+         "first of five that fits, filled from the rows and the read: what holds where the rules are silent; the numbers of a range "
+         "not on the losing operator's record; whether the note on the account settles a name or reference number; the rules "
+         "marked not met or missing; otherwise a decision on the request, with the dates the rules allow) and an optional summary. This is "
          "a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: "
          "the status of the request stays as it was, no port is approved or rejected, no date is moved, no order goes on and "
          "nobody is told. Refused with 409, and nothing saved, in four cases: a row names a rule the porting rules do not have, "
-         "or a rule has two rows; a rule has no row; the proposal says complete and a row is marked not met, missing, different "
-         "with a note or rules silent; a mark says the opposite of the system's own comparison or count (a rule marked met where "
+         "or a rule has two rows; a rule has no row; the proposal is not the one the rows and the read of the request call for; "
+         "a mark says the opposite of the system's own comparison or count (a rule marked met where "
          "the system gives the name or the reference number as different or missing, the authorisation as missing or too old, "
          "the last port as too recent, the date asked for as outside the dates allowed, or a number of a range as not on the "
          "losing account; or a rule marked not met where the system's figure meets it, as a last port exactly 60 days before). "
@@ -904,17 +944,16 @@ def build(ctx: Ctx):
             raise conflict("A mark says the opposite of the system's own comparison or count. "
                            + " ".join(f"{row['rule']} is marked {row['mark']}. {said[row['rule']]}" for row in against)
                            + " Nothing was saved.")
-        stops = [row for row in rows if row["mark"] in STOPS_COMPLETE]
-        if body.proposal == COMPLETE and stops:
-            raise conflict("The proposal says complete, and " + _n(len(stops), "row is", "rows are") + " marked not met, missing, "
-                           "different with a note or rules silent: " + ", ".join(f"{row['rule']} ({row['mark']})" for row in stops)
-                           + ". Nothing was saved.")
+        wanted = check_proposal(r, work, rows)
+        if _letters(body.proposal) != _letters(wanted):
+            raise conflict(f"The rows and the read of {r['id']} call for the proposal \"{wanted}\", and the proposal is "
+                           f"\"{body.proposal}\". Nothing was saved.")
         order = {x: i for i, x in enumerate(RULE_IDS)}
         rows.sort(key=lambda row: order[row["rule"]])
         dates = work["dates_allowed"]
         v = st.add_draft(r, "check_drafts", {"porting_request_id": r["id"], "rows": rows, "dates_allowed": body.dates_allowed,
                                              "dates_allowed_by_the_system": {"earliest": dates["earliest"], "latest": dates["latest"]},
-                                             "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+                                             "proposal": wanted, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "porting_request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged."}
 
