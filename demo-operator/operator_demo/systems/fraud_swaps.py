@@ -19,10 +19,17 @@ from ..store import now_iso
 DRAFT_SETS = ("check_drafts",)
 FURTHER = "-"
 CHECK_MARK = Literal["present", "missing", "disagree", "inside the limit", "worth a look", "does not apply", "procedure silent"]
-EVERY_STEP = "for the member of staff, every step is present"
-CHECK_PROPOSAL = Literal["for the member of staff, every step is present", "for the member of staff, with a point to settle first",
-                         "for the fraud desk before any approval", "for the fraud desk, the procedure does not cover it"]
-STOPS_EVERY_STEP = ("missing", "disagree", "inside the limit")
+# The proposals of a check: each names the next step for the fraud desk or the member of staff, filled from the request and
+# the rows, and none approves the swap. Where every step is present, it names the documents, judged from their text only.
+FOR_THE_DESK = "pass {request} to the fraud desk to decide, no step of the identity procedure covers it"
+SIM_CHANGED = "pass {request} to the fraud desk before any approval, the SIM of {line} changed {hours} before the request"
+SIM_NOT_READ = "pass {request} to the fraud desk before any approval, the last SIM change of {line} could not be read"
+ACCOUNT_CHANGED = "pass {request} to the fraud desk before any approval, ID-6 finds a change on {account} inside its days"
+DECISION_RECORDED = "pass {request} to the fraud desk before any approval, a decision is already recorded on the request"
+SETTLE_ONE = "settle {step} before {request} is decided, it is marked {mark}"
+SETTLE_MANY = "settle {steps} before {request} is decided, each is marked missing or disagree"
+LOOK_AT_ONE = "look at {documents} before deciding {request}, the check read the document from its text only"
+LOOK_AT_MANY = "look at {documents} before deciding {request}, the check read the documents from their text only"
 FRAUD_DESK_DECISION = Literal["may go ahead", "must not go ahead"]
 HOW = {"phone": "by phone", "shop": "in a shop", "online": "online"}
 
@@ -36,6 +43,20 @@ def _span(minutes: int) -> str:
     """A length of time in whole hours, with the minutes over when there are any: 20 hours; 24 hours and 30 minutes."""
     hours, rest = divmod(minutes, 60)
     return _n(hours, "hour") + (f" and {_n(rest, 'minute')}" if rest else "")
+
+
+def _in_a_row(items: list) -> str:
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}" if items else ""
+
+
+def _letters(text: str) -> str:
+    """A text by its letters and figures alone: capitals, spaces and punctuation make no difference."""
+    return "".join(c for c in str(text).lower() if c.isalnum())
+
+
+def _hours(count: int) -> str:
+    return "less than 1 hour" if not count else _n(count, "hour")
 
 
 def _flat(text: str) -> str:
@@ -114,19 +135,26 @@ class SimSwapCheck(ForgivingModel):
     rows: list[CheckRow] = Field(..., min_length=1, description="At least one row for each of the seven steps ID-1 to ID-7, then "
                                  "one row for each further finding. A step may have more than one row, for example one for each "
                                  "change on the account. They are stored in the order of the steps, further findings last.")
-    proposal: CHECK_PROPOSAL = Field(..., description="for the member of staff, every step is present: no row is marked missing, "
-                                     "disagree or inside the limit. for the member of staff, with a point to settle first: "
-                                     "something is missing or two records disagree. for the fraud desk before any approval: the "
-                                     "last SIM change is inside the limit, or the account changed inside the days of ID-6. for the "
-                                     "fraud desk, the procedure does not cover it: the procedure is silent on the request. Where two "
-                                     "fit, the fraud desk's comes first. Send the words without the word Proposal in front.")
+    proposal: str = Field(..., min_length=1, description="The next step, the first of these that fits, with the ids of the "
+                          "request: where a row is procedure silent, 'pass SWP-1708 to the fraud desk to decide, no step of the "
+                          "identity procedure covers it'; where ID-5 is inside the limit, 'pass SWP-1704 to the fraud desk before "
+                          "any approval, the SIM of LIN-1234 changed 20 hours before the request'; where ID-5 is missing, 'pass "
+                          "SWP-1704 to the fraud desk before any approval, the last SIM change of LIN-1234 could not be read'; "
+                          "where ID-6 is worth a look, 'pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on "
+                          "ACC-1136 inside its days'; where another row is worth a look, 'pass SWP-1706 to the fraud desk before "
+                          "any approval, a decision is already recorded on the request'; where a row is missing or disagree, "
+                          "'settle ID-3 before SWP-1703 is decided, it is marked disagree' (for two or more, 'settle ID-2 and ID-3 "
+                          "before SWP-1702 is decided, each is marked missing or disagree', a further finding named the further "
+                          "finding); otherwise 'look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its "
+                          "text only', naming every document of the request. No proposal approves the swap. Send the words without "
+                          "the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the check. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return _clean_proposal(value, CHECK_PROPOSAL.__args__)
+        return _clean_proposal(value, ())
 
 
 class SimSwapDecision(ForgivingModel):
@@ -414,19 +442,52 @@ def register(app, ctx: Ctx) -> None:
         return listing(items, request_id=r["id"], sentence=(f"Saved checks on {r['id']}: {len(items)}." if items
                                                             else f"No check is saved on {r['id']}."))
 
+    def check_proposal(r: dict, rows: list) -> str:
+        """The next step the rows of a check and the request call for, the first of seven that fits."""
+        marks = [row["mark"] for row in rows]
+        if "procedure silent" in marks:
+            return FOR_THE_DESK.format(request=r["id"])
+
+        def at(step: str, mark: str) -> bool:
+            return any(row["step"] == step and row["mark"] == mark for row in rows)
+        if "inside the limit" in marks:
+            last = ((d()["cu_lines"].get(r["line_id"]) or {}).get("sim") or {}).get("last_changed")
+            minutes = minutes_between(last, r["received"]) if last else 0
+            return SIM_CHANGED.format(request=r["id"], line=r["line_id"], hours=_hours(max(minutes, 0) // 60))
+        if at("ID-5", "missing"):
+            return SIM_NOT_READ.format(request=r["id"], line=r["line_id"])
+        if at("ID-6", "worth a look"):
+            return ACCOUNT_CHANGED.format(request=r["id"], account=r["account_id"])
+        if "worth a look" in marks:
+            return DECISION_RECORDED.format(request=r["id"])
+        steps, kinds = [], []
+        for row in rows:
+            name = "the further finding" if row["step"] == FURTHER else row["step"]
+            if row["mark"] in ("missing", "disagree") and name not in steps:
+                steps.append(name)
+                kinds.append(row["mark"])
+        if len(steps) == 1:
+            return SETTLE_ONE.format(step=steps[0], request=r["id"], mark=kinds[0])
+        if steps:
+            return SETTLE_MANY.format(steps=_in_a_row(steps), request=r["id"])
+        documents = [x["id"] for x in r.get("documents") or [] if x.get("id")]
+        return (LOOK_AT_ONE if len(documents) == 1 else LOOK_AT_MANY).format(documents=_in_a_row(documents) or r["id"], request=r["id"])
+
     @reg(app, "post", "/sim-swap-requests/{request_id}/checks", "save_sim_swap_check",
          "Save a check of a SIM swap request against the identity procedure (draft)",
          "Save the check of one SIM swap request against the identity procedure: at least one row for each of the steps ID-1 to "
          "ID-7, then one row for each further finding (its step is a hyphen), each row with what the request and the account show, "
          "the source and a mark (present, missing, disagree, inside the limit, worth a look, does not apply, procedure silent); "
-         "then the proposal (for the member of staff, every step is present; for the member of staff, with a point to settle "
-         "first; for the fraud desk before any approval; for the fraud desk, the procedure does not cover it) and an optional "
-         "summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
+         "then the proposal (the next step, the first of seven that fits, with the ids of the request: pass it to the fraud "
+         "desk to decide, where the procedure is silent; pass it to the fraud desk before any approval, where the SIM changed "
+         "inside the limit, the last SIM change could not be read, the account changed inside the days of ID-6, or another "
+         "row is worth a look; settle the steps marked missing or disagree; otherwise look at the request's documents, which "
+         "the check read from their text only) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
          "nothing else: the status of the request stays as it was, no swap is approved or refused, no SIM is changed and nobody "
          "is told. Refused with 409, and nothing saved, in three cases: a row names a step the procedure does not have; a step of "
-         "the procedure has no row; the proposal says every step is present and a row is marked missing, disagree or inside the "
-         "limit. The refusal names the steps. The rows are stored in the order of the steps, further findings last, whatever "
-         "order they were sent in. Every step is present is a statement about the procedure. It is not an approval.")
+         "the procedure has no row; the proposal is not the next step the rows and the request call for. The refusal names the "
+         "steps, or the proposal they call for. The rows are stored in the order of the steps, further findings last, whatever "
+         "order they were sent in. No proposal is an approval.")
     def save_sim_swap_check(body: SimSwapCheck, request_id: str = swp_p):
         r = request_or_404(request_id)
         rows = [{**row.model_dump(), "step": _step(row.step)} for row in body.rows]
@@ -438,14 +499,13 @@ def register(app, ctx: Ctx) -> None:
         if left_out:
             raise conflict("A check holds at least one row for each of the seven steps ID-1 to ID-7. No row was sent for: "
                            f"{', '.join(left_out)}. Nothing was saved.")
-        stops = [row for row in rows if row["mark"] in STOPS_EVERY_STEP]
-        if body.proposal == EVERY_STEP and stops:
-            raise conflict("The proposal says every step is present, and " + _n(len(stops), "row is", "rows are") + " marked "
-                           "missing, disagree or inside the limit: " + ", ".join(f"{row['step']} ({row['mark']})" for row in stops)
-                           + ". Nothing was saved.")
         order = {s: i for i, s in enumerate(STEP_IDS)}
         rows.sort(key=lambda row: order.get(row["step"], len(STEP_IDS)))
-        v = st.add_draft(r, "check_drafts", {"request_id": r["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary},
+        wanted = check_proposal(r, rows)
+        if _letters(body.proposal) != _letters(wanted):
+            raise conflict(f"The rows and the request {r['id']} call for the proposal \"{wanted}\", and the proposal is "
+                           f"\"{body.proposal}\". Nothing was saved.")
+        v = st.add_draft(r, "check_drafts", {"request_id": r["id"], "rows": rows, "proposal": wanted, "summary": body.summary},
                          body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged."}

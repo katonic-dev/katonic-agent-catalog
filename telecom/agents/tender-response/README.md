@@ -17,7 +17,7 @@ For a tender, finds the approved answers and certificates that match each questi
 - Drafts an answer only from an approved source in date that answers the question: the approved answer's own words, or the certificate's own record with its expiry date. A source whose expiry day is the operator date is still in date, and the row says so.
 - Writes no answer from an expired source, a source that is only close to the question, two sources at odds, or a source that shares only a word with the question. Names no customer as a reference.
 - Saves the response as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: every question has a source, or with questions that have no usable source.
+- Ends with one proposal line that names the next step of the bid manager, the first of five that fits, filled from the rows, the library and the tender: where a row is marked source expired, the source to renew, with its owner and its expiry date; where a row is marked disagree, the two approved answers to settle; where rows are marked close, not the same or no source, the questions to decide on before the tender closes; where a row rests on a source on its expiry day, whether that source is renewed; otherwise each answer to read and decide on before the tender closes. None approves an answer, submits the response, writes an answer or names a customer.
 
 ## What it does not do
 
@@ -42,8 +42,8 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `TND-4701`, from the Marlow Reach District Council, nine questions. Questions 1, 2 and 4 answered from ANS-01, CRT-01 and ANS-05. Question 3: ANS-04 is about the core network, not one access line, close, not the same. Question 5: CRT-02 expired on 31 Oct 2026, source expired. Question 6: ANS-07's expiry day is the operator date, answered, source on its expiry day. Question 7: ANS-05 matched on the word "managed" only, no source. Question 8: ANS-10 and ANS-11 disagree on the hours of the support desk. Question 9: no customer reference, no source. Proposal: with questions that have no usable source.
-- `TND-4702`, from the Tallowby Harbour Board, four questions, each answered from its source. Proposal: every question has a source.
+- `TND-4701`, from the Marlow Reach District Council, nine questions. Questions 1, 2 and 4 answered from ANS-01, CRT-01 and ANS-05. Question 3: ANS-04 is about the core network, not one access line, close, not the same. Question 5: CRT-02 expired on 31 Oct 2026, source expired. Question 6: ANS-07's expiry day is the operator date, answered, source on its expiry day. Question 7: ANS-05 matched on the word "managed" only, no source. Question 8: ANS-10 and ANS-11 disagree on the hours of the support desk. Question 9: no customer reference, no source. Proposal: ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026.
+- `TND-4702`, from the Tallowby Harbour Board, four questions, each answered from its source. Proposal: read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026.
 
 Everyone and everything in the simulated operator is simulated.
 

@@ -26,7 +26,7 @@ RUN_ID = r"\bRA-\d{4}\b"
 NOTHING = "Nothing was grouped and nothing was saved."
 AUTHOR = "Billing & Revenue (workflow form)"
 TEXT_KEYS = ("text", "result", "output", "content", "response")
-RUN_KEYS = ("id", "cycle", "bills_compared_in_words", "complete", "complete_in_words", "rows_over_tolerance",
+RUN_KEYS = ("id", "cycle", "bills_compared_in_words", "complete", "complete_in_words", "usage_files_not_loaded", "rows_over_tolerance",
             "rows_within_tolerance", "net_in_words", "rows")
 ROW_KEYS = ("row", "account_id", "kind", "tolerance", "difference_in_words", "what_the_records_say")
 RECORD_KEYS = ("plan_changes", "usage_records", "billed_lines", "discounts_on_record", "discounts_applied_on_the_bill",
@@ -48,8 +48,12 @@ CAUSE_NONE = "The records show no cause"
 ENDED = r"\b([A-Z]{2}-\d+) ended on (\d{1,2} [A-Z][a-z]{2} \d{4}): it was not in force on the usage date"
 STARTED = r"\b([A-Z]{2}-\d+) came into force on (\d{1,2} [A-Z][a-z]{2} \d{4}): it was not in force on the usage date"
 MONTHLY = r"(USD [\d,]+\.\d{2}) for \d+ of \d+ days"
-PROPOSAL_COMPLETE = "for the revenue assurance team"
-PROPOSAL_INCOMPLETE = "for the revenue assurance team, the comparison is incomplete"
+PROPOSAL_LOAD = "load the %s of %s and run the comparison again before deciding on any row"
+PROPOSAL_NO_CAUSE = "look into %s first, the records show no cause"
+PROPOSAL_LIKELY = "check %s first, the largest group with a likely cause: %s"
+PROPOSAL_EXPLAINED = "nothing to act on, the records explain every difference over the tolerance"
+PROPOSAL_NOTHING_OVER = "nothing to act on, no difference is over the tolerance"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 HEADING = "Draft revenue assurance findings. For the revenue assurance team. Not issued."
 DECIDES = "The revenue assurance team decides what is an error and corrects it. No bill was corrected."
 NOTHING_OVER = "No difference is over the tolerance. Nothing is raised as a finding."
@@ -250,8 +254,30 @@ def group_rows(run):
              "mark": marks[g["kind"]] if run["complete"] == "yes" else INCOMPLETE, "kind": g["kind"]} for g in groups]
 
 
-def proposal_of(run):
-    return PROPOSAL_COMPLETE if run["complete"] == "yes" else PROPOSAL_INCOMPLETE
+def _day(iso):
+    """2026-11-24 as 24 Nov 2026."""
+    year, month, day = (int(x) for x in str(iso)[:10].split("-"))
+    return "%d %s %d" % (day, MONTHS[month - 1], year)
+
+
+def proposal_of(run, groups):
+    """The next step for the revenue assurance team, the first of five that fits: a comparison that is not complete, the usage
+    files the run names as not loaded; no row over the tolerance; the first group whose records show no cause; the largest group
+    with a likely cause, the first of them where two are as large; every difference over the tolerance explained. Each row number,
+    date and cause is the read's or the group's. None of them says a row is an error or decides anything."""
+    if run["complete"] != "yes":
+        files = run["usage_files_not_loaded"] or []
+        return PROPOSAL_LOAD % ("usage file" if len(files) == 1 else "usage files", _listed([_day(x) for x in files]) or "the period")
+    if not run["rows_over_tolerance"]:
+        return PROPOSAL_NOTHING_OVER
+    none = [g for g in groups if g["kind"] == "none"]
+    if none:
+        return PROPOSAL_NO_CAUSE % _rows_word(none[0]["rows"])
+    shown = [g for g in groups if g["kind"] == "shown"]
+    if shown:
+        largest = max(shown, key=lambda g: (len(g["rows"]), -g["rows"][0]))
+        return PROPOSAL_LIKELY % (_rows_word(largest["rows"]), largest["likely_cause"][:1].lower() + largest["likely_cause"][1:])
+    return PROPOSAL_EXPLAINED
 
 
 def records_line(run, groups):
@@ -286,7 +312,7 @@ def save_body(run, asked_for=""):
     run = checked_run(run, asked_for)
     groups = group_rows(run)
     return {"groups": [{k: g[k] for k in ("likely_cause", "rows", "what_the_records_show", "mark")} for g in groups],
-            "proposal": proposal_of(run), "summary": "\n".join(summary_lines(run, groups)), "drafted_by": AUTHOR}
+            "proposal": proposal_of(run, groups), "summary": "\n".join(summary_lines(run, groups)), "drafted_by": AUTHOR}
 
 
 # ---------------------------------------------------------------- step 3: write the reply once the system says it saved

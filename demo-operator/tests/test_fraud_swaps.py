@@ -21,10 +21,10 @@ def area_text():
     if not AREA_FILE.is_file():
         pytest.skip("the design notes are not next to this copy of the operator")
     return AREA_FILE.read_text(encoding="utf-8")
-EVERY_STEP = "for the member of staff, every step is present"
-SETTLE = "for the member of staff, with a point to settle first"
-FRAUD_DESK = "for the fraud desk before any approval"
-SILENT = "for the fraud desk, the procedure does not cover it"
+LOOK = "look at {r}-D1 before deciding {r}, the check read the document from its text only"
+SIM_CHANGED = "pass SWP-1704 to the fraud desk before any approval, the SIM of LIN-1234 changed 20 hours before the request"
+ACCOUNT_CHANGED = "pass {r} to the fraud desk before any approval, ID-6 finds a change on ACC-{a} inside its days"
+SILENT = "pass SWP-1708 to the fraud desk to decide, no step of the identity procedure covers it"
 STAFF = {"decided_by": "Maren Ostrell", "reason": "The identity procedure was followed."}
 
 
@@ -53,8 +53,9 @@ def lookup(client, rid, hours=24, status=200, **extra):
     return post(client, "/sim-swap/check", body, status)
 
 
-def check_body(marks=None, proposal=EVERY_STEP, further=(), **extra):
+def check_body(marks=None, proposal=None, further=(), rid="SWP-1701", **extra):
     marks = marks or {}
+    proposal = proposal or LOOK.format(r=rid)
     rows = [{"step": s, "what_the_request_and_the_account_show": f"What the records show for {s}.", "source": "SWP-1701",
              "mark": marks.get(s, "present")} for s in STEPS]
     rows += [{"step": "-", "what_the_request_and_the_account_show": text, "source": "-", "mark": "worth a look"} for text in further]
@@ -332,7 +333,7 @@ def test_a_check_is_saved_as_a_draft_and_changes_nothing_else(client, store):
                                                                        drafted_by="sim swap check"))
     assert out["applied"] is True and out["kind"] == "draft" and out["draft"]["version"] == 1
     assert out["message"] == "Check version 1 is saved on SWP-1701 as a draft. The request itself is unchanged."
-    assert [row["step"] for row in out["draft"]["rows"]] == STEPS and out["draft"]["proposal"] == EVERY_STEP
+    assert [row["step"] for row in out["draft"]["rows"]] == STEPS and out["draft"]["proposal"] == LOOK.format(r="SWP-1701")
     r, _ = request(client, "SWP-1701")
     assert r["status"] == "received" and r["decision"] is None and r["fraud_desk_decision"] is None
     assert r["drafts_on_file"] == {"sim_swap_checks": 1} and "check_drafts" not in r and "All present." not in str(r)
@@ -344,8 +345,8 @@ def test_a_check_is_saved_as_a_draft_and_changes_nothing_else(client, store):
 
 
 def test_a_second_check_is_version_2_and_the_first_is_kept(client):
-    post(client, "/sim-swap-requests/SWP-1704/checks", check_body(marks={"ID-5": "inside the limit"}, proposal=FRAUD_DESK, summary="first"))
-    two = post(client, "/sim-swap-requests/SWP-1704/checks", check_body(marks={"ID-5": "inside the limit"}, proposal=FRAUD_DESK, summary="second"))
+    post(client, "/sim-swap-requests/SWP-1704/checks", check_body(marks={"ID-5": "inside the limit"}, proposal=SIM_CHANGED, summary="first"))
+    two = post(client, "/sim-swap-requests/SWP-1704/checks", check_body(marks={"ID-5": "inside the limit"}, proposal=SIM_CHANGED, summary="second"))
     assert two["draft"]["version"] == 2
     listed = get(client, "/sim-swap-requests/SWP-1704/checks")
     assert [(v["version"], v["summary"]) for v in listed["items"]] == [(1, "first"), (2, "second")]
@@ -354,7 +355,7 @@ def test_a_second_check_is_version_2_and_the_first_is_kept(client):
 
 
 def test_a_check_takes_the_words_as_they_stand_in_a_reply_and_keeps_the_order_of_the_steps(client):
-    body = check_body(proposal="Proposal: for the fraud desk before any approval.")
+    body = check_body(proposal="Proposal: Pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on ACC-1136 inside its days.")
     body["rows"][5]["mark"] = "Worth a look"
     body["rows"].insert(6, {"step": "id 6", "what_the_request_and_the_account_show": "The contact number was changed by phone.",
                             "source": "ACC-1136", "mark": "worth_a_look"})
@@ -363,10 +364,12 @@ def test_a_check_takes_the_words_as_they_stand_in_a_reply_and_keeps_the_order_of
     body["rows"][-1]["step"] = "Step ID-1"
     out = post(client, "/sim-swap-requests/SWP-1706/checks", body)["draft"]
     assert [row["step"] for row in out["rows"]] == ["ID-1", "ID-2", "ID-3", "ID-4", "ID-5", "ID-6", "ID-6", "ID-7", "-"]
-    assert out["proposal"] == FRAUD_DESK and [row["mark"] for row in out["rows"]][5:7] == ["worth a look", "worth a look"]
-    for proposal in (SETTLE, SILENT):
-        assert post(client, "/sim-swap-requests/SWP-1708/checks",
-                    check_body(marks={"ID-1": "procedure silent", "ID-2": "disagree"}, proposal=proposal))["applied"] is True
+    assert out["proposal"] == ACCOUNT_CHANGED.format(r="SWP-1706", a=1136)
+    assert [row["mark"] for row in out["rows"]][5:7] == ["worth a look", "worth a look"]
+    silent = check_body(marks={"ID-1": "procedure silent", "ID-2": "disagree"}, proposal=SILENT)
+    assert post(client, "/sim-swap-requests/SWP-1708/checks", silent)["applied"] is True
+    silent["proposal"] = "settle ID-2 before SWP-1708 is decided, it is marked disagree"
+    assert f'call for the proposal "{SILENT}"' in post(client, "/sim-swap-requests/SWP-1708/checks", silent, 409)["detail"]
 
 
 def test_a_check_is_refused_with_409_in_the_three_cases_of_the_area_file(client, store):
@@ -380,16 +383,20 @@ def test_a_check_is_refused_with_409_in_the_three_cases_of_the_area_file(client,
     body["rows"] = [row for row in body["rows"] if row["step"] not in ("ID-5", "ID-7")]
     out = post(client, path, body, 409)
     assert "No row was sent for: ID-5, ID-7" in out["detail"] and "Nothing was saved" in out["detail"]
-    for mark in ("missing", "disagree", "inside the limit"):
-        out = post(client, path, check_body(marks={"ID-2": mark}), 409)
-        assert f"1 row is marked missing, disagree or inside the limit: ID-2 ({mark})" in out["detail"] and "Nothing was saved" in out["detail"]
-    out = post(client, path, check_body(marks={"ID-2": "missing", "ID-3": "disagree"}), 409)
-    assert "2 rows are marked" in out["detail"]
-    for mark in ("worth a look", "does not apply", "procedure silent"):  # these three do not stop the proposal
-        post(client, "/sim-swap-requests/SWP-1707/checks", check_body(marks={"ID-6": mark}))
+    for mark, wanted in (("missing", "settle ID-2 before SWP-1702 is decided, it is marked missing"),
+                         ("disagree", "settle ID-2 before SWP-1702 is decided, it is marked disagree"),
+                         ("inside the limit", "pass SWP-1702 to the fraud desk before any approval, the SIM of LIN-1232 changed")):
+        out = post(client, path, check_body(marks={"ID-2": mark}, rid="SWP-1702"), 409)
+        assert f'call for the proposal "{wanted}' in out["detail"] and "Nothing was saved" in out["detail"], out["detail"]
+    out = post(client, path, check_body(marks={"ID-2": "missing", "ID-3": "disagree"}, rid="SWP-1702"), 409)
+    assert '"settle ID-2 and ID-3 before SWP-1702 is decided, each is marked missing or disagree"' in out["detail"]
+    for mark, proposal in (("worth a look", ACCOUNT_CHANGED.format(r="SWP-1707", a=1137)), ("does not apply", None),
+                           ("procedure silent", SILENT.replace("SWP-1708", "SWP-1707"))):
+        post(client, "/sim-swap-requests/SWP-1707/checks", check_body(marks={"ID-6": mark}, proposal=proposal, rid="SWP-1707"))
     assert post(client, path, check_body(marks={"ID-2": "absent"}), 422)["applied"] is False
-    assert post(client, path, check_body(proposal="approve the swap"), 422)["applied"] is False
-    assert post(client, path, {"rows": [], "proposal": EVERY_STEP}, 422)["applied"] is False
+    out = post(client, path, check_body(proposal="approve the swap", rid="SWP-1702"), 409)
+    assert f'call for the proposal "{LOOK.format(r="SWP-1702")}"' in out["detail"] and out["applied"] is False
+    assert post(client, path, {"rows": [], "proposal": LOOK.format(r="SWP-1702")}, 422)["applied"] is False
     store.data["fr_swp_requests"]["SWP-1707"].pop("check_drafts")
     assert store.data == before
 
@@ -444,7 +451,7 @@ def test_a_refusal_goes_through_when_the_fraud_desk_said_it_must_not_go_ahead(cl
 
 
 def test_exactly_on_the_limit_needs_no_fraud_desk_and_no_draft_reaches_the_decision(client):
-    post(client, "/sim-swap-requests/SWP-1705/checks", check_body())
+    post(client, "/sim-swap-requests/SWP-1705/checks", check_body(rid="SWP-1705"))
     assert request(client, "SWP-1705")[0]["status"] == "received"
     assert post(client, "/sim-swap-requests/SWP-1705/decision", {"decision": "approved", **STAFF})["status"] == "approved"
     assert post(client, "/sim-swap-requests/SWP-1706/decision", {"decision": "refused", **STAFF})["status"] == "refused"
@@ -466,7 +473,7 @@ def test_the_part_has_seven_operations_with_the_right_kinds(client):
 def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_reads_in_the_singular(client, store):
     """An agent quotes what it reads. No value holds a name with an underscore, no sentence holds two words run together with a
     capital inside, and a count of one reads in the singular. Keys may; values may not."""
-    post(client, "/sim-swap-requests/SWP-1706/checks", check_body(marks={"ID-6": "worth a look"}, proposal=FRAUD_DESK))
+    post(client, "/sim-swap-requests/SWP-1706/checks", check_body(marks={"ID-6": "worth a look"}, proposal=ACCOUNT_CHANGED.format(r="SWP-1706", a=1136)))
     store.data["cu_lines"]["LIN-1238"]["sim"]["last_changed"] = "2026-11-27T13:59"
     answers = [get(client, "/identity-procedure"), get(client, "/sim-swap-requests"), get(client, "/sim-swap-requests", q="zebra"),
                get(client, "/sim-swap-requests", status="refused")]
@@ -523,6 +530,18 @@ def test_an_arrival_adds_a_request_from_three_templates_on_the_part_s_own_custom
     client.post("/admin/reset/fraud", headers=H)
     assert store.data == build_all(TODAY_D) and get(client, "/sim-swap-requests")["count"] == 8
     assert client.post("/admin/simulate/sim-swap-request", headers=H).json()["item_id"] == "SWP-1721"
+
+
+def test_the_check_proposal_is_the_first_of_seven_that_fits(client):
+    """Lines that no seeded request reaches on its right check, on rows changed by hand: a last SIM change that could not be
+    read, and a decision already recorded. None approves the swap."""
+    path = "/sim-swap-requests/SWP-1705/checks"
+    out = post(client, path, check_body(marks={"ID-5": "missing"}, rid="SWP-1705", proposal="pass SWP-1705 to the fraud desk "
+                                        "before any approval, the last SIM change of LIN-1235 could not be read"))
+    assert out["applied"] is True
+    out = post(client, path, check_body(further=["A decision is already recorded."], rid="SWP-1705", proposal="pass SWP-1705 to the "
+                                        "fraud desk before any approval, a decision is already recorded on the request"))
+    assert out["applied"] is True and "approve" not in out["draft"]["proposal"]
 
 
 def test_a_reset_of_fraud_takes_the_checks_and_the_decisions_away(client, store):

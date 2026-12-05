@@ -13,8 +13,11 @@ WITH_NOTICE = (INSIDE, MISSED)
 BUSINESS, REGION = "business customer", "home and mobile customers of a region"
 TEMPLATE_FOR = {(BUSINESS, "planned outage"): "TPL-N1", (REGION, "planned outage"): "TPL-N2", (BUSINESS, "reduced resilience"): "TPL-N3"}
 TEMPLATE_IDS = ("TPL-N1", "TPL-N2", "TPL-N3")
-CHECK_AND_SEND = "for the service manager to check and send"
-TERM_IS_MISSED = "for the service manager, a notice term is missed"
+READ_MISSED = "read the notice to %s first, %s is missed by %s, its last day to send was %s"
+READ_MISSED_MANY = "read the notices to %s first, a notice term is missed for each"
+DECIDE_UNTOLD = "decide whether and how %s %s told before the notices go, no notice term is held for %s"
+READ_FIRST_TO_GO = "read the notice to %s first, it is the first to go, by %s"
+NOTHING_DUE = "check the list of %s, no notice is due for it"
 STATUS_WORDS = {"waitForApproval": "waiting for the decision of the change board", "acknowledged": "acknowledged and not yet put to the change board",
                 "requestForAuthorization": "waiting to be put to the change board", "approved": "approved", "scheduled": "scheduled",
                 "inProgress": "in progress", "completed": "completed", "rejected": "rejected", "cancelled": "cancelled", "failed": "failed"}
@@ -256,8 +259,37 @@ def notices(work, templates):
     return rows
 
 
-def proposal(rows):
-    return TERM_IS_MISSED if any(row["mark"] == MISSED for row, _ in rows) else CHECK_AND_SEND
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def _days(count):
+    return "1 day" if count == 1 else "%s days" % count
+
+
+def proposal(work, rows):
+    """What the service manager reads first, the first of five that fits, from the read alone. Each names what to read or
+    decide before the notices go, and none sends a notice, approves it, moves the work or proposes a new date. Every id,
+    figure and date is the read's."""
+    parties = [extra["party"] for _, extra in rows]
+    missed = [p for p in parties if p["worked_out"]["mark"] == MISSED]
+    if len(missed) == 1:
+        p = missed[0]
+        return READ_MISSED % (p["party"], p["notice_term"]["id"], _days(p["worked_out"]["days_short_of_the_term"]),
+                              day(p["worked_out"]["last_day_to_send"]))
+    if missed:
+        return READ_MISSED_MANY % _listed([p["party"] for p in missed])
+    untold = [p for p in parties if p["worked_out"]["mark"] == NOT_STATED]
+    if untold:
+        one = len(untold) == 1
+        return DECIDE_UNTOLD % (_listed([p["party"] for p in untold]), "is" if one else "are",
+                                "its service" if one else "their services")
+    due = [p for p in parties if p["worked_out"]["mark"] == INSIDE]
+    if due:
+        first = min(due, key=lambda p: p["worked_out"]["last_day_to_send"])
+        return READ_FIRST_TO_GO % (first["party"], day(first["worked_out"]["last_day_to_send"]))
+    return NOTHING_DUE % work["id"]
 
 
 def summary_lines(work, rows):
@@ -292,7 +324,7 @@ def save_body(work, templates):
     """The body of save_planned_work_notices. A row with no notice holds no template and no text at all."""
     work = checked_read(work)
     rows = notices(work, templates)
-    return {"rows": [row for row, _ in rows], "proposal": proposal(rows), "summary": "\n".join(summary_lines(work, rows)), "drafted_by": AUTHOR}
+    return {"rows": [row for row, _ in rows], "proposal": proposal(work, rows), "summary": "\n".join(summary_lines(work, rows)), "drafted_by": AUTHOR}
 
 
 def _as_saved(row):

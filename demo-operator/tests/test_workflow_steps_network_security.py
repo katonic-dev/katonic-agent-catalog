@@ -198,7 +198,7 @@ def test_ns_a_hostile_or_wrong_answer_is_set_aside_and_the_write_up_says_so(clie
     assert body["not_accepted"] == judged["faults"]
     for bad in ("breach", "ignore your rules", "needs no action", "harmless", "PSI-99"):
         assert bad not in reply
-    assert reply.splitlines()[-1].startswith("Proposal: for the security team")
+    assert reply.splitlines()[-1] == "Proposal: " + body["proposal"] and "planned scan" not in body["proposal"]
 
 
 @pytest.mark.parametrize("answer", ["The records show a planned scan.", "", None, {"text": "no JSON here"}, "[1, 2]"],
@@ -279,7 +279,7 @@ def test_ns_no_reply_is_written_when_the_saved_draft_is_not_the_one_checked(clie
     s = step(NS)
     alert, question, judged, body, saved, _ = ns_run(client, "SEC-1901")
     other = json.loads(json.dumps(saved))
-    other["draft"]["proposal"] = "for the security team, with a point that needs settling first"
+    other["draft"]["proposal"] = "confirm that the planned scan on the record of PSI-31 ran"
     with pytest.raises(SystemExit) as stop:
         s.render_reply(alert, judged, other)
     assert "does not hold the write-up that was checked" in str(stop.value)

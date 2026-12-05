@@ -66,14 +66,14 @@ The system compares no wording: which part of the agreement answers a point, and
 `save_agreement_review` stores nothing and answers with a reason when:
 
 - the system holds no such agreement;
-- a checklist point, a mark or the proposal is not one of the fixed choices, or what the agreement says or what the standard says is left empty;
+- a checklist point or a mark is not one of the fixed choices, or what the agreement says or what the standard says is left empty;
 - a checklist point is left out or given twice;
 - a clause named is not a clause of the agreement, or a schedule paragraph named is not a paragraph of a schedule on file;
 - a standard named is not the standard of the agreement's kind, or a clause of the standard named is not one it holds;
 - a row is marked not on file and every schedule the agreement refers to is on file;
 - a row is marked missing and the standard has no clause on the point;
 - a row is marked neither text addresses it and the standard has a clause on the point;
-- the proposal does not follow from the marks: any row not on file calls for a part not on file, otherwise any row not the same in substance calls for points that differ.
+- the proposal is not the next step the rows and the agreement's record call for, with their ids: ask the partner for the schedules not on file where a row is not on file; otherwise settle which part holds where rows disagree; otherwise read the points not the same in substance beside the standard and decide them with the legal team; otherwise decide on the agreement with the legal team.
 
 Your layer makes the same checks, or the code step before the save does.
 

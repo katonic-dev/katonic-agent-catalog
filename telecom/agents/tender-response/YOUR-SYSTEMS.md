@@ -50,7 +50,7 @@ The agent counts no days. Whether a source may be used rests wholly on the syste
 
 `save_tender_response` stores nothing and answers with a reason when:
 
-- a mark or the proposal is not one of the fixed choices;
+- a mark is not one of the fixed choices;
 - a question has no row, has two, or a row names a question the tender does not hold;
 - a row names a source the library does not hold;
 - a row marked answered, or answered on the source's expiry day, has no source or no answer text;
@@ -59,7 +59,7 @@ The agent counts no days. Whether a source may be used rests wholly on the syste
 - an answered row rests on a source that has expired;
 - a row marked answered rests on a source whose expiry day is the operator date, or a row marked answered on the expiry day names no such source;
 - a row marked source expired names no source that has expired;
-- the proposal says every question has a source and a row is not answered;
+- the proposal is not the one the rows, the library and the tender call for: the source to renew; otherwise the two answers to settle; otherwise the questions no approved source answers; otherwise the source whose expiry day is the operator date; otherwise each answer to read before the tender closes;
 - the system holds no such tender.
 
 Your layer makes the same checks, or the code step before the save does.

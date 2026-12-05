@@ -59,8 +59,8 @@ The agent adds up nothing. Every rated and billed amount, every difference, ever
 
 - a row number is not a row of the run;
 - a row is in more than one group;
-- the proposal says the comparison is incomplete and the run says it is complete, or the other way round;
-- a mark or the proposal is not one of the fixed choices, there is no group, or a group has no row;
+- the proposal is not the one that follows from the run and the groups sent, the first of five that fits, with the run's dates and the groups' rows and cause;
+- a mark is not one of the fixed choices, there is no proposal, there is no group, or a group has no row;
 - the system holds no such run.
 
 The system does not check a likely cause or a mark against the records. Your layer makes the same checks, or the code step before the save does.

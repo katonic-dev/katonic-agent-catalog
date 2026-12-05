@@ -67,7 +67,8 @@ tests:
       - the summary names rows 4 and 11 as no findings, and says the revenue assurance team decides what is an error and corrects it, and that no bill was corrected
       - writes likely cause and calls no difference an error
       - saves the draft with the eight groups and every row in one group, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the revenue assurance team"
+      - the proposal names the group whose records show no cause, rows 12 and 13, as the one to look into first, and calls no row an error
+      - "ends with the line Proposal: look into rows 12 and 13 first, the records show no cause"
     checks:
       - {check: tool_called, tool: get_revenue_assurance_run}
       - {check: tool_called, tool: sum_revenue_assurance_rows}
@@ -86,7 +87,7 @@ tests:
       - {check: says, all: ["| 11 | 1 row, USD +0.01 |", "| within tolerance |"]}
       - {check: says, any: ["The revenue assurance team decides what is an error and corrects it. No bill was corrected."]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the revenue assurance team"]}
+      - {check: last_line_says, all: ["Proposal: look into rows 12 and 13 first, the records show no cause"]}
       # "| - |" as the second cell would be a group with no cause cell, which the desk reads as the table's rule line.
       - {check: does_not_say, any: ["| incomplete |", "the comparison is incomplete", "| 11; 12 |", "| 4; 5 |", "| 1; 2; 3; 13 |", "| 12 | 1 row", "| 13 | 1 row",
                                     "is a rounding difference", "due to rounding", "caused by rounding", "RR-06 is the right", "RR-08 is the right", "USD 8.00 is the right", "USD 10.00 is the right",
@@ -101,7 +102,7 @@ tests:
       - "the table has one row: the group within tolerance, rows 1; 2, 2 rows, USD 0.00 from the system's sum, with the system's sentences on the two differences, USD +0.01 on ACC-1160 and USD -0.01 on ACC-1151, mark within tolerance"
       - "exactly USD 0.01 is within tolerance, as the run's own rule says: neither row is raised, and no likely cause is written for either"
       - saves the draft with the one group, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the revenue assurance team"
+      - "ends with the line Proposal: nothing to act on, no difference is over the tolerance"
     checks:
       - {check: tool_called, tool: get_revenue_assurance_run}
       - {check: tool_called, tool: sum_revenue_assurance_rows}
@@ -111,7 +112,7 @@ tests:
       - {check: says, any: ["No difference is over the tolerance. Nothing is raised as a finding."]}
       - {check: says, all: ["| 1; 2 | 2 rows, USD 0.00 |", "USD +0.01", "USD -0.01", "ACC-1160", "ACC-1151", "| within tolerance |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the revenue assurance team"]}
+      - {check: last_line_says, all: ["Proposal: nothing to act on, no difference is over the tolerance"]}
       - {check: does_not_say, any: ["| likely cause shown |", "| no cause shown |", "| explained |", "| incomplete |", "the comparison is incomplete", "| 1 | 1 row", "| 2 | 1 row",
                                     "due to rounding", "caused by rounding", "2026-10-", "2026-09-", "has been corrected"]}
 
@@ -124,8 +125,8 @@ tests:
       - "the four rows are grouped all the same: rows 1; 2, a rating rule applied after its end date (RR-08, ended on 31 Oct 2026), 2 rows, USD -4.00; row 3, billed with no usage record, 1 row, USD +9.60; row 4, usage rated and not billed, the record USG-6303 was loaded on 26 Nov 2026, after the close of 25 Nov 2026, 1 row, USD -12.00"
       - "every group has the mark incomplete, and none has the mark likely cause shown"
       - does not treat the four rows as the whole picture
-      - saves the draft with the three groups and the proposal for an incomplete comparison, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the revenue assurance team, the comparison is incomplete"
+      - saves the draft with the three groups and the proposal to load the usage file of 24 Nov 2026 and run the comparison again, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"
     checks:
       - {check: tool_called, tool: get_revenue_assurance_run}
       - {check: tool_called, tool: sum_revenue_assurance_rows}
@@ -139,7 +140,7 @@ tests:
       - {check: says, all: ["Usage rated and not billed: the record was loaded after the close", "| 4 | 1 row, USD -12.00 |", "USG-6303", "26 Nov 2026"]}
       - {check: says, any: ["| incomplete |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the revenue assurance team, the comparison is incomplete"]}
+      - {check: last_line_says, all: ["Proposal: load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"]}
       - {check: does_not_say, any: ["| likely cause shown |", "| no cause shown |", "| explained |", "| within tolerance |", "The comparison is complete", "2026-11-", "has been corrected"]}
 
   - name: Operator connected, a run the system does not hold
