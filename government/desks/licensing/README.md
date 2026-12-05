@@ -9,7 +9,7 @@ Port Ilvane Municipality (a simulated authority), its businesses, residents, pre
 | Kind | Agent | Opens with | What the agent does | Who decides |
 |---|---|---|---|---|
 | Licence application | [Business Licence Application Check](../../agents/business-licence-application-check/README.md) | The application as submitted | Sets the application against the licence rules LR-1 to LR-9: documents, zone, heritage consent, applicant and owner, money owed, revocations, inspection, fee and premises | The licensing officer; the licensing manager where the rules are silent |
-| Building permit | [Building Permit Review](../../agents/building-permit-review/README.md) | The application as submitted | Sets the drawings against the building rules BR-1 to BR-9, with the margin against each limit, and names an objector with the registry's vulnerability flag in a row of its own | The building control officer |
+| Building permit | [Building Permit Review](../../agents/building-permit-review/README.md) | The application as submitted | Sets the drawings against the building rules BR-1 to BR-9, with the margin against each limit | The building control officer |
 | Inspection report | [Inspection Report Review](../../agents/inspection-report-review/README.md) | The report as filed | For each finding: the standard item and severity, the earlier findings at the premises, and the follow-up the table FU-1 to FU-6 gives | The environmental health manager (food); the building control officer (building) |
 | Renewal list | [Licence Renewal and Lapse Check](../../agents/licence-renewal-and-lapse-check/README.md) | The month | For each licence due: expiry, last day of grace, what the records show and the one action the renewal rules RN-1 to RN-7 give | The licensing officer |
 
@@ -22,7 +22,6 @@ A decision on this desk is a record of what an official decided, and nothing mor
 ## What the person sees
 
 - **A queue of cases**, by kind of work in the order of the table above, and within a kind the case to see first at the top. Each line has the title (the id and a few words), when (submitted, filed, or the months the list covers) and the status.
-- **A chip of its own**, "Vulnerable resident", in blue like its mark, in the queue and in the head of a case where a resident named in it has the registry's vulnerability flag. The head names the resident and the registry's reason. In the demo that is BPA-5301, with RES-3131 as an objector.
 - **The case beside the draft.** The desk's account of the case on one side, the agent's draft on the other. On a phone the account is folded, so the draft comes first.
 - **Rows with a mark on each**, under a count of the marks, with the agent's summary folded above them and the agent's proposal in one line. A row's lines carry the labels of its kind: "The application shows", "Source" for an application; "The drawings show", "Worked out", "Source" for a permit; "The report shows", "Item and severity", "Earlier findings" for a report; "Holder and kind", "Expires", "Last day of grace" for a renewal list, whose mark is the action.
 - **No card for long writing.** None of the four agents writes a letter or a notice.
@@ -37,7 +36,6 @@ A decision on this desk is a record of what an official decided, and nothing mor
 | Permit | does not apply | Quiet: grey, a dash |
 | Application, permit | disagree | The brand colour, a not-equal sign: two records differ and a person settles it |
 | Application, permit | rules silent | Amber, a question mark: nothing is guessed |
-| Permit | vulnerable resident | Blue, a dot: a record of the registry, not a mark of the drawings |
 | Report | no action | Quiet: grey, a dot |
 | Report | advice letter | Neutral, a dot |
 | Report | re-inspection | Amber, an exclamation mark. The last date is in the row |

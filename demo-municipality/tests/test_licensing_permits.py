@@ -1,6 +1,7 @@
 """The licensing system, part 2: building permit applications and the building rules. Every right answer of
 scenarios/licensing-permits.md proved against the service, and every refusal."""
 import copy
+import json
 from datetime import date
 from pathlib import Path
 
@@ -62,7 +63,7 @@ def test_an_application_not_held_is_a_404_that_writes_out_the_id(client):
     assert post(client, "/building-permit-applications/BPA-5399/reviews", body(), 404)["applied"] is False
 
 
-def test_bpa_5301_three_rules_not_met_one_on_the_limit_and_a_vulnerable_objector(client):
+def test_bpa_5301_three_rules_not_met_one_on_the_limit_and_an_objection(client):
     added = review(client, "BPA-5301")
     assert added["standing_by_rule"] == {"BR-1": "not met", "BR-2": "met", "BR-3": "met", "BR-4": "not met", "BR-5": "not met",
                                          "BR-6": "met", "BR-7": "met", "BR-8": "does not apply", "BR-9": "met"}
@@ -78,9 +79,11 @@ def test_bpa_5301_three_rules_not_met_one_on_the_limit_and_a_vulnerable_objector
                                      "minimum).")
     assert m["BR-2"]["facts"]["readings"][0]["margin_m"] == 3.6
     assert added["comment_period_ends"] == "2026-11-24" and "Charter Day, 16 Nov 2026, not counted" in m["BR-9"]["sentence"]
-    assert added["objectors_with_a_vulnerability_flag"] == [{
-        "resident_id": "RES-3131", "name": "Ilse Marrow", "reason": "a registered disability",
-        "sentence": "RES-3131 Ilse Marrow, an objector, has the registry's vulnerability flag: a registered disability."}]
+    assert "objectors_with_a_vulnerability_flag" not in added
+    assert added["objections"] == [{"resident_id": "RES-3131", "name": "Ilse Marrow", "received_on": "2026-11-12",
+                                    "received_written_out": "12 Nov 2026",
+                                    "points": added["objections"][0]["points"]}]
+    assert "vulnerab" not in json.dumps(added).lower() and "disability" not in json.dumps(added).lower()
 
 
 def test_bpa_5302_every_rule_met_and_br6_does_not_fire(client):
@@ -91,7 +94,7 @@ def test_bpa_5302_every_rule_met_and_br6_does_not_fire(client):
     assert m["BR-4"]["facts"]["sides"][0] == {"side": "north", "setback_m": 1.5, "meets": True, "margin_m": 0.0,
                                               "words": "north side 1.5 m, exactly on the limit of 1.5 m, which meets it"}
     assert m["BR-5"]["facts"]["required"] == 1 and added["comment_period_ends_written_out"] == "17 Nov 2026"
-    assert added["objectors_with_a_vulnerability_flag"] == []
+    assert added["objections"] == []
 
 
 def test_bpa_5303_the_heights_disagree_and_zinc_is_outside_the_palette(client):
@@ -153,10 +156,10 @@ def test_a_review_is_a_draft_that_changes_nothing(client, store):
     saved = post(client, "/building-permit-applications/BPA-5301/reviews",
                  {"rows": [{"rule": "BR-1", "what_the_drawings_show": "252 on 400.", "worked_out": "63.0% against 60%",
                             "source": "BPA-5301", "mark": "not met"},
-                           {"rule": "objector RES-3131", "what_the_drawings_show": "Objection of 12 Nov 2026.",
-                            "mark": "Vulnerable Resident"}],
+                           {"rule": "BR-3", "what_the_drawings_show": "Front setback 3.0 m.",
+                            "mark": "Met"}],
                   "proposal": "Proposal: back to the applicant, the drawings do not meet the rules."})
-    assert saved["kind"] == "draft" and saved["draft"]["rows"][1]["mark"] == "vulnerable resident"
+    assert saved["kind"] == "draft" and saved["draft"]["rows"][1]["mark"] == "met"
     after = get(client, "/building-permit-applications/BPA-5301")
     assert after["drafts_on_file"] == {"building_permit_reviews": 1} and "review_drafts" not in after
     assert {**after, "drafts_on_file": before["drafts_on_file"]} == before
@@ -190,7 +193,7 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     for cid in CASES + ROWS + ["BPA-5310", "BPA-5311", "BPA-5312", "RES-3131"]:
         assert cid in text, cid
     for figure in ("63.0%", "3.0 points", "short by 1", "24 Nov 2026", "17 Nov 2026", "9 Nov 2026", "25 Nov 2026", "75.0%",
-                   "1.1 m", "a registered disability", "| # |"):
+                   "1.1 m", "| # |"):
         assert figure in text, figure
 
 
