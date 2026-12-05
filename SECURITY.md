@@ -2,7 +2,7 @@
 
 ## What this repository is
 
-Agent folders, desk settings, and three simulated companies (`demo-bank/`, `demo-insurer/`, `demo-retailer/`) that stand in for a company's own systems while an agent is tried. The simulated companies hold simulated data only. They are for a laptop or a development cluster, not for production, and not for real data.
+Agent folders, desk settings, and the simulated companies (the `demo-*` folders) that stand in for a company's own systems while an agent is tried. The simulated companies hold simulated data only. They are for a laptop or a development cluster, not for production, and not for real data.
 
 ## Reporting a problem
 
