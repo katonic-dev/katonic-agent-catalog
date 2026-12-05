@@ -30,7 +30,7 @@ OPERATIONS = {"get_bill": "get", "list_bills_for_account": "get", "get_tariff": 
               "get_revenue_assurance_run": "get", "list_revenue_assurance_runs": "get", "sum_revenue_assurance_rows": "post",
               "save_revenue_assurance_findings": "post", "get_bill_dispute": "get", "list_bill_disputes": "get",
               "get_adjustment_rules": "get", "save_dispute_investigation": "post", "list_billing_drafts": "get",
-              "record_billing_correction": "post", "record_dispute_outcome": "post"}
+              "record_billing_correction": "post", "record_dispute_outcome": "post", "list_own_bills": "get", "get_own_bill": "get"}
 LIKELY = "check rows 1, 2 and 3 first, the largest group with a likely cause: a rating rule applied after its end date"
 NO_CAUSE = "look into rows 12 and 13 first, the records show no cause"
 LOAD = "load the usage file of 24 Nov 2026 and run the comparison again before deciding on any row"
@@ -832,9 +832,116 @@ def test_a_correction_needs_a_named_person_and_a_complete_run(client, store):
     assert "already has the correction COR-5501" in post(client, "/runs/RA-4301/corrections", body, 409)["detail"]
 
 
+# ------------------------------------------------------------------ a customer's own bills
+
+ODESSA = "acc-1140@customers.larkstone.example"
+YSOLDE = "acc-1149@customers.larkstone.example"
+NO_IDENTITY = ("This read is for a signed-in customer, and the request carries no identity: no X-Principal header was sent. "
+               "Nothing was read.")
+NOT_A_CUSTOMER = ("This read is for a signed-in customer, and the identity in the X-Principal header is no customer's sign-in. "
+                  "Nothing was read.")
+
+
+def own(client, path, principal=None, code=200, key=True, **params):
+    headers = {**(H if key else {}), **({"X-Principal": principal} if principal is not None else {})}
+    r = client.get(f"/billing/own{path}", headers=headers, params=params)
+    assert r.status_code == code, r.text
+    return r.json()
+
+
+def test_every_consumer_account_has_one_sign_in_at_a_reserved_example_domain_and_a_business_account_none(store):
+    from operator_demo.seed_customer import account_of_sign_in, sign_in_of
+    accounts = store.data["cu_accounts"].values()
+    consumers = [a for a in accounts if a["kind"] == "consumer"]
+    assert len(consumers) > 20 and any(a["kind"] == "business" for a in accounts)
+    for acc in accounts:
+        sign_in = sign_in_of(acc)
+        if acc["kind"] != "consumer":
+            assert sign_in is None, acc["id"]
+            continue
+        assert sign_in == f"{acc['id'].lower()}@customers.larkstone.example" and sign_in.endswith(".example")
+        assert account_of_sign_in(store.data, sign_in) == acc["id"]
+        assert account_of_sign_in(store.data, f"  {sign_in.upper()} ") == acc["id"]
+    assert account_of_sign_in(store.data, "") is None and account_of_sign_in(store.data, "acc-1140@another.example") is None
+
+
+def test_an_own_read_with_no_identity_is_refused_and_reads_nothing(client):
+    for path in ("/bills", "/bills/BIL-4101", "/bills/BIL-4199"):
+        answer = own(client, path, code=401)
+        assert answer["detail"] == NO_IDENTITY and answer["applied"] is False
+        assert own(client, path, principal="   ", code=401)["detail"] == NO_IDENTITY
+    assert "BIL-4101" not in json.dumps(own(client, "/bills/BIL-4101", code=401))
+
+
+def test_an_identity_that_is_no_customer_s_sign_in_is_refused_and_reads_nothing(client, store):
+    business = next(a["id"] for a in store.data["cu_accounts"].values() if a["kind"] == "business")
+    for principal in ("odessa.thornbury@customers.larkstone.example", "ACC-1140", "acc-1150@customers.larkstone.example",
+                      f"{business.lower()}@customers.larkstone.example", "a1b2c3d4-0000-4000-8000-000000000001"):
+        for path in ("/bills", "/bills/BIL-4101"):
+            answer = own(client, path, principal=principal, code=403)
+            assert answer == {"demo_data": True, "detail": NOT_A_CUSTOMER, "applied": False}, principal
+
+
+def test_the_key_is_needed_as_for_every_operation_the_identity_is_not_the_credential(client):
+    for path in ("/bills", "/bills/BIL-4101"):
+        assert "A valid key is needed" in own(client, path, principal=ODESSA, code=401, key=False)["detail"]
+
+
+def test_the_customer_s_own_bill_is_the_view_get_bill_gives_word_for_word(client):
+    for bid in ("BIL-4110", "BIL-4160", "BIL-4010", "BIL-4060", "BIL-3910", "BIL-3960", "BIL-3810", "BIL-3860"):
+        assert own(client, f"/bills/{bid}", principal=YSOLDE) == get(client, f"/bills/{bid}"), bid
+    assert own(client, "/bills/bil-4101", principal=ODESSA.upper()) == get(client, "/bills/BIL-4101")
+    assert own(client, "/bills", principal=YSOLDE) == get(client, "/accounts/ACC-1149/bills")
+    assert own(client, "/bills", principal=ODESSA)["count"] == 2
+    assert [b["id"] for b in own(client, "/bills", principal=ODESSA)["items"]] == ["BIL-4101", "BIL-4151"]
+
+
+def test_a_bill_of_another_account_is_answered_exactly_as_a_bill_the_system_does_not_hold(client):
+    not_held = own(client, "/bills/BIL-4199", principal=ODESSA, code=404)
+    assert not_held == get(client, "/bills/BIL-4199", 404)
+    for bid in ("BIL-4102", "BIL-4110", "BIL-4121", "BIL-3910"):
+        answer = own(client, f"/bills/{bid}", principal=ODESSA, code=404)
+        assert answer == {**not_held, "detail": not_held["detail"].replace("BIL-4199", bid)}, bid
+        assert set(answer) == {"demo_data", "detail", "applied"}
+    assert "BIL-4102" not in json.dumps(own(client, "/bills", principal=ODESSA))
+
+
+def test_the_operator_s_setting_maps_further_sign_ins_to_accounts():
+    c = TestClient(create_app(make_env(OPERATOR_CUSTOMER_SIGN_INS=" Tester.One@Lab.example = acc-1149 ,no-equals-sign,"
+                                                                  "8f14e45f-0000-4000-8000-00000000abcd=ACC-1141,"
+                                                                  "ghost@lab.example=ACC-9999")))
+    assert c.app.state.ctx.settings.customer_sign_ins == {"tester.one@lab.example": "ACC-1149",
+                                                          "8f14e45f-0000-4000-8000-00000000abcd": "ACC-1141",
+                                                          "ghost@lab.example": "ACC-9999"}
+    assert own(c, "/bills", principal="tester.one@lab.example")["looked_for"] == "ACC-1149"
+    assert own(c, "/bills/BIL-4102", principal="8F14E45F-0000-4000-8000-00000000ABCD")["account_id"] == "ACC-1141"
+    assert own(c, "/bills/BIL-4101", principal="tester.one@lab.example", code=404)["detail"].startswith("No bill with id BIL-4101.")
+    assert own(c, "/bills", principal="ghost@lab.example", code=403)["detail"] == NOT_A_CUSTOMER
+    assert own(c, "/bills", principal=ODESSA)["looked_for"] == "ACC-1140"
+    assert TestClient(create_app(make_env())).app.state.ctx.settings.customer_sign_ins == {}
+
+
+def test_who_is_asking_is_no_argument_a_model_can_choose(client):
+    doc = client.get("/billing/openapi.json").json()
+    ops = {op["operationId"]: op for item in doc["paths"].values() for op in item.values()}
+    assert [p["name"] for p in ops["get_own_bill"].get("parameters", [])] == ["bill_id"]
+    assert ops["list_own_bills"].get("parameters", []) == []
+    assert ops["get_own_bill"]["x-effect"] == "read" and ops["list_own_bills"]["x-effect"] == "read"
+    for name in ("principal", "account_id", "sign_in"):
+        r = client.get("/billing/own/bills", headers={**H, "X-Principal": ODESSA}, params={name: "ACC-1149"})
+        assert r.status_code == 422 and r.json()["applied"] is False, name
+    tools = client.post("/billing/mcp", headers=H, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).json()["result"]["tools"]
+    schema = {t["name"]: t["inputSchema"] for t in tools}
+    assert list(schema["get_own_bill"]["properties"]) == ["bill_id"] and schema["list_own_bills"]["properties"] == {}
+    # The MCP door carries no identity, so through it the two reads refuse as a request with no identity.
+    called = client.post("/billing/mcp", headers={**H, "X-Principal": ODESSA}, json={
+        "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "get_own_bill", "arguments": {"bill_id": "BIL-4101"}}}).json()
+    assert called["result"]["isError"] is True and called["result"]["content"][0]["text"] == f"HTTP 401: {NO_IDENTITY}"
+
+
 # ------------------------------------------------------------------ the system as a whole
 
-def test_the_system_has_its_sixteen_operations_by_the_names_of_the_area_file(client):
+def test_the_system_has_its_eighteen_operations_by_the_names_of_the_area_file(client):
     doc = client.get("/billing/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     assert {name: method for name, (method, _) in ops.items()} == OPERATIONS
