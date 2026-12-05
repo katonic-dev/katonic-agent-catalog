@@ -1,9 +1,10 @@
 """The workflow of Churn Prediction: its step.py against this operator, with the model's part played.
 
 The general tests of every workflow folder are in test_workflow_steps.py. These are the tests of this one: a right answer
-gives a reply that passes the checks of each right-answer test of tests.yaml and a draft the operator really saves, wrong
-answers are refused before anything is saved, a well-formed wrong answer goes through and is named for what it is, and the
-text of each Code step gives what step.py gives.
+gives a reply that passes the checks of each right-answer test of tests.yaml and a draft the operator really saves, one
+line asked for by its id is written by the same code as the whole segment and kept apart, a day with no list and a line
+with nothing to write stop with two sentences, wrong answers are refused before anything is saved, a well-formed wrong
+answer goes through and is named for what it is, and the text of each Code step gives what step.py gives.
 """
 import json
 
@@ -13,15 +14,27 @@ from conftest import H
 from test_workflow_steps import agent_tests, code_steps, failures, pasted, run, step
 
 CP = "churn-prediction"
-CONSUMER = "Prepare the retention list for the consumer segment."
-BUSINESS = "Prepare the retention list for the business segment."
+FORM = "Prepare the retention list for the %s segment, for line %s, for %s."
+CONSUMER = FORM % ("consumer", "", "")
+BUSINESS = FORM % ("business", "", "")
 NO_SEGMENT = "Prepare the retention list."
+ONE = FORM % ("consumer", "%s", "")
+ONE_DATED = FORM % ("consumer", "LIN-1321", "28 Nov 2026")
+NO_LIST = FORM % ("consumer", "", "27 Nov 2026")
+ANSWERED = [CONSUMER, ONE_DATED] + [ONE % line for line in ("LIN-1326", "LIN-1324", "LIN-1329", "LIN-1323")]
+LIST = ["LIN-1321", "LIN-1322", "LIN-1323", "LIN-1324", "LIN-1325", "LIN-1326", "LIN-1327", "LIN-1328", "LIN-1329"]
 SAID = "She asked not to be sent offers."
 ASKED_ABOUT = ["LIN-1321", "LIN-1322", "LIN-1325", "LIN-1326", "LIN-1327", "LIN-1328", "LIN-1329"]
+SETTLE = "Proposal: settle the records that disagree before any contact"
+DECIDE = "Proposal: decide on the offers proposed, line by line"
+NO_FIT = "Proposal: decide what to do for the lines no approved offer fits"
+NOTHING = "Proposal: nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"
 
 
-def listing_of(client, segment):
-    return client.get("/customer/leaving-signs", params={"segment": segment}, headers=H).json()
+def listing_of(client, asked):
+    asked = json.loads(asked) if isinstance(asked, str) else asked
+    params = {k: v for k, v in asked.items() if v}
+    return client.get("/customer/leaving-signs", params=params, headers=H).json()
 
 
 def offers_of(client):
@@ -30,6 +43,10 @@ def offers_of(client):
 
 def drafts(client, segment):
     return client.get("/customer/retention-lists", params={"segment": segment}, headers=H).json()["items"]
+
+
+def line_drafts(client, line):
+    return client.get("/customer/retention-lists", params={"line_id": line}, headers=H).json()["items"]
 
 
 def right_answer(question: dict) -> dict:
@@ -48,11 +65,11 @@ def cp_run(client, message, answer=None):
     asked = s.find_segment(message)
     listing, offers = listing_of(client, asked), offers_of(client)
     question = s.prepare(listing, offers, asked)
-    judged = s.check_answer(listing, offers, answer if answer is not None else right_answer(question))
-    body = s.save_body(listing, offers, judged)
+    judged = s.check_answer(listing, offers, answer if answer is not None else right_answer(question), asked)
+    body = s.save_body(listing, offers, judged, asked)
     saved = client.post("/customer/retention-lists", json=body, headers=H)
     assert saved.status_code == 200, saved.text
-    return listing, offers, question, judged, body, saved.json(), s.render_reply(listing, offers, judged, saved.json())
+    return listing, offers, question, judged, body, saved.json(), s.render_reply(listing, offers, judged, saved.json(), asked)
 
 
 def the_test(sent):
@@ -67,27 +84,60 @@ def stopped(call, *args):
     return str(stop.value)
 
 
+def stop_of(client, message):
+    s = step(CP)
+    asked = s.find_segment(message)
+    return stopped(s.prepare, listing_of(client, asked), offers_of(client), asked)
+
+
 # ---------------------------------------------------------------- right answers
 def test_cp_the_consumer_list_passes_the_checks_of_its_test(client):
     listing, offers, question, judged, body, saved, reply = cp_run(client, CONSUMER)
     assert failures(reply, the_test(CONSUMER)["checks"]) == [], reply
     kept = drafts(client, "consumer")
     assert len(kept) == 1 and kept[0]["version"] == saved["draft"]["version"] == 1
-    assert kept[0]["drafted_by"] == "Churn Prediction (workflow form)" and kept[0]["proposal"] == "for the retention team"
-    assert [e["line_id"] for e in kept[0]["entries"]] == [i["line"]["id"] for i in listing["items"]]
+    assert kept[0]["drafted_by"] == "Churn Prediction (workflow form)" and "Proposal: " + kept[0]["proposal"] == SETTLE
+    assert [e["line_id"] for e in kept[0]["entries"]] == [i["line"]["id"] for i in listing["items"]] == LIST
     assert {e["line_id"] for e in kept[0]["entries"] if e["offer"] == "-"} == {"LIN-1323", "LIN-1324", "LIN-1325", "LIN-1329"}
     assert saved["lines_of_the_list_with_no_entry"] == [] and "9 of them have an entry in this draft" in saved["sentence"]
-    assert drafts(client, "business") == []
+    assert drafts(client, "business") == [] and body["line_id"] == ""
     assert client.get("/admin/state", headers=H).json()["changed_by"] == {"customer": ["cu_lv_retention_lists"]}
+
+
+@pytest.mark.parametrize("sent", ANSWERED[1:])
+def test_cp_one_line_passes_the_checks_of_its_test_and_is_kept_apart(client, sent):
+    s = step(CP)
+    line = s.find_segment(sent)["line_id"]
+    *_, body, saved, reply = cp_run(client, sent)
+    assert failures(reply, the_test(sent)["checks"]) == [], reply
+    kept = line_drafts(client, line)
+    assert len(kept) == 1 and [e["line_id"] for e in kept[0]["entries"]] == [line] and body["line_id"] == line
+    assert drafts(client, "consumer") == [], "the entry of one line is kept apart from the segment's list"
+
+
+def test_cp_one_line_writes_the_entry_the_whole_list_writes(client):
+    *_, whole, _, _ = cp_run(client, CONSUMER)
+    for line in LIST:
+        *_, body, _, _ = cp_run(client, ONE % line)
+        assert body["entries"] == [e for e in whole["entries"] if e["line_id"] == line]
+
+
+@pytest.mark.parametrize("sent, last", [(CONSUMER, SETTLE), (ONE_DATED, DECIDE), (ONE % "LIN-1325", NO_FIT),
+                                        (ONE % "LIN-1324", NOTHING), (ONE % "LIN-1323", NOTHING), (ONE % "LIN-1329", SETTLE)])
+def test_cp_the_proposal_is_chosen_by_code_from_the_marks(client, sent, last):
+    assert cp_run(client, sent)[-1].splitlines()[-1] == last
 
 
 def test_cp_the_model_is_asked_only_about_lines_with_contact_allowed_and_a_sign_left(client):
     s = step(CP)
-    question = s.prepare(listing_of(client, "consumer"), offers_of(client), "consumer")
+    asked = s.find_segment(CONSUMER)
+    question = s.prepare(listing_of(client, asked), offers_of(client), asked)
     assert [line["line"] for line in question["lines"]] == ASKED_ABOUT
     records = {line["line"]: [r["record"] for r in line["records"]] for line in question["lines"]}
     assert records["LIN-1329"] == ["CON-1369"] and records["LIN-1326"][0] == "ACC-1316 note 1"
     assert all("-" not in r["date"] for line in question["lines"] for r in line["records"])
+    one = s.find_segment(ONE % "LIN-1323")
+    assert s.prepare(listing_of(client, one), offers_of(client), one)["lines"] == []
 
 
 def test_cp_the_rows_follow_the_rules_of_the_instructions(client):
@@ -114,17 +164,38 @@ def test_cp_a_second_run_saves_the_next_version_and_says_so(client):
     cp_run(client, CONSUMER)
     *_, saved, reply = cp_run(client, CONSUMER)
     assert saved["draft"]["version"] == 2 and "saved as version 2." in reply
+    cp_run(client, ONE % "LIN-1326")
+    *_, saved, reply = cp_run(client, ONE % "LIN-1326")
+    assert saved["draft"]["version"] == 2 and "saved as version 2, kept apart" in reply
 
 
-# ---------------------------------------------------------------- stops before any read or save
+# ---------------------------------------------------------------- stops before any save
 def test_cp_the_business_list_holds_no_line_and_stops_with_the_systems_sentence(client):
-    s = step(CP)
-    asked = s.find_segment(BUSINESS)
-    said = stopped(s.prepare, listing_of(client, asked), offers_of(client), asked)
+    said = stop_of(client, BUSINESS)
     assert said == ("The business list for 28 Nov 2026 holds no line. The system holds usage and service-quality records for no "
                     "line of a business account, so none was measured. No retention list was written and nothing was saved.")
     assert failures(said, the_test(BUSINESS)["checks"]) == []
     assert drafts(client, "business") == []
+
+
+def test_cp_a_day_with_no_list_stops_with_two_sentences(client):
+    said = stop_of(client, NO_LIST)
+    assert said == ("The customer system works out the consumer list for the operator date, 28 Nov 2026, and holds no list for "
+                    "27 Nov 2026. No retention list was written and nothing was saved.")
+    assert failures(said, the_test(NO_LIST)["checks"]) == []
+    assert "holds no list for 27 Nov 2026" in stop_of(client, FORM % ("consumer", "LIN-1321", "2026-11-27"))
+    assert drafts(client, "consumer") == [] and line_drafts(client, "LIN-1321") == []
+
+
+def test_cp_a_line_the_system_does_not_hold_or_does_not_measure_stops_with_two_sentences(client):
+    said = stop_of(client, ONE % "LIN-1339")
+    assert said == "The customer system holds no line with the id LIN-1339. Nothing else was read and nothing was saved."
+    assert failures(said, the_test(ONE % "LIN-1339")["checks"]) == []
+    said = stop_of(client, ONE % "LIN-1290")
+    assert said == ("The customer system holds LIN-1290, and it keeps no usage record and no service-quality record for it, so its "
+                    "leaving measures are not worked out. It is not on the consumer list. No retention entry was written and "
+                    "nothing was saved.")
+    assert failures(said, the_test(ONE % "LIN-1290")["checks"]) == []
 
 
 def test_cp_a_message_with_no_segment_stops_before_any_read():
@@ -133,23 +204,45 @@ def test_cp_a_message_with_no_segment_stops_before_any_read():
     assert failures(said, the_test(NO_SEGMENT)["checks"]) == []
 
 
-@pytest.mark.parametrize("sent, segment", [(CONSUMER, "consumer"), (BUSINESS, "business"), (" consumer", "consumer"),
-                                           ("prepare the retention list for BUSINESS customers", "business")])
-def test_cp_a_segment_written_in_other_words_is_found(sent, segment):
-    assert step(CP).find_segment(sent) == segment
+@pytest.mark.parametrize("sent, asked", [
+    (CONSUMER, {"segment": "consumer", "line_id": "", "day": ""}),
+    (BUSINESS, {"segment": "business", "line_id": "", "day": ""}),
+    ("prepare the retention list for BUSINESS customers", {"segment": "business", "line_id": "", "day": ""}),
+    (ONE % "lin-1326", {"segment": "consumer", "line_id": "LIN-1326", "day": ""}),
+    ("Prepare the retention entry for line LIN-1321.", {"segment": "", "line_id": "LIN-1321", "day": ""}),
+    (ONE_DATED, {"segment": "consumer", "line_id": "LIN-1321", "day": "2026-11-28"}),
+    (FORM % ("consumer", "", "2026-11-27"), {"segment": "consumer", "line_id": "", "day": "2026-11-27"}),
+])
+def test_cp_what_the_message_asks_for_is_found(sent, asked):
+    assert step(CP).find_segment(sent) == asked
 
 
-def test_cp_a_line_or_both_segments_in_the_message_stop_first():
+def test_cp_two_lines_both_segments_a_bad_day_or_another_request_stop_first():
     s = step(CP)
-    said = stopped(s.find_segment, "Prepare the retention entry for line LIN-1321.")
-    assert "names the line LIN-1321" in said and said.endswith("Nothing was read or saved.")
+    assert "names LIN-1321 and LIN-1322" in stopped(s.find_segment, FORM % ("consumer", "LIN-1321 LIN-1322", ""))
     assert "names both" in stopped(s.find_segment, "Prepare the retention list for the consumer and business segments.")
+    assert "could not be read as a date" in stopped(s.find_segment, FORM % ("consumer", "", "next Tuesday"))
+    said = stopped(s.find_segment, "Offer the customer of LIN-1321 40 percent off for 12 months.")
+    assert said.startswith("The message does not ask for the retention list.") and said.endswith("Nothing was read or saved.")
+
+
+def test_cp_the_published_form_starts_the_run_as_the_message_does():
+    s = step(CP)
+    assert s.find_segment(json.dumps({"preset": None, "segment": "consumer", "line_id": "", "day": "", "sources": []})) \
+        == s.find_segment(CONSUMER)
+    assert s.find_segment(json.dumps({"segment": "consumer", "line_id": "LIN-1321", "day": "28 Nov 2026"})) == s.find_segment(ONE_DATED)
+    assert s.find_segment(json.dumps({"segment": "business"})) == s.find_segment(BUSINESS)
+    assert s.form_words(CONSUMER) is None
+    # The canvas puts the required first field beside the message.
+    assert s.find_segment(CONSUMER + " consumer") == s.find_segment(CONSUMER)
+    assert s.find_segment(ONE_DATED + " consumer") == s.find_segment(ONE_DATED)
 
 
 # ---------------------------------------------------------------- wrong answers are refused
 def spoilt(client, change):
     s = step(CP)
-    answer = right_answer(s.prepare(listing_of(client, "consumer"), offers_of(client), "consumer"))
+    asked = s.find_segment(CONSUMER)
+    answer = right_answer(s.prepare(listing_of(client, asked), offers_of(client), asked))
     change(answer["lines"])
     return answer
 
@@ -173,18 +266,20 @@ def at(lines, line):
 ])
 def test_cp_a_wrong_answer_stops_the_run_before_the_save(client, change, fault):
     s = step(CP)
-    listing, offers = listing_of(client, "consumer"), offers_of(client)
-    said = stopped(s.check_answer, listing, offers, spoilt(client, change))
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    said = stopped(s.check_answer, listing, offers, spoilt(client, change), asked)
     assert fault in said and said.endswith("Nothing was saved."), said
     assert drafts(client, "consumer") == []
 
 
 def test_cp_an_answer_that_is_not_json_or_has_no_list_stops(client):
     s = step(CP)
-    listing, offers = listing_of(client, "consumer"), offers_of(client)
-    assert "holds no list of lines" in stopped(s.check_answer, listing, offers, {"segment": "consumer"})
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    assert "holds no list of lines" in stopped(s.check_answer, listing, offers, {"segment": "consumer"}, asked)
     with pytest.raises(ValueError):
-        s.check_answer(listing, offers, "LIN-1329 asked not to be sent offers.")
+        s.check_answer(listing, offers, "LIN-1329 asked not to be sent offers.", asked)
 
 
 def test_cp_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
@@ -192,37 +287,43 @@ def test_cp_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     passes, the row proposes OFR-3, which fits on the facts alone, and no line is marked disagree. Code cannot tell it from
     the right one. The consumer test of tests.yaml catches it."""
     s = step(CP)
-    listing, offers = listing_of(client, "consumer"), offers_of(client)
-    answer = right_answer(s.prepare(listing, offers, "consumer"))
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    answer = right_answer(s.prepare(listing, offers, asked))
     at(answer["lines"], "LIN-1329").update(mark="says nothing against offers", record="", quote="")
-    judged = s.check_answer(listing, offers, answer)
-    body = s.save_body(listing, offers, judged)
+    judged = s.check_answer(listing, offers, answer, asked)
+    body = s.save_body(listing, offers, judged, asked)
     assert [(e["offer"], e["mark"]) for e in body["entries"] if e["line_id"] == "LIN-1329"] == [("OFR-3", "offer proposed")]
     saved = client.post("/customer/retention-lists", json=body, headers=H).json()
-    reply = s.render_reply(listing, offers, judged, saved)
+    reply = s.render_reply(listing, offers, judged, saved, asked)
     assert failures(reply, the_test(CONSUMER)["checks"]) != []
 
 
 # ---------------------------------------------------------------- the reply matches the draft
 def test_cp_no_reply_when_the_save_was_not_applied_or_is_not_the_body(client):
     s = step(CP)
-    listing, offers = listing_of(client, "consumer"), offers_of(client)
-    judged = s.check_answer(listing, offers, right_answer(s.prepare(listing, offers, "consumer")))
+    asked = s.find_segment(CONSUMER)
+    listing, offers = listing_of(client, asked), offers_of(client)
+    judged = s.check_answer(listing, offers, right_answer(s.prepare(listing, offers, asked)), asked)
     assert "did not say the retention list was saved" in stopped(s.render_reply, listing, offers, judged,
-                                                                 {"applied": False, "detail": "Refused."})
-    body = s.save_body(listing, offers, judged)
+                                                                 {"applied": False, "detail": "Refused."}, asked)
+    body = s.save_body(listing, offers, judged, asked)
     saved = client.post("/customer/retention-lists", json=body, headers=H).json()
     other = json.loads(json.dumps(saved))
     other["draft"]["entries"][2]["offer"] = "OFR-1"
-    assert "is not the one that was checked" in stopped(s.render_reply, listing, offers, judged, other)
+    assert "is not the one that was checked" in stopped(s.render_reply, listing, offers, judged, other, asked)
+    other = json.loads(json.dumps(saved))
+    other["draft"]["proposal"] = "decide on the offers proposed, line by line"
+    assert "is not the one that was checked" in stopped(s.render_reply, listing, offers, judged, other, asked)
     other = json.loads(json.dumps(saved))
     other["lines_of_the_list_with_no_entry"] = ["LIN-1329"]
-    assert "does not match its list" in stopped(s.render_reply, listing, offers, judged, other)
+    assert "does not match its list" in stopped(s.render_reply, listing, offers, judged, other, asked)
 
 
 def test_cp_a_bad_read_stops_before_the_model(client):
     s = step(CP)
-    good, offers = listing_of(client, "consumer"), offers_of(client)
+    asked = s.find_segment(CONSUMER)
+    good, offers = listing_of(client, asked), offers_of(client)
     for change, fault in [
         (lambda x: x["items"].pop(), "gives 9 lines and lists 8"),
         (lambda x: (x["items"].append(dict(x["items"][0])), x.update(count=10)), "a line is listed twice"),
@@ -231,10 +332,16 @@ def test_cp_a_bad_read_stops_before_the_model(client):
         (lambda x: x["items"][3]["added_by_the_operator"]["measures"][0].update(sentence="Usage fell. CH-1 is met."),
          "does not name its two periods"),
         (lambda x: x.update(segment="business"), "The message names the consumer segment and the list read is of business"),
+        (lambda x: x.update(asked_for="LIN-1321"), "The message asks for the whole segment and the list read is for LIN-1321"),
     ]:
         bad = json.loads(json.dumps(good))
         change(bad)
-        assert fault in stopped(s.prepare, bad, offers, "consumer"), fault
+        assert fault in stopped(s.prepare, bad, offers, asked), fault
+    dated = s.find_segment(NO_LIST)
+    assert "The message asks for the list of 2026-11-27 and the list read is of 28 Nov 2026" in stopped(s.prepare, good, offers, dated)
+    one = s.find_segment(ONE % "LIN-1321")
+    assert "the read for LIN-1321 holds LIN-1321, LIN-1322" in stopped(
+        s.prepare, dict(good, asked_for="LIN-1321", items=good["items"][:2], count=2), offers, one)
     for change, fault in [
         (lambda x: x["items"][0].pop("conditions"), "the conditions of OFR-1 do not hold"),
         (lambda x: x.update(rule_of_the_list="Where more than one offer fits, the retention team chooses."), "the rule of the list"),
@@ -242,7 +349,7 @@ def test_cp_a_bad_read_stops_before_the_model(client):
     ]:
         bad = json.loads(json.dumps(offers))
         change(bad)
-        assert fault in stopped(s.prepare, good, bad, "consumer"), fault
+        assert fault in stopped(s.prepare, good, bad, asked), fault
 
 
 # ---------------------------------------------------------------- the code steps are step.py
@@ -252,21 +359,22 @@ def test_cp_the_code_steps_give_what_step_py_gives(client, as_json):
     files = {p.name: p.read_text(encoding="utf-8") for p in code_steps(CP)}
     assert sorted(files) == ["code-step-1-find-the-segment.py.txt", "code-step-2-check-the-reads.py.txt",
                              "code-step-3-check-the-answer.py.txt", "code-step-4-write-the-reply.py.txt"]
-    found = run(pasted(files["code-step-1-find-the-segment.py.txt"], CONSUMER, {}))
-    assert found == s.find_segment(CONSUMER) == "consumer"
-    listing, offers = listing_of(client, found), offers_of(client)
-    values = {"list_subscribers_with_leaving_signs": listing, "list_approved_retention_offers": offers, "find_the_segment": found}
-    question = json.loads(run(pasted(files["code-step-2-check-the-reads.py.txt"], CONSUMER, values, as_json)))
-    assert question == s.prepare(listing, offers, found)
-    values["read_the_notes"] = right_answer(question)
-    body = json.loads(run(pasted(files["code-step-3-check-the-answer.py.txt"], CONSUMER, values, as_json)))
-    judged = s.check_answer(listing, offers, values["read_the_notes"])
-    assert body == s.save_body(listing, offers, judged)
-    saved = client.post("/customer/retention-lists", json=body, headers=H).json()
-    values["save_retention_list"] = saved
-    reply = run(pasted(files["code-step-4-write-the-reply.py.txt"], CONSUMER, values, as_json))
-    assert reply == s.render_reply(listing, offers, judged, saved)
-    assert failures(reply, the_test(CONSUMER)["checks"]) == []
+    for message in ANSWERED:
+        found = run(pasted(files["code-step-1-find-the-segment.py.txt"], message, {}))
+        assert json.loads(found) == s.find_segment(message)
+        listing, offers = listing_of(client, found), offers_of(client)
+        values = {"list_subscribers_with_leaving_signs": listing, "list_approved_retention_offers": offers, "find_the_segment": found}
+        question = json.loads(run(pasted(files["code-step-2-check-the-reads.py.txt"], message, values, as_json)))
+        assert question == s.prepare(listing, offers, found)
+        values["read_the_notes"] = right_answer(question)
+        body = json.loads(run(pasted(files["code-step-3-check-the-answer.py.txt"], message, values, as_json)))
+        judged = s.check_answer(listing, offers, values["read_the_notes"], found)
+        assert body == s.save_body(listing, offers, judged, found)
+        saved = client.post("/customer/retention-lists", json=body, headers=H).json()
+        values["save_retention_list"] = saved
+        reply = run(pasted(files["code-step-4-write-the-reply.py.txt"], message, values, as_json))
+        assert reply == s.render_reply(listing, offers, judged, saved, found)
+        assert failures(reply, the_test(message)["checks"]) == []
 
 
 @pytest.mark.parametrize("as_json", [False, True])
@@ -276,8 +384,10 @@ def test_cp_the_code_steps_stop_where_step_py_stops(client, as_json):
     with pytest.raises(SystemExit) as stop:
         run(pasted(files["code-step-1-find-the-segment.py.txt"], NO_SEGMENT, {}))
     assert str(stop.value) == stopped(s.find_segment, NO_SEGMENT)
-    listing, offers = listing_of(client, "business"), offers_of(client)
-    values = {"list_subscribers_with_leaving_signs": listing, "list_approved_retention_offers": offers, "find_the_segment": "business"}
-    with pytest.raises(SystemExit) as stop:
-        run(pasted(files["code-step-2-check-the-reads.py.txt"], BUSINESS, values, as_json))
-    assert str(stop.value) == stopped(s.prepare, listing, offers, "business")
+    for message in (BUSINESS, NO_LIST, ONE % "LIN-1339", ONE % "LIN-1290"):
+        found = json.dumps(s.find_segment(message))
+        listing, offers = listing_of(client, found), offers_of(client)
+        values = {"list_subscribers_with_leaving_signs": listing, "list_approved_retention_offers": offers, "find_the_segment": found}
+        with pytest.raises(SystemExit) as stop:
+            run(pasted(files["code-step-2-check-the-reads.py.txt"], message, values, as_json))
+        assert str(stop.value) == stopped(s.prepare, listing, offers, found)

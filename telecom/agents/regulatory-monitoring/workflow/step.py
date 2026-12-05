@@ -26,7 +26,13 @@ MARK_OF = {CHANGES: "bears on an obligation", PROPOSES: "consultation only", UNC
            CANNOT_TELL: "cannot be told"}
 NOTED, FEED_NOT_READ = "noted earlier", "feed not read"
 CONSULTATION = "consultation paper"
-PROPOSAL, PROPOSAL_FEED = "for the compliance officer", "for the compliance officer, with a feed that could not be read"
+# The proposal names the next step for the compliance officer: the first of these that holds, by the marks of the rows.
+PROPOSALS = ((FEED_NOT_READ, "check the regulator's own site, since a feed could not be read"),
+             (MARK_OF[CHANGES], "review the obligations the new publications bear on"),
+             (MARK_OF[CANNOT_TELL], "look at the publications whose effect cannot be told"),
+             (MARK_OF[UNCOVERED], "decide whether the register needs a new obligation"),
+             (MARK_OF[PROPOSES], "decide whether to comment on the consultation"))
+NOTHING_NEW = "nothing new to act on since the last run"
 QUOTE_LIMIT = 300
 HEADING = "Draft regulatory impact note. For the compliance officer. Not issued."
 HEADER = "| # | Publication | What it says | Obligation and owner | Dates | Mark |"
@@ -226,7 +232,9 @@ def note_rows(publications, obligations, judged, asked=None):
 
 
 def proposal(rows):
-    return PROPOSAL_FEED if any(r["mark"] == FEED_NOT_READ for r in rows) else PROPOSAL
+    """The next step the proposal names: the first of PROPOSALS whose mark a row holds, or nothing new to act on."""
+    marks = [r["mark"] for r in rows]
+    return next((words for mark, words in PROPOSALS if mark in marks), NOTHING_NEW)
 
 
 def summary_lines(publications, obligations, judged, asked=None):

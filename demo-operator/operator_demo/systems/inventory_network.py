@@ -11,6 +11,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..list_day import day_asked, day_fields
 from ..seed_common import long_date, long_time
 from ..seed_inventory_network import (COUNT_KEYS, FIELD_DIFFERS, FREE, IN_SERVICE, NOT_IN_INVENTORY, NOT_ON_NETWORK,
                                       PORT_FIELD, REGIONS, compare, ports_of, region_named)
@@ -20,8 +21,19 @@ from ..store import now_iso
 ORDER_OVER = ("completed", "cancelled", "rejected", "failed")   # an order in one of these states is over
 LIKELY, NO_CAUSE, OPEN_ORDER, CANNOT = "likely cause shown", "no cause shown", "explained by an open order", "cannot be told"
 MARK = Literal["likely cause shown", "no cause shown", "explained by an open order", "cannot be told"]
-PLAIN_PROPOSAL = "for the inventory team"
-PROPOSAL = Literal["for the inventory team", "for the inventory team, with rows the records do not explain"]
+# The proposal names the next step for the inventory team. It follows from the marks of the groups, by the first of these
+# that holds: a group marked cannot be told; a group marked no cause shown; a group marked likely cause shown; a group
+# explained by an open order; no group at all.
+ASK_AGAIN = "ask for the report again from the equipment it was not received from"
+LOOK_INTO = "look into the rows the records do not explain"
+CHECK_EACH = "check each likely cause and decide which records to correct"
+NOT_YET = "nothing to correct yet: every row has an open order"
+AGREE = "nothing to correct: the inventory and the network agree"
+PROPOSAL = Literal["ask for the report again from the equipment it was not received from",
+                   "look into the rows the records do not explain",
+                   "check each likely cause and decide which records to correct",
+                   "nothing to correct yet: every row has an open order",
+                   "nothing to correct: the inventory and the network agree"]
 DEMO_NOTE = "The inventory of this demo holds the ports its cases use, not every port of the equipment."
 
 
@@ -49,6 +61,14 @@ def _row_id(value: Any) -> str:
     text = "".join(str(value or "").upper().split()).replace("_", "-")
     hit = re.fullmatch(r"REC-?(\d+)", text)
     return f"REC-{int(hit.group(1))}" if hit else str(value or "").strip()
+
+
+def proposal_for(marks: list) -> str:
+    """The proposal the marks of the groups call for, by the first rule that holds."""
+    for mark, proposal in ((CANNOT, ASK_AGAIN), (NO_CAUSE, LOOK_INTO), (LIKELY, CHECK_EACH), (OPEN_ORDER, NOT_YET)):
+        if mark in marks:
+            return proposal
+    return AGREE
 
 
 def _id_list(value: Any) -> Any:
@@ -87,14 +107,19 @@ class FindingGroup(ForgivingModel):
 
 class ReconciliationFindings(ForgivingModel):
     region: str = Field(..., min_length=1, description="The region the findings are for: Marlow Reach, Port Ilvane or Tallowby.")
+    row_id: str = Field("", description="Only where one row was asked for alone: its id, for example REC-508. The groups then hold "
+                        "that row alone, and the draft is kept apart from the findings of the region. Leave empty for the "
+                        "findings of the whole region.")
     groups: list[FindingGroup] = Field(default_factory=list, description="One group for each likely cause, the groups with a likely "
                                        "cause first. Every row of the reconciliation is in exactly one group. Where the report is "
                                        "not complete, one more group marked cannot be told names the equipment. Where the "
                                        "inventory and the network agree and there is no row, send an empty list.")
-    proposal: PROPOSAL = Field(..., description="for the inventory team: every group has a likely cause shown, or is explained by an "
-                               "open order, or there is no row at all. for the inventory team, with rows the records do not "
-                               "explain: a group is marked no cause shown or cannot be told. Send the words without the word "
-                               "Proposal in front.")
+    proposal: PROPOSAL = Field(..., description="The next step for the inventory team, by the first of these that holds. ask for "
+                               "the report again from the equipment it was not received from: a group is marked cannot be told. look "
+                               "into the rows the records do not explain: a group is marked no cause shown. check each likely cause "
+                               "and decide which records to correct: a group is marked likely cause shown. nothing to correct yet: "
+                               "every row has an open order: every group is explained by an open order. nothing to correct: the "
+                               "inventory and the network agree: there is no group. Send the words without the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary, with the system's count of each kind of row. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -148,6 +173,10 @@ def register(app, ctx: Ctx) -> None:
 
     def holder(region: str) -> dict:
         return d()["inv_net_drafts"][REGIONS[region][1]]
+
+    def row_holder(region: str, rid: str) -> dict:
+        """The drafts of one row asked for alone, kept apart from the findings of its region."""
+        return d().setdefault("inv_net_row_drafts", {}).setdefault(rid, {"id": rid, "region": region, "findings": []})
 
     # ------------------------------------------------------------ ports
     def service_brief(service_id: str | None) -> dict | None:
@@ -370,9 +399,59 @@ def register(app, ctx: Ctx) -> None:
          "told whether the two agree, and no row is made for them. The system matches and counts. It does not say why a row "
          "differs, and it gives no cause. Where the two agree, items is empty and the sentence says so. Saved findings are not "
          "part of this read: drafts_on_file only counts them. A region the inventory holds no report for answers 404 with the "
-         "name written out. It reads only.")
-    def get_inventory_reconciliation(region: str = Query(..., description="The region's name: Marlow Reach, Port Ilvane or Tallowby.")):
-        return reconciliation(region_or_404(region))
+         "name written out. day is the day the report was taken, the operator date when left empty; the answer gives day, "
+         "day_written_out and list_held_for_the_day. The inventory holds the report of the operator date only: for another "
+         "day the answer holds no row and no equipment that could not be compared, and its sentence names the report it holds "
+         "and says it holds no report taken on that day. With row_id the answer is the reconciliation of the region restricted "
+         "to that one row, with asked_for naming it: its counts are those of the row, could_not_be_compared is left out because "
+         "it concerns the region, and the sentence says so. A row id the reconciliation of the region does not hold answers "
+         "404: the words name the region the row is in where it is a row of another region, and otherwise say that the "
+         "reconciliation holds no row with that id. It reads only.")
+    def get_inventory_reconciliation(
+            region: str = Query(..., description="The region's name: Marlow Reach, Port Ilvane or Tallowby."),
+            row_id: str = Query("", description="One row's id, for example REC-508, to read that row alone. Leave empty for every "
+                                                "row of the region."),
+            day: str = Query("", description="The day the report was taken from the network, as 2026-11-28 or 28 Nov 2026. Leave "
+                                             "empty for the operator date. The inventory holds the report of the operator date only: "
+                                             "for another day it lists nothing and its sentence says that it holds no report taken "
+                                             "on that day.")):
+        name = region_or_404(region)
+        today = ctx.settings.operator_today
+        asked = day_asked(day, today)
+        whole = reconciliation(name)
+        out = {**whole, **day_fields(asked, today)}
+        rid = _row_id(row_id) if row_id.strip() else ""
+        if rid:
+            out["asked_for"] = rid
+        if asked != today.isoformat():
+            report = whole["report"]
+            kinds = {k: 0 for k in COUNT_KEYS.values()}
+            out.update(counted={**kinds, "rows": 0}, counted_sentence="No report taken on that day is held, so no row is counted.",
+                       ports_looked_at=0, ports_on_which_the_two_agree=0, count=0, items=[], could_not_be_compared=[],
+                       sentence=(f"The inventory holds the report for {name} taken on {long_time(report['taken_at'])} and no report "
+                                 f"taken on {long_date(asked)}."))
+            return out
+        if not rid:
+            return out
+        found = [r for r in whole["items"] if r["id"] == rid]
+        if not found:
+            elsewhere = next((other for other in REGIONS if other != name
+                              and rid in [r["id"] for r in compare(d(), other)["rows"]]), None)
+            if elsewhere:
+                raise HTTPException(404, f"The reconciliation of {name} holds no row with the id {rid}: it is a row of the "
+                                         f"reconciliation of {elsewhere}. Nothing else was read and nothing was saved.")
+            raise HTTPException(404, f"The reconciliation holds no row with the id {rid}. Nothing else was read and nothing was saved.")
+        row = found[0]
+        kinds = {k: 0 for k in COUNT_KEYS.values()}
+        kinds[COUNT_KEYS[row["kind"]]] = 1
+        out.update(counted={**kinds, "rows": 1}, count=1, items=found, could_not_be_compared=[],
+                   counted_sentence=(f"Rows: 1. In the inventory and not on the network: {kinds[COUNT_KEYS[NOT_ON_NETWORK]]}. "
+                                     f"On the network and not in the inventory: {kinds[COUNT_KEYS[NOT_IN_INVENTORY]]}. "
+                                     f"On both, with a field that differs: {kinds[COUNT_KEYS[FIELD_DIFFERS]]}."),
+                   could_not_be_compared_left_out=True,
+                   sentence=(f"{rid} is a row of the reconciliation of {name}, read alone: {row['sentence']} The other rows of the "
+                             "region and the equipment that could not be compared are not part of this read."))
+        return out
 
     # ------------------------------------------------------------ the saved findings
     @reg(app, "get", "/reconciliation/findings", "list_inventory_drafts", "List the reconciliation findings saved as drafts",
@@ -381,8 +460,16 @@ def register(app, ctx: Ctx) -> None:
          "the inventory says, what the network reports, the records behind it and the mark), its proposal and its summary. A "
          "saved draft is somebody's proposal for the inventory team. It is not a fact of the inventory and it has corrected no "
          "record. With no draft saved the list is empty and a sentence says so. A region the inventory holds no report for "
-         "answers 404 with the name written out.")
-    def list_inventory_drafts(region: str = Query("", description="A region's name, for example Marlow Reach. Leave empty for every region.")):
+         "answers 404 with the name written out. With row_id, only the drafts saved for that one row asked for alone, which are "
+         "kept apart from the findings of the region.")
+    def list_inventory_drafts(region: str = Query("", description="A region's name, for example Marlow Reach. Leave empty for every region."),
+                              row_id: str = Query("", description="One row's id, for example REC-508: only the drafts saved for that "
+                                                                  "row asked for alone. Leave empty for the findings of the regions.")):
+        if row_id.strip():
+            rid = _row_id(row_id)
+            items = list(d().get("inv_net_row_drafts", {}).get(rid, {}).get("findings", []))
+            return listing(items, row_id=rid, sentence=(f"Drafts of findings saved for {rid} asked for alone: {len(items)}." if items
+                                                        else f"No draft of findings is saved for {rid} asked for alone."))
         regions = [region_or_404(region)] if region.strip() else list(REGIONS)
         items = [v for r in regions for v in holder(r)["findings"]]
         scope = regions[0] if region.strip() else "any region"
@@ -392,15 +479,20 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "post", "/reconciliation/findings", "save_reconciliation_findings", "Save the findings of a reconciliation for the inventory team (draft)",
          "Save the findings read from the reconciliation of one region: the groups, each with the likely cause as read, its rows "
          "by id, what the inventory says, what the network reports, the records behind it and a mark (likely cause shown, no "
-         "cause shown, explained by an open order, cannot be told); then the proposal (for the inventory team; for the inventory "
-         "team, with rows the records do not explain) and an optional summary. This is a draft: stored with who wrote it, a time "
+         "cause shown, explained by an open order, cannot be told); then the proposal, the next step for the inventory team (ask "
+         "for the report again from the equipment it was not received from; look into the rows the records do not explain; check "
+         "each likely cause and decide which records to correct; nothing to correct yet: every row has an open order; nothing to "
+         "correct: the inventory and the network agree) and an optional summary. Where one row was asked for alone, send its id "
+         "as row_id: the draft is then kept apart from the findings of the region, under that row. This is a draft: stored with who wrote it, a time "
          "and a version number, with earlier versions kept. It changes nothing else: no record of the inventory is corrected, no "
          "port is released and nothing is switched off on the network. Refused with 409, and nothing saved, when: a row is "
          "named that the reconciliation of the region does not hold; a row is in two groups; a row of the reconciliation is in "
-         "no group; a group is marked likely cause shown and one of its rows has no order and no change behind it; a group is "
-         "marked explained by an open order and one of its rows has no open order on it; a group is marked cannot be told and "
-         "the report is complete; the report is not complete and no group is marked cannot be told; the proposal is for the "
-         "inventory team alone and a group is marked no cause shown or cannot be told. The refusal names the rows. Where the "
+         "no group (not checked for one row asked for alone); a group is marked likely cause shown and one of its rows has no "
+         "order and no change behind it; a group is marked explained by an open order and one of its rows has no open order on "
+         "it; a group is marked cannot be told and the report is complete; the report is not complete and no group is marked "
+         "cannot be told (not checked for one row asked for alone); the proposal is not the one the marks call for, taken in "
+         "the order of the choices above, the first whose mark is present (no group at all calls for the last); findings for one row asked for alone hold more than one group, another row or equipment. The refusal names "
+         "the rows. Where the "
          "inventory and the network agree, a draft with no group may be saved. A region the inventory holds no report for "
          "answers 404 with the name written out.")
     def save_reconciliation_findings(body: ReconciliationFindings):
@@ -410,6 +502,12 @@ def register(app, ctx: Ctx) -> None:
         groups = [{**g.model_dump(), "rows": [_row_id(x) for x in g.rows], "resources": [x.strip().upper() for x in g.resources]}
                   for g in body.groups]
         named = [x for g in groups for x in g["rows"]]
+        one = _row_id(body.row_id) if body.row_id.strip() else ""
+        if one and one not in by_id:
+            raise conflict(f"The reconciliation of {region} holds no row named: {one}. Its rows are: {', '.join(by_id) or 'none'}. "
+                           "Nothing was saved.")
+        if one and (len(groups) != 1 or groups[0]["rows"] != [one] or groups[0]["resources"]):
+            raise conflict(f"Findings for {one} asked for alone hold one group with that row alone and no equipment. Nothing was saved.")
         unknown = sorted({x for x in named if x not in by_id})
         if unknown:
             raise conflict(f"The reconciliation of {region} holds no row named: {', '.join(unknown)}. Its rows are: "
@@ -418,7 +516,7 @@ def register(app, ctx: Ctx) -> None:
         if twice:
             raise conflict(f"A row belongs to one group only. In more than one group: {', '.join(twice)}. Nothing was saved.")
         left_out = [x for x in by_id if x not in named]
-        if left_out:
+        if left_out and not one:
             raise conflict(f"Every row of the reconciliation is in one group. In no group: {', '.join(left_out)}. Nothing was saved.")
         bare = [x for g in groups if g["mark"] == LIKELY for x in g["rows"]
                 if not by_id[x]["records_behind_it"]["orders"] and not by_id[x]["records_behind_it"]["changes"]]
@@ -436,16 +534,21 @@ def register(app, ctx: Ctx) -> None:
         if cannot and not silent:
             raise conflict(f"A group is marked cannot be told, and the report for {region} is complete: it was received from "
                            "all the equipment it was expected from. Nothing was saved.")
-        if silent and not cannot:
+        if silent and not cannot and not one:
             raise conflict(f"The report for {region} is not complete: nothing was received from {_and(silent)}. One group, marked "
                            "cannot be told, names that equipment. Nothing was saved.")
-        unexplained = [g["mark"] for g in groups if g["mark"] in (NO_CAUSE, CANNOT)]
-        if body.proposal == PLAIN_PROPOSAL and unexplained:
-            raise conflict("The proposal is for the inventory team alone, and " + _n(len(unexplained), "group is", "groups are")
-                           + " marked no cause shown or cannot be told. The proposal for that is: for the inventory team, with "
-                             "rows the records do not explain. Nothing was saved.")
-        v = st.add_draft(holder(region), "findings", {"region": region, "report_id": now["report"]["id"], "groups": groups,
-                                                      "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        wanted = proposal_for([g["mark"] for g in groups])
+        if body.proposal != wanted:
+            raise conflict(f"The proposal sent is: {body.proposal}. The marks of the groups call for: {wanted}. Nothing was saved.")
+        payload = {"region": region, "report_id": now["report"]["id"], "groups": groups, "proposal": body.proposal,
+                   "summary": body.summary}
+        if one:
+            v = st.add_draft(row_holder(region, one), "findings", {**payload, "row_id": one}, body.drafted_by)
+            return {"applied": True, "kind": "draft", "region": region, "row_id": one, "draft": v,
+                    "message": (f"Findings version {v['version']} for {one} of {region} are saved as a draft, kept apart from the "
+                                "findings of the region. No record of the inventory was corrected and nothing was changed on the "
+                                "network.")}
+        v = st.add_draft(holder(region), "findings", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "region": region, "draft": v,
                 "message": (f"Findings version {v['version']} are saved for {region} as a draft. No record of the inventory was "
                             "corrected and nothing was changed on the network.")}

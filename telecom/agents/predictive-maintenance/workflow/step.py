@@ -9,6 +9,8 @@ that has a site note or planned work beside a reading in a range. Code writes ev
 save and the reply.
 
 find_region(message)                       the region the message names, or all regions
+find_day(message)                          the day of the list the message gives, or none for the operator's own date
+find_the_list(message)                     the region and the day, as the arguments of the read
 checked_read(listing, asked)               the read of the equipment, or a stop
 prepare(listing, asked)                    the question for the model: the equipment it reads, with its notes and work
 check_answer(listing, answer)              the model's answer held to what was read, or a stop
@@ -27,14 +29,22 @@ NO_REGION = "Larkstone has no region named"
 SIGNS, EXPLAINED, DISAGREE, UNTOLD = "fault signs", "explained by the records", "disagree", "cannot be told"
 JUDGED_MARKS = (SIGNS, EXPLAINED, DISAGREE)
 STANDINGS = ("fault signs", "cannot be told", "history too thin to tell")
-PLAIN, CORRECT = "for the maintenance planners", "for the maintenance planners, with a record that needs correcting first"
+# The proposal names the next step for the maintenance planners: the first of these that holds, by the marks of the findings.
+PROPOSALS = ((DISAGREE, "settle the records that disagree before raising any work order"),
+             (SIGNS, "decide on a work order for the equipment with fault signs"),
+             (UNTOLD, "get the missing readings before judging that equipment"))
+NOTHING_TO_ACT = "nothing to act on: the signs are explained by the records"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_AFTER = r"\s+for\s*(?:%s)?\s*(?=[.?!]|$)"
+ASKED = r"\bmaintenance\s+proposal\s+for\b"
+NO_LIST = "No maintenance proposal was written and nothing was saved."
 AUTHOR = "Predictive Maintenance (workflow form)"
 DECIDES = "The maintenance planners decide what is serviced and when."
 NO_DATE = "The records give no date for any fault."
 NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
 MONTH = r"\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}"
-READ_KEYS = ("region", "count", "items", "sentence", "in_order", "without_a_place", "left_out")
+READ_KEYS = ("region", "count", "items", "sentence", "in_order", "without_a_place", "left_out", "day", "list_held_for_the_day")
 ITEM_KEYS = ("resource_id", "name", "role", "model", "model_code", "site_ids", "region", "place", "readings", "standing_worked_out",
              "standing_sentence", "record", "site_notes", "planned_work_at_the_site_in_the_last_14_days")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -72,6 +82,19 @@ def _date(iso):
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
 def form_words(message):
     """The words of the form's field where the run was started from the form and not from a typed message. The step is
     given the message with the form's field after it. The published form gives its fields as JSON text, such as
@@ -106,12 +129,19 @@ def form_words(message):
 
 def find_region(message):
     """The region the message names after "maintenance proposal for", or all regions. No region stops the run with the two
-    sentences the instructions set. The system says whether it holds the name."""
+    sentences the instructions set. The system says whether it holds the name. A day after the region, or the empty place
+    the form leaves for one, is not part of its name."""
     words = form_words(message)
     if words is not None:
         # The form's field holds the region alone: it is read as "maintenance proposal for <the field>".
+        words = " ".join(re.sub(DATE, " ", words).split())
         message = words if re.search(ASKED_FOR, words, re.I) or not words else "maintenance proposal for %s" % words
-    found = re.search(ASKED_FOR, " ".join(str(message or "").split()), re.I)
+    text = re.sub(DAY_AFTER % DATE, "", " ".join(str(message or "").split()), flags=re.I)
+    # The sentence that asks ends at its full stop. The canvas may put the form's region after that stop.
+    start = re.search(ASKED, text, re.I)
+    end = re.search(r"[.?!](?:\s|$)", text[start.end():]) if start else None
+    text = text[:start.end() + end.end()].strip() if end else text
+    found = re.search(ASKED_FOR, text, re.I)
     if not found or not found.group(1).strip():
         raise SystemExit("Please name the region the maintenance proposal is for, or all regions. %s" % NOTHING_READ)
     name = found.group(1).strip().rstrip(".")
@@ -122,11 +152,46 @@ def find_region(message):
     return name
 
 
+def find_day(message):
+    """The day of the list, as 2026-11-28, or "" for the operator's own date: the first day written as 28 Nov 2026 or as
+    2026-11-28, in the form's fields or after the region in the message. Words after the region and "for" that are not a
+    day stop the run before any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    if day:
+        return _iso(day.group(0))
+    # The words after the region and "for", up to the full stop. The canvas may put the form's region after that stop.
+    rest = re.search(r"\bmaintenance\s+proposal\s+for\s+[^.?!]+?\s+for\s+([^.?!]*)", text, re.I)
+    if words is None and rest and rest.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (rest.group(1).strip(" .?!"), NOTHING_READ))
+    return ""
+
+
+def find_the_list(message):
+    """The arguments of the read: the region the message names, or all regions, and the day of the list ("" for the
+    operator's own date)."""
+    day = find_day(message)
+    return {"region": find_region(message), "day": day}
+
+
+def _asked(asked):
+    """What step 2 found, as the region and the day. It arrives as the JSON text step 2 printed, or as a region alone."""
+    if isinstance(asked, dict):
+        return _plain(asked.get("region")), _plain(asked.get("day"))
+    text = _plain(asked)
+    if text.startswith("{"):
+        found = json.loads(text)
+        return _plain(found.get("region")), _plain(found.get("day"))
+    return text, ""
+
+
 def checked_read(listing, asked=""):
     """The read of the equipment as a Python value, or a stop. A region the system does not hold stops with the three
     sentences the instructions set. Otherwise the read must be the region asked for, hold every part the proposal is
     written from, keep the system's order and agree with itself."""
     listing = _loaded(listing)
+    asked, day = _asked(asked)
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The equipment of the region was not read. %s" % NOTHING)
     sentence = _plain(listing.get("sentence"))
@@ -137,6 +202,11 @@ def checked_read(listing, asked=""):
                              % (_plain(asked or listing.get("region")), NOTHING))
         raise SystemExit("The performance system holds no region named %s. The operator's regions are %s. %s"
                          % (_plain(asked or listing.get("region")), regions.group(1), NOTHING))
+    if listing.get("list_held_for_the_day") is False:
+        raise SystemExit("%s %s" % (_sentence(sentence), NO_LIST))
+    if day and _plain(listing.get("day")) != day:
+        raise SystemExit("The message asks for the list of %s and the equipment read is of %s. %s"
+                         % (day, _plain(listing.get("day")) or "no day", NOTHING))
     missing = [key for key in READ_KEYS if key not in listing]
     if missing:
         raise SystemExit("The read of the equipment does not hold %s, so the proposal cannot be written from it. %s"
@@ -316,7 +386,9 @@ def table_rows(listing, judged):
 
 
 def proposal(judged):
-    return CORRECT if any(j["mark"] == DISAGREE for j in judged.values()) else PLAIN
+    """The next step the proposal names: the first of PROPOSALS whose mark a finding holds, or nothing to act on."""
+    marks = [j["mark"] for j in judged.values()]
+    return next((words for mark, words in PROPOSALS if mark in marks), NOTHING_TO_ACT)
 
 
 def summary_lines(listing, judged):

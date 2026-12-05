@@ -12,7 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `list_equipment_with_fault_signs` | Read | Performance monitoring, with the fault history, the asset records, the field engineers' site notes, change management and the network inventory behind it |
+| `list_equipment_with_fault_signs` | Read | Performance monitoring, with the fault history, the asset records, the field engineers' site notes, change management and the network inventory behind it. It takes the day of the list |
 | `get_equipment_readings` | Read | The same systems, asked for one piece of equipment |
 | `save_maintenance_proposal` | Draft | A store for drafts that you choose, beside the maintenance planning tool |
 
@@ -38,6 +38,7 @@ Each part is marked one of three ways:
 | The ids in order, the ids with no place, the ids left out with every reading outside every range, with a sentence | Computed | Lists over the standings |
 | For a region the operator does not have: an empty list and a sentence that names the regions | Computed | A check of the name against the regions |
 | The count of saved proposals for the region | Computed | A count in the draft store |
+| The day of the list, and whether a list is held for it: the operator date alone | Computed | A rule on the date. For another day no equipment is listed and the sentence says no list is held for that day |
 | The rules of the comparison, the trend and the order | Raw | Fixed text of the operator |
 
 ## What `get_equipment_readings` returns
@@ -66,7 +67,8 @@ The workflow counts nothing. Every figure, trend, range, count and fault id, the
 - the region is not one of the operator's;
 - a finding names equipment the system holds no readings for;
 - one piece of equipment is named in two findings;
-- a mark or the proposal is not one of the fixed choices, a finding names no equipment, or the summary is empty.
+- a mark or the proposal is not one of the fixed choices, a finding names no equipment, or the summary is empty;
+- the proposal is not the one the marks of the findings call for, the first that holds: settle the records that disagree before raising any work order, where a finding is marked disagree; decide on a work order for the equipment with fault signs, where a finding is marked fault signs; get the missing readings before judging that equipment, where a finding is marked cannot be told; otherwise nothing to act on: the signs are explained by the records.
 
 Your layer makes the same checks, or the code step before the save does.
 

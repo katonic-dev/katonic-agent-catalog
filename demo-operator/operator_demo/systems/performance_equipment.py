@@ -9,6 +9,7 @@ from fastapi import Path, Query
 from pydantic import Field, model_validator
 
 from ..common import ForgivingModel, conflict, listing, not_found, reg
+from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import REGIONS, long_date, long_time
 from ..seed_inventory import region_of, resource_view, sites_of
 from ..seed_performance_equipment import (ALL_REGIONS, CANNOT, DAYS, FAULT_SIGNS, KINDS, MIN_FAULTS, MOST_DAYS_ABSENT, STANDING_NONE,
@@ -16,7 +17,24 @@ from ..seed_performance_equipment import (ALL_REGIONS, CANNOT, DAYS, FAULT_SIGNS
                                           standing, trend)
 
 MARKS = Literal["fault signs", "explained by the records", "disagree", "cannot be told"]
-PROPOSALS = ("for the maintenance planners", "for the maintenance planners, with a record that needs correcting first")
+# The proposal names the next step for the maintenance planners. It follows from the marks of the findings: the first of
+# these that holds, in this order.
+PROPOSALS = ("settle the records that disagree before raising any work order",
+             "decide on a work order for the equipment with fault signs",
+             "get the missing readings before judging that equipment",
+             "nothing to act on: the signs are explained by the records")
+PROPOSAL_RULE = ("The proposal is the first of these that holds: a finding marked disagree, settle the records that disagree "
+                 "before raising any work order; a finding marked fault signs, decide on a work order for the equipment with "
+                 "fault signs; a finding marked cannot be told, get the missing readings before judging that equipment; "
+                 "otherwise, nothing to act on: the signs are explained by the records.")
+
+
+def proposal_for(marks: list[str]) -> str:
+    """The proposal the marks of the findings call for, by the rule of PROPOSAL_RULE."""
+    for mark, words in zip(("disagree", "fault signs", "cannot be told"), PROPOSALS):
+        if mark in marks:
+            return words
+    return PROPOSALS[3]
 
 RULES = (f"The rules of the comparison. A reading is compared with the past faults of the same model of equipment. The comparison "
          f"is made only where the model has at least {MIN_FAULTS} past faults: exactly {MIN_FAULTS} is enough, and with fewer the "
@@ -66,9 +84,12 @@ class MaintenanceProposal(ForgivingModel):
     findings: list[MaintenanceFinding] = Field(default_factory=list, description="One finding for each piece of equipment the "
                                                "list of equipment with fault signs returned, in the system's order. Leave the list "
                                                "empty only when the list returned nothing.")
-    proposal: Literal["for the maintenance planners", "for the maintenance planners, with a record that needs correcting first"] = Field(
-        ..., description="One of the two proposals, without the word Proposal: for the maintenance planners; or for the "
-                         "maintenance planners, with a record that needs correcting first, when a finding is marked disagree.")
+    proposal: Literal["settle the records that disagree before raising any work order",
+                      "decide on a work order for the equipment with fault signs",
+                      "get the missing readings before judging that equipment",
+                      "nothing to act on: the signs are explained by the records"] = Field(
+        ..., description="The next step for the maintenance planners, one of four, without the word Proposal in front. "
+                         + PROPOSAL_RULE)
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @model_validator(mode="before")
@@ -213,14 +234,24 @@ def register(app, ctx) -> None:
          "system holds (such as the date a battery string was fitted), the site notes as an engineer wrote them, and the planned "
          "work recorded at the site in the last 14 days, read from the change system, each with its start and end. "
          + RULES + " " + TREND_RULE + " " + NOT_DONE + " A region the operator does not have answers with an empty list and a "
-         "sentence that names the regions. This operation reads only. It raises no work order.")
+         "sentence that names the regions. day is the day of the list: the readings are compared as they stand on the operator "
+         "date, so the list is worked out for the operator date only. For another day the answer has no equipment, "
+         "list_held_for_the_day is false and the sentence says that the system holds no list for that day. This operation reads "
+         "only. It raises no work order.")
     def list_equipment_with_fault_signs(region: str = Query("", description="Only the equipment of this region: Port Ilvane, Marlow "
-                                                                            "Reach or Tallowby. Leave empty for all regions.")):
+                                                                            "Reach or Tallowby. Leave empty for all regions."),
+                                        day: str = Query("", description=DAY_DESCRIPTION)):
         name = region_named(region)
+        on = day_asked(day, ctx.settings.operator_today)
+        held = day_fields(on, ctx.settings.operator_today)
         if name is None:
-            return listing([], region=region.strip(), left_out=[], in_order=[], without_a_place=[],
+            return listing([], region=region.strip(), left_out=[], in_order=[], without_a_place=[], **held,
                            sentence=f"Larkstone has no region named {region.strip()}. Its regions are {', '.join(REGIONS)}. "
                                     "No equipment was listed.")
+        if not held["list_held_for_the_day"]:
+            return listing([], region=name, left_out=[], in_order=[], without_a_place=[], **held, read_on=today(),
+                           sentence=f"The performance system works out the equipment with fault signs for the operator date, "
+                                    f"{long_date(today())}, and holds no list for {long_date(on)}.")
         views = [view(rec) for rec in d().get("pf_equipment", {}).values()]
         views = [v for v in views if name == ALL_REGIONS or v["region"] == name]
         items = ordered(views)
@@ -235,7 +266,7 @@ def register(app, ctx) -> None:
         parts.append(f"Left out, with every reading outside every range: {', '.join(left)}." if left else "None was left out.")
         drafts = d().get("pf_maintenance", {}).get(name, {}).get("proposal_drafts", [])
         return listing(items, region=name, in_order=placed, without_a_place=unplaced, left_out=left, order_rule=ORDER_RULE,
-                       rules=RULES, trend_rule=TREND_RULE, sentence=" ".join(parts), drafts_on_file=len(drafts), read_on=today())
+                       rules=RULES, trend_rule=TREND_RULE, sentence=" ".join(parts), drafts_on_file=len(drafts), read_on=today(), **held)
 
     @reg(app, "get", "/equipment/{resource_id}", "get_equipment_readings", "Get the readings of one piece of equipment",
          "Read one piece of equipment whole, in the same form as an item of the list of equipment with fault signs, without its "
@@ -297,15 +328,15 @@ def register(app, ctx) -> None:
          "Save a maintenance proposal for the maintenance planners: the region it is for (empty for all regions), a summary, one "
          "finding for each piece of equipment the list returned, and the proposal. A finding has the equipment's id, the reading "
          "and its trend, what the fault history shows, what is proposed, and one of four marks: fault signs, explained by the "
-         "records, disagree, cannot be told. The proposal is one of two: for the maintenance planners; for the maintenance "
-         "planners, with a record that needs correcting first. Plain words are read as the choice, and a leading 'Proposal:' "
+         "records, disagree, cannot be told. The proposal is one of four, and it is the one the marks of the findings call "
+         "for. " + PROPOSAL_RULE + " Plain words are read as the choice, and a leading 'Proposal:' "
          "makes no difference. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
          "kept. The answer gives the stored draft, and under added_by_the_operator the system's own standing for each piece of "
          "equipment named, any finding marked fault signs where the system finds none, any finding marked cannot be told where "
          "the system can tell, any equipment outside the region, and any equipment of the list the findings leave out. These "
          "are saved as written and not corrected. Refused with 409, and nothing is saved, when the region is not one of the "
-         "operator's, when a finding names equipment the system holds no readings for, or when one piece of equipment is named "
-         "twice. It raises no work order, books no visit and changes no reading or record.")
+         "operator's, when a finding names equipment the system holds no readings for, when one piece of equipment is named "
+         "twice, or when the proposal is not the one the marks call for. It raises no work order, books no visit and changes no reading or record.")
     def save_maintenance_proposal(body: MaintenanceProposal):
         name = region_named(body.region)
         if name is None:
@@ -328,6 +359,10 @@ def register(app, ctx) -> None:
         if unknown:
             raise conflict(f"The performance system holds no equipment readings for: {', '.join(unknown)}. It holds them for "
                            f"{', '.join(sorted(held))}. Nothing was saved.")
+        called_for = proposal_for([r["mark"] for r in rows])
+        if body.proposal != called_for:
+            raise conflict(f"The proposal is: {body.proposal}. The marks of the findings call for: {called_for}. {PROPOSAL_RULE} "
+                           "Nothing was saved.")
         views = {rid: view(record_or_404(rid)) for rid in seen}
         standings = [{"equipment": rid, "region": views[rid]["region"], "standing_worked_out": views[rid]["standing_worked_out"]}
                      for rid in seen]

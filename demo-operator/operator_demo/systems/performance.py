@@ -10,7 +10,8 @@ from pydantic import Field, model_validator
 
 from . import performance_equipment
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
-from ..seed_common import REGIONS
+from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
+from ..seed_common import REGIONS, long_date
 from ..seed_performance import (ALL_REGIONS, DEFINITIONS, HEADING_WEEKS, PLANNING_THRESHOLD, STANDING_RULE, WATCH_LEVEL,
                                 measures)
 
@@ -22,8 +23,26 @@ LINE = ("Runbooks and equipment manuals as numbered sections, the traffic readin
 WORDS_NOTE = ("The words utilisation, loss and latency are used as the public standard TMF628 uses them. Everything else is the "
               "operator's own and is in plain words. The operator is not an implementation of that standard.")
 
-PROPOSAL = "for the capacity planning team"
 MARK = Literal["heading for congestion", "over the threshold", "within", "cannot be told"]
+# The proposal names the next step for the capacity planning team. It follows from the marks of the rows: the first of these
+# that holds, in this order.
+PROPOSALS = ("look first at the links over the threshold", "plan for the links heading for congestion",
+             "check why the readings are missing for the links that cannot be told", "nothing to act on: every link is within")
+PROPOSAL = Literal["look first at the links over the threshold", "plan for the links heading for congestion",
+                   "check why the readings are missing for the links that cannot be told",
+                   "nothing to act on: every link is within"]
+PROPOSAL_RULE = ("The proposal is the first of these that holds: a row marked over the threshold, look first at the links over "
+                 "the threshold; a row marked heading for congestion, plan for the links heading for congestion; a row marked "
+                 "cannot be told, check why the readings are missing for the links that cannot be told; otherwise, nothing to "
+                 "act on: every link is within.")
+
+
+def proposal_for(marks: list[str]) -> str:
+    """The proposal the marks of the rows call for, by the rule of PROPOSAL_RULE."""
+    for mark, words in zip(("over the threshold", "heading for congestion", "cannot be told"), PROPOSALS):
+        if mark in marks:
+            return words
+    return PROPOSALS[3]
 
 # Words that say nothing about the subject of a question. A search leaves them out.
 SMALL_WORDS = frozenset(
@@ -74,8 +93,9 @@ class CapacityRecommendation(ForgivingModel):
                                                         "region where no link is at risk, say so here.")
     rows: list[RecommendationRow] = Field(default_factory=list, description="One row for each link the recommendation speaks of. "
                                           "Leave the list empty when no link of the region is at risk and nothing is recommended.")
-    proposal: Literal["for the capacity planning team"] = Field(
-        PROPOSAL, description="Who the recommendation is for. There is one choice: for the capacity planning team.")
+    proposal: PROPOSAL | None = Field(
+        None, description="The next step for the capacity planning team, without the word Proposal in front: one of four. "
+                          + PROPOSAL_RULE + " Leave empty and the system stores the one the marks call for.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @model_validator(mode="before")
@@ -85,8 +105,9 @@ class CapacityRecommendation(ForgivingModel):
             words = _plain(data["proposal"])
             if words.startswith("proposal "):
                 words = words[len("proposal "):]
-            if words in (_plain(PROPOSAL), ""):
-                data = {**data, "proposal": PROPOSAL}
+            hit = [p for p in PROPOSALS if _plain(p) == words]
+            if hit or not words:
+                data = {**data, "proposal": hit[0] if hit else None}
         return data
 
 
@@ -427,15 +448,26 @@ def build(ctx: Ctx):
          "region with nothing at risk it says so. " + STANDING_RULE + " " + DEFINITIONS["busy_hour"] + " "
          + DEFINITIONS["busy_hour_average"] + " drafts_on_file counts the saved capacity recommendations for the region: they are "
          "not part of this list. A region the operator does not have answers with an empty list and a sentence that names the "
-         "regions. This operation reads only.")
+         "regions. day is the day of the list: the readings are counted to the operator date, so the list is worked out for the "
+         "operator date only. For another day the answer has no link, list_held_for_the_day is false and the sentence says that "
+         "the system holds no list for that day. This operation reads only.")
     def list_links_by_headroom(region: str = Query("", description="Only the links of this region: Port Ilvane, Marlow Reach or "
-                                                                   "Tallowby. Leave empty for every link.")):
+                                                                   "Tallowby. Leave empty for every link."),
+                               day: str = Query("", description=DAY_DESCRIPTION)):
         name = region_named(region)
+        on = day_asked(day, ctx.settings.operator_today)
+        held = day_fields(on, ctx.settings.operator_today)
         if name is None:
             return listing([], region=region.strip(), links_at_risk=[], links_that_cannot_be_told=[], links_over_the_watch_level=[],
-                           nothing_at_risk=None, watch_level_percent=WATCH_LEVEL,
+                           nothing_at_risk=None, watch_level_percent=WATCH_LEVEL, **held,
                            sentence=f"Larkstone has no region named {region.strip()}. Its regions are {', '.join(REGIONS)}. "
                                     "No link was listed.")
+        if not held["list_held_for_the_day"]:
+            return listing([], region=name, links_at_risk=[], links_over_the_threshold=[], links_heading_for_congestion=[],
+                           links_that_cannot_be_told=[], links_over_the_watch_level=[], nothing_at_risk=None,
+                           watch_level_percent=WATCH_LEVEL, **held, read_on=today(),
+                           sentence=f"The performance system works out the links by headroom for the operator date, "
+                                    f"{long_date(today())}, and holds no list for {long_date(on)}.")
         views = [capacity_view(cap["resource_id"], short=True) for cap in d().get("pf_capacity", {}).values()
                  if name == ALL_REGIONS or cap["region"] == name]
         told = sorted((v for v in views if v["capacity_worked_out"]["headroom_points"] is not None),
@@ -471,7 +503,7 @@ def build(ctx: Ctx):
                            "resource_id": top["resource_id"], "percent": top["capacity_worked_out"]["busy_hour_average_percent"]}),
                        nothing_at_risk=not at_risk, sentence=" ".join(parts), standing_rule=STANDING_RULE,
                        heading_weeks=HEADING_WEEKS, planning_threshold_percent=PLANNING_THRESHOLD,
-                       drafts_on_file=len(d()["pf_recommendations"][name]["recommendation_drafts"]), read_on=today())
+                       drafts_on_file=len(d()["pf_recommendations"][name]["recommendation_drafts"]), read_on=today(), **held)
 
     # ------------------------------------------------------------ capacity recommendations: a draft
     @reg(app, "get", "/capacity-recommendations", "list_capacity_recommendations", "List the saved capacity recommendations",
@@ -504,9 +536,10 @@ def build(ctx: Ctx):
          "draft: stored with who wrote it, a time and a version number, with earlier versions kept. The answer gives the stored "
          "draft, and under added_by_the_operator the system's own standing for each link named and any row whose mark differs "
          "from it. A row that differs is saved as written and is not corrected. Refused with 409, and nothing is saved, when the "
-         "region is not one of the operator's, when a row names a link the system holds no readings for, or when a link is named "
-         "twice. It changes no reading and no capacity record, moves no traffic, raises no change request and sends nothing. An "
-         "engineer makes every change through the change process.")
+         "region is not one of the operator's, when a row names a link the system holds no readings for, when a link is named "
+         "twice, or when the proposal is not the one the marks of the rows call for. " + PROPOSAL_RULE + " Left empty, the "
+         "proposal is stored as the marks call for it. It changes no reading and no capacity record, moves no traffic, raises "
+         "no change request and sends nothing. An engineer makes every change through the change process.")
     def save_capacity_recommendation(body: CapacityRecommendation):
         name = region_named(body.region)
         if name is None:
@@ -539,7 +572,11 @@ def build(ctx: Ctx):
                          + ". They were saved as written.")
         if outside:
             notes.append(f"Links named that are not in the region {name}: {', '.join(outside)}. They were saved as written.")
-        payload = {"region": name, "summary": body.summary.strip(), "rows": rows, "proposal": body.proposal,
+        called_for = proposal_for([r["mark"] for r in rows])
+        if body.proposal is not None and body.proposal != called_for:
+            raise conflict(f"The proposal is: {body.proposal}. The marks of the rows call for: {called_for}. {PROPOSAL_RULE} "
+                           "Nothing was saved.")
+        payload = {"region": name, "summary": body.summary.strip(), "rows": rows, "proposal": called_for,
                    "added_by_the_operator": {"standings_when_saved": standings, "marks_that_differ": differ,
                                              "links_outside_the_region": outside,
                                              "sentence": " ".join(notes) or "Every mark is the standing the system works out."}}

@@ -244,7 +244,9 @@ def _enquiries(today: date) -> dict:
 def build_part(today: date, people: dict) -> dict:
     return {"cu_lv_measures": _measures(), "cu_lv_usage": _usage(today), "cu_lv_quality": _quality(today),
             "cu_lv_enquiries": _enquiries(today),
-            "cu_lv_retention_lists": {segment: {"id": segment, "segment": segment, "list_drafts": []} for segment in SEGMENTS}}
+            "cu_lv_retention_lists": {segment: {"id": segment, "segment": segment, "list_drafts": []} for segment in SEGMENTS},
+            # the entries saved for one line asked for alone, kept apart from the segment's lists, by line
+            "cu_lv_retention_rows": {}}
 
 
 def counts(d: dict) -> dict:

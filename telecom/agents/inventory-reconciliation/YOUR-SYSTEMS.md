@@ -12,7 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `get_inventory_reconciliation` | Read | Network and service inventory, the network's discovery of active ports, with order management and change management behind it |
+| `get_inventory_reconciliation` | Read | Network and service inventory, the network's discovery of active ports, with order management and change management behind it. Given a row's id, the same read for that one row |
 | `save_reconciliation_findings` | Draft | A store for drafts that you choose. An inventory has no findings draft of its own |
 
 ## What `get_inventory_reconciliation` returns
@@ -20,6 +20,8 @@ Each part is marked one of three ways:
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | The report taken from the network: its id, the time taken, the equipment it was expected from and received from, and the count of active ports reported | Raw | The night's discovery run |
+| The day of the report, and whether a report is held for it: the operator date alone | Computed | A rule on the date. For another day no row is listed and the sentence says no report taken that day is held |
+| Given a row's id: that one row as the region's reconciliation gives it, with its own counts, and a refusal with the id written out for a row the reconciliation does not hold, naming the region it is in where it is a row of another | Computed | The same comparison, for one row |
 | Whether the report is complete, with the equipment it was not received from and a sentence | Computed | The equipment expected set against the equipment received |
 | The rows: every port that differs, each with an id and one of three kinds (in the inventory and not on the network, on the network and not in the inventory, on both with a field that differs) | Joined, then Computed | Inventory ports in service set against the active ports reported, by equipment and port number, then a service label to find a service reported on another port |
 | For a row of the third kind: the field that differs, port or speed profile, with both values | Computed | A comparison of the two records |
@@ -49,14 +51,15 @@ The agent matches no port and counts no row. The kind of each row, the field tha
 - a group is marked likely cause shown and one of its rows has no order and no change behind it;
 - a group is marked explained by an open order and one of its rows has no open order on it;
 - a group is marked cannot be told and the report is complete, or the report is not complete and no group is marked cannot be told;
-- the proposal is for the inventory team alone and a group is marked no cause shown or cannot be told;
+- the proposal is not the one the marks call for, the first that holds of: a group marked cannot be told, no cause shown, likely cause shown, explained by an open order, and no group at all;
+- findings for one row asked for alone hold more than one group, another row or equipment;
 - a mark or the proposal is not one of the fixed choices.
 
 Your layer makes the same checks, or the code step before the save does. The checks need the reconciliation worked out again at the time of the save.
 
 ## Where the draft is kept
 
-The simulated operator keeps each version of the findings on the region, with who wrote it, a time, a version number and the id of the report it was read from, and keeps earlier versions. It corrects no record, releases no port and changes nothing on the network. Choose where findings live in your estate: a table beside the inventory is enough. The team reads them with `list_inventory_drafts`. Correcting a port record is a separate change for a named member of the inventory team, which no agent holds.
+The simulated operator keeps each version of the findings on the region, with who wrote it, a time, a version number and the id of the report it was read from, and keeps earlier versions. The findings for one row asked for by its id are kept apart from the findings of the region, with versions of their own for that row. It corrects no record, releases no port and changes nothing on the network. Choose where findings live in your estate: a table beside the inventory is enough. The team reads them with `list_inventory_drafts`, and the findings of one row with that row's id. Correcting a port record is a separate change for a named member of the inventory team, which no agent holds.
 
 ## What reaches the model
 

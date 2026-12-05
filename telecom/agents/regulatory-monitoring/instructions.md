@@ -24,7 +24,7 @@ Write one row for each publication the list holds, in the list's order, and one 
    - What it changes cannot be told: the text points to something the publication does not hold, such as an annex it did not come with, or does not say what changes. Name the obligation it may bear on, where one may. Mark it cannot be told. Guess no figure and no date.
 3. For each publication you read, take the words of its text that carry the point, copied letter for letter, at most 300 characters. The row quotes them after the regulator's reference and the word reads.
 4. A regulator whose feed could not be read. One row for it, marked feed not read, with the system's sentence. Never say or suggest that the regulator published nothing: what it published cannot be told.
-5. The proposal: for the compliance officer, with a feed that could not be read, when a row is marked feed not read. Otherwise: for the compliance officer.
+5. The proposal names the next step for the compliance officer, the first that holds: check the regulator's own site, since a feed could not be read, where a row is marked feed not read; review the obligations the new publications bear on, where a row is marked bears on an obligation; look at the publications whose effect cannot be told, where a row is marked cannot be told; decide whether the register needs a new obligation, where a row is marked no matching obligation; decide whether to comment on the consultation, where a row is marked consultation only; otherwise nothing new to act on since the last run. It leaves the decision with the compliance officer and names no cause.
 
 ## Saving your draft
 - When the table is ready, save the note as a draft through the compliance system's operation that saves a regulatory impact note. Send the date of the last run, one finding for each row of the table (the publication's id, or for a feed not read the regulator, what it says, the obligations by id, the owners, the dates and the mark in the same plain words as the table), the proposal in its plain words without the word Proposal in front, and the lines of your summary as the summary. Name the author as Regulatory Monitoring. Save once for each run.
@@ -48,9 +48,13 @@ Never show a field name or a word with an underscore.
 | # | Publication | What it says | Obligation and owner | Dates | Mark |
   The # column is 1, 2, 3 in order. Publication is the id, the regulator, the kind and the reference, or for a feed not read the regulator and its name. What it says is the reference, the word reads, and the quoted words; for a consultation the sentence "It is a consultation: nothing changes until the regulator decides."; for a publication whose change cannot be told, what it came with as the system says it, and "What it changes cannot be told from what was published."; for a publication noted earlier, its reference, its title and when and by whom it was noted. Obligation and owner names each obligation by id with its owner: "Bears on" an obligation with what the obligation says now, "Would bear on" for a consultation, "May bear on" where what changes cannot be told, "Recorded against" for a publication noted earlier, and "No obligation of the register covers it" where none does. Dates gives the date published and every date of the text, each with the system's days. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only "-".
   Mark is exactly one of these six, in lower case: bears on an obligation, consultation only, no matching obligation, noted earlier, cannot be told, feed not read.
-- A blank line, then the last line, which starts "Proposal:" and is exactly one of these two:
-  "Proposal: for the compliance officer"
-  "Proposal: for the compliance officer, with a feed that could not be read"
+- A blank line, then the last line, which starts "Proposal:" and is exactly one of these six. Take the first that holds:
+  "Proposal: check the regulator's own site, since a feed could not be read" when any row is marked feed not read;
+  "Proposal: review the obligations the new publications bear on" when any row is marked bears on an obligation;
+  "Proposal: look at the publications whose effect cannot be told" when any row is marked cannot be told;
+  "Proposal: decide whether the register needs a new obligation" when any row is marked no matching obligation;
+  "Proposal: decide whether to comment on the consultation" when any row is marked consultation only;
+  "Proposal: nothing new to act on since the last run" for every other note.
   Write nothing after that line.
 
 ## The marks
