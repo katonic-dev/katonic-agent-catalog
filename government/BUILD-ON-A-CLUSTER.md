@@ -2,7 +2,7 @@
 
 This page takes you through building the pack on your own Katonic cluster: the simulated organisation first, then its tool connections, then the agents and their workflows, in the order of the agent table.
 
-This page is written by `demo-municipality/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
+The agent folders and the service itself are the truth for every table on this page: after a folder or an operation changes, change the page with it.
 
 Nothing here is secret. The address of your cluster, your sign-in and the authority's key are yours: they are not in this repository and must never be put into it.
 
@@ -87,34 +87,17 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_minutes_draft` | Committee Minutes Draft |
 | `save_agenda_interest_check` | Councillor Interest Agenda Check |
 
-Tools that change a record: `send_case_reply`. No chat agent holds one, so no agent needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
+Tools that change a record: `send_case_reply`. No agent holds one, so none needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
-## Step 4: build and test the chat agents
+## Step 4: build and test the chat agent
 
-For each agent: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+Service and Policy Q&A is the pack's one chat agent: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-| [Building Permit Review](agents/building-permit-review/) | reasoning | licensing | `get_building_permit_review`, `save_building_permit_review` | 10 |
-| [Business Licence Application Check](agents/business-licence-application-check/) | reasoning | licensing | `get_licence_application_check`, `save_licence_application_check` | 10 |
-| [Inspection Report Review](agents/inspection-report-review/) | reasoning | licensing | `get_inspection_report_review`, `save_inspection_follow_up` | 9 |
-| [Licence Renewal and Lapse Check](agents/licence-renewal-and-lapse-check/) | reasoning | licensing | `list_licences_for_renewal`, `get_licence_renewal`, `save_renewal_list` | 10 |
-| [Benefit Eligibility Assessment](agents/benefit-eligibility-assessment/) | reasoning | benefits | `get_assistance_assessment`, `save_eligibility_assessment` | 9 |
-| [Citizen Case Triage](agents/citizen-case-triage/) | reasoning | cases | `get_request_triage`, `save_request_triage` | 10 |
-| [Citizen Correspondence Reply](agents/citizen-correspondence-reply/) | reasoning | cases | `get_reply_case`, `save_case_reply` | 9 |
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | balanced | cases | `search_service_guide`, `get_guide_section` | 12 |
-| [Grant Application Screening](agents/grant-application-screening/) | reasoning | grants | `get_grant_application_screening`, `save_grant_screening` | 9 |
-| [Information Request Review](agents/information-request-review/) | reasoning | cases | `get_information_request_review`, `save_information_request_review` | 10 |
-| [Supplier Due Diligence](agents/supplier-due-diligence/) | reasoning | procurement | `get_supplier_due_diligence`, `save_due_diligence` | 11 |
-| [Tender Evaluation Support](agents/tender-evaluation-support/) | reasoning | procurement | `get_tender_evaluation`, `save_evaluation_summary` | 9 |
-| [Council Meeting Paper Preparation](agents/council-meeting-paper-preparation/) | reasoning | council | `get_council_paper_check`, `save_council_paper` | 8 |
-| [Parking and Fine Appeal Review](agents/parking-and-fine-appeal-review/) | reasoning | parking | `get_appeal_review`, `save_appeal_recommendation` | 8 |
-| [Social Housing Application Check](agents/social-housing-application-check/) | reasoning | housing | `get_housing_application_check`, `save_housing_application_check` | 7 |
-| [Public Consultation Summary](agents/public-consultation-summary/) | reasoning | council | `get_consultation_for_summary`, `save_consultation_summary` | 8 |
-| [Budget Bid Review](agents/budget-bid-review/) | reasoning | finance | `get_budget_bid_review`, `save_budget_bid_review` | 7 |
-| [Records Retention Check](agents/records-retention-check/) | reasoning | records | `get_retention_check`, `save_retention_check` | 7 |
 
-The `needs` block of each `agent.yaml` is the truth for the operations; this table repeats it.
+The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it.
 
 ### The authority is shared, and needs no reset
 
@@ -127,47 +110,29 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 17 workflows
+## Step 5: the 29 workflows of fixed steps
 
-Each workflow hands its case to the tested chat agent of the same name, so staff can start it from Work Room, Automations, and a clock or an event can start it. The table gives how each workflow starts, what its form asks and the message its work step builds.
+No workflow has a chat agent behind it. Each is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
 
-| Workflow | Starts by | Form field | Message the work step builds |
+| Workflow | Starts by | Form field | Message the form builds |
 |---|---|---|---|
-| Building Permit Review (automation) | the arrival `building-permit-application`, or by hand | Building permit application | `Review building permit application {{application_id}}.` |
-| Business Licence Application Check (automation) | the arrival `licence-application`, or by hand | Licence application | `Check licence application {{application_id}}.` |
-| Inspection Report Review (automation) | a clock (Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403), or by hand | Inspection report | `Review inspection report {{report_id}}.` |
-| Licence Renewal and Lapse Check (automation) | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check), or by hand | Month (leave empty for the month of the day of the check) (may be empty) | `Check the licences due for renewal in {{month}}.` |
-| Benefit Eligibility Assessment (automation) | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
-| Citizen Case Triage (automation) | the arrival `service-request`, or by hand | Service request | `Triage service request {{request_id}}.` |
-| Citizen Correspondence Reply (automation) | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` Then the team leader's approval, then the send step. |
-| Grant Application Screening (automation) | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101, GAP-8102, GAP-8103, GAP-8104 and GAP-8105. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
-| Information Request Review (automation) | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
-| Supplier Due Diligence (automation) | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
-| Tender Evaluation Support (automation) | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
+| Building Permit Review | the arrival `building-permit-application`, or by hand | Building permit application | `Review building permit application {{application_id}}.` |
+| Business Licence Application Check | the arrival `licence-application`, or by hand | Licence application | `Check licence application {{application_id}}.` |
+| Inspection Report Review | a clock (Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403), or by hand | Inspection report | `Review inspection report {{report_id}}.` |
+| Licence Renewal and Lapse Check | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check), or by hand | Month (leave empty for the month of the day of the check) (may be empty) | `Check the licences due for renewal in {{month}}.` |
+| Benefit Eligibility Assessment | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
+| Citizen Case Triage | the arrival `service-request`, or by hand | Service request | `Triage service request {{request_id}}.` |
+| Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` Then the team leader's approval, then the send step. |
+| Grant Application Screening | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101, GAP-8102, GAP-8103, GAP-8104 and GAP-8105. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
+| Information Request Review | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
+| Supplier Due Diligence | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
+| Tender Evaluation Support | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
 | Council Meeting Paper Preparation | by hand | Agenda item | `Prepare the council paper for agenda item {{item_id}}.` |
 | Parking and Fine Appeal Review | by hand | Parking appeal | `Review parking appeal {{appeal_id}}.` |
 | Social Housing Application Check | by hand | Housing application | `Check housing application {{application_id}}.` |
 | Public Consultation Summary | by hand | Consultation | `Summarise consultation {{consultation_id}}.` |
 | Budget Bid Review | by hand | Budget bid | `Review budget bid {{bid_id}}.` |
 | Records Retention Check | by hand | File series | `Check the retention of file series {{series_id}}.` |
-
-Service and Policy Q&A is a chat agent and has no workflow.
-
-Things to know:
-
-- **If the step that hands work to a published agent cannot be made to work**, do not rebuild the agent as model steps. Record exactly what happened and stop for the person's decision.
-- **Citizen Correspondence Reply holds the pack's one approval.** After the work step comes the team leader's approval, then the step that calls `send_case_reply` with the team leader's name and the version of the draft the work step saved (the agent writes it in the summary line that starts `Saved: version`). Whether a step on your cluster can take a number out of an earlier step's text is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the authority holds after each is recorded.
-- **A run that drafts no reply ends at the work step**: a request the system does not hold (REQ-6199).
-- **A form field that may be empty.** Licence Renewal and Lapse Check's month may be left empty: the agent then reads the month of the authority date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
-- **Two workflows start by a call.** Tender Evaluation Support and Supplier Due Diligence are called by the buying system; the authority's arrivals `evaluation-marks-in` and `before-award` stand in for that call.
-- **One real start by a clock and one by an event.** Inspection Report Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <authority>/admin/subscriptions`) at the workflow's webhook and send `POST <authority>/admin/simulate/service-request`. On a cluster the authority sends events only to a public `https` address, unless the host is listed in `MUNICIPALITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
-
-## Step 6: the 12 workflows of fixed steps
-
-These workflows have no chat agent. Each is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Each saves a draft and nothing else, so no approval step stands in it.
-
-| Workflow | Starts by | Form field | Message the work step builds |
-|---|---|---|---|
 | Code Enforcement Case File | the arrival `violation-report`, or by hand | Violation report | `Prepare the case file of violation report {{report_id}}.` |
 | Premises Pre-Inspection Brief | the arrival `inspection-booked`, or by hand | Inspection booking | `Prepare the pre-inspection brief for inspection booking {{booking_id}}.` |
 | Permit Drawing Figures Extraction | by hand | Building permit application | `Read the figures off the drawings of building permit application {{application_id}}.` |
@@ -181,7 +146,17 @@ These workflows have no chat agent. Each is built once from its `workflow/` fold
 | Committee Minutes Draft | by hand | Meeting | `Draft the minutes of meeting {{meeting_id}}.` |
 | Councillor Interest Agenda Check | by hand | Agenda | `Check the agenda {{agenda_id}} against the register of interests.` |
 
-For each: started five times for each right-answer test of its `tests.yaml`, and once with the id the system does not hold, which ends the run at the read step with the system's own words. Its `workflow.yaml` lists what to check once it is built.
+For each workflow: started five times for each right-answer test of its `tests.yaml`, and once with the id the system does not hold, which ends the run at the read step with the system's own words. Its `workflow.yaml` lists what to check once it is built.
+
+Service and Policy Q&A is a chat agent and has no workflow.
+
+Things to know:
+
+- **Citizen Correspondence Reply holds the pack's one approval.** After the draft is saved comes the team leader's approval, then the step that calls `send_case_reply` with the team leader's name and the version of the draft the save step returned. Whether a step on your cluster can take that number from the save step's output is not known: try it, and if it cannot, record it and stop. The tester never approves or declines: the person approves one run and declines one, and what the authority holds after each is recorded.
+- **A run that drafts no reply ends at the read step**: a request the system does not hold (REQ-6199).
+- **A form field that may be empty.** Licence Renewal and Lapse Check's month may be left empty: the agent then reads the month of the authority date. What the platform puts into the message for an empty field is not known: check it on the first run against the test that sends that message.
+- **Two workflows start by a call.** Tender Evaluation Support and Supplier Due Diligence are called by the buying system; the authority's arrivals `evaluation-marks-in` and `before-award` stand in for that call.
+- **One real start by a clock and one by an event.** Inspection Report Review by its clock: record what started and when, then pause the schedule, and check after every publish that it is still paused. One event workflow by an arrival: point a subscription (`POST <authority>/admin/subscriptions`) at the workflow's webhook and send `POST <authority>/admin/simulate/service-request`. On a cluster the authority sends events only to a public `https` address, unless the host is listed in `MUNICIPALITY_WEBHOOK_HOSTS`; setting it means deploying again, which puts the data back to the start.
 
 ## What only a person does
 
