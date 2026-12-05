@@ -34,9 +34,8 @@ platform:
 # closed, the sentence where the team's record and the resident's account
 # differ, the recorded format with its line, and the resident's vulnerability
 # flag. So the agent reads neither the guide nor the registry apart.
-# The agent never holds the operation that records a reply as sent. In the
-# workflow that wraps the agent, that step comes after the team leader's
-# approval.
+# The steps that draft never hold the operation that records a reply as sent.
+# In the workflow, that step comes after the team leader's approval.
 needs:
   - id: case-system
     kind: api
