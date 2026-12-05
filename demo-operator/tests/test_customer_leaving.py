@@ -34,7 +34,7 @@ TABLE = {
 ANSWERS = {
     "LIN-1321": ("OFR-1", [], "offer proposed"), "LIN-1322": ("OFR-2", [], "offer proposed"), "LIN-1323": ("-", [], "no contact"),
     "LIN-1324": ("-", [], "not a sign"), "LIN-1325": ("-", [], "no offer fits"), "LIN-1326": ("OFR-3", ["OFR-4"], "offer proposed"),
-    "LIN-1327": ("OFR-5", [], "offer proposed"), "LIN-1328": ("OFR-6", [], "offer proposed"), "LIN-1329": ("-", [], "disagree"),
+    "LIN-1327": ("OFR-5", [], "offer proposed"), "LIN-1328": ("-", [], "recorded as vulnerable"), "LIN-1329": ("-", [], "disagree"),
 }
 
 
@@ -46,6 +46,7 @@ def get(client, path, code=200, **params):
 
 OFFERS = "decide on the offers proposed, line by line"
 PROPOSALS = ["settle the records that disagree before any contact", OFFERS, "decide what to do for the lines no approved offer fits",
+             "decide with the operator's procedure for vulnerable customers whether any contact is made",
              "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"]
 
 
@@ -462,8 +463,9 @@ def test_the_catalogue_s_conditions_read_against_the_facts_give_the_design_s_off
                     and (c["least_tenure_months"] is None or facts["tenure_months"] >= c["least_tenure_months"]):
                 fitting.append(oid)
         assert fitting == expected[lid], lid
-    # the three lines of the design with no offer: no contact, not a sign, disagree. And one where no offer fits at all.
-    assert [lid for lid, (offer, _, _) in ANSWERS.items() if offer == "-"] == ["LIN-1323", "LIN-1324", "LIN-1325", "LIN-1329"]
+    # the four lines of the design with no offer: no contact, not a sign, recorded as vulnerable, disagree. And one where no
+    # offer fits at all. OFR-6 fits LIN-1328 on the facts alone: the customer record says the customer is recorded as vulnerable.
+    assert [lid for lid, (offer, _, _) in ANSWERS.items() if offer == "-"] == ["LIN-1323", "LIN-1324", "LIN-1325", "LIN-1328", "LIN-1329"]
 
 
 # ------------------------------------------------------------------ the retention list, a draft
@@ -529,12 +531,12 @@ def test_a_list_takes_the_words_as_they_stand_in_a_reply(client, store):
         {"line_id": "LIN-1323", "reasons": "CH-3 and CH-4 are met.", "offer": "none", "mark": "no_contact"},
         {"line_id": "LIN-1325", "reasons": "CH-2 is met.", "mark": "No offer fits"},
         {"line_id": "LIN-1329", "reasons": "CH-4 is met.", "offer": None, "offers_also_fitting": [], "mark": "disagree"},
-        {"line_id": "LIN-1328", "reasons": "CH-6 is met.", "offer": "ofr 6", "mark": "offer-proposed"}]}
+        {"line_id": "LIN-1328", "reasons": "CH-6 is met.", "offer": "none", "mark": "Recorded as vulnerable"}]}
     v = post(client, "/retention-lists", body)["draft"]
     assert v["segment"] == "consumer" and v["proposal"] == PROPOSALS[0]
     assert [(e["line_id"], e["offer"], e["offers_also_fitting"], e["mark"]) for e in v["entries"]] == [
         ("LIN-1326", "OFR-3", ["OFR-4"], "offer proposed"), ("LIN-1323", "-", [], "no contact"), ("LIN-1325", "-", [], "no offer fits"),
-        ("LIN-1329", "-", [], "disagree"), ("LIN-1328", "OFR-6", [], "offer proposed")]
+        ("LIN-1329", "-", [], "disagree"), ("LIN-1328", "-", [], "recorded as vulnerable")]
 
 
 def test_a_list_is_refused_when_an_entry_names_an_offer_the_catalogue_does_not_hold(client, store):
@@ -570,6 +572,41 @@ def test_a_list_is_refused_when_it_proposes_an_offer_for_a_customer_who_may_not_
     assert store.data == before
     # the customer of LIN-1329 is allowed on the record: the system does not read the contact's note, so it does not refuse
     assert post(client, "/retention-lists", {"entries": [entry("LIN-1329", offer="OFR-3", mark="offer proposed")]})["applied"] is True
+
+
+def test_the_marker_comes_with_the_customer_of_each_line_and_is_not_a_measure(client):
+    listed = consumer(client)
+    marked = listed["LIN-1328"]["customer"]["vulnerable"]
+    assert marked == {"recorded_as_vulnerable": True, "recorded_on": "2026-07-31", "recorded_by_role": "care team leader",
+                      "sentence": "The customer record of CUS-1118 says the customer is recorded as vulnerable, recorded on 31 Jul "
+                                  "2026 by the care team leader."}
+    assert [lid for lid, item in listed.items() if item["customer"]["vulnerable"]["recorded_as_vulnerable"]] == ["LIN-1328"]
+    assert listed["LIN-1321"]["customer"]["vulnerable"]["sentence"] == (
+        "The customer record of CUS-1111 does not record the customer as vulnerable.")
+    assert one(client, "LIN-1328")[0]["customer"]["vulnerable"] == marked
+    facts = listed["LIN-1328"]["added_by_the_operator"]["facts_an_offer_turns_on"]
+    assert "vulnerable" not in facts["sentence"] and listed["LIN-1328"]["added_by_the_operator"]["measures_met"] == ["CH-6"]
+
+
+def test_a_list_is_refused_when_it_leaves_the_marker_off_or_puts_it_on(client, store):
+    if not catalogue_is_built(store):
+        pytest.skip("the catalogue does not hold the approved offers yet")
+    before = copy.deepcopy(store.data)
+    off = post(client, "/retention-lists", {"entries": [entry("LIN-1321"), entry("LIN-1328", offer="OFR-6", mark="offer proposed")]}, 409)
+    assert off["applied"] is False and off["detail"] == (
+        "The customer record says the customer of 1 entry is recorded as vulnerable, and the entry is not marked recorded as "
+        "vulnerable with no offer: LIN-1328 (customer CUS-1118, marked offer proposed, offer OFR-6). A line of a customer recorded "
+        "as vulnerable is marked recorded as vulnerable, with no offer. Nothing was saved.")
+    assert "LIN-1328 (customer CUS-1118, marked no offer fits, offer -)" in post(
+        client, "/retention-lists", {"entries": [entry("LIN-1328", offer="-", mark="no offer fits")]}, 409)["detail"]
+    assert "LIN-1328 (customer CUS-1118, marked recorded as vulnerable, offer OFR-6)" in post(
+        client, "/retention-lists", {"entries": [entry("LIN-1328", offer="OFR-6")]}, 409)["detail"]
+    on = post(client, "/retention-lists", {"entries": [entry("LIN-1325", mark="recorded as vulnerable")]}, 409)
+    assert on["detail"] == ("The customer record does not record the customer as vulnerable for 1 entry marked recorded as "
+                            "vulnerable: LIN-1325 (customer CUS-1115). Only the operator's own record says a customer is "
+                            "recorded as vulnerable. Nothing was saved.")
+    assert store.data == before
+    assert post(client, "/retention-lists", {"line_id": "LIN-1328", "entries": [entry("LIN-1328")], "proposal": PROPOSALS[3]})["applied"] is True
 
 
 def test_a_list_that_names_lin_1339_answers_404_and_saves_nothing(client, store):

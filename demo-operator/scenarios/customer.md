@@ -8,7 +8,7 @@ No agent of the fraud and security group holds an operation of this first part. 
 
 | Record | Ids | What it carries |
 |---|---|---|
-| Customer | `CUS-10xx`, `CUS-11xx` | the name, whether a person or a business, the date of birth and the identity document the operator holds for a person, whether the customer may be contacted for marketing |
+| Customer | `CUS-10xx`, `CUS-11xx` | the name, whether a person or a business, the date of birth and the identity document the operator holds for a person, whether the customer may be contacted for marketing, whether the customer is recorded as vulnerable |
 | Account | `ACC-11xx`, `ACC-12xx` | the customer, the service address, the billing address, the contact number, the people recorded as authorised, the notes (each with its author's role and its date), the changes made on the account (each with what changed, the channel and the date), and a business's own block of numbers where it has one |
 | Line | `LIN-12xx` to `LIN-14xx` | the phone number, the kind, the plan, the status, the date it was opened, the record of how it was opened (the identity document number and the service address given then), and the SIM with the date and time it last changed |
 
@@ -33,6 +33,19 @@ Phone numbers start `+999 555`, a country code no real country uses. A SIM's id 
 - `get_customer` gives one customer with every account and line.
 - `get_line` gives one line with its account and its customer.
 - `search_customers` matches any one word of a name, or a whole phone number with or without spaces. With nothing sent it lists every customer.
+
+### Recorded as vulnerable
+
+The customer record carries one marker, `vulnerable`: whether the customer is recorded as vulnerable, the date it was recorded and the role of the person who recorded it, with a sentence. Care staff set it by the operator's procedure for vulnerable customers. No agent sets it, clears it or judges it. It carries no reason: no health, money or family detail is kept with it, and no read returns one. Every read of a customer, an account or a line gives it with the customer, and the systems the churn, fraud, complaint and dispute work reads give it with the line, the account, the complaint or the dispute.
+
+| Customer | Recorded | Case it shows in |
+|---|---|---|
+| CUS-1118 Rufus Dunstable | 31 Jul 2026, by the care team leader | LIN-1328, signs of leaving |
+| CUS-1106 Sunniva Harrowgate | 24 Oct 2025, by the care team leader | ACC-1106, fraud patterns |
+| CUS-1024 Cuthbert Ainsley | 1 Jul 2026, by the care team leader | CMP-1504, complaints |
+| CUS-1050 Fenwick Arbuthnot | 1 Feb 2026, by the care team leader | DSP-4205, bill disputes |
+
+The sentence for a marked customer: "The customer record of CUS-1118 says the customer is recorded as vulnerable, recorded on 31 Jul 2026 by the care team leader." For every other customer: "The customer record of CUS-1111 does not record the customer as vulnerable."
 
 ### A record the system does not hold
 

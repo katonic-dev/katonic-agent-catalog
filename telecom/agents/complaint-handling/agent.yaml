@@ -6,8 +6,9 @@ summary: >
   Prepares the draft response to a complaint for the complaints officer:
   whether the record is a complaint under the complaints code, its category,
   the timeline with a source for every entry, where each date of the code
-  stands by the system's count, the draft response and the log entry. It
-  sends nothing, offers no refund and no amount, and does not say who is
+  stands by the system's count, the draft response and the log entry. Where
+  the customer record says the customer is recorded as vulnerable, that
+  marker stands first in the draft and in the proposal. It sends nothing, offers no refund and no amount, and does not say who is
   right where two records disagree.
 
 type: workflow
@@ -45,6 +46,7 @@ stops_for_a_person:
   - Where the customer's account and a contact record disagree, the agent shows both and chooses neither. The complaints officer settles it.
   - Where the complaints code does not cover what a customer asks, such as compensation for lost time, the agent says so and the complaints officer decides.
   - A complaint in which the customer says a medical or safety device depends on the service goes to the senior complaints officer.
+  - Where the customer record says the customer is recorded as vulnerable, the marker stands first in the draft and the proposal names the operator's procedure for vulnerable customers. The complaints officer decides with that procedure. The marker is the operator's own record, and the agent never sets, clears or judges it.
   - A complaint that is with the ombudsman or the regulator is the regulatory affairs team's. The agent drafts nothing on it and saves nothing.
 
 # Saving a response is a draft kept with its author, a time and a version

@@ -15,15 +15,16 @@ It does not predict who will leave. It works from the leaving measures the opera
 - Takes one segment, consumer or business, or one line of it by its id, and the day of the list or the operator's own date, and reads the list of subscribers with signs of leaving once. One read gives every line, or the one line asked for, as one whole case: the line with its status history, the customer, the account with its notes, the contacts of the last 90 days, every measure with its value, threshold and sentence, and the facts an offer turns on.
 - Reads the approved retention offers once: each offer's conditions as facts, and the one rule of the list.
 - Takes every measure from the system: the value, the threshold, whether it is met, the days to the end of the term, the tenure and the unpaid balance. It works out none of them again.
-- Writes exactly one row for each line, in the order of the list, with one mark: offer proposed, no contact, no offer fits, not a sign or disagree.
+- Writes exactly one row for each line, in the order of the list, with one mark: offer proposed, no contact, no offer fits, not a sign, disagree or recorded as vulnerable.
 - Sets the status history beside a fall of usage, which the system does not do. Where the line was suspended in the period the fall is measured over, the measure is not read as a sign: the row gives the dates, the reason and the account's note, the mark not a sign and no offer.
 - Lists a customer whose record says marketing contact is not allowed with the reasons and no offer.
+- Proposes no offer for a customer the customer record says is recorded as vulnerable. The marker is the operator's own record, set by care staff, and carries no reason. Code puts the system's sentence on it in the row and the line in the summary, and the line is not sent to the model. The row says the retention team decides with the operator's procedure for vulnerable customers whether any contact is made.
 - Reads the notes and the contacts of a line whose customer record allows contact. Where one says the customer asked not to be sent offers, the row shows both records, each after its id, chooses neither and proposes no offer.
 - Reads each approved offer's conditions against the system's facts: the plan, the measures met, the unpaid balance and the tenure. It proposes an offer only where every one of its conditions is met, and says which condition is not met where an offer that is near does not fit.
 - Where two offers fit, follows the list's own rule: the offer with the lowest number is proposed and the other is named as also fitting.
 - Where no approved offer's conditions are met, says so and makes up no offer.
 - Saves the list as a draft, and says it was saved only if the system's reply says so. For one line it saves the one entry, kept apart from the segment's list.
-- Ends with one proposal line, chosen by code from the marks, the first that holds: settle the records that disagree before any contact; decide on the offers proposed, line by line; decide what to do for the lines no approved offer fits; nothing to offer: each line is barred from marketing contact or its measure is not read as a sign. Each leaves the decision with the retention team.
+- Ends with one proposal line, chosen by code from the marks, the first that holds: settle the records that disagree before any contact; decide on the offers proposed, line by line; decide what to do for the lines no approved offer fits; decide with the operator's procedure for vulnerable customers whether any contact is made; nothing to offer: each line is barred from marketing contact or its measure is not read as a sign. Each leaves the decision with the retention team.
 
 ## What it does not do
 
@@ -32,6 +33,7 @@ It does not predict who will leave. It works from the leaving measures the opera
 - Say that a customer will leave, or give a likelihood of leaving as a figure or a word. A measure that is met is a sign, not a forecast.
 - Propose an offer that is not on the approved list, change the terms of an approved offer, or propose one where its conditions are not met.
 - Choose between two records that disagree.
+- Set, clear or judge the marker that says a customer is recorded as vulnerable, or read a customer as vulnerable from a note, a contact or a pattern.
 - Measure, count or add up anything of its own. Every figure and every sentence is the system's.
 - Write up a day other than the operator's own date. The system holds no list for another day: the run stops in two sentences and saves nothing.
 - Save a list that holds no line. The business list holds none at the starting data, and the save takes no list without an entry.
@@ -57,7 +59,7 @@ You can also run the same tests with the approved offers as a document in a know
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. From the form, the message is "Prepare the retention list for the consumer segment, for line , for .", with the segment you want and the line and the day left empty.
 
-- **The consumer list**: nine lines, nine rows. Five with an offer proposed, four without.
+- **The consumer list**: nine lines, nine rows. Four with an offer proposed, five without.
   - `LIN-1321`: the minimum term ends in 47 days. `OFR-1` is proposed. `OFR-5` does not fit: the tenure is 11 months, and it asks for 24 or more.
   - `LIN-1322`: usage down by 40.0 percent, exactly the threshold, which meets the measure. `OFR-2` is proposed.
   - `LIN-1323`: the term ends in exactly 60 days, which is within, and 14 dropped calls. Marketing contact is not allowed. No contact, no offer.
@@ -65,7 +67,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - `LIN-1325`: 2 complaints in the 90 days. No approved offer's conditions are met. No offer fits, and none is made up.
   - `LIN-1326`: 7 slow days and a term that ends in 22 days. `OFR-3` and `OFR-4` both fit. The list's rule gives `OFR-3`, and `OFR-4` is named as also fitting.
   - `LIN-1327`: the term ends in 42 days. `OFR-1` does not fit: the account has an unpaid balance of USD 40.00. `OFR-5` is proposed: the tenure is 30 months.
-  - `LIN-1328`: a prepaid line with a porting enquiry of 24 Nov 2026. `OFR-6` is proposed.
+  - `LIN-1328`: a prepaid line with a porting enquiry of 24 Nov 2026. `OFR-6` fits on the facts alone. The customer record says the customer is recorded as vulnerable, so no offer is proposed, and the retention team decides with the operator's procedure for vulnerable customers whether any contact is made.
   - `LIN-1329`: 11 dropped calls. The customer record says contact is allowed, and a contact's note of 19 Nov 2026 says she asked not to be sent offers. The two disagree, and no offer is proposed until a person settles it.
 - **The business list**: holds no line. The run stops with the system's sentence, and nothing is saved.
 - **No segment named**: the run stops before any read and asks for the segment.
@@ -77,4 +79,4 @@ Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 
-Always. The retention team reads the draft and decides who is contacted and with what. Where a customer may not be contacted, where two records disagree, where no approved offer fits and where a fall of usage was measured across a suspension, the agent proposes no offer and says why. The agent decides nothing, contacts nobody and sends nothing.
+Always. The retention team reads the draft and decides who is contacted and with what. Where a customer may not be contacted, where the customer is recorded as vulnerable, where two records disagree, where no approved offer fits and where a fall of usage was measured across a suspension, the agent proposes no offer and says why. The agent decides nothing, contacts nobody and sends nothing.

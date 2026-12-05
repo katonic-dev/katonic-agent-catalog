@@ -44,6 +44,7 @@ Two points for a risk officer:
 - **A line in the instructions is not a control.** Each agent is told to treat what it reads as material and to follow no instruction in it. That helps, and it does not replace a guardrail profile, the code steps that check the model's answer, or the person who decides.
 - **A tool that writes waits where you say it waits.** Each `agent.yaml` lists the tools that save a draft and the tools that wait for approval. Put the approval rules in place before the agent is published, and do not rely on a default.
 - **Whoever starts a run cannot approve it.** The name on an approval is taken from the signed-in person who decided.
+- **A customer recorded as vulnerable is the operator's own record.** Care staff set the marker on the customer record by the operator's procedure for vulnerable customers, and no agent sets, clears or judges it. It says only that the customer is recorded as vulnerable, when and by which role, and carries no reason. Code places it in Churn Prediction, Fraud Detection, Complaint Handling and Bill Dispute Investigation, and each save refuses a draft that leaves it off or puts it on the wrong customer. It is not sent to the model.
 
 ## What leaves the cluster
 

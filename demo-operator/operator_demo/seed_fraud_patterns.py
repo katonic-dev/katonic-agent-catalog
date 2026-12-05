@@ -80,7 +80,9 @@ def customer_records(today: date) -> dict:
         customer("CUS-1103", "Idris Fenmoor", date_of_birth="1990-02-27", document_number=D_FENMOOR),
         customer("CUS-1104", "Tallowby Cab Company", kind="business", document_kind="business registration", document_number=D_CABS),
         customer("CUS-1105", "Perrin Aldgate", date_of_birth="1988-09-14", document_number=D_ALDGATE),
-        customer("CUS-1106", "Sunniva Harrowgate", date_of_birth="1969-01-22", document_number=D_HARROW),
+        # recorded as vulnerable by care staff, by the operator's own procedure. The marker carries no reason.
+        customer("CUS-1106", "Sunniva Harrowgate", date_of_birth="1969-01-22", document_number=D_HARROW,
+                 recorded_as_vulnerable_on=d_ago(today, 400)),
         customer("CUS-1107", "Corwin Ashlake", date_of_birth="1993-07-08", document_number=D_ASHLAKE),
         customer("CUS-1108", "Marguerite Dunmore", date_of_birth="1981-12-30", document_number=D_DUNMORE),
     ]

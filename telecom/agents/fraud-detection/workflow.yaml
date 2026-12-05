@@ -31,7 +31,7 @@ result: workflow             # the reply of the last Code step, step 9 of workfl
 # desk) is set when you build the workflow.
 result_goes_to: The fraud desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each of the right-answer tests that workflow/README.md lists as answered (both fields left empty, the night 28 Nov 2026, then ACC-1101, ACC-1103, ACC-1104 and ACC-1107). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each of the right-answer tests that workflow/README.md lists as answered (both fields left empty, the night 28 Nov 2026, then ACC-1101, ACC-1103, ACC-1104, ACC-1106 and ACC-1107). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved referral lists. The draft of a run with the account empty holds eight entries and names no account without an entry. The draft of a run for one account holds that one entry, is read with the account's id, and the night's referral list gains no version.
   - The operator holds no decision of the fraud desk after any run, and every line's status is as it was.
   - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.

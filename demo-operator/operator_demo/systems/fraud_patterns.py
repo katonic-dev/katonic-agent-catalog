@@ -18,7 +18,7 @@ from pydantic import Field
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import clock, d_ago, days_between, long_date, long_time, minutes_between, usd
-from ..seed_customer import account_whole
+from ..seed_customer import account_whole, is_vulnerable
 from ..seed_fraud_patterns import (FP1_KM, FP1_MINUTES, FP2_LINES, FP3_LINES, FP4_CALLS, FP5_CALLS, FP6_TIMES, FP7_DAYS,
                                    FP7_MINUTES, LIST_ID, PERIOD_DAYS, PREFIX, distance_km)
 from ..store import now_iso
@@ -27,7 +27,8 @@ PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
 CANNOT = "cannot be told"
 
 PROPOSED = Literal["refer", "no referral", "needs a person"]
-MARK = Literal["met", "explained on the record", "patterns silent", "disagree", "worth a look", "not met"]
+MARK = Literal["met", "explained on the record", "patterns silent", "disagree", "worth a look", "not met", "recorded as vulnerable"]
+VULNERABLE = "recorded as vulnerable"
 DECISION = Literal["investigate", "keep under watch", "no further action"]
 
 _FP_TOKEN = re.compile(r"\bFP[\s\-_]*(\d+)\b", re.IGNORECASE)
@@ -72,14 +73,17 @@ class FraudReferralRow(ForgivingModel):
     mark: MARK = Field(..., description="met: the system gives the pattern as met. explained on the record: the pattern is met and "
                        "a note or a record of the account gives a reason for the measure. patterns silent: a note or a record "
                        "raises a point that none of the seven patterns covers. disagree: two records say different things. worth "
-                       "a look: another point for the fraud desk. not met: the row of an account on which no pattern is met.")
+                       "a look: another point for the fraud desk. not met: the row of an account on which no pattern is met. "
+                       "recorded as vulnerable: the row that gives the customer record's marker, for an account whose "
+                       "customer the record says is recorded as vulnerable, and for no other account.")
 
 
 class FraudReferralEntry(ForgivingModel):
     account_id: str = Field(..., min_length=1, description="The account the entry is for, as the list gave it, for example ACC-1190.")
     proposed: PROPOSED = Field(..., description="The proposed step for this account. refer: a pattern is met and nothing on the "
                                "record bears on it. no referral: nothing is met and no point is raised. needs a person: a note or "
-                               "a record bears on the measure, two records disagree, or the patterns are silent on what was seen. "
+                               "a record bears on the measure, two records disagree, the patterns are silent on what was seen, or a pattern is "
+                               "met on an account whose customer is recorded as vulnerable. "
                                "It is a proposal to the fraud desk and decides nothing.")
     rows: list[FraudReferralRow] = Field(default_factory=list, description="The rows of this account: one for each pattern that is "
                                          "met, one for each point a note or a record raises, and one row marked not met for an "
@@ -516,7 +520,9 @@ def register(app, ctx: Ctx) -> None:
         out = {
             "account_id": aid,
             "account": account,
-            "customer": {k: whole["customer"][k] for k in ("id", "name", "kind")},
+            "customer": {**{k: whole["customer"][k] for k in ("id", "name", "kind")},
+                         "vulnerable": ({k: whole["customer"]["vulnerable"][k] for k in ("recorded_as_vulnerable", "sentence")}
+                                        if short else whole["customer"]["vulnerable"])},
             "lines": [{k: ln[k] for k in ("id", "number", "kind", "opened", "status")} for ln in whole["lines"]],
             "notes_on_the_account": whole["notes"],
             "measurement_worked_out": measure(whole, short),
@@ -532,7 +538,9 @@ def register(app, ctx: Ctx) -> None:
     ACCOUNT_FIELDS = (
         "For the account it gives, in the fields this work uses: the account (its id, whether consumer or business, the date "
         "it was opened, the service address, and the block of numbers a business has for its own use where there is one); the "
-        "customer (id, name, person or business); each line (id, number, kind, the date it was opened, its status); the notes on "
+        "customer (id, name, person or business, and the customer's marker: whether the customer record says the customer "
+        "is recorded as vulnerable, with a sentence that gives the day it was recorded and the role that recorded it, and no "
+        "reason); each line (id, number, kind, the date it was opened, its status); the notes on "
         "the account, each with its author's role, its date and its text; and the measurement. The measurement holds the seven "
         "patterns in order, FP-1 to FP-7, each with the measured value in words (measured), the threshold in words (threshold), the standing (met, not "
         "met, or cannot be told) and a sentence that gives the figures, names the records by id and says which way the limit "
@@ -547,7 +555,8 @@ def register(app, ctx: Ctx) -> None:
 
     SHORT = ("On the list, the records behind a value (the registrations, the line-opening records, the hour, the day, the "
              "bills, each by id with its few facts) are given only for a pattern that is met: for a pattern that is not met the "
-             "sentence carries the figures. The read of one account by its id gives the records behind every pattern. ")
+             "sentence carries the figures. The customer's marker is given as whether and its sentence. The read of one account by "
+             "its id gives the records behind every pattern, and the marker with its day and role as fields. ")
 
     LIMITS = ("A value exactly on a threshold meets its pattern: exactly 50 km, exactly 20 minutes, exactly 4 lines, exactly 5 "
               "lines, exactly 200 calls, exactly 10 calls, exactly 5.0 times and exactly 60 minutes all meet. A count in the period "
@@ -661,9 +670,11 @@ def register(app, ctx: Ctx) -> None:
          "list, and the answer names the accounts of the list that have no entry. This is a draft: stored with who wrote "
          "it, a time and a version number, with earlier versions kept, and with the system's own measurement of each account "
          "beside the entry. It changes nothing else: no account, line or decision is touched, nobody is referred and no line is "
-         "suspended. Refused with 409, and nothing saved, in four cases, each named in the refusal: an entry names an account "
+         "suspended. Refused with 409, and nothing saved, in six cases, each named in the refusal: an entry names an account "
          "that is not on the night's list; a row names a pattern the operator does not have (anything other than FP-1 to FP-7); "
-         "an entry proposes refer with no row; an entry proposes no referral with a row marked met. With account_id, also when "
+         "an entry proposes refer with no row; an entry proposes no referral with a row marked met; the entry of an account whose "
+         "customer is recorded as vulnerable holds no row marked recorded as vulnerable, or proposes refer; an entry of any "
+         "other account holds a row marked recorded as vulnerable. With account_id, also when "
          "the body holds any other entry than the one for that account. A mark or a proposed step "
          "that is not one of the fixed choices is refused with 422.")
     def save_fraud_referral(body: FraudReferral):
@@ -693,6 +704,17 @@ def register(app, ctx: Ctx) -> None:
                 problems.append(f"The entry for {aid} proposes refer and holds no row: a referral names what was measured.")
             if entry.proposed == "no referral" and any(r["mark"] == "met" for r in rows):
                 problems.append(f"The entry for {aid} proposes no referral and holds a row marked met.")
+            cus = account_whole(d(), aid)["customer"]
+            marked = any(r["mark"] == VULNERABLE for r in rows)
+            if is_vulnerable(cus) and not marked:
+                problems.append(f"The customer record of {cus['id']} says the customer of {aid} is recorded as vulnerable, and the "
+                                f"entry for {aid} holds no row marked recorded as vulnerable.")
+            if is_vulnerable(cus) and entry.proposed == "refer":
+                problems.append(f"The entry for {aid} proposes refer, and the customer record of {cus['id']} says the customer is "
+                                "recorded as vulnerable: a person looks first, so the entry proposes needs a person.")
+            if marked and not is_vulnerable(cus):
+                problems.append(f"The entry for {aid} holds a row marked recorded as vulnerable, and the customer record of "
+                                f"{cus['id']} does not record the customer as vulnerable. Only the operator's own record says so.")
             entries.append({"account_id": aid, "proposed": entry.proposed, "rows": rows})
         if problems:
             raise conflict("Nothing was saved. " + " ".join(problems))

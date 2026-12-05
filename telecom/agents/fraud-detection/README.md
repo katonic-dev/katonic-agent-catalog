@@ -17,10 +17,11 @@ It does not detect fraud itself. It works from the accounts the operator's own n
 - Reads the written patterns once. They give each pattern's title, which goes into the table, and the text of its test, which a note is read against before a row says that no pattern covers it.
 - Takes every measure from the system: the value, the threshold, whether a pattern is met, the count of lines in the period and which line is outside it. A measure the system cannot tell is written as cannot be told, never as zero.
 - Has a model read only the notes on the accounts, with three marks to choose from, and hold each mark to the records: a note explains a pattern only if the system gives that pattern as met on the same account, and a note raises a point only if the system's calls by day show the line in use on the note's day or after it.
-- Writes one row for each pattern that is met, one row for an account on which nothing is met, one row for each point a note and the records raise, one row where the system says the two service addresses are not the same, and one row for each pattern that cannot be told. Every row names its account and has one mark: met, explained on the record, patterns silent, disagree, worth a look or not met.
+- Writes one row for each pattern that is met, one row for an account on which nothing is met, one row for each point a note and the records raise, one row where the system says the two service addresses are not the same, one row for each pattern that cannot be told, and one row for the customer's marker where the customer record says the customer is recorded as vulnerable. Every row names its account and has one mark: met, explained on the record, patterns silent, disagree, worth a look, not met or recorded as vulnerable.
 - Gives each account one proposed step, from its marks: refer, no referral or needs a person.
 - Where a note on the account explains a pattern that is met, shows the note beside the pattern with its date and its author's role, and proposes that a person looks. The account stays in the list and is not a plain referral.
 - Where a note and the records raise a point no written pattern covers, says so and proposes that a person looks.
+- Where the customer record says the customer is recorded as vulnerable, gives the system's sentence on the marker in a row of its own and in the summary, and does not propose the account for referral by the patterns alone: a referral can end in a bar on a customer who may be the victim, so a person looks first. The marker is the operator's own record, set by care staff, and carries no reason. Code places it, and it is not sent to the model.
 - Where the system says the address the account holds and the address the line-opening records give are not the same, shows both, each after the id of the record that gives it, and chooses neither.
 - Saves the referral list as a draft, and writes the reply only if the system's reply says the draft was applied and it holds what was checked. For one account it saves the one entry, kept apart from the night's referral list.
 - Ends with one proposal line, chosen by code from the proposed steps, the first that holds: look first at the accounts marked needs a person; decide on the accounts proposed for referral; nothing to refer: no pattern is met on the accounts listed. Each leaves the decision with the fraud desk.
@@ -51,13 +52,13 @@ The written patterns are also in [`telecom/library/fraud/fraud-patterns.md`](../
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. From the form, the message is "Prepare the fraud referral for account  for the night of ." with both fields left empty, for the whole list of the operator's own date, 28 Nov 2026.
 
-- **The whole night's list**: eight accounts, twelve rows. Four proposed refer, three needs a person, one no referral.
+- **The whole night's list**: eight accounts, thirteen rows. Three proposed refer, four needs a person, one no referral.
   - `ACC-1101`: no pattern met. Its line registered 64 km apart with 55 minutes between, and the pattern asks for 20 minutes or fewer. No referral.
   - `ACC-1102`: one line registered at two sites 64 km apart with 12 minutes between. Met. Refer.
   - `ACC-1103`: 4 lines opened on one identity document in the period, exactly the threshold. A fifth line was opened before the period and is not counted. Met. Refer. The billing pattern cannot be told, because the account has no earlier bill.
   - `ACC-1104`: 264 short calls in one hour to one range of numbers. Met by the system's figure. The range is the account's own block, and a note of 14 Sep 2026 by the business account manager gives a reason. Explained on the record. Needs a person.
   - `ACC-1105`: usage charges of USD 412.60 so far against an average of USD 38.20, which is 10.8 times. Met. Refer.
-  - `ACC-1106`: 37 calls arrived from another operator presenting the line's number, and the line's own records show no such call. Met. Refer.
+  - `ACC-1106`: 37 calls arrived from another operator presenting the line's number, and the line's own records show no such call. Met. The customer record says the customer is recorded as vulnerable, so a second row gives the marker and the account is not proposed refer. Needs a person.
   - `ACC-1107`: no pattern met. A note of 24 Nov 2026 says the SIM was reported lost, and the line made 14 calls on 26 Nov 2026. The patterns are silent. Needs a person.
   - `ACC-1108`: no pattern met. The account gives one service address and the three line-opening records give another. The two disagree. Needs a person.
 - **One account of the list**: the same rows for that account, and a draft with its one entry, kept apart from the night's referral list.
@@ -70,4 +71,4 @@ Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 
-Always. The fraud desk reads the draft and decides on every account. Only the fraud desk's own decision can ask for a line to be suspended. Where a note explains a pattern, where the patterns are silent on a point, and where two records disagree, the agent proposes that a person looks and chooses nothing. The agent decides nothing, refers nobody and suspends nothing.
+Always. The fraud desk reads the draft and decides on every account. Only the fraud desk's own decision can ask for a line to be suspended. Where a note explains a pattern, where the patterns are silent on a point, where two records disagree, and where a pattern is met on the account of a customer recorded as vulnerable, the agent proposes that a person looks and chooses nothing. The agent decides nothing, refers nobody and suspends nothing.
