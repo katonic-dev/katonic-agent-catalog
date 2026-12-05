@@ -99,5 +99,8 @@ CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8499"]
 # Public Contract Notice Draft
 CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"]
 
+# Councillor Interest Agenda Check
+CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4799"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
