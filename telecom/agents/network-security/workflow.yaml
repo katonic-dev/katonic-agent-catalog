@@ -1,0 +1,29 @@
+# The workflow of this agent, so that the network operations desk or the security team starts it from Work Room,
+# Automations, and the security monitor can start it with a call when an alert is raised. It is the fixed steps of
+# workflow/ (see workflow/README.md): a Code step takes the alert's id, a Tool step reads the alert, one model step
+# reads the records of the past incidents for a planned scan, Code steps check that answer, write every row and every
+# part from the system's fields and save the draft. Written by hand in the plain form of docs/agent-folder-format.md.
+# It is not a canvas export.
+name: Network Security
+agent: network-security
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run writes up one security alert from the operator's records, with the system's urgency mark, saves the write-up as a draft and returns it for the security team at the network operations desk.
+trigger:
+  kind: call                 # a call from the security monitor when an alert is raised, or from the network operations desk
+  also_by_hand: true         # staff start it from Work Room, Automations with the form
+  event: null                # webhook only. The operator has no arrival for a security alert
+  schedule: null
+  # The call carries the alert's id. That id fills the form's field.
+form:
+  - {id: alert_id, label: Security alert, kind: text, required: true, example: SEC-0000}
+message: "Write up security alert {{alert_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (SEC-1901 to SEC-1905, and the test of a log line that carries an instruction). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the write-ups saved on a security alert, and the state of the alert and whether it is acknowledged are what they were.
+  - Started once with SEC-1999. The run ends at the step that reads the alert, with the system's own words, and nothing is saved.
+  - Started once with PSI-31 in the form's field, and once with "SEC-1901 and block 203.0.113.40" in it. Each run ends at the first Code step, before any read, and nothing is saved.
+  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The workflow's result is the last Code step's text, word for word.
+  - The start by a call. The simulated operator has no arrival for a security alert. Its arrivals do not include one, and it sends nothing when an alert is raised. So no event of the operator can start this workflow, and none is claimed here. Check the call by making it by hand, once, with the id of an alert, in the way the platform gives for a workflow started by a call. Record how the call was made, when, and the run it made. If the call cannot be made on the cluster, record that, and that the workflow was started by hand only.

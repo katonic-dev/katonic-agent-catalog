@@ -226,7 +226,6 @@ def page() -> str:
     add("Never change `instructions.md` to make a test pass. Record the reply word for word and decide which side is wrong: the instructions, the test or the operator's data.")
     add("")
     add("- **An agent of the team builder** is a manager with specialists. Build each specialist first as a chat agent with its own tools, then the manager with the specialists attached: the agent's README gives the order.")
-    add("- **An autonomous agent** is started with one id and works to the end without a further message.")
     add("")
     add("### Runbook Q&A and Plan and Product Q&A with documents")
     add("")

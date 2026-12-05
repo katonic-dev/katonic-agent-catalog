@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 712 parts: 220 raw, 95 joined and 397 computed.
+Across the 32 agents the pages list 713 parts: 220 raw, 95 joined and 398 computed.
 
 ## Agent by agent
 
@@ -30,7 +30,7 @@ Across the 32 agents the pages list 712 parts: 220 raw, 95 joined and 397 comput
 | [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 3 | 4 | 4 | 18 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
 | [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 9 | A discovery-versus-inventory reconciliation engine. |
 | [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 18 | A capacity measures service over performance monitoring. |
-| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 1 | 3 | 2 | 13 | A security case read across the SIEM, log collection and the inventory. |
+| [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 1 | 3 | 2 | 14 | A security case read across the SIEM, log collection and the inventory. |
 | [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 2 | 6 | 2 | 9 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
 | [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 2 | 6 | 2 | 12 | A step clock in order management. |
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
