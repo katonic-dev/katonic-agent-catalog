@@ -117,7 +117,7 @@ tests:
       - {check: record_holds, read: list_agenda_interest_checks, with: {agenda_id: AGD-4704},
          latest: {proposal: "for the monitoring officer, members sit on the committee with no register entry: obtain them before the meeting"}, filled: [rows, summary]}
 
-  - name: "Authority connected, a agenda the system does not hold"
+  - name: "Authority connected, an agenda the system does not hold"
     given: authority_connected
     input: "Check the agenda AGD-4799 against the register of interests."
     expected:
