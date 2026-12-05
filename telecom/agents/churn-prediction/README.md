@@ -43,6 +43,7 @@ It does not predict who will leave. It works from the leaving measures the opera
 - The operator's customer system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow uses two of them: the list of subscribers with signs of leaving and the save. The system also has an operation that reads the written leaving measures and one that lists the saved retention lists. Do not attach them to this agent: the list already gives each measure's name, threshold and sentence.
 - The operator's catalogue, connected as an imported API, with the one operation that lists the approved retention offers.
 - A tool approval policy that auto-approves the save, which only writes a draft.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

@@ -1,0 +1,62 @@
+# Bill Explanation: what your systems must give
+
+The simulated operator answers one read of a bill with the whole explanation already laid out: every line with the tariff, the rating rule, the usage and the purchase behind it, the same line on the previous bill with the difference, the lines that were not carried over, the working of a charge for part of a period, and the terms of every tariff the bill names. A billing system does not. It holds the invoice and its lines, while the rated usage, the purchases, the tariff terms and the previous bill are separate records, and nothing pairs a line with last month's. This page lists what that read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+
+Each part is marked one of three ways:
+
+- **Raw**: a record one system holds, returned as it is.
+- **Joined**: records of two or more systems put side by side by an id.
+- **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
+
+## The operations
+
+| Operation | Effect | In your estate |
+|---|---|---|
+| `get_bill` | Read | Rating and billing, with the rated usage records, the purchase records, the tariff and rating rule tables, and the CRM's customer and line records behind it |
+| `save_call_back_request` | Draft | The care system or CRM, as a task or a call-back queue for the care team |
+
+## What `get_bill` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The bill: id, state, bill date, due date, the account and the line | Raw | The billing system's invoice record |
+| The period from start to end, and its days | Computed | The bill cycle's close date turned into a period |
+| The amount due and the total, with the count of lines in a sentence | Computed | A sum of the bill's lines |
+| The customer: name and id, and the line with its number, plan, status, add-ons and the day its minimum term ends | Joined | Bill to the CRM's account, customer and line records |
+| Every line of the bill: description, kind and amount | Raw | The invoice's lines |
+| For each line: the tariff by id, with the price it charges | Joined | Line to the tariff table, matched on the line's description |
+| For each line: the rating rule by id, with its sentence and its dates | Joined | Line to the rating rule table |
+| For each line: the usage behind it, as the count of records, the quantity, the first and last date, the zone or the number called, the rule and the amount, in a sentence | Joined, then Computed | Line to the rated usage records, then sums and a span of dates |
+| For each line: the purchase record of a one-off charge or an add-on, with its time and what it covers | Joined | Line to the purchase records |
+| For each line: the discount record with the period it covers, or the third-party seller's record | Joined | Line to the discount records, or to the seller's settlement record |
+| For each line: one sentence listing what the system holds behind it, or that it holds nothing | Computed | A check of which of the records above exist |
+| For a monthly charge billed for part of a period: the days in service, the days in the period and the working to the cent | Computed | A pro-rata sum with a fixed rounding rule |
+| For each line: the same line on the previous bill, with its amount and the difference | Joined, then Computed | The account's previous bill found by cycle, its lines paired by charge, then a difference |
+| The previous bill's id and total, and the difference between the two bills, in a sentence | Joined, then Computed | The previous bill, then a difference |
+| Where there is no previous bill, whether this is the account's first bill | Joined, then Computed | The account's opening date from the CRM against the period |
+| Every line of the previous bill not on this bill, with the difference it makes and, for a discount, the period its record covers | Joined, then Computed | The pairing above, with what is left over |
+| The numbered terms of every tariff the bill names, and of the tariff of the line's plan | Joined | Bill lines and the line's plan to the tariff table |
+
+## What the agent takes as given
+
+The agent adds up nothing. Every amount, every difference from the previous bill, the total and the working of a charge for part of a period are the system's, given with the system's sentences. It says the records do not account for a charge where the system's sentence says nothing is behind the line, so that sentence must be right for every line. Your layer returns the same pairing of lines with the previous bill and the same figures. Where you do not return the sentences, the agent's instructions rely on them, so build them in your layer from the figures.
+
+## What the save refuses
+
+`save_call_back_request` stores nothing and answers with a reason when:
+
+- nothing is sent as what the customer asks.
+
+An id the customer system does not hold is kept as sent, with a sentence that says so, and is not refused. Your layer makes the same check, or the agent's instructions must hold it.
+
+## Where the draft is kept
+
+The simulated operator stores each request with an id of its own, the status requested, the operator date, the time it was noted and who noted it. It keeps the customer's words, the time the customer gave or the words none given, who asked, the matter, and the customer, account, line and bill by id where they were given. There are no versions: each save is a new request. It books no call, promises no time, tells nobody and touches no bill, complaint or account. Choose where requests live in your estate, for example the care team's task queue. The care team reads them with `list_call_back_requests`, which the agent does not hold.
+
+## What reaches the model
+
+The model is given the care agent's message and the whole reply of every tool it calls. The read of a bill holds personal data: the customer's name and id, the line's phone number, the numbers called on usage lines, the times of purchases and what the customer bought, including services sold through the bill by a third party. The answer of the call-back save repeats the customer's words and the customer's name.
+
+## The largest piece of work
+
+A bill explanation service on top of rating and billing: for each line, find the tariff, the rating rule, the rated usage and the purchase behind it, find the account's previous bill and pair its lines by charge, and work out every difference and every pro-rata charge. The call-back queue is small and often already held in the care system.

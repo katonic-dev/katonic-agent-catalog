@@ -41,6 +41,7 @@ Each morning, reads the reports customers made of a suspicious call or message i
 - A model for the Reasoning tier, for the one model step.
 - The operator's fraud system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml). The system also has an operation that lists the saved triages and one that records a blocking request as submitted. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
 - A tool approval policy that auto-approves the save, which only writes a draft.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

@@ -38,6 +38,7 @@ An operator keeps its runbooks and manuals as documents, and this agent would an
 
 - A model for the Balanced tier.
 - The operator's performance system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations that read traffic readings and capacity records and save a capacity recommendation. Do not attach them to this agent.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

@@ -35,6 +35,7 @@ It does not change the network. It works from the headroom and growth figures th
 ## What you set up
 
 - The operator's performance system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has the operations that read the runbooks and manuals, and one that lists the saved recommendations. Do not attach them to this agent.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

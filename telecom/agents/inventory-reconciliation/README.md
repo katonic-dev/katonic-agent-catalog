@@ -36,6 +36,7 @@ Each day, for one region, reads every difference between what the inventory says
 
 - A model for the Reasoning tier.
 - The operator's inventory system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has an operation that corrects a port record, and one that lists the saved findings. Do not attach them to this agent: the correction is a change for a named member of the inventory team.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

@@ -44,6 +44,7 @@ One thing is the system's alone. The catalogue finds the zone a country is in an
 
 - A model for the Balanced tier.
 - The operator's catalogue, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations that read one add-on, one device, the list of roaming zones and the approved retention offers. The agent does not need them: the search returns each add-on and each device whole, and the roaming read gives the zone and its passes. Do not attach the retention offers to this agent.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
