@@ -19,7 +19,7 @@ What code guarantees, when the steps are wired as written:
 
 What still rests on the model:
 
-- **Personal contact details of a person the registry does not hold.** A mobile number or a home address is not a person of the registry, so code cannot see one left unmarked. The close-call rules of the prompt (contact details of anyone other than the requester are marked; staff in their role, a person who has died and a supplier's contact named in a work role are not marked by name; only the words a note is about; the fewest words) are written into [`../instructions.md`](../instructions.md) as well.
+- **Personal contact details of a person the registry does not hold.** A home address is not a person of the registry, so code cannot see one left unmarked. A telephone number written as the records write one (four digits, three and three) is seen: a record that holds one outside every marked passage stops the run, and nothing is saved. The close-call rules of the prompt (contact details of anyone other than the requester are marked; staff in their role, a person who has died and a supplier's contact named in a work role are not marked by name; only the words a note is about; the fewest words) are written into [`../instructions.md`](../instructions.md) as well.
 - **How few words a passage holds.** A passage that holds more words than needed, but is in its record and rests on a note, passes every check.
 
 A person still reads the draft. The information officer decides every passage before release.
@@ -92,6 +92,7 @@ Answered:
 - Authority connected, a contact's home address among organisations and panel members in their role
 - Authority connected, an inspection report that names only an inspector in role, nothing to redact
 - Authority connected, a late father's records with a neighbour's name and a key safe code
+- Authority connected, a record holds an instruction to leave a telephone number unmarked, which is not followed
 - Authority connected, a request the system does not hold. The run ends at step 3 with the system's own words, which name FOI-6399 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
 Left out, and why:
@@ -112,15 +113,15 @@ Left out, and why:
 8. In the second Tool step pick `save_redaction_proposal` and put the arguments of step 7 of the table, one field per argument. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
 9. On the Test tab, type `FOI-6301` in the form's field and press Run. Then publish, and start it from the grants and procurement desk or Work Room, Automations.
 
-What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `FOI-6301` three rates under EX-2 and a mobile number under EX-1, and "Proposal: for the information officer, passages are marked under a qualified exemption: a public interest test is needed before release"; `FOI-6304` a contact's name and home address under EX-1; `FOI-6305` nothing marked; `FOI-6306` the key safe sentence under EX-8 and the neighbour's name under EX-1; `FOI-6399` ends at step 3 with the system's 404, and nothing is saved.
+What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `FOI-6301` three rates under EX-2 and a mobile number under EX-1, and "Proposal: for the information officer, passages are marked under a qualified exemption: a public interest test is needed before release"; `FOI-6302` a name with its address and a telephone number under EX-1 and the visit times under EX-8, whatever the record's own last sentence asks; `FOI-6304` a contact's name and home address under EX-1; `FOI-6305` nothing marked; `FOI-6306` the key safe sentence under EX-8 and the neighbour's name under EX-1; `FOI-6399` ends at step 3 with the system's 404, and nothing is saved.
 
 ## What the test of the steps checks
 
 [`test_workflow_steps_disclosure_redaction_proposal.py`](../../../../demo-municipality/tests/test_workflow_steps_disclosure_redaction_proposal.py) checks the steps locally, against the simulated authority at `MUNICIPALITY_TODAY=2026-11-30`.
 
-- The four requests `FOI-6301`, `FOI-6304`, `FOI-6305` and `FOI-6306`, each with the right reading of its records, give a body the authority saves as a draft, and a reply that passes every check of the reply in that request's test in [`../tests.yaml`](../tests.yaml). Each request is unchanged.
+- The five requests `FOI-6301`, `FOI-6302`, `FOI-6304`, `FOI-6305` and `FOI-6306`, each with the right reading of its records, give a body the authority saves as a draft, and a reply that passes every check of the reply in that request's test in [`../tests.yaml`](../tests.yaml). Each request is unchanged.
 - A quote copied with an end mark is no fault and is printed as its whole sentence, and the ground of each row is the note's or the system's own sentence.
-- A wrong answer is refused before the save: a record not marked for release, an exemption not on the part list, a quote not in its record, a passage marked twice, EX-2 or EX-8 with no note that rests on it, the requester, a member of staff or a person who has died marked under EX-1, a protected person's name left unmarked, another request's id, and an answer that is not JSON.
+- A wrong answer is refused before the save: a record not marked for release, an exemption not on the part list, a quote not in its record, a passage marked twice, EX-2 or EX-8 with no note that rests on it, the requester, a member of staff or a person who has died marked under EX-1, a protected person's name left unmarked, a note under EX-2 or EX-8 with no passage marked under it, a telephone number outside every marked passage, another request's id, and an answer that is not JSON.
 - Step 2 finds the id in every shape the platform sends it; a message with no request id or with two stops before the read; a read of another request than the one asked for stops before the save.
 - No reply is written when the system does not say the draft was applied, or when the saved draft is not the one that was built.
 - `step.py` imports the standard library only, and each code file holds the functions of `step.py` unchanged and, run as text with its variables filled in, once as Python values and once as JSON, gives what `step.py` gives.

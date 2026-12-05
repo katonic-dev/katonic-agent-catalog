@@ -11,6 +11,7 @@ CLEAN = "for the information officer, nothing is marked: the records can be rele
 TO_REDACT = "to redact"
 NOTHING_TO_REDACT = "nothing to redact"
 END_MARKS = " .,;:!?\"'“”‘’"
+TELEPHONE = re.compile(r"(?<![0-9])[0-9]{4} [0-9]{3} [0-9]{3}(?![0-9])")   # a number as the records write one
 
 
 def _loaded(value):
@@ -77,8 +78,9 @@ def whole_sentence(text, quote):
 def check_answer(case, answer):
     """The model's answer held to the records: the request is the one read; every passage is in the record it names,
     once; every exemption is one of the list; EX-2 and EX-8 only where a note of that record rests on them; no EX-1
-    passage names a person EX-1 does not protect; and every protected person's name in a record is inside an EX-1 passage
-    of that record. Gives each passage marked, in the order of the records and of the text, with the whole sentence that
+    passage names a person EX-1 does not protect; every protected person's name in a record is inside an EX-1 passage
+    of that record; every note of a record under EX-2 or EX-8 has a passage of that record marked under it; and every
+    telephone number in a record is inside a passage marked. Gives each passage marked, in the order of the records and of the text, with the whole sentence that
     holds it. Any fault stops the run before the save."""
     case, answer = _loaded(case), parse_answer(answer)
     records = {r["record_id"]: r for r in case["records"]}
@@ -122,6 +124,14 @@ def check_answer(case, answer):
         for rid in p["named_in"] if p["protected_by_ex1"] else []:
             if not any(k["record"] == rid and k["exemption"] == "EX-1" and p["name"] in k["quote"] for k in kept):
                 faults.append("%s %s is named in %s and no passage marked under EX-1 holds the name" % (p["id"], p["name"], rid))
+    for rid, record in records.items():
+        marked = [k for k in kept if k["record"] == rid]
+        for eid in sorted({n.get("exemption") for n in record["notes"] if n.get("exemption") in allowed}):
+            if not any(k["exemption"] == eid for k in marked):
+                faults.append("%s holds a note under %s and no passage of it is marked under %s" % (rid, eid, eid))
+        for number in TELEPHONE.findall(_plain(record["text"])):
+            if not any(number in k["quote"] for k in marked):
+                faults.append("%s holds a telephone number and no passage marked holds it" % rid)
     if faults:
         raise SystemExit("The reading of the records of %s was refused, so nothing was saved: %s."
                          % (case["id"], "; ".join(faults)))
