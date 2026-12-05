@@ -1,0 +1,39 @@
+id: production-part-approval-check
+name: Production Part Approval Check
+pack: manufacturing
+area: Supplier quality
+summary: 'Reads a supplier''s part approval package from the QMS against the elements its submission level requires and the
+  drawing, and lists each element present, missing or failing (dimensional results, material results, capability,
+  control plan), against the rules PA-1 to PA-5. The supplier quality engineer approves or rejects the part; the
+  agent never does.'
+type: workflow
+form: event-triggered
+started_by: A supplier submitting a part approval package, or a supplier quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a part approval package that a supplier submits, sends one message with the part approval package and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a part approval package with its elements worked out, and to save a draft part approval
+    check
+  operations:
+  - get_part_approval_check
+  - save_part_approval_check
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The supplier quality engineer approves or rejects the part. The agent does neither.
+- The agent writes to no supplier.
+- Where the drawing is not held, the agent says it cannot be told and guesses nothing.
+# Saving a part approval check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_part_approval_check
+  waits_for_approval: false
