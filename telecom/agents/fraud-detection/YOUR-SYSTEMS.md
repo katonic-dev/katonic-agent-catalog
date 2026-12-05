@@ -12,8 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `list_flagged_accounts` | Read | Fraud management, with the CRM, network registration records, line provisioning, call detail records and rating and billing behind it |
-| `run_fraud_patterns` | Read | The same estate, asked for one account by its id |
+| `list_flagged_accounts` | Read | Fraud management, with the CRM, network registration records, line provisioning, call detail records and rating and billing behind it. Given an account's id, the same read for that one account |
 | `get_fraud_patterns` | Read | The operator's written fraud patterns, a document store or a rules register |
 | `save_fraud_referral` | Draft | A store for drafts that you choose. A fraud management system has no referral draft of its own |
 
@@ -22,6 +21,7 @@ Each part is marked one of three ways:
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | The list: its id, the date of the screening and the accounts on it | Raw | The night's screening output in fraud management |
+| The night of the list, and whether a list is held for it: the night screened on the operator date alone | Computed | A rule on the date. For another night the list is empty and the sentence says so |
 | The period: the seven days up to the operator date, with a sentence | Computed | A rule on the date |
 | For each account: its id, kind, opening date, service address and any block of numbers for its own use | Raw | The CRM's account record |
 | For each account: the customer's id, name and kind | Joined | Account to customer, by the customer's id |
@@ -34,14 +34,14 @@ Each part is marked one of three ways:
 | The service address of the account set beside the addresses the line-opening records give, same or not, with a sentence | Joined, then Computed | Account to line-opening records, then a comparison character for character |
 | The fraud desk's decision on the account, where one is recorded | Joined | The decision record, by the account's id |
 | The accounts with a pattern met, the count of saved drafts and the list's sentence | Computed | Counts over the measured accounts and the draft store |
+| Given an account's id: that one account as the list gives it, or no account and a sentence that it is not on the list, and a refusal with the id written out for an account the operator does not hold | Computed | A look-up in the screening output and the CRM |
 
-## What `run_fraud_patterns` returns
+## How each pattern is measured
 
-The same parts as one account of the list, in a fuller form, for any account the operator holds. The measures behind it are these.
+The measures behind the seven patterns of each account of the list are these.
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
-| Whether the account is on the night's list | Computed | A look-up in the screening output |
 | FP-1: the closest pair of registrations of one line at two sites at least the set distance apart, with the kilometres and the minutes between them | Joined, then Computed | Network registrations by line and time, sites with their places, then a distance and a time difference |
 | FP-2: the lines opened in the period on one identity document number, with those opened outside it | Joined, then Computed | Line-opening records across all accounts, matched by document number, then a count in the period |
 | FP-3: the lines opened in the period at one service address, with the records that give none | Joined, then Computed | Line-opening records across all accounts, matched by address, then a count |
@@ -71,6 +71,7 @@ The agent measures nothing. Every standing, every distance, count, sum and ratio
 `save_fraud_referral` stores nothing and answers with a reason when:
 
 - an entry names an account that is not on the night's list;
+- a save for one account holds another entry than the one for that account;
 - a row names a pattern other than FP-1 to FP-7;
 - an entry proposes refer and holds no row;
 - an entry proposes no referral and holds a row marked met;
@@ -80,7 +81,7 @@ Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
-The simulated operator keeps each draft of the referral list with who wrote it, a time and a version number, and keeps earlier versions. Beside each entry it stores its own measurement of the account at the time of the save, and it names the accounts of the list with no entry. It touches no account, line or decision, refers nobody and suspends no line. Choose where drafts live in your estate: a table beside the fraud management system is enough. The fraud desk reads them with `list_fraud_referrals`.
+The simulated operator keeps each draft of the referral list with who wrote it, a time and a version number, and keeps earlier versions. The entry of one account asked for by its id is kept apart from the night's referral list, with versions of its own for that account. Beside each entry it stores its own measurement of the account at the time of the save, and for the night's list it names the accounts of the list with no entry. It touches no account, line or decision, refers nobody and suspends no line. Choose where drafts live in your estate: a table beside the fraud management system is enough. The fraud desk reads them with `list_fraud_referrals`, and the referrals of one account with that account's id.
 
 ## What reaches the model
 

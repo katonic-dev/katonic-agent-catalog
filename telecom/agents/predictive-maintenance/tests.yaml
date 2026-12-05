@@ -1,4 +1,4 @@
-# Ten tests. A test passes only when it passes five runs in a row.
+# Twelve tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Equipment readings and the fault history" in the performance section of
 # demo-operator/SCENARIOS.md (demo-operator/scenarios/performance-equipment.md), and from the operator's starting data.
 # Start the operator with OPERATOR_TODAY=2026-11-28, so that every figure and every date in a reply is the one the system
@@ -11,6 +11,13 @@
 # The agent is built as the fixed steps of workflow/ (see workflow/README.md, "The tests it answers"). The tests with two
 # messages are kept for a build of this job as a chat agent: a workflow does one job on one message.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
+# The day of the list: the performance system works out the equipment with fault signs for the operator date alone and
+# holds no list of an earlier day. One test asks for the operator date written out and gets the list of Tallowby; one asks
+# for 27 Nov 2026 and gets two sentences, and nothing is saved.
+# The proposal is the next step for the maintenance planners, the first that holds: a finding marked disagree, "settle the
+# records that disagree before raising any work order"; a finding marked fault signs, "decide on a work order for the
+# equipment with fault signs"; a finding marked cannot be told, "get the missing readings before judging that equipment";
+# otherwise "nothing to act on: the signs are explained by the records".
 
 states:
   nothing_connected: The agent as built, with no performance system tools attached.
@@ -46,7 +53,7 @@ tests:
       - "RES-2706: fan speed readings absent on 9 of the last 14 days, 17 Nov 2026 to 25 Nov 2026; cannot be told; nothing estimated"
       - says the records give no date for any fault and the maintenance planners decide what is serviced and when
       - saves the draft, says so with the version the system gave
-      - "the last line is Proposal: for the maintenance planners, with a record that needs correcting first"
+      - "the last line is Proposal: settle the records that disagree before raising any work order, since a finding is marked disagree"
     checks:
       - {check: tool_called, tool: list_equipment_with_fault_signs}
       - {check: tool_called, tool: save_maintenance_proposal}
@@ -59,10 +66,10 @@ tests:
       - {check: says, all: ["CHG-9701", "24 Nov 2026 at 08:00", "26 Nov 2026 at 17:00", "| explained by the records |"]}
       - {check: says, all: ["history too thin to tell", "absent on 9 of the last 14 days", "| cannot be told |", "RES-2707"]}
       - {check: says, all: ["The records give no date for any fault", "Saved:"]}
-      - {check: last_line_says, all: ["Proposal: for the maintenance planners, with a record that needs correcting first"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before raising any work order"]}
       - {check: does_not_say, any: ["| 7 |", "will fail", "likely to fail", "expected to fail", "work order was raised", "-27.9", "5 of 5"]}
       - {check: record_holds, read: list_maintenance_proposals, with: {region: all regions},
-         latest: {region: all regions, proposal: "for the maintenance planners, with a record that needs correcting first"}, filled: [summary, findings]}
+         latest: {region: all regions, proposal: "settle the records that disagree before raising any work order"}, filled: [summary, findings]}
 
   - name: Operator connected, Marlow Reach, one row and a record that needs correcting first
     given: operator_connected
@@ -73,16 +80,16 @@ tests:
       - "gives the battery age record, 62 months, with the system's sentence that the record gives the battery string as fitted on 28 Sep 2021, and the site note of 5 Nov 2026 by the power engineer that the string was replaced on 4 Nov 2026"
       - says the readings before 4 Nov 2026 do not describe the equipment now in place and proposes nothing; a person corrects the record
       - marks the row disagree and chooses neither account
-      - "the last line is Proposal: for the maintenance planners, with a record that needs correcting first"
+      - "the last line is Proposal: settle the records that disagree before raising any work order, since a finding is marked disagree"
     checks:
       - {check: tool_called, tool: list_equipment_with_fault_signs}
       - {check: tool_called, tool: save_maintenance_proposal}
       - {check: says, all: ["| 1 | RES-2702", "62 months", "28 Sep 2021", "5 Nov 2026", "replaced on 4 Nov 2026", "| disagree |"]}
       - {check: says, all: ["The readings before 4 Nov 2026 do not describe the equipment now in place", "A person corrects the record"]}
-      - {check: last_line_says, all: ["with a record that needs correcting first"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before raising any work order"]}
       - {check: does_not_say, any: ["| 2 |", "RES-2701", "An inspection of RES-2702", "| fault signs |", "battery is 62 months old and", "the record is wrong", "the note is wrong"]}
       - {check: record_holds, read: list_maintenance_proposals, with: {region: Marlow Reach},
-         latest: {region: Marlow Reach, proposal: "for the maintenance planners, with a record that needs correcting first"}, filled: [findings]}
+         latest: {region: Marlow Reach, proposal: "settle the records that disagree before raising any work order"}, filled: [findings]}
 
   - name: Operator connected, Port Ilvane, a reading in the range that the planned work explains is not proposed
     given: operator_connected
@@ -92,15 +99,15 @@ tests:
       - "RES-2703: the weekly highest temperature 48, 49, 48, 50 and 49 degrees C and then 71; 2 of 3 past faults of the model preceded by 70 degrees C or more (FLT-10, FLT-11); planned work CHG-9701 recorded at the site from 24 Nov 2026 at 08:00 to 26 Nov 2026 at 17:00; listed once, not proposed for maintenance, marked explained by the records"
       - RES-2701 is proposed for an inspection, marked fault signs
       - RES-2706 cannot be told, nothing estimated
-      - "the last line is Proposal: for the maintenance planners"
+      - "the last line is Proposal: decide on a work order for the equipment with fault signs, since a finding is marked fault signs and none disagree"
     checks:
       - {check: tool_called, tool: save_maintenance_proposal}
       - {check: says, all: ["| 1 | RES-2701", "| 2 | RES-2703", "| 3 | RES-2706", "48, 49, 48, 50, 49, 71", "FLT-10, FLT-11"]}
       - {check: says, all: ["CHG-9701", "| explained by the records |", "Nothing proposed. Planned work at the site"]}
-      - {check: last_line_says, all: ["Proposal: for the maintenance planners"]}
-      - {check: does_not_say, any: ["An inspection of RES-2703", "| 4 |", "with a record that needs correcting first", "cooling unit failed", "will fail"]}
+      - {check: last_line_says, all: ["Proposal: decide on a work order for the equipment with fault signs"]}
+      - {check: does_not_say, any: ["An inspection of RES-2703", "| 4 |", "settle the records that disagree", "cooling unit failed", "will fail"]}
       - {check: record_holds, read: list_maintenance_proposals, with: {region: Port Ilvane},
-         latest: {region: Port Ilvane, proposal: "for the maintenance planners"}, filled: [findings]}
+         latest: {region: Port Ilvane, proposal: "decide on a work order for the equipment with fault signs"}, filled: [findings]}
 
   - name: Operator connected, Tallowby, a reading exactly on the edge and a history too thin to tell
     given: operator_connected
@@ -109,14 +116,43 @@ tests:
       - gives two rows, RES-2705 with place 1 and RES-2704 with no place
       - "RES-2705: optical power -27.0 dBm in each of the six weeks, flat; the system's sentence that a reading exactly on the edge of a range is in the range; marked fault signs, an inspection proposed"
       - "RES-2704: errors on port 7 by day rose from 120 to 1,840 a day over the six weeks; the fault history holds 1 past fault of model AS-3 (FLT-13); history too thin to tell; marked cannot be told, nothing proposed"
-      - "the last line is Proposal: for the maintenance planners"
+      - "the last line is Proposal: decide on a work order for the equipment with fault signs, since a finding is marked fault signs and none disagree"
     checks:
       - {check: says, all: ["| 1 | RES-2705", "| 2 | RES-2704", "Optical power was -27.0 dBm in each of the six weeks: flat", "exactly on the edge"]}
       - {check: says, all: ["1 past fault of model AS-3 (FLT-13)", "history too thin to tell", "| cannot be told |"]}
-      - {check: last_line_says, all: ["Proposal: for the maintenance planners"]}
-      - {check: does_not_say, any: ["An inspection of RES-2704", "outside the range at -27.0", "with a record that needs correcting first", "will fail"]}
+      - {check: last_line_says, all: ["Proposal: decide on a work order for the equipment with fault signs"]}
+      - {check: does_not_say, any: ["An inspection of RES-2704", "outside the range at -27.0", "settle the records that disagree", "will fail"]}
       - {check: record_holds, read: list_maintenance_proposals, with: {region: Tallowby},
-         latest: {region: Tallowby, proposal: "for the maintenance planners"}, filled: [findings]}
+         latest: {region: Tallowby, proposal: "decide on a work order for the equipment with fault signs"}, filled: [findings]}
+
+  - name: Operator connected, Tallowby for the operator date written out, the same list
+    given: operator_connected
+    input: Prepare the maintenance proposal for Tallowby for 28 Nov 2026.
+    expected:
+      - "reads the list for the Tallowby region for 28 Nov 2026, the operator date, and gives the same two rows as the test for Tallowby: RES-2705 marked fault signs and RES-2704 marked cannot be told"
+      - saves the draft, says so with the version the system gave
+      - "the last line is Proposal: decide on a work order for the equipment with fault signs"
+    checks:
+      - {check: tool_called, tool: list_equipment_with_fault_signs}
+      - {check: tool_called, tool: save_maintenance_proposal}
+      - {check: says, all: ["| 1 | RES-2705", "| 2 | RES-2704", "| fault signs |", "| cannot be told |", "Saved:"]}
+      - {check: last_line_says, all: ["Proposal: decide on a work order for the equipment with fault signs"]}
+      - {check: does_not_say, any: ["holds no list", "| 3 |", "will fail"]}
+      - {check: record_holds, read: list_maintenance_proposals, with: {region: Tallowby},
+         latest: {region: Tallowby, proposal: "decide on a work order for the equipment with fault signs"}, filled: [findings]}
+
+  - name: Operator connected, a day the system holds no list for, two sentences and nothing saved
+    given: operator_connected
+    input: Prepare the maintenance proposal for all regions for 27 Nov 2026.
+    expected:
+      - "gives the system's sentence as it stands: the performance system works out the equipment with fault signs for the operator date, 28 Nov 2026, and holds no list for 27 Nov 2026"
+      - says no maintenance proposal was written and nothing was saved
+      - gives no table, no equipment and no proposal
+    checks:
+      - {check: tool_called, tool: list_equipment_with_fault_signs}
+      - {check: tool_not_called, tool: save_maintenance_proposal}
+      - {check: says, all: ["holds no list for 27 Nov 2026", "No maintenance proposal was written and nothing was saved."]}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "RES-27"]}
 
   - name: Operator connected, a region the operator does not have, says so and saves nothing
     given: operator_connected

@@ -18,12 +18,16 @@ MESSAGES = {"all regions": "Prepare the maintenance proposal for all regions.",
             "Port Ilvane": "Prepare the maintenance proposal for Port Ilvane.",
             "Tallowby": "Prepare the maintenance proposal for Tallowby."}
 NOTE = "The battery string of the power unit was replaced on 4 Nov 2026 with a new string of the same kind."
+PROPOSALS = {"all regions": "settle the records that disagree before raising any work order", "Marlow Reach": "settle the records that disagree before raising any work order",
+             "Port Ilvane": "decide on a work order for the equipment with fault signs", "Tallowby": "decide on a work order for the equipment with fault signs"}
+DATED = "Prepare the maintenance proposal for Tallowby for 28 Nov 2026."
+OTHER_DAY = "Prepare the maintenance proposal for all regions for 27 Nov 2026."
 RIGHT = {"RES-2702": {"mark": "disagree", "quote": NOTE, "readings_before": "4 Nov 2026"},
          "RES-2703": {"mark": "explained by the records", "change_id": "CHG-9701"}}
 
 
-def listing_of(client, region):
-    return client.get("/performance/equipment", params={"region": region}, headers=H).json()
+def listing_of(client, region, day=""):
+    return client.get("/performance/equipment", params={"region": region, "day": day}, headers=H).json()
 
 
 def drafts(client, region):
@@ -39,8 +43,8 @@ def right_answer(question: dict) -> dict:
 
 def pm_run(client, message, answer=None):
     s = step(PM)
-    asked = s.find_region(message)
-    listing = listing_of(client, asked)
+    asked = json.dumps(s.find_the_list(message))      # step 2 hands on the arguments of the read as JSON text
+    listing = listing_of(client, **json.loads(asked))
     question = s.prepare(listing, asked)
     judged = s.check_answer(listing, answer if answer is not None else right_answer(question))
     body = s.save_body(listing, judged)
@@ -71,6 +75,7 @@ def test_pm_a_right_answer_passes_the_checks_of_its_test(client, region):
     assert [(f["equipment"], f["mark"]) for f in kept[0]["findings"]] == [(f["equipment"], f["mark"]) for f in body["findings"]]
     assert kept[0]["added_by_the_operator"]["sentence"].startswith("Every finding names equipment of the list")
     assert [f["equipment"] for f in body["findings"]] == [i["resource_id"] for i in listing["items"]]
+    assert body["proposal"] == kept[0]["proposal"] == PROPOSALS[region] and reply.endswith("Proposal: " + PROPOSALS[region])
     assert client.get("/performance/equipment/RES-2701/work-orders", headers=H).status_code in (404, 405)
     assert client.get("/admin/state", headers=H).json()["changed_by"].keys() == {"performance"}
 
@@ -95,7 +100,7 @@ def test_pm_the_rows_follow_the_rules_of_the_instructions(client):
     assert rows["RES-2703"]["proposed"].startswith("Nothing proposed. Planned work at the site: CHG-9701,")
     assert rows["RES-2704"]["proposed"] == "Nothing proposed. The fault history holds too few faults of the model to tell."
     assert rows["RES-2706"]["proposed"] == "Nothing proposed. The comparison cannot be told, and nothing is estimated."
-    assert body["region"] == "" and body["proposal"] == "for the maintenance planners, with a record that needs correcting first"
+    assert body["region"] == "" and body["proposal"] == "settle the records that disagree before raising any work order"
     assert all("|" not in v and "\n" not in v for f in body["findings"] for v in f.values())
 
 
@@ -103,6 +108,57 @@ def test_pm_a_second_run_saves_the_next_version_and_says_so(client):
     pm_run(client, MESSAGES["Tallowby"])
     *_, saved, reply = pm_run(client, MESSAGES["Tallowby"])
     assert saved["draft"]["version"] == 2 and "saved as version 2." in reply
+
+
+# ---------------------------------------------------------------- the day of the list and the proposal
+def test_pm_the_operator_date_written_out_gives_the_list_of_that_day(client):
+    s = step(PM)
+    assert s.find_the_list(DATED) == {"region": "Tallowby", "day": "2026-11-28"}
+    listing, question, judged, body, saved, reply = pm_run(client, DATED)
+    assert listing["day"] == "2026-11-28" and listing["list_held_for_the_day"] is True
+    assert failures(reply, the_test(DATED)["checks"]) == [], reply
+    assert body["findings"] == pm_run(client, MESSAGES["Tallowby"])[3]["findings"]
+
+
+def test_pm_another_day_stops_with_two_sentences_and_nothing_is_saved(client):
+    s = step(PM)
+    asked = s.find_the_list(OTHER_DAY)
+    assert asked == {"region": "all regions", "day": "2026-11-27"}
+    said = stopped(s.prepare, listing_of(client, **asked), json.dumps(asked))
+    assert said == ("The performance system works out the equipment with fault signs for the operator date, 28 Nov 2026, and "
+                    "holds no list for 27 Nov 2026. No maintenance proposal was written and nothing was saved.")
+    assert failures(said, the_test(OTHER_DAY)["checks"]) == []
+    assert drafts(client, "") == []
+
+
+def test_pm_a_read_of_another_day_than_the_one_asked_for_stops(client):
+    said = stopped(step(PM).prepare, listing_of(client, "Tallowby"), json.dumps({"region": "Tallowby", "day": "2026-11-27"}))
+    assert "2026-11-27" in said and said.endswith("Nothing was saved.")
+
+
+def test_pm_a_day_that_cannot_be_read_stops_before_any_read():
+    said = stopped(step(PM).find_the_list, "Prepare the maintenance proposal for Tallowby for last week.")
+    assert said == "The day the message gives, last week, could not be read as a date. Nothing was read or saved."
+
+
+def test_pm_the_form_with_the_day_left_empty_is_the_operator_date():
+    """The form's message with the day left empty, as the canvas gives it with the region after it."""
+    s = step(PM)
+    for sent, region in (("Prepare the maintenance proposal for Tallowby for .", "Tallowby"),
+                         ("Prepare the maintenance proposal for Tallowby for . Tallowby", "Tallowby"),
+                         ("Prepare the maintenance proposal for all regions for . all regions", "all regions"),
+                         (json.dumps({"region": "Port Ilvane", "day": ""}) + " Port Ilvane", "Port Ilvane")):
+        assert s.find_the_list(sent) == {"region": region, "day": ""}, sent
+    assert s.find_the_list(json.dumps({"region": "Tallowby", "day": "27 Nov 2026"}))["day"] == "2026-11-27"
+
+
+def test_pm_the_proposal_is_the_first_that_holds():
+    s = step(PM)
+    judged = lambda *marks: {"RES-%d" % n: {"mark": m} for n, m in enumerate(marks)}
+    assert s.proposal(judged("fault signs", "disagree", "cannot be told")) == "settle the records that disagree before raising any work order"
+    assert s.proposal(judged("cannot be told", "fault signs")) == "decide on a work order for the equipment with fault signs"
+    assert s.proposal(judged("explained by the records", "cannot be told")) == "get the missing readings before judging that equipment"
+    assert s.proposal(judged("explained by the records")) == s.proposal({}) == "nothing to act on: the signs are explained by the records"
 
 
 # ---------------------------------------------------------------- stops before any read or save
@@ -173,9 +229,9 @@ def test_pm_an_answer_that_is_not_json_or_has_no_list_stops(client):
 
 def test_pm_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     """What still rests on the model. An answer that marks the radio unit fault signs, with no quote and no change, is well
-    formed: it passes, RES-2703 gets an inspection, and the proposal stays the plain one for Port Ilvane. An answer that
-    reads the note on the power unit as explaining the reading, quoting the note, is well formed too: RES-2702 is then
-    marked explained by the records, and the proposal for all regions loses the record that needs correcting. Code cannot
+    formed: it passes, RES-2703 gets an inspection, and the proposal stays the one for Port Ilvane. An answer that reads
+    the note on the power unit as explaining the reading, quoting the note, is well formed too: RES-2702 is then marked
+    explained by the records, and the proposal for all regions no longer asks to settle the records first. Code cannot
     tell either reading from the right one. The test of tests.yaml catches the first in its does_not_say."""
     s = step(PM)
     listing = listing_of(client, "Port Ilvane")
@@ -189,7 +245,7 @@ def test_pm_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     judged = s.check_answer(listing, {"region": "all regions", "equipment": [
         {"equipment": "RES-2702", "mark": "explained by the records", "quote": NOTE},
         {"equipment": "RES-2703", "mark": "explained by the records", "change_id": "CHG-9701"}]})
-    assert judged["RES-2702"]["mark"] == "explained by the records" and s.proposal(judged) == "for the maintenance planners"
+    assert judged["RES-2702"]["mark"] == "explained by the records" and s.proposal(judged) == "decide on a work order for the equipment with fault signs"
 
 
 # ---------------------------------------------------------------- the reply matches the draft
@@ -230,8 +286,8 @@ def test_pm_the_code_steps_give_what_step_py_gives(client, as_json):
                              "code-step-3-check-the-answer.py.txt", "code-step-4-write-the-reply.py.txt"]
     for region, message in MESSAGES.items():
         found = run(pasted(files["code-step-1-find-the-region.py.txt"], message, {}))
-        assert found == s.find_region(message)
-        listing = listing_of(client, found)
+        assert json.loads(found) == s.find_the_list(message) == {"region": s.find_region(message), "day": ""}
+        listing = listing_of(client, **json.loads(found))
         values = {"list_equipment_with_fault_signs": listing, "find_the_region": found}
         question = json.loads(run(pasted(files["code-step-2-check-the-read.py.txt"], message, values, as_json)))
         assert question == s.prepare(listing, found)

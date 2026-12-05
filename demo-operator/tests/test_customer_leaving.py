@@ -44,7 +44,14 @@ def get(client, path, code=200, **params):
     return r.json()
 
 
+OFFERS = "decide on the offers proposed, line by line"
+PROPOSALS = ["settle the records that disagree before any contact", OFFERS, "decide what to do for the lines no approved offer fits",
+             "nothing to offer: each line is barred from marketing contact or its measure is not read as a sign"]
+
+
 def post(client, path, body, status=200):
+    if path == "/retention-lists" and isinstance(body, dict) and "entries" in body:
+        body = {"proposal": OFFERS, **body}   # the proposal is required: a test that is not about it sends one of the four
     r = client.post(f"/customer{path}", headers=H, json=body)
     assert r.status_code == status, r.text
     return r.json()
@@ -66,7 +73,7 @@ def entry(line_id, offer=None, also=None, mark=None, **extra):
 
 
 def whole_list(**extra):
-    return {"segment": "consumer", "entries": [entry(lid) for lid in LINES], "proposal": "for the retention team", **extra}
+    return {"segment": "consumer", "entries": [entry(lid) for lid in LINES], "proposal": OFFERS, **extra}
 
 
 def catalogue_is_built(store) -> bool:
@@ -468,7 +475,7 @@ def test_a_retention_list_is_saved_as_a_draft_and_changes_nothing_else(client, s
     done = post(client, "/retention-lists", whole_list(summary="Nine lines.", drafted_by="churn prediction"))
     assert done["applied"] is True and done["kind"] == "draft" and done["segment"] == "consumer"
     v = done["draft"]
-    assert v["version"] == 1 and v["drafted_by"] == "churn prediction" and v["drafted_at"] and v["proposal"] == "for the retention team"
+    assert v["version"] == 1 and v["drafted_by"] == "churn prediction" and v["drafted_at"] and v["proposal"] == OFFERS
     assert [(e["line_id"], e["offer"], e["offers_also_fitting"], e["mark"]) for e in v["entries"]] == [
         (lid, *ANSWERS[lid]) for lid in LINES]
     assert [e["customer_id"] for e in v["entries"]] == [f"CUS-111{n}" for n in range(1, 10)]
@@ -487,7 +494,7 @@ def test_a_saved_list_is_not_part_of_any_read_and_only_counted(client):
     single = get(client, "/lines/LIN-1325/leaving-measures")
     assert single["drafts_on_file"] == {"retention_lists": 1}
     for answer in (body, single, get(client, "/lines/LIN-1325"), get(client, "/accounts/ACC-1315"), get(client, "/customers/CUS-1115")):
-        assert not any("What the system measured" in text or text in ("no offer fits", "for the retention team") for text in values(answer))
+        assert not any("What the system measured" in text or text in ("no offer fits", OFFERS) for text in values(answer))
     assert get(client, "/leaving-signs", segment="business")["drafts_on_file"] == {"retention_lists": 0}
 
 
@@ -516,7 +523,7 @@ def test_with_nothing_saved_the_list_of_drafts_is_empty_and_says_so(client):
 def test_a_list_takes_the_words_as_they_stand_in_a_reply(client, store):
     if not catalogue_is_built(store):
         pytest.skip("the catalogue does not hold the approved offers yet")
-    body = {"segment": "Consumer", "proposal": "Proposal: for the retention team.", "entries": [
+    body = {"segment": "Consumer", "proposal": "Proposal: Settle the records that disagree before any contact.", "entries": [
         {"line_id": "lin-1326", "reasons": "CH-3 and CH-5 are met.", "offer": "OFR-3 A credit and a network check",
          "offers_also_fitting": "OFR-4 Home Fibre 1000 at the fee of Home Fibre 300", "mark": "Offer proposed"},
         {"line_id": "LIN-1323", "reasons": "CH-3 and CH-4 are met.", "offer": "none", "mark": "no_contact"},
@@ -524,7 +531,7 @@ def test_a_list_takes_the_words_as_they_stand_in_a_reply(client, store):
         {"line_id": "LIN-1329", "reasons": "CH-4 is met.", "offer": None, "offers_also_fitting": [], "mark": "disagree"},
         {"line_id": "LIN-1328", "reasons": "CH-6 is met.", "offer": "ofr 6", "mark": "offer-proposed"}]}
     v = post(client, "/retention-lists", body)["draft"]
-    assert v["segment"] == "consumer" and v["proposal"] == "for the retention team"
+    assert v["segment"] == "consumer" and v["proposal"] == PROPOSALS[0]
     assert [(e["line_id"], e["offer"], e["offers_also_fitting"], e["mark"]) for e in v["entries"]] == [
         ("LIN-1326", "OFR-3", ["OFR-4"], "offer proposed"), ("LIN-1323", "-", [], "no contact"), ("LIN-1325", "-", [], "no offer fits"),
         ("LIN-1329", "-", [], "disagree"), ("LIN-1328", "OFR-6", [], "offer proposed")]
@@ -648,7 +655,8 @@ def test_no_sentence_the_service_returns_shows_a_field_name_or_a_code_and_one_re
 def test_no_text_of_the_part_says_a_subscriber_will_leave_or_names_an_offer(client):
     data = build_all(TODAY_D)
     mine = {k: v for k, v in data.items() if k.startswith("cu_lv_")}
-    assert set(mine) == {"cu_lv_measures", "cu_lv_usage", "cu_lv_quality", "cu_lv_enquiries", "cu_lv_retention_lists"}
+    assert set(mine) == {"cu_lv_measures", "cu_lv_usage", "cu_lv_quality", "cu_lv_enquiries", "cu_lv_retention_lists",
+                         "cu_lv_retention_rows"}
     blob = " ".join(values(mine)) + " " + " ".join(values(get(client, "/leaving-signs")))
     assert "OFR-" not in blob and "likel" not in blob.lower() and "will leave" not in blob.replace("that a subscriber will leave", "")
 
@@ -673,5 +681,76 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
             "get_leaving_measures", "list_subscribers_with_leaving_signs", "get_subscriber_leaving_measures", "save_retention_list",
             "list_retention_lists", "CON-1368", "CON-1369", "CMP-1508", "CMP-1509", "47 days", "40.0 percent", "exactly 60 days",
             "14 dropped calls", "72.5 percent", "7 slow days", "22 days", "USD 35.00", "42 days", "USD 40.00", "30 months",
-            "11 dropped calls", "offer proposed", "no contact", "no offer fits", "not a sign", "disagree", "business list"]:
+            "11 dropped calls", "offer proposed", "no contact", "no offer fits", "not a sign", "disagree", "business list",
+            "line_id", "day"] + PROPOSALS:
         assert needle in text, needle
+
+
+# ------------------------------------------------------------------ the day, one line by its id, and an entry kept apart
+
+def test_the_list_of_the_operator_date_is_the_list_with_no_day_and_another_day_holds_none(client):
+    plain = get(client, "/leaving-signs")
+    assert plain["day"] == TODAY and plain["day_written_out"] == "28 Nov 2026" and plain["list_held_for_the_day"] is True
+    for written in ("28 Nov 2026", "2026-11-28", "28 November 2026"):
+        assert get(client, "/leaving-signs", day=written)["items"] == plain["items"]
+    other = get(client, "/leaving-signs", segment="consumer", day="21 Nov 2026")
+    assert other["items"] == [] and other["count"] == 0 and other["list_held_for_the_day"] is False and other["day"] == "2026-11-21"
+    assert other["sentence"] == ("The customer system works out the consumer list for the operator date, 28 Nov 2026, and holds no "
+                                 "list for 21 Nov 2026.")
+    assert get(client, "/leaving-signs", day="29 Nov 2026")["list_held_for_the_day"] is False
+    bad = get(client, "/leaving-signs", 422, day="last Monday")
+    assert "'last Monday' is not one" in bad["detail"] and "Nothing was read or saved." in bad["detail"]
+
+
+def test_one_line_by_its_id_is_the_item_the_list_gives_with_its_own_segment(client):
+    listed = consumer(client)
+    body = get(client, "/leaving-signs", segment="business", line_id="lin-1329")
+    assert body["asked_for"] == "LIN-1329" and body["segment"] == "consumer" and body["count"] == 1
+    assert body["items"] == [listed["LIN-1329"]]
+    assert body["sentence"] == "1 leaving measure is met on LIN-1329 for 28 Nov 2026: CH-4. It is on the consumer list."
+    assert body["drafts_on_file"] == {"retention_entries_of_the_line": 0}
+    other = get(client, "/leaving-signs", line_id="LIN-1329", day="27 Nov 2026")
+    assert other["items"] == [] and other["list_held_for_the_day"] is False and "holds no list for 27 Nov 2026" in other["sentence"]
+
+
+def test_a_line_not_on_the_list_and_a_line_not_held(client, store):
+    unmeasured = next(lid for lid in sorted(store.data["cu_lines"]) if lid not in
+                      {r.get("line_id") for name in ("cu_lv_usage", "cu_lv_quality") for r in store.data[name].values()})
+    body = get(client, "/leaving-signs", line_id=unmeasured)
+    assert body["items"] == [] and body["asked_for"] == unmeasured and body["list_held_for_the_day"] is True
+    assert "its leaving measures are not worked out" in body["sentence"] and "It is not on the" in body["sentence"]
+    store.data["cu_lv_quality"]["LVQ-1329"]["dropped_calls"] = [{"date": days_ago(2), "count": 1}]
+    quiet = get(client, "/leaving-signs", line_id="LIN-1329")
+    assert quiet["items"] == [] and quiet["sentence"] == "No leaving measure is met on LIN-1329 for 28 Nov 2026. It is not on the consumer list."
+    gone = get(client, "/leaving-signs", 404, line_id="LIN-1999")
+    assert gone["detail"] == "The customer system holds no line with the id LIN-1999. Nothing else was read and nothing was saved."
+
+
+def test_one_line_is_saved_apart_from_the_segment_s_list(client):
+    done = post(client, "/retention-lists", {"line_id": "lin-1329", "entries": [entry("LIN-1329")], "proposal": PROPOSALS[0]})
+    assert done["applied"] is True and done["line_id"] == "LIN-1329" and done["segment"] == "consumer"
+    assert done["draft"]["version"] == 1 and done["draft"]["line_id"] == "LIN-1329" and done["draft"]["proposal"] == PROPOSALS[0]
+    assert done["lines_of_the_list_with_no_entry"] == [] and done["entries_for_lines_not_on_the_list"] == []
+    assert done["message"] == ("The retention entry of LIN-1329, version 1, is saved as a draft, kept apart from the consumer "
+                               "segment's retention list. No customer was contacted, no offer was sent and no record was changed.")
+    assert post(client, "/retention-lists", {"line_id": "LIN-1329", "entries": [entry("LIN-1329")]})["draft"]["version"] == 2
+    kept = get(client, "/retention-lists", line_id="LIN-1329")
+    assert [v["version"] for v in kept["items"]] == [1, 2] and kept["sentence"].startswith("Saved retention entries of LIN-1329: 2.")
+    assert get(client, "/retention-lists")["count"] == 0 and get(client, "/leaving-signs")["drafts_on_file"] == {"retention_lists": 0}
+    assert get(client, "/leaving-signs", line_id="LIN-1329")["drafts_on_file"] == {"retention_entries_of_the_line": 2}
+    assert get(client, "/retention-lists", line_id="LIN-1325")["sentence"].startswith("No retention entry is saved for LIN-1325.")
+    get(client, "/retention-lists", 404, line_id="LIN-1999")
+
+
+def test_a_save_for_one_line_holds_that_line_alone_and_a_proposal_of_the_four(client, store):
+    before = copy.deepcopy(store.data)
+    two = post(client, "/retention-lists", {"line_id": "LIN-1329", "entries": [entry("LIN-1329"), entry("LIN-1325")]}, 409)
+    assert two["detail"] == ("A save for one line holds one entry, for LIN-1329 alone. This body holds 2 entries, for LIN-1329, "
+                             "LIN-1325. Nothing was saved.")
+    assert post(client, "/retention-lists", {"line_id": "LIN-1329", "entries": [entry("LIN-1325")]}, 409)["applied"] is False
+    assert client.post("/customer/retention-lists", headers=H, json={"entries": [entry("LIN-1325")]}).status_code == 422
+    assert client.post("/customer/retention-lists", headers=H,
+                       json={"entries": [entry("LIN-1325")], "proposal": "for the retention team"}).status_code == 422
+    assert store.data == before
+    for words in PROPOSALS:
+        assert post(client, "/retention-lists", {"entries": [entry("LIN-1325")], "proposal": "Proposal: " + words + "."})["draft"]["proposal"] == words
