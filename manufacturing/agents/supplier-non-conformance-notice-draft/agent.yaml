@@ -1,0 +1,38 @@
+id: supplier-non-conformance-notice-draft
+name: Supplier Non-Conformance Notice Draft
+pack: manufacturing
+area: Supplier quality
+summary: 'Reads a non-conformance report caused by supplier material from the QMS, the supplier lot, the measurements, the
+  quantities and the cost recorded, and drafts the notice and corrective action request to the supplier with the
+  evidence listed, against the rules SN-1 to SN-5. It never sends the notice or charges the supplier.'
+type: workflow
+form: event-triggered
+started_by: A non-conformance report caused by supplier material being raised, or a supplier quality engineer starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a non-conformance report caused by supplier material that is raised, sends one message with the non-conformance report caused by supplier material and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a report caused by supplier material with its notice worked out, and to save a draft
+    supplier notice
+  operations:
+  - get_supplier_notice
+  - save_supplier_notice
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The supplier quality engineer sends the notice. The agent sends nothing.
+- The supplier quality engineer decides any charge. The agent charges no one.
+- Where the supplier or the specification is not held, the agent says it cannot be told and guesses nothing.
+# Saving a supplier notice is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_supplier_notice
+  waits_for_approval: false

@@ -39,7 +39,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Tessmoor demo manufacturer: erp` | 44 |
-| `Tessmoor demo manufacturer: qms` | 47 |
+| `Tessmoor demo manufacturer: qms` | 53 |
 | `Tessmoor demo manufacturer: cmms` | 13 |
 | `Tessmoor demo manufacturer: mes` | 36 |
 | `Tessmoor demo manufacturer: ehs` | 6 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-21 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+22 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -73,6 +73,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_completion_variance` | Production Order Completion Variance |
 | `save_pattern_list` | Repeat Non-Conformance Pattern List |
 | `save_part_approval_check` | Production Part Approval Check |
+| `save_supplier_notice` | Supplier Non-Conformance Notice Draft |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -90,7 +91,7 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 21 workflows
+## Step 5: the 22 workflows
 
 Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No workflow of this pack has a model step. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its two Tool steps call and the number of its tests.
 
@@ -117,6 +118,7 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [Production Order Completion Variance](agents/production-order-completion-variance/workflow/README.md) | the arrival `production-order-completed`, or by hand | Completed production order | `Check the completion variances of production order {{order_id}}.` | erp: `get_completion_variance`, `save_completion_variance` | 10 |
 | [Repeat Non-Conformance Pattern List](agents/repeat-non-conformance-pattern-list/workflow/README.md) | a clock (Each Monday at 07:00, once for each quality review area; each start carries the area's id as the value of the form's field. On 30 Nov 2026 the starts are QRA-7801 to QRA-7804), or by hand | Quality review area | `List the repeat non-conformance patterns of quality review area {{area_id}}.` | qms: `get_pattern_list`, `save_pattern_list` | 8 |
 | [Production Part Approval Check](agents/production-part-approval-check/workflow/README.md) | the arrival `part-approval-submitted`, or by hand | Part approval package | `Check part approval package {{package_id}}.` | qms: `get_part_approval_check`, `save_part_approval_check` | 10 |
+| [Supplier Non-Conformance Notice Draft](agents/supplier-non-conformance-notice-draft/workflow/README.md) | the arrival `supplier-non-conformance-raised`, or by hand | Non-conformance report | `Draft the supplier notice for non-conformance report {{ncr_id}}.` | qms: `get_supplier_notice`, `save_supplier_notice` | 8 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 

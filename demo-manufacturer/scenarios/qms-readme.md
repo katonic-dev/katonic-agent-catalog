@@ -15,3 +15,5 @@ Things to know
 - A quality review area QRA-7801 to QRA-7804 is read by `get_pattern_list`: the non-conformance reports of the 90 days up to the company date at its work centres (the first day counts), grouped by specification, work centre and supplier, three, four and three reports making a pattern (RN-1 to RN-5).
 - A part approval package PAP-7901 to PAP-7906 is checked by `get_part_approval_check`: the drawing at its current revision, then each element its submission level requires, every balloon inside its tolerance (a limit included) and every key characteristic with an index of at least 1.67 (PA-1 to PA-5).
 - Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
+- A report caused by supplier material NCR-7821 to NCR-7824 is read by `get_supplier_notice`: the supplier, the supplier lot and goods receipt with the quantity affected, each measurement outside its specification, each cost with the total, and the request to contain within 2 and answer within 10 working days (SN-1 to SN-5).
+- Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
