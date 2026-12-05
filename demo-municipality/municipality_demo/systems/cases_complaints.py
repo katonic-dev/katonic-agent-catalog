@@ -53,7 +53,8 @@ def register(app, ctx: Ctx) -> None:
         year, complaints = y["year"], y["complaints"]
         first, last = f"{year}-01-01", f"{year}-12-31"
         ended = last < today()
-        bad = [c for c in complaints if c["stage_1_answered_on"] < c["received_on"]]
+        entered = lambda c: c["stage_1_dates_entered"] or {}  # noqa: E731
+        bad = [c for c in complaints if entered(c).get("answered_on", "9") < entered(c).get("received_on", "0")]
         good = [c for c in complaints if c not in bad]
         escalated = [c for c in complaints if c["stage_2_days"] is not None]
         parts = []
@@ -67,7 +68,7 @@ def register(app, ctx: Ctx) -> None:
                     "taken to stage 2.")
         parts.append(part("The year", text, f"the complaints register, {year}", "on file" if ended else "not final"))
 
-        within = sum(1 for c in good if c["stage_1_days"] <= STAGE_1_DAYS)
+        within = sum(1 for c in good if c["stage_1_days"] is not None and c["stage_1_days"] <= STAGE_1_DAYS)
         pct = _pct(within, len(good))
         text = (f"{within} of {len(good)} answered within {STAGE_1_DAYS} working days (CH-1), {pct}%; the target is "
                 f"{TARGET_PERCENT}%." + (f" {plural(len(bad), 'complaint')} with dates that disagree {'is' if len(bad) == 1 else 'are'} "
@@ -121,8 +122,9 @@ def register(app, ctx: Ctx) -> None:
         parts.append(part("Changes made", text, "the complaints register", "on file"))
 
         if bad:
-            text = "; ".join(f"{c['id']}: answered on {long_date(c['stage_1_answered_on'])}, before it was received on "
-                             f"{long_date(c['received_on'])}" for c in bad) + ". Neither date is chosen."
+            text = "; ".join(f"{c['id']}: the dates entered by hand put the answer on "
+                             f"{long_date(entered(c)['answered_on'])}, before it was received on "
+                             f"{long_date(entered(c)['received_on'])}" for c in bad) + ". Neither date is chosen."
             parts.append(part("Records that disagree", text, ", ".join(c["id"] for c in bad), "records disagree"))
 
         settle = [p for p in parts if p["standing"] in ("records disagree", "not final", "to check")]

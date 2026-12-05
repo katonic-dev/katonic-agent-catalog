@@ -46,7 +46,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
 - `2025`: a whole year: stage 1 answers at 82% and stage 2 at 67%, under the target of 90%; Environment has fewer than five complaints and its count is not shown.
-- `2024`: CPL-7104 is answered on 6 Apr 2024, three days before it was received: the records disagree, and it is left out of the stage 1 count.
+- `2024`: CPL-7104 is answered on 11 Oct 2024, three days before it was received: the records disagree, and it is left out of the stage 1 count.
 - `2023`: CPL-7014 and CPL-7015 were closed with no outcome recorded.
 - `2026`: the authority's year: the counts to 30 Nov 2026 are not final; Environment's count of exactly 5 is shown.
 - `2019`: the system holds no such year of the complaints register. The run ends at its read step with the system's own words, and nothing is saved.

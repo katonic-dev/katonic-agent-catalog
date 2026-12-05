@@ -35,14 +35,14 @@ def test_a_count_under_five_is_not_shown_and_five_is(client):
 
 def test_the_read_names_no_resident_and_no_officer(client):
     r = get(client, "/complaint-years/2025")
-    assert set(r) == {"id", "year", "drafts_on_file", "added_by_the_authority"}
+    assert set(r) - {"demo_data"} == {"id", "year", "drafts_on_file", "added_by_the_authority"}
     assert "STF-" not in str(r) and "RES-" not in str(r)
 
 
 def test_an_answer_before_the_complaint_is_set_apart_and_left_out_of_the_count(client):
     p = parts(client, "2024")
-    assert p["Records that disagree"]["sentence"] == ("CPL-7104: answered on 6 Apr 2024, before it was received on 9 Apr "
-                                                      "2024. Neither date is chosen.")
+    assert p["Records that disagree"]["sentence"] == ("CPL-7104: the dates entered by hand put the answer on 11 Oct 2024, "
+                                                      "before it was received on 14 Oct 2024. Neither date is chosen.")
     assert p["Records that disagree"]["standing"] == "records disagree"
     assert p["Stage 1 answers (CH-1)"]["sentence"].startswith("11 of 11")
 
