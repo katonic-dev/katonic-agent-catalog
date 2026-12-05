@@ -84,5 +84,8 @@ CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
 # Premises Inspection Due List
 CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
 
+# Committee Minutes Draft
+CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
