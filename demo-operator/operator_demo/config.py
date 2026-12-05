@@ -30,6 +30,7 @@ class Settings:
     webhooks: list[dict] = field(default_factory=list)
     on_cluster: bool = False
     webhook_hosts: list[str] = field(default_factory=list)
+    customer_sign_ins: dict[str, str] = field(default_factory=dict)
 
 
 def _resolve_data_dir(env: dict) -> Path | None:
@@ -40,6 +41,21 @@ def _resolve_data_dir(env: dict) -> Path | None:
     if dataset:
         return Path(dataset) / "demo-operator-state"
     return None
+
+
+def _customer_sign_ins(raw: str) -> dict[str, str]:
+    """Further sign-ins of customers, each sign-in=ACC-..., separated by commas. A sign-in is compared without regard to
+    capital letters. An entry without = is ignored with a warning that names no sign-in."""
+    out: dict[str, str] = {}
+    for entry in raw.split(","):
+        if not entry.strip():
+            continue
+        sign_in, sep, account_id = entry.rpartition("=")
+        if not sep or not sign_in.strip() or not account_id.strip():
+            log.warning("An entry of OPERATOR_CUSTOMER_SIGN_INS is not sign-in=account and was ignored")
+            continue
+        out[sign_in.strip().lower()] = account_id.strip().upper()
+    return out
 
 
 def load_settings(env: dict | None = None) -> Settings:
@@ -81,4 +97,5 @@ def load_settings(env: dict | None = None) -> Settings:
         webhooks=hooks,
         on_cluster=on_cluster,
         webhook_hosts=hosts,
+        customer_sign_ins=_customer_sign_ins(env.get("OPERATOR_CUSTOMER_SIGN_INS", "")),
     )

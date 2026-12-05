@@ -49,6 +49,22 @@ That reading is the agent's: it says in plain words which line, or which line th
 - The operator's care system, connected as an imported API, with the one operation that notes a call-back request and no others. Do not attach the operations for complaints.
 - On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
+### In front of customers
+
+As built above, the agent is for care staff. The read of one bill returns any bill whose id it is given, and nothing ties the bill to the person asking. "Only your own bill" in the instructions is a sentence to the model, not a control. To put the agent in front of signed-in customers, the control goes into the connection and the API:
+
+1. **A second connection to the billing system,** imported from the same OpenAPI file, with the key as for the first, and with only the two reads of a customer's own bills offered: `list_own_bills` and `get_own_bill`. Offer no other operation on it.
+2. **Turn on "Forward caller identity" on that connection.** Every tool call through it then carries the signed-in person's identity to the API in a header. The header's name is set on the connection and is `X-Principal` unless changed: the simulated operator reads `X-Principal`, so leave it. The connection says whether the value is the person's platform user id or the person's email. With forwarding on and no identity to send, the platform refuses the call and does not send it.
+3. **Swap one tool:** attach `get_own_bill` from the second connection in place of `get_bill`. Keep `save_call_back_request` as it is. The agent's operations in [`agent.yaml`](agent.yaml) stay those of the build for care staff.
+4. **The instructions hold word for word.** `get_own_bill` gives the customer's own bill as the same view `get_bill` gives, by the same code. A bill of another account comes back exactly as a bill the system does not hold, so rule 5 of "Reading the bill" answers it, and the reply does not tell that another customer's bill exists.
+5. **Map the sign-ins to accounts.** In the simulated operator every consumer account has a sign-in, `<account id in small letters>@customers.larkstone.example`, for example `acc-1140@customers.larkstone.example`. Where the testers' own sign-ins are not customers, map them with the operator's setting `OPERATOR_CUSTOMER_SIGN_INS`, for example `tester@lab.example=ACC-1140`. With no identity the operator answers 401, and with an identity that is no customer's sign-in it answers 403. Either way nothing is read.
+
+The sentences of [`instructions.md`](instructions.md) that say who is asking are these: the first paragraph ("A customer, or a care agent who has the customer on the line, asks about one bill"), rule 6 of "Reading the bill" (the reply when a bill question gives no id), the reply on another customer's bill under "The reply where it is not a question about a bill", and "who asked" in the call-back request. Each already names the customer as one who may ask. A build only for customers may narrow them to the customer. None of them is the control: whatever they say, the connection and the API decide whose bill is read.
+
+A connection can also bind one argument of its tools to the caller's identity. The platform then puts the identity into that argument itself, and refuses with "access denied" a call in which the model gave a different value. So a model that is talked into asking for another person's record is stopped before the API is called. The simulated operator's own reads take no such argument: who is asking comes from the header alone.
+
+These are settings of the connection, made by whoever connects the system, and not lines of the agent's instructions. Your own billing API must do what the simulated operator does: take who is asking from the forwarded identity header and never from an argument the model fills, refuse a call with no identity, and answer a bill of another customer exactly as a bill it does not hold. `YOUR-SYSTEMS.md` says the same for your systems.
+
 ## Build it
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
