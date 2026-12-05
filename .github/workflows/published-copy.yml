@@ -1,0 +1,68 @@
+name: published copy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "demo-*/**"
+      - "tools/published_copy/**"
+      - ".github/workflows/published-copy.yml"
+  pull_request:
+    paths:
+      - "demo-*/**"
+      - "tools/published_copy/**"
+      - ".github/workflows/published-copy.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  write:
+    name: write the copy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      companies: ${{ steps.list.outputs.companies }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r demo-bank/requirements.txt
+      - name: Write the copy
+        run: python tools/published_copy/write_copy.py "$RUNNER_TEMP/copy"
+      - name: List the companies
+        id: list
+        working-directory: ${{ runner.temp }}/copy
+        run: echo "companies=$(ls -d demo-* | python -c 'import json, sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-copy
+          path: ${{ runner.temp }}/copy
+          include-hidden-files: true
+          retention-days: 7
+
+  test:
+    name: ${{ matrix.company }} from the copy
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        company: ${{ fromJSON(needs.write.outputs.companies) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: published-copy
+          path: copy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        working-directory: copy/${{ matrix.company }}
+        run: pip install -r requirements-dev.txt
+      - name: Test
+        working-directory: copy/${{ matrix.company }}
+        run: pytest -q
