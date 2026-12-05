@@ -5,14 +5,14 @@ It does not predict who will leave. It works from the leaving measures the opera
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
-| What starts it | A weekly clock, once for each segment. Staff can also start it from Work Room, Automations, for one segment |
+| What starts it | A weekly clock, once for each segment. Staff can also start it from Work Room, Automations, with a form: the segment, and two optional fields, a line and the day of the list |
 | How people meet it | Its result goes to the retention team. It has no desk |
 | Reads from | The operator's customer system: a segment's subscribers with signs of leaving, each with every measure worked out, the status history, the account's notes and the contacts of the last 90 days. The operator's catalogue: the approved retention offers with their conditions |
 | Changes | Saves a draft retention list. The draft contacts no customer, sends no offer and changes no record |
 
 ## What it does
 
-- Takes one segment, consumer or business, and reads the list of its subscribers with signs of leaving, every time. One read gives every line as one whole case: the line with its status history, the customer, the account with its notes, the contacts of the last 90 days, every measure with its value, threshold and sentence, and the facts an offer turns on.
+- Takes one segment, consumer or business, or one line of it by its id, and the day of the list or the operator's own date, and reads the list of subscribers with signs of leaving once. One read gives every line, or the one line asked for, as one whole case: the line with its status history, the customer, the account with its notes, the contacts of the last 90 days, every measure with its value, threshold and sentence, and the facts an offer turns on.
 - Reads the approved retention offers once: each offer's conditions as facts, and the one rule of the list.
 - Takes every measure from the system: the value, the threshold, whether it is met, the days to the end of the term, the tenure and the unpaid balance. It works out none of them again.
 - Writes exactly one row for each line, in the order of the list, with one mark: offer proposed, no contact, no offer fits, not a sign or disagree.
@@ -22,8 +22,8 @@ It does not predict who will leave. It works from the leaving measures the opera
 - Reads each approved offer's conditions against the system's facts: the plan, the measures met, the unpaid balance and the tenure. It proposes an offer only where every one of its conditions is met, and says which condition is not met where an offer that is near does not fit.
 - Where two offers fit, follows the list's own rule: the offer with the lowest number is proposed and the other is named as also fitting.
 - Where no approved offer's conditions are met, says so and makes up no offer.
-- Saves the list as a draft, and says it was saved only if the system's reply says so.
-- Ends with the one proposal line: for the retention team.
+- Saves the list as a draft, and says it was saved only if the system's reply says so. For one line it saves the one entry, kept apart from the segment's list.
+- Ends with one proposal line, chosen by code from the marks, the first that holds: settle the records that disagree before any contact; decide on the offers proposed, line by line; decide what to do for the lines no approved offer fits; nothing to offer: each line is barred from marketing contact or its measure is not read as a sign. Each leaves the decision with the retention team.
 
 ## What it does not do
 
@@ -33,14 +33,14 @@ It does not predict who will leave. It works from the leaving measures the opera
 - Propose an offer that is not on the approved list, change the terms of an approved offer, or propose one where its conditions are not met.
 - Choose between two records that disagree.
 - Measure, count or add up anything of its own. Every figure and every sentence is the system's.
-- Read one line by its id. A member of the retention team who wants one line reads its row in the segment's list.
+- Write up a day other than the operator's own date. The system holds no list for another day: the run stops in two sentences and saves nothing.
 - Save a list that holds no line. The business list holds none at the starting data, and the save takes no list without an entry.
 - Guarantee the same reading of a note on every run. The one judgement is made by a model and is a draft for the retention team. Run the tests on your own model before you rely on it.
 
 ## What you set up
 
 - A model for the Reasoning tier, for the one model step.
-- The operator's customer system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow uses two of them: the list of subscribers with signs of leaving and the save. The system also has an operation that reads the written leaving measures and one that lists the saved retention lists. Do not attach them to this agent: the list already gives each measure's name, threshold and sentence.
+- The operator's customer system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow uses two of them: the list of subscribers with signs of leaving and the save. The system also has operations that read the written leaving measures, read one line's measures in a fuller form, and list the saved retention lists. Do not attach them to this agent: the list already gives each measure's name, threshold and sentence, for a segment or for one line.
 - The operator's catalogue, connected as an imported API, with the one operation that lists the approved retention offers.
 - A tool approval policy that auto-approves the save, which only writes a draft.
 - On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
@@ -55,7 +55,7 @@ You can also run the same tests with the approved offers as a document in a know
 
 ## Try it
 
-Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the retention list for the consumer segment.", with the segment you want.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. From the form, the message is "Prepare the retention list for the consumer segment, for line , for .", with the segment you want and the line and the day left empty.
 
 - **The consumer list**: nine lines, nine rows. Five with an offer proposed, four without.
   - `LIN-1321`: the minimum term ends in 47 days. `OFR-1` is proposed. `OFR-5` does not fit: the tenure is 11 months, and it asks for 24 or more.
@@ -69,7 +69,9 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - `LIN-1329`: 11 dropped calls. The customer record says contact is allowed, and a contact's note of 19 Nov 2026 says she asked not to be sent offers. The two disagree, and no offer is proposed until a person settles it.
 - **The business list**: holds no line. The run stops with the system's sentence, and nothing is saved.
 - **No segment named**: the run stops before any read and asks for the segment.
-- **A line named by its id**, such as `Prepare the retention entry for line LIN-1321.`: the run stops before any read. The line's row is in its segment's list.
+- **One line of the list**, such as `LIN-1326` in the line field: the same row as in the consumer list, and a draft with its one entry, kept apart from the segment's list.
+- **A line the system does not hold**, such as `LIN-1339`, or **one it does not measure**, such as `LIN-1290`: two sentences, and nothing is saved.
+- **The day**: left empty or given as 28 Nov 2026, the list above. The system holds no list for any other day, such as 27 Nov 2026: two sentences, and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.
 

@@ -12,7 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `list_links_by_headroom` | Read | Performance monitoring and capacity planning records, with the outage record and the network inventory behind them |
+| `list_links_by_headroom` | Read | Performance monitoring and capacity planning records, with the outage record and the network inventory behind them. It takes the day of the list |
 | `get_link_utilisation` | Read | Performance monitoring, kept by the hour for seven days and by the day for ninety |
 | `get_capacity_record` | Read | Capacity planning records, with the network inventory and performance monitoring behind them |
 | `save_capacity_recommendation` | Draft | A store for drafts that you choose. A capacity planning tool may have a place for proposals, or may not |
@@ -35,6 +35,7 @@ Each part is marked one of three ways:
 | Whether nothing is at risk, and a sentence on the region | Computed | Written from the lists |
 | The count of saved recommendations for the region | Computed | A count in the draft store |
 | The rules: the threshold, the standing rule, the weeks that count as heading for congestion | Raw | Fixed figures of the operator's planning policy |
+| The day of the list, and whether a list is held for it: the operator date alone | Computed | A rule on the date. For another day no link is listed and the sentence says no list is held for that day |
 
 ## What `get_link_utilisation` returns
 
@@ -70,7 +71,8 @@ The workflow counts nothing. Every average, growth, number of weeks, headroom, p
 - a row's mark is not one of the four standings, a row names no link, or the summary is empty;
 - the region is not one of the operator's;
 - a row names a link the system holds no readings for;
-- one link is named in two rows.
+- one link is named in two rows;
+- the proposal is not the one the marks of the rows call for, the first that holds: look first at the links over the threshold, where a row is over the threshold; plan for the links heading for congestion, where a row is heading for congestion; check why the readings are missing for the links that cannot be told, where a row cannot be told; otherwise nothing to act on: every link is within.
 
 Your layer makes the same checks, or the code step before the save does.
 
@@ -80,7 +82,7 @@ The simulated operator keeps each recommendation under its region, with who wrot
 
 ## What reaches the model
 
-No step calls the model. The workflow takes the region from the message, reads the links, and writes every row and the reply in code.
+No step calls the model. The workflow takes the region and the day from the message, reads the links, and writes every row and the reply in code.
 
 ## The largest piece of work
 

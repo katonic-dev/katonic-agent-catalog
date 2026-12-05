@@ -12,8 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `list_subscribers_with_leaving_signs` | Read | The customer record and CRM, with usage records from rating and billing, complaints from the care system, service-quality measurements and porting enquiries behind it |
-| `get_subscriber_leaving_measures` | Read | The same sources as the list, for one line asked for by its id |
+| `list_subscribers_with_leaving_signs` | Read | The customer record and CRM, with usage records from rating and billing, complaints from the care system, service-quality measurements and porting enquiries behind it. Given a line's id, the same read for that one line |
 | `save_retention_list` | Draft | A store for drafts that you choose. A customer system has no retention list of its own |
 | `list_approved_retention_offers` | Read | The product catalogue, or the register where marketing keeps its approved retention offers |
 
@@ -22,6 +21,7 @@ Each part is marked one of three ways:
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | The segment, the operator date, the count of lines measured and a sentence on the list | Computed | A filter of lines by the kind of account, and a count |
+| The day of the list, and whether a list is held for it: the operator date alone | Computed | A rule on the date. For another day the list is empty and the sentence says so |
 | Which lines are listed: only lines with a usage or service-quality record, and only those with one measure or more met | Computed | A rule over the six measures below, for every line of the segment |
 | The line: id, number, kind, plan, status, the day the minimum term ends | Raw | The customer system's line record |
 | The line's status history, each status with the day it began, the day it ended and the reason | Raw | The customer system's history of the line |
@@ -39,8 +39,11 @@ Each part is marked one of three ways:
 | The facts an offer turns on: the kind of line, the plan, the unpaid balance and whether there is one, the tenure, the marketing consent, with a sentence | Joined, then Computed | Line, account and customer side by side, with a rule on the balance |
 | The count of retention lists on file for the segment | Computed | A count in the draft store |
 | What the system does not do, as a sentence | Raw | A fixed text |
+| Given a line's id: that one line as the list gives it, with its own segment, or no line and a sentence that it is not on the list, and a refusal with the id written out for a line the system does not hold | Computed | The same rule, for one line |
 
-## What `get_subscriber_leaving_measures` returns
+## What the operator also holds for one line
+
+The system can also read the leaving measures of one line by its id in a fuller form, `get_subscriber_leaving_measures`. The workflow does not call it. It gives:
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
@@ -74,13 +77,14 @@ The agent measures nothing and counts nothing. Every value, threshold, count of 
 - an entry names a line the system does not hold;
 - an entry, as the proposed offer or as an offer also fitting, names an offer the catalogue does not hold;
 - an entry proposes an offer for a customer whose marketing contact is not allowed;
-- a mark or the proposal is not one of the fixed choices, or the list has no entry.
+- a mark or the proposal is not one of the fixed choices, or the list has no entry;
+- a save for one line holds another entry than the one for that line.
 
 The system does not check a reason, a mark, or whether an offer's conditions are met. Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
-The simulated operator keeps each list for its segment, with who wrote it, a time and a version number, and keeps earlier versions. Each entry stores the line, the customer, the reasons, the offer, the offers also fitting and the mark. It contacts no customer, sends no offer and changes no line, account or customer record. Its answer names the lines of the system's list that have no entry and any entry for a line not on the list. Choose where drafts live in your estate, for example a table beside the CRM that the retention team can read. The team reads them with `list_retention_lists`.
+The simulated operator keeps each list for its segment, with who wrote it, a time and a version number, and keeps earlier versions. The entry of one line asked for by its id is kept apart from the segment's list, with versions of its own for that line. Each entry stores the line, the customer, the reasons, the offer, the offers also fitting and the mark. It contacts no customer, sends no offer and changes no line, account or customer record. Its answer names the lines of the system's list that have no entry and any entry for a line not on the list. Choose where drafts live in your estate, for example a table beside the CRM that the retention team can read. The team reads them with `list_retention_lists`, and the entries of one line with that line's id.
 
 ## What reaches the model
 

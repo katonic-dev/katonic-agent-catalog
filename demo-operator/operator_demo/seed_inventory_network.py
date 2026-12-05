@@ -124,7 +124,7 @@ def build_network(today: date) -> dict:
     return {"inv_ports": _ports(today), "inv_net_reports": _reports(today), "inv_net_row_numbers": _row_numbers(today),
             "inv_net_order_log": _order_log(today),
             "inv_net_drafts": {holder: {"id": holder, "region": region, "findings": []} for region, (_, holder, _) in REGIONS.items()},
-            "inv_net_corrections": {}}
+            "inv_net_corrections": {}, "inv_net_row_drafts": {}}
 
 
 # ------------------------------------------------------------------ matching and counting

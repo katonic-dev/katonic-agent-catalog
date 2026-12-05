@@ -298,6 +298,7 @@ def build_part(today: date, people: dict) -> dict:
         f"{PREFIX}high_cost": {},  # minutes of calls to high-cost destination ranges, by line and day: none in the starting data
         f"{PREFIX}usage": _usage(today),
         f"{PREFIX}referrals": {"drafts": []},
+        f"{PREFIX}account_referrals": {},  # the referral of one account asked for alone, kept apart from the night's list, by account
         f"{PREFIX}decisions": {},
     }
 

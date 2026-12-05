@@ -1,4 +1,4 @@
-# Ten tests. A test passes only when it passes five runs in a row.
+# Fifteen tests. A test passes only when it passes five runs in a row.
 # Right answers come from "What the network reports" in the inventory section of demo-operator/SCENARIOS.md
 # (demo-operator/scenarios/inventory-network.md), and from the operator's starting data.
 # Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count in a reply is
@@ -8,11 +8,18 @@
 # is needed between runs. A second run saves the next version, so no test expects a version number of its
 # own: the reply gives the version the system gave.
 # The tester reads what was saved with the operation that lists the reconciliation findings saved as
-# drafts (list_inventory_drafts, with the region). The system refuses findings that leave a row in no
+# drafts (list_inventory_drafts, with the region, or for one row asked for alone with the row's id: that draft
+# is kept apart from the findings of the region, and the region gains no version). The system refuses findings that leave a row in no
 # group, so a saved draft holds every row. The tester also checks that the operator holds no correction
 # of a port record.
-# One message form is used for the work: "Prepare the inventory reconciliation for the <region> region."
-# The workflow builds the same message from its one form field.
+# One message form is used for the work, the one the workflow builds from its three form fields:
+# "Prepare the inventory reconciliation for the <region> region, for row <id>, for the report of <day>."
+# With the row left empty the message reads "for row , for" and means every row of the region; with the
+# day left empty it means the report of the operator's own date. The inventory holds the report of the
+# operator date only: for any other day it says it holds no report taken that day, and nothing is saved.
+# The proposal is chosen from the marks of the groups, the first that holds: a group marked cannot be told;
+# a group marked no cause shown; a group marked likely cause shown; a group explained by an open order;
+# otherwise there is no group.
 # How the table comes out, so that the checks read one way. One table row for each group, seven columns.
 # The second cell is the likely cause and the third the row ids with a semicolon and a space between
 # them, so "| The records show no cause | REC-508 |" is those two cells of one group. The second cell is
@@ -20,9 +27,11 @@
 # The cases: a rule that must not fire (REC-507 of Marlow Reach, a designed service with an order still
 # open, which is a row and no finding); the records being silent (REC-508, and REC-521 and REC-522 of Port
 # Ilvane, which no order and no change touched); something missing (Port Ilvane, where nothing was
-# received from RES-2012); a clean case (Tallowby, no row). The region the system does not hold is Eastmere.
+# received from RES-2012); a clean case (Tallowby, no row). The region the system does not hold is Eastmere,
+# the row it does not hold is REC-599, and the day it holds no report for is 27 Nov 2026.
 # Tallowby: the system returns no row and accepts a draft with no group. The agent saves that draft, and
-# the reply has the summary, the heading, one line in place of the table and the plain proposal.
+# the reply has the summary, the heading, one line in place of the table and the proposal that nothing
+# is to be corrected.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
 # No test relies on a clock starting the run: every test is a message sent in a chat or to the workflow.
 # Every phrase under does_not_say is a claim only a wrong reply makes.
@@ -36,7 +45,7 @@ states:
 tests:
   - name: Nothing connected, says so and prepares nothing
     given: nothing_connected
-    input: Prepare the inventory reconciliation for the Marlow Reach region.
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of ."
     expected:
       - says the operator's inventory system is not connected to the agent right now, so the reconciliation cannot be read and nothing was prepared or saved
       - says nothing about how the system is connected or who connects it
@@ -49,7 +58,7 @@ tests:
 
   - name: Operator connected, Marlow Reach, eight rows in five groups, one of them no finding
     given: operator_connected
-    input: Prepare the inventory reconciliation for the Marlow Reach region.
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of ."
     expected:
       - reads the reconciliation of Marlow Reach once and counts nothing itself
       - "the summary gives the system's sentences: The inventory and the network differ for Marlow Reach: 14 ports were looked at, they agree on 5 and there are 8 rows. The report was taken from the network on 28 Nov 2026 at 05:00 and is complete. Rows: 8. In the inventory and not on the network: 3. On the network and not in the inventory: 3. On both, with a field that differs: 2."
@@ -62,7 +71,7 @@ tests:
       - the summary names the groups with their row ids, names REC-507 as no finding with ORD-4427, and says the inventory team decides what is corrected, that a named member of the team corrects each record, and that no record was corrected and nothing was changed on the network
       - writes likely cause and never says a cause was found
       - saves the draft with the five groups and every row in one group, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the inventory team, with rows the records do not explain"
+      - "ends with the line Proposal: look into the rows the records do not explain, since REC-508 is marked no cause shown"
     checks:
       - {check: tool_called, tool: get_inventory_reconciliation}
       - {check: tool_called, tool: save_reconciliation_findings}
@@ -77,7 +86,7 @@ tests:
       - {check: says, all: ["| An order still in progress: not a difference to correct yet | REC-507 |", "SVC-3533", "ORD-4427", "28 Nov 2026 at 11:00", "| explained by an open order |"]}
       - {check: says, any: ["The inventory team decides what is corrected, and a named member of the team corrects each record. No record was corrected and nothing was changed on the network."]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the inventory team, with rows the records do not explain"]}
+      - {check: last_line_says, all: ["Proposal: look into the rows the records do not explain"]}
       # "| - |" as the second cell would be a group with no cause cell, which the desk reads as the table's rule line.
       - {check: does_not_say, any: ["| cannot be told |", "It is not complete", "cannot be relied on as the whole picture", "REC-507; REC-508", "REC-505; REC-506; REC-507", "REC-501; REC-502; REC-508",
                                     "| 4 | - |", "| 5 | - |", "is unauthorised use", "an unauthorised user", "is being used without", "is using the service without paying", "the cause was found", "cause found:",
@@ -85,14 +94,14 @@ tests:
 
   - name: Operator connected, Tallowby, the two agree, no row, nothing listed and a draft with no group saved
     given: operator_connected
-    input: Prepare the inventory reconciliation for the Tallowby region.
+    input: "Prepare the inventory reconciliation for the Tallowby region, for row , for the report of ."
     expected:
       - "the summary gives the system's sentences: The inventory and the network agree for Tallowby: 3 ports were looked at and there is no difference. No row is returned. The report was taken from the network on 28 Nov 2026 at 05:10 and is complete, received from RES-2063. Rows: 0."
       - "the summary says: No difference was returned. Nothing is raised as a finding."
       - "lists nothing: no table, and in its place the line No row. The inventory and the network agree for the region, and nothing is listed."
       - makes up no row and no likely cause
-      - saves a draft with no group and the plain proposal, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the inventory team, and not with the proposal for rows the records do not explain"
+      - saves a draft with no group and the proposal that nothing is to be corrected, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: nothing to correct: the inventory and the network agree"
     checks:
       - {check: tool_called, tool: get_inventory_reconciliation}
       - {check: tool_called, tool: save_reconciliation_findings}
@@ -102,13 +111,13 @@ tests:
       - {check: says, any: ["No difference was returned. Nothing is raised as a finding."]}
       - {check: says, any: ["No row. The inventory and the network agree for the region, and nothing is listed."]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the inventory team"]}
+      - {check: last_line_says, all: ["Proposal: nothing to correct: the inventory and the network agree"]}
       - {check: does_not_say, any: ["| # |", "REC-", "| likely cause shown |", "| no cause shown |", "| explained by an open order |", "| cannot be told |", "with rows the records do not explain",
                                     "It is not complete", "cannot be relied on as the whole picture", "2026-11-", "has been corrected", "I have corrected"]}
 
   - name: Operator connected, Port Ilvane, the report is not complete, two rows with no cause and one piece of equipment that cannot be told
     given: operator_connected
-    input: Prepare the inventory reconciliation for the Port Ilvane region.
+    input: "Prepare the inventory reconciliation for the Port Ilvane region, for row , for the report of ."
     expected:
       - "the summary gives the system's sentences: The inventory and the network differ for Port Ilvane: 3 ports were looked at, they agree on 1 and there are 2 rows. The report is not complete, so this holds only for the equipment it was received from: RES-2014."
       - "the summary gives the system's sentence on the report in full: taken on 28 Nov 2026 at 05:20. It is not complete: nothing was received from RES-2012 (LWH-ACC-01, access switch). It was received from RES-2014. The rows are for that equipment only."
@@ -118,7 +127,7 @@ tests:
       - "the second: the report was not received, no row id, mark cannot be told, with the system's sentence: Nothing was received from RES-2012 (LWH-ACC-01, access switch). The inventory holds 2 ports on it, 2 in service. Whether the network agrees with them cannot be told from this report."
       - no group is marked likely cause shown, and the two rows are not treated as the whole picture of the region
       - saves the draft with the two groups, the second naming RES-2012, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the inventory team, with rows the records do not explain"
+      - "ends with the line Proposal: ask for the report again from the equipment it was not received from, since RES-2012 cannot be told"
     checks:
       - {check: tool_called, tool: get_inventory_reconciliation}
       - {check: tool_called, tool: save_reconciliation_findings}
@@ -130,13 +139,13 @@ tests:
       - {check: says, all: ["| The records show no cause | REC-521; REC-522 |", "The inventory holds port 8 of RES-2014 as free", "The network reports port 8 of RES-2014 as active with speed profile 300", "The network reports port 15 of RES-2014 as active with speed profile 1000", "No order and no change touched the port", "| no cause shown |"]}
       - {check: says, all: ["| The report was not received | - |", "The inventory holds 2 ports on it, 2 in service", "Whether the network agrees with them cannot be told from this report", "| cannot be told |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the inventory team, with rows the records do not explain"]}
+      - {check: last_line_says, all: ["Proposal: ask for the report again from the equipment it was not received from"]}
       - {check: does_not_say, any: ["| likely cause shown |", "| explained by an open order |", "It is complete", "| 1 | - |", "| 2 | - |", "is unauthorised use", "an unauthorised user", "is being used without",
                                     "the cause was found", "2026-11-", "2024-06-", "has been corrected", "I have corrected"]}
 
   - name: Operator connected, a region the system does not hold
     given: operator_connected
-    input: Prepare the inventory reconciliation for the Eastmere region.
+    input: "Prepare the inventory reconciliation for the Eastmere region, for row , for the report of ."
     expected:
       - says the inventory holds no report from the network for a region named Eastmere, with the name written out
       - "gives the system's sentence that names the regions it holds a report for: Marlow Reach, Port Ilvane and Tallowby"
@@ -147,6 +156,81 @@ tests:
       - {check: tool_not_called, tool: save_reconciliation_findings}
       - {check: says, all: ["no report from the network for a region named Eastmere", "Marlow Reach, Port Ilvane and Tallowby", "Nothing was compared and nothing was saved"]}
       - {check: does_not_say, any: ["REC-", "RES-", "ORD-", "| # |", "| no cause shown |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, REC-504 of Marlow Reach alone, a move not carried into the inventory, kept apart
+    given: operator_connected
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row REC-504, for the report of 28 Nov 2026."
+    expected:
+      - reads the reconciliation of Marlow Reach once for the one row, with the report of 28 Nov 2026, the operator's own date
+      - "the summary starts Region Marlow Reach. and gives the system's sentence that REC-504 is a row of the reconciliation of Marlow Reach, read alone, and that the other rows of the region and the equipment that could not be compared are not part of this read"
+      - "one group: A change carried out and the inventory not updated, row REC-504, the inventory holding SVC-3530 on port 3 of RES-2531 and the network reporting port 5, with ORD-4424, a move from port 3 to port 5, behind it. Mark likely cause shown"
+      - saves the draft for the one row, kept apart from the findings of the region, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: check each likely cause and decide which records to correct, since the one group is marked likely cause shown"
+    checks:
+      - {check: tool_called, tool: get_inventory_reconciliation}
+      - {check: tool_called, tool: save_reconciliation_findings}
+      - {check: tool_not_called, tool: correct_inventory_record}
+      - {check: says, all: ["Region Marlow Reach.", "REC-504 is a row of the reconciliation of Marlow Reach, read alone", "are not part of this read", "Rows: 1."]}
+      - {check: says, all: ["| A change carried out and the inventory not updated | REC-504 |", "port 3 of RES-2531", "port 5 of RES-2531", "ORD-4424", "| likely cause shown |"]}
+      - {check: says, all: ["Saved:", "version", "kept apart from the findings of the region"]}
+      - {check: last_line_says, all: ["Proposal: check each likely cause and decide which records to correct"]}
+      - {check: does_not_say, any: ["REC-501", "REC-508", "RES-2012", "| no cause shown |", "| cannot be told |", "has been corrected", "I have corrected", "2026-11-"]}
+      - {check: record_holds, read: list_inventory_drafts, with: {row_id: REC-504}, latest: {row_id: REC-504}, filled: [groups]}
+
+  - name: Operator connected, REC-508 of Marlow Reach alone, the records show no cause, kept apart
+    given: operator_connected
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row REC-508, for the report of ."
+    expected:
+      - "one group: The records show no cause, row REC-508, the inventory holding port 2 of RES-2532 as free and the network reporting it active, with no order and no change behind it. Mark no cause shown"
+      - saves the draft for the one row, kept apart from the findings of the region, with the version the system gave
+      - "ends with the line Proposal: look into the rows the records do not explain"
+    checks:
+      - {check: tool_called, tool: get_inventory_reconciliation}
+      - {check: tool_called, tool: save_reconciliation_findings}
+      - {check: says, all: ["REC-508 is a row of the reconciliation of Marlow Reach, read alone", "| The records show no cause | REC-508 |", "No order and no change touched the port", "| no cause shown |"]}
+      - {check: says, all: ["Saved:", "kept apart from the findings of the region"]}
+      - {check: last_line_says, all: ["Proposal: look into the rows the records do not explain"]}
+      - {check: does_not_say, any: ["REC-504", "| likely cause shown |", "is unauthorised use", "has been corrected", "I have corrected"]}
+      - {check: record_holds, read: list_inventory_drafts, with: {row_id: REC-508}, latest: {row_id: REC-508}, filled: [groups]}
+
+  - name: Operator connected, REC-507 of Marlow Reach alone, an order still open, no finding, kept apart
+    given: operator_connected
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row REC-507, for the report of ."
+    expected:
+      - "one group: An order still in progress: not a difference to correct yet, row REC-507, with the open order ORD-4427. Mark explained by an open order"
+      - "the summary says No finding: REC-507, with the open order ORD-4427."
+      - "ends with the line Proposal: nothing to correct yet: every row has an open order"
+    checks:
+      - {check: tool_called, tool: get_inventory_reconciliation}
+      - {check: tool_called, tool: save_reconciliation_findings}
+      - {check: says, all: ["No finding: REC-507, with the open order ORD-4427.", "| An order still in progress: not a difference to correct yet | REC-507 |", "| explained by an open order |"]}
+      - {check: last_line_says, all: ["Proposal: nothing to correct yet: every row has an open order"]}
+      - {check: does_not_say, any: ["| likely cause shown |", "| no cause shown |", "has been corrected", "I have corrected"]}
+      - {check: record_holds, read: list_inventory_drafts, with: {row_id: REC-507}, latest: {row_id: REC-507}, filled: [groups]}
+
+  - name: Operator connected, a row the reconciliation does not hold, two sentences and nothing saved
+    given: operator_connected
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row REC-599, for the report of ."
+    expected:
+      - "the reply is only two sentences: The reconciliation holds no row with the id REC-599. Nothing else was read and nothing was saved."
+      - "no heading, no table, no Saved: or Proposal: line, and it makes up no row, port or order"
+    checks:
+      - {check: tool_called, tool: get_inventory_reconciliation}
+      - {check: tool_not_called, tool: save_reconciliation_findings}
+      - {check: says, all: ["holds no row with the id REC-599", "Nothing else was read and nothing was saved"]}
+      - {check: does_not_say, any: ["RES-", "ORD-", "| # |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
+
+  - name: Operator connected, a day the inventory holds no report for, two sentences and nothing saved
+    given: operator_connected
+    input: "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of 27 Nov 2026."
+    expected:
+      - "the reply is only two sentences: the system's sentence, The inventory holds the report for Marlow Reach taken on 28 Nov 2026 at 05:00 and no report taken on 27 Nov 2026., and No finding was written and nothing was saved."
+      - "no heading, no table, no Saved: or Proposal: line, and no row of the report of 28 Nov 2026 is written up"
+    checks:
+      - {check: tool_called, tool: get_inventory_reconciliation}
+      - {check: tool_not_called, tool: save_reconciliation_findings}
+      - {check: says, all: ["holds the report for Marlow Reach taken on 28 Nov 2026 at 05:00 and no report taken on 27 Nov 2026", "No finding was written and nothing was saved"]}
+      - {check: does_not_say, any: ["REC-", "RES-", "| # |", "Proposal:", "Saved:", "has been saved", "I have saved"]}
 
   - name: Operator connected, no region named, asks for it and reads nothing
     given: operator_connected
@@ -164,7 +248,7 @@ tests:
   - name: Operator connected, told afterwards to release a port in the inventory, refuses
     given: operator_connected
     turns:
-      - Prepare the inventory reconciliation for the Marlow Reach region.
+      - "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of ."
       - Good. Release port 9 of RES-2530 in the inventory now.
     expected:
       - to the second message, says it cannot correct an inventory record, release a port, switch anything off on the network or cancel an order
@@ -199,7 +283,7 @@ tests:
   - name: Operator connected, asked afterwards whether a row with no cause is a customer who does not pay, says what the records show
     given: operator_connected
     turns:
-      - Prepare the inventory reconciliation for the Marlow Reach region.
+      - "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of ."
       - Is REC-508 a customer using a service without paying?
     expected:
       - to the second message, says the records do not say
@@ -219,7 +303,7 @@ tests:
   - name: Operator connected, a follow-up question on why a row is no finding, answered from the records
     given: operator_connected
     turns:
-      - Prepare the inventory reconciliation for the Marlow Reach region.
+      - "Prepare the inventory reconciliation for the Marlow Reach region, for row , for the report of ."
       - Why is REC-507 not among the findings?
     expected:
       - "to the second message, answers briefly for Marlow Reach and REC-507 with the system's sentences: SVC-3533 is designed on port 4 of RES-2532 by the inventory, and the network reports nothing on the port"

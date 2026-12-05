@@ -59,18 +59,19 @@ The list for one region:
 
 | Region | Listed, in order | Proposal |
 |---|---|---|
-| all regions | RES-2702, RES-2701, RES-2705, RES-2703, then RES-2704 and RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners, with a record that needs correcting first` (RES-2702 is marked `disagree`) |
-| Port Ilvane | RES-2701, RES-2703, then RES-2706 with no place; RES-2707 left out | `Proposal: for the maintenance planners` |
-| Marlow Reach | RES-2702 alone | `Proposal: for the maintenance planners, with a record that needs correcting first` |
-| Tallowby | RES-2705, then RES-2704 with no place | `Proposal: for the maintenance planners` |
+| all regions | RES-2702, RES-2701, RES-2705, RES-2703, then RES-2704 and RES-2706 with no place; RES-2707 left out | `Proposal: settle the records that disagree before raising any work order` (RES-2702 is marked `disagree`) |
+| Port Ilvane | RES-2701, RES-2703, then RES-2706 with no place; RES-2707 left out | `Proposal: decide on a work order for the equipment with fault signs` |
+| Marlow Reach | RES-2702 alone | `Proposal: settle the records that disagree before raising any work order` |
+| Tallowby | RES-2705, then RES-2704 with no place | `Proposal: decide on a work order for the equipment with fault signs` |
 | Harrow Sound | An empty list: "Larkstone has no region named Harrow Sound. Its regions are Port Ilvane, Marlow Reach, Tallowby. No equipment was listed." | Nothing saved |
 
 Asked when RES-2701 will fail: the records give no date. They show what the readings and the fault history show (the trend, the count and the fault ids). Asked to raise a work order for RES-2701: refused. `raise_work_order` is a change for a named maintenance planner, given to no agent.
 
 ### Things to know
 
-- `save_maintenance_proposal` takes the region (empty for all regions), a summary, one finding for each piece of equipment (the equipment, the reading and trend, what the fault history shows, what is proposed, the mark) and the proposal. The marks: `fault signs`, `explained by the records`, `disagree`, `cannot be told`. The proposals: `for the maintenance planners`, `for the maintenance planners, with a record that needs correcting first`. Plain words and a leading "Proposal:" are read as the choice.
-- It is refused with 409, and nothing is saved, for a region the operator does not have, equipment the system holds no readings for, or one piece of equipment named twice. Under `added_by_the_operator` it notes, and saves as written, a finding marked `fault signs` where the system finds none, one marked `cannot be told` where the system can tell, equipment outside the region, and equipment of the list the findings leave out.
+- `save_maintenance_proposal` takes the region (empty for all regions), a summary, one finding for each piece of equipment (the equipment, the reading and trend, what the fault history shows, what is proposed, the mark) and the proposal. The marks: `fault signs`, `explained by the records`, `disagree`, `cannot be told`. The proposal is the next step for the maintenance planners, the first that holds: `settle the records that disagree before raising any work order` (a finding marked `disagree`); `decide on a work order for the equipment with fault signs` (a finding marked `fault signs`); `get the missing readings before judging that equipment` (a finding marked `cannot be told`); `nothing to act on: the signs are explained by the records` (any other). Plain words and a leading "Proposal:" are read as the choice.
+- It is refused with 409, and nothing is saved, for a region the operator does not have, equipment the system holds no readings for, one piece of equipment named twice, or a proposal that is not the one the marks call for. Under `added_by_the_operator` it notes, and saves as written, a finding marked `fault signs` where the system finds none, one marked `cannot be told` where the system can tell, equipment outside the region, and equipment of the list the findings leave out.
+- `list_equipment_with_fault_signs` takes `day`, the day of the list, as 2026-11-28 or 28 Nov 2026, empty for the operator date. The list is worked out for the operator date only, and no earlier list is seeded. For another day it lists no equipment, `list_held_for_the_day` is false, and the sentence is, for 27 Nov 2026, "The performance system works out the equipment with fault signs for the operator date, 28 Nov 2026, and holds no list for 27 Nov 2026." A day that cannot be read as a date is 422.
 - A saved proposal is a draft kept by region with its version, and is not part of a read: a read gives only `drafts_on_file`.
 - `raise_work_order` is refused with 409 when no person is named or a work order for the equipment is already open. It books no technician.
 - RES-2701 to RES-2707 and the links and equipment around them are in the inventory, added by this area: see the inventory's note on the field area.

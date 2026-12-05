@@ -1,26 +1,83 @@
-# Churn Prediction, Code step 1: the segment the message names. The same text as find_segment in step.py.
+# Churn Prediction, Code step 1: what the run asks for, the segment, one line or none, and the day, as the arguments of the read. The same text as find_segment in step.py.
+import json
 import re
 
 SEGMENT_WORD = r"\b(consumers?|business(?:es)?)\b"
 LINE_ID = r"\bLIN-\d+\b"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_ASKED = r",\s*for\s+(?!line\b)([^,.]*)"
+ASKS_FOR = r"\bretention\b"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def form_words(message):
+    """The words of the form's fields where the run was started from the form and not from a typed message. The Work Room
+    gives the form as JSON text, such as {"preset": null, "segment": "consumer", "line_id": "", "day": "", "sources": []}:
+    only a field that holds text or a number is a word of the form. None for a typed message."""
+    text = " ".join(str(message or "").split())
+    if not text.startswith("{"):
+        return None
+    try:
+        form, end = json.JSONDecoder().raw_decode(text)
+    except ValueError:
+        return None
+    if not isinstance(form, dict):
+        return None
+    values = [str(v) for v in form.values() if isinstance(v, (str, int, float)) and not isinstance(v, bool)] + [text[end:]]
+    return " ".join(" ".join(values).split())
 
 
 def find_segment(message):
-    """The one segment the message names, consumer or business. No segment stops the run with the two sentences the
-    instructions set. A message that names a line, or both segments, stops too: this workflow reads one segment's list."""
-    text = " ".join(str(message or "").split())
-    lines = sorted(set(re.findall(LINE_ID, text, re.I)))
-    if lines:
-        raise SystemExit("This workflow prepares the retention list of one segment, and the message names the line %s. A single "
-                         "line is not read here. %s" % (", ".join(l.upper() for l in lines), NOTHING_READ))
+    """What the run asks for: the segment, consumer or business; one line by its id, or none for the whole segment; and the
+    day of the list, or none for the operator's own date. The answer is the arguments of the read: {"segment": ...,
+    "line_id": ..., "day": ...}. With a line named, the segment is not needed: the read gives the line's own. With no line,
+    a message that names no segment stops with the two sentences the instructions set, and one that names both stops too.
+    A message that names two lines, gives a day that cannot be read, or does not ask for the retention list, stops before
+    any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    if words is None and not re.search(ASKS_FOR, text, re.I):
+        raise SystemExit("The message does not ask for the retention list. This workflow prepares the draft retention list for "
+                         "the retention team and nothing else: it contacts no customer, sends no offer and changes no record. %s"
+                         % NOTHING_READ)
+    named = []
+    for found in re.findall(LINE_ID, text, re.I):
+        if found.upper() not in named:
+            named.append(found.upper())
+    if len(named) > 1:
+        raise SystemExit("The message must name one line, or none for the whole segment, and it names %s. %s"
+                         % (" and ".join(named), NOTHING_READ))
     found = sorted({"business" if w.lower().startswith("business") else "consumer" for w in re.findall(SEGMENT_WORD, text, re.I)})
-    if not found:
+    if not named and not found:
         raise SystemExit("Please name the segment the retention list is for, consumer or business. %s" % NOTHING_READ)
-    if len(found) > 1:
+    if not named and len(found) > 1:
         raise SystemExit("The message must name one segment, consumer or business, and it names both. %s" % NOTHING_READ)
-    return found[0]
+    day = re.search(DATE, text)
+    given = re.search(DAY_ASKED, text, re.I)
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"segment": found[0] if len(found) == 1 else "", "line_id": named[0] if named else "",
+            "day": _iso(day.group(0)) if day else ""}
 
 
 message = r'''$trigger.message'''
-print(find_segment(message), end="")
+print(json.dumps(find_segment(message)), end="")

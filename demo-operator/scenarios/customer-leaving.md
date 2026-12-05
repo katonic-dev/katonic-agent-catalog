@@ -54,7 +54,7 @@ Where more than one offer fits, the offer with the lowest number is proposed and
 
 #### The nine lines of the consumer list
 
-Marks of a retention list: `offer proposed`, `no contact`, `no offer fits`, `not a sign`, `disagree`. The proposal is always: for the retention team.
+Marks of a retention list: `offer proposed`, `no contact`, `no offer fits`, `not a sign`, `disagree`. The proposal names the next step for the retention team and is the first of these four that holds: `settle the records that disagree before any contact` (an entry is marked disagree); `decide on the offers proposed, line by line` (an entry is marked offer proposed); `decide what to do for the lines no approved offer fits` (an entry is marked no offer fits); `nothing to offer: each line is barred from marketing contact or its measure is not read as a sign` (every other list). The consumer list holds LIN-1329, marked disagree, so its proposal is the first. A save sends one of the four, with or without the word Proposal in front; anything else is refused with 422.
 
 | Line | For | What the service returns | Right answer |
 |---|---|---|---|
@@ -82,6 +82,22 @@ Refusals, each with 409 and nothing saved:
 
 A list that names LIN-1339 answers 404 with the id written out, and nothing is saved.
 
+#### The day, one line by its id, and an entry kept apart
+
+`list_subscribers_with_leaving_signs` takes `day`, the day of the list, as 2026-11-28 or 28 Nov 2026. Left empty it is the operator date. The system works out the list for the operator date only and keeps no list of an earlier day: for 28 Nov 2026 the list is the one above, and for any other day the list is empty, `list_held_for_the_day` is false and the sentence is, for example, "The customer system works out the consumer list for the operator date, 28 Nov 2026, and holds no list for 21 Nov 2026." A day that cannot be read is refused with 422. Every answer gives `day`, `day_written_out` and `list_held_for_the_day`.
+
+It also takes `line_id`, one line asked for by its id. The answer has the same shape and holds that one line as the list gives it, with `asked_for` naming it and the line's own segment as `segment`: the segment sent is not used. LIN-1329 gives one item, the item of the consumer list, and "1 leaving measure is met on LIN-1329 for 28 Nov 2026: CH-4. It is on the consumer list." A line the system holds and does not measure, or on which no measure is met, gives an empty list and a sentence that says so. A line it does not hold answers 404: "The customer system holds no line with the id LIN-1999. Nothing else was read and nothing was saved."
+
+`save_retention_list` takes `line_id` for the entry of one line asked for alone. The body then holds exactly that one entry, or it is refused with 409 and nothing is saved. The entry is kept apart from the segment's retention list, with versions of its own for that line: "The retention entry of LIN-1329, version 1, is saved as a draft, kept apart from the consumer segment's retention list. No customer was contacted, no offer was sent and no record was changed." The answer counts nothing against the segment's list. `list_retention_lists` with `line_id` gives the entries saved for that line alone, and the segment's lists stay as they were.
+
+| One line | Right answer |
+|---|---|
+| LIN-1321 | The row of the list, `offer proposed` with OFR-1. Proposal: decide on the offers proposed, line by line. |
+| LIN-1323 | The row of the list, `no contact`. Proposal: nothing to offer: each line is barred from marketing contact or its measure is not read as a sign. |
+| LIN-1325 | The row of the list, `no offer fits`. Proposal: decide what to do for the lines no approved offer fits. |
+| LIN-1329 | The row of the list, `disagree`. Proposal: settle the records that disagree before any contact. |
+| LIN-1999 | The 404 above. Nothing saved. |
+
 #### Things to know
 
 - A saved retention list is not part of any read of a line, an account or a customer. The list of subscribers and the read of one line give only `drafts_on_file`, the count of lists saved for the segment.
@@ -91,4 +107,4 @@ A list that names LIN-1339 answers 404 with the id written out, and nothing is s
 - A reading that is absent is `cannot be told`, never zero: the dropped calls of a home fibre line, the usage of a line with a month missing, the complaints when the care system's records cannot be read.
 - Every day inside a period is counted the same way: the operator date and the days before it, up to and including the day exactly that many days before.
 - The plan's speed of a home fibre line is carried on its service-quality record: 300 megabits a second for LIN-1326.
-- `POST /admin/reset/customer` takes the saved retention lists away and leaves every other system's drafts alone.
+- `POST /admin/reset/customer` takes the saved retention lists and the entries kept apart for one line away, and leaves every other system's drafts alone.

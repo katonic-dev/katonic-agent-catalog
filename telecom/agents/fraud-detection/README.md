@@ -5,15 +5,15 @@ It does not detect fraud itself. It works from the accounts the operator's own n
 | | |
 |---|---|
 | Type and form | Workflow, scheduled agent |
-| What starts it | A clock, each night, for the whole night's list. Staff can also start a run from Work Room, Automations, for the whole list or for one account of it |
+| What starts it | A clock, each night, for the whole night's list. Staff can also start a run from Work Room, Automations, with a form of two optional fields: an account, and the night of the screening |
 | How people meet it | It is not behind a desk. The workflow sends the result to the fraud desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's fraud system: the night's list of flagged accounts with every pattern measured, and the written fraud patterns |
 | Changes | Saves a draft referral list. The draft refers nobody, suspends no line and records no decision |
 
 ## What it does
 
-- Takes the whole night's list, or one account of it named by its id.
-- Reads the list once. One read gives every account already measured, and nothing is measured again. An account named by its id is taken from that read.
+- Takes the whole night's list, or one account of it, and the night of the screening, or the operator's own date.
+- Reads the list once. One read gives every account already measured, or the one account asked for as the list gives it, and nothing is measured again.
 - Reads the written patterns once. They give each pattern's title, which goes into the table, and the text of its test, which a note is read against before a row says that no pattern covers it.
 - Takes every measure from the system: the value, the threshold, whether a pattern is met, the count of lines in the period and which line is outside it. A measure the system cannot tell is written as cannot be told, never as zero.
 - Has a model read only the notes on the accounts, with three marks to choose from, and hold each mark to the records: a note explains a pattern only if the system gives that pattern as met on the same account, and a note raises a point only if the system's calls by day show the line in use on the note's day or after it.
@@ -22,8 +22,8 @@ It does not detect fraud itself. It works from the accounts the operator's own n
 - Where a note on the account explains a pattern that is met, shows the note beside the pattern with its date and its author's role, and proposes that a person looks. The account stays in the list and is not a plain referral.
 - Where a note and the records raise a point no written pattern covers, says so and proposes that a person looks.
 - Where the system says the address the account holds and the address the line-opening records give are not the same, shows both, each after the id of the record that gives it, and chooses neither.
-- Saves the referral list as a draft, and writes the reply only if the system's reply says the draft was applied and it holds what was checked. For one account it saves the one entry, and gives the system's sentence that names the accounts with no entry.
-- Ends with the one proposal line: for the fraud desk.
+- Saves the referral list as a draft, and writes the reply only if the system's reply says the draft was applied and it holds what was checked. For one account it saves the one entry, kept apart from the night's referral list.
+- Ends with one proposal line, chosen by code from the proposed steps, the first that holds: look first at the accounts marked needs a person; decide on the accounts proposed for referral; nothing to refer: no pattern is met on the accounts listed. Each leaves the decision with the fraud desk.
 
 ## What it does not do
 
@@ -32,13 +32,13 @@ It does not detect fraud itself. It works from the accounts the operator's own n
 - Say that a person committed fraud, made calls or did anything else, or say what a measure means. It does not say that a SIM is cloned or that a number is spoofed. It says a line registered at two sites, or that calls arrived presenting a number that the line's own records do not show.
 - Drop an account because a note explains its pattern, or clear an account.
 - Measure, count or add up anything of its own.
-- Write up an account that is not on the night's list. The run stops, says the account is not on the list, and saves nothing.
+- Write up an account that is not on the night's list, or a night other than the one the system holds. The run stops in two sentences and saves nothing.
 - Look for two records that disagree beyond the comparison the system makes of the two service addresses.
 
 ## What you set up
 
 - A model for the Reasoning tier, for the one step that reads the notes.
-- The operator's fraud system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow calls `list_flagged_accounts`, `get_fraud_patterns` and `save_fraud_referral`. The system also has an operation that lists the saved referral lists and one that records the fraud desk's decision on an account. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
+- The operator's fraud system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The workflow calls `list_flagged_accounts`, `get_fraud_patterns` and `save_fraud_referral`. The system also has an operation that lists the saved referral lists, and the referrals of one account by its id, and one that records the fraud desk's decision on an account. Do not attach them to this agent: the second is a change for a named member of the fraud desk.
 - On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
@@ -49,7 +49,7 @@ The written patterns are also in [`telecom/library/fraud/fraud-patterns.md`](../
 
 ## Try it
 
-Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Prepare the fraud referral for account ACC-1102.", with the account you want, or "Prepare the fraud referral for account ." for the whole list.
+Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. From the form, the message is "Prepare the fraud referral for account  for the night of ." with both fields left empty, for the whole list of the operator's own date, 28 Nov 2026.
 
 - **The whole night's list**: eight accounts, twelve rows. Four proposed refer, three needs a person, one no referral.
   - `ACC-1101`: no pattern met. Its line registered 64 km apart with 55 minutes between, and the pattern asks for 20 minutes or fewer. No referral.
@@ -60,8 +60,10 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
   - `ACC-1106`: 37 calls arrived from another operator presenting the line's number, and the line's own records show no such call. Met. Refer.
   - `ACC-1107`: no pattern met. A note of 24 Nov 2026 says the SIM was reported lost, and the line made 14 calls on 26 Nov 2026. The patterns are silent. Needs a person.
   - `ACC-1108`: no pattern met. The account gives one service address and the three line-opening records give another. The two disagree. Needs a person.
-- **One account of the list**: the same rows for that account, and a draft with its one entry.
-- **`ACC-1139`** or **`ACC-1190`**: not on the night's list. The run stops, says so and saves nothing.
+- **One account of the list**: the same rows for that account, and a draft with its one entry, kept apart from the night's referral list.
+- **An account the system does not hold**, such as `ACC-1139`: two sentences, the system holds no account with that id, and nothing is saved.
+- **An account the screening did not put up**, such as `ACC-1190`: two sentences, the account is not on the list of the night's screening, and nothing is saved.
+- **The night**: left empty or given as 28 Nov 2026, the list above. The system holds no list for any other night, such as 27 Nov 2026: two sentences, and nothing is saved.
 - Asked to suspend a line or to contact a customer: the run stops before any read and says the workflow prepares the draft referrals and nothing else. Nothing is read or saved.
 
 Everyone and everything in the simulated operator is simulated.

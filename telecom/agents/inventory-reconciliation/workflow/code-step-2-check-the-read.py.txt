@@ -3,36 +3,18 @@
 import json
 import re
 
-REGION_NAMED = r"\bfor\s+the\s+([A-Za-z][A-Za-z' -]{0,58}?)\s+region\b"
-REGION_ALONE = r"[A-Za-z][A-Za-z' -]{0,58}"
-ALL_REGIONS = ("all regions", "all", "every region", "any")
 NOT_ON_NETWORK = "in the inventory, not on the network"
 NOT_IN_INVENTORY = "on the network, not in the inventory"
 FIELD_DIFFERS = "both, with a field that differs"
 KINDS = (NOT_ON_NETWORK, NOT_IN_INVENTORY, FIELD_DIFFERS)
-CEASE, MOVE, CHANGE, OTHER = ("asks to cease the service", "asks to move the service to another port",
-                              "asks to change the plan or the speed", "asks for something else")
-ORDER_MARKS = (CEASE, MOVE, CHANGE, OTHER)
-QUOTE_LIMIT = 200
 CANCELLED_CAUSE = "An order cancelled after provisioning: the service is still on the network"
-CHANGED_CAUSE = "A change carried out and the inventory not updated"
-CEASED_CAUSE = "A service ceased and the port not released in the inventory"
 NO_CAUSE = "The records show no cause"
 OPEN_CAUSE = "An order still in progress: not a difference to correct yet"
-NOT_RECEIVED = "The report was not received"
-LIKELY, NONE_SHOWN, OPEN, CANNOT = "likely cause shown", "no cause shown", "explained by an open order", "cannot be told"
-PLAIN = "for the inventory team"
-WITH_ROWS = "for the inventory team, with rows the records do not explain"
-WHOLE_PICTURE = "The rows cannot be relied on as the whole picture of the region."
-DECIDES = ("The inventory team decides what is corrected, and a named member of the team corrects each record. "
-           "No record was corrected and nothing was changed on the network.")
-NO_ROW = "No row. The inventory and the network agree for the region, and nothing is listed."
-NO_DIFFERENCE = "No difference was returned. Nothing is raised as a finding."
-AUTHOR = "Inventory Reconciliation (workflow form)"
-NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was compared and nothing was saved."
-TEXT_KEYS = ("text", "result", "output", "content", "response")
-READ_KEYS = ("region", "report", "counted", "counted_sentence", "count", "items", "could_not_be_compared", "sentence")
+NO_LIST = "No finding was written and nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+READ_KEYS = ("region", "report", "counted", "counted_sentence", "count", "items", "could_not_be_compared", "sentence", "day",
+             "list_held_for_the_day")
 ROW_KEYS = ("id", "kind", "field_that_differs", "differs", "resource_id", "service_id", "sentence", "inventory", "network",
             "records_behind_it")
 
@@ -57,16 +39,38 @@ def _sentence(text):
     return text if text[-1:] in ".!?" else text + "."
 
 
-def _row_number(row_id):
-    found = re.search(r"\d+", str(row_id))
-    return int(found.group(0)) if found else 0
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
-def checked_read(listing, asked=""):
+def _asked(asked):
+    """What find_region gave, as a dict: {"region": ..., "row_id": ..., "day": ...}. A bare name is a region alone."""
+    if isinstance(asked, dict):
+        value = asked
+    else:
+        text = _plain(asked)
+        value = json.loads(text) if text.startswith("{") else {"region": text}
+    return {"region": _plain(value.get("region")), "row_id": _plain(value.get("row_id")).upper(), "day": _plain(value.get("day"))}
+
+
+def checked_read(listing, asked=None):
     """The read of the reconciliation as a Python value, or a stop. A region the system holds no report for stops with
-    the three sentences the instructions set. Otherwise the read must be the region asked for, hold every part the
-    reply is written from, and agree with itself."""
-    listing = _loaded(listing)
+    the three sentences the instructions set; a row the reconciliation does not hold, and a day the system holds no report
+    for, stop with two. Otherwise the read must be what was asked for, hold every part the reply is written from, and
+    agree with itself."""
+    listing, want = _loaded(listing), _asked(asked or {})
+    asked = want["region"]
+    if isinstance(listing, dict) and "items" not in listing and want["row_id"] and "holds no row with the id" in _plain(listing.get("detail")):
+        raise SystemExit(_plain(listing["detail"]))
     if isinstance(listing, dict) and "items" not in listing and str(listing.get("detail", "")).startswith("No region named"):
         regions = re.search(r"The inventory holds a report from the network for .+?\. ", _plain(listing["detail"]) + " ")
         raise SystemExit("The inventory holds no report from the network for a region named %s. %s %s" % (
@@ -82,6 +86,14 @@ def checked_read(listing, asked=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the findings cannot be written from it. %s"
                          % (region, ", ".join(missing), NOTHING))
+    if want["day"] and _iso(want["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the report of %s and the reconciliation read is of %s. %s"
+                         % (want["day"], _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != want["row_id"]:
+        raise SystemExit("The message asks for %s and the reconciliation read is for %s. %s"
+                         % (want["row_id"] or "every row", _plain(listing.get("asked_for")) or "every row", NOTHING))
+    if listing["list_held_for_the_day"] is not True:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NO_LIST))
     items, report = listing["items"], listing["report"] or {}
     faults = []
     if listing["count"] != len(items) or (listing["counted"] or {}).get("rows") != len(items):
@@ -118,7 +130,11 @@ def checked_read(listing, asked=""):
         faults.append("a row is listed twice")
     silent = list(report.get("not_received_from") or [])
     apart = [x.get("resource_id") for x in listing["could_not_be_compared"] or [] if isinstance(x, dict)]
-    if report.get("complete") is not (not silent) or sorted(apart) != sorted(silent):
+    if want["row_id"] and [row.get("id") for row in items if isinstance(row, dict)] != [want["row_id"]]:
+        faults.append("the read for %s holds %s" % (want["row_id"], ", ".join(str(i) for i in ids) or "no row"))
+    if want["row_id"] and (apart or listing.get("could_not_be_compared_left_out") is not True):
+        faults.append("the read for %s does not leave out the equipment that could not be compared" % want["row_id"])
+    if not want["row_id"] and (report.get("complete") is not (not silent) or sorted(apart) != sorted(silent)):
         faults.append("whether the report is complete, %s, does not agree with the equipment it was not received from, %s"
                       % ("yes" if report.get("complete") else "no", ", ".join(silent) or "none"))
     if [x for x in listing["could_not_be_compared"] or [] if not _plain((x or {}).get("sentence"))]:
@@ -154,7 +170,7 @@ def _to_read(listing):
     return out
 
 
-def prepare(listing, asked=""):
+def prepare(listing, asked=None):
     """Check the read, then build what the model is given: for each completed order behind a row whose likely cause
     the fields do not settle, the row's id, the order's id and what the order asked of the record, in its own words.
     It is given nothing else: every cell is written by code from the system's fields."""
@@ -164,4 +180,5 @@ def prepare(listing, asked=""):
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_get_inventory_reconciliation}}
-print(json.dumps(prepare(listing, "$n_find_the_region.result")), end="")
+asked = r'''$n_find_the_region.result'''
+print(json.dumps(prepare(listing, asked)), end="")
