@@ -1,0 +1,39 @@
+id: warranty-failure-trend-report
+name: Warranty Failure Trend Report
+pack: manufacturing
+area: Product compliance and after-sales
+summary: 'Reads six months of warranty claims on one finished item by failed component, build lot and months in service, and
+  prepares the monthly report with each component and lot over its threshold and the claims behind it, against the
+  rules WT-1 to WT-5. It accepts or rejects no claim.'
+type: workflow
+form: scheduled
+started_by: The monthly clock, once for each warranty trend scope, or a quality manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the monthly clock, sends one message with the warranty trend scope and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a warranty trend scope with its trend worked out, and to save a draft warranty failure
+    trend report
+  operations:
+  - get_warranty_trend_report
+  - save_warranty_trend_report
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality manager reviews the trend. The agent accepts or rejects no claim.
+- The agent opens no corrective action and contacts no customer.
+- Where a claim has no failed component recorded, or a lot has no units built, the agent says it cannot be told and
+  guesses nothing.
+# Saving a warranty failure trend report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_warranty_trend_report
+  waits_for_approval: false
