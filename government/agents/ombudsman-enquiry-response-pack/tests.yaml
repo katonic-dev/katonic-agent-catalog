@@ -119,7 +119,7 @@ tests:
       - {check: record_holds, read: list_ombudsman_pack_drafts, with: {enquiry_id: OEQ-8104},
          latest: {proposal: "for the complaints manager, a stage was answered outside the complaint rules' time: the covering letter should say so"}, filled: [rows, summary]}
 
-  - name: "Authority connected, a ombudsman enquiry the system does not hold"
+  - name: "Authority connected, an ombudsman enquiry the system does not hold"
     given: authority_connected
     input: "Prepare the response pack for OEQ-8199."
     expected:
