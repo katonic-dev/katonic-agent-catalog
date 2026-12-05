@@ -36,6 +36,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 17 | [Late Production Order List](agents/late-production-order-list/) | Each working day, lists for a planning group each started order late or likely late against its due day, with the operation behind and the customer order affected | Workflow, scheduled | Work Room, Automations |
 | 18 | [Inspection Readiness Check](agents/inspection-readiness-check/) | When an inspection lot is created, checks its plan, specification revisions, gauge calibration dates and the inspector's authorisation, and lists what is not ready | Workflow, event-triggered | Work Room, Automations |
 | 19 | [Material Planning Exception Review](agents/material-planning-exception-review/) | Each working day, sets out one planner's exception messages from the night's planning run, grouped by item, with whether each still stands and the figures behind it | Workflow, scheduled | Work Room, Automations |
+| 20 | [Production Order Completion Variance](agents/production-order-completion-variance/) | When a production order is completed, lists each material, labour and yield variance over its tolerance and each missing confirmation against the standards | Workflow, event-triggered | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

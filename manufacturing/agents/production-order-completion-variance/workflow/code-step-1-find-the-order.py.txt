@@ -1,0 +1,31 @@
+# Production Order Completion Variance, Code step 1: the one completed production order the message names. The same text as find_order in step.py.
+import re
+
+IDS = r"(?i)\bPRO-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_order(message):
+    """The one completed production order id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (order_id: PRO-7231 or order_id PRO-7231), in the form as JSON ({"order_id": "PRO-7231"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(IDS, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no completed production order. Give its id, for example PRO-7231. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one completed production order, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_order(message), end="")

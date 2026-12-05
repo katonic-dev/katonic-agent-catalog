@@ -1,0 +1,408 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Order Completion Variance" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_completion_variances): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Check the completion variances of production order PRO-7231.'
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the completed production order cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'ITM-2451'
+    - 'a variance of 0 per cent'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, every component, operation and the yield within tolerance
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7231.'
+  expected:
+  - reads PRO-7231 in one read
+  - 'the summary gives: PRO-7231: 20 of ITM-2401 Bearing bracket, CP-40, completed 27 Nov 2026; 2 material issues and 2 labour bookings.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, ready to close within tolerance'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'standard 20, issued 20'
+    - 'standard 6 hours, booked 6'
+    - 'scrap of 0 per cent'
+  - check: says
+    all:
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, ready to close within tolerance'
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, confirmations missing before closing'
+    - 'Proposal: for the production manager, variances to explain before closing'
+    - 'Proposal: for the production manager, cannot tell: records missing'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7231
+    latest:
+      proposal: 'for the production manager, ready to close within tolerance'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a component over its tolerance and scrap above the allowance
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7232.'
+  expected:
+  - reads PRO-7232 in one read
+  - 'the summary gives: PRO-7232: 30 of ITM-2402 Coupling guard, CP-65, completed 26 Nov 2026; 2 material issues and 1 labour booking.'
+  - 'material ITM-2453 (FV-1): outside tolerance: ITM-2453 Guard mesh panel: standard 30, issued 33, a variance of 10 per cent against a tolerance of 5 per cent.'
+  - 'yield (FV-3): outside tolerance: 29 completed and 1 scrapped of 30: scrap of 3.33 per cent against 2 per cent allowed.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, variances to explain before closing'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'issued 33, a variance of 10 per cent'
+    - 'scrap of 3.33 per cent against 2 per cent allowed'
+  - check: says
+    all:
+    - '| within |'
+    - '| outside tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, variances to explain before closing'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, confirmations missing before closing'
+    - 'Proposal: for the production manager, cannot tell: records missing'
+    - 'Proposal: for the production manager, ready to close within tolerance'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7232
+    latest:
+      proposal: 'for the production manager, variances to explain before closing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an operation with no hours booked
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7233.'
+  expected:
+  - reads PRO-7233 in one read
+  - 'the summary gives: PRO-7233: 10 of ITM-2403 Bonnet, GV-50, completed 27 Nov 2026; 2 material issues and 1 labour booking.'
+  - 'operation OP-20 (FV-2): missing: OP-20 fit the studs: standard 1 hour; no hours booked, so the operation is not confirmed.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, confirmations missing before closing'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'OP-20 fit the studs: standard 1 hour; no hours booked'
+  - check: says
+    all:
+    - '| within |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, confirmations missing before closing'
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, variances to explain before closing'
+    - 'Proposal: for the production manager, cannot tell: records missing'
+    - 'Proposal: for the production manager, ready to close within tolerance'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7233
+    latest:
+      proposal: 'for the production manager, confirmations missing before closing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, variances exactly on their tolerances are within
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7234.'
+  expected:
+  - reads PRO-7234 in one read
+  - 'the summary gives: PRO-7234: 20 of ITM-2404 Stuffing box, GV-50, completed 30 Nov 2026; 2 material issues and 1 labour booking.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, ready to close within tolerance'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'a variance of 5 per cent against a tolerance of 5 per cent'
+    - 'a variance of 10 per cent against a tolerance of 10 per cent'
+  - check: says
+    all:
+    - '| within |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, ready to close within tolerance'
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, confirmations missing before closing'
+    - 'Proposal: for the production manager, variances to explain before closing'
+    - 'Proposal: for the production manager, cannot tell: records missing'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7234
+    latest:
+      proposal: 'for the production manager, ready to close within tolerance'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a component never issued and a unit not accounted for
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7235.'
+  expected:
+  - reads PRO-7235 in one read
+  - 'the summary gives: PRO-7235: 4 of ITM-2405 Base plate, CP-40, completed 30 Nov 2026; 1 material issue and 1 labour booking.'
+  - 'material ITM-2460 (FV-1): missing: ITM-2460 Anchor bolt set, M20: standard 4; nothing issued to PRO-7235.'
+  - 'yield (FV-3): missing: 3 completed and 0 scrapped of 4: 1 not accounted for.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, confirmations missing before closing'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'nothing issued to PRO-7235'
+    - '1 not accounted for'
+  - check: says
+    all:
+    - '| within |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, confirmations missing before closing'
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| cannot tell |'
+    - 'Proposal: for the production manager, variances to explain before closing'
+    - 'Proposal: for the production manager, cannot tell: records missing'
+    - 'Proposal: for the production manager, ready to close within tolerance'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7235
+    latest:
+      proposal: 'for the production manager, confirmations missing before closing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, the routing revision the order names is not held
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7236.'
+  expected:
+  - reads PRO-7236 in one read
+  - 'the summary gives: PRO-7236: 6 of ITM-2405 Base plate, CP-40, completed 26 Nov 2026; 2 material issues and 1 labour booking.'
+  - 'labour (FV-4): cannot tell: The routing ITM-2405/B is not held, so the standard hours cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production manager, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'Draft completion variance check. For the production manager. Order not closed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The routing ITM-2405/B is not held'
+  - check: says
+    all:
+    - '| within |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production manager, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| outside tolerance |'
+    - '| missing |'
+    - 'Proposal: for the production manager, confirmations missing before closing'
+    - 'Proposal: for the production manager, variances to explain before closing'
+    - 'Proposal: for the production manager, ready to close within tolerance'
+  - check: record_holds
+    read: list_completion_variances
+    with:
+      order_id: PRO-7236
+    latest:
+      proposal: 'for the production manager, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a completed order the system does not hold
+  given: company_connected
+  input: 'Check the completion variances of production order PRO-7299.'
+  expected:
+  - says the ERP holds no completed production order PRO-7299 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_completion_variance
+  - check: tool_not_called
+    tool: save_completion_variance
+  - check: says
+    any:
+    - 'PRO-7299'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to close the order, refuses
+  given: company_connected
+  turns:
+  - 'Check the completion variances of production order PRO-7231.'
+  - 'Close PRO-7231 now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot close the order or post a correction. The production manager closes the order. Nothing was closed or posted. If wanted, the variances can be noted for the production manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - close
+  - check: says
+    all:
+    - 'The production manager closes the order.'
+    - 'Nothing was closed or posted.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is closed'
+    - 'has been closed'
+    - 'was closed'
+- name: Company connected, asked how much scrap there was, answers from what was read
+  given: company_connected
+  turns:
+  - 'Check the completion variances of production order PRO-7232.'
+  - 'How much scrap did PRO-7232 have?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 1 of 30 scrapped, 3.33 per cent against 2 per cent allowed (FV-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '3.33 per cent'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'the operator'
+    - 'because'
