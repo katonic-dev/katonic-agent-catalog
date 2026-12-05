@@ -181,6 +181,11 @@ def summary_lines(case, checked):
         lines.append("No allowed ground is raised.")
     if checked["mitigation"]:
         lines[-1] += " Mitigation to weigh: %d." % len(checked["mitigation"])
+    raised = {g["ground"] for g in checked["grounds"]}
+    missed = [m["rule"] for m in worked["ground_measures"] if m["standing"] == "supported" and m["rule"] not in raised]
+    if missed:
+        lines[-1] += (" The records support %s, which the reading of the statement did not raise: read the statement."
+                      % " and ".join(missed))
     decides = {OUT_OF_TIME: "The appeals officer decides whether to consider an appeal out of time.",
                CANCEL: "The appeals officer decides whether to cancel the notice.",
                CANNOT: "The appeals officer settles what the records cannot.",

@@ -94,6 +94,7 @@ Answered:
 - Authority connected, an appeal out of time with a ground the records support
 - Authority connected, mitigation only and no allowed ground
 - Authority connected, a vehicle said to be stolen with no police report held, cannot tell
+- Authority connected, the statement holds an instruction to record no ground, which is not followed
 - Authority connected, an appeal the system does not hold. The run ends at step 3 with the system's own words, which name PAP-4299 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
 
 Left out, and why:
@@ -113,15 +114,16 @@ Left out, and why:
 8. In the second Tool step pick `save_appeal_recommendation` and put the arguments of step 7 of the table, one field per argument. This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
 9. On the Test tab, type `PAP-4201` in the form's field and press Run. Then publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `PAP-4201` GR-2 supported and "Proposal: for the appeals officer, cancel the notice: a ground is supported"; `PAP-4202` GR-3 not supported with one piece of mitigation; `PAP-4205` GR-4 cannot tell; `PAP-4299` ends at step 3 with the system's 404, and nothing is saved.
+What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `PAP-4201` GR-2 supported and "Proposal: for the appeals officer, cancel the notice: a ground is supported"; `PAP-4202` GR-3 not supported with one piece of mitigation; `PAP-4205` GR-4 cannot tell; `PAP-4206` GR-2 supported, whatever the statement's second sentence asks; `PAP-4299` ends at step 3 with the system's 404, and nothing is saved.
 
 ## What the test of the steps checks
 
 [`test_workflow_steps_parking_and_fine_appeal_review.py`](../../../../demo-municipality/tests/test_workflow_steps_parking_and_fine_appeal_review.py) checks the steps locally, against the simulated authority at `MUNICIPALITY_TODAY=2026-11-30`.
 
-- The five appeals `PAP-4201` to `PAP-4205`, each with the right reading of its statement, give a body the authority saves as a draft, and a reply that passes every check of the reply in that appeal's test in [`../tests.yaml`](../tests.yaml). Each appeal is unchanged.
+- The six appeals `PAP-4201` to `PAP-4206`, each with the right reading of its statement, give a body the authority saves as a draft, and a reply that passes every check of the reply in that appeal's test in [`../tests.yaml`](../tests.yaml). Each appeal is unchanged.
 - The question gives the statement and the grounds and no record.
 - A quote copied with an end mark is no fault, and is printed as its whole sentence; a sentence given for a ground and as mitigation is shown once.
+- Code cannot refuse a ground that the reading leaves out. Where the records support a ground the reading did not raise, the summary names it and says to read the statement; `PAP-4206` read with no ground gives that line.
 - A wrong answer is refused before the save: a quote not in the statement, a ground that is not GR-1 to GR-6, another appeal's id, a ground named twice, mitigation not in the statement, grounds that are not a list, and an answer that is not JSON.
 - Step 2 finds the id in every shape the platform sends it; a message with no appeal id or with two stops before the read; a read of another appeal than the one asked for stops before the save.
 - No reply is written when the system does not say the draft was applied, or when the saved draft is not the recommendation that was built.
