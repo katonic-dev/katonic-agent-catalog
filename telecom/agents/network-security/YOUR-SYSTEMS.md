@@ -1,6 +1,6 @@
 # Network Security: what your systems must give
 
-The simulated operator answers one read of a security alert with the whole case: the log lines of a window around the alert, numbered, with every figure already counted from them, the coverage of each log with its gaps, the equipment with what rests on it, and the past security incidents like it, each already compared with the alert. A security monitor or a log store does not. This page lists what that read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read of a security alert with the whole case: the log lines of a window around the alert, numbered, with every figure already counted from them, the coverage of each log with its gaps, the equipment with what rests on it, an urgency mark worked out by one fixed rule, and the past security incidents like it, each already compared with the alert. A security monitor or a log store does not. This page lists what that read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -37,10 +37,12 @@ Each part is marked one of three ways:
 | What rests on the equipment: the services, the business customers with their contracts, the home and mobile lines, and what is cut off where it fails | Joined, then Computed | A walk of the topology to the service inventory and the customer record, then counts |
 | Up to three past security incidents of the same kind, the same role of equipment first, each whole as the security team recorded it: date, kind, role, what was seen, source address, what it turned out to be | Joined | The alert's kind and role to the register of closed incidents |
 | For each past incident: whether the role and the source address are the same as the alert's, with a sentence | Computed | A comparison of two records, log by log where the logs give two addresses |
+| The urgency: high, medium or low, the severity, the count of services that rest on the equipment with no second path, the rule in words, with a sentence | Computed | One fixed rule on the alert's severity and on what rests on the equipment. High: critical, or major with at least one service on no second path. Medium: major, or minor with at least one service on no second path. Low: every other alert |
 
 ## What the agent takes as given
 
-The agent counts no lines and no minutes. Every count of sign-ins, every peak, every volume and its distance from the usual figure, every gap with its minutes, which past incidents are like the alert and whether an address is the same are the system's, and the instructions tell the agent to give the system's sentence for each reading in full, word for word. The one reading the agent makes itself is whether an alert fits a planned scan a past incident describes, from the address, the day of the month and the hours the read gives. Your layer returns the same figures and marks. Where it does not return the sentences, change the instructions so that the agent writes the rows from the figures and adds nothing to them.
+The agent counts no lines and no minutes. Every count of sign-ins, every peak, every volume and its distance from the usual figure, every gap with its minutes, which past incidents are like the alert, whether an address is the same and the urgency are the system's, and the code steps write every row and every part of the write-up from those fields and their sentences, word for word. The one reading the model makes is whether a past incident's record describes a planned scan, and if so its address, day of the month and hours, each quoted from that record. A code step checks that answer against the record and works out the match with the alert itself. Your layer returns the same figures and marks. Where it does not return the sentences, change the code steps that write the rows and parts to build them from the figures. Where it returns no urgency, work it out in your layer by the same rule, or leave the urgency out of the reply: the code steps add no priority of their own.
+
 
 ## What the save refuses
 
@@ -52,7 +54,7 @@ The agent counts no lines and no minutes. Every count of sign-ins, every peak, e
 - a finding's source names a line number the alert does not hold;
 - the system holds no such alert.
 
-Your layer makes the same checks, or the instructions before the save do.
+Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
 
@@ -60,7 +62,8 @@ The simulated operator keeps each write-up on the alert, with who wrote it, a ti
 
 ## What reaches the model
 
-The model is given the desk's message and the whole reply of every tool it calls. The read of the alert holds the source and destination addresses of the log lines, the account names of sign-ins, and the names and contracts of the business customers whose services rest on the equipment.
+One step calls the model. It is given the alert's id, and for each past incident the read returns, its id, date, kind, what was seen and what it turned out to be, as the security team recorded them. No log line reaches the model: no source or destination address of a log line, no account name and no words typed at a sign-in prompt. The equipment, what rests on it, the business customers and the urgency are not sent to it either.
+
 
 ## The largest piece of work
 

@@ -29,6 +29,14 @@ MATCH_NOTE = ("The match of past incidents is the system's. A past incident is g
               "given. A past incident of another kind is not given, also when it was on a resource of the same role. What a "
               "past incident turned out to be is the outcome of that incident. It is not a finding on this alert.")
 
+URGENCY_MARKS = ("high", "medium", "low")
+URGENCY_RULE = ("The urgency is the system's, by one fixed rule on two facts of the record: the alert's severity as the "
+                "security monitor gave it, and the services that rest on the equipment with no second path. High: the "
+                "severity is critical, or it is major and at least one service rests on the equipment with no second path. "
+                "Medium: the severity is major, or it is minor and at least one service rests on the equipment with no "
+                "second path. Low: every other alert. The urgency says how soon the security team may want to read the "
+                "alert. It does not say what the alert is.")
+
 
 def _letters(text: str) -> str:
     return "".join(c for c in text.lower() if c.isalnum())
@@ -430,6 +438,29 @@ def register(app, ctx) -> None:
                         f"{_n(len(past), 'past security incident')}, each of another kind.")
         return {"count": len(items), "items": items, "how_matched": MATCH_NOTE, "sentence": sentence}
 
+    # ------------------------------------------------------------ how soon to read it
+    def urgency(a: dict, resource: dict | None) -> dict:
+        """The urgency mark: a fixed rule on the alert's severity and on the services with no second path."""
+        severity, rid = a["perceivedSeverity"], a["alarmedObject"]["id"]
+        if resource is None:
+            bare = CANNOT
+            rests = f"what rests on {rid} cannot be told, because the inventory does not hold it"
+        else:
+            bare = len(resource["depends_on_it_worked_out"].get("services_with_no_second_path") or [])
+            rests = (f"{_n(bare, 'service')} {'rests' if bare == 1 else 'rest'} on {rid} with no second path" if bare else
+                     f"no service rests on {rid} with no second path")
+        some = isinstance(bare, int) and bare > 0
+        if severity == "critical" or (severity == "major" and some):
+            mark = "high"
+        elif severity == "major" or (severity == "minor" and some):
+            mark = "medium"
+        else:
+            mark = "low"
+        return {"mark": mark, "severity": severity, "services_with_no_second_path": bare, "rule": URGENCY_RULE,
+                "sentence": (f"Urgency {mark}: the severity of {a['id']} is {severity}, and {rests}. The urgency is the "
+                             "system's rule on the severity and on what rests on the equipment. It does not say what the "
+                             "alert is.")}
+
     # ------------------------------------------------------------ one alert, whole
     def full_alert(a: dict) -> dict:
         raised = a["alarmRaisedTime"]
@@ -456,6 +487,7 @@ def register(app, ctx) -> None:
             "readings": reads,
             "log_coverage": cover,
             "resource": resource,
+            "urgency_worked_out": urgency(a, resource),
             "similar_past_incidents": similar(a, view["added_by_the_operator"]["alarmed_object_role"], reads),
             "read_on": today(),
         }
@@ -495,7 +527,9 @@ def register(app, ctx) -> None:
          "covers and every gap with its start, its end and its length in minutes. A log sends a mark once a minute also when "
          "it has nothing to write, so a log with no line and no gap was silent, and a gap is a stretch with no line and no "
          "mark. The system gives no reason for a gap. resource is the alarmed object as the inventory gives it, with what "
-         "depends on it. similar_past_incidents gives at most three past security incidents, each whole (date, kind, role of "
+         "depends on it. urgency_worked_out is the system's urgency mark, high, medium or low, by one fixed rule on the "
+         "alert's severity and the services that rest on the equipment with no second path, with the rule and a sentence "
+         "that says why; it says how soon to read the alert, not what the alert is. similar_past_incidents gives at most three past security incidents, each whole (date, kind, role of "
          "the resource, what was seen, source address, what it turned out to be, as the security team recorded it when it "
          "closed), each with whether its source address is the same, in words. " + MATCH_NOTE + " The system measures, "
          "compares and counts. It does not say what the alert is, names no cause, and reads no text. No operation here "

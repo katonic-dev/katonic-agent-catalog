@@ -4,30 +4,30 @@ pack: telecom
 area: Fraud and security
 summary: >
   Started with a security alert's id, it reads the alert with the log lines
-  around it, the system's readings, the coverage of each log and the past
-  security incidents like it, and writes the alert up for the security team:
-  what the records show, what a past incident like it turned out to be, and
-  what the records do not show. It asks nothing and works to the end. It names
-  no cause and nobody behind an alert, blocks nothing and closes nothing.
+  around it, the system's readings, the coverage of each log, the system's
+  urgency mark and the past security incidents like it, and writes the alert
+  up for the security team: what the records show, what a past incident like
+  it turned out to be, and what the records do not show. It names no cause and
+  nobody behind an alert, blocks nothing and closes nothing.
 
-type: autonomous
-form: autonomous
-started_by: A security alert's id, sent by the network operations desk
+type: workflow
+form: api
+started_by: A call from the security monitor when a security alert is raised, the network operations desk, or a member of the security team
 
 meets_people_through: application
 application: Network operations desk
 
 platform:
-  kind: chat
+  kind: workflow
   tier: reasoning
 
-# The desk sends one message with the alert's id and reads the reply. One read
-# gives the whole case: the alert, the window, the log lines as numbered
-# records, the readings the system worked out, the coverage of each log with
-# its gaps, the equipment with what rests on it, and the past security
-# incidents like it, each with the system's comparison. So the agent holds no
-# operation of the inventory and no list: the alert's read already returns
-# what those reads would give.
+# The desk, or the workflow, sends one message with the alert's id and reads
+# the reply. One read gives the whole case: the alert, the window, the log
+# lines as numbered records, the readings the system worked out, the coverage
+# of each log with its gaps, the equipment with what rests on it, the system's
+# urgency mark and the past security incidents like it, each with the system's
+# comparison. So the agent holds no operation of the inventory and no list: the
+# alert's read already returns what those reads would give.
 needs:
   - id: assurance-system
     kind: api
