@@ -24,7 +24,9 @@ platform:
   tier: reasoning
 
 # The workflow sends one message
-# that names a region. One read lists every link of the region as a whole
+# that names a region and the day of the list, or none for the operator date. The
+# system works out the list for the operator date alone: for another day it lists
+# no link and says it holds no list for that day. One read lists every link of the region as a whole
 # record, with every measure worked out, the standing, the peak and the other
 # path. The two reads of one link are for a later question about that link.
 needs:

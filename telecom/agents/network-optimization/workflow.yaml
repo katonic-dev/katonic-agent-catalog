@@ -1,6 +1,6 @@
 # The workflow of this agent, so that a weekly clock starts it for each region and staff start it from Work Room,
 # Automations. It is the fixed steps of workflow/ (see workflow/README.md): a Code step takes the region
-# from the message, a Tool step reads the region's links, Code steps write every row from the system's fields and the
+# and the day of the list from the message, a Tool step reads the region's links, Code steps write every row from the system's fields and the
 # reply, and a Tool step saves the draft. There is no model step. Written by hand in the plain
 # form of docs/agent-folder-format.md. It is not a canvas export.
 name: Network Optimization
@@ -12,11 +12,15 @@ trigger:
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: null
   schedule:
-    in_words: Every Monday at 06:00, once for each of the three regions. Each schedule carries its region as the value of the form's field.
+    in_words: Every Monday at 06:00, once for each of the three regions. Each schedule carries its region as the value of the form's first field and leaves the day empty.
     cron: "0 6 * * 1"
 form:
+  # The region is required, since the clock carries it. The day is not: left empty, it is the operator's own date.
   - {id: region, label: Region, kind: choice, required: true, choices: [Port Ilvane, Marlow Reach, Tallowby]}
-message: "Prepare the capacity recommendations for the {{region}} region."   # what the Request step receives: the message the tests send
+  - {id: day, label: "Day of the list (leave empty for the operator's own date)", kind: date, required: false, example: 28 Nov 2026}
+# What the Request step receives: the message the tests send. With the day left empty the message is
+# "Prepare the capacity recommendations for the Marlow Reach region for ."
+message: "Prepare the capacity recommendations for the {{region}} region for {{day}}."
 steps: []                    # no change waits for a person: the only save is a draft
 result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
 # The agent is not behind a desk. The run's result is what the capacity planning team reads: how it
@@ -24,12 +28,13 @@ result: workflow             # the reply of the last Code step, step 6 of workfl
 # workflow.
 result_goes_to: The capacity planning team
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each of the three regions, which are the three right-answer tests of tests.yaml. A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each of the three regions, which are the three right-answer tests of tests.yaml, and five runs for Marlow Reach with the day 28 Nov 2026. A test passes at five passes in a row when each result passes that test's checks.
+  - Started once with the day 27 Nov 2026. The run ends at the step that checks the read with two sentences, and nothing is saved.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved capacity recommendations for that region, and the operator's own note on the draft says every mark is the standing the system works out.
-  - The form offers the three regions as a choice and nothing else, and the message the Request step receives is the form of message the tests send.
+  - The form offers the three regions as a choice and a day, and the message the Request step receives is the form of message the tests send.
   - Started once with the message of the test for Harrow Sound. The run ends at the step that checks the read, with the three sentences of that test, and nothing is saved.
   - Started once with the message that names no region. The run ends at its first step, before any read, with the two sentences of that test, and nothing is saved.
-  - Record how the save's arguments had to be given, the body under one name or as the whole arguments.
+  - Record how the read's arguments had to be given, the JSON of step 2 as the whole arguments, and how the save's had to be given, the body under one name or as the whole arguments.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock. Record which schedule started, when, the region it carried and the run it made. Then pause the schedules.
   - After every publish, check that a paused schedule is still paused.

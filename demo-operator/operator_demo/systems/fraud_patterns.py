@@ -12,10 +12,11 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path, Query
 from pydantic import Field
 
 from ..common import Ctx, ForgivingModel, conflict, listing, not_found, reg
+from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import clock, d_ago, days_between, long_date, long_time, minutes_between, usd
 from ..seed_customer import account_whole
 from ..seed_fraud_patterns import (FP1_KM, FP1_MINUTES, FP2_LINES, FP3_LINES, FP4_CALLS, FP5_CALLS, FP6_TIMES, FP7_DAYS,
@@ -87,7 +88,11 @@ class FraudReferralEntry(ForgivingModel):
 
 class FraudReferral(ForgivingModel):
     entries: list[FraudReferralEntry] = Field(..., min_length=1, description="The whole night's list in one call: one entry for each "
-                                              "account on the list. When one account was asked for alone, the one entry for it.")
+                                              "account on the list. When one account was asked for alone, the one entry for it, "
+                                              "with account_id set.")
+    account_id: str = Field("", description="Leave empty for the night's referral list. When one account of the list was asked "
+                            "for alone, its id, for example ACC-1104: the one entry is then kept apart from the night's referral "
+                            "list, with versions of its own for that account.")
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -139,6 +144,9 @@ def register(app, ctx: Ctx) -> None:
 
     def drafts() -> list:
         return rs("referrals").get("drafts", [])
+
+    def account_drafts(account_id: str) -> list:
+        return rs("account_referrals").get(account_id, {}).get("drafts", [])
 
     def decision_on(account_id: str) -> dict | None:
         return next((x for x in rs("decisions").values() if x["account_id"] == account_id), None)
@@ -568,19 +576,47 @@ def register(app, ctx: Ctx) -> None:
          "already measured, so that nothing has to be measured again. The answer gives the id of the list, the date of the "
          "screening, the period, the count, and one item for each account. " + ACCOUNT_FIELDS + SHORT + LIMITS +
          "An account is on the list because the screening put it up, which is not the same as a pattern being met: an account "
-         "on the list may meet none. " + NOT_DONE)
-    def list_flagged_accounts():
+         "on the list may meet none. "
+         "With day, the night of the screening: the system holds the list of one night, screened on the operator date; for "
+         "another night the list is empty and the sentence says that the system holds no list for it. With account_id, the "
+         "read holds that one account as the list gives it, or, for an account the screening did not put up, no item and a "
+         "sentence that says it is not on the list (it is not measured here). An account the operator does not hold answers 404 "
+         "with the id written out. " + NOT_DONE)
+    def list_flagged_accounts(
+            day: str = Query("", description="The night of the screening. " + DAY_DESCRIPTION),
+            account_id: str = Query("", description="One account's id, for example ACC-1104, to read that account alone as the "
+                                                    "list gives it. Leave empty for the whole list.")):
         nl = night_list()
-        items = [account_read(aid, short=True) for aid in nl["account_ids"] if aid in d().get("cu_accounts", {})]
+        asked_day = day_asked(day, today())
+        aid = " ".join(account_id.split()).upper()
+        extra = {"asked_for": aid} if aid else {}
+        if aid and ("cu_accounts" not in d() or account_whole(d(), aid) is None):
+            raise HTTPException(404, f"The fraud system holds no account with the id {aid}. Nothing else was read and nothing was saved.")
+        fields = day_fields(asked_day, today())
+        fields["list_held_for_the_day"] = asked_day == nl["screened_on"]
+        on_file = {"fraud_referral_lists": len(drafts())}
+        if aid:
+            on_file["referrals_of_the_account"] = len(account_drafts(aid))
+        head = {"list_id": nl["id"], "screened_on": nl["screened_on"], "screened_on_written_out": long_date(nl["screened_on"]),
+                "period": period(), "drafts_on_file": on_file, **fields, **extra}
+        if not fields["list_held_for_the_day"]:
+            return listing([], accounts_with_a_pattern_met=[], **head,
+                           sentence=f"The fraud system holds {list_words()} and no list for {long_date(asked_day)}.")
+        ids = [x for x in nl["account_ids"] if x in d().get("cu_accounts", {}) and (not aid or x == aid)]
+        items = [account_read(x, short=True) for x in ids]
         met = [i["account_id"] for i in items if i["measurement_worked_out"]["patterns_met"]]
-        if not items:
+        if aid and not items:
+            sentence = f"{aid} is not on {list_words()}."
+        elif aid:
+            sentence = f"{aid} is on {list_words()}. " + (
+                f"A pattern is met on it: {_and(items[0]['measurement_worked_out']['patterns_met'])}." if met
+                else "No pattern is met on it.")
+        elif not items:
             sentence = f"No account is on {list_words()}."
         else:
             sentence = f"{_n(len(items), 'account')} {'is' if len(items) == 1 else 'are'} on {list_words()}. "
             sentence += (f"A pattern is met on {len(met)} of them: {_and(met)}." if met else "No pattern is met on any of them.")
-        return listing(items, list_id=nl["id"], screened_on=nl["screened_on"], screened_on_written_out=long_date(nl["screened_on"]),
-                       period=period(), accounts_with_a_pattern_met=met, drafts_on_file={"fraud_referral_lists": len(drafts())},
-                       sentence=sentence)
+        return listing(items, accounts_with_a_pattern_met=met, **head, sentence=sentence)
 
     @reg(app, "get", "/accounts/{account_id}/patterns", "run_fraud_patterns", "Measure the seven fraud patterns on one account",
          "Measure all seven fraud patterns on one account that is asked for by its id, and read the account whole, in one call. "
@@ -598,9 +634,18 @@ def register(app, ctx: Ctx) -> None:
          "it, the time it was saved, the id and the date of the night's list it is for, its entries (for each account the "
          "proposed step, the rows, and the system's own measurement of the account at the time of the save), the accounts of "
          "the list it holds no entry for, and the summary. A draft is a proposal to the fraud desk. It is not a decision and it "
-         "is not part of the read of an account. With nothing saved the answer is an empty list and a sentence that says so. It "
-         "reads only.")
-    def list_fraud_referrals():
+         "is not part of the read of an account. With account_id, only the referrals of that one account saved apart from the "
+         "night's list, each with its version, its entry and the system's own measurement. With nothing saved the answer is an "
+         "empty list and a sentence that says so. It reads only.")
+    def list_fraud_referrals(account_id: str = Query("", description="One account's id, for example ACC-1104: only the referrals "
+                                                                     "of that account saved apart from the night's list. Leave "
+                                                                     "empty for the drafts of the night's referral list.")):
+        aid = " ".join(account_id.split()).upper()
+        if aid:
+            mine = account_drafts(aid)
+            return listing(mine, list_id=night_list()["id"], account_id=aid,
+                           sentence=(f"{_n(len(mine), 'referral')} of {aid} {'is' if len(mine) == 1 else 'are'} saved apart from "
+                                     f"{list_words()}." if mine else f"No referral of {aid} is saved apart from {list_words()}."))
         items = drafts()
         return listing(items, list_id=night_list()["id"],
                        sentence=(f"{_n(len(items), 'draft')} of the referral list {'is' if len(items) == 1 else 'are'} saved for "
@@ -611,17 +656,23 @@ def register(app, ctx: Ctx) -> None:
          "step (refer, no referral, needs a person) and its rows. A row holds the pattern or the point, the pattern's id where "
          "the row is for a pattern, the measured value against the threshold, what the record shows, and a mark (met, explained "
          "on the record, patterns silent, disagree, worth a look, not met). When one account was asked for alone, send the one "
-         "entry for it: the answer names the accounts of the list that have no entry. This is a draft: stored with who wrote "
+         "entry for it with account_id set to its id: the entry is kept apart from the night's referral list, with versions of "
+         "its own for that account, and is read with the account's id. Without account_id the draft is a version of the night's "
+         "list, and the answer names the accounts of the list that have no entry. This is a draft: stored with who wrote "
          "it, a time and a version number, with earlier versions kept, and with the system's own measurement of each account "
          "beside the entry. It changes nothing else: no account, line or decision is touched, nobody is referred and no line is "
          "suspended. Refused with 409, and nothing saved, in four cases, each named in the refusal: an entry names an account "
          "that is not on the night's list; a row names a pattern the operator does not have (anything other than FP-1 to FP-7); "
-         "an entry proposes refer with no row; an entry proposes no referral with a row marked met. A mark or a proposed step "
+         "an entry proposes refer with no row; an entry proposes no referral with a row marked met. With account_id, also when "
+         "the body holds any other entry than the one for that account. A mark or a proposed step "
          "that is not one of the fixed choices is refused with 422.")
     def save_fraud_referral(body: FraudReferral):
         nl = night_list()
         problems = []
         entries = []
+        alone = " ".join(body.account_id.split()).upper()
+        if alone and [e.account_id.strip().upper() for e in body.entries] != [alone]:
+            problems.append(f"The referral of {alone} asked for alone holds one entry, for {alone}, and nothing else.")
         for entry in body.entries:
             aid = entry.account_id.strip().upper()
             if aid not in nl["account_ids"]:
@@ -651,6 +702,13 @@ def register(app, ctx: Ctx) -> None:
                 "measured_on": m["measured_on"], "patterns_met": m["patterns_met"],
                 "patterns": [{k: p[k] for k in ("pattern_id", "title", "measured", "threshold", "standing")}
                              for p in m["patterns"]]}
+        if alone:
+            holder = d().setdefault(f"{PREFIX}account_referrals", {}).setdefault(alone, {"account_id": alone, "drafts": []})
+            v = st.add_draft(holder, "drafts", {"list_id": nl["id"], "screened_on": nl["screened_on"], "account_id": alone,
+                                                "entries": entries, "summary": body.summary}, body.drafted_by)
+            message = (f"Version {v['version']} of the referral of {alone} is saved as a draft, kept apart from the night's referral "
+                       "list. No account, line or decision is changed.")
+            return {"applied": True, "kind": "draft", "list_id": nl["id"], "account_id": alone, "draft": v, "message": message}
         sent = [e["account_id"] for e in entries]
         left = [aid for aid in nl["account_ids"] if aid not in sent]
         v = st.add_draft(d()[f"{PREFIX}referrals"], "drafts",

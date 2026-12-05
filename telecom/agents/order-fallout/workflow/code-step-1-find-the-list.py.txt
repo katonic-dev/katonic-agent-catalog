@@ -1,11 +1,20 @@
-# Order Fallout, Code step 1: the message must ask for the whole morning's list. The same text as find_the_list in step.py.
+# Order Fallout, Code step 1: what the run asks for, one order or the whole morning's list, and the day. The same text as find_the_list in step.py.
+import json
 import re
 
 WHOLE_LIST = "this morning's stopped orders"
 ASKED_FOR = r"\bfallout\s+list\b|\bstopped\s+orders\b"
 ORDER_ID = r"\bORD-\d+\b"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_ASKED = r"\bmorning\s+of\b(.*)$"
 HELD_CHANGE = r"\b(?:retry|cancel|assign|free\s+(?:a|the)\s+port|tell\s+the\s+customer)\b"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
 def _and(items):
@@ -13,11 +22,43 @@ def _and(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def find_the_list(message):
-    """The whole morning's list. The message must ask for the fallout list or the stopped orders, and name no order: the
-    one read of the list gives every order, and no order is read by itself. A message that asks for a change held for
-    the order desk, or names an order, stops the run before any read."""
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
+
+
+def form_words(message):
+    """The words of the form's fields where the run was started from the form and not from a typed message. The Work Room
+    gives the form as JSON text, such as {"preset": null, "order_id": "ORD-4401", "day": "", "sources": []}: only a field
+    that holds text or a number is a word of the form. None for a typed message."""
     text = " ".join(str(message or "").split())
+    if not text.startswith("{"):
+        return None
+    try:
+        form, end = json.JSONDecoder().raw_decode(text)
+    except ValueError:
+        return None
+    if not isinstance(form, dict):
+        return None
+    values = [str(v) for v in form.values() if isinstance(v, (str, int, float)) and not isinstance(v, bool)] + [text[end:]]
+    return " ".join(" ".join(values).split())
+
+
+def find_the_list(message):
+    """What the run asks for: one order by its id, or none for the whole morning's list, and the day of the list, or none
+    for the operator's own date. A typed message must ask for the fallout list or the stopped orders. A message that asks
+    for a change held for the order desk, names two orders or gives a day that cannot be read stops the run before any
+    read. The answer is the arguments of the read: {"order_id": ..., "day": ...}."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
     if re.search(HELD_CHANGE, text, re.I):
         raise SystemExit("Cannot retry a step, cancel or change an order, assign or free a port, or tell a customer anything. This "
                          "workflow prepares the draft fallout list and the order desk decides and makes each fix. %s" % NOTHING_READ)
@@ -25,14 +66,18 @@ def find_the_list(message):
     for found in re.findall(ORDER_ID, text, re.I):
         if found.upper() not in named:
             named.append(found.upper())
-    if named:
-        raise SystemExit("The message names %s. This workflow prepares the whole morning's fallout list in one read and reads no "
-                         "order by itself. %s" % (_and(named), NOTHING_READ))
-    if not re.search(ASKED_FOR, text, re.I):
+    if len(named) > 1:
+        raise SystemExit("The message must name one order, or none for the whole morning's list, and it names %s. %s"
+                         % (_and(named), NOTHING_READ))
+    if words is None and not re.search(ASKED_FOR, text, re.I):
         raise SystemExit("Please ask for the morning's fallout list, for example: Prepare the fallout list for %s. %s"
                          % (WHOLE_LIST, NOTHING_READ))
-    return WHOLE_LIST
+    day = re.search(DATE, text)
+    given = re.search(DAY_ASKED, text, re.I)
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"order_id": named[0] if named else "", "day": _iso(day.group(0)) if day else ""}
 
 
 message = r'''$trigger.message'''
-print(find_the_list(message), end="")
+print(json.dumps(find_the_list(message)), end="")

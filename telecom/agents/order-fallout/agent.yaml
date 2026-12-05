@@ -7,12 +7,13 @@ summary: >
   those near their limit, finds from each step's message and from what the
   inventory holds where each order stopped and why, puts the orders that one
   cause stopped in one row, and prepares a draft fallout list for the order
-  desk with a fix proposed for each. It retries no step, cancels no order,
+  desk with a fix proposed for each. Staff can ask for one order by its id,
+  and the day of the list. It retries no step, cancels no order,
   assigns no port and tells no customer anything.
 
 type: workflow
 form: scheduled
-started_by: A clock, each morning, for the whole list. The workflow sends the result to the order desk. Staff can also start a run by hand
+started_by: A clock, each morning, for the whole list. The workflow sends the result to the order desk. Staff can also start a run by hand, for the whole list or for one order
 
 # It is not behind a desk. The workflow's result goes to the order desk. Staff
 # can also start a run from Work Room, Automations.
@@ -24,21 +25,21 @@ platform:
   tier: reasoning
 
 # The workflow sends one message that asks for the
-# morning's list. One read gives every stopped order and every order near its
-# limit, each whole: its steps with their messages, the clock's count, what the
-# inventory holds for the service, the equipment and the port the order names,
-# and any porting request that names its number. So no order is read by itself
-# for the list, and the agent holds no read of the inventory and none of a
-# porting request. The read of one order is for one order asked for by its id.
-# The search of the orders is not held: no case needs it.
+# morning's list, or for one order by its id. One read gives every stopped order
+# and every order near its limit, each whole: its steps with their messages, the
+# clock's count, what the inventory holds for the service, the equipment and the
+# port the order names, and any porting request that names its number. Given an
+# order's id, the same read gives that one order as the list gives it. So no
+# order is read by itself, and the agent holds no read of one order, none of the
+# inventory and none of a porting request. The search of the orders is not held:
+# no case needs it.
 needs:
   - id: orders-system
     kind: api
     required: true
-    label: The operator's orders system, to list the orders that are stopped and those near their limit with their steps, the clock's count and their inventory records, to read one order asked for by id, and to save a draft fallout list
+    label: The operator's orders system, to list the orders that are stopped and those near their limit with their steps, the clock's count and their inventory records, the whole list or one order asked for by id, and to save a draft fallout list
     operations:
       - list_stopped_orders
-      - get_order
       - save_fallout_list
 
 demo_operator_systems: [orders]
