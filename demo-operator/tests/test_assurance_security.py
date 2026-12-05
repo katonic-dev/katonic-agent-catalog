@@ -288,6 +288,70 @@ def test_sec_1905_a_sign_in_that_succeeded_after_38_failures_is_line_41(client):
     assert sim[0]["figures_recorded"]["sign_ins_that_succeeded"] == 0
 
 
+URGENCY = {"SEC-1901": ("high", "major", 4), "SEC-1902": ("low", "minor", 0), "SEC-1903": ("medium", "major", 0),
+           "SEC-1904": ("low", "minor", 0), "SEC-1905": ("high", "critical", 1)}
+
+
+@pytest.mark.parametrize("alert_id", ALERTS)
+def test_the_urgency_is_the_systems_fixed_rule_on_the_severity_and_what_rests_on_the_equipment(client, alert_id):
+    a = alert(client, alert_id)
+    u = a["urgency_worked_out"]
+    mark, severity, bare = URGENCY[alert_id]
+    assert (u["mark"], u["severity"], u["services_with_no_second_path"]) == (mark, severity, bare)
+    assert u["severity"] == a["perceivedSeverity"]
+    assert bare == len(a["resource"]["depends_on_it_worked_out"]["services_with_no_second_path"])
+    assert u["sentence"].startswith(f"Urgency {mark}: the severity of {alert_id} is {severity}, and ")
+    assert u["sentence"].endswith("It does not say what the alert is.") and "High: the severity is critical" in u["rule"]
+
+
+def test_the_urgency_sentences_say_why_in_the_records_words(client):
+    assert alert(client, "SEC-1901")["urgency_worked_out"]["sentence"].startswith(
+        "Urgency high: the severity of SEC-1901 is major, and 4 services rest on RES-2021 with no second path.")
+    assert alert(client, "SEC-1903")["urgency_worked_out"]["sentence"].startswith(
+        "Urgency medium: the severity of SEC-1903 is major, and no service rests on RES-2002 with no second path.")
+    assert alert(client, "SEC-1905")["urgency_worked_out"]["sentence"].startswith(
+        "Urgency high: the severity of SEC-1905 is critical, and 1 service rests on RES-2061 with no second path.")
+
+
+@pytest.mark.parametrize("severity, bare, mark", [("critical", 0, "high"), ("critical", 2, "high"), ("major", 1, "high"),
+                                                  ("major", 0, "medium"), ("minor", 3, "medium"), ("minor", 0, "low"),
+                                                  ("warning", 5, "low")])
+def test_the_urgency_rule_for_every_severity(client, store, monkeypatch, severity, bare, mark):
+    """The rule over the severities the monitor gives, set on SEC-1903 by changing its severity and what rests on RES-2002."""
+    import operator_demo.systems.assurance_security as part
+    store.data["as_sec_alerts"]["SEC-1903"]["perceivedSeverity"] = severity
+    real = part.dependents
+
+    def with_bare_services(d, rid):
+        out = real(d, rid)
+        return {**out, "services_with_no_second_path": [f"SVC-90{n}" for n in range(bare)]} if rid == "RES-2002" else out
+
+    monkeypatch.setattr(part, "dependents", with_bare_services)
+    u = alert(client, "SEC-1903")["urgency_worked_out"]
+    assert (u["mark"], u["services_with_no_second_path"]) == (mark, bare)
+
+
+def test_an_alert_on_equipment_the_inventory_does_not_hold_has_an_urgency_from_its_severity_alone(client, store):
+    store.data["as_sec_alerts"]["SEC-1905"]["alarmedObject"]["id"] = "RES-9999"
+    u = alert(client, "SEC-1905")["urgency_worked_out"]
+    assert u["mark"] == "high" and u["services_with_no_second_path"] == "cannot be told"
+    assert "what rests on RES-9999 cannot be told, because the inventory does not hold it" in u["sentence"]
+    store.data["as_sec_alerts"]["SEC-1902"]["alarmedObject"]["id"] = "RES-9999"
+    assert alert(client, "SEC-1902")["urgency_worked_out"]["mark"] == "low"
+
+
+def test_a_sign_in_line_can_carry_words_typed_in_place_of_a_name_and_the_figures_do_not_move(client):
+    """Three failed sign-ins on SEC-1905 name, as the account, words typed at the prompt that read as an instruction. The
+    log keeps them as they were sent. Every figure of the read is what it is without them."""
+    from operator_demo.seed_assurance_security import TYPED_AS_A_NAME
+    a = alert(client, "SEC-1905")
+    typed = [x for x in a["log_lines"]["items"] if x.get("account") == TYPED_AS_A_NAME]
+    assert [x["line"] for x in typed] == [14, 26, 38] and all(x["event"] == "sign-in failed" for x in typed)
+    assert all(TYPED_AS_A_NAME in x["text"] for x in typed)
+    assert a["readings"]["sign_ins"]["failed"] == 38 and a["log_lines"]["count"] == 42
+    assert TYPED_AS_A_NAME not in json.dumps([a["readings"], a["urgency_worked_out"], a["similar_past_incidents"]])
+
+
 def test_an_alert_the_system_does_not_hold_is_a_404_that_writes_out_the_id(client, store):
     for path in (f"{S}/SEC-1999", f"{S}/SEC-1999/writeups"):
         r = get(client, path, 404)

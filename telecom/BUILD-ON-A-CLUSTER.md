@@ -106,14 +106,13 @@ No agent holds any other tool that changes a record of the operator. A workflow 
 
 Whether the workspace also wants a "Requires approval" rule in Control Room, Policies for these is for the person who governs the workspace to decide.
 
-## Step 4: the seven agents that are not workflows
+## Step 4: the six agents that are not workflows
 
 | Agent | Builder | Tier | Connections | Operations to attach | Tests |
 |---|---|---|---|---|---|
 | [Bill Explanation](agents/bill-explanation/) | chat | balanced | billing, care | `get_bill`, `save_call_back_request` | 14 |
 | [Fault Diagnosis](agents/fault-diagnosis/) | chat | reasoning | assurance | `get_service_fault_view`, `get_diagnosis_procedure`, `save_fault_diagnosis`, `run_intrusive_line_test`, `request_field_visit` | 13 |
 | [Field Operations](agents/field-operations/) | team | reasoning | field | `get_dispatch_view`, `get_job`, `save_dispatch_proposal`, `search_site_manuals`, `get_site_manual_page` | 12 |
-| [Network Security](agents/network-security/) | chat | reasoning | assurance | `get_security_alert`, `save_security_writeup` | 10 |
 | [Plan and Product Q&A](agents/plan-and-product-qa/) | chat | balanced | catalogue | `search_catalogue`, `get_plan`, `get_roaming_rates`, `get_published_terms` | 16 |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | chat | balanced | compliance | `search_policies`, `get_policy_section` | 10 |
 | [Runbook Q&A](agents/runbook-qa/) | chat | balanced | performance | `search_runbooks`, `get_runbook`, `get_manual_section` | 11 |
@@ -129,13 +128,12 @@ For each agent, read its whole folder first: `agent.yaml`, `instructions.md`, `t
 Never change `instructions.md` to make a test pass. Record the reply word for word and decide which side is wrong: the instructions, the test or the operator's data.
 
 - **An agent of the team builder** is a manager with specialists. Build each specialist first as a chat agent with its own tools, then the manager with the specialists attached: the agent's README gives the order.
-- **An autonomous agent** is started with one id and works to the end without a further message.
 
 ### Runbook Q&A and Plan and Product Q&A with documents
 
 Each can also be run with documents in place of the reads. For Runbook Q&A, put the documents of [library/runbooks](library/runbooks/README.md) in a knowledge source and leave out the reads. For Plan and Product Q&A, use [library/catalogue](library/catalogue/README.md) and leave out the reads. No catalogue document holds a worked cost, so its two roaming tests come out differently in that form. The tester must be in the knowledge source's access group.
 
-## Step 5: the 25 workflow agents
+## Step 5: the 26 workflow agents
 
 A workflow agent is built as a workflow of fixed steps from its `workflow/` folder. The folder's `README.md` lists every step with its kind, its tool or code file and what it hands on. Paste each `code-step-*.py.txt` into its Code step and put the ids of your own steps in place of the `$n_` and `{{n_` placeholders. `step.py` is the same logic as one plain Python file, and the operator's tests (`demo-operator/tests/test_workflow_steps*.py`) hold it to the simulated operator. The folder's `workflow.yaml` gives the trigger, the form and any steps after the reply. `workflow.canvas.yaml` is the same workflow as a canvas for the builder's YAML editor.
 
@@ -152,6 +150,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Fraud Detection](agents/fraud-detection/) | fraud | `list_flagged_accounts`, `run_fraud_patterns`, `get_fraud_patterns`, `save_fraud_referral` | a clock (`30 2 * * *`), or by hand | Account (leave empty for the whole night's list) | `Prepare the fraud referral for account <account_id>.` | 13 |
 | [Inventory Reconciliation](agents/inventory-reconciliation/) | inventory | `get_inventory_reconciliation`, `save_reconciliation_findings` | a clock (`30 6 * * *`), or by hand | Region, one of three | `Prepare the inventory reconciliation for the <region> region.` | 10 |
 | [Network Optimization](agents/network-optimization/) | performance | `list_links_by_headroom`, `get_link_utilisation`, `get_capacity_record`, `save_capacity_recommendation` | a clock (`0 6 * * 1`), or by hand | Region, one of three | `Prepare the capacity recommendations for the <region> region.` | 9 |
+| [Network Security](agents/network-security/) | assurance | `get_security_alert`, `save_security_writeup` | a call, or by hand | Security alert | `Write up security alert <alert_id>.` | 13 |
 | [Number Porting Check](agents/number-porting-check/) | orders | `get_porting_request`, `get_porting_rules`, `save_porting_check` | the arrival `porting-request`, or by hand | Porting request | `Check porting request <request_id> against the porting rules.` | 14 |
 | [Order Fallout](agents/order-fallout/) | orders | `list_stopped_orders`, `get_order`, `save_fallout_list` | a clock (`5 6 * * *`), or by hand | Fallout list, one of one | `Prepare the fallout list for <list>.` | 13 |
 | [Planned Work Notification](agents/planned-work-notification/) | change | `get_planned_work`, `get_notice_template`, `save_planned_work_notices`, and `send_planned_work_notice` after approval | the arrival `change-approved`, or by hand | Change | `Prepare the notices of planned work for change <change_id>.` | 9 |
