@@ -1,0 +1,52 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments.
+
+name: Council Complaints Annual Report
+connection: case system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_year
+    kind: code
+    title: Find the year
+    file: code-step-1-find-the-year.py.txt
+    does: the one year in the message
+    runs: [find_year]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.year: read both.
+      message = r'''$trigger.message $trigger.year'''
+      print(find_year(message), end="")
+  - id: n_get_complaints_year_report
+    kind: tool
+    title: Read the year
+    args: {year: $n_find_the_year.result}
+  - id: n_build_the_report
+    kind: code
+    title: Build the report
+    file: code-step-2-build-the-report.py.txt
+    does: check the read and print every field of the save
+    runs: [checked_read, save_body]
+    tail: |
+      case = {{n_get_complaints_year_report}}
+      print(json.dumps(save_body(checked_read(case, "$n_find_the_year.result"))), end="")
+  - id: n_save_complaints_report_draft
+    kind: tool
+    title: Save the draft
+    args: {year: $n_find_the_year.result, rows: $n_build_the_report.json.rows,
+           proposal: $n_build_the_report.json.proposal, summary: $n_build_the_report.json.summary,
+           drafted_by: $n_build_the_report.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-3-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_complaints_year_report}}
+      saved = {{n_save_complaints_report_draft}}
+      print(render_reply(case, saved), end="")

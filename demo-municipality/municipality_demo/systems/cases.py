@@ -19,7 +19,7 @@ from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_cases import CLOCK_RULE, NONE_MATCH, TWO_MATCH, day_counted_from, route
 from ..seed_common import long_date, long_time
 from ..seed_registry import premises_of, resident_of, vulnerability_of
-from . import cases_guide, cases_information, cases_release, cases_replies
+from . import cases_complaints, cases_guide, cases_information, cases_release, cases_replies
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -338,4 +338,5 @@ def build(ctx: Ctx):
     cases_guide.register(app, ctx)
     cases_information.register(app, ctx)
     cases_release.register(app, ctx)
+    cases_complaints.register(app, ctx)
     return app
