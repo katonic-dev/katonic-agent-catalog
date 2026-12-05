@@ -2,9 +2,10 @@
 
 For an application the system works out the plot coverage in percent to one decimal, each figure's margin against the
 zone's limit (a figure exactly on a limit meets it), the parking spaces required, the storey count against BR-6, the
-materials outside the heritage palette, the last day of the comment period in working days, and for each objector who is a
-resident the registry's vulnerability flag. Where the application form and the drawings give different figures, each is
-measured and neither is chosen. Nothing here issues a permit or judges an objection.
+materials outside the heritage palette, and the last day of the comment period in working days. Each objection is given as received, with its objector, its
+date and its points, and nothing about the objector's own circumstances is read or given. Where the application form
+and the drawings give different figures, each is measured and neither is chosen. Nothing here issues a permit or
+judges an objection.
 """
 
 from __future__ import annotations
@@ -21,11 +22,11 @@ from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import MERIDIA_HOLIDAYS, add_working_days, long_date
 from ..seed_licensing_permits import (COMMENT_WORKING_DAYS, HERITAGE_HEIGHT_M, HERITAGE_PALETTE, PARKING_SQM_PER_SPACE,
                                       STRUCTURAL_WORK, ZONE_LIMITS)
-from ..seed_registry import name_of, premises_of, vulnerability_of
+from ..seed_registry import name_of, premises_of
 from .licensing_shared import clean_proposal, diff, fig, flat, join, one_place, received_only, words
 
 DRAFTS = {"review_drafts": "building_permit_reviews"}
-MARK = Literal["met", "not met", "does not apply", "disagree", "rules silent", "vulnerable resident"]
+MARK = Literal["met", "not met", "does not apply", "disagree", "rules silent"]
 PROPOSAL = Literal["for the building control officer to decide, every rule met",
                    "back to the applicant, the drawings do not meet the rules",
                    "for the building control officer, the records disagree",
@@ -34,8 +35,7 @@ PROPOSAL = Literal["for the building control officer to decide, every rule met",
 
 class ReviewRow(ForgivingModel):
     rule: str = Field(..., min_length=1, description=(
-        "The rule the row is about, its id and a few words, for example: BR-1 plot coverage. For the row of its own that "
-        "names an objector with a vulnerability flag, the objector, for example: objector RES-3131."))
+        "The rule the row is about, its id and a few words, for example: BR-1 plot coverage."))
     what_the_drawings_show: str = Field(..., min_length=1, description=(
         "What the drawings or the application show for the rule, in one line, with the figures as given. Where nothing was "
         "found, say so in plain words."))
@@ -47,18 +47,16 @@ class ReviewRow(ForgivingModel):
         "met when the rule is kept (a figure exactly on a limit meets it). not met when it is not. does not apply when the "
         "rule does not reach the work. disagree when the drawings and the application form give different figures that "
         "fall on different sides of a limit, and neither is chosen. rules silent when the rules turn on something the "
-        "registry does not hold. vulnerable resident for the row of its own that names an objector with the registry's "
-        "vulnerability flag."))
+        "registry does not hold."))
 
 
 class PermitReview(ForgivingModel):
-    rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each rule, in the order of the table, and a "
-                                                                 "row of its own for each objector with a vulnerability flag.")
+    rows: list[ReviewRow] = Field(..., min_length=1, description="One row for each rule, in the order of the table.")
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the building control officer, the rules do not cover it (a rule is silent); for the "
         "building control officer, the records disagree (two records disagree); back to the applicant, the drawings do not "
-        "meet the rules (a rule is not met); for the building control officer to decide, every rule met. A vulnerable "
-        "objector does not change the proposal. Send the words without the word Proposal in front."))
+        "meet the rules (a rule is not met); for the building control officer to decide, every rule met. Send the words "
+        "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the building control officer. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -318,14 +316,9 @@ def register(app, ctx: Ctx) -> None:
         objectors = []
         for o in a.get("objections", []):
             rid = o.get("objector_resident_id")
-            flag = vulnerability_of(d(), rid)
             objectors.append({"resident_id": rid, "name": name_of(d(), rid), "received_on": o.get("received_on"),
                               "received_written_out": long_date(o["received_on"]) if o.get("received_on") else None,
-                              "points": o.get("points", []), "vulnerability_flag": flag is not None,
-                              "vulnerability_reason": (flag or {}).get("reason")})
-        vulnerable = [{"resident_id": o["resident_id"], "name": o["name"], "reason": o["vulnerability_reason"],
-                       "sentence": f"{o['resident_id']} {o['name']}, an objector, has the registry's vulnerability flag: "
-                                   f"{o['vulnerability_reason']}."} for o in objectors if o["vulnerability_flag"]]
+                              "points": o.get("points", [])})
         by: dict = {}
         for m in measures:
             by.setdefault(m["standing"], []).append(m["row"])
@@ -348,7 +341,6 @@ def register(app, ctx: Ctx) -> None:
             "comment_period_ends": end,
             "comment_period_ends_written_out": long_date(end) if end else None,
             "objections": objectors,
-            "objectors_with_a_vulnerability_flag": vulnerable,
             "rule_measures": measures,
             "standing_by_rule": {m["row"]: m["standing"] for m in measures},
             "standings_sentence": (f"Met: {join(by.get('met', []))}. Not met: {join(by.get('not met', []))}. "
@@ -408,7 +400,7 @@ def register(app, ctx: Ctx) -> None:
          "added_by_the_authority: the premises with its zone, heritage flag and adjoining premises from the registry; the zone "
          "limits; the plot coverage in percent to one decimal; the materials outside the heritage palette; the last day of the "
          "comment period (15 working days after the day the notice was sent, the holidays of Meridia not counted); each "
-         "objector with the registry's vulnerability flag and its reason; and rule_measures, one for each rule (two for BR-8 "
+         "objection with its objector's name; and rule_measures, one for each rule (two for BR-8 "
          "in the heritage area: materials and height) with a standing in the words of the marks (met, not met, does not "
          "apply, disagree, rules silent), a sentence with the margin against the limit, a source and the facts. A figure "
          "exactly on a limit meets it; a margin is positive on the side that meets the limit and negative on the side that "
@@ -437,8 +429,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "post", "/building-permit-applications/{application_id}/reviews", "save_building_permit_review",
          "Save a review of a building permit application for the building control officer (draft)",
          "Save the review of one building permit application: one row for each rule, each with what the drawings show, the "
-         "system's working, the source and a mark (met, not met, does not apply, disagree, rules silent, or vulnerable "
-         "resident for the row of its own that names an objector with a vulnerability flag), then the proposal (for the "
+         "system's working, the source and a mark (met, not met, does not apply, disagree or rules silent), then the "
+         "proposal (for the "
          "building control officer to decide, every rule met; back to the applicant, the drawings do not meet the rules; for "
          "the building control officer, the records disagree; for the building control officer, the rules do not cover it) "
          "and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "

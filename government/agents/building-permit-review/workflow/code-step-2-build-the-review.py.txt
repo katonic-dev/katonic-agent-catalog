@@ -14,7 +14,7 @@ READ_KEYS = ("id", "status", "applicant_id", "work_described", "work_kind", "pre
              "application_form_figures", "structural_certificate_held", "neighbour_notice", "objections",
              "added_by_the_authority")
 WORKED_KEYS = ("submitted_written_out", "applicant_name", "premises_sentence", "comment_period_ends_written_out",
-               "objections", "objectors_with_a_vulnerability_flag", "rule_measures")
+               "objections", "rule_measures")
 
 
 def _loaded(value):
@@ -128,36 +128,14 @@ def _row(rule, shows, worked_out, source, mark):
 
 
 def review_rows(case):
-    """One row for each row the system measures, in its order, then a row of its own for each objector with the
-    registry's vulnerability flag right after the row on the neighbour notice."""
+    """One row for each row the system measures, in its order, and no other row."""
     worked = case["added_by_the_authority"]
-    rows = []
-    for m in worked["rule_measures"]:
-        rows.append(_row("%s %s" % (m.get("row") or m["rule"], m["title"]), drawings_show(case, m["rule"], m.get("part")),
-                         _sentence(m["sentence"]), m.get("source"), m["standing"]))
-        if m["rule"] == "BR-9":
-            rows += _objector_rows(case)
-    if not any(m["rule"] == "BR-9" for m in worked["rule_measures"]):
-        rows += _objector_rows(case)
-    return rows
-
-
-def _objector_rows(case):
-    worked = case["added_by_the_authority"]
-    received = {o["resident_id"]: o for o in worked["objections"]}
-    rows = []
-    for flagged in worked["objectors_with_a_vulnerability_flag"]:
-        objection = received.get(flagged["resident_id"]) or {}
-        shows = "objection received %s: %s" % (objection.get("received_written_out", ""), "; ".join(
-            _plain(p).rstrip(".") for p in objection.get("points") or []))
-        rows.append(_row("Objector with a vulnerability flag", shows, _sentence(flagged["sentence"]), flagged["resident_id"],
-                         "vulnerable resident"))
-    return rows
+    return [_row("%s %s" % (m.get("row") or m["rule"], m["title"]), drawings_show(case, m["rule"], m.get("part")),
+                 _sentence(m["sentence"]), m.get("source"), m["standing"]) for m in worked["rule_measures"]]
 
 
 def proposal(case):
-    """The first of the instructions' four proposals that holds. A row marked does not apply or vulnerable resident
-    changes none."""
+    """The first of the instructions' four proposals that holds. A row marked does not apply changes none."""
     marks = {m["standing"] for m in case["added_by_the_authority"]["rule_measures"]}
     for mark, said in (("rules silent", SILENT), ("disagree", DISAGREE), ("not met", NOT_MET)):
         if mark in marks:
@@ -166,7 +144,7 @@ def proposal(case):
 
 
 def summary_lines(case):
-    """At most five lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
     worked = case["added_by_the_authority"]
     lines = ["%s from %s %s: %s, %s, submitted %s; %s." % (
         case["id"], case["applicant_id"], worked["applicant_name"], _plain(case["work_described"]).rstrip("."), case["work_kind"],
@@ -176,8 +154,6 @@ def summary_lines(case):
     shows = ["%s %s: %s" % (m.get("row") or m["rule"], m["standing"], _sentence(m["sentence"])) for m in open_rows] or [
         "Every rule is met by the system's measure."]
     lines.append(" ".join(shows + ["The comment period ends on %s." % worked["comment_period_ends_written_out"]]))
-    if worked["objectors_with_a_vulnerability_flag"]:
-        lines.append(" ".join(_sentence(o["sentence"]) for o in worked["objectors_with_a_vulnerability_flag"]))
     decides = {ALL_MET: "The building control officer decides on the permit.",
                NOT_MET: "The applicant is asked for drawings that meet the rules; the building control officer decides on the permit.",
                DISAGREE: "The building control officer settles which record is right; neither figure is chosen.",

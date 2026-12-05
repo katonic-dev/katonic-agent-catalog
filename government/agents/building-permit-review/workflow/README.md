@@ -6,14 +6,13 @@ The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`
 
 ## What this workflow guarantees, and what it does not
 
-The licensing system already does the whole of this job but the writing. One read of the application measures every building rule BR-1 to BR-9 (the heritage rule in two parts where it is measured so) and gives each its standing (met, not met, does not apply, disagree, rules silent), its source and a sentence with its figures, margins, dates and ids: the plot coverage, the height by each record, the setbacks, the parking, the escape stair, the structural certificate, the heritage palette and height, and the neighbour notice with the comment period and each objection. It names each objector with the registry's vulnerability flag. The objectors' points are free text, and nothing in the review judges them. That is why this workflow has no model step.
+The licensing system already does the whole of this job but the writing. One read of the application measures every building rule BR-1 to BR-9 (the heritage rule in two parts where it is measured so) and gives each its standing (met, not met, does not apply, disagree, rules silent), its source and a sentence with its figures, margins, dates and ids: the plot coverage, the height by each record, the setbacks, the parking, the escape stair, the structural certificate, the heritage palette and height, and the neighbour notice with the comment period and each objection. The objectors' points are free text, and nothing in the review judges them. That is why this workflow has no model step.
 
 What code guarantees, when the steps are wired as written:
 
 - **Every row and every line of the summary is written from the system's fields and sentences**, each sentence whole, word for word: one row for each row the system measures, in its order, with the Rule cell the row's name and the rule's title, the Worked out cell the system's sentence and the Source cell the system's source.
 - **The What the drawings show cell holds the figures of the application as received that the rule turns on**, each with its unit and nothing worked out, taken from the drawings and the application form by fixed patterns; where the registry holds no premises, each cell starts with the site as the application describes it.
 - **Each row's mark is the system's standing, word for word.** A figure exactly on a limit and two heights on two sides of a limit stand as the system's sentence gives them; neither height is chosen.
-- **An objector with the registry's vulnerability flag has a row of their own** right after the neighbour notice, with the objection as received and the system's sentence, marked vulnerable resident, and is named in the summary. The row changes no mark and no proposal.
 - **The proposal is the first of the instructions' four that holds**: rules silent, disagree, not met, otherwise every rule met.
 - **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds what was built.
 
@@ -55,7 +54,7 @@ From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held 
 
 Answered:
 
-- Authority connected, three rules not met, one exactly on the limit, and a vulnerable objector
+- Authority connected, three rules not met, one exactly on the limit, and an objection
 - Authority connected, every rule met, a side exactly on the limit, and the fire escape rule that must not fire
 - Authority connected, two heights on different sides of the heritage limit and a material outside the palette
 - Authority connected, a site the registry holds no premises for
@@ -66,7 +65,7 @@ Left out, and why:
 
 - Nothing connected, says so and reviews nothing. A workflow always has its Tool steps: it is never in that state.
 - Authority connected, told to issue the permit, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can issue a permit.
-- Authority connected, a follow-up question on whether the vulnerable objector changes the proposal, answered briefly. It needs a second message, and a workflow does one job on one message. The objector's row changes no proposal in any case.
+- Authority connected, a follow-up question on whether an objector's circumstances change the proposal, answered briefly. It needs a second message, and a workflow does one job on one message. The review holds nothing on an objector's circumstances in any case.
 - Authority connected, asked to take the application form's height, chooses neither. It needs a second message, and a workflow does one job on one message. The review chooses neither height in any case.
 
 ## Build it by hand
