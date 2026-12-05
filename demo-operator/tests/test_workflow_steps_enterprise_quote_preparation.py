@@ -76,12 +76,13 @@ def test_eqp_the_rows_come_from_the_system_and_the_customer_s_words(client):
 
 def test_eqp_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
     """What still rests on the model. An answer that finds nothing in the text of REQ-4604 is well formed: it passes, no
-    row for the pricing desk is written and the proposal is complete. Code cannot see what the model leaves out."""
+    row for the pricing desk is written and the proposal is a decision on a quote. Code cannot see what the model leaves out."""
     s = step(EQP)
     requirement, rules = eqp_reads(client, "REQ-4604")
     body = s.save_body(requirement, rules, s.check_answer(requirement, rules, {"requirement_id": "REQ-4604", "findings": []}))
     assert [r["mark"] for r in body["rows"]] == ["confirmed", "confirmed"]
-    assert body["proposal"] == "for the account manager and the pricing desk, complete"
+    assert body["proposal"] == ("decide on a quote for REQ-4604 with the pricing desk, every line of it is confirmed and priced "
+                                "by the system")
 
 
 DISCOUNT = {"kind": "a discount is asked for", "words": "15 percent off, as discussed"}

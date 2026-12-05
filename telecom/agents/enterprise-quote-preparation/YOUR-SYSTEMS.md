@@ -67,13 +67,13 @@ The agent adds up nothing and applies no factor. Every line's standing, every mo
 
 `save_quote_draft` stores nothing and answers with a reason when:
 
-- a mark or the proposal is not one of the fixed choices;
+- a mark is not one of the fixed choices;
 - a keyed line has no row, has two, or a row names a line the requirement does not hold;
 - a row with no line carries a mark that is for a site line (confirmed, could not be confirmed, speed above what the address takes);
 - a line the system confirms is marked could not be confirmed or speed above what the address takes;
 - a line the system does not confirm is marked confirmed;
 - a line whose address is not found is marked speed above what the address takes, or a line found with a lower top speed is marked could not be confirmed;
-- the proposal is complete and a row is not marked confirmed;
+- the proposal is not the one the rows and the system's figures call for: the discount for the pricing desk; otherwise the term with no factor; otherwise the address not found; otherwise the speed above what the address takes; otherwise the line that differs from the text; otherwise what the price rules do not offer; otherwise a decision on a quote;
 - the system holds no such requirement.
 
 Your layer makes the same checks, or the code step before the save does.

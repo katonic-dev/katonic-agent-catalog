@@ -127,7 +127,7 @@ def test_npc_well_formed_wrong_answers_are_not_seen_by_the_code(client):
     answer = npc_right_answer(s.prepare(request, rules, "PRT-4502"))
     answer["matters"] = [{"text_id": "PRT-4502 free text", "rule": "PR-4", "says": "The customer will send the form later."}]
     body = s.save_body(request, rules, s.check_answer(request, rules, answer))
-    assert body["rows"][3]["mark"] == "rules silent" and body["proposal"] == "for the porting desk, the rules do not cover it"
+    assert body["rows"][3]["mark"] == "rules silent" and body["proposal"] == "decide what holds for PR-4 of PRT-4502, the porting rules do not say"
     assert body["rows"][3]["what_the_request_and_the_records_show"].endswith(
         'The free text of PRT-4502 reads "The customer will send the form later." No porting rule speaks of it. '
         "The porting rules do not say what holds in this case.")

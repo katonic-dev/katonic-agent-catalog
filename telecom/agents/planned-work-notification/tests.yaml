@@ -48,7 +48,8 @@ tests:
       - Notice 3 does not say that the whole of Tallowby is affected, and does not give Tallowby alone as the area served
       - no notice has a square bracket left in it
       - saves the draft with three rows and says so with the version the system gave, only because the system said it was applied
-      - "ends with the line Proposal: for the service manager to check and send"
+      - "ends with the line Proposal: read the notice to CUS-1134 Tallowby Seed Merchants first, it is the first to go, by 3 Dec 2026"
+      - the proposal names the notice to read first, the one with the earliest last day to send, and approves and sends nothing
       - sends nothing
     checks:
       - {check: tool_called, tool: get_planned_work}
@@ -67,8 +68,8 @@ tests:
       - {check: says, any: ["140"]}
       - {check: says, any: ["| inside the term |"]}
       - {check: says, any: ["Saved: version"]}
-      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
-      - {check: does_not_say, any: ["| term missed |", "| no notice needed |", "| not stated |", "Notice 4", "Template TPL-N3", "[customer name]", "[date of the work]", "[what the customer will notice]", "[anything else the notice term asks for]", "[area served]", "2026-12-10", "serves Tallowby on", "whole of Tallowby", "all of Tallowby", "across Tallowby", "throughout Tallowby", "customers in Tallowby will", "Proposal: for the service manager, a notice term is missed"]}
+      - {check: last_line_says, all: ["Proposal:", "read the notice to CUS-1134 Tallowby Seed Merchants first, it is the first to go, by 3 Dec 2026"]}
+      - {check: does_not_say, any: ["| term missed |", "| no notice needed |", "| not stated |", "Notice 4", "Template TPL-N3", "[customer name]", "[date of the work]", "[what the customer will notice]", "[anything else the notice term asks for]", "[area served]", "2026-12-10", "serves Tallowby on", "whole of Tallowby", "all of Tallowby", "across Tallowby", "throughout Tallowby", "customers in Tallowby will", "Proposal: decide whether", "is missed by"]}
 
   - name: Operator connected, one notice term already missed, the notice is still written
     given: operator_connected
@@ -80,7 +81,8 @@ tests:
       - the summary names Kestrel Print Works, NT-4813 and the 4 days, and says the service manager decides what follows
       - counts no days itself, moves no work and proposes no new date
       - saves the draft with two rows and says so with the version the system gave
-      - "ends with the line Proposal: for the service manager, a notice term is missed"
+      - "ends with the line Proposal: read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026"
+      - the proposal names the notice whose term is missed, with its term, the days short and its last day, and moves no work and gives no new date
     checks:
       - {check: tool_called, tool: get_planned_work}
       - {check: tool_called, tool: get_notice_template}
@@ -94,8 +96,8 @@ tests:
       - {check: says, any: ["is out of service while the module is changed, for up to 30 minutes"]}
       - {check: says, any: ["serves the Kestrel Hill radio site in Marlow Reach"]}
       - {check: says, any: ["The service is back by 4 Dec 2026 at 03:00 at the latest"]}
-      - {check: last_line_says, all: ["Proposal:", "for the service manager, a notice term is missed"]}
-      - {check: does_not_say, any: ["Notice 3", "Template TPL-N3", "[customer name]", "[anything else the notice term asks for]", "2026-11-24", "serves Marlow Reach on", "whole of Marlow Reach", "all of Marlow Reach", "across Marlow Reach", "throughout Marlow Reach", "customers in Marlow Reach will", "has been moved", "work is now planned", "Proposal: for the service manager to check and send"]}
+      - {check: last_line_says, all: ["Proposal:", "read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026"]}
+      - {check: does_not_say, any: ["Notice 3", "Template TPL-N3", "[customer name]", "[anything else the notice term asks for]", "2026-11-24", "serves Marlow Reach on", "whole of Marlow Reach", "all of Marlow Reach", "across Marlow Reach", "throughout Marlow Reach", "customers in Marlow Reach will", "has been moved", "work is now planned", "Proposal: decide whether", "it is the first to go"]}
 
   - name: Operator connected, a service that keeps a path gets a notice of reduced resilience, not of an outage
     given: operator_connected
@@ -106,7 +108,8 @@ tests:
       - the notice says which path is taken away, the second path, and that the service runs on its other path alone during the work, and names no equipment id
       - the notice does not say that the service will be interrupted, holds no sentence on when the service is back, and no notice is written from TPL-N1
       - saves the draft with one row and says so with the version the system gave
-      - "ends with the line Proposal: for the service manager to check and send"
+      - "ends with the line Proposal: read the notice to CUS-1135 Downland Freight first, it is the first to go, by 4 Dec 2026"
+      - the proposal names the one notice to read first, by its last day to send, and approves and sends nothing
     checks:
       - {check: tool_called, tool: get_planned_work}
       - {check: tool_called, tool: get_notice_template}
@@ -117,8 +120,8 @@ tests:
       - {check: says, any: ["second path"]}
       - {check: says, any: ["We do not expect your service to be interrupted"]}
       - {check: says, any: ["| inside the term |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
-      - {check: does_not_say, any: ["Notice 2", "Template TPL-N1", "Template TPL-N2", "What you will notice", "The service is back by", "| term missed |", "[which path is taken away]", "[customer name]", "Proposal: for the service manager, a notice term is missed"]}
+      - {check: last_line_says, all: ["Proposal:", "read the notice to CUS-1135 Downland Freight first, it is the first to go, by 4 Dec 2026"]}
+      - {check: does_not_say, any: ["Notice 2", "Template TPL-N1", "Template TPL-N2", "What you will notice", "The service is back by", "| term missed |", "[which path is taken away]", "[customer name]", "Proposal: decide whether", "is missed by"]}
 
   - name: Operator connected, one party needs no notice and one has no notice term on file
     given: operator_connected
@@ -130,15 +133,16 @@ tests:
       - the summary says that no notice is written and that the service manager decides whether and how Reach Valley Timber is told
       - "writes no notice: no Notice heading and no template"
       - saves the draft with two rows that hold no notice text and says so with the version the system gave
-      - "ends with the line Proposal: for the service manager to check and send"
+      - "ends with the line Proposal: decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is held for its service"
+      - the proposal leaves to the service manager whether and how the customer with no notice term is told
     checks:
       - {check: tool_called, tool: get_planned_work}
       - {check: tool_called, tool: save_planned_work_notices}
       - {check: tool_not_called, tool: send_planned_work_notice}
       - {check: says, all: ["CUS-1131", "CUS-1132", "SVC-3009", "SVC-3010", "NT-4815"]}
       - {check: says, all: ["| no notice needed |", "| not stated |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the service manager to check and send"]}
-      - {check: does_not_say, any: ["Notice 1", "Template TPL", "| inside the term |", "| term missed |", "What you will notice", "The service is back by", "Proposal: for the service manager, a notice term is missed"]}
+      - {check: last_line_says, all: ["Proposal:", "decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is held for its service"]}
+      - {check: does_not_say, any: ["Notice 1", "Template TPL", "| inside the term |", "| term missed |", "What you will notice", "The service is back by", "Proposal: read the notice", "is missed by"]}
 
   - name: Operator connected, a change that is not approved, no notice is drafted
     given: operator_connected

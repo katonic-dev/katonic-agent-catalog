@@ -305,7 +305,7 @@ def test_tte_no_reply_is_written_when_the_saved_draft_is_not_the_one_checked(cli
     s = step(TTE)
     ticket, judged, body, saved, _ = tte_run(client, "TT-6001")
     changed = json.loads(json.dumps(saved))
-    changed["draft"]["proposal"] = "for the engineer, with a point that needs settling first"
+    changed["draft"]["proposal"] = "start from the first alarm on the ticket's equipment, ALM-5034, raised 28 Nov 2026 at 07:42"
     with pytest.raises(SystemExit) as stop:
         s.render_reply(ticket, judged, changed)
     assert "does not hold the summary that was checked" in str(stop.value)

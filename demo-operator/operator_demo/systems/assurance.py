@@ -40,7 +40,12 @@ MARKING_NOTE = ("Each alarm is marked with exactly one of five words. on_this_re
                 "an engineer decides that.")
 
 MARKS_TICKET = Literal["related", "at the same site", "worth a look", "disagree", "missing", "checked, nothing found", "not checked"]
-PROPOSAL_TICKET = Literal["for the engineer who owns the ticket", "for the engineer, with a point that needs settling first"]
+# The proposals of a ticket enrichment: each names the engineer's next step and is filled from the read of the ticket.
+SETTLE_SITE = "settle the site first, the ticket names {named} and the alarms are at {sites}"
+DECIDE_TEST = "decide whether to run a test of the service, the records hold no alarm on the ticket's equipment"
+CHECK_CHANGE = "check change {change} first, it ended {hours} before the first alarm"
+READ_PAST = "read past ticket {ticket} first, the system matched it on the same model and probable cause"
+FIRST_ALARM = "start from the first alarm on the ticket's equipment, {alarm}, raised {raised}"
 MARKS_REVIEW = Literal["recorded", "gap", "disagree", "not stated"]
 PROPOSAL_REVIEW = Literal["for the incident manager to check", "for the incident manager, with a cause the records do not show"]
 CAUSE_STATEMENT = Literal["The records show the cause:", "The records suggest a cause and do not confirm it:", "The records name no cause."]
@@ -66,6 +71,30 @@ def _letters(text: str) -> str:
 def _n(count: int, one: str, many: str | None = None) -> str:
     """A count with its word, in the singular for one: 1 alarm, 3 alarms, 1,840 mobile lines."""
     return f"{count:,} {one if count == 1 else (many or one + 's')}"
+
+
+def _hours(count: int) -> str:
+    return "less than 1 hour" if count < 1 else _n(count, "hour")
+
+
+def ticket_proposals(view: dict) -> list[str]:
+    """Every proposal the read of a ticket supports, each filled from that read. A step is offered only where the read
+    gives what it rests on: the site where the ticket and the alarms disagree, a test where no alarm is on the ticket's
+    equipment, each change carried out before the first alarm, each similar past ticket, and the first alarm."""
+    out = []
+    site = view["site_check_worked_out"]
+    if site.get("records_agree") is False:
+        out.append(SETTLE_SITE.format(named=site.get("site_named_on_the_ticket"),
+                                      sites=" and ".join(site.get("sites_of_the_alarms_on_the_ticket_equipment") or [])))
+    first = view["alarm_figures_worked_out"].get("first_alarm_on_the_ticket_equipment")
+    if not first:
+        out.append(DECIDE_TEST)
+    else:
+        out += [CHECK_CHANGE.format(change=c["id"], hours=_hours(c.get("hours_before_first_alarm", 0)))
+                for c in view["changes_carried_out_in_the_seven_days_before"].get("items") or []]
+        out += [READ_PAST.format(ticket=p["id"]) for p in view["similar_past_tickets"].get("items") or []]
+        out.append(FIRST_ALARM.format(alarm=first["id"], raised=long_time(first["alarmRaisedTime"])))
+    return out
 
 
 def _status_words(status: Any) -> str:
@@ -135,9 +164,13 @@ class TicketEnrichment(Loose):
                                                   "whose equipment was under planned work in the window. Leave empty when there are none.")
     not_checked: list[str] = Field(default_factory=list, description="The ids of the services for which the operator has no way to "
                                    "check, such as a block of home lines. Leave empty when there are none.")
-    proposal: PROPOSAL_TICKET = Field(..., description="One of the two proposals, without the word Proposal: for the engineer who "
-                                      "owns the ticket, when nothing needs settling first; for the engineer, with a point that needs "
-                                      "settling first, when two records disagree or something needed is missing.")
+    proposal: str = Field(..., min_length=1, description="The engineer's next step, without the word Proposal, filled with the ids "
+                          "and figures of the read of the ticket. One of: settle the site first, the ticket names SIT-104 and the "
+                          "alarms are at SIT-107 (where the two disagree); decide whether to run a test of the service, the records "
+                          "hold no alarm on the ticket's equipment; check change CHG-9020 first, it ended 19 hours before the first "
+                          "alarm (a change carried out in the seven days before); read past ticket TT-6012 first, the system matched "
+                          "it on the same model and probable cause; start from the first alarm on the ticket's equipment, ALM-5034, "
+                          "raised 28 Nov 2026 at 07:42. A proposal names a step and decides nothing.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -936,10 +969,11 @@ def build(ctx: Ctx):
     @reg(app, "post", "/tickets/{ticket_id}/enrichments", "save_ticket_enrichment", "Save an enrichment of a trouble ticket (draft)",
          "Save the enrichment prepared for the engineer who owns a ticket: the summary, the findings (each with what was found, what "
          "the record shows, the id of the source and one of the seven marks), the four groups of what depends on the equipment as "
-         "lists of service or customer ids, and one of the two proposals. This is a draft: stored with who wrote it, a time and a "
+         "lists of service or customer ids, and the proposal: the engineer's next step, filled from the read of the ticket. This is a draft: stored with who wrote it, a time and a "
          "version number, earlier versions kept. It changes nothing else: not the ticket's status, not its notes. It names no cause "
          "as decided and closes nothing. A mark or a proposal may be written in plain words as in a reply; a leading 'Proposal:' is "
-         "accepted. Refused with 422, with nothing saved, when a mark or the proposal is not one of the fixed choices, when an id in "
+         "accepted. Refused with 422, with nothing saved, when a mark is not one of the fixed choices, when the proposal is not one the "
+         "read of the ticket supports (the refusal lists those it supports), when an id in "
          "the four groups is not a service or business customer the read of the ticket returned, or when one id is in two groups. "
          "A ticket the system does not hold answers 404 and saves nothing.")
     def save_ticket_enrichment(body: TicketEnrichment, ticket_id: str = ticket_p):
@@ -961,8 +995,14 @@ def build(ctx: Ctx):
         twice = sorted({x for x in sent if sent.count(x) > 1})
         if twice:
             raise HTTPException(422, f"Each id goes in one group only. In more than one group: {', '.join(twice)}. Nothing was saved.")
+        offered = ticket_proposals(view)
+        sent_proposal = _letters(body.proposal)
+        proposal = next((x for x in offered if _letters(x) in (sent_proposal, sent_proposal.removeprefix("proposal"))), None)
+        if proposal is None:
+            raise HTTPException(422, f"The proposal is not one the read of {t['id']} supports. It supports: "
+                                     f"{'; '.join(offered)}. Nothing was saved.")
         payload = {"ticket_id": t["id"], "summary": body.summary, "findings": [f.model_dump() for f in body.findings],
-                   **groups, "proposal": body.proposal}
+                   **groups, "proposal": proposal}
         v = st.add_draft(t, "enrichment_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "ticket_id": t["id"], "draft": v,
                 "message": f"Version {v['version']} of the enrichment of {t['id']} was saved as a draft. The ticket itself is unchanged."}

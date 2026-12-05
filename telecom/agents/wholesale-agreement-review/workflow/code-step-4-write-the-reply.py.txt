@@ -8,10 +8,15 @@ QUOTE_LIMIT = 300
 SAME, DIFFERS, MISSING, DISAGREE, NOT_ON_FILE, NEITHER = ("same in substance", "differs", "missing", "disagree", "not on file",
                                                           "neither text addresses it")
 MARKS = (SAME, DIFFERS, MISSING, DISAGREE, NOT_ON_FILE, NEITHER)
-NO_DIFFERENCE = "for the wholesale manager and the legal team, no difference found"
-POINTS_DIFFER = "for the wholesale manager and the legal team, with points that differ"
-PART_NOT_ON_FILE = "for the wholesale manager and the legal team, with a part of the agreement not on file"
 HEADING = "Draft agreement review. For the wholesale manager and the legal team. Not issued."
+ASK_FOR_SCHEDULE = "ask the partner for %s before %s %s decided, %s not on file with %s"
+SETTLE_ONE_PART = "settle which of %s holds for %s first, the two say different things"
+
+SETTLE_PARTS = "settle which part holds for %s first, two parts of %s say different things on each"
+READ_AND_DECIDE = "read %s beside %s and decide %s with the legal team"
+
+DECIDE_AGREEMENT = "decide on %s with the legal team, every point of the checklist is the same in substance as %s"
+
 DECIDES = ("The wholesale manager and the legal team decide every point. No clause was accepted or rejected, and no wording is "
            "proposed.")
 COUNT_WORDS = {9: "nine"}
@@ -237,9 +242,26 @@ def standard_cell(standard, point):
     return _plain('%s %s (%s)%s: "%s"' % (standard["id"], c["ref"], c["title"], _figure_words(c), c["text"]))
 
 
-def proposal_of(judged):
-    marks = [row["mark"] for row in judged["points"]]
-    return PART_NOT_ON_FILE if NOT_ON_FILE in marks else POINTS_DIFFER if any(m != SAME for m in marks) else NO_DIFFERENCE
+def proposal_of(agreement, standard, judged):
+    """The next step for the wholesale manager, the first of five that fits, from the checked marks and the agreement's own
+    record. Each names a step and leaves every point to the wholesale manager and the legal team. Every id is the read's."""
+    rows = judged["points"]
+    absent = [row for row in rows if row["mark"] == NOT_ON_FILE]
+    if absent:
+        refs = {ref for row in absent for ref, _ in row["parts"]}
+        names = [s["schedule"] for s in agreement["schedules_not_on_file"] if refs & set(s["referred_to_by"])]
+        one, many = len(names) == 1, len(absent) > 1
+        return ASK_FOR_SCHEDULE % (_listed(names), _listed([r["point"] for r in absent]), "are" if many else "is",
+                                   "it is" if one else "they are", agreement["id"])
+    disagree = [row for row in rows if row["mark"] == DISAGREE]
+    if len(disagree) == 1:
+        return SETTLE_ONE_PART % (_listed([ref for ref, _ in disagree[0]["parts"]]), disagree[0]["point"])
+    if disagree:
+        return SETTLE_PARTS % (_listed([r["point"] for r in disagree]), agreement["id"])
+    off = [row["point"] for row in rows if row["mark"] != SAME]
+    if off:
+        return READ_AND_DECIDE % (_listed(off), standard["id"], "it" if len(off) == 1 else "each")
+    return DECIDE_AGREEMENT % (agreement["id"], standard["id"])
 
 
 def summary_lines(agreement, points, standard, judged):
@@ -276,7 +298,7 @@ def save_body(agreement, checklist, terms, judged):
                          "agreement_clauses": "; ".join(ref for ref, _ in row["parts"]) or "-",
                          "the_standard_says": standard_cell(standard, by[row["point"]]),
                          "standard_clause": "%s %s" % (standard["id"], c["ref"]) if c else "-", "mark": row["mark"]})
-    return {"findings": findings, "proposal": proposal_of(judged), "summary": "\n".join(summary_lines(agreement, points, standard, judged)),
+    return {"findings": findings, "proposal": proposal_of(agreement, standard, judged), "summary": "\n".join(summary_lines(agreement, points, standard, judged)),
             "drafted_by": AUTHOR}
 
 
