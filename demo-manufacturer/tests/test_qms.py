@@ -56,7 +56,7 @@ def test_each_proposal_and_the_limits(client):
 def test_rules_specifications_and_a_report_not_held(client):
     assert [x["id"] for x in get(client, "/nc-rules")["items"]] == [f"NC-{n}" for n in range(1, 9)]
     assert get(client, "/specifications?item_id=ITM-2201")["count"] == 4
-    assert get(client, "/non-conformances?status=closed")["count"] == 3
+    assert get(client, "/non-conformances?status=closed")["count"] == 10
     assert get(client, "/non-conformances/NCR-8199/check", 404)["detail"] == (
         "No non-conformance report with id NCR-8199. The QMS holds no non-conformance report with that id. Nothing else "
         "was looked up and nothing was saved.")

@@ -1,0 +1,38 @@
+id: repeat-non-conformance-pattern-list
+name: Repeat Non-Conformance Pattern List
+pack: manufacturing
+area: Quality
+summary: 'Each week, reads the last 90 days of non-conformance reports of one quality review area by characteristic, work
+  centre and supplier, and lists each pattern over the count the rules set as a proposed corrective action with its
+  reports, against the rules RN-1 to RN-5. It never opens the corrective action and names no cause.'
+type: workflow
+form: scheduled
+started_by: The weekly clock, once for each quality review area, or a quality manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the weekly clock, sends one message with the quality review area and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a quality review area with its repeat patterns worked out, and to save a draft pattern
+    list
+  operations:
+  - get_pattern_list
+  - save_pattern_list
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality manager opens any corrective action. The agent opens none.
+- The agent names no cause of a pattern.
+- Where a report names a specification the QMS does not hold, the agent says it cannot be told and guesses nothing.
+# Saving a pattern list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_pattern_list
+  waits_for_approval: false

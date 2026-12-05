@@ -4,13 +4,13 @@ module of its own (qms_<part>.py), listed in PARTS."""
 from __future__ import annotations
 
 from ..common import Ctx, make_subapp
-from . import qms_gauges, qms_inspection, qms_ncr, qms_procedures, qms_scar, qms_warranty
+from . import qms_gauges, qms_inspection, qms_ncr, qms_patterns, qms_procedures, qms_scar, qms_warranty
 
 KEY = "qms"
 TITLE = "QMS"
 LINE = "Quality management: specifications, gauges, inspection records and non-conformance reports."
 
-PARTS: list = [qms_ncr, qms_scar, qms_warranty, qms_procedures, qms_gauges, qms_inspection]
+PARTS: list = [qms_ncr, qms_scar, qms_warranty, qms_procedures, qms_gauges, qms_inspection, qms_patterns]
 
 
 def build(ctx: Ctx):
