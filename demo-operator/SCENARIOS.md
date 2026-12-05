@@ -1669,6 +1669,22 @@ The bills of the period before are BIL-4151, BIL-4152, BIL-4153, BIL-4155 and BI
 
 `list_bills_for_account` gives the bills of one account in short, the newest first. ACC-1149 has eight. An account with no bill answers with an empty list and a sentence.
 
+### A customer's own bills
+
+Two reads are for a customer's own use: `list_own_bills` (`GET /billing/own/bills`) and `get_own_bill` (`GET /billing/own/bills/{bill_id}`). They take who is asking from the `X-Principal` header, which the platform fills with the signed-in person's identity when the connection forwards caller identity. They take no argument that names a customer or an account. The key is needed as for every operation: the header says who is asking, the key is the credential.
+
+Every consumer account has one sign-in: its id in small letters at the reserved domain `customers.larkstone.example`, for example `acc-1140@customers.larkstone.example` for ACC-1140. A business account has none. The operator's setting `OPERATOR_CUSTOMER_SIGN_INS` maps further sign-ins to accounts, for a lab or a demo cluster where the testers' own sign-ins are not customers: `tester@lab.example=ACC-1149,<a platform user id>=ACC-1141`. A sign-in is compared without regard to capital letters.
+
+| Request | Right answer |
+|---|---|
+| No `X-Principal` header | 401: "This read is for a signed-in customer, and the request carries no identity: no X-Principal header was sent. Nothing was read." |
+| An identity that is no customer's sign-in, or that the setting maps to an account the customer system does not hold | 403: "This read is for a signed-in customer, and the identity in the X-Principal header is no customer's sign-in. Nothing was read." |
+| `acc-1140@customers.larkstone.example` asks for BIL-4101 | The bill exactly as `get_bill` gives it, by the same code. |
+| `acc-1140@customers.larkstone.example` asks for BIL-4102, the bill of ACC-1141 | 404, word for word as for a bill the system does not hold: "No bill with id BIL-4102. The billing system holds no bill with that id. Nothing else was looked up and nothing was saved." The answer does not tell that another customer's bill exists. |
+| `acc-1149@customers.larkstone.example` lists its bills | The eight bills of ACC-1149, exactly as `list_bills_for_account` gives them. |
+
+The MCP door carries no identity, so through it the two reads answer as a request with no identity.
+
 ### Disputed charges
 
 `get_adjustment_rules` gives ADJ-1 to ADJ-8.

@@ -6,14 +6,14 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query, Request
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..seed_billing import (CREDIT_LIMIT_CENTS, DECIDED, DISPUTE_DAYS, GOODWILL_HOURS, OPEN, TARIFF_OF_PLAN, TOLERANCE_CENTS,
                             amount_of, cents, close_before, part_cents, period_of)
 from ..seed_common import clock, days_between, long_date, long_time, minutes_between
-from ..seed_customer import VULNERABLE_PROCEDURE, account_whole, contacts_of, is_vulnerable
+from ..seed_customer import VULNERABLE_PROCEDURE, account_of_sign_in, account_whole, contacts_of, is_vulnerable
 from ..store import now_iso
 
 KEY = "billing"
@@ -23,6 +23,14 @@ LINE = ("Bills with their lines and what is behind each line, tariffs TF-11 to T
 
 ADJ_IDS = tuple(f"ADJ-{n}" for n in range(1, 9))
 DRAFT_SETS = ("findings_drafts", "investigation_drafts")
+# The header that carries who is asking, for the two reads of a customer's own bills. The platform puts the signed-in
+# person's identity in it when the connection forwards caller identity. It is who is asking, not the credential: the key
+# is needed as for every operation.
+PRINCIPAL_HEADER = "X-Principal"
+NO_IDENTITY = ("This read is for a signed-in customer, and the request carries no identity: no X-Principal header was sent. "
+               "Nothing was read.")
+NOT_A_CUSTOMER = ("This read is for a signed-in customer, and the identity in the X-Principal header is no customer's sign-in. "
+                  "Nothing was read.")
 DRAFTED_BY = Field("agent", description="Who wrote the draft. Free text.")
 
 RUN_MARK = Literal["likely cause shown", "no cause shown", "explained", "within tolerance", "incomplete"]
@@ -290,12 +298,26 @@ def build(ctx: Ctx):
     run_p = Path(..., description="The revenue assurance run's id, for example RA-4301.")
     dsp_p = Path(..., description="The dispute's id, for example DSP-4201.")
 
+    def no_such_bill(bill_id: str) -> HTTPException:
+        return not_found("bill", bill_id, "The billing system holds no bill with that id. Nothing else was looked up and nothing "
+                         "was saved.")
+
     def bill_or_404(bill_id: str) -> dict:
         b = d()["bl_bills"].get(bill_id.strip().upper())
         if b is None:
-            raise not_found("bill", bill_id, "The billing system holds no bill with that id. Nothing else was looked up and nothing "
-                            "was saved.")
+            raise no_such_bill(bill_id)
         return b
+
+    def own_account(request: Request) -> str:
+        """The account of the customer who asks, from the identity the platform forwards in the X-Principal header. Never
+        from an argument: a model cannot choose whose bills it reads."""
+        asking = request.headers.get(PRINCIPAL_HEADER, "").strip()
+        if not asking:
+            raise HTTPException(401, NO_IDENTITY)
+        aid = account_of_sign_in(d(), asking, ctx.settings.customer_sign_ins)
+        if aid is None:
+            raise HTTPException(403, NOT_A_CUSTOMER)
+        return aid
 
     def run_or_404(run_id: str) -> dict:
         r = d()["bl_runs"].get(run_id.strip().upper())
@@ -582,12 +604,44 @@ def build(ctx: Ctx):
          "name comes with the list where the customer system holds the account. An account with no bill answers with an empty "
          "list and a sentence that says so. It reads only.")
     def list_bills_for_account(account_id: str = acc_p):
-        aid = account_id.strip().upper()
+        return bills_of(account_id.strip().upper())
+
+    def bills_of(aid: str) -> dict:
         found = sorted((b for b in d()["bl_bills"].values() if b["account_id"] == aid), key=lambda b: b["cycle_close"], reverse=True)
         items = [bill_brief(b) for b in found]
         return listing(items, looked_for=aid, customer=who(aid, found[0]["line_id"] if found else None),
                        sentence=(f"The billing system holds {count_of(len(items), 'bill')} of account {aid}." if items else
                                  f"The billing system holds no bill of account {aid}."))
+
+    # ------------------------------------------------------------ a customer's own bills
+    OWN = ("Who is asking is taken from the X-Principal header, which the platform fills with the signed-in person's identity "
+           "when the connection forwards caller identity. It is never taken from an argument. The identity is a customer's "
+           "sign-in, matched to the customer's account. The key is needed as for every operation: the header says who is "
+           "asking, the key is the credential. With no X-Principal header the answer is 401 and nothing is read. An identity "
+           "that is no customer's sign-in answers 403 and nothing is read.")
+
+    @reg(app, "get", "/own/bills", "list_own_bills", "List the bills of the signed-in customer",
+         "For a customer's own use. List every bill the billing system holds for the account of the customer who is asking, "
+         "the newest first, in short, exactly as the list of one account's bills gives them: each bill's id, state, bill date, "
+         "due date, period with its days, the amount due and its lines with description, kind and amount, and one sentence. "
+         "What is behind each line and the comparison with the previous bill are in the read of one of the customer's own "
+         "bills. An account with no bill answers with an empty list and a sentence that says so. " + OWN + " It reads only.")
+    def list_own_bills(request: Request):
+        return bills_of(own_account(request))
+
+    @reg(app, "get", "/own/bills/{bill_id}", "get_own_bill", "Get one bill of the signed-in customer, with what is behind every line",
+         "For a customer's own use. Read one bill of the customer who is asking, whole, in one call: the same view, by the same "
+         "code, as the read of one bill for care staff. It gives the bill, the account and the customer's name, every line "
+         "with what is behind it and the same line on the previous bill with the difference, what billing worked out against "
+         "the previous bill, and the numbered terms of every tariff the bill names. A bill of another account answers exactly "
+         "as a bill the system does not hold: 404 with the id written out. So the answer never tells that another customer's "
+         "bill exists. " + OWN + " It reads only.")
+    def get_own_bill(request: Request, bill_id: str = bill_p):
+        aid = own_account(request)
+        b = d()["bl_bills"].get(bill_id.strip().upper())
+        if b is None or b["account_id"] != aid:
+            raise no_such_bill(bill_id)
+        return bill_view(b)
 
     @reg(app, "get", "/tariffs", "list_tariffs", "List the tariffs",
          "List the seven tariffs, each whole: its id, its name, whether it is the price record of a plan or a list of charges, the "

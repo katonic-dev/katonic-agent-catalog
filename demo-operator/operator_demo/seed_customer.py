@@ -184,6 +184,30 @@ def contacts_of(d: dict, account_id: str, since: str | None = None) -> list[dict
     return sorted(found, key=lambda c: (c["date"], c["id"]))
 
 
+# Every consumer account has one sign-in: the address a customer signs in with, at a reserved example domain. A business
+# account has none. A read for a customer's own use takes the sign-in from the identity the platform forwards.
+SIGN_IN_DOMAIN = "customers.larkstone.example"
+
+
+def sign_in_of(acc: dict) -> str | None:
+    """The sign-in of a consumer account, for example acc-1140@customers.larkstone.example. None for a business account."""
+    return f"{acc['id'].lower()}@{SIGN_IN_DOMAIN}" if acc.get("kind") == "consumer" else None
+
+
+def account_of_sign_in(d: dict, sign_in: str, more: dict | None = None) -> str | None:
+    """The id of the account a sign-in belongs to, compared without regard to capital letters or spaces at the ends. more
+    maps further sign-ins to accounts (the operator's setting OPERATOR_CUSTOMER_SIGN_INS) and is read first. None where
+    the sign-in is no customer's, or names an account the customer system does not hold."""
+    want = sign_in.strip().lower()
+    if not want:
+        return None
+    accounts = d.get("cu_accounts", {})
+    named = (more or {}).get(want)
+    if named is not None:
+        return named if named in accounts else None
+    return next((acc["id"] for acc in accounts.values() if sign_in_of(acc) == want), None)
+
+
 def line_by_number(d: dict, number: str) -> dict | None:
     """The line that holds a phone number, compared without spaces. None when no Larkstone line holds it."""
     want = "".join(number.split())

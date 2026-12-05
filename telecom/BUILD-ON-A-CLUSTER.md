@@ -44,7 +44,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: fraud` | 19 | 11 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
 | `Larkstone demo operator: care` | 10 | 4 |
-| `Larkstone demo operator: billing` | 16 | 7 |
+| `Larkstone demo operator: billing` | 18 | 7 |
 | `Larkstone demo operator: orders` | 12 | 5 |
 | `Larkstone demo operator: field` | 7 | 5 |
 | `Larkstone demo operator: business` | 22 | 11 |
@@ -52,6 +52,8 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
 That is 106 operations in all, three of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+
+The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
 ## Step 3: what waits for approval, before the first publish
 
