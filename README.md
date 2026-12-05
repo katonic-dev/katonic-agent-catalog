@@ -2,7 +2,7 @@
 
 Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
 
-There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and seven department packs (finance, HR, procurement, sales, customer service, legal and IT) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
+There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and eight department packs (finance, HR, procurement, sales, customer service, legal, IT and security) that suit a company in any industry. Each comes with an invented company to build against, so an agent can be built and tested before any real system is connected.
 
 One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
@@ -37,7 +37,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-manufacturer/`](demo-manufacturer/README.md) | Tessmoor Components, a simulated maker of pumps and valves: its ERP, QMS, CMMS, MES and EHS systems behind an API, each with an OpenAPI file and an MCP address |
 | [`energy/`](energy/README.md) | The energy pack: 30 agents for an oil, gas and energy company (production and wells, operations, integrity, well and pipeline integrity, hydrocarbon accounting, HSE, fuel retail) |
 | [`demo-energy/`](demo-energy/README.md) | Varrowby Energy, a simulated oil, gas and energy company: its operations, integrity, hydrocarbons, HSE and retail systems behind an API, each with an OpenAPI file and an MCP address |
-| [`aviation/`](aviation/README.md) | The aviation pack: 12 agents for an airline and the airport that is its home base (operations, passengers, crew, engineering and safety, ground handling, cargo, airport property, catering) |
+| [`aviation/`](aviation/README.md) | The aviation pack: 30 agents for an airline and the airport that is its home base (operations, passengers, crew, engineering and safety, ground handling, cargo, airport property, catering) |
 | [`demo-airline/`](demo-airline/README.md) | Wrenmoor Airways and Marlow Reach Airport, a simulated airline and its home base: its operations, passenger, crew, engineering and airport systems behind an API, each with an OpenAPI file and an MCP address |
 | [`education/`](education/README.md) | The education pack: 30 agents for a university (admissions and awards, registry and academic, planning and resources, finance, student support) |
 | [`demo-university/`](demo-university/README.md) | Corrowdale University, a simulated university: its student records, admissions, timetabling, finance and student support systems behind an API, each with an OpenAPI file and an MCP address |
@@ -49,6 +49,8 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`legal/`](legal/README.md) | The legal department pack: 18 agents and three desks (contracts, matters, the legal front door) |
 | [`it/`](it/README.md) | The IT department pack: 37 agents for a company's IT department (service desk, identity and access, incidents and problems, changes, assets and licences, devices, infrastructure, cloud, knowledge) |
 | [`demo-company-it/`](demo-company-it/README.md) | The IT systems of Tarnwell Group, simulated: service desk, identity, assets, operations and cloud behind an API, each with an OpenAPI file and an MCP address |
+| [`security/`](security/README.md) | The security department pack: 35 agents for a company's security department (alert triage and investigation, security incident records, reported email, vulnerabilities and exposure, identity security, detection and threat intelligence, data loss, security assurance, awareness, reporting and policy) |
+| [`demo-company-security/`](demo-company-security/README.md) | The security systems of Tarnwell Group, simulated: security monitoring, the security incident register, mail protection, exposure management, access security and security assurance behind an API, each with an OpenAPI file and an MCP address |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, an invented company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
 | [`tools/pack_generator/`](tools/pack_generator/README.md) | The generator of a department pack: an agent is written from one spec file and proved on its simulated company, and a new pack is started from one start file |
