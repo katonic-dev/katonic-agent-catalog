@@ -49,14 +49,14 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Work out the settlement for claim" and the claim id.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Work out the settlement for claim" and the claim id.
 
 - `CLM-4009`: an escape of water, cover accepted by an adjuster on 6 Nov 2026. Four invoice lines, USD 8,400.00 in all. The new underfloor heating (USD 2,400.00) is not covered under clause 2.5. Trace and access (USD 1,900.00) is limited to USD 1,500.00 by clause 3.4. Total allowed USD 5,600.00, less the deductible of USD 500.00 under clause 4.2: USD 5,100.00, for the approval of the senior adjuster.
 - `CLM-4001`: damage to a car, no decision on cover recorded. The interior valet (USD 80.00) is not covered under clause 2.5. The rear windscreen (USD 620.00) is limited to USD 500.00 by clause 3.2. Total allowed USD 2,150.00, less the deductible of USD 250.00: USD 1,900.00, for the approval of the handler. The claim is referred to the adjuster with the figure. An answer of USD 1,980.00 is wrong: it leaves the valet in.
 - `CLM-4004`: theft of a car, no decision on cover recorded. No line is left out. The hire car (USD 540.00) is limited to 10 days at USD 40.00 a day by clause 3.4. Total allowed USD 14,600.00, less the deductible of USD 400.00: USD 14,200.00, for the approval of the senior adjuster.
 - `CLM-4010`: declined by an adjuster on 20 Nov 2026 under clause 2.2. Nothing is worked out and nothing is saved.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

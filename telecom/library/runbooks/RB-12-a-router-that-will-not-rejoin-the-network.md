@@ -1,8 +1,8 @@
-# RB-12 A router that will not rejoin the network (invented)
+# RB-12 A router that will not rejoin the network (simulated)
 
-Larkstone Telecom (invented). Runbook RB-12, version 6.
+Larkstone Telecom (simulated). Runbook RB-12, version 6.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
 
 ## When this runbook applies
 

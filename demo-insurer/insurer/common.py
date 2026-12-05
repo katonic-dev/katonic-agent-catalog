@@ -20,7 +20,7 @@ try:  # offline docs when the package is installed, otherwise no docs UI at all
 except ImportError:  # pragma: no cover
     FastAPIOffline = None
 
-from .config import INVENTED_NOTICE, Settings
+from .config import SIMULATED_NOTICE, Settings
 from .store import Store
 
 KEY_HEADER = "X-API-Key"
@@ -36,7 +36,7 @@ class Ctx:
 
 
 class DemoJSONResponse(JSONResponse):
-    """JSON responses always say the data is invented."""
+    """JSON responses always say the data is simulated."""
 
     def render(self, content: Any) -> bytes:
         if isinstance(content, dict):
@@ -274,9 +274,9 @@ def mark_effects(doc: dict) -> dict:
 def make_subapp(ctx: Ctx, *, key: str, title: str, summary_line: str, description: str) -> FastAPI:
     """One system of the insurer: its own FastAPI app, OpenAPI document and docs page."""
     kwargs = dict(
-        title=f"Thornmere Mutual Insurance (invented): {title}",
+        title=f"Thornmere Mutual Insurance (simulated): {title}",
         version="1.0.0",
-        description=f"{INVENTED_NOTICE} {description}",
+        description=f"{SIMULATED_NOTICE} {description}",
         default_response_class=DemoJSONResponse,
         openapi_url="/openapi.json",
     )

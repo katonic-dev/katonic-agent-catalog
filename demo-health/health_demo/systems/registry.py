@@ -36,7 +36,7 @@ def looked_for(found_words, **filters) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The fixed register of the invented hospital and clinic network. It holds the patients with their date of birth, "
+        "The fixed register of the simulated hospital and clinic network. It holds the patients with their date of birth, "
         "their cover (a payer's cover with its dates, or a recorded choice to pay for themselves), their referring practice, "
         "their contact preference and, where one is recorded, the register's safeguarding or vulnerability flag with its "
         "reason; the practitioners with their role and specialty; the locations (the six wards of the hospital with their "

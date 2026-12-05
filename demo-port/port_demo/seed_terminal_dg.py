@@ -1,4 +1,4 @@
-"""Seed of the terminal, part 2: the operator's invented dangerous goods class table, the segregation and declaration rules
+"""Seed of the terminal, part 2: the operator's simulated dangerous goods class table, the segregation and declaration rules
 SG-1 to SG-9, the dangerous goods declarations, and the containers that carry dangerous goods with their yard slots and
 events.
 

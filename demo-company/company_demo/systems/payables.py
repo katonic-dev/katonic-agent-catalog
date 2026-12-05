@@ -91,7 +91,7 @@ def qty_text(q) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The payables system of the invented Tarnwell Group. It holds purchase orders with their lines, goods receipts, vendor "
+        "The payables system of the simulated Tarnwell Group. It holds purchase orders with their lines, goods receipts, vendor "
         "invoices and credit notes with their lines and the vendor's delivery notes, and the payables rules AP-1 to AP-9; "
         "vendor bank details (only the last four digits of any account are given) and bank change requests with their "
         "documents and callback records, and the vendor rules VB-1 to VB-9; expense claims with their lines, receipts and "

@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the change desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header. The operator (Larkstone Telecom), its network, its changes, its customers, its contracts and its documents are invented.",
+  "$comment": "What makes the generic case desk the change desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header. The operator (Larkstone Telecom), its network, its changes, its customers, its contracts and its documents are simulated.",
   "desk": {
     "id": "change",
     "name": "Change desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the change the case names, read from the operator's change system.",
     "askPlaceholder": "For example: which record gives the end of the maintenance window?",
     "searchPlaceholder": "Search by change id, equipment, place or kind",
-    "demoNote": "Demo data: the operator, its network, its changes, its customers and its documents are invented. Nothing here approves a change or sends a notice.",
+    "demoNote": "Demo data: the operator, its network, its changes, its customers and its documents are simulated. Nothing here approves a change or sends a notice.",
     "listFields": [
       "start"
     ],

@@ -121,7 +121,7 @@ def test_no_text_of_the_conduct_data_holds_a_bare_date_counts_days_or_names_a_re
     assert {p["regulator"] for p in data["cd_publications"].values()} == {"Meridia Insurance Authority", "Meridia Data Protection Office"}
 
 
-def test_working_days_leave_out_the_weekend_and_the_invented_public_holidays():
+def test_working_days_leave_out_the_weekend_and_the_simulated_public_holidays():
     charter_day, lantern_day = date(2026, 11, 16), date(2026, 10, 12)
     assert not is_working_day(charter_day) and not is_working_day(lantern_day) and not is_working_day(date(2026, 11, 21))
     assert is_working_day(date(2026, 11, 17))

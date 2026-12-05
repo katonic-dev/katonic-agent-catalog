@@ -1,8 +1,8 @@
-# SLP-13 Payment terms (invented)
+# SLP-13 Payment terms (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-13 Payment terms.** A quote gives the payment terms the customer holds. QC-7: The payment terms are the customer's terms in the register, or net 30 for a prospect. Longer terms are not met.
 

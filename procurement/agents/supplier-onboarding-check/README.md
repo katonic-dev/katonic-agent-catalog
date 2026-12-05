@@ -56,12 +56,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Supplier Onboarding Check (automation)".
 - **The form.** One field, "Supplier onboarding check": the check's id.
 - **What a run does.** It takes the message "Check supplier onboarding" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A webhook. When an onboarding check is submitted, the arrival `supplier-onboarding` calls the workflow's webhook with the check's id. On the invented company, `POST /admin/simulate/supplier-onboarding` makes one arrive, numbered from `SOB-8270`.
+- **What else starts it.** A webhook. When an onboarding check is submitted, the arrival `supplier-onboarding` calls the workflow's webhook with the check's id. On the simulated company, `POST /admin/simulate/supplier-onboarding` makes one arrive, numbered from `SOB-8270`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `SOB-8201`: every row met, with the insurance expiring exactly on the 30th day, a cover of exactly USD 1,000,000.00 and a screening record exactly 30 days old; a declaration names a person with a close name, not the owner. Proposal: ready to decide.
 - `SOB-8202`: no code of conduct acceptance, a tax certificate expiring before the 30th day, a cover short by USD 250,000.00 and a screening record 31 days old. Proposal: back to the supplier onboarding officer to complete the record.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `SOB-8205`: registered in a country the rules do not cover, and a possible screening match quoted as the service recorded it. Proposal: the rules do not cover it.
 - `SOB-8299`: the system holds no such check. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

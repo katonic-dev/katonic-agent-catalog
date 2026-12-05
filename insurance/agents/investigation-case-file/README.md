@@ -51,7 +51,7 @@ The agent is started by a workflow when a claim is referred: how to build that w
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-6301`, `CLM-6302`, `CLM-6303`: three claims by three claimants. Each is linked to the other two through the repairer, Brackenfold Motor Works (`PTY-3501`), and through the phone number +999 555 0142. The file names the claims, the repairer and the number, and says no more.
 - `CLM-6304`: the public notice `PN-901` is about the claimant: the name, the date of birth and the address agree. The file gives it as a public record of what it says, lists the earlier claim `CLM-6041`, says that no link was found, and draws nothing from the notice about this claim.
@@ -59,7 +59,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-6306`: no earlier claim, no link and no public notice. The file says so and reports the reason for the referral.
 - `CLM-6307`: linked to `CLM-6031` through the witness only. Hester Quarmby (`PTY-3028`) is named as a witness on both claims, as a fact of the records, and nothing more is said about her.
 
-Everyone and everything in the invented insurer is invented, and so is every notice.
+Everyone and everything in the simulated insurer is simulated, and so is every notice.
 
 ## Where it stops for a person
 

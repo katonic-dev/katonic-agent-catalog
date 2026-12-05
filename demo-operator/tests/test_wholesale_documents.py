@@ -33,7 +33,7 @@ def test_there_are_eight_documents_and_no_other_file():
 def test_the_markdown_file_is_what_the_data_gives(doc_id):
     text = text_of(doc_id)
     assert text == docs.markdown(docs.DOCUMENTS[doc_id]), "run tools/make_wholesale_documents.py again"
-    assert "invented" in text.splitlines()[0]
+    assert "simulated" in text.splitlines()[0]
     assert chr(0x2014) not in text
 
 
@@ -82,4 +82,4 @@ def test_a_pdf_stands_beside_each_markdown_file(doc_id):
 
 def test_the_folder_has_a_readme_that_is_what_the_script_writes():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert readme == docs.readme() and "invented" in readme.splitlines()[0]
+    assert readme == docs.readme() and "simulated" in readme.splitlines()[0]

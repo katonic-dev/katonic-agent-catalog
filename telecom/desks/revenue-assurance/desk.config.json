@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the revenue assurance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its accounts, its bills, its usage records, its discounts, its revenue assurance runs, its partners and their settlement statements are invented.",
+ "$comment": "What makes the generic case desk the revenue assurance desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its accounts, its bills, its usage records, its discounts, its revenue assurance runs, its partners and their settlement statements are simulated.",
  "desk": {
   "id": "revenue-assurance",
   "name": "Revenue assurance desk",
@@ -33,7 +33,7 @@
   "noTextNote": "No account was supplied with this case. Work from the run or the statement the case names, read from the operator's billing system or wholesale system.",
   "askPlaceholder": "For example: why are rows 12 and 13 in the group with no cause?",
   "searchPlaceholder": "Search by id, account, partner or cycle",
-  "demoNote": "Demo data: the operator, its accounts, its bills, its usage records, its revenue assurance runs, its partners and their settlement statements are invented. Nothing here corrects a bill or raises a dispute, and every total on this desk is the system's.",
+  "demoNote": "Demo data: the operator, its accounts, its bills, its usage records, its revenue assurance runs, its partners and their settlement statements are simulated. Nothing here corrects a bill or raises a dispute, and every total on this desk is the system's.",
   "listFields": [],
   "chipFields": [
    "kind"

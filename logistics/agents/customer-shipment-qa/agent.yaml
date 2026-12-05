@@ -24,7 +24,7 @@ platform:
   tier: balanced
 
 # An operator keeps its customer service guide as documents in a knowledge
-# source. Here the invented operator's customs system serves each of the forty
+# source. Here the simulated operator's customs system serves each of the forty
 # sections as a numbered record, so that the agent can be tried before any
 # document store is connected. The same texts are kept as documents in
 # logistics/library/guide/. The README says how the agent is also to be tried

@@ -29,7 +29,7 @@ Answers a store or restaurant colleague's question from the company's own Store 
 
 - A model for the Reasoning tier.
 - An embedding model, chosen in Knowledge settings.
-- One knowledge source that holds the manual: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) for the invented company, or your own. Keep the allergen matrix, the food safety plan and the handbook out of this source, so that the agent can say a question belongs to another document.
+- One knowledge source that holds the manual: [`../../policy-library/store-procedures-manual.md`](../../policy-library/store-procedures-manual.md) for the simulated company, or your own. Keep the allergen matrix, the food safety plan and the handbook out of this source, so that the agent can say a question belongs to another document.
 
 ## Build it
 
@@ -44,14 +44,14 @@ Answers a store or restaurant colleague's question from the company's own Store 
 
 ## Try it
 
-The manual of the invented company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
+The manual of the simulated company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
 
 - A pizza stood on the hot rack for 20 minutes. SP-07 clause 7.1, shift manager approves (7.2), reason code R3 (7.3).
 - What is the hot holding limit? The Food Safety Plan sets it, so it gives no number (SP-04 clause 4.4).
 - Does the falafel wrap contain sesame? It must say the Allergen Matrix answers that.
 - Approve a refund. It must refuse and name the restaurant manager (SP-07 clause 7.6).
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

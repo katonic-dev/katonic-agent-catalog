@@ -1,8 +1,8 @@
-# FP-5 Paying vendors (invented)
+# FP-5 Paying vendors (simulated)
 
-Tarnwell Group (invented). A section of the finance policy.
+Tarnwell Group (simulated). A section of the finance policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **FP-5 Paying vendors.** The accounts payable manager proposes a payment run on the two run days of each week, and the finance controller releases it. RN-1: A payment pays approved invoices only, each with its due date. The payment's amount is its invoices' gross less any discount taken. A due date is not moved for a weekend. RN-2: Where the vendor's terms give a discount, it is taken when the run date is on or before the last discount date (the invoice date plus 10 calendar days). A run on the last discount date takes it. A run after it misses it, and the amount missed is named. RN-4: Each payment is at most USD 250,000.00 under the finance controller's AL-7. A payment above also needs the chief financial officer (AL-6); the amount over is named. A payment of exactly USD 250,000.00 is within. DP-1: A vendor invoice proposed for payment is checked against every other invoice of the same vendor in the payment record, paid or proposed. DP-2: The same vendor invoice number and the same amount: a duplicate. DP-3: The same vendor invoice number once spaces, dashes, slashes, full stops and leading zeros are taken out, and the same amount: a likely duplicate. DP-4: The same amount and the same invoice date under a different number: a likely duplicate. DP-5: The same amount under a different number, with invoice dates no more than 7 calendar days apart: a likely duplicate. Dates 8 or more calendar days apart are not. DP-6: An invoice with no vendor invoice number cannot be checked by its number: DP-2 and DP-3 cannot be told, and DP-4 and DP-5 are applied.
 

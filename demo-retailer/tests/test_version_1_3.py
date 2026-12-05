@@ -208,7 +208,7 @@ def test_the_style_guide_is_served_and_is_the_library_document(client):
     assert ", ".join(guide["words_not_used"]) in NEW and guide["closing_sentence_for_age_restricted_lines"] in NEW
     text = (LIBRARY / "product-style-guide.md").read_text(encoding="utf-8")
     assert text == style_guide_markdown() == guide["text"]
-    assert "invented" in text.splitlines()[0] and "Version: 1.3" in text
+    assert "simulated" in text.splitlines()[0] and "Version: 1.3" in text
 
 
 def test_a_description_is_saved_and_a_person_publishes_it(client, store):
@@ -872,7 +872,7 @@ def test_the_six_lines_that_moved_match_the_scenario_table(client):
 def test_the_market_notes_are_a_text_file_of_eight_notes(client):
     notes = get(client, "/pricing/market-notes")
     assert notes["file"] == "market-notes.txt" and [n["note_id"] for n in notes["notes"]] == [f"MN-0{n}" for n in range(1, 9)]
-    assert "invented" in notes["text"].splitlines()[0] and all(n["note_id"] + " | " in notes["text"] for n in notes["notes"])
+    assert "simulated" in notes["text"].splitlines()[0] and all(n["note_id"] + " | " in notes["text"] for n in notes["notes"])
     assert [n["note_id"] for n in notes["notes"] if not n["in_writing"]] == ["MN-05", "MN-07"]
     by = {n["note_id"]: n for n in notes["notes"]}
     assert "fell 8 percent" in by["MN-02"]["text"] and "up 12 percent" in by["MN-01"]["text"] and "fell 5 percent" in by["MN-06"]["text"]
@@ -1048,7 +1048,7 @@ def test_the_brief_template_is_served_and_is_the_library_document(client):
     assert [s["title"] for s in template["sections"]][:3] == ["Title", "Objective", "Audience"]
     text = (LIBRARY / "campaign-brief-template.md").read_text(encoding="utf-8")
     assert text == brief_template_markdown() == template["text"]
-    assert "invented" in text.splitlines()[0] and "Version: 1.0" in text and "version 1.0, eleven sections" in CAMPAIGNS
+    assert "simulated" in text.splitlines()[0] and "Version: 1.0" in text and "version 1.0, eleven sections" in CAMPAIGNS
 
 
 def test_a_campaign_brief_is_saved_and_one_that_does_not_fit_is_refused(client):
@@ -1304,7 +1304,7 @@ def test_the_openapi_documents_of_the_four_systems(client):
     seen = {}
     for system in NEW_SYSTEMS:
         doc = client.get(f"/{system}/openapi.json").json()
-        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "invented" in doc["info"]["description"].split(".")[0].lower()
+        assert doc["openapi"] == "3.0.3" and doc["info"]["version"] == "1.4.0" and "simulated" in doc["info"]["description"].split(".")[0].lower()
         assert "anyOf" not in json.dumps(doc) and '"type": "null"' not in json.dumps(doc)
         for path, item in doc["paths"].items():
             for method, op in item.items():
@@ -1313,7 +1313,7 @@ def test_the_openapi_documents_of_the_four_systems(client):
                 for p in op.get("parameters", []):
                     assert p.get("description"), (op["operationId"], p["name"])
         assert client.get(f"/{system}/docs").status_code == 200 and client.get(f"/{system}/").status_code in (200, 307)
-        assert client.get(f"/{system}/openapi.json").headers["x-demo-data"] == "invented"
+        assert client.get(f"/{system}/openapi.json").headers["x-demo-data"] == "simulated"
     assert len(seen) == 53
     changes = sorted(op for op, (_, _, summary) in seen.items() if summary.endswith("(change)"))
     assert changes == ["approve_price_changes", "approve_replenishment_plan", "issue_recall_notice", "publish_product_description"]
@@ -1381,7 +1381,7 @@ def test_the_drafts_of_version_1_3_are_described_for_a_tool_and_write_through(cl
         assert client.post(f"/{system}/mcp", json=listing).status_code == 401 and client.get(f"/{system}/sse").status_code == 401
     init = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}
     r = client.post("/catalogue/mcp", json=init, headers=head).json()["result"]
-    assert r["serverInfo"]["name"] == "rowanmere-group-catalogue" and "invented" in r["instructions"]
+    assert r["serverInfo"]["name"] == "rowanmere-group-catalogue" and "simulated" in r["instructions"]
 
 
 def test_the_landing_page_and_the_readme_show_version_1_3(client):

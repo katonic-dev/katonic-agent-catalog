@@ -438,7 +438,7 @@ def register(app, ctx: Ctx) -> None:
          "Record that the billing team leader approved and sent a patient letter (change)",
          "Record that a named billing team leader approved one saved draft letter of a bill and sent it in their name. This is a "
          "change for a named person, held for the billing team leader and not for an agent; the wrapper of Patient Bill "
-         "Explanation calls it only after the team leader approves. The invented organisation sends nothing real: it records a "
+         "Explanation calls it only after the team leader approves. The simulated organisation sends nothing real: it records a "
          "letter from LTR-8601 upward with the bill, the patient, who sent it, when, to whom, in what format, the draft it came "
          "from and the text. With no version given, the latest saved draft is sent. Refused with 409 and \"No draft letter is "
          "saved for this bill. Nothing was sent.\" when no draft is saved; refused with 409, and nothing changed, when no saved "
@@ -467,7 +467,7 @@ def register(app, ctx: Ctx) -> None:
         return {"applied": True, "kind": "change", "bill_id": b["id"], "letter": letters[lid],
                 "message": f"Letter {lid} for {b['id']} is recorded as sent by {body.sent_by}, from draft {draft['letter_id']} "
                            f"version {version}, to {join(to['to'])}, {by_format(to['format'])}. Nothing real was sent: the organisation is "
-                           "invented."}
+                           "simulated."}
 
     @reg(app, "get", "/letters", "list_letters_sent", "List the letters sent",
          "List the letters recorded as sent: id, bill_id, patient_id, sent_by (the billing team leader), role, sent_on, to, "

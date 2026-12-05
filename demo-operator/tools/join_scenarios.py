@@ -25,7 +25,7 @@ PART_FILES = {"inventory": ["inventory", "inventory-network", "inventory-field",
 
 HEAD = """# Scenarios: the cases and their right answers
 
-Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket and record below.
+Larkstone Telecom is simulated, and so is every person, business, site, piece of equipment, ticket and record below.
 
 This page lists every case the simulated operator holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 

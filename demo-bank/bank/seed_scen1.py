@@ -14,7 +14,7 @@ LOAN_INSTALMENTS = {
     "LN-9005": 450.0, "LN-9101": 210.0, "LN-9102": 275.0, "LN-9103": 520.0,
 }
 
-LIST_NAME = "Meridia Consolidated Demonstration List (invented)"
+LIST_NAME = "Meridia Consolidated Demonstration List (simulated)"
 
 # the town of each merchant a card was used at (all in Meridia, the bank's home)
 MERCHANT_TOWNS = {
@@ -193,20 +193,20 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
                    "reason": reason, "related_persons": list(related)}
 
     entry("WL-9001", "sanctions", "Wynn Castellano", "1962-02-02", 1962, "XB", "BRV-559120",
-          reason="Invented example: trade in restricted goods.",
+          reason="Simulated example: trade in restricted goods.",
           place_of_birth="Corrowick, Brevnia", address="Foundry Lane 40, Corrowick, Brevnia")
     entry("WL-9002", "sanctions", "Oscar Brindlemore", "1955-05-17", 1955, "XR", "ROV-220871",
-          reason="Invented example: fraud against a state fund.",
+          reason="Simulated example: fraud against a state fund.",
           place_of_birth="Duskmere, Rovaland", address="Saw Lane 22, Duskmere, Rovaland")
     entry("WL-9003", "sanctions", "Valdis Orrenmoor", "1971-09-30", 1971, "XQ", "QNP-4417-2290",
-          aliases=["V. Orrenmoor"], reason="Invented example: asset freezing order for arms brokering.",
+          aliases=["V. Orrenmoor"], reason="Simulated example: asset freezing order for arms brokering.",
           place_of_birth="Hartsfell, Quenmark", address="6 Cinder Quay, Port Ilvane, Meridia")
     # the entry for Katrin Elsdottir knows only the country of birth and has no address
     entry("WL-9004", "sanctions", "Katrin Elsdottir", None, 1969, None, "",
-          reason="Invented example: shipping network front company. The record holds a birth year only.",
+          reason="Simulated example: shipping network front company. The record holds a birth year only.",
           place_of_birth="Tessaly")
     entry("WL-9005", "sanctions", "Anselm Drozdovic", "1980-01-09", 1980, "XR", "",
-          aliases=["Anselm Drozdovich", "A. Drozdowicz"], reason="Invented example: smuggling network.",
+          aliases=["Anselm Drozdovich", "A. Drozdowicz"], reason="Simulated example: smuggling network.",
           place_of_birth="Duskmere, Rovaland", address="Fenwick Row 8, Duskmere, Rovaland")
     entry("WL-9006", "pep", "Leopold Vanhollow", "1972-03-03", 1972, "XQ", "QNP-3300-1180",
           reason="Politically exposed person: Minister of Public Works, Quenmark.",
@@ -221,7 +221,7 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
                ("WL-9013", "pep", "Hadrian Pellowes", "1961-06-01", "XR", "Duskmere, Rovaland", "Ministry Close 2, Duskmere, Rovaland"),
                ("WL-9014", "sanctions", "Odalys Tramontane", "1992-02-28", "QN", "", "Gull Quay 5, Silverkeld, Norvania")]
     for eid, cat, name, dob, nat, place, addr in fillers:
-        entry(eid, cat, name, dob, int(dob[:4]), nat, f"LST-{eid[-4:]}", reason="Invented example entry.",
+        entry(eid, cat, name, dob, int(dob[:4]), nat, f"LST-{eid[-4:]}", reason="Simulated example entry.",
               place_of_birth=place, address=addr)
 
     alerts = {}
@@ -257,7 +257,7 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
     return wl, alerts
 
 
-# The bank's rule for the priority of a monitoring alert (invented). Every alert carries the priority this rule gives its score.
+# The bank's rule for the priority of a monitoring alert (simulated). Every alert carries the priority this rule gives its score.
 ALERT_PRIORITY_RULE = {
     "name": "Alert priority rule",
     "rule": "The priority of a monitoring alert comes from its risk score alone (0 to 100), by the bands below. A customer's or a "

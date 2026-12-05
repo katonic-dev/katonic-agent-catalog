@@ -1,6 +1,6 @@
 # Retail and restaurants pack
 
-36 agents a retailer or a restaurant operator can build on the Katonic platform, and the desks and applications people use them through. They are written against one invented company, Rowanmere Group: a store chain with an online shop, and a restaurant chain that is partly franchised.
+36 agents a retailer or a restaurant operator can build on the Katonic platform, and the desks and applications people use them through. They are written against one simulated company, Rowanmere Group: a store chain with an online shop, and a restaurant chain that is partly franchised.
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent.
 
@@ -84,4 +84,4 @@ Some agents are met inside a system the company already runs. [`apps/store-porta
 3. **A knowledge source.** Procedures, policies, the allergen matrix and the franchise manual, indexed with each reader's permissions kept.
 4. **A file the user uploads** in the conversation.
 
-To try an agent before your own systems are connected, run the invented retailer in [`demo-retailer/`](../demo-retailer/README.md). It offers the first two routes, and [its scenario list](../demo-retailer/SCENARIOS.md) gives the right answer for every case.
+To try an agent before your own systems are connected, run the simulated retailer in [`demo-retailer/`](../demo-retailer/README.md). It offers the first two routes, and [its scenario list](../demo-retailer/SCENARIOS.md) gives the right answer for every case.

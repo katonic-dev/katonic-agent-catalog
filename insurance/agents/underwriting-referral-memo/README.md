@@ -48,7 +48,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `REF-6601`: a timber-framed furniture showroom, outside UG-1. RF-2 applies. PRC-6401 and PRC-6402 agree; PRC-6403, a class B grain warehouse, is not alike. Proposal: refer to the senior underwriter, forced by RF-2.
 - `REF-6602`: a grain and seed warehouse with no sprinklers, outside UG-1 and UG-3. RF-1 and RF-2 apply. PRC-6403 looks alike but its decision rests on sprinklers in working order, so it differs. Proposal: refer to the senior underwriter, forced by RF-1 and RF-2.
@@ -56,7 +56,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `REF-6604`: offices at USD 3,200,000.00 with a discount of 15.00 percent, asked by a senior underwriter. No rule applies. Proposal: no referral needed.
 - `REF-6605`: a tea warehouse with a discount of 18.00 percent, above the underwriter's 10.00 percent. RF-3 applies. PRC-6404 went against; PRC-6405 differs. Proposal: refer to the senior underwriter, forced by RF-3.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -122,9 +122,9 @@ def test_ch_the_reply_keeps_the_shape_the_desk_reads(client, complaint_id):
     assert letter.startswith("Dear %s," % read(client, "/complaints/complaints/%s" % complaint_id)["customer"]["name"])
     assert letter.endswith("[name and direct line to be added before this is sent].\n\nYours sincerely,\n\nComplaints team\nMeridian Trust Bank")
     assert "Meridia Financial Ombudsman Service. You must do so within 6 months of the final response. It costs you nothing." in letter
-    for bad in ("I am", "I'm", "vulnerable", "(invented)", "|", "has been sent", "has been refunded", "has been replaced"):
+    for bad in ("I am", "I'm", "vulnerable", "(simulated)", "|", "has been sent", "has been refunded", "has been replaced"):
         assert bad not in letter, bad
-    assert "(invented)" not in reply and "2026-1" not in reply
+    assert "(simulated)" not in reply and "2026-1" not in reply
     assert args["drafted_by"] == "Complaint Handling (workflow form)"
     assert lines[-1].endswith("The complaints officer approves and sends the response; any redress is credited only then.")
 

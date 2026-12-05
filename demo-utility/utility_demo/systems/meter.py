@@ -27,7 +27,7 @@ def _flat(text: str) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The meter system of the invented utility. It holds one meter for each usage point of the network model, with the "
+        "The meter system of the simulated utility. It holds one meter for each usage point of the network model, with the "
         "meter's kind, its premises and the date it was fitted, and the events the meters sent through the head-end system: "
         "last gasp (the meter lost supply), power restored (supply came back), power present (the meter answered a poll and "
         "has supply) and, for water meters, continuous flow (water has run for 24 hours without stopping). A meter that sent "

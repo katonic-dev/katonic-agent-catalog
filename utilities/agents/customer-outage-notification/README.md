@@ -43,7 +43,7 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `OUT-7001`: an unplanned outage behind `REC-1211`. The life-support customers `UP-4105` and `UP-4117` have had no phone call: two rows due now under `NR-2`, last time 07:22. The estimate moved by 120 minutes, the system's figure, so an update to the 410 other customers is due now under `NR-3`. Proposal: for the duty manager to approve and send.
 - `OUT-7005`: planned work on `TX-641` on 3 Dec 2026. The last day to send was 27 Nov 2026, and the term is missed for every row, the life-support customer `UP-4112` included. The notices are still drafted. Proposal: for the duty manager, a notice term is missed.
@@ -52,7 +52,7 @@ Against the invented utility at its starting data, started with `UTILITY_TODAY=2
 - `OUT-7003`: a fault at one premises. No area notice; the customer care team calls the customer. Proposal: for the duty manager, no area notice is needed.
 - `OUT-7002` and `OUT-7004`: no row to draft, because who is off supply cannot be told yet, or because supply is back. Nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

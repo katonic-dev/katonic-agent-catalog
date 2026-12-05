@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a retailer's accounts payable team. Three kinds of case sit in one queue. A supplier invoice is matched to its purchase order and the goods received. A delivery note is set against what was booked in, and a claim is drafted. A supplier's message is answered from the purchasing records. Each kind goes to its own agent. A person decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its suppliers, its buyers and every invoice, delivery note, payment and question are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its suppliers, its buyers and every invoice, delivery note, payment and question are simulated.
 
 ## The three kinds of case
 
@@ -78,11 +78,11 @@ A case offers only the decisions of its kind, and the desk refuses any other. Th
 | SQ-2611-05 | Supplier question | INV-77102 is received and not approved, due on 2027-01-01 |
 | SQ-2611-06 | Supplier question | 300 kg was booked in on PO-450158. The delivery note says 500 kg |
 
-These are the records the invented retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
+These are the records the simulated retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the invoice with its order and receipt, the delivery note with its order, its receipt and any invoice for the order, or the supplier's message with the payments, invoices, orders and notes it names. For a supplier's message the records are found by the numbers the supplier wrote, for that supplier only. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the invoice with its order and receipt, the delivery note with its order, its receipt and any invoice for the order, or the supplier's message with the payments, invoices, orders and notes it names. For a supplier's message the records are found by the numbers the supplier wrote, for that supplier only. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -122,7 +122,7 @@ npm start
 | `DELIVERY_DISCREPANCY_AGENT_ID` | The same, for Delivery discrepancy |
 | `SUPPLIER_QUERY_AGENT_ID` | The same, for Supplier question |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is none of the three. The desk asks it only to say that the kind is not recognised, and such a case offers only "Ask the agent again" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented accounts payable lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated accounts payable lead |
 | `SEED_DEMO` | `true` loads the sixteen demo cases on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each case carries its records |
 
@@ -142,6 +142,6 @@ The demo platform shows how the desk works. It does not test the agents.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three drafting instructions |
 | `cases.json` | The sixteen demo cases, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the three agents needs before the desk is pointed at it |

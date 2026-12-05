@@ -1,5 +1,5 @@
 """Seed of the revenue system: coverage, prior authorisation requests with the payers' rules PR-1 to PR-9, claims with their
-lines, claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, coding queries with the invented
+lines, claim responses with the payers' reason codes and the denial rules DN-1 to DN-7, coding queries with the simulated
 HX- code table and the coding rules CO-1 to CO-6, patient bills with the billing rules BL-1 to BL-7, and letters.
 
 The payers are the register's ORG-501 Meridia Health Fund, ORG-502 Harbourline Health Insurance and ORG-503 Tallowby Mutual

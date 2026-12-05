@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from operator_demo.seed_performance import library  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "telecom" / "library" / "runbooks"
-NOTICE = ("Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real "
+NOTICE = ("Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real "
           "operator, a real network or real equipment, and nothing here is an instruction for real equipment.")
 INTERRUPTS = "Marked in the record: this step interrupts a service."
 DOCUMENTS = library()
@@ -32,7 +32,7 @@ FILES = {doc_id: file_name(doc) for doc_id, doc in DOCUMENTS.items()}
 
 def kind_line(doc: dict) -> str:
     kind = "Runbook" if doc["kind"] == "runbook" else "Equipment manual"
-    return f"Larkstone Telecom (invented). {kind} {doc['id']}, version {doc['version']}."
+    return f"Larkstone Telecom (simulated). {kind} {doc['id']}, version {doc['version']}."
 
 
 def opening(doc: dict) -> list[tuple[str, str]]:
@@ -48,7 +48,7 @@ def section_line(s: dict) -> str:
 
 
 def markdown(doc: dict) -> str:
-    lines = [f"# {doc['id']} {doc['title']} (invented)", "", kind_line(doc), "", f"> {NOTICE}", ""]
+    lines = [f"# {doc['id']} {doc['title']} (simulated)", "", kind_line(doc), "", f"> {NOTICE}", ""]
     for heading, text in opening(doc):
         lines += [f"## {heading}", "", text, ""]
     lines += ["## Sections", ""]
@@ -72,11 +72,11 @@ def pdf(doc: dict, path: Path) -> None:
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{doc['id']} version {doc['version']}. Larkstone Telecom (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{doc['id']} version {doc['version']}. Larkstone Telecom (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
-    story = [Paragraph(f"{doc['id']} {doc['title']} (invented)", h1), Paragraph(kind_line(doc), body), Paragraph(NOTICE, small),
+    story = [Paragraph(f"{doc['id']} {doc['title']} (simulated)", h1), Paragraph(kind_line(doc), body), Paragraph(NOTICE, small),
              Spacer(1, 6)]
     for heading, text in opening(doc):
         story += [Paragraph(heading, h2), Paragraph(text, body)]
@@ -85,7 +85,7 @@ def pdf(doc: dict, path: Path) -> None:
         tail = f" {INTERRUPTS}" if s["interrupts_service"] else ""
         story.append(Paragraph(f"<b>{s['number']} {s['heading']}.</b> {s['text']}{tail}", body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{doc['id']} {doc['title']} (invented)", author="Larkstone Telecom (invented)")
+                            title=f"{doc['id']} {doc['title']} (simulated)", author="Larkstone Telecom (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 

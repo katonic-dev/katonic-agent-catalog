@@ -94,7 +94,7 @@ class GrantScreening(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The grants system of the invented authority, in the words of 360Giving (grant programme, funding organisation, "
+        "The grants system of the simulated authority, in the words of 360Giving (grant programme, funding organisation, "
         "recipient organisation, amount applied for, amount awarded, planned dates), without any claim of conformance. It "
         "holds the Port Ilvane Community and Environment Fund (grant programme PICEF) and its rounds GRD-81 to GRD-85 with "
         "their caps, match funding minimum, project window, admitted and excluded applicant types and panel; the grant "

@@ -1,8 +1,8 @@
-# POL-15 Gifts and hospitality (invented)
+# POL-15 Gifts and hospitality (simulated)
 
-Larkstone Telecom (invented). Staff policy POL-15, version 1.0. Owner: the compliance officer.
+Larkstone Telecom (simulated). Staff policy POL-15, version 1.0. Owner: the compliance officer.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real employer or a real policy, and nothing here is advice to anyone.
 
 ## What this policy is for
 

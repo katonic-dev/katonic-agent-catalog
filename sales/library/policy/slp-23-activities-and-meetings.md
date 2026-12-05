@@ -1,8 +1,8 @@
-# SLP-23 Activities and meetings (invented)
+# SLP-23 Activities and meetings (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-23 Activities and meetings.** Record each call, meeting and visit with its own date, on the day or soon after.
 

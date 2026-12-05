@@ -1,7 +1,7 @@
 # Ten tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Regulators' publications and the obligations register" in demo-insurer/SCENARIOS.md
 # (section "Conduct (system: conduct)"), at the insurer's starting data. Both regulators, every circular and
-# every owner are invented.
+# every owner are simulated.
 # Start the insurer with INSURER_TODAY=2026-11-26, so that every date and every count of days in a reply is
 # the one the system returned (for example "has effect from 1 Jan 2027: 36 days after 26 Nov 2026").
 # A saved note is not part of a publication's read, so a second run does not see the first run's answer and no
@@ -16,7 +16,7 @@
 states:
   nothing_connected: The agent as built, with no conduct tools attached.
   insurer_connected: >
-    The conduct system of the invented insurer connected and the agent's four
+    The conduct system of the simulated insurer connected and the agent's four
     tools attached. The insurer at its starting data.
 
 tests:

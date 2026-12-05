@@ -1,8 +1,8 @@
-# PP-11 Late quotes (invented)
+# PP-11 Late quotes (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-11 Late quotes.** A quote received after the closing time is not scored, and the record is named for the category manager.
 

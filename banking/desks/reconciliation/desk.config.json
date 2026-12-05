@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the reconciliation desk. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine. The bank (Meridian Trust Bank), its correspondent banks, its accounts and its entries are invented. The demo cases are fixed at the bank date 24 Nov 2026: start the bank with BANK_TODAY=2026-11-24.",
+  "$comment": "What makes the generic case desk the reconciliation desk. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine. The bank (Meridian Trust Bank), its correspondent banks, its accounts and its entries are simulated. The demo cases are fixed at the bank date 24 Nov 2026: start the bank with BANK_TODAY=2026-11-24.",
   "desk": {
     "id": "reconciliation",
     "name": "Reconciliation desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No summary was supplied with this break. Work from the break the case names, read from the reconciliation system.",
     "askPlaceholder": "For example: why is LED-7203 not part of the match?",
     "searchPlaceholder": "Search by bank, break id, entry or account",
-    "demoNote": "Demo data: the bank, its correspondent banks, its accounts and its entries are invented. Nothing here is a real ledger.",
+    "demoNote": "Demo data: the bank, its correspondent banks, its accounts and its entries are simulated. Nothing here is a real ledger.",
     "listFields": [
       "reference",
       "account",

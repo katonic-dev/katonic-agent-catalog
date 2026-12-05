@@ -46,7 +46,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-4001`: four of four received. The pack is complete. No police report is on the checklist for this claim type, so none is missing.
 - `CLM-4002`: the plumber's report is missing and the photographs, `DOC-4002-3`, cannot be read. Ask the customer.
@@ -54,7 +54,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-4005`: the police report is missing. The repair estimate, `DOC-4005-4`, names MR-7702-B and the insured vehicle is MR-7720-B. Ask the customer.
 - `CLM-4007`: the list of contents damaged is missing. The claim form and the fire service report disagree on where the fire started: noted for the adjuster, and no fault of the pack.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

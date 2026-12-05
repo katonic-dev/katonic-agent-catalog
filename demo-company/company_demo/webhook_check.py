@@ -10,7 +10,7 @@ could point it at an address inside the cluster. The rules:
   localhost, not a bare name, not a cluster-internal name, and not an address in a private,
   loopback or link-local range.
 
-This file is the same in every invented company of this catalog.
+This file is the same in every simulated company of this catalog.
 """
 
 from __future__ import annotations

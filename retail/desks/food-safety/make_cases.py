@@ -1,4 +1,4 @@
-"""Builds cases.json for the food safety desk from the invented retailer's own records.
+"""Builds cases.json for the food safety desk from the simulated retailer's own records.
 
 The six record checks are the records the retailer service holds for the period 2026-10
 when its date is 24 November 2026. Nothing is typed here by hand: the restaurants, their
@@ -10,7 +10,7 @@ Usage, from anywhere:
     python make_cases.py --check   exits 1 if cases.json differs from what would be written
 
 The test demo-retailer/tests/test_food_safety_desk_cases.py runs the same comparison.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ SITES = ["R-014", "R-022", "R-031", "R-047", "R-058", "R-063"]
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December"]
 
-COMMENT = ("Six invented record checks for the demo, one restaurant each, October 2026. Made by make_cases.py from the "
-           "records the invented retailer (demo-retailer) holds for the period 2026-10 at retailer date 2026-11-24. "
+COMMENT = ("Six simulated record checks for the demo, one restaurant each, October 2026. Made by make_cases.py from the "
+           "records the simulated retailer (demo-retailer) holds for the period 2026-10 at retailer date 2026-11-24. "
            "Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its restaurants and "
-           "every reading are invented. Nothing here is food safety guidance.")
+           "every reading are simulated. Nothing here is food safety guidance.")
 
 # The records are written as four short logs, so that a line fits the width of the desk's pane and of a phone.
 # Each log has one line per day (or per delivery) and one column per check, in the order its "Columns" line gives.

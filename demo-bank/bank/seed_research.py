@@ -1,6 +1,6 @@
-"""Seed data, part 15: invented listed companies on an invented exchange, with filings, prices and consensus estimates for equity research.
+"""Seed data, part 15: simulated listed companies on a simulated exchange, with filings, prices and consensus estimates for equity research.
 
-The exchange is the Port Ilvane Securities Market (invented). Amounts are USD millions unless the label says cents.
+The exchange is the Port Ilvane Securities Market (simulated). Amounts are USD millions unless the label says cents.
 RSC-6001 Kestrelmoor Foods: clean results.
 RSC-6002 Tarnholt Marine Holdings: the half-year filing restates revenue, operating profit, profit and EPS of the previous year.
 RSC-6003 Brindlewick Retail Group: the half-year filing cuts its outlook and the consensus on file is older than the filing and does not reflect it.
@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from .seed_base import d_ago
 
-EXCHANGE = "Port Ilvane Securities Market (invented)"
+EXCHANGE = "Port Ilvane Securities Market (simulated)"
 SHARES_M = 200.0
 
 

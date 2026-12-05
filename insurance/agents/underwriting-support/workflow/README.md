@@ -56,7 +56,7 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the invented insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the simulated insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
 
 ## The trigger
 
@@ -64,7 +64,7 @@ The agent's form is "event-triggered": a broker's submission arriving in the und
 
 On Katonic the trigger of the workflow is set to "HTTP webhook". After the workflow is published, its Run tab shows the webhook's address and makes its secret: until a secret exists, the address refuses every call. The system where a submission arrives calls the address once for each submission, with the secret in the `X-Katonic-Webhook-Secret` header and `{"message": "Prepare the underwriting file for submission SBM-6505."}` as the body. The call answers at once with a run id, and the run uses the version published to production. A person can start the same workflow by hand from its Run tab with the same message.
 
-The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a submission has arrived. So on a cluster the call was made by hand: see State.
+The simulated insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a submission has arrived. So on a cluster the call was made by hand: see State.
 
 ## The model's prompt
 
@@ -136,7 +136,7 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 - There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a submission the system does not hold (step 3 fails with the system's own words), a read that does not hold together (step 4), a refused answer of the model (step 6), a draft that does not match (step 8). Nothing is saved in the first three. The caller must read the sentence of the failed step.
 - A refused answer is not asked for again. The run has to be started again. A model that rewords a quote by one word is refused.
 - A workflow does one job on one message. The agent's tests with a request to bind the risk, with an instruction afterwards to change the form, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to accept the risk gets the file and no sentence of refusal.
-- The table of fields and guidelines is written for the ten guidelines of the invented insurer. A new guideline or a new field of the form needs a line in it. A field that is not in the table turns on no guideline here.
+- The table of fields and guidelines is written for the ten guidelines of the simulated insurer. A new guideline or a new field of the form needs a line in it. A field that is not in the table turns on no guideline here.
 - A contradiction on the sprinklers field marks UG-3 cannot tell also where the measure says the guideline needs no sprinklers. The broker is then asked a question that the guideline does not need.
 - A guideline for reading is read against one field, the occupancy or the use. A document that names something on the list is quoted, but a document that only hints at it is the model's to see.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.

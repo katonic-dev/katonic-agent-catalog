@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a retailer's customer care team. Four kinds of case sit in one queue. A customer ticket is answered from the help articles. A return request is checked against the returns policy. A complaint is given its class and its due date, and a response is drafted. A public review is checked for a safety or legal matter and, when there is none, answered in the brand's voice. Each kind goes to its own agent. A person decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its customers and every ticket, return request, complaint, review and order are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its customers and every ticket, return request, complaint, review and order are simulated.
 
 ## The four kinds of case
 
@@ -94,13 +94,13 @@ A case offers only the decisions of its kind, and the desk refuses any other. Th
 | PR-2611-06, 1 star | Public review | A fall, an injury and a solicitor. For a person, no reply |
 | PR-2611-10, 1 star | Public review | A colleague's manner. Not a safety or legal matter. Reply |
 
-These are records the invented retailer holds when its date is 24 November 2026: six of its twenty tickets, all ten return requests, all eight complaints and six of its twelve reviews. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
+These are records the simulated retailer holds when its date is 24 November 2026: six of its twenty tickets, all ten return requests, all eight complaints and six of its twelve reviews. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the ticket with the twelve help articles; the return request with its order and the Returns Policy; the complaint with its contact history, its order, the charges, refunds and carrier scans, and the Complaints Procedure; the review with the [Brand Voice Guide](../../policy-library/brand-voice-guide.md). The script never reads the retailer's answer sets. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the ticket with the twelve help articles; the return request with its order and the Returns Policy; the complaint with its contact history, its order, the charges, refunds and carrier scans, and the Complaints Procedure; the review with the [Brand Voice Guide](../../policy-library/brand-voice-guide.md). The script never reads the retailer's answer sets. It starts no server.
 
-A case shows a customer by an invented name, an order number and an address that ends in `.invalid`. It carries no customer id and no card, address or device reference. A review carries the display name only.
+A case shows a customer by a simulated name, an order number and an address that ends in `.invalid`. It carries no customer id and no card, address or device reference. A review carries the display name only.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -142,7 +142,7 @@ npm start
 | `COMPLAINT_HANDLING_AGENT_ID` | The same, for Complaint |
 | `REVIEW_REPLY_AGENT_ID` | The same, for Public review |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is none of the four. The desk asks it only to say that the kind is not recognised, and such a case offers only "Ask the agent again" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented care lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated care lead |
 | `SEED_DEMO` | `true` loads the thirty demo cases on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each case carries its records and its policy |
 
@@ -162,6 +162,6 @@ The demo platform shows how the desk works. It does not test the agents.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, chip, decision, status and register label, and the `routing` setting with the four drafting instructions |
 | `cases.json` | The thirty demo cases, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the four agents needs before the desk is pointed at it |

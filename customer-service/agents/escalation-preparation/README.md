@@ -57,7 +57,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `TKT-4151`: opened 19 Nov 2026, 11 days; resolution due 29 Nov 2026 at 10:00, passed. Proposal: escalate.
 - `TKT-4152`: opened 20 Nov 2026, exactly 10 days; two contacts; resolution due today, not passed. Proposal: nothing to escalate.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - The day's list: 39 open tickets checked; TKT-4125, TKT-4143, TKT-4144, TKT-4151, TKT-4153 to TKT-4157 and TKT-4162 listed. Proposal: the rules do not cover it.
 - `TKT-4199`: the system holds no such ticket. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

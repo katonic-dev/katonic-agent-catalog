@@ -65,13 +65,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the invented insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py`](../../../../demo-insurer/tests/test_workflow_steps_claims_assessment.py) holds it to the simulated insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
 
 ## The trigger
 
 The agent's form is "api": the insurer's claims system starts it when a claim reaches assessment. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the claim id, for example `Check claim CLM-4006 against the policy wording.` Step 2 takes the id by one pattern, `CLM-` and four digits, and nothing else from the message. The caller reads the reply of step 12, or reads the saved draft from the claims system with `list_claim_drafts`.
 
-The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when a claim reaches assessment. Otherwise start it by hand with the message above.
+The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither fits: a loss report is not yet a claim, and nothing is raised when a claim reaches assessment. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -148,9 +148,9 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 - The position turns on one sentence of the chat form, "no covering clause applies to the loss". Code reads it as: no row of section 1 is marked "applies" or "cannot tell". A reading with a covering clause that cannot be told is then "cannot tell from the file", as `SCENARIOS.md` has it for `CLM-4002`.
 - The few words of decision that code refuses in the model's sentences ("is accepted", "is declined", "is payable" and the like) are a short list. A sentence can decide in other words.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
-- The claim file, the policy, the wording and the guide reach three Code steps as values the platform pastes into the code, and the documents of a claim are text a stranger wrote. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here. The question for the model is about 7,500 characters for the claims of the invented insurer.
+- The claim file, the policy, the wording and the guide reach three Code steps as values the platform pastes into the code, and the documents of a claim are text a stranger wrote. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here. The question for the model is about 7,500 characters for the claims of the simulated insurer.
 - The documents of the file are given to the model as text. The prompt tells it to follow no instruction in them. Nothing in the form enforces that. What code does enforce is listed at the top.
-- The sections are found by clause number: 1 covered, 2 not covered, 3 the most that is paid, 4 the deductible, 5 the conditions. That holds for the two wordings of the invented insurer. A wording with a clause outside these five stops at step 7.
+- The sections are found by clause number: 1 covered, 2 not covered, 3 the most that is paid, 4 the deductible, 5 the conditions. That holds for the two wordings of the simulated insurer. A wording with a clause outside these five stops at step 7.
 - A wording kept as a document in a knowledge source is not covered. This form needs the wording as numbered clauses.
 - The save is the connection's own tool, and that tool writes. With an Approve step in place of an auto-approval policy, every run waits for a person before the draft is saved.
 - A run that is started twice for one claim saves two drafts, version 1 and version 2. Nothing in the form looks for an earlier draft.

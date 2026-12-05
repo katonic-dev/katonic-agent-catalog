@@ -1,8 +1,8 @@
-# KB-29 Valves: choosing a type (invented)
+# KB-29 Valves: choosing a type (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-29 Valves: choosing a type.** Isolation valves shut off a section; check valves stop water flowing back; pressure reducing valves hold a set pressure.
 

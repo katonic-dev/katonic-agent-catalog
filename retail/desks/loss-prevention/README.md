@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a retailer's loss prevention team. Three kinds of case sit in one queue. An order that the screening rules flagged is set against the customer's earlier orders. One site's refunds, voids and discounts are checked against the till rules. A stock count is set against the tolerance. Each kind goes to its own agent. A person decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its customers, its colleagues and every order, till row and stock count are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its customers, its colleagues and every order, till row and stock count are simulated.
 
 ## The three kinds of case
 
@@ -81,13 +81,13 @@ A case offers only the decisions of its kind, and the desk refuses any other. Th
 | SL-2610-HH6105, batteries | Stock loss | 5.81 percent against 2.5. Recount |
 | SL-2610-PC6604, razor blades | Stock loss | 5.48 percent against 2.5. Recount |
 
-These are the records the invented retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
+These are the records the simulated retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each.
 
 A till audit is one site's rows for the period. The retailer holds 180 till rows for the month, and that is too long for one case, so the desk takes the month one site at a time: the site with the most rows outside the rules, two sites with two each, and a site with none.
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the order with the flag, the customer's earlier orders and the till row of any earlier refund; the till rules with one site's rows; or the count with the tolerance, the lines with the most loss value and the store's till figures. The script reads none of the service's answer sets. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). Each case carries the records its agent needs: the order with the flag, the customer's earlier orders and the till row of any earlier refund; the till rules with one site's rows; or the count with the tolerance, the lines with the most loss value and the store's till figures. The script reads none of the service's answer sets. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -127,7 +127,7 @@ npm start
 | `REFUND_AND_DISCOUNT_AUDIT_AGENT_ID` | The same, for Till audit |
 | `SHRINK_ANALYSIS_AGENT_ID` | The same, for Stock loss |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is none of the three. The desk asks it only to say that the kind is not recognised, and such a case offers only "Ask the agent again" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented loss prevention lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated loss prevention lead |
 | `SEED_DEMO` | `true` loads the fourteen demo cases on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each case carries its records |
 
@@ -147,6 +147,6 @@ The demo platform shows how the desk works. It does not test the agents.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the three drafting instructions |
 | `cases.json` | The fourteen demo cases, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the three agents needs before the desk is pointed at it |

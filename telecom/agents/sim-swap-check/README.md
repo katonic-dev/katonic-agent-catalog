@@ -59,7 +59,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `SWP-1707`: a SIM change 9,600 hours before and a change of address 61 days before. Neither fires. Proposal: for the member of staff, every step is present.
 - `SWP-1708`: made by a person who holds a power of attorney and is not recorded on the account. ID-1 is marked procedure silent, ID-2 and ID-3 disagree. Proposal: for the fraud desk, the procedure does not cover it.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

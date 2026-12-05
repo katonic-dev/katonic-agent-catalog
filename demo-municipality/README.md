@@ -1,10 +1,10 @@
-# Port Ilvane Municipality (invented)
+# Port Ilvane Municipality (simulated)
 
-Port Ilvane Municipality is invented, and so is every resident, business, premises, application, licence, inspection, request, grant, tender and record in this service. Nothing here describes a real authority, a real law or a real person.
+Port Ilvane Municipality is simulated, and so is every resident, business, premises, application, licence, inspection, request, grant, tender and record in this service. Nothing here describes a real authority, a real law or a real person.
 
-This is one small service that plays the systems of a city authority, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the invented utility](../demo-utility/README.md).
+This is one small service that plays the systems of a city authority, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the simulated utility](../demo-utility/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -207,4 +207,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build guide](../government/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-municipality/main.py` and the settings `MUNICIPALITY_API_KEY` and `MUNICIPALITY_TODAY`. [The build guide](../government/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

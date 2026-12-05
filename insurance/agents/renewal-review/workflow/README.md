@@ -47,7 +47,7 @@ How this differs from the chat form, and why:
 - **No model reads the renewal and none writes the reply.** Every row of the table is a pattern over fields of the read, and so are the summary and the last line.
 - **The save takes no figure.** `save_renewal_review` takes the next step, the rules, the points and a summary, and stores its own figures beside them. The points and the summary hold figures only inside sentences the system wrote or in amounts copied from the read.
 - **The reply is checked against the draft.** `RNW-6704` reads a home policy and its claim from the policy and claims systems as they stand. If that claim is paid or declined between step 3 and step 5, the figures stored with the draft are not the figures that were read, and step 6 writes no reply.
-- **Only the rule on an open claim applies: the run stops.** Rule RN-4 asks for no step of its own. With RN-4 alone, none of the four next steps fits: the system refuses "ready for the underwriter" while a rule is named, and nothing asks for a referral or a survey. None of the six renewals of the invented insurer is such a case. Step 4 stops with a sentence and nothing is saved.
+- **Only the rule on an open claim applies: the run stops.** Rule RN-4 asks for no step of its own. With RN-4 alone, none of the four next steps fits: the system refuses "ready for the underwriter" while a rule is named, and nothing asks for a referral or a survey. None of the six renewals of the simulated insurer is such a case. Step 4 stops with a sentence and nothing is saved.
 - **Several changes of another kind share the eighth row**, separated by semicolons.
 - **The author on the draft is "Renewal Review (workflow form)"**, so that a reader of the drafts can tell the two forms apart.
 
@@ -55,13 +55,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - The two later code files begin their pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the invented insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the simulated insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
 
 ## The trigger
 
 The agent's form is "scheduled": a schedule sends each renewal that is due, by its id. A workflow starts with a Request step that takes one message. So the caller sends one message for each renewal, for example `Review renewal RNW-6702.` Step 2 takes the id by one pattern, `RNW-` and four digits, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the underwriting system with `list_renewal_review_drafts`.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a schedule starts a published workflow or how it would pass a different id in each run. The invented insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a renewal is due. Until a schedule has started this workflow on a cluster, start it by hand with the message above, once for each id that `list_renewals_due` gives.
+This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a schedule starts a published workflow or how it would pass a different id in each run. The simulated insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a renewal is due. Until a schedule has started this workflow on a cluster, start it by hand with the message above, once for each id that `list_renewals_due` gives.
 
 ## The model's prompt
 

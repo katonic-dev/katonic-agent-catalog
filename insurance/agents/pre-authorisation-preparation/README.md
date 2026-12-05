@@ -50,7 +50,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `PA-8101`: an MRI scan of the lumbar spine on the basic plan. Cover in force, BEN-E05 covered, pre-authorisation needed. Criteria 1, 2 and 3 of MP-301 are met. Proposal: send to the assessor as met.
 - `PA-8102`: a day-case knee arthroscopy. Criteria 1 and 3 of MP-303 are met. Criterion 2 is not met: physiotherapy for 2 weeks where at least 6 weeks are asked for. Proposal: refer to the medical reviewer.
@@ -59,7 +59,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `PA-8105`: the surgical removal of a wisdom tooth. BEN-E09 Dental treatment is not covered by the member's plan. No criterion rows. Proposal: refer to the assessor.
 - `PA-8106`: an MRI scan on the fuller plan, which needs no pre-authorisation for BEN-F05. The medical policy is not read. Proposal: refer to the assessor.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

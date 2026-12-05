@@ -1,6 +1,6 @@
 """Registry: the fixed register both packs read. The three entities, the departments and their cost centres, the grades,
 the positions, the employees with their entity, grade, manager, start date and the limits they hold, the vendors with their
-country, email domain and terms, the customers, the invented banks and countries, and the approval matrix AL-1 to AL-9.
+country, email domain and terms, the customers, the simulated banks and countries, and the approval matrix AL-1 to AL-9.
 
 Every other system reads the register and none changes it. Every operation here reads.
 """
@@ -44,11 +44,11 @@ KINDS = ("purchase orders", "expense claims", "requisitions", "offers", "payment
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The fixed register of the invented Tarnwell Group. It holds the three entities, the fifteen departments with two cost "
+        "The fixed register of the simulated Tarnwell Group. It holds the three entities, the fifteen departments with two cost "
         "centres each, the grades G1 to G7, the positions, the employees (entity, department, cost centre, grade, manager, "
         "start date and the approval limits each holds), the vendors (what they supply, country, email domain on file, terms "
         "and whether their supplies are on the list an invoice with no purchase order may come from), the customers, the "
-        "invented banks and countries, and the approval matrix AL-1 to AL-9 (who may approve what amount; an amount equal to a "
+        "simulated banks and countries, and the approval matrix AL-1 to AL-9 (who may approve what amount; an amount equal to a "
         "limit is within it). Every other system reads the register and none changes it. Every operation here reads."))
     st = ctx.store
 

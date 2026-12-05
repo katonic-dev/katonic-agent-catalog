@@ -59,7 +59,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `SUB-2301`: Hollybank Care Estates, notice date 2 Dec 2026; 24 of 48 visits, exactly 50.0%, not low use; the new price USD 29,721.60. Proposal: renew as it stands.
 - `SUB-2302`: Kilnmoor Water Company, notice date 30 Nov 2026, today, in time; 31.3%, low use; the index 6.4%, capped at 5.0%, USD 20,160.00; two cases open. Proposal: renew with a review.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `SUB-2305`: Millbeck Retail Parks; the term ended on 30 Jun 2026 and it runs month to month: rules silent. Proposal: the rules do not cover it.
 - `SUB-2399`: the sales system holds no such subscription. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

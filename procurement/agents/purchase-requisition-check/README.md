@@ -54,12 +54,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Purchase Requisition Check (automation)".
 - **The form.** One field, "Purchase requisition": the requisition's id.
 - **What a run does.** It takes the message "Check purchase requisition" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A webhook. When a requisition is submitted, the arrival `purchase-requisition` calls the workflow's webhook with the requisition's id. On the invented company, `POST /admin/simulate/purchase-requisition` makes one arrive, numbered from `PRQ-7670`.
+- **What else starts it.** A webhook. When a requisition is submitted, the arrival `purchase-requisition` calls the workflow's webhook with the requisition's id. On the simulated company, `POST /admin/simulate/purchase-requisition` makes one arrive, numbered from `PRQ-7670`.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `PRQ-7601`: two lines at the contract price from the contract's supplier, and a total exactly the USD 5,000.00 left on the budget, which is within. Proposal: ready to approve.
 - `PRQ-7602`: beam lock pins USD 4.50 a box above the catalogue, and one quote held where USD 8,700.00 priced by quote needs three. Proposal: back to the requester for corrections.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `PRQ-7605`: a software subscription by the month for 24 months, within the budget by the month and over it by the term: rules silent. Proposal: the rules do not cover it.
 - `PRQ-7699`: the system holds no such requisition. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

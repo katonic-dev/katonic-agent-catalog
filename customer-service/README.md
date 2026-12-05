@@ -1,8 +1,8 @@
 # Customer service department pack
 
-A department starter pack: eighteen agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
+A department starter pack: eighteen agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
 
-The invented company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
+The simulated company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
 Every agent follows one rule: it prepares the work, and a named member of staff decides. No agent sends a reply to a customer, issues a refund, credit or replacement, opens, assigns, merges, reopens or closes a ticket, changes a customer record or publishes a help article.
 
@@ -40,6 +40,6 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 17 | [Macro and Template Audit](agents/macro-and-template-audit/) | For one set of reply templates, each policy value quoted against the value in force and each last review against the 180 days allowed | Workflow, acting | Work Room, Automations |
 | 18 | [Handover Note Preparation](agents/handover-note-preparation/) | For one handover between advisers, each item's state against the handover time in the order of its time due | Workflow, acting | Work Room, Automations |
 
-## Invented data
+## Simulated data
 
-Tarnwell Group does not exist. Every entity, employee, customer, contact, order, ticket, call, refund, complaint, comment and help article of it in this repository is invented. No law, regulator, dispute service, standard body or product in this pack is real.
+Tarnwell Group does not exist. Every entity, employee, customer, contact, order, ticket, call, refund, complaint, comment and help article of it in this repository is simulated. No law, regulator, dispute service, standard body or product in this pack is real.

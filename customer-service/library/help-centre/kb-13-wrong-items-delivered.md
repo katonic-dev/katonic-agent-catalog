@@ -1,8 +1,8 @@
-# KB-13 Wrong items delivered (invented)
+# KB-13 Wrong items delivered (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-13 Wrong items delivered.** If we delivered an item other than the one you ordered, tell us within 2 working days. We collect it and deliver the right item, with no charge.
 

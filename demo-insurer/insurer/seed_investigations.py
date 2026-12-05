@@ -846,7 +846,7 @@ def claim_links(claim: dict, claims: dict, parties: dict) -> dict:
             "no_links_found": nothing, "sentence": sentence, "what_a_link_is": LINK_NOTE}
 
 
-# ---------------------------------------------------------------- public notices (all invented)
+# ---------------------------------------------------------------- public notices (all simulated)
 
 def build_public_notices(today: date) -> dict:
     L = lambda ago: long_date(d_ago(today, ago))
@@ -854,21 +854,21 @@ def build_public_notices(today: date) -> dict:
     def notice(nid, kind, source, ago, headline, text, name, *, born=None, year=None, address=None):
         return {"notice_id": nid, "kind": kind, "source": source, "published": d_ago(today, ago), "headline": headline, "text": text,
                 "person_name": name, "date_of_birth": born, "year_of_birth": year or (int(born[:4]) if born else None),
-                "address": address, "invented": True}
+                "address": address, "simulated": True}
 
     rows = [
-        notice("PN-901", "court_list", "Port Ilvane District Court, public list (invented)", 620,
+        notice("PN-901", "court_list", "Port Ilvane District Court, public list (simulated)", 620,
                "Port Ilvane District Court: false statement in support of an insurance claim",
                f"PORT ILVANE DISTRICT COURT, list of {L(620)}. Evander Pryce, born 12 Mar 1979, of 4 Rope Walk, Port Ilvane. Charge: "
                "making a false statement in support of an insurance claim. Plea: guilty. Sentence: a fine of USD 1,200.",
                "Evander Pryce", born="1979-03-12", address="4 Rope Walk, Port Ilvane"),
-        notice("PN-902", "press_item", "Tallowby Courier (invented newspaper)", 410,
+        notice("PN-902", "press_item", "Tallowby Courier (simulated newspaper)", 410,
                "Tallowby man barred from running companies",
                f"TALLOWBY COURIER, {L(410)}. A Tallowby man has been barred from acting as a company director for six years. Leofric "
                "Tansley, born in 1968, of Sheepwash Lane, Tallowby, ran a furniture firm that took deposits for goods it never "
                "delivered, the Meridia Companies Office said.",
                "Leofric Tansley", year=1968, address="Sheepwash Lane, Tallowby"),
-        notice("PN-903", "court_list", "Marlow Reach County Court, public list (invented)", 300,
+        notice("PN-903", "court_list", "Marlow Reach County Court, public list (simulated)", 300,
                "Marlow Reach County Court: bankruptcy order",
                f"MARLOW REACH COUNTY COURT, list of {L(300)}. Dorian Applegarth, born in 1959, of Marlow Reach. Bankruptcy order made.",
                "Dorian Applegarth", year=1959, address="Marlow Reach"),

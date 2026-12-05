@@ -59,7 +59,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - A message that names one order, such as `ORD-4401`: the workflow reads nothing and says it prepares the whole morning's list.
 - Asked to retry a step or to cancel an order: refused. The order desk decides and makes each fix.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

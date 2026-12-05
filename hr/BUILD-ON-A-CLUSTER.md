@@ -1,6 +1,6 @@
 # Building the HR pack on a cluster
 
-This page takes you through building the pack on your own Katonic cluster: the invented organisation first, then its tool connections, then the agents and their workflows, in the order of the agent table.
+This page takes you through building the pack on your own Katonic cluster: the simulated organisation first, then its tool connections, then the agents and their workflows, in the order of the agent table.
 
 This page is written by `demo-company/tools/make_cluster_page.py` from the agent folders and the service itself. Its tables cannot drift from them: after a folder or an operation changes, run the script again.
 

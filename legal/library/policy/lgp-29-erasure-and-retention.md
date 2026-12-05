@@ -1,8 +1,8 @@
-# LGP-29 Erasure and retention (invented)
+# LGP-29 Erasure and retention (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-29 Erasure and retention.** A request to erase data is weighed against the company's retention rules. DS-6: For an erasure, a record kept under a retention rule is named with its rule: kept by retention.
 

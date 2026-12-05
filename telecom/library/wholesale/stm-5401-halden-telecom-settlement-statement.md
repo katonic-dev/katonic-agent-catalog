@@ -1,8 +1,8 @@
-# STM-5401 Settlement statement of Halden Telecom, October 2026 (invented)
+# STM-5401 Settlement statement of Halden Telecom, October 2026 (simulated)
 
-Sent by Halden Telecom (invented) on 8 Nov 2026. Under agreement AGR-5311.
+Sent by Halden Telecom (simulated) on 8 Nov 2026. Under agreement AGR-5311.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
 
 ## What this document is
 

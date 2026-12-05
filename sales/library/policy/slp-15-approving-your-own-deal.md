@@ -1,8 +1,8 @@
-# SLP-15 Approving your own deal (invented)
+# SLP-15 Approving your own deal (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-15 Approving your own deal.** No one approves a quote they prepared or a deal they own; the next approver the matrix names approves it.
 

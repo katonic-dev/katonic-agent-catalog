@@ -44,13 +44,13 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `INS-311`, six assets. `TX-622` replace under AC-1 (index 4, acetylene rising to 14.2 ppm). `PL-3307` monitor under AC-3, with the open work order `WO-9001` named. `WM-804` replace under AC-4 though its index is 3 (4 bursts in 36 months, one of them `OUT-7006`). `GOV-902` inspection overdue under AC-5, by the system's 47 days. `TX-624` cannot be told under AC-6 (no oil test held). `TX-621` monitor under AC-3: its oil test is rising, but at index 2 AC-1 does not fire. Three customers each get a row of their own: `UP-4105` (life support, on `TX-622`), `UP-4117` (life support, behind the fuse `PL-3307` stands below) and `UP-4121` (a priority customer of the zone of `WM-804`). Proposal: for the asset manager, a record to settle first.
 - `INS-312`, three assets, all monitor under AC-3. `WM-805` has one burst in 36 months, so AC-4 does not apply. Proposal: for the asset manager, the round is reviewed.
 - `INS-319`: the system holds no such round. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

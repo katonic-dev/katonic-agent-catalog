@@ -1,7 +1,7 @@
-# Rowanmere Kitchen (an invented company, for demonstration only)
+# Rowanmere Kitchen (a simulated company, for demonstration only)
 # Store Procedures Manual
 
-**SAMPLE DOCUMENT FOR DEMONSTRATION. Every procedure, number and name here is invented. It is not the operating standard of any real brand.**
+**SAMPLE DOCUMENT FOR DEMONSTRATION. Every procedure, number and name here is simulated. It is not the operating standard of any real brand.**
 
 - Document: Store Procedures Manual
 - Version: 3.1

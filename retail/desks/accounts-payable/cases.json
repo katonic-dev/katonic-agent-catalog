@@ -1,5 +1,5 @@
 {
-  "$comment": "Sixteen invented cases for the demo: six supplier invoices, four delivery notes and six supplier questions. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers and every record are invented.",
+  "$comment": "Sixteen simulated cases for the demo: six supplier invoices, four delivery notes and six supplier questions. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers and every record are simulated.",
   "cases": [
     {
       "title": "INV-88214 from Ilvane Valley Dairy Ltd",

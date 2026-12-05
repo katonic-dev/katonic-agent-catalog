@@ -2,7 +2,7 @@
 
 The register of: the three entities, the departments with two cost centres each, the grades,
 the approval matrix AL-1 to AL-9, the employees EMP-3001 to EMP-3060 with their positions POS-2001 to POS-2060, the vendors
-VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the invented banks and the countries.
+VEN-501 to VEN-540, the customers CUS-601 to CUS-620, the simulated banks and the countries.
 
 A later group adds its employees by appending rows to EMPLOYEE_ROWS (or to a list of its own named in EMPLOYEE_PARTS):
 HR 01 EMP-3100 to EMP-3137, finance 02 EMP-3150 to EMP-3153, finance 03 EMP-3170 to EMP-3179, HR 02 EMP-3200 to EMP-3220,

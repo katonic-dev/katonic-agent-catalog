@@ -1,4 +1,4 @@
-"""The service as a whole: sign-in, the invented-data marks, the OpenAPI documents, reset and arrivals."""
+"""The service as a whole: sign-in, the simulated-data marks, the OpenAPI documents, reset and arrivals."""
 import re
 from datetime import date
 
@@ -15,7 +15,7 @@ TODAY_D = date.fromisoformat(TODAY)
 
 def test_health_needs_no_key_and_gives_the_insurer_date(client):
     r = client.get("/health")
-    assert r.status_code == 200 and r.json()["insurer_date"] == TODAY and r.headers["x-demo-data"] == "invented"
+    assert r.status_code == 200 and r.json()["insurer_date"] == TODAY and r.headers["x-demo-data"] == "simulated"
 
 
 def test_a_data_operation_needs_the_key_in_either_header(client):
@@ -32,10 +32,10 @@ def test_with_sign_in_off_no_key_is_needed():
     assert "sign-in is OFF" in c.get("/").text
 
 
-def test_every_json_answer_says_the_data_is_invented(client):
+def test_every_json_answer_says_the_data_is_simulated(client):
     for path in ("/policy/policies", "/claims/claims", "/claims/handling-guide", "/claims/claims/NOPE"):
         r = client.get(path, headers=H)
-        assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented"
+        assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated"
 
 
 @pytest.mark.parametrize("system", ALL_SYSTEMS)

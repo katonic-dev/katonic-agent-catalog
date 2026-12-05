@@ -54,11 +54,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Refund Eligibility Check".
 - **The form.** One field, "Refund request": the request's id.
 - **What a run does.** It takes the message "Check refund request" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When a refund is requested, the arrival `refund-requested` calls the workflow's webhook with the request's id. On the invented company, `POST /admin/simulate/refund-requested` makes one arrive, numbered from `RFD-4670`.
+- **What else starts it.** A webhook. When a refund is requested, the arrival `refund-requested` calls the workflow's webhook with the request's id. On the simulated company, `POST /admin/simulate/refund-requested` makes one arrive, numbered from `RFD-4670`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `RFD-4601`: a change of mind on ORD-4531, delivered 31 Oct 2026 and asked 30 Nov 2026, exactly 30 days; USD 250.00 less 15.0% gives USD 212.50, as asked. Proposal: eligible as asked.
 - `RFD-4602`: support channels cut to length, made to order, returned for a change of mind. Proposal: not eligible as asked.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `RFD-4607`: a valve whose 12 months' warranty ended 1 Oct 2026. Proposal: not eligible as asked.
 - `RFD-4699`: the system holds no such request. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

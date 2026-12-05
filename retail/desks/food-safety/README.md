@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a restaurant operator's food safety team. A month of records arrives for each restaurant. The Food Safety Record Check agent lists every reading outside the limits of the company's food safety plan, every check that was not made and every missing entry. A food safety lead decides what happens next.
 
-Rowanmere Kitchen (the restaurant arm of Rowanmere Group, an invented company in the invented country Meridia), its restaurants, their readings and its food safety plan are invented. Nothing here is food safety guidance.
+Rowanmere Kitchen (the restaurant arm of Rowanmere Group, a simulated company in the simulated country Meridia), its restaurants, their readings and its food safety plan are simulated. Nothing here is food safety guidance.
 
 ## What the food safety lead sees
 
@@ -34,7 +34,7 @@ The desk has no decision about whether food was safe, and the agent does not say
 | R-058 Rowanmere Kitchen Lantern Square | Port Ilvane | Four afternoon checks on the walk-in chiller recorded as not made, one cleaning sign-off missing | Ask the restaurant manager for corrective actions |
 | R-063 Rowanmere Kitchen Station Parade | Marlow Reach | A chilled delivery at 6.5 °C recorded as accepted | Ask the restaurant manager for corrective actions |
 
-These are the records the invented retailer holds for the period `2026-10` when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each restaurant.
+These are the records the simulated retailer holds for the period `2026-10` when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each restaurant.
 
 ## What the marks mean
 
@@ -50,7 +50,7 @@ The agent's Summary carries no count of marks. The desk counts them from the tab
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md): the six restaurants with their towns, streets and area managers, the plan's name, and every reading of the month. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md): the six restaurants with their towns, streets and area managers, the plan's name, and every reading of the month. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -73,7 +73,7 @@ Clone the engine and this catalog side by side, then, in the engine's folder:
 npm install
 DESK_CONFIG=../katonic-agent-catalog/retail/desks/food-safety/desk.config.json \
 DESK_LIBRARY_DIR=../katonic-agent-catalog/retail/policy-library \
-KATONIC_LIBRARY_NAME="Rowanmere policy library (invented)" \
+KATONIC_LIBRARY_NAME="Rowanmere policy library (simulated)" \
 LOCAL_USER=maelys.thornquay@rowanmere.invalid \
 LOCAL_USER_NAME="Maelys Thornquay" \
 SEED_DEMO=true \
@@ -87,7 +87,7 @@ npm start
 | `DESK_ENV_FILE` | A settings file to read in place of `.env`, for the platform address, key and agent id |
 | `KATONIC_BASE_URL`, `KATONIC_API_KEY`, `KATONIC_AGENT_ID` | The platform's agent API, a key with the Chat scope, and the id of the built agent |
 | `KATONIC_LIBRARY_NAME` | The name shown for the library in the findings and the register |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented food safety lead |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated food safety lead |
 | `SEED_DEMO` | `true` loads the six demo record checks on the first start. Open one and press "Ask the agent to draft" |
 
 Build the agent from [`../../agents/food-safety-record-check/`](../../agents/food-safety-record-check/README.md). Its `instructions.md` is the same text as `agent-instructions.md` here. Its last section says what the agent does when the desk sends the case: it works from the message alone, reads nothing from the systems and saves nothing.
@@ -110,6 +110,6 @@ The demo platform shows how the desk works. It does not test the agent, and it g
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label |
 | `cases.json` | The six demo record checks, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned findings for the stand-in platform |
 | `agent-instructions.md` | The agent's instructions, the same text as the agent folder's `instructions.md` |

@@ -247,7 +247,7 @@ def test_the_pages_of_a_workflow_agent_say_simulated(agent):
     for path in [AGENTS / agent / name for name in ("README.md", "instructions.md", "workflow.yaml", "agent.yaml", "tests.yaml")] + [
             workflow(agent) / "README.md"]:
         text = path.read_text(encoding="utf-8")
-        assert not re.search(r"invented", text, re.I), "%s says invented" % path.name
+        assert not re.search(r"simulated", text, re.I), "%s says simulated" % path.name
         assert "None of this has been run" not in text and "once they have been run on a cluster" not in text, path.name
 
 

@@ -1,8 +1,8 @@
-# FP-2 Approval limits (invented)
+# FP-2 Approval limits (simulated)
 
-Tarnwell Group (invented). A section of the finance policy.
+Tarnwell Group (simulated). A section of the finance policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **FP-2 Approval limits.** Grades: G1 operative or adviser; G2 skilled worker or clerk; G3 officer, engineer or supervisor; G4 team lead or specialist; G5 manager; G6 head of function; G7 director. An amount equal to a limit is within it, and a limit counts for the person who holds it on the date of the approval. DEP-11 is the finance department. The approval matrix: AL-1: every employee of grade G3 approves purchase orders; expense claims, up to and including USD 1,000. AL-2: every employee of grade G4 approves purchase orders; expense claims, up to and including USD 5,000. AL-3: every employee of grade G5 approves purchase orders; expense claims; requisitions (their yearly cost); offers (their yearly salary), up to and including USD 20,000. AL-4: every employee of grade G6 approves purchase orders; expense claims; requisitions (their yearly cost); offers (their yearly salary), up to and including USD 75,000. AL-5: every employee of grade G7 approves purchase orders; expense claims; requisitions (their yearly cost); offers (their yearly salary), up to and including USD 250,000. AL-6: the chief financial officer (POS-2001) approves purchase orders; expense claims; a payment in a run above the AL-7 limit, as a second approval, USD 1,000,000; a payment of any amount. AL-7: the finance controller (POS-2002) approves the release of a payment run; each payment in it, USD 250,000 a payment; a payment above also needs AL-6. AL-8: the chief executive (POS-2060) approves purchase orders above the AL-6 limit, no upper limit. AL-9: manual journals: grade G5 or above in DEP-11; the finance controller; the chief financial officer approves manual journals, G5 in DEP-11 USD 50,000; the finance controller USD 500,000; the chief financial officer no upper limit.
 

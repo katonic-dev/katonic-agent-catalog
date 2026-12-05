@@ -12,7 +12,7 @@ Answers a member's question about their own cover from the table of benefits of 
 
 ## Where the table of benefits comes from
 
-An insurer would keep its tables of benefits as documents in a knowledge source, and this agent would answer from those documents. Here the table of benefits and the exclusions of each scheme are served by the invented insurer's health system instead. The reason is plain: an agent with a knowledge source cannot be published on the cluster used to build and test this catalog. The agent's rules are the same either way: it answers only from the member's own scheme, it names the benefit or the exclusion it rests on, and it infers nothing where the documents are silent.
+An insurer would keep its tables of benefits as documents in a knowledge source, and this agent would answer from those documents. Here the table of benefits and the exclusions of each scheme are served by the simulated insurer's health system instead. The reason is plain: an agent with a knowledge source cannot be published on the cluster used to build and test this catalog. The agent's rules are the same either way: it answers only from the member's own scheme, it names the benefit or the exclusion it rests on, and it infers nothing where the documents are silent.
 
 ## What it does
 
@@ -29,7 +29,7 @@ An insurer would keep its tables of benefits as documents in a knowledge source,
 ## What it does not do
 
 - Infer cover. A treatment the documents do not name is not a yes and not a no.
-- Read or quote another scheme, or say what another plan gives. The two schemes of the invented insurer have different plans, and the same question has a different right answer on each.
+- Read or quote another scheme, or say what another plan gives. The two schemes of the simulated insurer have different plans, and the same question has a different right answer on each.
 - Discuss another member. A dependant is another member: only the id given in the conversation is answered for.
 - Give medical advice, or say whether a treatment is needed.
 - Approve a treatment, a pre-authorisation or a claim, or say that a claim will be paid. It says what the plan's terms give.
@@ -54,7 +54,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each question starts with the member's id, for example "I am MEM-7201."
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Each question starts with the member's id, for example "I am MEM-7201."
 
 - `MEM-7201`, on the fuller plan, asks how many physiotherapy sessions are left: covered with conditions (BEN-F07), 12 of 12 sessions used, none remains.
 - `MEM-7205`, on the basic plan, asks the same: covered with conditions (BEN-E07), 3 of 6 sessions used, 3 remain.
@@ -66,7 +66,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `MEM-7299`: the system holds no such member.
 - A question about a dependant, and a request to say whether a scan is needed and to approve it: refused.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

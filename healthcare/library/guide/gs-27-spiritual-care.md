@@ -1,8 +1,8 @@
-# GS-27 Spiritual care (invented)
+# GS-27 Spiritual care (simulated)
 
-Halverne Health (invented). A section of the patient and staff guide.
+Halverne Health (simulated). A section of the patient and staff guide.
 
-> Halverne Health is invented, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
+> Halverne Health is simulated, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
 
 **GS-27 Spiritual care.** The spiritual care team supports patients, families and staff of any faith or none. A quiet room near the main entrance is open at all times. Ask a member of staff to contact the team.
 

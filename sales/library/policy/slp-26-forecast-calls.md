@@ -1,8 +1,8 @@
-# SLP-26 Forecast calls (invented)
+# SLP-26 Forecast calls (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-26 Forecast calls.** Each owner submits a call for the quarter each week, and the sales director reviews it. FO-6: The owner's call differs when it is more than 10.0% above or below the forecast, as a share of the forecast. Exactly 10.0% does not differ.
 

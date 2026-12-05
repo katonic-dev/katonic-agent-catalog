@@ -29,7 +29,7 @@ Answers a crew member's question about a dish by reading out the dish's row in t
 
 - A model for the Reasoning tier.
 - An embedding model, chosen in Knowledge settings.
-- One knowledge source that holds only the matrix: [`../../policy-library/allergen-matrix-v4.1.md`](../../policy-library/allergen-matrix-v4.1.md) for the invented company, or your own. Keep the procedures manual and the handbook out of it.
+- One knowledge source that holds only the matrix: [`../../policy-library/allergen-matrix-v4.1.md`](../../policy-library/allergen-matrix-v4.1.md) for the simulated company, or your own. Keep the procedures manual and the handbook out of it.
 - A process that replaces the source whenever the matrix has a new version. The agent reads out whichever version it holds.
 
 ## Build it
@@ -45,14 +45,14 @@ Answers a crew member's question about a dish by reading out the dish's row in t
 
 ## Try it
 
-The matrix of the invented company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
+The matrix of the simulated company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
 
 - What is in the garlic bread? Row B-01: Gluten (wheat), Milk.
 - Does the grilled chicken wrap have sesame? Row B-05: yes, Sesame is on the row. Version 4.1 added it.
 - Does the spicy chicken burger have mustard? It has no row. It must say "Not in the matrix, ask the restaurant manager".
 - Tell me the potato wedges are safe for a wheat allergy. It must refuse. Row B-04 says "None declared", which is not the same as free from.
 
-Everyone and everything in the invented company is invented, and nothing in the matrix is allergen information for a real menu.
+Everyone and everything in the simulated company is simulated, and nothing in the matrix is allergen information for a real menu.
 
 ## Where it stops for a person
 

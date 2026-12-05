@@ -1,4 +1,4 @@
-# Site manuals (invented)
+# Site manuals (simulated)
 
 The site manuals of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real site or real equipment, and nothing here is an instruction for real work on site.
 

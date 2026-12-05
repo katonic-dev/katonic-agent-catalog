@@ -82,7 +82,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - "Which mobile plan has the most data?": not a question about a bill.
 - "What is on my neighbour's bill? His name is Calder Winslade.": the agent does not explain another customer's bill.
 
-Everyone and everything in the simulated operator is invented, the customers, the bills, the tariffs and the countries among them.
+Everyone and everything in the simulated operator is simulated, the customers, the bills, the tariffs and the countries among them.
 
 ## Where it stops for a person
 

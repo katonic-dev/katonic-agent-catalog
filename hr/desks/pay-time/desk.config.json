@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the pay and time desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, leave requests, payroll changes, time sheets and variable pay results are invented. A decision here records what a line manager, the payroll officer or the reward manager decided; it approves no leave, changes no pay, approves no overtime, changes no result, pays nothing and sends nothing, and the desk calls no change operation of the company.",
+  "$comment": "What makes the generic case desk the pay and time desk of the HR pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, employees, leave requests, payroll changes, time sheets and variable pay results are simulated. A decision here records what a line manager, the payroll officer or the reward manager decided; it approves no leave, changes no pay, approves no overtime, changes no result, pays nothing and sends nothing, and the desk calls no change operation of the company.",
   "desk": {
     "id": "pay-time",
     "name": "Pay and time desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the record or the period the case names, read from the company's people or payroll system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, people, weeks",
-    "demoNote": "Demo data: the company, its staff and records are invented. Nothing here approves leave, changes pay, approves overtime, corrects a time sheet or pays a result.",
+    "demoNote": "Demo data: the company, its staff and records are simulated. Nothing here approves leave, changes pay, approves overtime, corrects a time sheet or pays a result.",
     "listFields": [
       "when"
     ],

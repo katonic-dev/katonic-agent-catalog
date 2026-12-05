@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the claims assessment desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. The insurer (Thornmere Mutual Insurance), its claimants, its claims, its policies and its documents are invented.",
+  "$comment": "What makes the generic case desk the claims assessment desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. The insurer (Thornmere Mutual Insurance), its claimants, its claims, its policies and its documents are simulated.",
   "desk": {
     "id": "claims-assessment",
     "name": "Claims assessment desk",
@@ -36,7 +36,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the claim the case names, read from the insurer's claims system.",
     "askPlaceholder": "For example: which document says there was no forced entry?",
     "searchPlaceholder": "Search by claimant, claim id or kind",
-    "demoNote": "Demo data: the insurer, its claimants, its claims and its documents are invented. Nothing here is a real decision on a claim.",
+    "demoNote": "Demo data: the insurer, its claimants, its claims and its documents are simulated. Nothing here is a real decision on a claim.",
     "listFields": [
       "reference"
     ],

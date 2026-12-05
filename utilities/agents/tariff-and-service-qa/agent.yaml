@@ -22,7 +22,7 @@ platform:
   tier: balanced
 
 # A utility keeps its tariffs and service terms as documents in a knowledge
-# source. Here the invented utility's customer system serves each of the
+# source. Here the simulated utility's customer system serves each of the
 # fourteen sections as a numbered record, so that the agent can be tried
 # before any document store is connected. The same texts are kept as documents
 # in utilities/library/tariffs/. The README says how the agent is also to be

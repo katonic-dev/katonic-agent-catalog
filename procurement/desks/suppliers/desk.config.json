@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the supplier desk of the procurement pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its suppliers, employees, checks, receipts, invoices, orders and price lines are invented. A decision here records what the procurement lead, the category manager or the buyer decided; it onboards, approves, refuses and blocks no supplier, changes no status, terms or price, raises no query, sends nothing and calls no change operation of the company.",
+  "$comment": "What makes the generic case desk the supplier desk of the procurement pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its suppliers, employees, checks, receipts, invoices, orders and price lines are simulated. A decision here records what the procurement lead, the category manager or the buyer decided; it onboards, approves, refuses and blocks no supplier, changes no status, terms or price, raises no query, sends nothing and calls no change operation of the company.",
   "desk": {
     "id": "suppliers",
     "name": "Supplier desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No account was supplied with this case. Work from the onboarding check, the scorecard, the risk record or the vendor's lines the case names, read from the company's procurement system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, suppliers, people",
-    "demoNote": "Demo data: the company, its suppliers, staff and records are invented. Nothing here onboards or blocks a supplier, changes a price or sends anything to a supplier.",
+    "demoNote": "Demo data: the company, its suppliers, staff and records are simulated. Nothing here onboards or blocks a supplier, changes a price or sends anything to a supplier.",
     "listFields": [
       "when"
     ],

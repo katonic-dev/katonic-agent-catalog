@@ -1,8 +1,8 @@
-# HB-38 Employee assistance (invented)
+# HB-38 Employee assistance (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-38 Employee assistance.** A confidential support line is open to every employee for advice on matters at work or at home. The company does not learn who called or why.
 

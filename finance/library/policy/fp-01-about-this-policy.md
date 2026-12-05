@@ -1,8 +1,8 @@
-# FP-1 About this policy (invented)
+# FP-1 About this policy (simulated)
 
-Tarnwell Group (invented). A section of the finance policy.
+Tarnwell Group (simulated). A section of the finance policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **FP-1 About this policy.** This policy sets the finance rules of Tarnwell Group for its three entities and all staff. Each section has a number; quote it when you ask a question. The company's systems apply the rules the sections give. A question about one claim, one invoice, one journal or one customer goes to the approver or team the section names.
 

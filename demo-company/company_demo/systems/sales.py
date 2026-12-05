@@ -28,7 +28,7 @@ PARTS = [sales_leads, sales_deals, sales_pipeline, sales_policy, sales_accounts]
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The sales system of the invented Tarnwell Group: the customer relationship records of its sales team. It holds the "
+        "The sales system of the simulated Tarnwell Group: the customer relationship records of its sales team. It holds the "
         "leads, the accounts with their contacts, the opportunities with their stage history and activities, the products "
         "and the price book, the quotes and the discount matrix, deal approvals, order forms, partners and their deal "
         "registrations, quotas and forecast calls, maintenance subscriptions with their usage, the sales rules (QL-, RT-, "

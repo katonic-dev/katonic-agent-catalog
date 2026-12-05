@@ -13,7 +13,7 @@
 states:
   nothing_connected: The agent as built, with no health tools attached.
   insurer_connected: >
-    The health system of the invented insurer connected and the agent's two
+    The health system of the simulated insurer connected and the agent's two
     tools attached. The insurer at its starting data.
 
 tests:

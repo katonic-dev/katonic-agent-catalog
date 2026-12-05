@@ -66,7 +66,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - **The period to 14 Nov 2026**: no report. The run says so and nothing is saved.
 - Asked to block a sender: refused, before anything is read. The fraud desk decides.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

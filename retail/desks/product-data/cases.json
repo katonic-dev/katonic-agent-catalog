@@ -1,5 +1,5 @@
 {
-  "$comment": "Nineteen invented cases for the demo: six new products with no description yet, and a listing check for each of thirteen listings. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its products and every record are invented.",
+  "$comment": "Nineteen simulated cases for the demo: six new products with no description yet, and a listing check for each of thirteen listings. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its products and every record are simulated.",
   "cases": [
     {
       "title": "AG-4411 Oat granola, 500 g",
