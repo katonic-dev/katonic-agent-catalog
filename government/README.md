@@ -1,6 +1,6 @@
 # Government and public sector pack
 
-A starter pack: twenty-eight agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund, buys works, goods and services, prepares its committee papers, consults the public, hears parking appeals, keeps a housing register, sets its budget and keeps its records.
+A starter pack: twenty-nine agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund, buys works, goods and services, prepares its committee papers, consults the public, hears parking appeals, keeps a housing register, sets its budget and keeps its records.
 
 The simulated authority's systems run with their tests in [demo-municipality](../demo-municipality/README.md), and the service guide is in [library/service-guide](library/service-guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -11,7 +11,7 @@ Every agent follows one rule: it prepares the work, and a named official decides
 
 ## Four things to know before you read the tables
 
-- **A starter pack.** Twenty-eight agents, one proven example of each kind of work an authority does, rather than every agent it could use.
+- **A starter pack.** Twenty-nine agents, one proven example of each kind of work an authority does, rather than every agent it could use.
 - **A workflow agent is a workflow of fixed steps.** A Tool step reads the case from the authority's system, Code steps write every row and every line of the reply from the system's fields and sentences, a Tool step saves the draft, and an approval step stands before any change that waits for a person. No model writes a reply. The workflow gives staff a form in Work Room, Automations, and lets a clock or an event start it. Its `workflow.yaml` holds the trigger and the form, and its `workflow/` folder the steps and the code.
 - **The system does the sums.** Plot coverage, setbacks, the height against the zone's limit, working days to a deadline, income against a threshold, the evaluators' weighted scores: these come from the authority's systems as figures. The agent's work is the reading.
 - **The systems speak the words of public standards.** Service requests use the words of Open311 GeoReport v2, buying uses the words of the Open Contracting Data Standard, and grants use the words of the 360Giving standard. The simulated authority is not an implementation of any of them and claims no conformance.
@@ -52,6 +52,7 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 26 | [Budget Bid Review](agents/budget-bid-review/) | Reads a department's budget bid against the bid rules, line by line, flags every unsupported figure and asks the department for its evidence | Workflow, acting | Work Room, Automations |
 | 27 | [Records Retention Check](agents/records-retention-check/) | Reads a file series against the retention schedule and lists, file by file, what is due for review or disposal, with legal holds and files the schedule cannot settle | Workflow, acting | Work Room, Automations |
 | 28 | [Committee Minutes Draft](agents/committee-minutes-draft/) | Drafts the minutes of a committee meeting from the officer's notes, with each resolution worded as the clerk recorded it | Workflow, acting | Work Room, Automations |
+| 29 | [Councillor Interest Agenda Check](agents/councillor-interest-agenda-check/) | Checks the agenda of a meeting to come against the register of members' interests and lists each possible interest item by item | Workflow, acting | Work Room, Automations |
 
 ## The desks
 

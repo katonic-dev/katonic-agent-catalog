@@ -1,0 +1,43 @@
+id: councillor-interest-agenda-check
+name: Councillor Interest Agenda Check
+pack: government
+area: Council and democracy
+summary: >
+  Reads the agenda of a meeting to come against the register of members'
+  interests, and lists each possible interest item by item for the monitoring
+  officer, with the members who have no register entry. It makes no finding
+  about any councillor.
+
+type: workflow
+form: acting
+started_by: The monitoring officer asking for the interest check of an agenda
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The monitoring officer sends one message with the agenda's id and reads the reply. One read gives the whole check:
+# under what the authority worked out, each part with its sentence, source and standing, so the agent matches nothing
+# itself.
+needs:
+  - id: council-system
+    kind: api
+    required: true
+    label: The authority's council system, to read an agenda against the register of members' interests and to save a draft check
+    operations:
+      - get_agenda_interest_check
+      - save_agenda_interest_check
+
+demo_municipality_systems: [council]
+
+stops_for_a_person:
+  - "The monitoring officer checks each entry with the member. The agent makes no finding about any member."
+  - "The agent tells no member to leave the meeting or not to vote, and changes neither the register nor the agenda."
+  - "An entry in the area is listed apart from a possible interest, for the monitoring officer to judge how close it is."
+
+# Saving the check draft is a draft kept with its author, a time and a version number. No finding is made about any member and the agenda is unchanged.
+changes:
+  - {tool: save_agenda_interest_check, waits_for_approval: false}
