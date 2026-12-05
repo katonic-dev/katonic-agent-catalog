@@ -17,7 +17,7 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: null                  # no step calls a model
 
 # The procurement officer sends one message with the award's id and reads the reply. One read gives every field: under
 # what the authority worked out, each field with its sentence, source and standing, so the agent looks nothing up and

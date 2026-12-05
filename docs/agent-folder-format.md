@@ -44,7 +44,7 @@ application: null               # the desk or app, when meets_people_through is 
 platform:
   kind: chat                    # chat | workflow | team | research
   preset: knowledge_qa          # chat only, optional
-  tier: balanced                # the model tier it asks for
+  tier: balanced                # the model tier it asks for; null when no step calls a model
 
 # What must be connected before it can do its job.
 needs:

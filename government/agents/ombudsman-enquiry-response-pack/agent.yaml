@@ -18,7 +18,7 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: null                  # no step calls a model
 
 # The complaints manager sends one message with the enquiry's id and reads the reply. One read gives the whole pack:
 # under what the authority worked out, each part with its sentence, source and standing, so the agent reads no
