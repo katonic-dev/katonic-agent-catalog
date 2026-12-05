@@ -169,7 +169,7 @@ def register(app, ctx: Ctx) -> None:
          "and a status. Saved reviews are not listed. It reads only.")
     def list_non_conformances(item_id: str | None = Query(None, description="Only this item, for example ITM-2201."),
                               status: str | None = Query(None, description="open or closed.")):
-        items = [{k: v for k, v in x.items() if k != "review_drafts"} for x in d().get("qms_ncrs", {}).values()
+        items = [{k: v for k, v in x.items() if k not in ("review_drafts", "notice_drafts")} for x in d().get("qms_ncrs", {}).values()
                  if (not item_id or x["item_id"] == item_id.strip().upper()) and (not status or flat(x["status"]) == flat(status))]
         return listing(items, sentence=f"Found {plural(len(items), 'report')}.")
 
@@ -184,7 +184,7 @@ def register(app, ctx: Ctx) -> None:
         app, ctx, path="non-conformances/{id}", param="ncr_id", param_help="The report's id, for example NCR-8101.",
         kind="non-conformance report", holder="QMS", lookup=lambda x: d().get("qms_ncrs", {}).get(x),
         whole=lambda r: review_of(d(), r), draft_field="review_drafts", draft_label="non_conformance_reviews",
-        draft_path="reviews", models=models,
+        draft_path="reviews", models=models, hide=("notice_drafts",),
         get_op=("get_non_conformance", "Get one non-conformance report as held",
                 "Read one non-conformance report as held: id, item_id, specification_id, lot, quantity_affected, lot_quantity, "
                 "raised_on, raised_by, work_centre_id, status, description, containment (empty when none is recorded) and the "
