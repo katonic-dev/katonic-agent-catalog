@@ -68,14 +68,14 @@ The agent adds up nothing. The own volumes and amounts, every difference and per
 `save_settlement_differences` stores nothing and answers with a reason when:
 
 - the system holds no such statement;
-- a mark, a cause, the totals mark or the proposal is not one of the fixed choices;
+- a mark, a cause or the totals mark is not one of the fixed choices;
 - a row of the statement is left out or given twice, or a row number is not a row of the statement;
 - a row's mark is not the one the system's measure gives: declared twice for a row counted under an earlier row, no own record for a route with no record, agrees for a row the same on both sides, within tolerance for a row within, differs for any other;
 - a cause does not go with its mark: a row that agrees has no cause, a row within tolerance has none or a currency rounding, declared twice and no record of the route each go with their own mark, a row that differs has the earlier rate, a day counted in both periods, or the records show no cause;
 - the earlier rate is given where the statement's rate is not an earlier rate of the period by the measure;
 - a day counted in both periods is given where no day at the edges of the period equals the difference;
 - the totals mark says the opposite of the system's totals;
-- the proposal does not follow from the marks: any row that differs, is declared twice or has no own record, or totals that disagree, call for differences to decide.
+- the proposal is not the next step the measure calls for, with its row numbers and figures: settle the stated total first where the totals disagree; otherwise ask the partner for the records behind the rows with no own record; otherwise look into the rows that differ with no cause in the records; otherwise read the rows that differ or are declared twice and decide what is disputed; otherwise nothing to act on.
 
 Your layer makes the same checks, or the code step before the save does.
 

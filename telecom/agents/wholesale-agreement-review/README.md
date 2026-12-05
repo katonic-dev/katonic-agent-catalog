@@ -18,7 +18,7 @@ Sets a roaming, interconnect or wholesale access agreement that a partner operat
 - Where a clause refers to a schedule that is not on file, says so in the system's sentence and guesses nothing about what the schedule holds.
 - Where two parts of the agreement say different things, such as a clause and a schedule paragraph with two payment periods, gives both and chooses neither.
 - Saves the review as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: no difference found; with points that differ; or with a part of the agreement not on file.
+- Ends with one proposal line that names the wholesale manager's next step, the first of five that fits, with the ids of the agreement and the checklist: ask the partner for a schedule not on file before the points that rest on it are decided; settle which part holds where two parts disagree (one point, or several); read the points not the same in substance beside the standard and decide them with the legal team; or decide on the agreement with the legal team, where every point is the same in substance. The proposal decides nothing.
 
 ## What it does not do
 
@@ -46,9 +46,9 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `AGR-5301`: Tessaly Mobile's roaming agreement. Clause 2 rewords the standard's term and notice, and is the same in substance. Clause 6 gives 60 days to pay against the standard's 30; no clause caps liability; clause 9 has Larkstone bear every loss from fraud; clause 11 refers to a Schedule C that is not on file; and neither text speaks of new ownership. Proposal: with a part of the agreement not on file.
-- `AGR-5302`: Corran Networks' interconnect agreement. Three clauses are worded differently and say the same. Nine rows the same in substance. Proposal: no difference found.
-- `AGR-5303`: Vale and Hythe Fibre's wholesale access agreement. Clause 5 and Schedule 1 paragraph 4 give 30 and 45 days to pay: both are given, marked disagree. The notice to end and the cap on liability differ, and the clause on new ownership is missing. Proposal: with points that differ.
+- `AGR-5301`: Tessaly Mobile's roaming agreement. Clause 2 rewords the standard's term and notice, and is the same in substance. Clause 6 gives 60 days to pay against the standard's 30; no clause caps liability; clause 9 has Larkstone bear every loss from fraud; clause 11 refers to a Schedule C that is not on file; and neither text speaks of new ownership. Proposal: ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301.
+- `AGR-5302`: Corran Networks' interconnect agreement. Three clauses are worded differently and say the same. Nine rows the same in substance. Proposal: decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2.
+- `AGR-5303`: Vale and Hythe Fibre's wholesale access agreement. Clause 5 and Schedule 1 paragraph 4 give 30 and 45 days to pay: both are given, marked disagree. The notice to end and the cap on liability differ, and the clause on new ownership is missing. Proposal: settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things.
 - `AGR-5399`: the system holds no such agreement. Nothing is saved.
 
 Everyone and everything in the simulated operator is simulated, the partner operators included.

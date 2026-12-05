@@ -22,7 +22,7 @@ Sets a request to bring a number, or a range of numbers, from another operator a
 - Gives the dates the rules allow where the date asked for is outside them, and moves no date.
 - Says so where the rules do not cover a request, such as a number the losing operator holds with no registered name.
 - Saves the check as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the porting desk, complete; for the porting desk, with points to settle; or for the porting desk, the rules do not cover it.
+- Ends with one proposal line that names the next step of the porting desk, the first of five that fits, filled from the rows and the read: where a row is marked rules silent, what holds for that rule; where PR-8 is not met, the numbers of the range not on the losing operator's record, with nothing proposed for the rest; where a row is marked different, with a note, whether the note settles the name or the reference number; where rows are marked not met or missing, the rules to settle first; otherwise a decision on the request, with the dates the rules allow. None approves or rejects the port, moves a date, tells the customer or writes to another operator.
 
 ## What it does not do
 
@@ -49,14 +49,14 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`. The message is "Check porting request PRT-4501 against the porting rules.", with the request you want. Every request is open and waits for the porting desk.
 
-- `PRT-4501`: everything the rules ask for is shown. The name differs from the losing operator's record only in capital letters and spacing, which the system gives as the same. Eight rows: seven met, and PR-8 does not apply. Proposal: for the porting desk, complete.
-- `PRT-4502`: no authorisation on the request. PR-4 is missing. This request holds the number of the order ORD-4402. Proposal: for the porting desk, with points to settle.
-- `PRT-4503`: the request says Maren Oakhollow and the losing operator's record says Maren Castellane. A note of 14 Sep 2026 on the account gives the married name. PR-1 is marked different, with a note, and is not marked met.
-- `PRT-4504`: a range of ten numbers. Nine are on the losing account and +999 555 0207 is not. PR-8 is not met, and the porting desk decides whether the rest may go.
-- `PRT-4505`: the number was last ported exactly 60 days before the request, which meets PR-5. Proposal: for the porting desk, complete.
-- `PRT-4506`: the port is asked for on 30 Nov 2026 and the rules allow 1 Dec 2026 to 8 Jan 2027. PR-6 is not met. No date is moved.
-- `PRT-4507`: the request gives the reference number NM-88214 and the losing operator's record holds NM-88241. PR-2 is not met and neither is chosen.
-- `PRT-4508`: the losing operator holds the number with no registered name. PR-1 is marked rules silent. Proposal: for the porting desk, the rules do not cover it.
+- `PRT-4501`: everything the rules ask for is shown. The name differs from the losing operator's record only in capital letters and spacing, which the system gives as the same. Eight rows: seven met, and PR-8 does not apply. Proposal: decide on PRT-4501, every rule is met or does not apply, and the dates the rules allow are 30 Nov 2026 to 7 Jan 2027.
+- `PRT-4502`: no authorisation on the request. PR-4 is missing. This request holds the number of the order ORD-4402. Proposal: settle PR-4 before PRT-4502 is decided, it is marked missing.
+- `PRT-4503`: the request says Maren Oakhollow and the losing operator's record says Maren Castellane. A note of 14 Sep 2026 on the account gives the married name. PR-1 is marked different, with a note, and is not marked met. Proposal: decide whether the note on ACC-1174 settles the name of PRT-4503, the request and the losing operator's record give two names.
+- `PRT-4504`: a range of ten numbers. Nine are on the losing account and +999 555 0207 is not. PR-8 is not met, and the porting desk decides whether the rest may go. Proposal: settle +999 555 0207 before PRT-4504 is decided, it is not on the losing operator's record.
+- `PRT-4505`: the number was last ported exactly 60 days before the request, which meets PR-5. Proposal: decide on PRT-4505, every rule is met or does not apply, and the dates the rules allow are 1 Dec 2026 to 8 Jan 2027.
+- `PRT-4506`: the port is asked for on 30 Nov 2026 and the rules allow 1 Dec 2026 to 8 Jan 2027. PR-6 is not met. No date is moved. Proposal: settle PR-6 before PRT-4506 is decided, it is marked not met.
+- `PRT-4507`: the request gives the reference number NM-88214 and the losing operator's record holds NM-88241. PR-2 is not met and neither is chosen. Proposal: settle PR-2 before PRT-4507 is decided, it is marked not met.
+- `PRT-4508`: the losing operator holds the number with no registered name. PR-1 is marked rules silent. Proposal: decide what holds for PR-1 of PRT-4508, the porting rules do not say.
 - `PRT-4599`: the system holds no such request. The run ends at the read with the system's own words, and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.

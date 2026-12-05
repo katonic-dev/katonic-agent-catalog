@@ -19,7 +19,9 @@ SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "assurance-se
 CASE_IDS = ["SEC-1901", "SEC-1902", "SEC-1903", "SEC-1904", "SEC-1905", "SEC-1999", "PSI-18", "PSI-22", "PSI-27", "PSI-31"]
 ALERTS = ["SEC-1901", "SEC-1902", "SEC-1903", "SEC-1904", "SEC-1905"]
 FIREWALL, SIGN_IN, FLOW = "the firewall log", "the device's own sign-in log", "the flow records"
-PLAIN, SETTLE = "for the security team", "for the security team, with a point that needs settling first"
+HIGH = "read it first, the system marks its urgency high"
+LOW = "read it after the alerts marked high or medium, the system marks its urgency low"
+SCAN_31 = "confirm that the planned scan on the record of PSI-31 ran"
 TABLE_ADDRESSES = {"203.0.113.40", "198.51.100.23", "10.20.8.15", "203.0.113.9", "192.0.2.88", "198.51.100.77", "10.20.4.9",
                    "203.0.113.61"}
 
@@ -55,7 +57,7 @@ def writeup(**over):
             "what_the_records_show": "412 failed sign-ins between 03:04 and 03:13.",
             "past_incidents_like_it": "PSI-31 was alike in kind.",
             "what_the_records_do_not_show": "Whose address it is.",
-            "proposal": PLAIN}
+            "proposal": HIGH}
     body.update(over)
     return body
 
@@ -381,37 +383,58 @@ def test_a_write_up_is_a_draft_that_changes_nothing_and_is_not_part_of_the_read(
     assert "Whose address it is" not in json.dumps(after) and "Whose address it is" not in json.dumps(get(client, S))
     one = get(client, f"{S}/SEC-1901/writeups")
     assert one["sentence"] == "1 write-up saved on SEC-1901."
-    second = post(client, f"{S}/SEC-1901/writeups", writeup(proposal=SETTLE, drafted_by="analyst two"))
+    second = post(client, f"{S}/SEC-1901/writeups", writeup(proposal=SCAN_31, drafted_by="analyst two"))
     assert second["draft"]["version"] == 2
     listed = get(client, f"{S}/SEC-1901/writeups")
     assert [v["version"] for v in listed["items"]] == [1, 2] and listed["sentence"] == "2 write-ups saved on SEC-1901."
-    assert listed["items"][0]["proposal"] == PLAIN and listed["items"][0]["drafted_by"] == "agent"
-    assert listed["items"][1]["proposal"] == SETTLE and listed["items"][1]["drafted_by"] == "analyst two"
+    assert listed["items"][0]["proposal"] == HIGH and listed["items"][0]["drafted_by"] == "agent"
+    assert listed["items"][1]["proposal"] == SCAN_31 and listed["items"][1]["drafted_by"] == "analyst two"
     assert get(client, f"{S}/SEC-1902/writeups")["items"] == []
 
 
 def test_a_write_up_takes_the_words_an_agent_writes(client):
-    body = writeup(proposal="Proposal: for the security team, with a point that needs settling first.")
+    body = writeup(proposal="Proposal: Confirm that the planned scan on the record of PSI-27 ran.")
     body["findings"] = [
         {"finding": "The address is the scanner's", "source": "PSI-27", "mark": "Matches a planned scan"},
         {"finding": "Alike in kind", "source": "PSI-22", "mark": "like_a_past_incident"},
         {"finding": "Sweep", "source": "SEC-1902 lines 1 to 4", "mark": "Recorded."},
         {"finding": "A point", "mark": "Worth a look"}, {"finding": "A gap", "mark": "MISSING"}, {"finding": "Two", "mark": "disagree"}]
     saved = post(client, f"{S}/SEC-1902/writeups", body)["draft"]
-    assert saved["proposal"] == SETTLE
+    assert saved["proposal"] == "confirm that the planned scan on the record of PSI-27 ran"
     assert [f["mark"] for f in saved["findings"]] == ["matches a planned scan", "like a past incident", "recorded", "worth a look",
                                                       "missing", "disagree"]
     little = post(client, f"{S}/SEC-1903/writeups", {"what_the_alert_is": "SEC-1903.", "what_the_records_show": "Little.",
-                                                     "proposal": "For the security team"})["draft"]
-    assert little["findings"] == [] and little["proposal"] == PLAIN and little["write_up"][2]["text"] == ""
+                                                     "proposal": "Settle the gap of 29 minutes in the device's own "
+                                                                 "sign-in log first, from 13:22 to 13:51."})["draft"]
+    gap = "settle the gap of 29 minutes in the device's own sign-in log first, from 13:22 to 13:51"
+    assert little["findings"] == [] and little["proposal"] == gap and little["write_up"][2]["text"] == ""
+
+
+@pytest.mark.parametrize("alert_id, proposals", [
+    ("SEC-1901", [SCAN_31, HIGH]),
+    ("SEC-1902", ["confirm that the planned scan on the record of PSI-27 ran", "confirm that the planned scan on the record of PSI-22 ran", LOW]),
+    ("SEC-1903", ["settle the gap of 29 minutes in the device's own sign-in log first, from 13:22 to 13:51",
+                  "read it after any alert marked high, the system marks its urgency medium"]),
+    ("SEC-1904", ["settle which source address is right first, the logs give 198.51.100.77 and 10.20.4.9",
+                  "confirm that the planned scan on the record of PSI-18 ran", LOW]),
+    ("SEC-1905", ["read the sign-in that succeeded at 03:14 first, SEC-1905 line 41", SCAN_31, HIGH]),
+])
+def test_the_proposals_of_a_write_up_are_the_steps_the_read_of_the_alert_supports(client, alert_id, proposals):
+    """A proposal names the security team's next step, or how soon to read by the urgency mark, with the figures of the read."""
+    refused = post(client, f"{S}/{alert_id}/writeups", writeup(findings=[], proposal="for the security team"), 422)
+    assert refused["detail"] == f"The proposal is not one the read of {alert_id} supports. It supports: {'; '.join(proposals)}. Nothing was saved."
+    for n, proposal in enumerate(proposals, start=1):
+        saved = post(client, f"{S}/{alert_id}/writeups", writeup(findings=[], proposal="Proposal: " + proposal.upper() + "."))
+        assert saved["draft"]["version"] == n and saved["draft"]["proposal"] == proposal
 
 
 def test_a_write_up_with_a_wrong_choice_or_an_empty_first_part_is_refused_and_nothing_is_saved(client):
     path = f"{S}/SEC-1901/writeups"
     bad_mark = writeup()
     bad_mark["findings"][0]["mark"] = "an attack"
-    for body in (bad_mark, writeup(proposal="block the address"), writeup(what_the_alert_is=""), writeup(what_the_records_show=""),
-                 {"proposal": PLAIN}):
+    for body in (bad_mark, writeup(proposal="block the address"), writeup(proposal="for the security team"), writeup(proposal=LOW),
+                 writeup(proposal="confirm that the planned scan on the record of PSI-27 ran"), writeup(what_the_alert_is=""),
+                 writeup(what_the_records_show=""), {"proposal": HIGH}):
         assert post(client, path, body, 422)["applied"] is False
     assert get(client, path)["items"] == [] and alert(client, "SEC-1901")["drafts_on_file"] == {"writeup_drafts": 0}
 
@@ -440,7 +463,7 @@ def test_a_finding_that_names_a_past_incident_or_a_line_the_read_did_not_give_is
 
 
 def test_putting_assurance_back_removes_the_write_ups(client, store):
-    post(client, f"{S}/SEC-1904/writeups", writeup(findings=[]))
+    post(client, f"{S}/SEC-1904/writeups", writeup(findings=[], proposal=LOW))
     assert get(client, "/admin/state")["changed_by"].keys() == {"assurance"}
     assert client.post("/admin/reset/assurance", headers=H).json()["applied"] is True
     assert get(client, f"{S}/SEC-1904/writeups")["items"] == [] and store.data == build_all(TODAY_D)
@@ -462,7 +485,8 @@ def test_the_part_has_four_operations_and_none_blocks_changes_or_closes(client):
         assert needle in described, needle
     marks = doc["components"]["schemas"]["SecurityFinding"]["properties"]["mark"]["enum"]
     assert marks == ["recorded", "like a past incident", "matches a planned scan", "missing", "disagree", "worth a look"]
-    assert doc["components"]["schemas"]["SecurityWriteup"]["properties"]["proposal"]["enum"] == [PLAIN, SETTLE]
+    proposal = doc["components"]["schemas"]["SecurityWriteup"]["properties"]["proposal"]
+    assert proposal["type"] == "string" and "enum" not in proposal and "never says what the alert is" in proposal["description"]
 
 
 # ---------------------------------------------------------------- what a sentence may hold

@@ -22,7 +22,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 - Still writes the notice where a term is already missed, says by how many days in the system's figure, and refers it to the service manager.
 - Writes no notice for a change that is not approved, and says that a notice follows approval.
 - Saves the notices as a draft, and says it was saved only if the system's reply says so, with the version.
-- Ends with one proposal line: for the service manager to check and send; or for the service manager, a notice term is missed.
+- Ends with one proposal line that names what the service manager reads or decides first, the first of five that fits, filled from the read: where one notice term is missed, the notice to read first with its term, the days it is short and its last day to send (for two or more, the notices whose terms are missed); where a party has no notice term, whether and how it is told; where notices are due, the notice to read first, the one with the earliest last day to send; otherwise the list, where no notice is due. None sends a notice, approves it, moves the work or proposes a new date.
 
 ## What it does not do
 
@@ -48,10 +48,10 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated operator at its starting data, started with `OPERATOR_TODAY=2026-11-28`:
 
-- `CHG-9001`: work on 10 Dec 2026, 01:00 to 03:00. Three notices, all inside their terms: Orchard Road Surgery (`NT-4816`, last day 5 Dec 2026) and Tallowby Seed Merchants (`NT-4817`, last day 3 Dec 2026) under `TPL-N1`, and the 140 home lines served from the Orchard Road cabinet in Tallowby under `TPL-N2` (last day 7 Dec 2026). The first notice says the service is back by 10 Dec 2026 at 03:00 at the latest, because `NT-4816` asks for it. Proposal: for the service manager to check and send.
-- `CHG-9010`: work on 4 Dec 2026. Kestrel Print Works' contract asks for 10 days (`NT-4813`): the last day was 24 Nov 2026 and the term is missed by 4 days. The notice is still written. The regional notice, for the lines served from the Kestrel Hill radio site in Marlow Reach, is inside its term. Proposal: for the service manager, a notice term is missed.
-- `CHG-9011`: the service of Downland Freight loses a second path only and stays in service. One notice of reduced resilience under `TPL-N3`, last day 4 Dec 2026. Not a notice of an outage.
-- `CHG-9015`: one service keeps a path and its contract asks for no notice of that, and one service has no contract on file. No notice is written. The service manager decides whether the second customer is told.
+- `CHG-9001`: work on 10 Dec 2026, 01:00 to 03:00. Three notices, all inside their terms: Orchard Road Surgery (`NT-4816`, last day 5 Dec 2026) and Tallowby Seed Merchants (`NT-4817`, last day 3 Dec 2026) under `TPL-N1`, and the 140 home lines served from the Orchard Road cabinet in Tallowby under `TPL-N2` (last day 7 Dec 2026). The first notice says the service is back by 10 Dec 2026 at 03:00 at the latest, because `NT-4816` asks for it. Proposal: read the notice to CUS-1134 Tallowby Seed Merchants first, it is the first to go, by 3 Dec 2026.
+- `CHG-9010`: work on 4 Dec 2026. Kestrel Print Works' contract asks for 10 days (`NT-4813`): the last day was 24 Nov 2026 and the term is missed by 4 days. The notice is still written. The regional notice, for the lines served from the Kestrel Hill radio site in Marlow Reach, is inside its term. Proposal: read the notice to CUS-1129 Kestrel Print Works first, NT-4813 is missed by 4 days, its last day to send was 24 Nov 2026.
+- `CHG-9011`: the service of Downland Freight loses a second path only and stays in service. One notice of reduced resilience under `TPL-N3`, last day 4 Dec 2026. Not a notice of an outage. Proposal: read the notice to CUS-1135 Downland Freight first, it is the first to go, by 4 Dec 2026.
+- `CHG-9015`: one service keeps a path and its contract asks for no notice of that, and one service has no contract on file. No notice is written. The service manager decides whether the second customer is told. Proposal: decide whether and how CUS-1132 Reach Valley Timber is told before the notices go, no notice term is held for its service.
 - `CHG-9012`: not approved. No notice is drafted and nothing is saved.
 
 Everyone and everything in the simulated operator is simulated.

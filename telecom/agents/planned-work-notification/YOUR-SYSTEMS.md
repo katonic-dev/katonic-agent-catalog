@@ -58,7 +58,8 @@ The workflow works out nothing. Every party, its order, its notice term, the tem
 
 - the change is not approved, or is already carried out: a notice follows approval;
 - a row marked inside the term or term missed holds no text of its notice;
-- a mark, a template id or the proposal is not one of the fixed choices, a row names nobody told, or there is no row;
+- a mark or a template id is not one of the fixed choices, a row names nobody told, or there is no row;
+- the proposal is not the one the read of the planned work calls for: the notice whose term is missed, with its term, the days short and its last day; otherwise whether and how a party with no notice term is told; otherwise the notice that is the first to go, by its last day; otherwise the list, where no notice is due;
 - the system holds no such change.
 
 Your layer makes the same checks, or the code step before the save does.

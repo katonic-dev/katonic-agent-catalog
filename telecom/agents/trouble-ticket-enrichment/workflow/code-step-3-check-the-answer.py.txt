@@ -18,8 +18,11 @@ STATUS_WORDS = {"inProgress": "in progress", "acknowledged": "acknowledged", "pe
                 "resolved": "resolved", "closed": "closed", "cancelled": "cancelled", "rejected": "rejected"}
 GROUPS = (("affected", "affected"), ("checked, nothing found", "checked_nothing_found"),
           ("changed in the window for another reason", "changed_for_another_reason"), ("not checked", "not_checked"))
-OWNER = "for the engineer who owns the ticket"
-SETTLE = "for the engineer, with a point that needs settling first"
+SETTLE_SITE = "settle the site first, the ticket names %s and the alarms are at %s"
+DECIDE_TEST = "decide whether to run a test of the service, the records hold no alarm on the ticket's equipment"
+CHECK_CHANGE = "check change %s first, it ended %s before the first alarm"
+READ_PAST = "read past ticket %s first, the system matched it on the same model and probable cause"
+FIRST_ALARM = "start from the first alarm on the ticket's equipment, %s, raised %s"
 ONLY_PROOF = "The only proof is the report this ticket was opened on"
 READ_KEYS = ("id", "name", "status", "creationDate", "note", "relatedEntity", "alarms_in_window", "alarm_figures_worked_out",
              "site_check_worked_out", "changes_carried_out_in_the_seven_days_before", "changes_approved_and_not_carried_out",
@@ -302,8 +305,28 @@ def findings(ticket, judged):
     return rows
 
 
-def proposal(rows):
-    return SETTLE if any(row["mark"] in ("disagree", "missing") for row in rows) else OWNER
+def _hours(n):
+    return "less than 1 hour" if n < 1 else "1 hour" if n == 1 else "%d hours" % n
+
+
+def proposal(ticket):
+    """The next step for the engineer, the first of five that fits, each filled from the system's fields. It names a step
+    and decides nothing: never a cause, never a fix."""
+    ticket = _loaded(ticket)
+    site = ticket["site_check_worked_out"]
+    if site.get("records_agree") is False:
+        return SETTLE_SITE % (site.get("site_named_on_the_ticket"), " and ".join(site.get("sites_of_the_alarms_on_the_ticket_equipment") or []))
+    first = ticket["alarm_figures_worked_out"].get("first_alarm_on_the_ticket_equipment")
+    if not first:
+        return DECIDE_TEST
+    carried = ticket["changes_carried_out_in_the_seven_days_before"].get("items") or []
+    if carried:
+        last = min(carried, key=lambda c: c.get("hours_before_first_alarm", 0))
+        return CHECK_CHANGE % (last["id"], _hours(last.get("hours_before_first_alarm", 0)))
+    past = ticket["similar_past_tickets"].get("items") or []
+    if past:
+        return READ_PAST % past[0]["id"]
+    return FIRST_ALARM % (first["id"], when(first["alarmRaisedTime"]))
 
 
 def summary_lines(ticket, judged):
@@ -366,7 +389,7 @@ def save_body(ticket, judged):
     ticket = _loaded(ticket)
     rows, groups = findings(ticket, judged), service_groups(ticket)
     return {"ticket_id": ticket["id"], "summary": "\n".join(summary_lines(ticket, judged)), "findings": rows, **groups,
-            "proposal": proposal(rows), "drafted_by": AUTHOR}
+            "proposal": proposal(ticket), "drafted_by": AUTHOR}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python

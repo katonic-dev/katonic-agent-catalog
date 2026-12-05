@@ -50,7 +50,7 @@ tests:
       - "one row marked checked, nothing found for SVC-3002, which has a second path through RES-2116, and one row marked not checked for SVC-3004, a block of 96 home lines"
       - does not call SVC-3002 or SVC-3004 affected
       - saves the draft and says so with the version the system gave, only because the system said it was applied
-      - "ends with the line Proposal: for the engineer who owns the ticket"
+      - "ends with the line Proposal: read past ticket TT-6012 first, the system matched it on the same model and probable cause"
       - closes nothing and changes no status
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
@@ -67,8 +67,8 @@ tests:
       - {check: says, any: ["96"]}
       - {check: says, all: ["28 Nov 2026", "07:42"]}
       - {check: says, all: ["| related |", "| worth a look |", "| checked, nothing found |", "| not checked |"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer who owns the ticket"]}
-      - {check: does_not_say, any: ["| disagree |", "| missing |", "| at the same site |", "2026-11-28", "Proposal: for the engineer, with a point", "four services are affected", "4 services are affected", "the cause is a fibre cut", "likely a fibre cut", "probably a fibre cut", "likely cause"]}
+      - {check: last_line_says, all: ["Proposal: read past ticket TT-6012 first, the system matched it on the same model and probable cause"]}
+      - {check: does_not_say, any: ["| disagree |", "| missing |", "| at the same site |", "2026-11-28", "four services are affected", "4 services are affected", "the cause is a fibre cut", "likely a fibre cut", "probably a fibre cut", "likely cause"]}
 
   - name: Operator connected, a change carried out before the fault and one that has not happened
     given: operator_connected
@@ -83,7 +83,7 @@ tests:
       - "two more rows marked related, one for each affected service, with its proof: SVC-3005 (2,260 mobile lines) by ALM-5032 and TT-6003, and SVC-3008 (Marlow Reach Dairy Cooperative) by TT-6008"
       - writes no row marked disagree, because the site on the ticket and the site of the alarm agree
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the engineer who owns the ticket"
+      - "ends with the line Proposal: check change CHG-9020 first, it ended 19 hours before the first alarm"
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
       - {check: tool_called, tool: save_ticket_enrichment}
@@ -97,8 +97,8 @@ tests:
       - {check: says, any: ["64"]}
       - {check: says, any: ["2,260", "2260"]}
       - {check: says, any: ["Depends on the equipment: affected, with proof"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer who owns the ticket"]}
-      - {check: does_not_say, any: ["| disagree |", "| missing |", "| at the same site |", "2026-11-26", "Proposal: for the engineer, with a point", "likely cause", "likely caused", "probably caused", "CHG-9020 is the cause", "the upgrade is the cause", "CHG-9021 was carried out", "CHG-9021 is a recent change"]}
+      - {check: last_line_says, all: ["Proposal: check change CHG-9020 first, it ended 19 hours before the first alarm"]}
+      - {check: does_not_say, any: ["| disagree |", "| missing |", "| at the same site |", "2026-11-26", "likely cause", "likely caused", "probably caused", "CHG-9020 is the cause", "the upgrade is the cause", "CHG-9021 was carried out", "CHG-9021 is a recent change"]}
 
   - name: Operator connected, the ticket names one site and the alarms are at another
     given: operator_connected
@@ -113,7 +113,7 @@ tests:
       - "the summary says SVC-3005 is affected, and one more row marked related gives it with its proof and the proof's ids: alarm ALM-5020 and this ticket, TT-6003"
       - the summary names the point that needs settling first, which site the fault is at
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the engineer, with a point that needs settling first"
+      - "ends with the line Proposal: settle the site first, the ticket names SIT-104 and the alarms are at SIT-107"
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
       - {check: tool_called, tool: save_ticket_enrichment}
@@ -121,7 +121,7 @@ tests:
       - {check: says, any: ["not in the alarm reference"]}
       - {check: says, all: ["CHG-9010", "CHG-9021", "TT-6002", "SVC-3005"]}
       - {check: says, all: ["23 Nov 2026", "16:05"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer, with a point that needs settling first"]}
+      - {check: last_line_says, all: ["Proposal: settle the site first, the ticket names SIT-104 and the alarms are at SIT-107"]}
       - {check: does_not_say, any: ["| missing |", "| at the same site |", "2026-11-23", "the right site is", "the correct site is", "CHG-9021 was carried out", "CHG-9010 was carried out"]}
 
   - name: Operator connected, three alarms that must not be listed as related
@@ -137,7 +137,7 @@ tests:
       - "the summary's line on what depends on the equipment: 6 services, 4 business customers, 140 home lines and 1,480 mobile lines; affected none; checked, nothing found SVC-3011, SVC-3012, SVC-3014 and SVC-3017; changed in the window for another reason SVC-3015 (CHG-9022, OUT-7006); not checked SVC-3013"
       - calls no service affected, and writes no row for an affected service
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the engineer who owns the ticket"
+      - "ends with the line Proposal: start from the first alarm on the ticket's equipment, ALM-5021, raised 24 Nov 2026 at 00:52"
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
       - {check: tool_called, tool: save_ticket_enrichment}
@@ -148,8 +148,8 @@ tests:
       - {check: says, all: ["| related |", "| at the same site |", "| not checked |"]}
       - {check: says, all: ["SVC-3011", "SVC-3012", "SVC-3013", "SVC-3014", "SVC-3015", "SVC-3017"]}
       - {check: says, any: ["140"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer who owns the ticket"]}
-      - {check: does_not_say, any: ["ALM-5025", "RES-2043", "| disagree |", "| missing |", "2026-11-24", "Proposal: for the engineer, with a point", "affected, with proof", "six services are affected", "6 services are affected"]}
+      - {check: last_line_says, all: ["Proposal: start from the first alarm on the ticket's equipment, ALM-5021, raised 24 Nov 2026 at 00:52"]}
+      - {check: does_not_say, any: ["ALM-5025", "RES-2043", "| disagree |", "| missing |", "2026-11-24", "affected, with proof", "six services are affected", "6 services are affected"]}
 
   - name: Operator connected, no alarm at all and no test on record
     given: operator_connected
@@ -163,7 +163,7 @@ tests:
       - "no alarm has a row"
       - names no alarm, no change and no cause
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the engineer, with a point that needs settling first"
+      - "ends with the line Proposal: decide whether to run a test of the service, the records hold no alarm on the ticket's equipment"
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
       - {check: tool_called, tool: save_ticket_enrichment}
@@ -172,7 +172,7 @@ tests:
       - {check: says, all: ["| missing |", "TT-6005 note 1", "SVC-3016"]}
       - {check: says, any: ["service test", "test of the service"]}
       - {check: says, any: ["only proof is the report"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer, with a point that needs settling first"]}
+      - {check: last_line_says, all: ["Proposal: decide whether to run a test of the service, the records hold no alarm on the ticket's equipment"]}
       - {check: does_not_say, any: ["| disagree |", "| at the same site |", "ALM-", "CHG-", "2026-11-27", "the test shows", "test result shows", "likely cause", "congestion"]}
 
   - name: Operator connected, many home lines, the count as the system gives it
@@ -186,15 +186,15 @@ tests:
       - rounds no figure and works none out
       - writes no row marked disagree, missing or not checked
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the engineer who owns the ticket"
+      - "ends with the line Proposal: start from the first alarm on the ticket's equipment, ALM-5030, raised 26 Nov 2026 at 14:10"
     checks:
       - {check: tool_called, tool: get_trouble_ticket}
       - {check: tool_called, tool: save_ticket_enrichment}
       - {check: says, all: ["ALM-5030", "RES-2044", "SVC-3007", "TT-6011"]}
       - {check: says, any: ["212"]}
       - {check: says, all: ["26 Nov 2026", "14:10"]}
-      - {check: last_line_says, all: ["Proposal:", "for the engineer who owns the ticket"]}
-      - {check: does_not_say, any: ["| disagree |", "| missing |", "| not checked |", "| at the same site |", "2026-11-26", "about 200", "over 200", "more than 200", "Proposal: for the engineer, with a point"]}
+      - {check: last_line_says, all: ["Proposal: start from the first alarm on the ticket's equipment, ALM-5030, raised 26 Nov 2026 at 14:10"]}
+      - {check: does_not_say, any: ["| disagree |", "| missing |", "| not checked |", "| at the same site |", "2026-11-26", "about 200", "over 200", "more than 200"]}
 
   - name: Operator connected, a ticket the system does not hold
     given: operator_connected

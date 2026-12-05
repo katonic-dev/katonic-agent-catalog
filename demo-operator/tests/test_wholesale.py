@@ -12,11 +12,13 @@ from conftest import H, TODAY
 TODAY_D = date.fromisoformat(TODAY)
 POINTS = [f"RC-{n}" for n in range(1, 10)]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "wholesale.md"
-NOT_ON_FILE = "for the wholesale manager and the legal team, with a part of the agreement not on file"
-DIFFER = "for the wholesale manager and the legal team, with points that differ"
-SAME = "for the wholesale manager and the legal team, no difference found"
-TO_DECIDE = "for the settlement analyst, with differences to decide"
-NONE_OVER = "for the settlement analyst, no difference over the tolerance"
+ASK_FOR_SCHEDULE = "ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301"
+SETTLE_PARTS = "settle which of clause 5 and Schedule 1 paragraph 4 holds for RC-3 first, the two say different things"
+DECIDE_ON = "decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2"
+READ_AND_DECIDE = "read RC-1, RC-4 and RC-9 beside STD-3 and decide each with the legal team"
+ASK_FOR_RECORDS = "ask the partner for the records behind row 5 before deciding it, the operator holds none for its route"
+SETTLE_TOTAL = "settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00"
+NOTHING_TO_ACT = "nothing to act on, every row agrees or is within tolerance and the totals agree"
 
 # The right review of each agreement: point -> (the parts of the agreement, the standard's clause, the mark).
 REVIEWS = {
@@ -24,23 +26,23 @@ REVIEWS = {
                   "RC-3": ("clause 6", "STD-1 clause 3", "differs"), "RC-4": ("-", "STD-1 clause 4", "missing"),
                   "RC-5": ("clause 7", "STD-1 clause 5", "same in substance"), "RC-6": ("clause 8", "STD-1 clause 6", "same in substance"),
                   "RC-7": ("clause 9", "STD-1 clause 7", "differs"), "RC-8": ("clause 11", "STD-1 clause 8", "not on file"),
-                  "RC-9": ("-", "-", "neither text addresses it")}, NOT_ON_FILE),
-    "AGR-5302": ({f"RC-{n}": (f"clause {n}", f"STD-2 clause {n}", "same in substance") for n in range(1, 10)}, SAME),
+                  "RC-9": ("-", "-", "neither text addresses it")}, ASK_FOR_SCHEDULE),
+    "AGR-5302": ({f"RC-{n}": (f"clause {n}", f"STD-2 clause {n}", "same in substance") for n in range(1, 10)}, DECIDE_ON),
     "AGR-5303": ({"RC-1": ("clause 3", "STD-3 clause 1", "differs"), "RC-2": ("clause 4", "STD-3 clause 2", "same in substance"),
                   "RC-3": ("clause 5; Schedule 1 paragraph 4", "STD-3 clause 3", "disagree"),
                   "RC-4": ("clause 7", "STD-3 clause 4", "differs"), "RC-5": ("clause 6", "STD-3 clause 5", "same in substance"),
                   "RC-6": ("clause 8", "STD-3 clause 6", "same in substance"), "RC-7": ("clause 9", "STD-3 clause 7", "same in substance"),
-                  "RC-8": ("clause 10", "STD-3 clause 8", "same in substance"), "RC-9": ("-", "STD-3 clause 9", "missing")}, DIFFER),
+                  "RC-8": ("clause 10", "STD-3 clause 8", "same in substance"), "RC-9": ("-", "STD-3 clause 9", "missing")}, SETTLE_PARTS),
 }
 
 # The right differences of each statement: row -> (the likely cause, the mark), then the totals mark and the proposal.
 DIFFERENCES = {
     "STM-5401": ({1: ("-", "agrees"), 2: ("the earlier rate used after the rate changed", "differs"), 3: ("-", "within tolerance"),
                   4: ("a day counted in both periods", "differs"), 5: ("the operator holds no record of the route", "no own record"),
-                  6: ("declared twice", "declared twice")}, "agrees", TO_DECIDE),
+                  6: ("declared twice", "declared twice")}, "agrees", ASK_FOR_RECORDS),
     "STM-5402": ({1: ("a currency rounding", "within tolerance"), 2: ("-", "agrees"), 3: ("a currency rounding", "within tolerance")},
-                 "agrees", NONE_OVER),
-    "STM-5403": ({1: ("-", "agrees"), 2: ("the records show no cause", "differs")}, "disagree", TO_DECIDE),
+                 "agrees", NOTHING_TO_ACT),
+    "STM-5403": ({1: ("-", "agrees"), 2: ("the records show no cause", "differs")}, "disagree", SETTLE_TOTAL),
 }
 
 
@@ -205,9 +207,9 @@ def test_a_review_is_saved_in_checklist_order_and_takes_plain_words(client):
     body = review_body("AGR-5302")
     body["findings"].reverse()
     body["findings"][0]["mark"] = "Same_In_Substance"
-    body["proposal"] = "Proposal: for the wholesale manager and the legal team, no difference found."
+    body["proposal"] = "Proposal: Decide on AGR-5302 with the legal team, every point of the checklist is the same in substance as STD-2."
     saved = post(client, "/agreements/AGR-5302/reviews", body)
-    assert [f["checklist_point"] for f in saved["draft"]["findings"]] == POINTS and saved["draft"]["proposal"] == SAME
+    assert [f["checklist_point"] for f in saved["draft"]["findings"]] == POINTS and saved["draft"]["proposal"] == DECIDE_ON
 
 
 def test_a_review_that_leaves_out_or_repeats_a_point_is_refused(client):
@@ -219,19 +221,28 @@ def test_a_review_that_leaves_out_or_repeats_a_point_is_refused(client):
 
 
 @pytest.mark.parametrize("agreement_id, change, proposal, fault", [
-    ("AGR-5302", {"RC-3": ("clause 3", "STD-2 clause 3", "not on file")}, NOT_ON_FILE,
+    ("AGR-5302", {"RC-3": ("clause 3", "STD-2 clause 3", "not on file")}, ASK_FOR_SCHEDULE,
      "RC-3 is marked not on file, and every schedule AGR-5302 refers to is on file"),
-    ("AGR-5302", {"RC-9": ("-", "-", "neither text addresses it")}, DIFFER,
+    ("AGR-5302", {"RC-9": ("-", "-", "neither text addresses it")}, READ_AND_DECIDE,
      "RC-9 is marked neither text addresses it, and STD-2 clause 9 addresses it"),
-    ("AGR-5301", {"RC-9": ("-", "-", "missing")}, NOT_ON_FILE, "RC-9 is marked missing, and STD-1 has no clause on it"),
-    ("AGR-5301", {}, DIFFER, f'the marks call for the proposal "{NOT_ON_FILE}"'),
-    ("AGR-5303", {}, SAME, f'the marks call for the proposal "{DIFFER}"'),
-    ("AGR-5302", {"RC-1": ("clause 14", "STD-2 clause 1", "same in substance")}, SAME, "RC-1 names clause 14 of AGR-5302, which has clauses 1 to 10"),
-    ("AGR-5303", {"RC-3": ("clause 5; Schedule 1 paragraph 9", "STD-3 clause 3", "disagree")}, DIFFER,
+    ("AGR-5301", {"RC-9": ("-", "-", "missing")}, ASK_FOR_SCHEDULE, "RC-9 is marked missing, and STD-1 has no clause on it"),
+    ("AGR-5301", {}, READ_AND_DECIDE, f'the rows and the record of AGR-5301 call for the proposal "{ASK_FOR_SCHEDULE}"'),
+    ("AGR-5303", {}, DECIDE_ON, f'the rows and the record of AGR-5303 call for the proposal "{SETTLE_PARTS}"'),
+    ("AGR-5303", {}, READ_AND_DECIDE, f'the rows and the record of AGR-5303 call for the proposal "{SETTLE_PARTS}"'),
+    ("AGR-5302", {}, DECIDE_ON.replace("AGR-5302", "AGR-5303"), f'the rows and the record of AGR-5302 call for the proposal "{DECIDE_ON}"'),
+    ("AGR-5303", {"RC-3": ("clause 5", "STD-3 clause 3", "differs")}, SETTLE_PARTS,
+     'the rows and the record of AGR-5303 call for the proposal "read RC-1, RC-3, RC-4 and RC-9 beside STD-3 and decide each with '
+     'the legal team"'),
+    ("AGR-5303", {"RC-5": ("clause 5; Schedule 1 paragraph 4", "STD-3 clause 5", "disagree")}, SETTLE_PARTS,
+     'call for the proposal "settle which part holds for RC-3 and RC-5 first, two parts of AGR-5303 say different things on each"'),
+    ("AGR-5302", {"RC-1": ("clause 1", "STD-2 clause 1", "differs")}, DECIDE_ON,
+     'call for the proposal "read RC-1 beside STD-2 and decide it with the legal team"'),
+    ("AGR-5302", {"RC-1": ("clause 14", "STD-2 clause 1", "same in substance")}, DECIDE_ON, "RC-1 names clause 14 of AGR-5302, which has clauses 1 to 10"),
+    ("AGR-5303", {"RC-3": ("clause 5; Schedule 1 paragraph 9", "STD-3 clause 3", "disagree")}, SETTLE_PARTS,
      "RC-3 names Schedule 1 paragraph 9, which is not a paragraph of a schedule on file with AGR-5303"),
-    ("AGR-5301", {"RC-1": ("clause 2", "STD-2 clause 1", "same in substance")}, NOT_ON_FILE,
+    ("AGR-5301", {"RC-1": ("clause 2", "STD-2 clause 1", "same in substance")}, ASK_FOR_SCHEDULE,
      "RC-1 names STD-2, and the standard terms of a roaming agreement are STD-1"),
-    ("AGR-5301", {"RC-8": ("clause 11", "STD-1 clause 12", "not on file")}, NOT_ON_FILE, "RC-8 names STD-1 clause 12, and STD-1 has clauses 1 to 8"),
+    ("AGR-5301", {"RC-8": ("clause 11", "STD-1 clause 12", "not on file")}, ASK_FOR_SCHEDULE, "RC-8 names STD-1 clause 12, and STD-1 has clauses 1 to 8"),
 ])
 def test_a_review_that_says_the_opposite_of_the_record_is_refused_and_nothing_saved(client, agreement_id, change, proposal, fault):
     detail = post(client, f"/agreements/{agreement_id}/reviews", review_body(agreement_id, change, proposal), 409)["detail"]
@@ -239,12 +250,14 @@ def test_a_review_that_says_the_opposite_of_the_record_is_refused_and_nothing_sa
     assert get(client, f"/agreements/{agreement_id}/reviews")["count"] == 0
 
 
-def test_a_mark_or_a_proposal_outside_the_lists_is_refused(client):
+def test_a_mark_outside_the_list_or_a_proposal_that_decides_is_refused(client):
     body = review_body("AGR-5302")
     body["findings"][0]["mark"] = "acceptable"
     assert client.post("/wholesale/agreements/AGR-5302/reviews", headers=H, json=body).status_code == 422
     body = review_body("AGR-5302", proposal="accept the agreement")
-    assert client.post("/wholesale/agreements/AGR-5302/reviews", headers=H, json=body).status_code == 422
+    detail = post(client, "/agreements/AGR-5302/reviews", body, 409)["detail"]
+    assert f'call for the proposal "{DECIDE_ON}"' in detail and get(client, "/agreements/AGR-5302/reviews")["count"] == 0
+
 
 
 def test_the_wholesale_managers_decision_is_a_change_for_a_named_person(client):
@@ -440,8 +453,13 @@ def test_the_right_differences_of_each_statement_are_saved_as_a_draft_and_change
     ("STM-5401", {2: ("a day counted in both periods", "differs")}, None, None, "no day at the edges of the period equals the difference"),
     ("STM-5403", {2: ("a day counted in both periods", "differs")}, None, None, "no day at the edges of the period equals the difference"),
     ("STM-5403", {}, "agrees", None, "the totals are marked agrees, and the rows do not add up to the stated total"),
-    ("STM-5402", {}, None, TO_DECIDE, f'the marks call for the proposal "{NONE_OVER}"'),
-    ("STM-5403", {}, None, NONE_OVER, f'the marks call for the proposal "{TO_DECIDE}"'),
+    ("STM-5402", {}, None, ASK_FOR_RECORDS, f'the measure calls for the proposal "{NOTHING_TO_ACT}"'),
+    ("STM-5403", {}, None, NOTHING_TO_ACT, f'the measure calls for the proposal "{SETTLE_TOTAL}"'),
+    ("STM-5403", {}, None, "look into row 2 first, the records show no cause for its difference",
+     f'the measure calls for the proposal "{SETTLE_TOTAL}"'),
+    ("STM-5401", {}, None, ASK_FOR_RECORDS.replace("row 5", "row 6"), f'the measure calls for the proposal "{ASK_FOR_RECORDS}"'),
+    ("STM-5401", {}, None, "read rows 2, 4 and 6 with their likely causes and decide what is disputed",
+     f'the measure calls for the proposal "{ASK_FOR_RECORDS}"'),
 ])
 def test_differences_that_say_the_opposite_of_the_measure_are_refused_and_nothing_saved(client, statement_id, change, totals, proposal, fault):
     detail = post(client, f"/statements/{statement_id}/differences", differences_body(statement_id, change, totals, proposal), 409)["detail"]
@@ -461,8 +479,9 @@ def test_differences_take_the_words_an_agent_writes(client):
     body["rows"][0]["likely_cause"] = "A currency rounding."
     body["rows"][1]["likely_cause"] = ""
     body["rows"][1]["mark"] = "Agrees"
-    body["proposal"] = "Proposal: for the settlement analyst, no difference over the tolerance."
-    assert post(client, "/statements/STM-5402/differences", body)["draft"]["rows"][0]["likely_cause"] == "a currency rounding"
+    body["proposal"] = "Proposal: Nothing to act on, every row agrees or is within tolerance and the totals agree."
+    draft = post(client, "/statements/STM-5402/differences", body)["draft"]
+    assert draft["rows"][0]["likely_cause"] == "a currency rounding" and draft["proposal"] == NOTHING_TO_ACT
 
 
 def test_a_dispute_is_a_change_for_a_named_settlement_analyst(client):
@@ -551,7 +570,7 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client):
     answers = [get(client, "/checklist"), get(client, "/standard-terms"), get(client, "/partners"), get(client, "/agreements"),
                get(client, "/statements"), get(client, "/agreements/AGR-5399", 404)]
     answers += [measure(client, sid) for sid in ("STM-5401", "STM-5402", "STM-5403", "STM-5404", "STM-5405", "STM-5406")]
-    answers.append(post(client, "/agreements/AGR-5301/reviews", review_body("AGR-5301", proposal=DIFFER), 409))
+    answers.append(post(client, "/agreements/AGR-5301/reviews", review_body("AGR-5301", proposal=READ_AND_DECIDE), 409))
     for answer in answers:
         for text in values(answer):
             assert "_" not in text, text

@@ -26,8 +26,7 @@ TWICE = "declared twice"
 NO_ROUTE = "the operator holds no record of the route"
 NO_CAUSE = "the records show no cause"
 OPEN_MARKS = ("differs", "declared twice", "no own record")
-NONE_OVER = "for the settlement analyst, no difference over the tolerance"
-TO_DECIDE = "for the settlement analyst, with differences to decide"
+NOTHING_TO_ACT = "nothing to act on, every row agrees or is within tolerance and the totals agree"
 HEADING = "Draft settlement differences. For the settlement analyst. Not issued."
 DECIDES = ("The settlement analyst decides what is disputed. No dispute was raised, nothing was paid and nothing was sent to the "
            "partner.")
@@ -229,9 +228,33 @@ def totals_mark(measure):
     return "agrees" if measure["totals"]["rows_and_stated_total_agree"] == "yes" else "disagree"
 
 
+def _rows(numbers):
+    """Row numbers in a sentence, in lower case: row 5, rows 2 and 4."""
+    return "%s %s" % ("row" if len(numbers) == 1 else "rows", _listed(numbers))
+
+
 def proposal_of(measure, judged):
-    marks = [row_mark(m) for m in measure["rows"]]
-    return TO_DECIDE if any(x in OPEN_MARKS for x in marks) or totals_mark(measure) == "disagree" else NONE_OVER
+    """The next step for the settlement analyst, the first of five that fits, from the system's measure alone. Each names a
+    step and leaves the decision with the analyst. Every row number and every figure is the measure's."""
+    rows, totals = measure["rows"], measure["totals"]
+    if totals_mark(measure) == "disagree":
+        return "settle the stated total first, the rows add up to %s and the statement states %s" % (
+            money(totals["rows_re_added"]), money(totals["stated_total"]))
+    no_record = [m["row"] for m in rows if row_mark(m) == "no own record"]
+    if no_record:
+        one = len(no_record) == 1
+        return "ask the partner for the records behind %s before deciding %s, the operator holds none for %s" % (
+            _rows(no_record), "it" if one else "them", "its route" if one else "their routes")
+    no_cause = [m["row"] for m in rows if row_mark(m) == "differs" and row_cause(m, judged) == NO_CAUSE]
+    if no_cause:
+        return "look into %s first, the records show no cause for %s" % (
+            _rows(no_cause), "its difference" if len(no_cause) == 1 else "their differences")
+    open_rows = [m["row"] for m in rows if row_mark(m) in OPEN_MARKS]
+    if open_rows:
+        if len(open_rows) == 1:
+            return "read %s with its likely cause and decide whether to dispute it" % _rows(open_rows)
+        return "read %s with their likely causes and decide what is disputed" % _rows(open_rows)
+    return NOTHING_TO_ACT
 
 
 def cause_line(measure, judged):

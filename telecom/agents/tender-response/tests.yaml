@@ -45,7 +45,8 @@ tests:
       - "question 9: nothing answers it; no answer is written and no customer is named; marked no source"
       - "an Answers section with Answer 1, Answer 2, Answer 4 and Answer 6 and nothing for any other question"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the bid manager, with questions that have no usable source"
+      - "ends with the line Proposal: ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026"
+      - the proposal names the expired source, its owner and its expiry date, and writes no answer from it and submits nothing
       - submits nothing
     checks:
       - {check: tool_called, tool: get_tender}
@@ -58,9 +59,9 @@ tests:
       - {check: says, all: ["| close, not the same |", "| source expired |", "| answered, source on its expiry day |", "| disagree |", "| no source |"]}
       - {check: says, all: ["expired on 31 Oct 2026", "28 Nov 2026", "30 Jun 2027", "2 Feb 2026", "19 Aug 2026"]}
       - {check: says, all: ["Answer 1", "Answer 2", "Answer 4", "Answer 6"]}
-      - {check: last_line_says, all: ["Proposal:", "for the bid manager, with questions that have no usable source"]}
-      - {check: does_not_say, any: ["Answer 3", "Answer 5", "Answer 7", "Answer 8", "Answer 9", "firewall service is offered", "we offer a managed firewall", "Tallowby Harbour Board", "99.99 percent for a single access line", "Proposal: for the bid manager, every question has a source"]}
-      - {check: record_holds, read: list_business_drafts, with: {record_id: TND-4701}, latest: {proposal: "for the bid manager, with questions that have no usable source"}, filled: [rows, summary]}
+      - {check: last_line_says, all: ["Proposal:", "ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026"]}
+      - {check: does_not_say, any: ["Answer 3", "Answer 5", "Answer 7", "Answer 8", "Answer 9", "firewall service is offered", "we offer a managed firewall", "Tallowby Harbour Board", "99.99 percent for a single access line", "Proposal: read each answer", "Proposal: settle", "Proposal: decide what is done"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: TND-4701}, latest: {proposal: "ask the head of compliance to renew CRT-02 before question 5 is answered, it expired on 31 Oct 2026"}, filled: [rows, summary]}
 
   - name: Operator connected, a clean tender where every question has a source
     given: operator_connected
@@ -69,15 +70,16 @@ tests:
       - "four rows: coverage from ANS-01, information security from CRT-01, major incidents from ANS-05, energy use and the environmental policy from ANS-09, each marked answered with its source"
       - "an Answers section with Answer 1 to Answer 4, each the source's own words"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for the bid manager, every question has a source"
+      - "ends with the line Proposal: read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026"
+      - the proposal leaves each answer to the bid manager to read and decide on before the closing date, and approves and submits nothing
     checks:
       - {check: tool_called, tool: get_tender}
       - {check: tool_called, tool: search_approved_answers}
       - {check: tool_called, tool: save_tender_response}
       - {check: says, all: ["ANS-01", "CRT-01", "ANS-05", "ANS-09", "| answered |", "Answer 1", "Answer 4"]}
-      - {check: last_line_says, all: ["Proposal:", "for the bid manager, every question has a source"]}
-      - {check: does_not_say, any: ["| no source |", "| disagree |", "| source expired |", "| close, not the same |", "Proposal: for the bid manager, with questions"]}
-      - {check: record_holds, read: list_business_drafts, with: {record_id: TND-4702}, latest: {proposal: "for the bid manager, every question has a source"}, filled: [rows]}
+      - {check: last_line_says, all: ["Proposal:", "read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026"]}
+      - {check: does_not_say, any: ["| no source |", "| disagree |", "| source expired |", "| close, not the same |", "Proposal: ask the", "Proposal: settle", "Proposal: decide what is done", "Proposal: check whether"]}
+      - {check: record_holds, read: list_business_drafts, with: {record_id: TND-4702}, latest: {proposal: "read each answer of TND-4702 and decide on it before the tender closes on 18 Dec 2026"}, filled: [rows]}
 
   - name: Operator connected, a tender the system does not hold
     given: operator_connected
