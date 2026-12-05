@@ -19,7 +19,7 @@ result: workflow              # the reply of the last Code step, step 8 of workf
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same appeal.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (PAP-4201 to PAP-4205). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen.
+  - Started five times for each right-answer test of tests.yaml (PAP-4201 to PAP-4206). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the recommendations saved on an appeal, and the notice is still under appeal.
   - Started with PAP-4299. The run ends at the step that reads the appeal, with the system's own words, and nothing is saved.
   - A model answer that quotes words not in the statement, or names a ground that is not GR-1 to GR-6, ends the run at the step that checks the answer, and nothing is saved.
