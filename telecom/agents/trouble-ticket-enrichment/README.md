@@ -8,7 +8,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 | What starts it | A trouble ticket being opened, or handed to it |
 | How people meet it | An application: the Network operations desk. Staff can also start it from Work Room, Automations |
 | Reads from | The operator's assurance system: the trouble ticket with its whole case in one read |
-| Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were |
+| Changes | Saves a draft enrichment. The draft leaves the status and the notes of the ticket as they were. In the workflow, adding the summary to the ticket as a note waits for the approval of the engineer who owns the ticket |
 
 ## What it does
 
@@ -28,7 +28,7 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 ## What it does not do
 
 - Name a cause as found, or say which alarm is the root cause. It may say what a similar past ticket recorded as its cause, with that ticket's id. The engineer decides.
-- Close a ticket, change its status or add a note to it.
+- Close a ticket, change its status or add a note to it. The engineer who owns the ticket decides whether the summary is added to the ticket.
 - Run a test, or restart or change equipment.
 - Call a service affected because it rests on the faulty equipment.
 - Tell a customer anything.
@@ -37,13 +37,13 @@ Sets out what the operator's records hold about a trouble ticket, so that the en
 ## What you set up
 
 - A model for the Reasoning tier.
-- The operator's assurance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the inventory: the read of a ticket already returns the equipment, the service and what depends on them.
+- The operator's assurance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the inventory: the read of a ticket already returns the equipment, the service and what depends on them. The agent does not hold `add_trouble_ticket_note`: the workflow calls it after its approval step.
 - The Network operations desk, which sends the ticket's id, if you want to meet the agent through a screen.
 - On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
+This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt where there is a model step, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form, the approval step and the note after it, and what to check once the workflow is built.
 
 ## Try it
 
@@ -56,9 +56,10 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `TT-6005`: a customer reports slow service. No alarm in the window, no change, no similar ticket, and no service test on record. Marked missing. Proposal: decide whether to run a test of the service, the records hold no alarm on the ticket's equipment.
 - `TT-6006`: a cabinet's line terminal does not respond. 212 home lines depend on it, as the system counts them, and no business customer. Proposal: start from the first alarm on the ticket's equipment, ALM-5030, raised 26 Nov 2026 at 14:10.
 - `TT-6999`: the system holds no such ticket. Two sentences, and nothing is saved.
+- In the workflow, after a run for `TT-6002`, the engineer who owns the ticket approves, signed in as a second person: the ticket gets one note. Its first line gives the version the reply's "Saved:" line gives, "of the enrichment of TT-6002, drafted by Trouble Ticket Enrichment (workflow form), accepted by" and the engineer's name, and the summary lines of the reply follow, word for word. A run that is declined adds no note, and its draft stays on file.
 
 Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 
-The engineer who owns the ticket decides the cause and the fix, and closes the ticket. Where two records disagree, or something needed is missing, the engineer settles that first. An engineer decides whether to run a test. The proposal names where to look first, and the engineer decides whether to take that step. The agent decides nothing and changes nothing.
+The engineer who owns the ticket decides the cause and the fix, and closes the ticket. Where two records disagree, or something needed is missing, the engineer settles that first. An engineer decides whether to run a test. The proposal names where to look first, and the engineer decides whether to take that step. In the workflow, nothing is added to the ticket until the engineer who owns it approves, and then only the summary of the saved draft, word for word. The agent decides nothing and changes nothing.

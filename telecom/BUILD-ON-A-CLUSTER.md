@@ -37,7 +37,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | Connection | Tools in it | Operations the agents use |
 |---|---|---|
 | `Larkstone demo operator: inventory` | 14 | 3 |
-| `Larkstone demo operator: assurance` | 28 | 13 |
+| `Larkstone demo operator: assurance` | 28 | 14 |
 | `Larkstone demo operator: performance` | 14 | 10 |
 | `Larkstone demo operator: change` | 13 | 7 |
 | `Larkstone demo operator: customer` | 15 | 4 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 15 | 7 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
-That is 106 operations in all, three of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 107 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 ## Step 3: what waits for approval, before the first publish
 
@@ -103,6 +103,7 @@ No agent holds any other tool that changes a record of the operator. A workflow 
 | `send_planned_work_notice` | Planned Work Notification | The service manager |
 | `submit_regulatory_return` | Regulatory Return Preparation | The compliance officer |
 | `send_service_level_report` | Service Level Report | The service manager of the contract |
+| `add_trouble_ticket_note` | Trouble Ticket Enrichment | The engineer who owns the ticket |
 
 Whether the workspace also wants a "Requires approval" rule in Control Room, Policies for these is for the person who governs the workspace to decide.
 
@@ -163,13 +164,13 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Settlement Reconciliation](agents/settlement-reconciliation/) | wholesale | `get_settlement_statement`, `measure_statement_against_own_records`, `save_settlement_differences` | the arrival `settlement-statement`, or by hand | Settlement statement | `Reconcile settlement statement <statement_id> against the operator's own records.` | 8 |
 | [SIM Swap Check](agents/sim-swap-check/) | fraud | `get_sim_swap_request`, `get_identity_procedure`, `check_recent_sim_change`, `save_sim_swap_check` | the arrival `sim-swap-request`, or by hand | SIM swap request | `Check SIM swap request <request_id> against the identity procedure.` | 16 |
 | [Tender Response](agents/tender-response/) | business | `get_tender`, `search_approved_answers`, `save_tender_response` | a call, or by hand | Tender | `Prepare the response to tender <tender_id>.` | 7 |
-| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | assurance | `get_trouble_ticket`, `save_ticket_enrichment` | the arrival `trouble-ticket`, or by hand | Trouble ticket | `Prepare the summary of trouble ticket <ticket_id>.` | 11 |
+| [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/) | assurance | `get_trouble_ticket`, `save_ticket_enrichment`, and `add_trouble_ticket_note` after approval | the arrival `trouble-ticket`, or by hand | Trouble ticket | `Prepare the summary of trouble ticket <ticket_id>.` | 14 |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/) | wholesale | `get_agreement`, `get_standard_terms`, `get_review_checklist`, `save_agreement_review` | a call, or by hand | Agreement | `Review agreement <agreement_id> against the standard terms.` | 8 |
 
 Things to know:
 
 - **A workflow with an approval step.** After the reply comes an approval by the person the table of step 3 names, then the step that calls the held tool with the version of the draft the save step returned. The tester never approves or declines a run: a person approves one and declines one, and what the operator holds after each is checked.
-- **A run that drafts nothing ends before the save.** A record the system does not hold, or a case with nothing due, gives nothing to approve and nothing to send.
+- **A run that drafts nothing ends before the save.** A record the system does not hold, or a case with nothing due, gives nothing to approve, and the held step after the approval does not run: nothing is sent and nothing is added to a record.
 - **A start by a call.** Where the operator has no arrival for the case, start the workflow by hand to show a start by a call.
 - **A start by a clock.** After a test start, pause the schedule, and check after every publish that it is still paused.
 - **A start by an event.** Point a subscription (`POST <operator>/admin/subscriptions`) at the workflow's webhook and send the arrival, for example `POST <operator>/admin/simulate/trouble-ticket`. On a cluster the operator sends events only to a public `https` address, unless the host is listed in the operator's setting `OPERATOR_WEBHOOK_HOSTS`. Setting it means deploying the operator again, which puts its data back to the start: do it when no test is running.

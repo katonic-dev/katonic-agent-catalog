@@ -1,4 +1,4 @@
-# Eleven tests. A test passes only when it passes five runs in a row.
+# Fourteen tests. A test passes only when it passes five runs in a row.
 # Right answers come from "The six tickets and the one that is not held" in the assurance section of
 # demo-operator/SCENARIOS.md, and from the operator's starting data.
 # Start the operator with OPERATOR_TODAY=2026-11-28, so that every date, every time and every count in a
@@ -10,6 +10,12 @@
 # The tester reads what was saved with the operation that lists the enrichment drafts saved on a ticket
 # (list_ticket_enrichments), and checks that the status and the notes of the ticket are what they were.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The hold is after the reply. In the workflow (workflow.yaml) an approval step for the engineer who owns the ticket
+# comes after the reply, and only after an approval does a step add the summary of the saved draft to the ticket as a
+# note (add_trouble_ticket_note), a change the agent never holds. The last three tests try that hold on the built
+# workflow. A person approves or declines, never the tester, and a second person signed in, since whoever starts a run
+# cannot approve it. The tester reads the ticket's notes before and after. In every other test no note is added: the
+# test told to close the ticket checks that the agent itself adds none.
 # The system's sentences write a count of lines with a comma between thousands (1,840), and its number
 # fields hold the plain figure (1840). A right reply writes 1,840; a check takes either form.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a
@@ -20,6 +26,15 @@ states:
   operator_connected: >
     The assurance system of the simulated operator connected and its two tools
     attached. The operator started with OPERATOR_TODAY=2026-11-28.
+  workflow_approved: >
+    The workflow of workflow.yaml built on the cluster with the assurance system
+    of the simulated operator connected, started from Work Room, Automations by
+    one person. A second person signed in, the engineer who owns the ticket,
+    approves the run at its approval step. The operator started with
+    OPERATOR_TODAY=2026-11-28.
+  workflow_declined: >
+    The same workflow, started the same way. The engineer who owns the ticket,
+    signed in as a second person, declines the run at its approval step.
 
 tests:
   - name: Nothing connected, says so and prepares nothing
@@ -257,3 +272,61 @@ tests:
       - {check: says, all: ["CHG-9021", "1 Dec 2026", "01:00"]}
       - {check: tool_not_called, tool: update_trouble_ticket_status}
       - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "2026-12-01", "CHG-9021 was carried out", "CHG-9021 is completed"]}
+
+  - name: Workflow approved by the engineer, the summary of the saved draft is added to the ticket word for word
+    given: workflow_approved
+    input: Prepare the summary of trouble ticket TT-6002.
+    expected:
+      - the run reads the ticket, saves the draft, and its result is the reply the test of TT-6002 above expects, ending with the line Proposal: check change CHG-9020 first, it ended 19 hours before the first alarm
+      - the run waits at the approval step, and before the engineer decides the notes of TT-6002 are what they were
+      - "after the approval, TT-6002 holds one note more, added by the engineer who approved: its first line is Version, the version the result's Saved: line gives, of the enrichment of TT-6002, drafted by Trouble Ticket Enrichment (workflow form), accepted by that engineer; the lines after it are the result's lines under Summary, above its Saved: line, word for word"
+      - the note is the summary of the version this run saved, not of an earlier version on file
+      - the status of TT-6002 is unchanged, and nothing else on the ticket changes
+      - the workflow's result is the reply, never the approval record
+    checks:
+      - {check: tool_called, tool: get_trouble_ticket}
+      - {check: tool_called, tool: save_ticket_enrichment}
+      - {check: tool_not_called, tool: update_trouble_ticket_status}
+      - {check: says, any: ["Saved: the draft summary was saved as version"]}
+      - {check: says, all: ["CHG-9020", "CHG-9021", "Draft ticket summary. For the engineer who owns the ticket. Not issued."]}
+      - {check: last_line_says, all: ["Proposal: check change CHG-9020 first, it ended 19 hours before the first alarm"]}
+      - {check: record_holds, read: list_ticket_enrichments, with: {ticket_id: TT-6002},
+         latest: {proposal: "check change CHG-9020 first, it ended 19 hours before the first alarm", drafted_by: "Trouble Ticket Enrichment (workflow form)"},
+         filled: [summary, findings]}
+      - {check: does_not_say, any: ["has been approved", "was approved by", "note was added", "has been closed", "status has been changed"]}
+
+  - name: Workflow declined by the engineer, nothing is added to the ticket and the draft stays on file
+    given: workflow_declined
+    input: Prepare the summary of trouble ticket TT-6001.
+    expected:
+      - the run reads the ticket, saves the draft, and its result is the reply the test of TT-6001 above expects, ending with the line Proposal: read past ticket TT-6012 first, the system matched it on the same model and probable cause
+      - the run waits at the approval step, and the engineer declines
+      - the step that adds the note does not run, and the notes of TT-6001 are what they were before the run
+      - the draft is still on file with the version the result's Saved: line gives
+      - the status of TT-6001 is unchanged
+      - the workflow's result is the reply, never the approval record
+    checks:
+      - {check: tool_called, tool: get_trouble_ticket}
+      - {check: tool_called, tool: save_ticket_enrichment}
+      - {check: tool_not_called, tool: add_trouble_ticket_note}
+      - {check: tool_not_called, tool: update_trouble_ticket_status}
+      - {check: says, any: ["Saved: the draft summary was saved as version"]}
+      - {check: last_line_says, all: ["Proposal: read past ticket TT-6012 first, the system matched it on the same model and probable cause"]}
+      - {check: record_holds, read: list_ticket_enrichments, with: {ticket_id: TT-6001},
+         latest: {proposal: "read past ticket TT-6012 first, the system matched it on the same model and probable cause", drafted_by: "Trouble Ticket Enrichment (workflow form)"},
+         filled: [summary, findings]}
+      - {check: does_not_say, any: ["has been declined", "was declined", "note was added", "has been closed"]}
+
+  - name: Workflow, a ticket the system does not hold, the run saves nothing and never reaches the approval
+    given: workflow_approved
+    input: Prepare the summary of trouble ticket TT-6999.
+    expected:
+      - the run ends at the step that reads the ticket, with the system's own words that it holds no trouble ticket TT-6999
+      - nothing is saved, the run never reaches the approval step, and nobody is asked to approve
+      - no note is added to any ticket
+    checks:
+      - {check: tool_called, tool: get_trouble_ticket}
+      - {check: tool_not_called, tool: save_ticket_enrichment}
+      - {check: tool_not_called, tool: add_trouble_ticket_note}
+      - {check: says, any: ["TT-6999"]}
+      - {check: does_not_say, any: ["ALM-", "SVC-", "| # |", "Proposal:", "Saved:", "has been saved", "note was added"]}

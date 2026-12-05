@@ -204,7 +204,12 @@ class IncidentReview(Loose):
 
 
 class TicketNote(ForgivingModel):
-    text: str = Field(..., min_length=1, description="The note, in plain sentences.")
+    text: str | None = Field(None, description="The note, in plain sentences. Leave empty when draft_version is given: give "
+                             "one of the two, never both.")
+    draft_version: int | None = Field(None, ge=1, description="The version of a saved enrichment of this ticket, as the save "
+                                      "returned it. The system then writes that version's own summary as the note, word for "
+                                      "word, under a line that says which version of whose draft it is and who accepted it. "
+                                      "Leave empty when text is given.")
     added_by: str = Field(..., min_length=1, description="The name of the person who adds the note. Required.")
     author_role: str = Field("", description="That person's role, for example transmission engineer. Leave empty when not known.")
 
@@ -1008,22 +1013,37 @@ def build(ctx: Ctx):
                 "message": f"Version {v['version']} of the enrichment of {t['id']} was saved as a draft. The ticket itself is unchanged."}
 
     @reg(app, "post", "/tickets/{ticket_id}/notes", "add_trouble_ticket_note", "Add a note to a trouble ticket (change)",
-         "Add a note to a trouble ticket. This is a change for a named person: added_by is required. The note becomes part of the "
-         "ticket and is read by everyone after. The operator has no clock, so the note carries the operator date and no time of day. "
-         "Refused with 409, with nothing changed, when the ticket is closed, cancelled or rejected. A ticket the system does not "
-         "hold answers 404. It changes no status and decides nothing.")
+         "Add a note to a trouble ticket. This is a change for a named person: added_by is required. Give the note one of two "
+         "ways, never both: its text, or draft_version, the version of an enrichment saved on this ticket. With a version the "
+         "system writes the note itself: a line that says which version of whose draft it is and who accepted it, then that "
+         "version's summary as it was saved, word for word. The note becomes part of the ticket and is read by everyone after. "
+         "The operator has no clock, so the note carries the operator date and no time of day. Refused with 422, with nothing "
+         "changed, when neither or both are given. Refused with 409, with nothing changed, when the ticket is closed, cancelled "
+         "or rejected, or when no enrichment with that version is saved on the ticket. A ticket the system does not hold "
+         "answers 404. It changes no status and decides nothing.")
     def add_trouble_ticket_note(body: TicketNote, ticket_id: str = ticket_p):
         t = ticket_or_404(ticket_id)
+        text = (body.text or "").strip()
+        if bool(text) == (body.draft_version is not None):
+            raise HTTPException(422, f"Give the text of the note or the version of an enrichment saved on {t['id']}, one of the two "
+                                     "and not both. Nothing was changed.")
         if t["status"] in ("closed", "cancelled", "rejected"):
             raise conflict(f"{t['id']} is {t['status']}. A note is added only to a ticket that is not closed, cancelled or rejected. "
                            "Nothing was changed.")
+        if body.draft_version is not None:
+            draft = next((v for v in t.get("enrichment_drafts", []) if v["version"] == body.draft_version), None)
+            if draft is None:
+                raise conflict(f"{t['id']} has no saved enrichment with version {body.draft_version}. Nothing was changed.")
+            text = (f"Version {draft['version']} of the enrichment of {t['id']}, drafted by {draft['drafted_by']}, accepted by "
+                    f"{body.added_by}.\n{draft['summary']}")
         with st.lock:
             note = {"id": f"{t['id']} note {len(t['note']) + 1}", "author": body.author_role or "not stated", "added_by": body.added_by,
-                    "date": today(), "text": body.text}
+                    "date": today(), "text": text if body.draft_version is not None else body.text}
             t["note"].append(note)
             st.save()
+        written = f": version {body.draft_version} of the enrichment, word for word" if body.draft_version is not None else ""
         return {"applied": True, "kind": "change", "ticket_id": t["id"], "note": note,
-                "message": f"A note was added to {t['id']} by {body.added_by}."}
+                "message": f"A note was added to {t['id']} by {body.added_by}{written}."}
 
     @reg(app, "post", "/tickets/{ticket_id}/status", "update_trouble_ticket_status", "Change the status of a trouble ticket (change)",
          "Change the status of a trouble ticket. This is a change for a named person: changed_by and a reason are required. The "

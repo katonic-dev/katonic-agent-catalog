@@ -7,7 +7,7 @@ summary: >
   around it and where each one sits, the changes on the same equipment, what
   depends on that equipment, the other open tickets and the similar past
   tickets. It prepares the summary for the engineer who owns the ticket. It
-  names no cause as found and closes nothing.
+  names no cause as found, closes nothing and adds nothing to the ticket.
 
 type: workflow
 form: event-triggered
@@ -26,6 +26,8 @@ platform:
 # the window with where it sits, the changes on the same equipment, the other
 # open tickets and the similar past tickets. So the agent holds no operation of
 # the inventory: the ticket's read already returns what those reads would give.
+# The agent never holds the operation that adds a note to a ticket. In the
+# workflow, that step comes after an approval step.
 needs:
   - id: assurance-system
     kind: api
@@ -45,10 +47,13 @@ demo_operator_systems: [assurance]
 stops_for_a_person:
   - The engineer who owns the ticket decides the cause and the fix. The agent names no cause as found, and says which alarm came first and where each alarm sits, never which one is the cause.
   - The engineer closes the ticket. The agent closes nothing, changes no status, adds no note, runs no test and touches no equipment.
+  - The engineer who owns the ticket accepts the summary or not. In the workflow, the summary is added to the ticket as a note only after that engineer approves, and it is the summary of the saved draft, word for word.
   - Where the ticket and the alarms name different sites, the agent shows both and chooses neither. The engineer settles it first.
   - Where the records hold no alarm for the ticket, the agent says what would settle it, a test of the service, and an engineer decides whether to run one.
 
 # Saving an enrichment is a draft kept with its author, a time and a version
 # number. It leaves the status and the notes of the ticket as they were.
+# Adding the summary to the ticket as a note is a change for the engineer who
+# owns the ticket and is not an operation of the agent: see workflow.yaml.
 changes:
   - {tool: save_ticket_enrichment, waits_for_approval: false}

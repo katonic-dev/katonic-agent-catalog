@@ -229,6 +229,26 @@ def test_tte_a_right_answer_passes_the_checks_of_its_test(client, ticket_id):
     assert read(client, "/assurance/tickets/%s" % ticket_id)["status"] == ticket["status"]
 
 
+def test_tte_after_an_approval_the_note_is_the_summary_the_reply_shows_word_for_word(client):
+    """The step after the approval (steps 10 and 11 of workflow/README.md, the steps of workflow.yaml) sends the ticket and
+    the version from the save's answer and no text. The note the system writes holds the reply's lines under Summary,
+    above its Saved: line, word for word. A declined run calls nothing: the notes stay as the save left them."""
+    before = read(client, "/assurance/tickets/TT-6002")
+    ticket, judged, body, saved, reply = tte_run(client, "TT-6002")
+    assert read(client, "/assurance/tickets/TT-6002")["note"] == before["note"]
+    tests = [t for t in agent_tests(TTE) if t["given"] == "workflow_approved" and t.get("input") == "Prepare the summary of trouble ticket TT-6002."]
+    assert len(tests) == 1 and failures(reply, tests[0]["checks"]) == [], reply
+    added = client.post("/assurance/tickets/%s/notes" % saved["ticket_id"], headers=H,
+                        json={"draft_version": saved["draft"]["version"], "added_by": "Maren Ostrell", "author_role": "engineer who owns the ticket"})
+    assert added.status_code == 200, added.text
+    note = added.json()["note"]
+    shown = reply.split("\nSaved: ")[0].split("Summary\n", 1)[1]
+    assert note["text"] == ("Version %d of the enrichment of TT-6002, drafted by Trouble Ticket Enrichment (workflow form), accepted by "
+                            "Maren Ostrell.\n%s" % (saved["draft"]["version"], shown))
+    after = read(client, "/assurance/tickets/TT-6002")
+    assert after["note"] == before["note"] + [note] and after["status"] == before["status"]
+
+
 def test_tte_a_ticket_with_no_alarm_quotes_the_note_that_no_test_was_run(client):
     *_, body, saved, reply = tte_run(client, "TT-6005")
     missing = [row for row in body["findings"] if row["mark"] == "missing"]
