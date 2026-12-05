@@ -29,7 +29,7 @@ def _flat(text: str) -> str:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The fixed city register of the invented authority. It holds the premises of the city with their address, district, "
+        "The fixed city register of the simulated authority. It holds the premises of the city with their address, district, "
         "zone (commercial, mixed use, residential, industrial) and whether they are in the heritage area; the businesses with "
         "their owner, their beneficial owners and their history; the residents, with the registry's vulnerability flag and "
         "its reason where one is recorded; the authority's staff with their roles; and the money owed to the authority (fines "

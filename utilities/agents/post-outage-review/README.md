@@ -44,14 +44,14 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `OUT-7004`: the recloser `REC-1211` locked out on 27 Nov 2026 at 16:20 and supply was fully back at 19:40. Customer minutes interrupted 57,130, the system's sum. Two gaps of 70 minutes each: the life-support call to `UP-4117` (NR-2 asks for 30) and the last 146 customers back after the estimate of 18:30. The call to `UP-4105`, 25 minutes after the start, is no gap. The cause as the crew recorded it: a branch on the overhead line at pole `PL-3307`. Proposal: ready for the review meeting.
 - `OUT-7007`: a lockout of `REC-1311` closed by the control room after 41 minutes. No gap. The crew's patrol found nothing, and the records name no cause. Proposal: the records name no cause.
 - `OUT-7001`: not restored. A short reply, and nothing is saved.
 - `OUT-7099`: the system holds no such outage. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

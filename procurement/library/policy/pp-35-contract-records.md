@@ -1,8 +1,8 @@
-# PP-35 Contract records (invented)
+# PP-35 Contract records (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-35 Contract records.** Each contract is held as a record and as its signed text; where they differ, both are kept until the category manager corrects the record.
 

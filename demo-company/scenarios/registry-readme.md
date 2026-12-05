@@ -1,6 +1,6 @@
 ## Table row
 
-| registry | /registry | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 118 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170, HR group 1's EMP-3100 to EMP-3137, HR group 2's EMP-3200 to EMP-3220 and HR group 3's EMP-3240 to EMP-3267 as named) with their positions, the positions with no holder, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
+| registry | /registry | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 118 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170, HR group 1's EMP-3100 to EMP-3137, HR group 2's EMP-3200 to EMP-3220 and HR group 3's EMP-3240 to EMP-3267 as named) with their positions, the positions with no holder, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the simulated banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
 
 ## Things to know
 

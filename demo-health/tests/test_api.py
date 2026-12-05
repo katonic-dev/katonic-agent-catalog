@@ -1,4 +1,4 @@
-"""The service as a whole: sign-in, the invented-data marks, the OpenAPI documents, reset and arrivals."""
+"""The service as a whole: sign-in, the simulated-data marks, the OpenAPI documents, reset and arrivals."""
 import json
 import re
 from datetime import date
@@ -32,7 +32,7 @@ def test_health_needs_no_key_and_gives_the_health_date(client):
     r = client.get("/health")
     body = r.json()
     assert r.status_code == 200 and body["health_date"] == TODAY and body["organisation"] == "Halverne Health"
-    assert r.headers["x-demo-data"] == "invented" and client.get("/healthz").status_code == 200
+    assert r.headers["x-demo-data"] == "simulated" and client.get("/healthz").status_code == 200
 
 
 def test_a_data_operation_needs_the_key_in_either_header(client):
@@ -50,10 +50,10 @@ def test_with_sign_in_off_no_key_is_needed():
     assert "sign-in is OFF" in c.get("/").text
 
 
-def test_every_json_answer_says_the_data_is_invented(client):
+def test_every_json_answer_says_the_data_is_simulated(client):
     for path in ("/registry/patients", "/registry/patients/PAT-1101", "/registry/patients/NOPE", "/admin/state"):
         r = client.get(path, headers=H)
-        assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented", path
+        assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated", path
 
 
 @pytest.mark.parametrize("system", ALL_SYSTEMS)
@@ -133,7 +133,7 @@ def test_ids_never_collide_across_record_sets():
 
 def test_the_landing_page_lists_every_system_and_shows_no_key(client):
     page = client.get("/").text
-    assert "Halverne Health (invented)" in page
+    assert "Halverne Health (simulated)" in page
     assert all(f"{system}/openapi.json" in page for system in ALL_SYSTEMS) and H["X-API-Key"] not in page
 
 

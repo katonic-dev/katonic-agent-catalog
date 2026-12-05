@@ -1,5 +1,5 @@
 """Legal, group 2 (legal/spec/02-matters.md): matters with their files and budgets, review batches with the lawyer list,
-outside counsel engagements and the firms' invoices, with the rules DF-, PV-, BG- and MB-. Everything is invented: no
+outside counsel engagements and the firms' invoices, with the rules DF-, PV-, BG- and MB-. Everything is simulated: no
 court, tribunal, law firm or party here is real."""
 
 from __future__ import annotations

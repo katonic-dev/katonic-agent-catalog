@@ -70,7 +70,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - **No segment named**: the run stops before any read and asks for the segment.
 - **A line named by its id**, such as `Prepare the retention entry for line LIN-1321.`: the run stops before any read. The line's row is in its segment's list.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

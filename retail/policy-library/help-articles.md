@@ -1,6 +1,6 @@
-# Help Articles (invented)
+# Help Articles (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the document of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the document of any real retailer.
 
 The help articles of Rowanmere Market's online shop, as the customer care team uses them. Twelve articles, HA-01 to HA-12.
 

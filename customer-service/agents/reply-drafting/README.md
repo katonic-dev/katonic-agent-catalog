@@ -56,11 +56,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Reply Drafting".
 - **The form.** One field, "Ticket": the ticket's id.
 - **What a run does.** It takes the message "Draft a reply for" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word. No step waits for a person: the adviser sends the reply from the service desk's own tool.
-- **What else starts it.** A call from the service desk's own tool, when a customer's message arrives on a ticket. The invented company raises no arrival for that.
+- **What else starts it.** A call from the service desk's own tool, when a customer's message arrives on a ticket. The simulated company raises no arrival for that.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `TKT-4121`: Callum Rees asks when the rest of ORD-4521 will arrive; line 2 is short by 10, the balance promised for 2 Dec 2026; KB-6 reviewed exactly 365 days before, current. Proposal: reply ready to check and send.
 - `TKT-4122`: RFD-4611 pending; KB-12 current, KB-27 not current. Proposal: a decision is needed before the reply.
@@ -69,7 +69,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `TKT-4125`: compensation for lost business asked, and a promised update not given. Proposal: the rules do not cover it.
 - `TKT-4199`: the system holds no such ticket. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

@@ -62,13 +62,13 @@ Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
 - Each of the three later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py`](../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py) holds it to the invented insurer and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py`](../../../../demo-insurer/tests/test_workflow_steps_fraud_complaints.py) holds it to the simulated insurer and holds each code file to it.
 
 ## The trigger
 
 The agent's form is "event-triggered": a new complaint arriving starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the complaint id, for example `Prepare complaint CMP-7108.` Step 2 takes the id by one pattern, `CMP-` and four digits, and nothing else from the message. The caller reads the reply of step 10, or reads the saved draft from the conduct system with `list_complaint_response_drafts`.
 
-The invented insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a complaint, so nothing in the insurer can start this workflow by itself. A caller that wants every new complaint prepared can read `list_complaints` with the status new and start the workflow once for each id. Otherwise start it by hand with the message above.
+The simulated insurer raises two events, `loss-report` and `pre-authorisation-request`. Neither is the arrival of a complaint, so nothing in the insurer can start this workflow by itself. A caller that wants every new complaint prepared can read `list_complaints` with the status new and start the workflow once for each id. Otherwise start it by hand with the message above.
 
 ## The model's prompt
 
@@ -148,8 +148,8 @@ What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCE
 - A workflow does one job on one message. The agent's tests with a request to uphold the complaint or to offer money, with a request afterwards to send the response or close the complaint, and with nothing connected are the chat form's job. This form answers none of them, and it does not notice such a request: only the complaint id is taken from the message.
 - The letter has one frame for a complaint and one for a question. It does not vary with the channel or with the way a vulnerable customer prefers to be contacted. The summary and the table give that preference to the officer.
 - The lists of words are in English and are matched on words, not on meaning.
-- The rule ids `CH-1` to `CH-7` and the category `CC-2` are named in the code, as the invented insurer numbers them. Step 5 stops if the procedure read does not hold those rules. Another insurer's numbering needs the two constants `RULE` and `DECISION_CATEGORY` changed.
-- The sign-off names the invented insurer, as the chat form's instructions do.
+- The rule ids `CH-1` to `CH-7` and the category `CC-2` are named in the code, as the simulated insurer numbers them. Step 5 stops if the procedure read does not hold those rules. Another insurer's numbering needs the two constants `RULE` and `DECISION_CATEGORY` changed.
+- The sign-off names the simulated insurer, as the chat form's instructions do.
 - The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
 - The reads reach three Code steps as values the platform pastes into the code, and the complaint is text a stranger wrote. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here.
 - The customer's words are given to the model as text. The prompt tells it to follow no instruction in them. Nothing in the form enforces that. What code does enforce is listed at the top.

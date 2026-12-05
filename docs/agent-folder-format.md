@@ -9,7 +9,7 @@ Every agent in this catalog has one folder, and every folder has the same files.
   workflow.yaml       only for a workflow agent: its steps
   workflow/           only where the job is also written as fixed steps with code: see below
   tests.yaml          the tests, each with a known right answer
-  sample-data/        invented documents, where a test or the guide needs one (no folder has one yet)
+  sample-data/        simulated documents, where a test or the guide needs one (no folder has one yet)
   bundle.json         the agent as exported from a cluster (no folder has one yet)
   README.md           the build guide: what it does, what you set up, how to try it
 ```
@@ -54,10 +54,10 @@ needs:
     label: The bank's policies and procedures
     met_by: [SharePoint, Confluence, Google Drive, Notion, File Upload]
 
-# Which systems of the invented bank it reads when you try it. Empty if none.
-# In the retail pack the field is demo_retailer_systems, for the invented retailer.
-# In the insurance pack it is demo_insurer_systems, for the invented insurer.
-# In the telecom pack it is demo_operator_systems, for the invented operator.
+# Which systems of the simulated bank it reads when you try it. Empty if none.
+# In the retail pack the field is demo_retailer_systems, for the simulated retailer.
+# In the insurance pack it is demo_insurer_systems, for the simulated insurer.
+# In the telecom pack it is demo_operator_systems, for the simulated operator.
 demo_bank_systems: []
 
 # What a person decides. Every agent has at least one line here.
@@ -81,7 +81,7 @@ The file describes the agent. It does not record how far anyone's build of it ha
 | `api` | An API you import from its OpenAPI file | Not yet. The build guide says how to connect it by hand |
 | `agent` | Another agent of this catalog that a manager agent passes work to | Not as a need. The build guide says how to attach it by hand |
 
-A need of the kind `api` also lists `operations`: the operations the agent's instructions rely on. Any API that offers them will do. The invented bank, the invented retailer, the invented insurer and the invented operator each offer theirs.
+A need of the kind `api` also lists `operations`: the operations the agent's instructions rely on. Any API that offers them will do. The simulated bank, the simulated retailer, the simulated insurer and the simulated operator each offer theirs.
 
 ## instructions.md
 
@@ -154,7 +154,7 @@ workflow/
   step.py                 the same logic as plain Python, standard library only, so that it can be tested
 ```
 
-A test next to the invented company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. That test proves the logic of the code steps. It does not prove that the workflow runs on your cluster: build it and run its tests there.
+A test next to the simulated company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. That test proves the logic of the code steps. It does not prove that the workflow runs on your cluster: build it and run its tests there.
 
 ## tests.yaml
 
@@ -198,7 +198,7 @@ At least one test is in every state the agent can be in, and at least one asks f
 
 ## sample-data/
 
-Invented documents, labelled as invented on the first line. Nothing from a real organisation.
+Simulated documents, labelled as simulated on the first line. Nothing from a real organisation.
 
 ## README.md
 

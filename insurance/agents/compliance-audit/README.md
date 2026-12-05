@@ -51,7 +51,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Audit sample AUD-7200." for the whole sample, or "Check file" with a file id "of audit sample AUD-7200." for one file. The sample covers 1 Oct 2026 to 31 Oct 2026.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Audit sample AUD-7200." for the whole sample, or "Check file" with a file id "of audit sample AUD-7200." for one file. The sample covers 1 Oct 2026 to 31 Oct 2026.
 
 - `AF-7201`, claims: every rule met. Acknowledged in 2 working days of 5, decided in 12 of 20. The claim was accepted, so the decline letter rule does not apply.
 - `AF-7202`, sales: every rule met. A needs statement is on the file, and the cooling-off notice went in 2 days of 7.
@@ -63,7 +63,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `AF-7208`, policy: CND-6 not met. The renewal notice went 15 days before the period ended, 6 short of 21.
 - The whole sample: the saved record has 20 rows. Four are not met, one cannot be told, two are not applicable and thirteen are met.
 
-Everyone and everything in the invented insurer is invented, and so is the regulator it names.
+Everyone and everything in the simulated insurer is simulated, and so is the regulator it names.
 
 ## Where it stops for a person
 

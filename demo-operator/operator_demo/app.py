@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from . import events
 from .common import Ctx, public_scheme, DemoJSONResponse, FastAPIOffline, make_auth, not_found
-from .config import OPERATOR_NAME, INVENTED_NOTICE, load_settings
+from .config import OPERATOR_NAME, SIMULATED_NOTICE, load_settings
 from .webhook_check import refuse_reason
 from .mcp_doors import install_mcp
 from .store import Store
@@ -26,7 +26,7 @@ SYSTEMS += [wholesale, compliance]
 
 
 class DemoHeaderMiddleware:
-    """Adds X-Demo-Data: invented to every HTTP response, streaming ones included."""
+    """Adds X-Demo-Data: simulated to every HTTP response, streaming ones included."""
 
     def __init__(self, app):
         self.app = app
@@ -39,7 +39,7 @@ class DemoHeaderMiddleware:
         async def wrapped(message):
             if message["type"] == "http.response.start":
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"x-demo-data"]
-                headers.append((b"x-demo-data", b"invented"))
+                headers.append((b"x-demo-data", b"simulated"))
                 message = {**message, "headers": headers}
             await send(message)
 
@@ -91,7 +91,7 @@ def create_app(env: dict | None = None) -> FastAPI:
     if not settings.auth_enabled:
         log.warning("OPERATOR_AUTH=off: the service needs no key. Use this only on a laptop.")
 
-    app = FastAPI(title=f"{OPERATOR_NAME} (invented)", docs_url=None, redoc_url=None, openapi_url=None,
+    app = FastAPI(title=f"{OPERATOR_NAME} (simulated)", docs_url=None, redoc_url=None, openapi_url=None,
                   default_response_class=DemoJSONResponse)
     app.state.ctx = ctx
     app.add_middleware(DemoHeaderMiddleware)
@@ -273,15 +273,15 @@ def create_app(env: dict | None = None) -> FastAPI:
                     "Use this only on your own laptop.</p>")
         count_rows = "".join(f"<tr><td>{html.escape(k.replace('_', ' '))}</td><td>{v}</td></tr>" for k, v in counts.items())
         page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>{OPERATOR_NAME} (invented)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>{OPERATOR_NAME} (simulated)</title>
 <style>body{{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1b2430}}
 table{{border-collapse:collapse;width:100%;margin:1rem 0}}td,th{{border:1px solid #c9d1dc;padding:6px 10px;text-align:left;vertical-align:top;font-size:.92rem}}
 th{{background:#eef2f7}}code{{background:#eef2f7;padding:1px 4px}}</style></head><body>
-<h1>{OPERATOR_NAME} (invented)</h1>
-<p><b>{html.escape(INVENTED_NOTICE)}</b></p>
+<h1>{OPERATOR_NAME} (simulated)</h1>
+<p><b>{html.escape(SIMULATED_NOTICE)}</b></p>
 {warn}
 <p>This service plays the systems of a telecom operator so that AI agents have something realistic to read and act on.
-Every JSON answer carries <code>"demo_data": true</code> and the header <code>X-Demo-Data: invented</code>.</p>
+Every JSON answer carries <code>"demo_data": true</code> and the header <code>X-Demo-Data: simulated</code>.</p>
 <p>Operator date: <b>{settings.operator_today.isoformat()}</b>. Data operations need a key in the <code>X-API-Key</code> header
 (or <code>Authorization: Bearer ...</code>). The key is not shown here.</p>
 <h2>The systems</h2>

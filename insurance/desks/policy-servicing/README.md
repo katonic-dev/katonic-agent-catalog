@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's servicing team. Mid-term change requests and certificate requests sit in one queue. A change request is set against the numbered servicing rules, with the premium adjustment and the gap check as the servicing system worked them out. A certificate request is set against the policy as it stands on the certificate date, and the certificate is drafted from the insurer's template. Each kind goes to its own agent. A servicing officer decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its policyholders, its policies, its change requests, its certificate requests and the certificate holders are invented. Nothing here is a real change to a policy or a real certificate.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its policyholders, its policies, its change requests, its certificate requests and the certificate holders are simulated. Nothing here is a real change to a policy or a real certificate.
 
 ## The three kinds of case
 
@@ -88,7 +88,7 @@ A case whose kind is none of the three offers Refer on and the redo only. The se
 | CRQ-7406, a date before an endorsement took effect | Certificate | As asked. Contents sum insured USD 35,000.00, the figure on 12 Oct 2026. Proposal: ready for the servicing officer |
 | CRQ-7407, a waiver the wording does not hold | Certificate | Differs. No waiver is written. Proposal: refer to the servicing officer |
 
-The broker questions of the invented insurer (BQ-76xx) do not belong to this desk. No demo case asks the requester, and none has a paragraph that cannot be filled: the invented insurer has no such record.
+The broker questions of the simulated insurer (BQ-76xx) do not belong to this desk. No demo case asks the requester, and none has a paragraph that cannot be filled: the simulated insurer has no such record.
 
 ## Which engine it needs
 
@@ -132,7 +132,7 @@ Build the two agents from [`policy-servicing`](../../agents/policy-servicing/REA
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list, and every id, date, amount, sentence and template paragraph in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list, and every id, date, amount, sentence and template paragraph in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/policy-servicing/desk.config.json node demo/fake-platform.js

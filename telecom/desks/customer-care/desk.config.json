@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the customer care desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its accounts, its lines, its complaints, its bills, its disputes, its contacts and its transcripts are invented.",
+ "$comment": "What makes the generic case desk the customer care desk of the telecom pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Larkstone Telecom), its customers, its accounts, its lines, its complaints, its bills, its disputes, its contacts and its transcripts are simulated.",
  "desk": {
   "id": "customer-care",
   "name": "Customer care desk",
@@ -34,7 +34,7 @@
   "noTextNote": "No account was supplied with this case. Work from the complaint, the dispute or the transcript the case names, read from the operator's systems.",
   "askPlaceholder": "For example: which record gives the last day for the final response?",
   "searchPlaceholder": "Search by id, customer, line or kind",
-  "demoNote": "Demo data: the operator, its customers, its complaints, its bills, its disputes, its contacts and its transcripts are invented. Nothing here is a real person or a real complaint, and nothing here sends a response, credits a charge or gives a customer anything.",
+  "demoNote": "Demo data: the operator, its customers, its complaints, its bills, its disputes, its contacts and its transcripts are simulated. Nothing here is a real person or a real complaint, and nothing here sends a response, credits a charge or gives a customer anything.",
   "listFields": [
    "queue"
   ],

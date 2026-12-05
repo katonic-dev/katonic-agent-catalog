@@ -1,8 +1,8 @@
-# The fraud patterns (invented)
+# The fraud patterns (simulated)
 
-Larkstone Telecom (invented). A document of the fraud desk.
+Larkstone Telecom (simulated). A document of the fraud desk.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real customer or a real procedure.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real customer or a real procedure.
 
 ## What this document is
 

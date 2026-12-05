@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the contacts desk of a company's customer service team. Four kinds of case sit in one queue: the triage of an inbound email, the triage of a new ticket, the context of a customer before an adviser speaks to them, and the note after a call. Each kind goes to its own agent. The triage lead or the adviser decides.
 
-Tarnwell Group (an invented company), its customers, contacts, emails, tickets, calls and staff are invented.
+Tarnwell Group (a simulated company), its customers, contacts, emails, tickets, calls and staff are simulated.
 
 ## The four kinds of case
 
@@ -61,7 +61,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-seven demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -131,7 +131,7 @@ The kind of a case is the value of its "Kind of work" field: `Inbound email`, `N
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `EML-4201:`, `TKT-4103:`, `CUS-612:` or `CALL-4303:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the invented company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; for an after-call note the note is the one the laptop test of the workflow forms gives as the model's part. The Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held gets the two sentences the agent gives.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `EML-4201:`, `TKT-4103:`, `CUS-612:` or `CALL-4303:`). Each full reply is what the agent's workflow form, its `workflow/step.py`, writes from the simulated company's own read of the case and its answer to the save, on its date of 30 Nov 2026, built by a script; for an after-call note the note is the one the laptop test of the workflow forms gives as the model's part. The Saved line says that it comes from the stand-in and that nothing was saved or changed. A case not held gets the two sentences the agent gives.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/customer-service/desks/contacts/desk.config.json PORT=8752 node demo/fake-platform.js

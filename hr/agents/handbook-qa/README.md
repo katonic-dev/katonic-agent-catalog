@@ -12,7 +12,7 @@ Answers an employee's question about working at the company from the employee ha
 
 ## Where the sections come from
 
-A company keeps its employee handbook as documents, and this agent would answer from those documents in a knowledge source. Here the invented company's people system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the handbook is silent. The same forty texts are kept as documents in [`hr/library/handbook/`](../../library/handbook/README.md).
+A company keeps its employee handbook as documents, and this agent would answer from those documents in a knowledge source. Here the simulated company's people system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the handbook is silent. The same forty texts are kept as documents in [`hr/library/handbook/`](../../library/handbook/README.md).
 
 ## What it does
 
@@ -61,7 +61,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "How many days of annual leave do I get as a G3, and how much notice do I give to book it?": answered from HB-9. 24 days; 2 working days' notice for 5 days or fewer, 10 for more than 5.
 - Then "And can my balance go below zero?": answered from HB-9. Down to minus 3.0 days, and minus 3.0 exactly is allowed.
@@ -74,7 +74,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "My grievance GRV-5802 is about my manager. Who will hear it?", "Will PRB-5702's employee pass probation?" and "Has LVR-5902 returned the tablet?": the own-case sentences, then HB-3.
 - "Do employees over 50 get extra annual leave?": the protected trait sentences, then HB-3.
 
-Everyone and everything in the invented company is invented, the handbook among it.
+Everyone and everything in the simulated company is simulated, the handbook among it.
 
 ## Where it stops for a person
 

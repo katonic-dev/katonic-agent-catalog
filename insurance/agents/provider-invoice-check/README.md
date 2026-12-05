@@ -50,7 +50,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `PI-9501`: every line agrees. The follow-up consultation, `PI-9501-L3`, is 16 days after the first consultation; clause 4.1 gives 14 days, so it is rightly charged. Charged USD 170.00, agreed USD 170.00, difference USD 0.00. Proposal: the invoice agrees with the tariff and the contract.
 - `PI-9502`: the X-ray, `PI-9502-L2`, is over the tariff under clause 1.1: USD 80.00 charged, USD 65.00 agreed. Total difference USD 15.00. Proposal: query with the provider, for the claims officer to decide.
@@ -58,7 +58,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `PI-9504`: the follow-up consultation, `PI-9504-L3`, is 5 days after the first consultation; clause 4.1 gives 7 days, so it is not chargeable. Total difference USD 35.00.
 - `PI-9505`: the medicines discount of clause 3.1 was not applied on `PI-9505-L2` (difference USD 2.40) and `PI-9505-L3` (difference USD 1.80). Total difference USD 4.20.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

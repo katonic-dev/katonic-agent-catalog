@@ -54,12 +54,12 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Stalled Deal List".
 - **The form.** One field, "Account owner (employee id)".
 - **What a run does.** It takes the message "List the stalled deals of" with the owner's employee id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** A clock, each Monday at 07:00, one schedule for each of the five account owners, each carrying its owner. On the invented company, whose date is pinned at 30 November 2026 (a Monday), each run is the list for that day.
+- **What else starts it.** A clock, each Monday at 07:00, one schedule for each of the five account owners, each carrying its owner. On the simulated company, whose date is pinned at 30 November 2026 (a Monday), each run is the list for that day.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person. The draft waits on the desk for the sales director.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `EMP-3040`: four open opportunities, all active; OPP-1514 is 10 days since its last activity, exactly the limit for negotiate, which is not stalled. Proposal: nothing stalled.
 - `EMP-3041`: OPP-1502's close date of 25 Nov 2026 has passed, and OPP-1542 is 12 days since its last activity against 10. Proposal: deals to follow up.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `EMP-3353`: OPP-1505 is on hold at the customer's request: rules silent. Proposal: the rules do not cover it.
 - `EMP-3399`: the register holds no such owner. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

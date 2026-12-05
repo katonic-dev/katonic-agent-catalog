@@ -24,7 +24,7 @@
 states:
   nothing_connected: The agent as built, with no finance policy tools attached.
   company_connected: >
-    The ledger of the invented company connected and the agent's two policy
+    The ledger of the simulated company connected and the agent's two policy
     tools attached. The service started with COMPANY_TODAY=2026-11-30.
 
 tests:

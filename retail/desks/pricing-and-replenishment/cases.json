@@ -1,5 +1,5 @@
 {
-  "$comment": "Twelve invented cases for the demo: eight price reviews, one for each category with a published competitor price, and four replenishment cases, one for each supplier with a line that runs out and one with nothing to order. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its competitors and every record are invented.",
+  "$comment": "Twelve simulated cases for the demo: eight price reviews, one for each category with a published competitor price, and four replenishment cases, one for each supplier with a line that runs out and one with nothing to order. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, its suppliers, its competitors and every record are simulated.",
   "cases": [
     {
       "title": "Ambient grocery: price review",

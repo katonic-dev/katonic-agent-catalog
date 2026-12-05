@@ -19,7 +19,7 @@
 states:
   nothing_connected: The agent as built, with no monitoring tools attached.
   bank_connected: >
-    The monitoring system, the core system and the press archive of the invented bank connected and their tools attached.
+    The monitoring system, the core system and the press archive of the simulated bank connected and their tools attached.
     The bank at its starting data.
   alert_has_case: >
     As bank_connected, after a person has opened a case for alert TMA-3001 in the monitoring system (see the header).

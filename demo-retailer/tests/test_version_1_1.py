@@ -87,7 +87,7 @@ def test_the_checklist_rests_on_standards_of_the_brand_standards_document(client
     if not doc.exists():
         pytest.skip("the policy library is not next to this copy of the retailer")
     text = doc.read_text(encoding="utf-8")
-    assert "invented" in text.splitlines()[0] and "Version: 2.0" in text
+    assert "simulated" in text.splitlines()[0] and "Version: 2.0" in text
     in_document = {f"BS-{line.split()[0]}" for line in text.splitlines() if line[:1].isdigit() and line[1:2] == "."}
     from retailer.seed_visits import STANDARDS
     assert in_document == set(STANDARDS) and len(STANDARDS) == 21
@@ -214,8 +214,8 @@ def test_every_lease_matches_its_row_of_the_scenario_table(client, store):
         assert f"({a['repairs_tenant_clause']})" in repairs and f"({a['repairs_landlord_clause']})" in repairs
         assert clauses[a["repairs_tenant_clause"]]["text"].startswith("The tenant keeps")
         assert clauses[a["repairs_landlord_clause"]]["text"].startswith("The landlord")
-        # the text is the clauses, in order, under an opening line that says it is invented
-        assert x["text"].startswith("INVENTED SAMPLE.") and f"LEASE {lease_id}" in x["text"]
+        # the text is the clauses, in order, under an opening line that says it is simulated
+        assert x["text"].startswith("SIMULATED SAMPLE.") and f"LEASE {lease_id}" in x["text"]
         for c in x["clauses"]:
             assert f"{c['number']} {c['text']}" in x["text"]
         assert x["summaries"] == []
@@ -530,7 +530,7 @@ def outside(row):
 
 def test_the_four_till_rules(client):
     rules = get(client, "/tills/rules")
-    assert (rules["document"], rules["version"]) == ("Till Controls", "1.3") and "invented" in rules["notice"]
+    assert (rules["document"], rules["version"]) == ("Till Controls", "1.3") and "simulated" in rules["notice"]
     assert [(r["rule_id"], r["applies_to"]) for r in rules["rules"]] == [
         ("TC-1", "refund"), ("TC-2", "refund"), ("TC-3", "discount"), ("TC-4", "void")]
     text = {r["rule_id"]: r["text"] for r in rules["rules"]}

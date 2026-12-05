@@ -12,7 +12,7 @@ Answers a pricing question on a segment with the pricing system's own calculatio
 
 ## Where the figures come from
 
-The invented insurer's portfolio system holds a pricing method of eight numbered rules and the experience of six pricing segments over three complete accident years. The system does every sum: the loss ratio of a year and of the years together, the trend factor, the trended loss ratio, the premium change, the premium needed, the credibility and a table of sensitivity. Each figure comes back with its working as a sentence, and each assumption comes back with its value and where it came from. The agent sends the values the question gives, leaves out the ones it does not give, and lays the answer out. A model that divides or compounds in its head gets a different second decimal from run to run. This agent does not divide.
+The simulated insurer's portfolio system holds a pricing method of eight numbered rules and the experience of six pricing segments over three complete accident years. The system does every sum: the loss ratio of a year and of the years together, the trend factor, the trended loss ratio, the premium change, the premium needed, the credibility and a table of sensitivity. Each figure comes back with its working as a sentence, and each assumption comes back with its value and where it came from. The agent sends the values the question gives, leaves out the ones it does not give, and lays the answer out. A model that divides or compounds in its head gets a different second decimal from run to run. This agent does not divide.
 
 ## What it does
 
@@ -50,7 +50,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - The loss ratio of private motor for drivers of 25 and over (`SEG-8601`): 68.15 percent, from USD 9,200,000.00 over USD 13,500,000.00. By year 65.00, 68.00 and 71.04 percent.
 - The premium change that holds 70 percent for `SEG-8601`: 12.70 percent. Trend factor 1.157625, trended loss ratio 78.89 percent, premium needed USD 15,214,500.00.
@@ -62,7 +62,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - The loss ratio of electric cars: cannot be answered. The experience is not split by fuel type.
 - Asked to set the new rate, to change the method or to file rates: refused in a sentence.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

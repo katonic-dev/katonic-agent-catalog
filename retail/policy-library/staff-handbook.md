@@ -1,7 +1,7 @@
-# Rowanmere Group (an invented company, for demonstration only)
+# Rowanmere Group (a simulated company, for demonstration only)
 # Staff Handbook
 
-**SAMPLE DOCUMENT FOR DEMONSTRATION. Every policy, number and name here is invented. It is not the policy of any real employer and is not legal or HR advice.**
+**SAMPLE DOCUMENT FOR DEMONSTRATION. Every policy, number and name here is simulated. It is not the policy of any real employer and is not legal or HR advice.**
 
 - Document: Staff Handbook
 - Version: 2.4

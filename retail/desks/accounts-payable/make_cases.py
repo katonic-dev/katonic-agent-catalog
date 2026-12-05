@@ -1,4 +1,4 @@
-"""Builds cases.json for the accounts payable desk from the invented retailer's own records.
+"""Builds cases.json for the accounts payable desk from the simulated retailer's own records.
 
 Sixteen cases, as the purchasing system holds them when the retailer's date is 24 November 2026:
 the six supplier invoices, four delivery notes (the three that differ from what was booked in, and
@@ -17,7 +17,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_accounts_payable_desk_cases.py runs the same comparison, and
 builds every case again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -42,9 +42,9 @@ KIND_INVOICE = "Invoice match"
 KIND_NOTE = "Delivery discrepancy"
 KIND_QUESTION = "Supplier question"
 
-COMMENT = ("Sixteen invented cases for the demo: six supplier invoices, four delivery notes and six supplier questions. Made by "
-           "make_cases.py from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit "
-           "by hand: change the service's seed and run the script. Rowanmere Group, its suppliers and every record are invented.")
+COMMENT = ("Sixteen simulated cases for the demo: six supplier invoices, four delivery notes and six supplier questions. Made by "
+           "make_cases.py from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit "
+           "by hand: change the service's seed and run the script. Rowanmere Group, its suppliers and every record are simulated.")
 
 SYSTEM_HOLDS = ("The purchasing system holds orders, goods receipts, invoices, delivery notes and payments. It holds no "
                 "delivery slots and no dock rules.")

@@ -67,7 +67,7 @@ One thing to know before the first build: the reply has a section the other serv
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`.
 
 - "Prepare the certificate for certificate request CRQ-7401." Clean. The certificate shows the buildings sum insured, USD 310,000.00, and the period. Proposal: ready for the servicing officer.
 - `CRQ-7402`: a third party property limit of USD 1,000,000.00 is asked and the schedule gives the same. Proposal: ready for the servicing officer.
@@ -78,7 +78,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CRQ-7407`: asks for a waiver of rights of recovery. The wording holds none, so the certificate holds none. Proposal: refer to the servicing officer.
 - "Prepare the endorsement for change request CHG-7308." The sum insured for the vehicle from USD 19,500.00 to USD 23,400.00, exactly 20.00 percent, so rule SR-3 does not apply. The premium paragraph gives the system's additional premium of USD 60.40 with its working. Proposal: ready for the servicing officer.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -1,4 +1,4 @@
-# Meridian Trust Bank (an invented bank, for demonstration only)
+# Meridian Trust Bank (a simulated bank, for demonstration only)
 # Policy MTB-POL-021: Customer information and data sharing
 
 Version 3.0. Owner: Chief Data Officer. Approved by the Board, 12 January 2026. Next review: January 2027.

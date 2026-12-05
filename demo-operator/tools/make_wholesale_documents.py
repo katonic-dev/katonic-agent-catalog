@@ -21,7 +21,7 @@ from operator_demo.seed_common import long_date  # noqa: E402
 from operator_demo.seed_wholesale import build_wholesale, rate_words  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "telecom" / "library" / "wholesale"
-NOTICE = ("Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real "
+NOTICE = ("Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real "
           "operator, a real partner, a real agreement, a real rate or a real country.")
 # The documents are written for the operator date the right answers are written for. The texts of the standard terms and the
 # checklist do not move with the date. The agreements' dates and the statement's period do.
@@ -37,14 +37,14 @@ def _clause_lines(clauses: list[dict]) -> list[tuple[str, str, str]]:
 def _standard(sid: str) -> dict:
     s = DATA["wh_standard_terms"][sid]
     return {"id": sid, "title": f"{sid} {s['title']}", "file": f"{sid.lower()}-{s['kind'].replace(' ', '-')}-standard-terms",
-            "use": "knowledge source", "byline": "Larkstone Telecom (invented). Standard terms.",
+            "use": "knowledge source", "byline": "Larkstone Telecom (simulated). Standard terms.",
             "about": s["about"], "parts": [("The clauses", _clause_lines(s["clauses"]))]}
 
 
 def _checklist() -> dict:
     items = [(r["id"], r["point"], f"{r['text']} {r['standard_clause_in_words']}") for r in DATA["wh_checklist"].values()]
     return {"id": "RC", "title": "The review checklist", "file": "review-checklist", "use": "knowledge source",
-            "byline": "Larkstone Telecom (invented). The checklist of the wholesale team.",
+            "byline": "Larkstone Telecom (simulated). The checklist of the wholesale team.",
             "about": "The nine points every review of an agreement with a partner operator covers, in this order, one row for each. "
                      "Each point names the clause of the standard terms that covers it.",
             "parts": [("The points", items)]}
@@ -57,7 +57,7 @@ def _agreement(aid: str) -> dict:
         parts.append((f"{s['name']}. {s['title']}", [(f"{p['number']}.", "", p["text"]) for p in s["paragraphs"]]))
     return {"id": aid, "title": f"{aid} {a['title']}", "file": f"{aid.lower()}-{a['partner_name'].lower().replace(' ', '-')}-agreement",
             "use": "uploaded in a conversation",
-            "byline": f"Sent by {a['sent_by']} (invented) on {long_date(a['received_on'])}. A proposed agreement.",
+            "byline": f"Sent by {a['sent_by']} (simulated) on {long_date(a['received_on'])}. A proposed agreement.",
             "about": f"The agreement as {a['partner_name']} sent it for review, with the schedules it was sent with. The document holds "
                      "what was sent and nothing more.",
             "parts": parts}
@@ -69,7 +69,7 @@ def _statement(sid: str) -> dict:
             for r in s["rows"]]
     return {"id": sid, "title": f"{sid} Settlement statement of {s['partner_name']}, {s['period']['name']}",
             "file": f"{sid.lower()}-{s['partner_name'].lower().replace(' ', '-')}-settlement-statement", "use": "uploaded in a conversation",
-            "byline": f"Sent by {s['partner_name']} (invented) on {long_date(s['received_on'])}. Under agreement {s['agreement_id']}.",
+            "byline": f"Sent by {s['partner_name']} (simulated) on {long_date(s['received_on'])}. Under agreement {s['agreement_id']}.",
             "about": s["cover_note"],
             "parts": [("The rows", rows), ("The total", [("", "Total stated", f"USD {s['stated_total']:,.2f}.")])]}
 
@@ -86,7 +86,7 @@ def item_line(item: tuple[str, str, str]) -> str:
 
 
 def markdown(doc: dict) -> str:
-    lines = [f"# {doc['title']} (invented)", "", doc["byline"], "", f"> {NOTICE}", "", "## What this document is", "", doc["about"], ""]
+    lines = [f"# {doc['title']} (simulated)", "", doc["byline"], "", f"> {NOTICE}", "", "## What this document is", "", doc["about"], ""]
     for heading, items in doc["parts"]:
         lines += [f"## {heading}", ""]
         for item in items:
@@ -109,11 +109,11 @@ def pdf(doc: dict, path: Path) -> None:
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{doc['title']}. Larkstone Telecom (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{doc['title']}. Larkstone Telecom (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
-    story = [Paragraph(f"{doc['title']} (invented)", h1), Paragraph(doc["byline"], body), Paragraph(NOTICE, small), Spacer(1, 6),
+    story = [Paragraph(f"{doc['title']} (simulated)", h1), Paragraph(doc["byline"], body), Paragraph(NOTICE, small), Spacer(1, 6),
              Paragraph("What this document is", h2), Paragraph(doc["about"], body)]
     for heading, items in doc["parts"]:
         story.append(Paragraph(heading, h2))
@@ -121,13 +121,13 @@ def pdf(doc: dict, path: Path) -> None:
             head = " ".join(x for x in (ident, title) if x)
             story.append(Paragraph(f"<b>{head}.</b> {text}" if title else f"<b>{ident}</b> {text}" if ident else text, body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{doc['title']} (invented)", author="Larkstone Telecom (invented)")
+                            title=f"{doc['title']} (simulated)", author="Larkstone Telecom (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-README = """# Wholesale documents (invented)
+README = """# Wholesale documents (simulated)
 
-Larkstone Telecom's standard terms for its three kinds of agreement with a partner operator, the checklist every review of an agreement covers, and four documents of the partners: three agreements sent for review and one settlement statement. Larkstone Telecom and every partner operator are invented. Nothing here describes a real operator, a real agreement, a real rate or a real country.
+Larkstone Telecom's standard terms for its three kinds of agreement with a partner operator, the checklist every review of an agreement covers, and four documents of the partners: three agreements sent for review and one settlement statement. Larkstone Telecom and every partner operator are simulated. Nothing here describes a real operator, a real agreement, a real rate or a real country.
 
 | Document | Where it goes | Files |
 |---|---|---|

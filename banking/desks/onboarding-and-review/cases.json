@@ -1,5 +1,5 @@
 {
-  "$comment": "Nine invented cases for the demo, from the invented bank Meridian Trust Bank: three applications from individuals (ONB-1001 to ONB-1003), three from companies (ONB-1004 to ONB-1006) and three periodic reviews (KYR-1001 to KYR-1003). The customers, applicants, companies and documents do not exist. Dates are as at the bank date 2026-11-24. Each case names only what the bank's onboarding system holds.",
+  "$comment": "Nine simulated cases for the demo, from the simulated bank Meridian Trust Bank: three applications from individuals (ONB-1001 to ONB-1003), three from companies (ONB-1004 to ONB-1006) and three periodic reviews (KYR-1001 to KYR-1003). The customers, applicants, companies and documents do not exist. Dates are as at the bank date 2026-11-24. Each case names only what the bank's onboarding system holds.",
   "cases": [
     {
       "title": "Odalys Merrowby (ONB-1001)",

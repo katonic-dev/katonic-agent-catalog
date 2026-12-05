@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the receivables and planning desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, customers, employees, invoices, letters and budgets are invented. A decision here records what a member of the finance team decided; it sets no credit limit, sends no letter, writes nothing off, changes no budget and calls no change operation of the company, send_dunning_letter included.",
+  "$comment": "What makes the generic case desk the receivables and planning desk of the finance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its entities, customers, employees, invoices, letters and budgets are simulated. A decision here records what a member of the finance team decided; it sets no credit limit, sends no letter, writes nothing off, changes no budget and calls no change operation of the company, send_dunning_letter included.",
   "desk": {
     "id": "receivables-planning",
     "name": "Receivables and planning desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the request, the list or the month the case names, read from the company's receivables system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, customers, cost centres",
-    "demoNote": "Demo data: the company, its customers, staff and records are invented. Nothing here sets a credit limit, sends a letter, writes off a balance or changes a budget.",
+    "demoNote": "Demo data: the company, its customers, staff and records are simulated. Nothing here sets a credit limit, sends a letter, writes off a balance or changes a budget.",
     "listFields": [
       "when"
     ],

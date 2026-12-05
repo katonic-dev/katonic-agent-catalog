@@ -1,5 +1,5 @@
 """Seed of the customs system: import declarations (DEC-) with their document sets (DOC-), the certificates of origin, the
-operator's invented tariff and import tax, the customs rules CU-1 to CU-9 and the document rules DR-1 to DR-6. The free zone
+operator's simulated tariff and import tax, the customs rules CU-1 to CU-9 and the document rules DR-1 to DR-6. The free zone
 stock (seed_customs_freezone) and the customer service guide (seed_customs_guide) are joined here.
 
 Every value of a declaration or a document is kept as printed: a blank stays blank ("" for a word, None for a figure).

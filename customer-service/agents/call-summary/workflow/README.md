@@ -57,7 +57,7 @@ Notes on the code:
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A Code step's output is written `$n_<step>.result`, and the model step's `$n_<step>`, as the insurance pack's run found.
 - The three later code files begin their pasted part with `true, false, null = True, False, None`. An output pasted as JSON is then still valid Python.
 - The model's answer is read as JSON text, as a value whose text is under `text` (as the retail record shows a model step's reply), or as JSON in a code fence. If your builder pastes the reply of an LLM step as bare text, put it inside `r'''` and `'''` as the message is in the first file.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) holds it to the invented company, plays the model's part, and holds each code file to it.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py`](../../../../demo-company/tests/test_workflow_steps_customer_service_contacts.py) holds it to the simulated company, plays the model's part, and holds each code file to it.
 
 ## The trigger
 

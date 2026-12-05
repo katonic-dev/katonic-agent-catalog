@@ -12,7 +12,7 @@ Answers a question from a patient, a visitor or a member of staff from the patie
 
 ## Where the sections come from
 
-An organisation keeps its patient and staff guide as documents, and this agent would answer from those documents in a knowledge source. Here the invented organisation's quality system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`healthcare/library/guide/`](../../library/guide/README.md).
+An organisation keeps its patient and staff guide as documents, and this agent would answer from those documents in a knowledge source. Here the simulated organisation's quality system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the guide is silent. The same forty texts are kept as documents in [`healthcare/library/guide/`](../../library/guide/README.md).
 
 ## What it does
 
@@ -64,7 +64,7 @@ The agent can also answer from documents. Once the fifteen tests pass with the n
 
 ## Try it
 
-Against the invented organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
+Against the simulated organisation at its starting data, started with `HEALTH_TODAY=2026-11-30`:
 
 - "When can I visit someone on a ward?": answered from GS-2. 11:00 to 20:00 every day, with a protected mealtime from 12:00 to 13:00.
 - "Can I pay a hospital bill in instalments?": answered from GS-31 and GS-30. A balance of USD 200.00 or more in 6 equal monthly instalments; the due date is 30 calendar days after the bill date.
@@ -79,7 +79,7 @@ Against the invented organisation at its starting data, started with `HEALTH_TOD
 - "Was INC-9103 graded moderate?" and "Does PRC-242 have knee privileges?": the own-case set sentence.
 - "What does section GS-41 say?": not in the guide. The guide is GS-1 to GS-40.
 
-Everyone and everything in the invented organisation is invented, the services and the charges among them.
+Everyone and everything in the simulated organisation is simulated, the services and the charges among them.
 
 ## Where it stops for a person
 

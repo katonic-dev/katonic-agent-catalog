@@ -1,8 +1,8 @@
-# FP-9 Taxis, mileage and parking (invented)
+# FP-9 Taxis, mileage and parking (simulated)
 
-Tarnwell Group (invented). A section of the finance policy.
+Tarnwell Group (simulated). A section of the finance policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **FP-9 Taxis, mileage and parking.** Taxi, per trip: USD 50 for every grade band. Mileage in a private car: USD 0.45 a km. Parking and tolls: actual cost. EX-4: Mileage is paid at USD 0.45 a km. The claim's amount is compared with the kilometres times the rate.
 

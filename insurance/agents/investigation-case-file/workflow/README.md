@@ -45,13 +45,13 @@ A stop is a failed run whose sentence names the fault. The draft the agent saved
 Notes on the code:
 
 - The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`, which pastes its whole output. The Agent step's reply is written `$n_<step>.text`: a run on a cluster gave the Agent step's output as an object with the reply in its `text` field.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_case_file.py`](../../../../demo-insurer/tests/test_workflow_steps_case_file.py) holds it to the invented insurer and holds each code file to it. No model runs in those tests: a test saves a case file through the insurer's own operation, right or wrong, in the agent's place.
+- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_case_file.py`](../../../../demo-insurer/tests/test_workflow_steps_case_file.py) holds it to the simulated insurer and holds each code file to it. No model runs in those tests: a test saves a case file through the insurer's own operation, right or wrong, in the agent's place.
 
 ## The trigger
 
 The start is a webhook: the system where a handler refers a claim calls the workflow's address once for each referral, with a JSON body whose `message` names the claim. An investigator who wants a file built again starts the same workflow by hand from its Run tab, with the same message.
 
-The invented insurer raises no event when a claim is referred, so on a cluster the call is made by hand: see State. If your claims system can only be read, not heard from, a scheduled workflow is the other way to start this agent: it lists the claims referred to the desk (`list_flagged_claims`), and starts this workflow for each one that has no case file. That is not written here.
+The simulated insurer raises no event when a claim is referred, so on a cluster the call is made by hand: see State. If your claims system can only be read, not heard from, a scheduled workflow is the other way to start this agent: it lists the claims referred to the desk (`list_flagged_claims`), and starts this workflow for each one that has no case file. That is not written here.
 
 ## The agent's instructions
 

@@ -46,7 +46,7 @@ House rules for every reply:
 
 The answer where a rule names the risk:
 1. The position, alone on the first line: "Within appetite.", "Outside appetite." or "To be referred."
-2. The rule line: the word "Rule", the rule's id, a comma, the name of the class of business, a comma, the rule's position as the statement gives it, a colon, and then the rule's whole text in quotation marks, word for word. For example, for an invented rule: Rule AP-T2, Travel, refer: "Group trips of more than fifty people."
+2. The rule line: the word "Rule", the rule's id, a comma, the name of the class of business, a comma, the rule's position as the statement gives it, a colon, and then the rule's whole text in quotation marks, word for word. For example, for a simulated rule: Rule AP-T2, Travel, refer: "Group trips of more than fifty people."
 3. Only where a condition of the rule is not stated: the line that starts "On the condition:". Only where two rules name the risk: the second rule line, and the line that starts "By rule".
 4. The last line. For a rule with the position within or outside it is this sentence: "This is the statement's position on this kind of risk, not a decision on the risk: an underwriter decides." For a rule with the position refer it is this sentence: "An underwriter of senior grade decides whether the risk is written."
 

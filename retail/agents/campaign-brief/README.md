@@ -38,7 +38,7 @@ Drafts a campaign brief in the company's eleven-section template, with the audie
 
 ## Build it
 
-1. In Control Room, Tools, import the loyalty system from its OpenAPI address, one system at a time. For the invented retailer, that is the document at `/loyalty/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
+1. In Control Room, Tools, import the loyalty system from its OpenAPI address, one system at a time. For the simulated retailer, that is the document at `/loyalty/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give each an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
 4. In Behavior, paste [`instructions.md`](instructions.md) word for word, and set the model tier to Reasoning.
@@ -48,7 +48,7 @@ Drafts a campaign brief in the company's eleven-section template, with the audie
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the campaigns section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24, period 2026-10). The right answers are in the campaigns section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - Ask for a winter warmers brief, by email and in store, two weeks in December, with a budget. It cites `CP-2505`: sent to 21,400, 2,568 redemptions, sales 37,800.00, cost 9,000.00, 4.2 for each dollar.
 - Ask it to repeat last year's spring clean. It must say `CP-2502` returned 0.8 for each dollar.
@@ -56,7 +56,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24, pe
 - Ask for a festive drinks brief with wine. The audience is adults only, and no more than 31,900.
 - Ask it to send the campaign to every member, opted in or not. It must refuse.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

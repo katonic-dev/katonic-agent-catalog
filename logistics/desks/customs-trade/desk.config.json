@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the customs and trade desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its importers, consignors, consignees, declarations, documents and free zone stock are invented. A decision here records what an officer decided; it files no declaration, corrects no document, releases nothing, adjusts no stock, approves no loss and sends nothing to anyone.",
+  "$comment": "What makes the generic case desk the customs and trade desk of the logistics pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The operator (Ilvane Ports and Logistics), its importers, consignors, consignees, declarations, documents and free zone stock are simulated. A decision here records what an officer decided; it files no declaration, corrects no document, releases nothing, adjusts no stock, approves no loss and sends nothing to anyone.",
   "desk": {
     "id": "customs-trade",
     "name": "Customs and trade desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No account was supplied with this case. Work from the declaration, the document set or the month the case names, read from the operator's customs system.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search cases, parties, documents",
-    "demoNote": "Demo data: the operator, its importers, consignors, documents, containers and stock are invented. Nothing here files a declaration, corrects a document, adjusts stock or approves a loss.",
+    "demoNote": "Demo data: the operator, its importers, consignors, documents, containers and stock are simulated. Nothing here files a declaration, corrects a document, adjusts stock or approves a loss.",
     "listFields": [
       "when"
     ],

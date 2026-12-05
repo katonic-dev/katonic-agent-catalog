@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's claims intake team. Four kinds of case sit in one queue. A new loss report is made into a draft claim file. A registered claim is sorted by the rules of the claims handling guide. A claim's documents are checked against the checklist for its type. A claim an adjuster is about to open gets a summary. Each kind goes to its own agent. A claims handler decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its customers, its policies, its claims and all their documents are invented. Nothing here is a real claim or a decision on one.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its customers, its policies, its claims and all their documents are simulated. Nothing here is a real claim or a decision on one.
 
 ## The four kinds of case
 
@@ -81,7 +81,7 @@ The person who entered a case cannot decide it. The desk has no pass mark: the f
 | CLM-4002 | Summary | Open points: the plumber's report, and photographs that can be read | open points first |
 | CLM-4007, Aldous Pennicott | Summary | The claim form and the fire service report disagree on where the fire started. The customer is 81, lives alone and is out of his home. The contents list is missing | refer to a handler |
 
-Every id, date, amount and sentence of reason in the canned replies was read from the invented insurer by a script, with the insurer date set to 26 Nov 2026.
+Every id, date, amount and sentence of reason in the canned replies was read from the simulated insurer by a script, with the insurer date set to 26 Nov 2026.
 
 Two proposals the agents can make have no demo case, because the insurer's data holds no case that leads to them: a sorting that is referred to a handler because the file does not settle a rule, and a pack check that is referred to a handler. The mark "not provided" of a summary does not occur in the demo either.
 
@@ -143,7 +143,7 @@ Build the four agents from their folders under [`insurance/agents`](../../agents
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each has the shape the agent's instructions set and follows the right answers in the invented insurer's scenario list. Each says that it comes from the stand-in, that nothing was saved, and, for a loss report, that registration was not asked for. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each has the shape the agent's instructions set and follows the right answers in the simulated insurer's scenario list. Each says that it comes from the stand-in, that nothing was saved, and, for a loss report, that registration was not asked for. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/claims-intake/desk.config.json node demo/fake-platform.js

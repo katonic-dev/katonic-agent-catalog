@@ -50,14 +50,14 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-4001`: a clean motor claim. The policy was in force on 17 Nov 2026, the four documents are in the file, nobody was injured. No recovery indicated, no open points. Proposal: ready for the adjuster.
 - `CLM-4002`: an escape of water. The plumber's report is not in the file and the photographs (DOC-4002-3) cannot be read. Proposal: open points first.
 - `CLM-4005`: a collision with another car. A passenger was taken to hospital. No police report. The repair estimate names another registration than the policy. Recovery possible: Sorrel Mackinder, named in DOC-4005-3. Proposal: refer to a handler.
 - `CLM-4007`: a fire. The claim form (DOC-4007-1) and the fire service report (DOC-4007-2) disagree on where it started: both are shown and neither is chosen. The customer is 81, lives alone and is out of his home. The contents list is missing. Proposal: refer to a handler.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

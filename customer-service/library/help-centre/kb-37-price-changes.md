@@ -1,8 +1,8 @@
-# KB-37 Price changes (invented)
+# KB-37 Price changes (simulated)
 
-Tarnwell Group (invented). An article of the help centre.
+Tarnwell Group (simulated). An article of the help centre.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **KB-37 Price changes.** This article is held by its title only. It gives no rule and answers no question.
 

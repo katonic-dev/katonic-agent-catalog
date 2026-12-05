@@ -1,8 +1,8 @@
-# SG-7 Resident parking permits (invented)
+# SG-7 Resident parking permits (simulated)
 
-Port Ilvane Municipality (invented). A section of the service guide.
+Port Ilvane Municipality (simulated). A section of the service guide.
 
-> Port Ilvane Municipality is invented, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
+> Port Ilvane Municipality is simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real service, a real fee or a real country.
 
 **SG-7 Resident parking permits.** If you live in a resident parking zone, you can hold a permit for each vehicle registered at your address, up to 2 permits for each household. The first permit costs USD 60.00 a year and the second USD 95.00 a year. A permit is for one vehicle and one zone. Visitor permits are sold in books of 10 at USD 15.00 a book.
 

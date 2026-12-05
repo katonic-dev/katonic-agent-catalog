@@ -1,6 +1,6 @@
 # The desk section for each of the four agents
 
-Invented company: Rowanmere Group and everything in these texts is made up.
+Simulated company: Rowanmere Group and everything in these texts is made up.
 
 Each of the four agents behind this desk has its own instructions in its own folder. Those instructions tell the agent to read the care or orders system, to save a draft there, and to end on a fixed last line. The desk asks for something else: the agent works from the message alone, saves nothing, and ends on the proposal line.
 

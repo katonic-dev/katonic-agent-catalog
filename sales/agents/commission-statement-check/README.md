@@ -62,7 +62,7 @@ Against the simulated company at its starting data, started with `COMPANY_TODAY=
 - `CMS-2505`: a deal split with another owner: the rules are silent. Proposal: for the sales director, the rules do not cover it.
 - `CMS-2599`: the system answers 404: "No commission statement with id CMS-2599. The sales system holds no commission statement with that id. Nothing else was looked up and nothing was saved."
 
-Everyone and everything in the simulated company is invented. The step test [`test_workflow_steps_sales_commission_statement_check.py`](../../../demo-company/tests/test_workflow_steps_sales_commission_statement_check.py) holds the workflow form to every case above.
+Everyone and everything in the simulated company is simulated. The step test [`test_workflow_steps_sales_commission_statement_check.py`](../../../demo-company/tests/test_workflow_steps_sales_commission_statement_check.py) holds the workflow form to every case above.
 
 ## Where it stops for a person
 

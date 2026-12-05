@@ -55,7 +55,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `TRN-1407`: a question about a shop's opening. Three rows: the reason, nothing agreed, nothing to do.
 - `TRN-1499`: the system holds no such transcript. The run ends at the read with the system's own words, and nothing is saved.
 
-Everyone and everything in the simulated operator is invented.
+Everyone and everything in the simulated operator is simulated.
 
 ## Where it stops for a person
 

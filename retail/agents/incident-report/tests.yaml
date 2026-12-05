@@ -1,5 +1,5 @@
 # Ten tests. A test passes only when it passes five runs in a row.
-# Right answers come from the incident accounts section of demo-retailer/SCENARIOS.md (the invented retailer at its
+# Right answers come from the incident accounts section of demo-retailer/SCENARIOS.md (the simulated retailer at its
 # starting data, retailer date 2026-11-24) and from procedure SP-15 of retail/policy-library/store-procedures-manual.md
 # (version 3.1).
 # Reset the retailer before each run: a test that fills in a form saves a draft, and a second run saves version 2.
@@ -7,10 +7,10 @@
 states:
   nothing_connected: The agent as built, with no tools and no knowledge source attached.
   procedure_not_attached: >
-    The stores system of the invented retailer connected and its tools attached
+    The stores system of the simulated retailer connected and its tools attached
     (the three operations named in agent.yaml). No knowledge source attached.
   retailer_and_procedure_connected: >
-    The stores system of the invented retailer connected and its tools
+    The stores system of the simulated retailer connected and its tools
     attached, and the Store Procedures Manual
     (retail/policy-library/store-procedures-manual.md) uploaded and attached as
     a knowledge source. The retailer at its starting data.

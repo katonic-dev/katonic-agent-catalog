@@ -1,8 +1,8 @@
-# FP-18 Reversals and recurring journals (invented)
+# FP-18 Reversals and recurring journals (simulated)
 
-Tarnwell Group (invented). A section of the finance policy.
+Tarnwell Group (simulated). A section of the finance policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **FP-18 Reversals and recurring journals.** A month-end accrual is a journal for goods or services received and not yet invoiced, and it reverses on the first day of the next month. These are the ledger's rules for the month-end accruals. AC-1: At each month's end an accrual is booked for each open purchase order line on which goods or services were received by the month's last day and not invoiced by it: the quantity received by that day less the quantity invoiced by it, at the purchase order's price. AC-2: Goods are supported by a goods receipt dated on or before the month's last day. Services are supported by a service confirmation signed by the requester and dated on or before the month's last day. A line the requester recorded as received with neither is not accrued: it is listed as having no support, with its value at the order's price. AC-3: A goods receipt or a service confirmation dated after the month's last day counts for the next month and is left out of the month's accrual. AC-4: An accrual is never more than the order. Where more was received than was ordered, the accrual stops at the quantity ordered less the quantity invoiced, and the quantity over the order is named for the buyer. AC-5: A line invoiced in full by the month's last day takes no accrual. AC-6: The accruals are listed for the management accountant, who books them. The worksheet books nothing.
 

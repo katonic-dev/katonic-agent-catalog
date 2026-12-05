@@ -47,7 +47,7 @@ NOT_DECIDED = ("This guide does not publish a listing. A content lead reads ever
 
 
 def style_guide_markdown() -> str:
-    out = ["# Product Style Guide (invented)", "", NOTICE, "",
+    out = ["# Product Style Guide (simulated)", "", NOTICE, "",
            "Version: 1.3. Owner: Head of E-commerce. It covers the descriptions and image tags of Rowanmere Market's online shop.", ""]
     for rule_id, title, text in _GUIDE:
         out += [f"## {rule_id}. {title}", "", text, ""]

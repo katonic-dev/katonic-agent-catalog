@@ -54,7 +54,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Review partner" and the partner id, or "Review all partners for the period." The figures are for 1 Oct 2026 to 31 Oct 2026 and the measure is taken on 26 Nov 2026.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Review partner" and the partner id, or "Review all partners for the period." The figures are for 1 Oct 2026 to 31 Oct 2026 and the measure is taken on 26 Nov 2026.
 
 - `PTN-8901`, claims administrator: fully within. Turnaround 4.1 days of 5.0, complaints 1.25 percent of 2.00, report received 6 Nov 2026, both credentials valid.
 - `PTN-8902`, repair network: fully within. Turnaround 7.2 days of 8.0, complaints 2.00 percent of 3.00, re-repairs 3.00 percent of 4.00, report received 9 Nov 2026.
@@ -66,7 +66,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `PTN-8908`, repair network: SL-3 not met (re-repairs 7.50 percent against 5.00, 2.50 over) and SL-4 not met (report received 17 Nov 2026, 7 days late).
 - All partners: three not met, one warning, one that cannot be told and three within.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

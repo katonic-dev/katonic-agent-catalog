@@ -24,7 +24,7 @@
 states:
   nothing_connected: The agent as built, with no outage system tools attached.
   utility_connected: >
-    The outage system of the invented utility connected and the agent's two
+    The outage system of the simulated utility connected and the agent's two
     tools attached. The utility started with UTILITY_TODAY=2026-11-30.
 
 tests:

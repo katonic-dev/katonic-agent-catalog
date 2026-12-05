@@ -59,7 +59,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `AGR-9761`: Kilnmoor Water Company, an insurance certificate due exactly 30 days ahead and a quarterly report not due. Proposal: obligations due soon.
 - `CTR-8603`: Fenwick Freight, a volume forecast due 15 Nov 2026 and not done. Proposal: an obligation overdue.
@@ -71,7 +71,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CTR-8650` and `AGR-9751`: a draft and an agreement in negotiation. The system's sentence, and nothing is saved.
 - `AGR-9799`: the system holds no such contract. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

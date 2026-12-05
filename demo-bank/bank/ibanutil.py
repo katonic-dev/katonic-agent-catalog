@@ -1,4 +1,4 @@
-"""IBAN helpers for the invented countries used in this demo."""
+"""IBAN helpers for the simulated countries used in this demo."""
 
 from __future__ import annotations
 

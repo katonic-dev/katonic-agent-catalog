@@ -52,7 +52,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-4001`: a car reversed into a gate post. Clause 1.1 applies, 1.4 applies to the windscreen, 2.5 excludes the interior valet, 3.2 limits the windscreen to USD 500, the deductible under 4.1 is USD 250.00, and 5.1 is met. Proposal: within the wording, for the adjuster to confirm.
 - `CLM-4004`: a car driven off from a forecourt with the key in the ignition. Clause 1.2 applies. No clause speaks of a key left in the vehicle. Proposal: refer to the adjuster.
@@ -62,7 +62,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-4002`: no document says where the water came from. Clauses 1.3 and 2.1 cannot be told from the file. Proposal: refer to the adjuster.
 - `CLM-4005`: clauses 1.1 and 1.3 apply. Condition 5.2 is not met: a person was injured and the file holds no police report. Recovery possible: Sorrel Mackinder, named in DOC-4005-3.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

@@ -102,10 +102,10 @@ def margin_sentence(what: str, value: float, limit: float, berth_id: str) -> tup
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The container terminal of the invented operator at Port Ilvane. It holds the vessel calls with their pre-arrival "
+        "The container terminal of the simulated operator at Port Ilvane. It holds the vessel calls with their pre-arrival "
         "notices, departure reports, documents, dangerous goods manifests and stowage plans, and the berth and call rules "
         "BR-1 to BR-9; the berth and yard plans with the plan rules PL-1 to PL-5 and the engineering records of reefer plugs; "
-        "the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's invented "
+        "the containers with their events, holds and yard slots; the dangerous goods declarations with the operator's simulated "
         "class table and the rules SG-1 to SG-9; and the customer contracts, terminal closures, demurrage and detention "
         "disputes and the charge rules DD-1 to DD-9. The system does the sums and the matching; every check is saved as a "
         "draft; the one change records that the named commercial manager sent a dispute reply. Nothing here clears a vessel, "

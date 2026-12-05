@@ -288,7 +288,7 @@ def credit_review(d: dict, req: dict, today: str) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The receivables system of the invented Tarnwell Group. It holds customer invoices and credit notes with their "
+        "The receivables system of the simulated Tarnwell Group. It holds customer invoices and credit notes with their "
         "disputes and promises to pay, sales orders, customer receipts, payment history lines, a credit record for each "
         "customer and the credit limit requests, with the credit rules CR-1 to CR-9; the dunning letters with the "
         "collections rules DN-1 to DN-9; and the budget lines of each cost centre with their actuals, explanations and the "

@@ -1,8 +1,8 @@
-# HB-31 Using company equipment and systems (invented)
+# HB-31 Using company equipment and systems (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-31 Using company equipment and systems.** Company equipment and systems are for your work. Look after the equipment you are given, report a loss or a fault to IT, and return every item when you leave (HB-33). Your system accounts are yours alone: never share a password.
 

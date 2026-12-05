@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the claims intake desk. Start it with DESK_CONFIG pointing at this file. Needs a case desk engine that reads the routing key and reads a table by its header (see README.md). The insurer (Thornmere Mutual Insurance), its customers, its policies, its claims and its documents are invented.",
+  "$comment": "What makes the generic case desk the claims intake desk. Start it with DESK_CONFIG pointing at this file. Needs a case desk engine that reads the routing key and reads a table by its header (see README.md). The insurer (Thornmere Mutual Insurance), its customers, its policies, its claims and its documents are simulated.",
   "desk": {
     "id": "claims-intake",
     "name": "Claims intake desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the loss report or the claim the case names, read from the claims system.",
     "askPlaceholder": "For example: which document names the other driver?",
     "searchPlaceholder": "Search by name, id or kind",
-    "demoNote": "Demo data: the insurer, its customers, its policies, its claims and its documents are invented. Nothing here is a real claim or a decision on one.",
+    "demoNote": "Demo data: the insurer, its customers, its policies, its claims and its documents are simulated. Nothing here is a real claim or a decision on one.",
     "listFields": [
       "kind",
       "reference"
@@ -392,7 +392,7 @@
       "body": [
         "Quote {number} when you reply."
       ],
-      "signature": "Claims, Thornmere Mutual Insurance (an invented insurer, for demonstration)"
+      "signature": "Claims, Thornmere Mutual Insurance (a simulated insurer, for demonstration)"
     }
   },
   "decisionLabels": {

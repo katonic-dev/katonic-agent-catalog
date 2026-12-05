@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from operator_demo.seed_compliance_policies import policies  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "telecom" / "library" / "policies"
-NOTICE = ("Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real "
+NOTICE = ("Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real "
           "operator, a real employer or a real policy, and nothing here is advice to anyone.")
 DOCUMENTS = policies()
 
@@ -29,7 +29,7 @@ FILES = {doc_id: file_name(doc) for doc_id, doc in DOCUMENTS.items()}
 
 
 def kind_line(doc: dict) -> str:
-    return f"Larkstone Telecom (invented). Staff policy {doc['id']}, version {doc['version']}. Owner: {doc['owner']}."
+    return f"Larkstone Telecom (simulated). Staff policy {doc['id']}, version {doc['version']}. Owner: {doc['owner']}."
 
 
 def section_line(s: dict) -> str:
@@ -37,7 +37,7 @@ def section_line(s: dict) -> str:
 
 
 def markdown(doc: dict) -> str:
-    lines = [f"# {doc['id']} {doc['title']} (invented)", "", kind_line(doc), "", f"> {NOTICE}", "",
+    lines = [f"# {doc['id']} {doc['title']} (simulated)", "", kind_line(doc), "", f"> {NOTICE}", "",
              "## What this policy is for", "", doc["purpose"], "", "## Who decides", "",
              f"A case under this policy is decided by {doc['deciding_team']}. Section 1 says so.", "", "## Sections", ""]
     for s in doc["sections"]:
@@ -48,7 +48,7 @@ def markdown(doc: dict) -> str:
 def readme() -> str:
     rows = "\n".join(f"| {d['id']}, {d['title']} | {d['deciding_team']} | [Markdown]({FILES[i]}.md), [PDF]({FILES[i]}.pdf) |"
                      for i, d in DOCUMENTS.items())
-    return f"""# Staff policies and procedures (invented)
+    return f"""# Staff policies and procedures (simulated)
 
 The staff policies and procedures of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real employer or a real policy.
 
@@ -88,18 +88,18 @@ def pdf(doc: dict, path: Path) -> None:
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{doc['id']} version {doc['version']}. Larkstone Telecom (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{doc['id']} version {doc['version']}. Larkstone Telecom (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
-    story = [Paragraph(f"{doc['id']} {doc['title']} (invented)", h1), Paragraph(kind_line(doc), body), Paragraph(NOTICE, small),
+    story = [Paragraph(f"{doc['id']} {doc['title']} (simulated)", h1), Paragraph(kind_line(doc), body), Paragraph(NOTICE, small),
              Spacer(1, 6), Paragraph("What this policy is for", h2), Paragraph(doc["purpose"], body), Paragraph("Who decides", h2),
              Paragraph(f"A case under this policy is decided by {doc['deciding_team']}. Section 1 says so.", body),
              Paragraph("Sections", h2)]
     for s in doc["sections"]:
         story.append(Paragraph(f"<b>{s['number']} {s['heading']}.</b> {s['text']}", body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{doc['id']} {doc['title']} (invented)", author="Larkstone Telecom (invented)")
+                            title=f"{doc['id']} {doc['title']} (simulated)", author="Larkstone Telecom (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 

@@ -26,7 +26,7 @@ def test_every_account_has_a_customer_and_every_line_an_account():
         assert ln["account_id"] in d["cu_accounts"], ln["id"]
 
 
-def test_every_phone_number_is_of_the_invented_country_and_held_once():
+def test_every_phone_number_is_of_the_simulated_country_and_held_once():
     lines = build_all(TODAY_D)["cu_lines"].values()
     numbers = [ln["number"] for ln in lines]
     assert all(n.startswith("+999 555 ") for n in numbers) and len(numbers) == len(set(numbers))

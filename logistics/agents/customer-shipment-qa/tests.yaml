@@ -27,7 +27,7 @@
 states:
   nothing_connected: The agent as built, with no customer service guide tools attached.
   operator_connected: >
-    The customs system of the invented operator connected and the agent's two
+    The customs system of the simulated operator connected and the agent's two
     guide tools attached. The operator started with PORT_TODAY=2026-11-30.
 
 tests:

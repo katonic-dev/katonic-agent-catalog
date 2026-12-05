@@ -47,10 +47,10 @@ def test_generated_key_is_not_on_any_page(capsys):
 
 def test_demo_markers(client):
     r = client.get("/core/customers/CUS-1001", headers=H)
-    assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented"
+    assert r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated"
     r = client.get("/core/customers/CUS-9999", headers=H)
-    assert r.status_code == 404 and r.json()["demo_data"] is True and r.headers["x-demo-data"] == "invented"
-    assert client.get("/").headers["x-demo-data"] == "invented"
+    assert r.status_code == 404 and r.json()["demo_data"] is True and r.headers["x-demo-data"] == "simulated"
+    assert client.get("/").headers["x-demo-data"] == "simulated"
 
 
 # ---------------------------------------------------------------- OpenAPI
@@ -64,7 +64,7 @@ def test_openapi_documents_are_valid_303(client):
         assert doc["openapi"] == "3.0.3"
         validate(doc)
         first = doc["info"]["description"].split(".")[0]
-        assert "invented" in first.lower(), system
+        assert "simulated" in first.lower(), system
         assert "ApiKeyAuth" in doc["components"]["securitySchemes"]
         assert "anyOf" not in json.dumps(doc)
         assert '"type": "null"' not in json.dumps(doc)
@@ -106,7 +106,7 @@ def test_servers_and_docs_under_a_prefix():
 def test_landing_page_has_no_external_assets(client):
     text = client.get("/").text
     assert "http://" not in text.replace("http://testserver", "") and "https://" not in text
-    assert "invented" in text.split("</h1>")[1][:300].lower()
+    assert "simulated" in text.split("</h1>")[1][:300].lower()
     for s in SYSTEMS:
         assert f"/{s}/openapi.json" in text and f"/{s}/mcp" in text
 

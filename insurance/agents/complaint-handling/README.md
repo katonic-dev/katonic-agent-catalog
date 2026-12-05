@@ -59,7 +59,7 @@ Two things to know before the first build:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Prepare complaint" and the complaint id.
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Prepare complaint" and the complaint id.
 
 - `CMP-7101`: a plain service complaint, two long waits on the telephone and no call back. CC-1, to the complaints officer. Acknowledgement due 27 Nov 2026, final response due 24 Dec 2026.
 - `CMP-7102`: she does not accept the decline of claim `CLM-4010`. CC-2. The draft gives the adjuster's decision of 20 Nov 2026 under clause 2.2 as recorded and does not say whether it will stand. Final response due 25 Dec 2026.
@@ -70,7 +70,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CMP-7107`: a certificate not sent. CC-6. The acknowledgement was due 19 Nov 2026 and is late by 5 working days (Charter Day, 16 Nov 2026, is left out of the count). Final response due 11 Dec 2026. The earlier complaint `CMP-7052` was about a different matter and is not linked.
 - `CMP-7108`: a charge of USD 25.00 nobody told him about. CC-4. The acknowledgement is due today, 26 Nov 2026, and is not late.
 
-Everyone and everything in the invented insurer is invented, and so is the regulator it names.
+Everyone and everything in the simulated insurer is simulated, and so is the regulator it names.
 
 ## Where it stops for a person
 

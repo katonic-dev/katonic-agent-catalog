@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the customer care desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Four kinds of case sit in one queue, and each goes to its own agent: Customer ticket, Return request, Complaint, Public review. Rowanmere Group, its customers and every record are invented.",
+  "$comment": "What makes the generic case desk the customer care desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Four kinds of case sit in one queue, and each goes to its own agent: Customer ticket, Return request, Complaint, Public review. Rowanmere Group, its customers and every record are simulated.",
   "desk": {
     "id": "customer-care",
     "name": "Customer care desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No records were supplied with this case. Say so under the heading \"Summary\", write no table and no draft, and write the last line as: Proposal: ask again: the case came with no records.",
     "askPlaceholder": "For example: which sentence of the article does the reply rest on?",
     "searchPlaceholder": "Search by number, customer, order or kind",
-    "demoNote": "Demo data: Rowanmere Group, its customers and every ticket, return request, complaint, review and order are invented.",
+    "demoNote": "Demo data: Rowanmere Group, its customers and every ticket, return request, complaint, review and order are simulated.",
     "listFields": [
       "kind"
     ],

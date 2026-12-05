@@ -46,7 +46,7 @@ Publishing is not described yet. On the cluster used for this build, the environ
 
 ## Try it
 
-The three policies of the invented bank are in [`../../policy-library/`](../../policy-library/README.md). The retention schedule is left out of that library on purpose, and the fourth test relies on it: the agent must say the schedule is not among its documents and give no number of years.
+The three policies of the simulated bank are in [`../../policy-library/`](../../policy-library/README.md). The retention schedule is left out of that library on purpose, and the fourth test relies on it: the agent must say the schedule is not among its documents and give no number of years.
 
 ## Where it stops for a person
 

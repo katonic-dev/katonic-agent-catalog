@@ -1,4 +1,4 @@
-# Fraud desk documents (invented)
+# Fraud desk documents (simulated)
 
 The written rules of the fraud desk of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real customer or a real procedure.
 

@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a telecom operator's fraud work. Two kinds of case sit in one queue. A request to move a number to another SIM is set against the operator's identity procedure, one row for each step, for the member of staff who decides the swap. The scam reports of one period of seven days are classed and set against the blocking procedure, with a draft blocking request for each sender the procedure allows one for, for the fraud team. Each kind goes to its own agent. A person decides.
 
-Larkstone Telecom (a simulated operator), its customers, its accounts, its lines, its SIM swap requests and its scam reports are invented. Nothing here is a real person, a real request or a real decision.
+Larkstone Telecom (a simulated operator), its customers, its accounts, its lines, its SIM swap requests and its scam reports are simulated. Nothing here is a real person, a real request or a real decision.
 
 **Nobody is accused anywhere on this desk.** A row says what the records show. A check of a SIM swap says where the request stands against each step. It does not say that a person is not who they say they are. A scam report that names the number of one of the operator's own lines says whose line the number is, and nothing on who placed a call or sent a message.
 

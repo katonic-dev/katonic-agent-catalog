@@ -11,7 +11,7 @@
 states:
   nothing_connected: The agent as built, with no funds tools attached.
   bank_connected: >
-    The funds system of the invented bank connected and its six tools
+    The funds system of the simulated bank connected and its six tools
     attached (the procedure, the batches, a transfer form, the member register
     and the save of a batch result). The bank at its starting data.
 

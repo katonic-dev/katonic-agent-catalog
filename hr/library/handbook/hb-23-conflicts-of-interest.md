@@ -1,8 +1,8 @@
-# HB-23 Conflicts of interest (invented)
+# HB-23 Conflicts of interest (simulated)
 
-Tarnwell Group (invented). A section of the employee handbook.
+Tarnwell Group (simulated). A section of the employee handbook.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **HB-23 Conflicts of interest.** Declare to your line manager any interest that could conflict with your work, such as a link with a supplier or a customer. The declaration is recorded in the people system, and your line manager decides what follows.
 

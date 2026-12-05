@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the policy servicing desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its policyholders, its policies, its change requests, its certificate requests and the certificate holders are invented.",
+  "$comment": "What makes the generic case desk the policy servicing desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its policyholders, its policies, its change requests, its certificate requests and the certificate holders are simulated.",
   "desk": {
     "id": "policy-servicing",
     "name": "Policy servicing desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the record the case names, read from the insurer's servicing system.",
     "askPlaceholder": "For example: which rule sends this request to underwriting?",
     "searchPlaceholder": "Search by holder, policy, request id or kind",
-    "demoNote": "Demo data: the insurer, its policyholders, its policies and the certificate holders are invented. Nothing here is a real change to a policy or a real certificate.",
+    "demoNote": "Demo data: the insurer, its policyholders, its policies and the certificate holders are simulated. Nothing here is a real change to a policy or a real certificate.",
     "listFields": [
       "reference"
     ],

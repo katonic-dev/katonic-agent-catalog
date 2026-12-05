@@ -1,8 +1,8 @@
-# LGP-33 Domain names (invented)
+# LGP-33 Domain names (simulated)
 
-Tarnwell Group (invented). A section of the legal policy.
+Tarnwell Group (simulated). A section of the legal policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law, a real court or a real country.
 
 **LGP-33 Domain names.** Register a domain name only in the name of an entity of the company, through IP counsel, never in your own name.
 

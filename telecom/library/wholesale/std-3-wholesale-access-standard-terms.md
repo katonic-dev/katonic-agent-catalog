@@ -1,8 +1,8 @@
-# STD-3 Standard wholesale access terms (invented)
+# STD-3 Standard wholesale access terms (simulated)
 
-Larkstone Telecom (invented). Standard terms.
+Larkstone Telecom (simulated). Standard terms.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
 
 ## What this document is
 

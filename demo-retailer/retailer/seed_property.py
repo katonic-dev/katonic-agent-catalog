@@ -186,7 +186,7 @@ def build_lease(spec: dict, site: dict, today: date) -> tuple[dict, dict]:
             clauses.append({"number": f"{n}.{m}", "heading": HEADINGS[key], "text": text})
             lines.append(f"{n}.{m} {text}")
     tenant = TENANTS[site["kind"]]
-    head = (f"INVENTED SAMPLE. Every party, place and amount here is made up. It is not a real lease.\n"
+    head = (f"SIMULATED SAMPLE. Every party, place and amount here is made up. It is not a real lease.\n"
             f"LEASE {spec['id']}\nbetween {spec['landlord']} (the landlord) and {tenant} (the tenant)\n"
             f"of {site['name']}, {site['street']}, {site['town']}, Meridia")
     lease = {"lease_id": spec["id"], "site_id": site["site_id"], "site_name": site["name"], "town": site["town"],

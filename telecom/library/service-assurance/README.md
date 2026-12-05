@@ -1,4 +1,4 @@
-# Service assurance documents (invented)
+# Service assurance documents (simulated)
 
 The diagnosis procedure and the fault history of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real network or a real procedure.
 

@@ -47,8 +47,8 @@ steps:
     inputs:
       rfq_id: The form's request for quotation field, as written.
       draft_version: The saved draft's version, from the work step.
-      awarded_by: The name of the category manager who approved at the approval step (on the invented company, Imelda Garrow for RFQ-7701). Never the agent.
-    # On the invented company this step sends nothing real: it records the request as awarded to the quote of the
+      awarded_by: The name of the category manager who approved at the approval step (on the simulated company, Imelda Garrow for RFQ-7701). Never the agent.
+    # On the simulated company this step sends nothing real: it records the request as awarded to the quote of the
     # draft, with its supplier and value, by the name given on the company date, and the award notice as sent with the
     # text of the draft. It raises no purchase order: the buyer raises it under the approval matrix.
 result: work                 # the workflow's result stays the work step's text, never the approval record

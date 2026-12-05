@@ -1,6 +1,6 @@
-# Brand Voice Guide (invented)
+# Brand Voice Guide (simulated)
 
-Rowanmere Group is invented, and so is this document. It is not the guide of any real retailer.
+Rowanmere Group is simulated, and so is this document. It is not the guide of any real retailer.
 
 Version: 1.2. Owner: Head of Customer Care. It covers every reply Rowanmere Market posts under a public review, on any review site.
 
