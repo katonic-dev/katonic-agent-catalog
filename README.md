@@ -27,7 +27,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, a simulated operator: fourteen back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`utilities/`](utilities/README.md) | The utilities pack: 18 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |
 | [`demo-utility/`](demo-utility/README.md) | Quillmoor Utilities, a simulated utility: its network model, outage, assets, meter and customer systems behind an API, each with an OpenAPI file and an MCP address |
-| [`government/`](government/README.md) | The government and public sector pack: 18 agents and three desks for a city authority (permits and licensing, citizen services, grants and procurement) |
+| [`government/`](government/README.md) | The government and public sector pack: 30 agents and three desks for a city authority (permits and licensing, citizen services, grants and procurement) |
 | [`demo-municipality/`](demo-municipality/README.md) | Port Ilvane Municipality, a simulated city authority: its register, licensing, cases, benefits, grants and procurement systems behind an API, each with an OpenAPI file and an MCP address |
 | [`healthcare/`](healthcare/README.md) | The healthcare pack: 18 agents and three desks for a hospital and clinic network (patient access and flow, revenue cycle, quality and compliance) |
 | [`demo-health/`](demo-health/README.md) | Halverne Health, a simulated hospital and clinic network: its register, access, inpatient, revenue and quality systems behind an API, each with an OpenAPI file and an MCP address |
