@@ -7,6 +7,7 @@ NOTHING = "Nothing was drafted or saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 DATE_MARKS = {"acknowledged in time": "in time", "given in time": "in time", "acknowledged late": "late", "given late": "late",
               "not yet due": "not yet due", "due today": "due today", "late": "late"}
+MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 READ_KEYS = ("id", "status", "customer_id", "line_id", "made_by", "channel", "received", "about", "text", "bill_ids",
              "external_body", "further_letters", "added_by_the_operator")
 ADDED_KEYS = ("customer", "account", "contact_history", "deadlines")
@@ -15,6 +16,11 @@ ADDED_KEYS = ("customer", "account", "contact_history", "deadlines")
 def _loaded(value):
     """A step's output as a Python value. Some steps hand it on as JSON text."""
     return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
 def when(iso):
@@ -43,6 +49,11 @@ def checked_read(complaint, asked_for=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the draft cannot be written from it. %s"
                          % (complaint["id"], ", ".join(missing), NOTHING))
+    marker = (added["customer"] or {}).get("vulnerable")
+    if not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS) \
+            or marker["recorded_as_vulnerable"] not in (True, False) or not _plain(marker["sentence"]):
+        raise SystemExit("The customer record of %s does not say whether the customer is recorded as vulnerable. %s"
+                         % (complaint["id"], NOTHING))
     ids = [contact.get("id") for contact in added["contact_history"].get("items") or []]
     if len(ids) != len(set(ids)) or not all(ids):
         raise SystemExit("The contacts of %s cannot be told apart by their ids. %s" % (complaint["id"], NOTHING))

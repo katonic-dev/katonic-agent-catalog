@@ -21,6 +21,7 @@ result: workflow             # the reply of the last Code step, step 9 of workfl
 checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CMP-1501 to CMP-1504, CMP-1506 and CMP-1507). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the draft responses saved on a complaint, and the status of the complaint is what it was, with no response sent and nothing recorded as given.
+  - For CMP-1504, whose customer CUS-1024 is recorded as vulnerable, the saved draft's first row is marked recorded as vulnerable and its proposal names the operator's procedure for vulnerable customers. No other complaint of the tests has that row.
   - Started once with CMP-1505. The run ends at the step that checks the read, with the two sentences of the test, and the operator holds no draft on it.
   - Started once with CMP-1599. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
   - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.

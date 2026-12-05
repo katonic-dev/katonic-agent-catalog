@@ -26,6 +26,7 @@ Each part is marked one of three ways:
 | The line: id, number, kind, plan, status, the day the minimum term ends | Raw | The customer system's line record |
 | The line's status history, each status with the day it began, the day it ended and the reason | Raw | The customer system's history of the line |
 | The customer: id, name and whether marketing contact is allowed | Joined | Line to account to customer record |
+| The customer's marker: whether the customer is recorded as vulnerable, the day it was recorded and the role that recorded it, with a sentence. It carries no reason | Joined | Line to account to customer record, where care staff keep the marker by the operator's procedure for vulnerable customers |
 | The account: id, unpaid balance, tenure in months, and its notes with each author's role and date | Joined | Line to account, with the account's balance from billing |
 | The contacts of the last 90 days, each with date, channel, author's role, the matter and the note | Joined, then Computed | Account to the contact history, filtered by date |
 | Usage down (`CH-1`): the average data a month over the three months before against the three before those, the fall in percent, met or not, with a sentence | Computed | Six whole calendar months of data usage per line from rating, bucketed and averaged |
@@ -67,7 +68,7 @@ The system can also read the leaving measures of one line by its id in a fuller 
 
 ## What the agent takes as given
 
-The agent measures nothing and counts nothing. Every value, threshold, count of days, percentage and the met or not met of each measure is the system's, and each row of the draft is written from the system's sentences. Code reads an offer's conditions against the system's facts, so those facts must arrive as fields with the same names and meanings, and the offers' conditions must be kept as fields and not only as text. Code also sets a fall of usage aside where the status history shows a suspension in the later period, so the status history must carry dates and a reason. Your layer returns the same figures and marks. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent measures nothing and counts nothing. Every value, threshold, count of days, percentage and the met or not met of each measure is the system's, and each row of the draft is written from the system's sentences. Code reads an offer's conditions against the system's facts, so those facts must arrive as fields with the same names and meanings, and the offers' conditions must be kept as fields and not only as text. Code also sets a fall of usage aside where the status history shows a suspension in the later period, so the status history must carry dates and a reason. Code marks the line of a customer recorded as vulnerable before any other reading and proposes no offer for it, so the marker must arrive as a field with every customer, true or false, and never inferred. Your layer returns the same figures and marks. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -77,6 +78,7 @@ The agent measures nothing and counts nothing. Every value, threshold, count of 
 - an entry names a line the system does not hold;
 - an entry, as the proposed offer or as an offer also fitting, names an offer the catalogue does not hold;
 - an entry proposes an offer for a customer whose marketing contact is not allowed;
+- an entry for a customer recorded as vulnerable is not marked recorded as vulnerable, or proposes an offer, or an entry marked recorded as vulnerable is for a customer the record does not mark. The refusal names the line and the customer;
 - a mark or the proposal is not one of the fixed choices, or the list has no entry;
 - a save for one line holds another entry than the one for that line.
 
@@ -88,7 +90,7 @@ The simulated operator keeps each list for its segment, with who wrote it, a tim
 
 ## What reaches the model
 
-One step calls the model. It is given the segment and, for each line whose customer record allows marketing contact, with a measure met that is not set aside and with a note or a contact: the line's id, one set sentence naming the customer's id, and the account's notes and the contacts of the last 90 days, each with its name, date, the author's role and its text. Lines whose customer may not be contacted, and lines whose only measure is set aside, are not sent. The customer's name, the phone number, the measures, the balance, the tenure and the offers are not sent. The notes and contacts are staff's free text and may hold personal detail about the customer.
+One step calls the model. It is given the segment and, for each line whose customer record allows marketing contact, with a measure met that is not set aside and with a note or a contact: the line's id, one set sentence naming the customer's id, and the account's notes and the contacts of the last 90 days, each with its name, date, the author's role and its text. Lines whose customer may not be contacted, lines whose customer is recorded as vulnerable, and lines whose only measure is set aside, are not sent. The marker is not sent for any line: code places it in the row and the summary, and no answer of the model can add it or take it away. The customer's name, the phone number, the measures, the balance, the tenure and the offers are not sent. The notes and contacts are staff's free text and may hold personal detail about the customer.
 
 ## The largest piece of work
 

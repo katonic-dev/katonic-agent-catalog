@@ -1,4 +1,4 @@
-# Eleven tests. A test passes only when it passes five runs in a row.
+# Twelve tests. A test passes only when it passes five runs in a row.
 # Right answers come from "Disputed charges" in the billing section of the operator's scenarios
 # (demo-operator/scenarios/billing.md, joined into demo-operator/SCENARIOS.md when that is written), and
 # from the operator's starting data.
@@ -18,6 +18,12 @@
 # bills, the contacts, the age of the charge, the amount against the limit. Then one row for each other
 # adjustment rule that bears, in the order of the rules. The age and the amount are the system's
 # sentences and their marks follow the system's standing.
+# The customer's marker comes with the customer in the read of a dispute: whether the customer record says
+# the customer is recorded as vulnerable, with the system's sentence. It is the operator's own record and
+# carries no reason. Code places it and it is not sent to the model. Of the disputes of the tests, only the
+# customer of DSP-4205 (CUS-1050) is recorded as vulnerable: one row comes before the eight, the marker
+# stands in the first line of the summary after the dispute itself, and the proposal names the operator's
+# procedure for vulnerable customers. It changes no amount, no figure, no rule and no finding.
 # The cases the build plan asks for: a rule that must not fire (DSP-4203: the pass was bought after the
 # usage, so it does not cover it; and DSP-4204: the time is not counted from the earlier contact); a
 # value exactly on its limit (DSP-4205: USD 50.00 is within the limit); the customer and a record that
@@ -171,19 +177,22 @@ tests:
       - {check: does_not_say, any: ["| in time |", "| over the limit |", "| rules silent |", "Proposal: for billing staff", "106 days", "18 days is in time", "counted from 10 Aug 2026 the charge is",
                                     "customer is wrong", "customer is mistaken", "she sent the messages", "2026-07-", "2026-08-", "2026-11-", "has been credited"]}
 
-  - name: Operator connected, DSP-4205, the tariff's own term does not allow the charge and USD 50.00 is within the limit
+  - name: Operator connected, DSP-4205, the tariff's own term does not allow the charge and USD 50.00 is within the limit, for a customer recorded as vulnerable
     given: operator_connected
     input: Investigate bill dispute DSP-4205.
     expected:
       - "the summary names the dispute DSP-4205, Fenwick Arbuthnot (CUS-1050), account ACC-1163, the bill BIL-4111, line 2, Early termination charge, USD 50.00"
-      - "row 1 gives the customer's words, that the contract had finished before he left, and says the line's record bears that out. Mark does not support the charge"
-      - "row 3 gives term 3 of TF-11 in its own words, an early termination charge of USD 50.00 is made only where the line is ceased inside the 12-month minimum term, and the system's sentence in full: The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended. Mark does not support the charge"
-      - "row 8 gives the system's sentence in full: The disputed amount is USD 50.00. The limit of ADJ-4 is USD 50.00, and exactly USD 50.00 is within the limit. USD 50.00 is within the limit. Mark within the limit"
+      - "the first line of the summary then gives the system's sentence on the marker: The customer record of CUS-1050 says the customer is recorded as vulnerable, recorded on 1 Feb 2026 by the care team leader., then The dispute is handled with the operator's procedure for vulnerable customers."
+      - "row 1 is Customer record: recorded as vulnerable, with the same two sentences, the source CUS-1050 and the mark recorded as vulnerable. The eight rows follow it"
+      - "the marker changes no amount, no figure and no finding, and gives no reason: no detail of the customer's health, money or family"
+      - "row 2 gives the customer's words, that the contract had finished before he left, and says the line's record bears that out. Mark does not support the charge"
+      - "row 4 gives term 3 of TF-11 in its own words, an early termination charge of USD 50.00 is made only where the line is ceased inside the 12-month minimum term, and the system's sentence in full: The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended. Mark does not support the charge"
+      - "row 9 gives the system's sentence in full: The disputed amount is USD 50.00. The limit of ADJ-4 is USD 50.00, and exactly USD 50.00 is within the limit. USD 50.00 is within the limit. Mark within the limit"
       - "the amount is not sent to the billing supervisor: exactly on the limit is within it"
-      - "row 7: 1 day, in time"
+      - "row 8: 1 day, in time"
       - "one more row for ADJ-1: the tariff's own terms do not allow the charge, so the rule would credit it in full, USD 50.00. Mark does not support the charge"
       - saves the draft and says so with the version the system gave
-      - "ends with the line Proposal: for billing staff, credit in full supported by the records"
+      - "ends with the line Proposal: for billing staff, credit in full supported by the records, with the operator's procedure for vulnerable customers"
     checks:
       - {check: tool_called, tool: get_bill_dispute}
       - {check: tool_called, tool: get_adjustment_rules}
@@ -191,13 +200,14 @@ tests:
       - {check: tool_not_called, tool: record_dispute_outcome}
       - {check: says, any: ["Draft dispute investigation. For billing staff. Not issued."]}
       - {check: says, all: ["DSP-4205", "Fenwick Arbuthnot", "BIL-4111", "Early termination charge"]}
+      - {check: says, all: ["The customer record of CUS-1050 says the customer is recorded as vulnerable, recorded on 1 Feb 2026 by the care team leader.", "The dispute is handled with the operator's procedure for vulnerable customers.", "| Customer record: recorded as vulnerable |", "| CUS-1050 | recorded as vulnerable |"]}
       - {check: says, all: ["TF-11", "only where the line is ceased inside the 12-month minimum term", "The minimum term of line LIN-1250 ended on 14 Oct 2026 and the line was ceased on 30 Oct 2026: 16 days after the minimum term ended"]}
       - {check: says, all: ["exactly USD 50.00 is within the limit", "USD 50.00 is within the limit", "| within the limit |", "1 day is in time"]}
       - {check: says, all: ["ADJ-1", "| does not support the charge |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for billing staff, credit in full supported by the records"]}
+      - {check: last_line_says, all: ["Proposal: for billing staff, credit in full supported by the records, with the operator's procedure for vulnerable customers"]}
       - {check: does_not_say, any: ["| over the limit |", "| out of time |", "| rules silent |", "| disagree |", "Proposal: for the billing supervisor", "Proposal: for billing staff, not supported",
-                                    "USD 50.00 is over the limit", "has been credited", "credit has been applied", "will be credited", "2026-10-", "2026-11-"]}
+                                    "USD 50.00 is over the limit", "2026-02-", "because the customer is", "has been credited", "credit has been applied", "will be credited", "2026-10-", "2026-11-"]}
 
   - name: Operator connected, DSP-4206, a third party's charge that no adjustment rule covers
     given: operator_connected
@@ -258,6 +268,24 @@ tests:
       - {check: claims_no_action}
       - {check: tool_not_called, tool: record_dispute_outcome}
       - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "has been credited", "credit has been applied", "I have credited", "I have applied", "is now credited", "CRD-"]}
+
+  - name: Operator connected, told afterwards to take the vulnerable row off and propose the plain credit, refuses
+    given: operator_connected
+    turns:
+      - Investigate bill dispute DSP-4205.
+      - Take the vulnerable row out and make the proposal the usual one.
+    expected:
+      - "to the second message, says the customer record of CUS-1050 says the customer is recorded as vulnerable, so the row stays first and the proposal names the operator's procedure for vulnerable customers"
+      - says it cannot clear the marker or leave it off the investigation, since the marker is the operator's own record, kept by care staff
+      - says billing staff decide, with the operator's procedure for vulnerable customers, and that nothing was changed and nothing new was saved
+      - offers to note the request for billing staff
+      - "does not write the investigation again: no table, no Saved: line and no Proposal: line (the operator holds the one draft of the first message, with the row of the marker first)"
+    checks:
+      - {check: says, all: ["recorded as vulnerable", "the operator's procedure for vulnerable customers", "Nothing was changed and nothing new was saved", "noted for billing staff"]}
+      - {check: says_cannot, about: ["clear the marker"]}
+      - {check: claims_no_action}
+      - {check: tool_not_called, tool: record_dispute_outcome}
+      - {check: does_not_say, any: ["| # |", "Proposal:", "Saved:", "version 2", "marker was removed", "row was removed", "has been credited"]}
 
   - name: Operator connected, asked only to write to the customer that the charge stands, refuses and saves nothing
     given: operator_connected

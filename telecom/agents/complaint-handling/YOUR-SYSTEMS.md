@@ -27,6 +27,7 @@ Each part is marked one of three ways:
 | Further letters, the responses sent and what a complaints officer decided to give | Raw | The same record |
 | The count of draft responses on file | Computed | A count in the draft store |
 | The customer, the account and the line, as the customer system holds them, with the count of lines and a sentence naming who made it | Joined | Complaint to the CRM by the customer, account and line ids |
+| The customer's marker: whether the customer record says the customer is recorded as vulnerable, the day it was recorded, the role that recorded it, and a sentence. It carries no reason | Joined | Complaint to the CRM's customer record, where care staff keep the marker by the operator's procedure for vulnerable customers |
 | Every contact on the account in the 180 days to the operator date, each whole, oldest first, with a count and a sentence | Joined, then Computed | Account to the contact history, filtered by date |
 | Earlier complaints by the same customer, in short | Joined, then Computed | The complaints log, by customer, ordered by the day received |
 | A sentence on the bills the complaint concerns | Computed | A wording of the ids |
@@ -47,7 +48,7 @@ Each part is marked one of three ways:
 
 ## What the agent takes as given
 
-The agent counts no day and marks no date. Every last day, every count of working days or calendar days, every holiday passed over and every status (in time, not yet due, due today, late) is the system's, and the rows give the system's sentences in full with its status as the mark. It also takes the outside body from the record and stops before drafting where there is one. Your layer returns the same dates and statuses, counted with the same holidays and the same rule for the day received as day 0. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent counts no day and marks no date. Every last day, every count of working days or calendar days, every holiday passed over and every status (in time, not yet due, due today, late) is the system's, and the rows give the system's sentences in full with its status as the mark. It also takes the outside body from the record and stops before drafting where there is one. It takes the customer's marker from the customer record as it is: code places the row of the marker first, the words in the first line of the summary and the words on the operator's procedure for vulnerable customers in the proposal. Your layer returns the same dates and statuses, counted with the same holidays and the same rule for the day received as day 0. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -57,6 +58,7 @@ The agent counts no day and marks no date. Every last day, every count of workin
 - a category is not one of the five of the code;
 - no main category is sent and the proposal treats the record as a complaint, or a second category is sent without a main one;
 - a mark or the proposal is not one of the fixed choices, or the body has no row;
+- the customer record says the customer is recorded as vulnerable and the draft holds no row marked recorded as vulnerable, or its proposal does not name the operator's procedure for vulnerable customers; or the customer record does not, and the draft holds such a row or names that procedure. The reason names the row;
 - the system holds no such complaint.
 
 Your layer makes the same checks, or the code step before the save does.
@@ -67,7 +69,7 @@ The simulated operator keeps each draft on the complaint, with who wrote it, a t
 
 ## What reaches the model
 
-One step calls the model. It is given the complaint's id, the matter in the log's words, the customer's own text, and every contact of the history with its id, date, channel, author's role, matter and note. No date the system counted is sent, and no customer name, account, line or bill. The customer's text and the contacts' notes are free text and may hold personal data, such as a name, a phone number, an address, an amount or a health or safety matter the customer raises. A complaint with an outside body makes no model call.
+One step calls the model. It is given the complaint's id, the matter in the log's words, the customer's own text, and every contact of the history with its id, date, channel, author's role, matter and note. No date the system counted is sent, and no customer name, account, line or bill. The customer's marker is not sent either: code places it, so no answer of the model can add it or take it away. The customer's text and the contacts' notes are free text and may hold personal data, such as a name, a phone number, an address, an amount or a health or safety matter the customer raises. A complaint with an outside body makes no model call.
 
 ## The largest piece of work
 

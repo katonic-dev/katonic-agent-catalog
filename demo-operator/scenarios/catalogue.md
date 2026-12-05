@@ -126,7 +126,7 @@ Five answer states: answered, the records disagree, silent, needs a person, not 
 
 Exactly on a limit: an unpaid balance of USD 0.00 is no unpaid balance (OFR-1), and a tenure of exactly 24 months meets OFR-5. The one rule of the list: "Where more than one offer fits a subscriber, the offer with the lowest number is proposed and the others are named." No offer is for a line on which only CH-2 is met; that is on purpose. The catalogue does not say which offer fits whom: it holds no line.
 
-Set against the subscribers of the customer system, the facts give the design's answers: LIN-1321 (PLN-02, CH-3, no unpaid balance, tenure 11 months) OFR-1 and not OFR-5; LIN-1322 (PLN-03, CH-1) OFR-2; LIN-1325 (PLN-01, CH-2 only) no offer; LIN-1326 (PLN-05, CH-3 and CH-5, USD 35.00 unpaid) OFR-3 and OFR-4; LIN-1327 (PLN-03, CH-3, USD 40.00 unpaid, tenure 30 months) OFR-5 and not OFR-1; LIN-1328 (PLN-04, CH-6) OFR-6.
+Set against the subscribers of the customer system, the facts give the design's answers: LIN-1321 (PLN-02, CH-3, no unpaid balance, tenure 11 months) OFR-1 and not OFR-5; LIN-1322 (PLN-03, CH-1) OFR-2; LIN-1325 (PLN-01, CH-2 only) no offer; LIN-1326 (PLN-05, CH-3 and CH-5, USD 35.00 unpaid) OFR-3 and OFR-4; LIN-1327 (PLN-03, CH-3, USD 40.00 unpaid, tenure 30 months) OFR-5 and not OFR-1; LIN-1328 (PLN-04, CH-6) OFR-6 on the facts alone. The customer record of CUS-1118 says he is recorded as vulnerable, so no offer is proposed for LIN-1328: the marker is the customer system's, not a condition of an offer.
 
 ### Records the catalogue does not hold
 

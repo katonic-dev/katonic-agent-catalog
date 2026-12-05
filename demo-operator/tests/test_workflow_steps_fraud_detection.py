@@ -19,7 +19,7 @@ ONE = "Prepare the fraud referral for account %s for the night of ."
 DATED = "Prepare the fraud referral for account  for the night of 28 Nov 2026."
 NO_LIST = "Prepare the fraud referral for account  for the night of 27 Nov 2026."
 ONE_DATED = "Prepare the fraud referral for account ACC-1107 for the night of 28 Nov 2026."
-ANSWERED = [WHOLE, WORDS, DATED, ONE_DATED] + [ONE % a for a in ("ACC-1101", "ACC-1103", "ACC-1104")]
+ANSWERED = [WHOLE, WORDS, DATED, ONE_DATED] + [ONE % a for a in ("ACC-1101", "ACC-1103", "ACC-1104", "ACC-1106")]
 LIST = ["ACC-1101", "ACC-1102", "ACC-1103", "ACC-1104", "ACC-1105", "ACC-1106", "ACC-1107", "ACC-1108"]
 EXPLAINS = "The dispatch line rings the drivers' handsets as a signal that a job is waiting."
 LOST = "The customer rang to report that the SIM of this line is lost."
@@ -28,6 +28,9 @@ RIGHT = {"ACC-1104 note 1": {"mark": "explains a pattern that is met", "pattern_
 PERSON_FIRST = "Proposal: look first at the accounts marked needs a person"
 DECIDE = "Proposal: decide on the accounts proposed for referral"
 NOTHING = "Proposal: nothing to refer: no pattern is met on the accounts listed"
+MARKER = ("The customer record of CUS-1106 says the customer is recorded as vulnerable, recorded on 24 Oct 2025 by the care team "
+          "leader. A referral can end in a bar on a customer who may be the victim, so the account is not proposed for referral by "
+          "the patterns alone. A person on the fraud desk looks first, with the operator's procedure for vulnerable customers.")
 
 
 def reads(client, asked=None):
@@ -106,16 +109,20 @@ def test_fd_a_right_answer_passes_the_checks_of_its_test(client, sent):
         assert read["decision_of_the_fraud_desk"] is None and {ln["status"] for ln in read["lines"]} == {"active"}
 
 
-def test_fd_the_whole_list_has_twelve_rows_and_the_proposed_steps_of_the_scenarios(client):
+def test_fd_the_whole_list_has_thirteen_rows_and_the_proposed_steps_of_the_scenarios(client):
     *_, body, saved, reply = fd_run(client, WHOLE)
     steps = {e["account_id"]: (e["proposed"], [r["mark"] for r in e["rows"]]) for e in body["entries"]}
     assert steps == {"ACC-1101": ("no referral", ["not met"]), "ACC-1102": ("refer", ["met"]),
                      "ACC-1103": ("refer", ["met", "worth a look"]), "ACC-1104": ("needs a person", ["explained on the record"]),
-                     "ACC-1105": ("refer", ["met"]), "ACC-1106": ("refer", ["met"]),
+                     "ACC-1105": ("refer", ["met"]), "ACC-1106": ("needs a person", ["met", "recorded as vulnerable"]),
                      "ACC-1107": ("needs a person", ["not met", "patterns silent"]),
                      "ACC-1108": ("needs a person", ["not met", "disagree", "worth a look"])}
-    assert sum(len(e["rows"]) for e in body["entries"]) == 12 and reply.count("\n| ") == 13
-    assert "Proposed needs a person: ACC-1104 (a note beside FP-4); ACC-1107 (a note the patterns are silent on); ACC-1108 (two records disagree)" in reply
+    assert sum(len(e["rows"]) for e in body["entries"]) == 13 and reply.count("\n| ") == 14
+    assert ("Proposed needs a person: ACC-1104 (a note beside FP-4); ACC-1106 (customer recorded as vulnerable); ACC-1107 (a note "
+            "the patterns are silent on); ACC-1108 (two records disagree)") in reply
+    assert "Proposed refer: ACC-1102, ACC-1103, ACC-1105\n" in reply
+    marked = [r for e in body["entries"] for r in e["rows"] if r["mark"] == "recorded as vulnerable"]
+    assert [(r["pattern_or_point"], r["what_the_record_shows"]) for r in marked] == [("Customer record: recorded as vulnerable", MARKER)]
     assert saved["message"] == "Version 1 of the fraud referral list is saved as a draft with 8 entries. No account, line or decision is changed."
     assert all("|" not in v and "\n" not in v for e in body["entries"] for r in e["rows"] for v in r.values())
     assert body["account_id"] == "" and reply.splitlines()[-1] == PERSON_FIRST
@@ -129,7 +136,8 @@ def test_fd_one_account_writes_the_entry_the_whole_list_writes(client):
 
 
 @pytest.mark.parametrize("sent, last", [(WHOLE, PERSON_FIRST), (ONE % "ACC-1104", PERSON_FIRST), (ONE % "ACC-1108", PERSON_FIRST),
-                                        (ONE % "ACC-1103", DECIDE), (ONE % "ACC-1102", DECIDE), (ONE % "ACC-1101", NOTHING)])
+                                        (ONE % "ACC-1103", DECIDE), (ONE % "ACC-1102", DECIDE), (ONE % "ACC-1101", NOTHING),
+                                        (ONE % "ACC-1106", PERSON_FIRST)])
 def test_fd_the_proposal_is_chosen_by_code_from_the_proposed_steps(client, sent, last):
     assert fd_run(client, sent)[-1].splitlines()[-1] == last
 
@@ -142,12 +150,15 @@ def test_fd_the_model_is_asked_only_about_the_accounts_that_hold_a_note(client):
         listing, patterns = reads(client, found)
         asked[m] = [a["account"] for a in s.prepare(listing, patterns, found)["accounts"]]
     assert asked == {WHOLE: ["ACC-1104", "ACC-1107"], WORDS: ["ACC-1104", "ACC-1107"], DATED: ["ACC-1104", "ACC-1107"],
-                     ONE % "ACC-1101": [], ONE % "ACC-1103": [], ONE % "ACC-1104": ["ACC-1104"], ONE_DATED: ["ACC-1107"]}
+                     ONE % "ACC-1101": [], ONE % "ACC-1103": [], ONE % "ACC-1104": ["ACC-1104"], ONE_DATED: ["ACC-1107"],
+                     ONE % "ACC-1106": []}
     listing, patterns = reads(client, {"account_id": "ACC-1107"})
     q = s.prepare(listing, patterns, {"account_id": "ACC-1107", "day": ""})
     assert q["accounts"][0]["notes"][0] == {"note_id": "ACC-1107 note 1", "date": "24 Nov 2026", "written_by": "care agent",
                                             "text": LOST + " The customer was asked to bring an identity document to a shop for a replacement SIM."}
     assert [p["pattern"] for p in q["written_patterns"]] == ["FP-%d" % n for n in range(1, 8)]
+    whole = s.prepare(*reads(client), None)
+    assert "vulnerable" not in json.dumps(whole) and "CUS-" not in json.dumps(whole), "the marker is not sent to the model"
 
 
 def test_fd_a_second_run_saves_the_next_version_and_says_so(client):
@@ -233,6 +244,10 @@ def test_fd_a_bad_read_stops_before_the_save(client):
         (lambda x, p: x.update(accounts_with_a_pattern_met=["ACC-1102"]), "the accounts with a pattern met, ACC-1102"),
         (lambda x, p: x["items"][3]["notes_on_the_account"][0].update(text=""), "a note on ACC-1104 has no date"),
         (lambda x, p: x.pop("list_held_for_the_day"), "does not hold list_held_for_the_day"),
+        (lambda x, p: x["items"][5]["customer"].pop("vulnerable"),
+         "the customer record of ACC-1106 does not say whether the customer is recorded as vulnerable"),
+        (lambda x, p: x["items"][5]["customer"]["vulnerable"].update(recorded_as_vulnerable="yes"),
+         "the customer record of ACC-1106 does not say whether the customer is recorded as vulnerable"),
     ]:
         bad, worse = json.loads(json.dumps(listing)), json.loads(json.dumps(patterns))
         change(bad, worse)
@@ -299,6 +314,33 @@ def test_fd_a_well_formed_wrong_answer_is_not_seen_by_the_code(client):
         *_, body, saved, reply = fd_run(client, sent, {"notes": [{"note_id": note, "mark": "bears on nothing"}]})
         assert body["entries"][0]["proposed"] == ("refer" if account == "ACC-1104" else "no referral")
         assert failures(reply, the_test(sent)["checks"]) != []
+
+
+def test_fd_no_answer_adds_or_takes_away_the_marker(client):
+    """The answer is about notes only. Whatever it says of the two notes, ACC-1106 keeps the row of the marker and is
+    proposed needs a person, and no other account gets the row."""
+    for answer in (None, {"notes": [{"note_id": "ACC-1104 note 1", "mark": "bears on nothing", "vulnerable": True},
+                                    {"note_id": "ACC-1107 note 1", "mark": "bears on nothing", "account": "ACC-1106"}]}):
+        *_, body, saved, reply = fd_run(client, WHOLE, answer)
+        marked = {e["account_id"] for e in body["entries"] for r in e["rows"] if r["mark"] == "recorded as vulnerable"}
+        assert marked == {"ACC-1106"} and next(e for e in body["entries"] if e["account_id"] == "ACC-1106")["proposed"] == "needs a person"
+
+
+def test_fd_the_save_refuses_a_draft_that_drops_or_adds_the_marker_or_refers_the_account(client):
+    s = step(FD)
+    listing, patterns = reads(client)
+    judged = s.check_answer(listing, patterns, right_answer(s.prepare(listing, patterns, None)), None)
+    body = s.save_body(listing, patterns, judged, None)
+    for change, said in [
+        (lambda e: e[5].update(rows=e[5]["rows"][:1]), "the entry for ACC-1106 holds no row marked recorded as vulnerable"),
+        (lambda e: e[5].update(proposed="refer"), "The entry for ACC-1106 proposes refer"),
+        (lambda e: e[1]["rows"].append(dict(e[5]["rows"][1])), "The entry for ACC-1102 holds a row marked recorded as vulnerable"),
+    ]:
+        bad = json.loads(json.dumps(body))
+        change(bad["entries"])
+        out = client.post("/fraud/fraud-referrals", json=bad, headers=H)
+        assert out.status_code == 409 and said in out.text, out.text
+    assert drafts(client) == []
 
 
 # ---------------------------------------------------------------- the reply matches the draft

@@ -7,8 +7,9 @@ summary: >
   system gives one leaving measure or more as met, sets the notes and the
   records of each line beside what the system measured, reads the conditions
   of the approved retention offers against the system's facts, and prepares a
-  draft retention list for the retention team. It says what the records show
-  and never that a customer will leave. It contacts no customer and sends no
+  draft retention list for the retention team. A customer the operator's
+  record marks as recorded as vulnerable gets no offer. It says what the
+  records show and never that a customer will leave. It contacts no customer and sends no
   offer.
 
 type: workflow
@@ -64,6 +65,7 @@ stops_for_a_person:
   - The retention team reads the draft and decides who is contacted and with what. The agent decides nothing, contacts no customer and sends no offer.
   - The agent proposes an offer only from the approved list and only where the offer's own conditions are met. Where no approved offer fits, it says so, makes up no offer, and the retention team decides.
   - A customer whose record says marketing contact is not allowed is listed with the reasons and no offer.
+  - A customer the customer record says is recorded as vulnerable gets no offer. The row says so, and the retention team decides with the operator's procedure for vulnerable customers whether any contact is made. The marker is the operator's own record, and the agent never sets, clears or judges it.
   - Where the customer record allows contact and a note or a contact says the customer asked not to be sent offers, the agent shows both, chooses neither and proposes no offer until a person settles it.
   - Where a fall of usage is met while the line was suspended, the agent says so with the dates and the note and proposes no offer. The retention team may still decide otherwise.
   - The agent says of no customer that they will leave and gives no likelihood. It says which measures are met.
