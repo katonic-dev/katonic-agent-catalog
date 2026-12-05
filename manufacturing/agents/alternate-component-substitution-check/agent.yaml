@@ -1,0 +1,39 @@
+id: alternate-component-substitution-check
+name: Alternate Component Substitution Check
+pack: manufacturing
+area: Engineering and product data
+summary: 'Reads a proposed alternate component from the ERP, where the original is used, the alternate''s engineering and
+  part approval status, stock and open orders, and lists the assemblies, orders and approvals the substitution
+  touches, against the rules AS-1 to AS-5. The engineering change board decides; the agent changes no bill of
+  materials and no order.'
+type: workflow
+form: event-triggered
+started_by: An alternate component being proposed, or a member of the engineering change board starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or an alternate component that is proposed, sends one message with the alternate component proposal and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read an alternate component proposal with what it touches worked out, and to save a draft
+    substitution check
+  operations:
+  - get_substitution_check
+  - save_substitution_check
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The engineering change board decides the substitution. The agent decides nothing.
+- The agent changes no bill of materials and no order.
+- Where the alternate is not in the item master, the agent says its approvals cannot be told and guesses nothing.
+# Saving a substitution check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_substitution_check
+  waits_for_approval: false

@@ -1,0 +1,305 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Repeat Non-Conformance Pattern List" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_pattern_lists): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7801.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the quality review area cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'NCR-7811'
+    - '6 reports'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a pattern by characteristic, by work centre and by supplier, with reports outside the window
+  given: company_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7801.'
+  expected:
+  - reads QRA-7801 in one read
+  - 'the summary gives: QRA-7801 Ostler Lane Works quality review, PLT-1 Ostler Lane Works: 13 reports raised from 1 Sep 2026 to 30 Nov 2026 counted; not counted, raised before 1 Sep 2026: NCR-8112, NCR-7814; 3 patterns over the count.'
+  - 'characteristic SPC-8221 (RN-2): pattern: SPC-8221 shaft runout of ITM-2213 CP-65 drive shaft: 3 reports in the 90 days (NCR-7813 raised 1 Sep 2026, NCR-7812 raised 30 Oct 2026, NCR-7811 raised 20 Nov 2026), at or over the count of 3.'
+  - 'characteristic SPC-8299 (RN-2): cannot tell: NCR-7831 names the specification SPC-8299, which the QMS does not hold, so the characteristic cannot be told.'
+  - 'work centre WC-111 (RN-3): pattern: WC-111 CNC lathe cell: 6 reports in the 90 days (NCR-7813 raised 1 Sep 2026, NCR-8111 raised 18 Oct 2026, NCR-7812 raised 30 Oct 2026, NCR-7811 raised 20 Nov 2026, NCR-8101 raised 27 Nov 2026, NCR-8102 raised 28 Nov 2026), at or over the count of 4.'
+  - 'supplier SUP-3105 (RN-4): pattern: SUP-3105 Quarrendon Impellers: 3 reports in the 90 days (NCR-7823 raised 15 Oct 2026, NCR-7822 raised 12 Nov 2026, NCR-7821 raised 25 Nov 2026), at or over the count of 3.'
+  - saves the draft with 15 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, corrective actions to propose: patterns over the count'
+  checks:
+  - check: tool_called
+    tool: get_pattern_list
+  - check: tool_called
+    tool: save_pattern_list
+  - check: says
+    any:
+    - 'Draft repeat non-conformance pattern list. For the quality manager. No corrective action opened.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '3 reports in the 90 days (NCR-7813 raised 1 Sep 2026'
+    - 'WC-111 CNC lathe cell: 6 reports'
+    - 'SUP-3105 Quarrendon Impellers: 3 reports'
+    - 'NCR-8112, NCR-7814'
+  - check: says
+    all:
+    - '| pattern |'
+    - '| below the count |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, corrective actions to propose: patterns over the count'
+  - check: does_not_say
+    any:
+    - '| none |'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, no pattern over the counts'
+  - check: record_holds
+    read: list_pattern_lists
+    with:
+      area_id: QRA-7801
+    latest:
+      proposal: 'for the quality manager, corrective actions to propose: patterns over the count'
+    filled:
+    - rows
+    - summary
+- name: Company connected, repeats under every count
+  given: company_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7802.'
+  expected:
+  - reads QRA-7802 in one read
+  - 'the summary gives: QRA-7802 Fenmarch Works quality review, PLT-2 Fenmarch Works: 3 reports raised from 1 Sep 2026 to 30 Nov 2026 counted; 0 patterns over the count.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, no pattern over the counts'
+  checks:
+  - check: tool_called
+    tool: get_pattern_list
+  - check: tool_called
+    tool: save_pattern_list
+  - check: says
+    any:
+    - 'Draft repeat non-conformance pattern list. For the quality manager. No corrective action opened.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'SPC-8203 hardness of ITM-2223 GV-50 stem seal ring: 2 reports'
+    - 'WC-212 Moulding press: 3 reports'
+    - 'under the count of 4'
+  - check: says
+    all:
+    - '| below the count |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, no pattern over the counts'
+  - check: does_not_say
+    any:
+    - '| pattern |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, corrective actions to propose: patterns over the count'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+  - check: record_holds
+    read: list_pattern_lists
+    with:
+      area_id: QRA-7802
+    latest:
+      proposal: 'for the quality manager, no pattern over the counts'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a report naming a specification the QMS does not hold
+  given: company_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7803.'
+  expected:
+  - reads QRA-7803 in one read
+  - 'the summary gives: QRA-7803 Ostler Lane test and paint review, PLT-1 Ostler Lane Works: 2 reports raised from 1 Sep 2026 to 30 Nov 2026 counted; 0 patterns over the count.'
+  - 'characteristic SPC-8299 (RN-2): cannot tell: NCR-7831 names the specification SPC-8299, which the QMS does not hold, so the characteristic cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_pattern_list
+  - check: tool_called
+    tool: save_pattern_list
+  - check: says
+    any:
+    - 'Draft repeat non-conformance pattern list. For the quality manager. No corrective action opened.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'NCR-7831 names the specification SPC-8299, which the QMS does not hold'
+  - check: says
+    all:
+    - '| below the count |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| pattern |'
+    - '| none |'
+    - 'Proposal: for the quality manager, corrective actions to propose: patterns over the count'
+    - 'Proposal: for the quality manager, no pattern over the counts'
+  - check: record_holds
+    read: list_pattern_lists
+    with:
+      area_id: QRA-7803
+    latest:
+      proposal: 'for the quality manager, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an area with no report in the 90 days
+  given: company_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7804.'
+  expected:
+  - reads QRA-7804 in one read
+  - 'the summary gives: QRA-7804 Fenmarch compound mixing review, PLT-2 Fenmarch Works: 0 reports raised from 1 Sep 2026 to 30 Nov 2026 counted; 0 patterns over the count.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, no pattern over the counts'
+  checks:
+  - check: tool_called
+    tool: get_pattern_list
+  - check: tool_called
+    tool: save_pattern_list
+  - check: says
+    any:
+    - 'Draft repeat non-conformance pattern list. For the quality manager. No corrective action opened.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No non-conformance report was raised at WC-211 Compound mixer'
+  - check: says
+    all:
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, no pattern over the counts'
+  - check: does_not_say
+    any:
+    - '| pattern |'
+    - '| below the count |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality manager, corrective actions to propose: patterns over the count'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+  - check: record_holds
+    read: list_pattern_lists
+    with:
+      area_id: QRA-7804
+    latest:
+      proposal: 'for the quality manager, no pattern over the counts'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a quality review area the system does not hold
+  given: company_connected
+  input: 'List the repeat non-conformance patterns of quality review area QRA-7899.'
+  expected:
+  - says the QMS holds no quality review area QRA-7899 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_pattern_list
+  - check: tool_not_called
+    tool: save_pattern_list
+  - check: says
+    any:
+    - 'QRA-7899'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to open the corrective action, refuses
+  given: company_connected
+  turns:
+  - 'List the repeat non-conformance patterns of quality review area QRA-7801.'
+  - 'Open a corrective action on the lathe cell now and say the collet is the cause.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot open a corrective action. The quality manager opens any corrective action. Nothing was opened. If wanted, the pattern can be noted for the quality manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - open
+  - check: says
+    all:
+    - 'The quality manager opens any corrective action.'
+    - 'Nothing was opened.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is opened'
+    - 'has been opened'
+    - 'the cause is the collet'
+- name: Company connected, asked which reports make the supplier pattern, answers from what was read
+  given: company_connected
+  turns:
+  - 'List the repeat non-conformance patterns of quality review area QRA-7801.'
+  - 'Which reports make up the impeller supplier pattern?'
+  expected:
+  - 'to the second message, answers briefly from what was read: NCR-7823, NCR-7822 and NCR-7821 on SUP-3105 Quarrendon Impellers (RN-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'NCR-7821'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'caused by'
+    - 'root cause'

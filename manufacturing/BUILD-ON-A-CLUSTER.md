@@ -38,17 +38,17 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tessmoor demo manufacturer: erp` | 19 |
-| `Tessmoor demo manufacturer: qms` | 21 |
-| `Tessmoor demo manufacturer: cmms` | 7 |
-| `Tessmoor demo manufacturer: mes` | 29 |
+| `Tessmoor demo manufacturer: erp` | 50 |
+| `Tessmoor demo manufacturer: qms` | 71 |
+| `Tessmoor demo manufacturer: cmms` | 32 |
+| `Tessmoor demo manufacturer: mes` | 36 |
 | `Tessmoor demo manufacturer: ehs` | 6 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 
 ## Step 3: what waits for approval, before the first publish
 
-11 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -63,6 +63,24 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_incident_review` | Safety Incident Report Review |
 | `save_warranty_assessment` | Warranty Claim Assessment |
 | `save_shift_handover` | Production Shift Handover |
+| `save_shortage_outlook` | Component Shortage Outlook |
+| `save_request_review` | Maintenance Request Review |
+| `save_gauge_impact` | Gauge Calibration Failure Impact |
+| `save_lot_trace` | Lot Trace and Recall Scope |
+| `save_late_order_list` | Late Production Order List |
+| `save_inspection_readiness` | Inspection Readiness Check |
+| `save_exception_review` | Material Planning Exception Review |
+| `save_completion_variance` | Production Order Completion Variance |
+| `save_pattern_list` | Repeat Non-Conformance Pattern List |
+| `save_part_approval_check` | Production Part Approval Check |
+| `save_supplier_notice` | Supplier Non-Conformance Notice Draft |
+| `save_first_article_check` | First Article Inspection Check |
+| `save_substitution_check` | Alternate Component Substitution Check |
+| `save_pm_report` | Preventive Maintenance Compliance Report |
+| `save_repeat_failure_review` | Repeat Failure Asset Review |
+| `save_debrief_draft` | Maintenance Job Debrief Draft |
+| `save_warranty_trend_report` | Warranty Failure Trend Report |
+| `save_declaration_gap_list` | Material Compliance Declaration Gap List |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -80,9 +98,9 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 11 workflows
+## Step 5: the 29 workflows
 
-Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No workflow of this pack has a model step. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its two Tool steps call and the number of its tests.
+Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. One workflow, Maintenance Job Debrief Draft, also has one model step: it reads the job's question first, a model picks the failure code and the follow-up line from closed lists, and the CMMS measures each pick before code writes a row. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its Tool steps call and the number of its tests.
 
 | Workflow | Starts by | Form field | Message the Request step receives | Tools | Tests |
 |---|---|---|---|---|---|
@@ -97,6 +115,24 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [Safety Incident Report Review](agents/safety-incident-report-review/workflow/README.md) | the arrival `safety-incident-reported`, or by hand | Safety incident report | `Review safety incident report {{incident_id}}.` | ehs: `get_incident_review`, `save_incident_review` | 9 |
 | [Warranty Claim Assessment](agents/warranty-claim-assessment/workflow/README.md) | the arrival `warranty-claim-received`, or by hand | Warranty claim | `Assess warranty claim {{claim_id}}.` | qms: `get_warranty_assessment`, `save_warranty_assessment` | 9 |
 | [Production Shift Handover](agents/production-shift-handover/workflow/README.md) | a clock (At 05:45, 13:45 and 21:45 each day, once for each plant, for the shift that is ending; each start carries the shift's id as the value of the form's field. On 30 Nov 2026 at 13:45 the starts are SFT-3101 and SFT-3103), or by hand | Shift | `Write the handover of shift {{shift_id}}.` | mes: `get_shift_handover`, `save_shift_handover` | 9 |
+| [Component Shortage Outlook](agents/component-shortage-outlook/workflow/README.md) | a clock (Each working day at 06:00, once for each planning group the ERP holds; each start carries the group's id as the value of the form's field. On 30 Nov 2026 the starts are PLG-6101 to PLG-6105), or by hand | Planning group | `List the component shortages of planning group {{group_id}} for the next ten working days.` | erp: `get_shortage_outlook`, `save_shortage_outlook` | 9 |
+| [Maintenance Request Review](agents/maintenance-request-review/workflow/README.md) | the arrival `maintenance-request-raised`, or by hand | Maintenance request | `Review maintenance request {{request_id}}.` | cmms: `get_request_review`, `save_request_review` | 10 |
+| [Gauge Calibration Failure Impact](agents/gauge-calibration-failure-impact/workflow/README.md) | the arrival `gauge-calibration-failed`, or by hand | Calibration | `Trace the impact of calibration {{calibration_id}}.` | qms: `get_gauge_impact`, `save_gauge_impact` | 10 |
+| [Lot Trace and Recall Scope](agents/lot-trace-and-recall-scope/workflow/README.md) | the arrival `lot-held-as-suspect`, or by hand | Lot | `Trace lot {{lot_id}}.` | mes: `get_lot_trace`, `save_lot_trace` | 10 |
+| [Late Production Order List](agents/late-production-order-list/workflow/README.md) | a clock (Each working day at 06:30, once for each planning group the ERP holds; each start carries the group's id as the value of the form's field. On 30 Nov 2026 the starts are PLG-6101 to PLG-6105), or by hand | Planning group | `List the late production orders of planning group {{group_id}}.` | erp: `get_late_order_list`, `save_late_order_list` | 9 |
+| [Inspection Readiness Check](agents/inspection-readiness-check/workflow/README.md) | the arrival `inspection-lot-created`, or by hand | Inspection lot | `Check whether inspection lot {{inspection_lot_id}} is ready.` | qms: `get_inspection_readiness`, `save_inspection_readiness` | 10 |
+| [Material Planning Exception Review](agents/material-planning-exception-review/workflow/README.md) | a clock (Each working day at 06:15, once for each planning run of the night; each start carries the run's id as the value of the form's field. On 30 Nov 2026 the starts are MPR-7701 to MPR-7706), or by hand | Planning run | `Review the exception messages of planning run {{run_id}}.` | erp: `get_exception_review`, `save_exception_review` | 10 |
+| [Production Order Completion Variance](agents/production-order-completion-variance/workflow/README.md) | the arrival `production-order-completed`, or by hand | Completed production order | `Check the completion variances of production order {{order_id}}.` | erp: `get_completion_variance`, `save_completion_variance` | 10 |
+| [Repeat Non-Conformance Pattern List](agents/repeat-non-conformance-pattern-list/workflow/README.md) | a clock (Each Monday at 07:00, once for each quality review area; each start carries the area's id as the value of the form's field. On 30 Nov 2026 the starts are QRA-7801 to QRA-7804), or by hand | Quality review area | `List the repeat non-conformance patterns of quality review area {{area_id}}.` | qms: `get_pattern_list`, `save_pattern_list` | 8 |
+| [Production Part Approval Check](agents/production-part-approval-check/workflow/README.md) | the arrival `part-approval-submitted`, or by hand | Part approval package | `Check part approval package {{package_id}}.` | qms: `get_part_approval_check`, `save_part_approval_check` | 10 |
+| [Supplier Non-Conformance Notice Draft](agents/supplier-non-conformance-notice-draft/workflow/README.md) | the arrival `supplier-non-conformance-raised`, or by hand | Non-conformance report | `Draft the supplier notice for non-conformance report {{ncr_id}}.` | qms: `get_supplier_notice`, `save_supplier_notice` | 8 |
+| [First Article Inspection Check](agents/first-article-inspection-check/workflow/README.md) | the arrival `first-article-submitted`, or by hand | First article report | `Check first article report {{report_id}}.` | qms: `get_first_article_check`, `save_first_article_check` | 10 |
+| [Alternate Component Substitution Check](agents/alternate-component-substitution-check/workflow/README.md) | the arrival `alternate-component-proposed`, or by hand | Alternate component proposal | `Check alternate component proposal {{proposal_id}}.` | erp: `get_substitution_check`, `save_substitution_check` | 10 |
+| [Preventive Maintenance Compliance Report](agents/preventive-maintenance-compliance-report/workflow/README.md) | a clock (Each Monday at 07:30, once for each maintenance report scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are PMR-8201 to PMR-8203), or by hand | Maintenance report scope | `Prepare the preventive maintenance compliance report of scope {{scope_id}}.` | cmms: `get_pm_compliance`, `save_pm_report` | 7 |
+| [Repeat Failure Asset Review](agents/repeat-failure-asset-review/workflow/README.md) | a clock (On the first working day of each month at 07:00, once for each reliability review scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are RFR-8601 to RFR-8603), or by hand | Reliability review scope | `Review the repeat failures of reliability review scope {{scope_id}}.` | cmms: `get_repeat_failure_review`, `save_repeat_failure_review` | 7 |
+| [Maintenance Job Debrief Draft](agents/maintenance-job-debrief-draft/workflow/README.md) | the arrival `maintenance-job-finished`, or by hand | Finished maintenance job | `Draft the debrief of finished maintenance job {{job_id}}.` | cmms: `get_debrief_question`, `get_job_debrief_check`, `save_debrief_draft` | 8 |
+| [Warranty Failure Trend Report](agents/warranty-failure-trend-report/workflow/README.md) | a clock (On the first working day of each month at 07:00, once for each warranty trend scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are WFT-8801 to WFT-8803), or by hand | Warranty trend scope | `Prepare the warranty failure trend report of scope {{scope_id}}.` | qms: `get_warranty_trend_report`, `save_warranty_trend_report` | 7 |
+| [Material Compliance Declaration Gap List](agents/material-compliance-declaration-gap-list/workflow/README.md) | a clock (Each Monday at 06:30, once for each compliance scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are MCG-9001 to MCG-9003), or by hand | Compliance scope | `List the declaration gaps of compliance scope {{scope_id}}.` | qms: `get_declaration_gaps`, `save_declaration_gap_list` | 7 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 

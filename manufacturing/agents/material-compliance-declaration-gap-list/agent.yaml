@@ -1,0 +1,38 @@
+id: material-compliance-declaration-gap-list
+name: Material Compliance Declaration Gap List
+pack: manufacturing
+area: Product compliance and after-sales
+summary: 'Reads the substance declarations held for each component, the finished items'' bills of materials and the
+  restricted substance list, and lists the finished items with a declaration missing, expired, failing or
+  incomplete, against the rules MC-1 to MC-5. It writes to no supplier.'
+type: workflow
+form: scheduled
+started_by: The weekly clock, once for each compliance scope, or a quality manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the weekly clock, sends one message with the compliance scope and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: qms-system
+  kind: api
+  required: true
+  label: The company's QMS, to read a compliance scope with its declaration gaps worked out, and to save a draft declaration
+    gap list
+  operations:
+  - get_declaration_gaps
+  - save_declaration_gap_list
+demo_manufacturer_systems:
+- qms
+stops_for_a_person:
+- The quality manager follows up the declarations. The agent writes to no supplier.
+- The agent holds no shipment and changes no bill of materials.
+- Where a declaration gives no result for a substance, the agent says it cannot be told and guesses no result.
+# Saving a declaration gap list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_declaration_gap_list
+  waits_for_approval: false

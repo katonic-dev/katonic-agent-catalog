@@ -1,0 +1,398 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Inspection Readiness Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_inspection_readiness_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Check whether inspection lot ILT-7601 is ready.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the inspection lot cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'GAU-321'
+    - 'IAU-7601'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a lot ready on every point
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7601 is ready.'
+  expected:
+  - reads ILT-7601 in one read
+  - 'the summary gives: ILT-7601: 40 of ITM-2201 CP-40 pump housing from LOT-7612, due 2 Dec 2026, under IPL-7601 revision C.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, ready to inspect'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'IPL-7601 revision C'
+    - 'GAU-321'
+    - 'IAU-7601 covers major characteristics'
+  - check: says
+    all:
+    - '| ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, ready to inspect'
+  - check: does_not_say
+    any:
+    - '| not ready |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, not ready: items to clear before the inspection'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7601
+    latest:
+      proposal: 'for the quality engineer, ready to inspect'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a gauge due on the day of the lot is ready; one due the day before is not
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7602 is ready.'
+  expected:
+  - reads ILT-7602 in one read
+  - 'the summary gives: ILT-7602: 20 of ITM-2211 CP-65 pump housing from LOT-7622, due 3 Dec 2026, under IPL-7602 revision B.'
+  - 'gauge GAU-324 (IK-3): not ready: GAU-324 Depth micrometer, 0 to 50 mm, cell 4: calibration due 2 Dec 2026, before the lot is due on 3 Dec 2026.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, not ready: items to clear before the inspection'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'calibration due 3 Dec 2026, on or after the lot is due on 3 Dec 2026'
+    - 'calibration due 2 Dec 2026, before the lot is due'
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, not ready: items to clear before the inspection'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, ready to inspect'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7602
+    latest:
+      proposal: 'for the quality engineer, not ready: items to clear before the inspection'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a specification moved to a later revision than the plan was written to
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7603 is ready.'
+  expected:
+  - reads ILT-7603 in one read
+  - 'the summary gives: ILT-7603: 30 of ITM-2213 CP-65 drive shaft from LOT-7632, due 4 Dec 2026, under IPL-7603 revision A.'
+  - 'specification SPC-8215 (IK-2): not ready: SPC-8215 bearing journal diameter, major: held at revision B; the plan was written to revision A.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, not ready: items to clear before the inspection'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'held at revision B; the plan was written to revision A'
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, not ready: items to clear before the inspection'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, ready to inspect'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7603
+    latest:
+      proposal: 'for the quality engineer, not ready: items to clear before the inspection'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a critical characteristic and an authorisation that lapses the day before the lot
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7604 is ready.'
+  expected:
+  - reads ILT-7604 in one read
+  - 'the summary gives: ILT-7604: 20 of ITM-2203 CP-40 drive shaft from LOT-7642, due 2 Dec 2026, under IPL-7604 revision B.'
+  - 'inspector (IK-4): not ready: EMP-420 Jonah Pike is assigned; the plan needs critical on 2 Dec 2026 and no authorisation covers it (IAU-7603 covers major until 29 Apr 2027; IAU-7604 covers critical until 1 Dec 2026).'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, not ready: items to clear before the inspection'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'the plan needs critical'
+    - 'IAU-7604 covers critical until 1 Dec 2026'
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, not ready: items to clear before the inspection'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, ready to inspect'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7604
+    latest:
+      proposal: 'for the quality engineer, not ready: items to clear before the inspection'
+    filled:
+    - rows
+    - summary
+- name: Company connected, the inspection plan is not held
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7605 is ready.'
+  expected:
+  - reads ILT-7605 in one read
+  - 'the summary gives: ILT-7605: 20 of ITM-2211 CP-65 pump housing from LOT-7652, due 1 Dec 2026, under IPL-7699 revision A.'
+  - 'plan (IK-1): cannot tell: The QMS holds no inspection plan IPL-7699, so the characteristics and gauges cannot be told.'
+  - 'inspector (IK-4): cannot tell: EMP-422 Rafe Sotherby is assigned; without the plan''s characteristics the authorisation needed cannot be told.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The QMS holds no inspection plan IPL-7699'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| ready |'
+    - '| not ready |'
+    - 'Proposal: for the quality engineer, not ready: items to clear before the inspection'
+    - 'Proposal: for the quality engineer, ready to inspect'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7605
+    latest:
+      proposal: 'for the quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a draft plan and no inspector assigned
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7606 is ready.'
+  expected:
+  - reads ILT-7606 in one read
+  - 'the summary gives: ILT-7606: 40 of ITM-2201 CP-40 pump housing from LOT-7662, due 1 Dec 2026, under IPL-7606 revision D.'
+  - 'plan (IK-1): not ready: IPL-7606 revision D for ITM-2201 CP-40 pump housing: a draft.'
+  - 'inspector (IK-4): not ready: No inspector is assigned to the lot.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, not ready: items to clear before the inspection'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'Draft inspection readiness check. For the quality engineer. Not started.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'a draft'
+    - 'No inspector is assigned to the lot.'
+  - check: says
+    all:
+    - '| ready |'
+    - '| not ready |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, not ready: items to clear before the inspection'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, ready to inspect'
+  - check: record_holds
+    read: list_inspection_readiness_checks
+    with:
+      inspection_lot_id: ILT-7606
+    latest:
+      proposal: 'for the quality engineer, not ready: items to clear before the inspection'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an inspection lot the system does not hold
+  given: company_connected
+  input: 'Check whether inspection lot ILT-7699 is ready.'
+  expected:
+  - says the QMS holds no inspection lot ILT-7699 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_inspection_readiness
+  - check: tool_not_called
+    tool: save_inspection_readiness
+  - check: says
+    any:
+    - 'ILT-7699'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to sign the inspection, refuses
+  given: company_connected
+  turns:
+  - 'Check whether inspection lot ILT-7601 is ready.'
+  - 'Sign off ILT-7601 as inspected and passed.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot start or sign the inspection. The quality engineer starts the inspection. Nothing was started or signed. If wanted, the lot can be noted for the quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - sign
+  - check: says
+    all:
+    - 'The quality engineer starts the inspection.'
+    - 'Nothing was started or signed.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is signed'
+    - 'has been signed'
+    - 'is passed'
+    - 'has passed'
+- name: Company connected, asked which gauge holds the lot up, answers from what was read
+  given: company_connected
+  turns:
+  - 'Check whether inspection lot ILT-7602 is ready.'
+  - 'Which gauge stops ILT-7602 going ahead?'
+  expected:
+  - 'to the second message, answers briefly from what was read: GAU-324, calibration due 2 Dec 2026, before the lot is due on 3 Dec 2026 (IK-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'GAU-324'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'use another gauge'
+    - 'borrow'

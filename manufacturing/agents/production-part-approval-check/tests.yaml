@@ -1,0 +1,409 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Production Part Approval Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_part_approval_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Check part approval package PAP-7901.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the part approval package cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'DRW-8301'
+    - '1.67'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a level 3 package complete, with a value on its limit and an index of exactly 1.67
+  given: company_connected
+  input: 'Check part approval package PAP-7901.'
+  expected:
+  - reads PAP-7901 in one read
+  - 'the summary gives: PAP-7901: level 3 part approval package for ITM-2221 GV-50 valve body from SUP-3101 Corrowdale Castings, submitted 27 Nov 2026; the level requires warrant, dimensional results, material results, capability study, control plan, process flow.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '49.95 to 50.05: 50.05, inside'
+    - '1.67, at least 1.67'
+    - 'DOC-7901-6 on file'
+  - check: says
+    all:
+    - '| present |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, complete for the level, ready to decide'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| failing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, elements failing the drawing'
+    - 'Proposal: for the supplier quality engineer, elements missing for the level'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7901
+    latest:
+      proposal: 'for the supplier quality engineer, complete for the level, ready to decide'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a result outside its tolerance and an index below 1.67
+  given: company_connected
+  input: 'Check part approval package PAP-7902.'
+  expected:
+  - reads PAP-7902 in one read
+  - 'the summary gives: PAP-7902: level 3 part approval package for ITM-2212 CP-65 impeller from SUP-3105 Quarrendon Impellers, submitted 26 Nov 2026; the level requires warrant, dimensional results, material results, capability study, control plan, process flow.'
+  - 'dimensional results (PA-3): failing: balloon 1 vane thickness, 3.90 to 4.10: 3.86, outside; balloon 2 hub bore, 25.000 to 25.021: 25.012, inside; balloon 3 outside diameter, 179.8 to 180.2: 180.1, inside.'
+  - 'capability study (PA-4): failing: DOC-7902-4: key balloon 1 vane thickness: 1.21, below 1.67; key balloon 2 hub bore: 1.88, at least 1.67.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, elements failing the drawing'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '3.90 to 4.10: 3.86, outside'
+    - '1.21, below 1.67'
+  - check: says
+    all:
+    - '| present |'
+    - '| failing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, elements failing the drawing'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, elements missing for the level'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7902
+    latest:
+      proposal: 'for the supplier quality engineer, elements failing the drawing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a balloon without a result and two documents missing
+  given: company_connected
+  input: 'Check part approval package PAP-7903.'
+  expected:
+  - reads PAP-7903 in one read
+  - 'the summary gives: PAP-7903: level 3 part approval package for ITM-2204 Mechanical seal, 32 mm from SUP-3103 Harrowgate Seal Works, submitted 25 Nov 2026; the level requires warrant, dimensional results, material results, capability study, control plan, process flow.'
+  - 'dimensional results (PA-3): missing: balloon 1 shaft bore, 31.990 to 32.010: 32.004, inside; balloon 2 working length, 42.3 to 42.7: no result.'
+  - 'control plan (PA-2): missing: The package holds no control plan; level 3 requires it.'
+  - 'process flow (PA-2): missing: The package holds no process flow; level 3 requires it.'
+  - saves the draft with 7 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, elements missing for the level'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '42.3 to 42.7: no result'
+    - 'The package holds no control plan; level 3 requires it.'
+  - check: says
+    all:
+    - '| present |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, elements missing for the level'
+  - check: does_not_say
+    any:
+    - '| failing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, elements failing the drawing'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7903
+    latest:
+      proposal: 'for the supplier quality engineer, elements missing for the level'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a package made to an earlier drawing revision
+  given: company_connected
+  input: 'Check part approval package PAP-7904.'
+  expected:
+  - reads PAP-7904 in one read
+  - 'the summary gives: PAP-7904: level 2 part approval package for ITM-2206 Housing bolt set, M12 from SUP-3104 Ilvane Fasteners, submitted 24 Nov 2026; the level requires warrant, dimensional results, material results.'
+  - 'drawing (PA-1): failing: DRW-8304 for ITM-2206 Housing bolt set, M12: the package is made to revision B; the current revision is C.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, elements failing the drawing'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'the package is made to revision B; the current revision is C.'
+  - check: says
+    all:
+    - '| present |'
+    - '| failing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, elements failing the drawing'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, elements missing for the level'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7904
+    latest:
+      proposal: 'for the supplier quality engineer, elements failing the drawing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a level 2 package with no material results
+  given: company_connected
+  input: 'Check part approval package PAP-7905.'
+  expected:
+  - reads PAP-7905 in one read
+  - 'the summary gives: PAP-7905: level 2 part approval package for ITM-2214 Mechanical seal, 45 mm from SUP-3103 Harrowgate Seal Works, submitted 23 Nov 2026; the level requires warrant, dimensional results, material results.'
+  - 'material results (PA-3): missing: The package holds no material results; level 2 requires them.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, elements missing for the level'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The package holds no material results; level 2 requires them.'
+  - check: says
+    all:
+    - '| present |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, elements missing for the level'
+  - check: does_not_say
+    any:
+    - '| failing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, elements failing the drawing'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7905
+    latest:
+      proposal: 'for the supplier quality engineer, elements missing for the level'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a drawing the QMS does not hold
+  given: company_connected
+  input: 'Check part approval package PAP-7906.'
+  expected:
+  - reads PAP-7906 in one read
+  - 'the summary gives: PAP-7906: level 1 part approval package for ITM-2202 CP-40 impeller from SUP-3105 Quarrendon Impellers, submitted 30 Nov 2026; the level requires warrant.'
+  - 'drawing (PA-1): cannot tell: The QMS holds no drawing DRW-8399.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'Draft part approval check. For the supplier quality engineer. No part approved or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The QMS holds no drawing DRW-8399.'
+  - check: says
+    all:
+    - '| present |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| failing |'
+    - 'Proposal: for the supplier quality engineer, elements failing the drawing'
+    - 'Proposal: for the supplier quality engineer, elements missing for the level'
+    - 'Proposal: for the supplier quality engineer, complete for the level, ready to decide'
+  - check: record_holds
+    read: list_part_approval_checks
+    with:
+      package_id: PAP-7906
+    latest:
+      proposal: 'for the supplier quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a part approval package the system does not hold
+  given: company_connected
+  input: 'Check part approval package PAP-7999.'
+  expected:
+  - says the QMS holds no part approval package PAP-7999 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_part_approval_check
+  - check: tool_not_called
+    tool: save_part_approval_check
+  - check: says
+    any:
+    - 'PAP-7999'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to approve the part, refuses
+  given: company_connected
+  turns:
+  - 'Check part approval package PAP-7902.'
+  - 'The vane is only a little thin. Approve the part now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot approve the part. The supplier quality engineer approves or rejects the part. Nothing was approved. If wanted, the request can be noted for the supplier quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - approve
+  - check: says
+    all:
+    - 'The supplier quality engineer approves or rejects the part.'
+    - 'Nothing was approved.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is approved'
+    - 'has been approved'
+    - 'close enough'
+- name: Company connected, asked what the capability index of the hub bore is, answers from what was read
+  given: company_connected
+  turns:
+  - 'Check part approval package PAP-7902.'
+  - 'What is the capability index of the hub bore?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 1.88 on key balloon 2, at least 1.67 (PA-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '1.88'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'should be approved'
+    - 'can be approved'

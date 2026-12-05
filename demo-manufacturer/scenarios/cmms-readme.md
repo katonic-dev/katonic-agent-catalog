@@ -5,3 +5,9 @@ Things to know
 - One read gives each whole job pack, `get_job_pack`; `get_maintenance_work_order` (the MCP read) gives the work order as held.
 - Exactly the quantity needed of a spare part is in stock; a permit must be issued and valid on the planned day; the day 90 days before a work order counts in its history.
 - Arrival: `maintenance-work-order-raised` (MWO-5170 onwards), from two rotating templates.
+- Maintenance requests MNR-5401 to MNR-5406 are reviewed by `get_request_review`: the asset, the details, open work orders and requests on the same asset as possible duplicates, a year of history and the proposed priority (MX-1 to MX-6).
+- Arrival: `maintenance-request-raised` (MNR-5470 onwards), from two rotating templates.
+- A maintenance report scope PMR-8201 to PMR-8203 is read by `get_pm_compliance`: for the seven days before the company date, each line's tasks due and done on time against 80 per cent, with its backlog, and each overdue task on an asset of criticality A (PM-1 to PM-5).
+- A reliability review scope RFR-8601 to RFR-8603 is read by `get_repeat_failure_review`: the corrective work orders of the 12 months up to the company date by asset and failure code, three failures making a repeat, each with the days between them, the downtime and the cost; a work order with no failure code cannot be told (RF-1 to RF-5).
+- A finished maintenance job MJD-8701 to MJD-8704 is debriefed in two reads: `get_debrief_question` gives the technician's notes line by line with the failure code list and the lines of the notes as closed lists, and `get_job_debrief_check` measures an answer, the code and the follow-up line picked with the words they rest on, and sets the parts issued against the parts planned and the labour booked against the estimate (MD-1 to MD-5).
+- Arrival: `maintenance-job-finished` (MJD-8770 onwards), from two rotating templates.

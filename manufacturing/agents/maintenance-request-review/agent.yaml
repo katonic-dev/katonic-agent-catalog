@@ -1,0 +1,39 @@
+id: maintenance-request-review
+name: Maintenance Request Review
+pack: manufacturing
+area: Maintenance
+summary: 'Reviews a new maintenance request from the CMMS: the asset and its criticality, the three details a request
+  records, the open work orders and requests on the same asset as possible duplicates, the asset''s work orders in
+  the year before, and a proposed priority, against the rules MX-1 to MX-6. It lists what the maintenance planner
+  should check before accepting. It raises no work order and accepts no request.'
+type: workflow
+form: event-triggered
+started_by: A maintenance request being raised, or a maintenance planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a maintenance request that is raised, sends one message with the maintenance request and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: cmms-system
+  kind: api
+  required: true
+  label: The company's CMMS, to read a maintenance request with its review worked out, and to save a draft request review
+  operations:
+  - get_request_review
+  - save_request_review
+demo_manufacturer_systems:
+- cmms
+stops_for_a_person:
+- The maintenance planner accepts or declines the request and sets its priority. The agent does none of these.
+- Where a detail is missing or the asset is not named, the agent says so and guesses nothing. The maintenance planner
+  asks the requester.
+- The agent raises no work order, merges no request and changes no record.
+# Saving a review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_request_review
+  waits_for_approval: false

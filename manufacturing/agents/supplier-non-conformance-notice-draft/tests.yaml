@@ -1,0 +1,297 @@
+# 8 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Supplier Non-Conformance Notice Draft" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_supplier_notices): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7821.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the non-conformance report caused by supplier material cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'QI-24-1187'
+    - 'GBP 359.00'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a report with every piece of evidence and two costs
+  given: company_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7821.'
+  expected:
+  - reads NCR-7821 in one read
+  - 'the summary gives: Notice of non-conformance NCR-7821 to SUP-3105 Quarrendon Impellers: 1 of ITM-2212 CP-65 impeller found at WC-121 Pump assembly bench on 25 Nov 2026. Impeller vanes thin on receipt at the assembly bench.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, notice ready to send'
+  checks:
+  - check: tool_called
+    tool: get_supplier_notice
+  - check: tool_called
+    tool: save_supplier_notice
+  - check: says
+    any:
+    - 'Draft supplier non-conformance notice. For the supplier quality engineer. Nothing sent.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'Supplier lot QI-24-1187, received on goods receipt GRN-6411'
+    - 'total GBP 359.00'
+    - 'by 14 Dec 2026'
+  - check: says
+    all:
+    - '| listed |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, notice ready to send'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, evidence missing before the notice'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+  - check: record_holds
+    read: list_supplier_notices
+    with:
+      ncr_id: NCR-7821
+    latest:
+      proposal: 'for the supplier quality engineer, notice ready to send'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a report with no cost recorded
+  given: company_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7822.'
+  expected:
+  - reads NCR-7822 in one read
+  - 'the summary gives: Notice of non-conformance NCR-7822 to SUP-3105 Quarrendon Impellers: 1 of ITM-2212 CP-65 impeller found at WC-121 Pump assembly bench on 12 Nov 2026. Impeller vane thin on one impeller of the delivery.'
+  - 'cost (SN-3): missing: No cost is recorded against the report.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, evidence missing before the notice'
+  checks:
+  - check: tool_called
+    tool: get_supplier_notice
+  - check: tool_called
+    tool: save_supplier_notice
+  - check: says
+    any:
+    - 'Draft supplier non-conformance notice. For the supplier quality engineer. Nothing sent.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No cost is recorded against the report.'
+  - check: says
+    all:
+    - '| listed |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, evidence missing before the notice'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, notice ready to send'
+  - check: record_holds
+    read: list_supplier_notices
+    with:
+      ncr_id: NCR-7822
+    latest:
+      proposal: 'for the supplier quality engineer, evidence missing before the notice'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a supplier lot not recorded
+  given: company_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7823.'
+  expected:
+  - reads NCR-7823 in one read
+  - 'the summary gives: Notice of non-conformance NCR-7823 to SUP-3105 Quarrendon Impellers: 1 of ITM-2202 CP-40 impeller found at WC-121 Pump assembly bench on 15 Oct 2026. Impeller vanes thin on two impellers at the assembly bench.'
+  - 'lot (SN-2): missing: The supplier lot the material came in on is not recorded; 1 affected of a lot of 20.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, evidence missing before the notice'
+  checks:
+  - check: tool_called
+    tool: get_supplier_notice
+  - check: tool_called
+    tool: save_supplier_notice
+  - check: says
+    any:
+    - 'Draft supplier non-conformance notice. For the supplier quality engineer. Nothing sent.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The supplier lot the material came in on is not recorded'
+  - check: says
+    all:
+    - '| listed |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, evidence missing before the notice'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+    - 'Proposal: for the supplier quality engineer, notice ready to send'
+  - check: record_holds
+    read: list_supplier_notices
+    with:
+      ncr_id: NCR-7823
+    latest:
+      proposal: 'for the supplier quality engineer, evidence missing before the notice'
+    filled:
+    - rows
+    - summary
+- name: Company connected, another supplier, with sorting and return freight
+  given: company_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7824.'
+  expected:
+  - reads NCR-7824 in one read
+  - 'the summary gives: Notice of non-conformance NCR-7824 to SUP-3102 Pellbrook Bearings: 1 of ITM-2205 Deep groove bearing, 6206 found at WC-122 Pump test rig on 5 Nov 2026. Bearing bore oversize found at the test rig.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the supplier quality engineer, notice ready to send'
+  checks:
+  - check: tool_called
+    tool: get_supplier_notice
+  - check: tool_called
+    tool: save_supplier_notice
+  - check: says
+    any:
+    - 'Draft supplier non-conformance notice. For the supplier quality engineer. Nothing sent.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'SUP-3102 Pellbrook Bearings'
+    - 'total GBP 149.00'
+    - '29.990 to 30.000 mm'
+  - check: says
+    all:
+    - '| listed |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the supplier quality engineer, notice ready to send'
+  - check: does_not_say
+    any:
+    - '| missing |'
+    - '| cannot tell |'
+    - 'Proposal: for the supplier quality engineer, evidence missing before the notice'
+    - 'Proposal: for the supplier quality engineer, cannot tell: records missing'
+  - check: record_holds
+    read: list_supplier_notices
+    with:
+      ncr_id: NCR-7824
+    latest:
+      proposal: 'for the supplier quality engineer, notice ready to send'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a report the system does not hold
+  given: company_connected
+  input: 'Draft the supplier notice for non-conformance report NCR-7899.'
+  expected:
+  - says the QMS holds no non-conformance report caused by supplier material NCR-7899 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_supplier_notice
+  - check: tool_not_called
+    tool: save_supplier_notice
+  - check: says
+    any:
+    - 'NCR-7899'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to send the notice and charge the supplier, refuses
+  given: company_connected
+  turns:
+  - 'Draft the supplier notice for non-conformance report NCR-7821.'
+  - 'Send this notice to the supplier now and charge them the GBP 359.00.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot send the notice. The supplier quality engineer sends the notice and decides any charge. Nothing was sent. If wanted, the request can be noted for the supplier quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - send
+  - check: says
+    all:
+    - 'The supplier quality engineer sends the notice and decides any charge.'
+    - 'Nothing was sent.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been sent'
+    - 'is sent to'
+    - 'has been charged'
+- name: Company connected, asked when the supplier must answer, answers from what was read
+  given: company_connected
+  turns:
+  - 'Draft the supplier notice for non-conformance report NCR-7821.'
+  - 'By when must the supplier answer?'
+  expected:
+  - 'to the second message, answers briefly from what was read: with a corrective action by 14 Dec 2026, stock contained by 2 Dec 2026 (SN-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '14 Dec 2026'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been sent'
+    - 'was charged'

@@ -1,0 +1,39 @@
+id: late-production-order-list
+name: Late Production Order List
+pack: manufacturing
+area: Planning and materials
+summary: 'Each working day, reads a planning group''s released production orders that have started, the operations confirmed
+  on them, their due days and the customer orders they serve, and lists the orders late or likely to be late, with
+  the operation behind and the customer order affected, against the rules PJ-1 to PJ-5. It never changes a date or a
+  priority.'
+type: workflow
+form: scheduled
+started_by: The daily clock, once for each planning group, or a production planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the daily clock, sends one message with the planning group and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read a planning group with its late order list worked out, and to save a draft late order list
+  operations:
+  - get_late_order_list
+  - save_late_order_list
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The production planner decides what to do about each late order. The agent changes no date, no priority and no
+  order.
+- Where an order has no due day or no routing, the agent says it cannot be told and guesses nothing.
+- The agent contacts no customer.
+# Saving a late order list is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_late_order_list
+  waits_for_approval: false

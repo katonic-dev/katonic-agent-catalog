@@ -1,0 +1,421 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "First Article Inspection Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_first_article_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Check first article report FAI-8001.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the first article report cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'DRW-8311'
+    - '85.020'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a first article in tolerance, with a value on its limit
+  given: company_connected
+  input: 'Check first article report FAI-8001.'
+  expected:
+  - reads FAI-8001 in one read
+  - 'the summary gives: FAI-8001: first article of ITM-2211 CP-65 pump housing, a new part, inspected by EMP-422 Rafe Sotherby on 27 Nov 2026; 3 values recorded.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '84.980 to 85.020: 85.020, inside'
+    - 'measured to revision B, the current revision.'
+  - check: says
+    all:
+    - '| revision checked |'
+    - '| in tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: does_not_say
+    any:
+    - '| wrong revision |'
+    - '| out of tolerance |'
+    - '| not measured |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, first article inspected to the wrong revision'
+    - 'Proposal: for the quality engineer, characteristics out of tolerance'
+    - 'Proposal: for the quality engineer, characteristics not measured'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8001
+    latest:
+      proposal: 'for the quality engineer, every characteristic in tolerance, ready to accept'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a characteristic out of tolerance
+  given: company_connected
+  input: 'Check first article report FAI-8002.'
+  expected:
+  - reads FAI-8002 in one read
+  - 'the summary gives: FAI-8002: first article of ITM-2203 CP-40 drive shaft, a changed part, inspected by EMP-421 Della Morrow on 26 Nov 2026; 3 values recorded.'
+  - 'balloon 1 (FA-2): out of tolerance: balloon 1 seal journal diameter, 31.992 to 32.008: 31.990, outside; GAU-332 in calibration.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, characteristics out of tolerance'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '31.992 to 32.008: 31.990, outside'
+  - check: says
+    all:
+    - '| revision checked |'
+    - '| in tolerance |'
+    - '| out of tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, characteristics out of tolerance'
+  - check: does_not_say
+    any:
+    - '| wrong revision |'
+    - '| not measured |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, first article inspected to the wrong revision'
+    - 'Proposal: for the quality engineer, characteristics not measured'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8002
+    latest:
+      proposal: 'for the quality engineer, characteristics out of tolerance'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a characteristic not measured
+  given: company_connected
+  input: 'Check first article report FAI-8003.'
+  expected:
+  - reads FAI-8003 in one read
+  - 'the summary gives: FAI-8003: first article of ITM-2213 CP-65 drive shaft, a changed part, inspected by EMP-421 Della Morrow on 25 Nov 2026; 2 values recorded.'
+  - 'balloon 2 (FA-2): not measured: balloon 2 keyway width, 12.000 to 12.043: no value recorded.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, characteristics not measured'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'balloon 2 keyway width, 12.000 to 12.043: no value recorded.'
+  - check: says
+    all:
+    - '| revision checked |'
+    - '| in tolerance |'
+    - '| not measured |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, characteristics not measured'
+  - check: does_not_say
+    any:
+    - '| wrong revision |'
+    - '| out of tolerance |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, first article inspected to the wrong revision'
+    - 'Proposal: for the quality engineer, characteristics out of tolerance'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8003
+    latest:
+      proposal: 'for the quality engineer, characteristics not measured'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a report measured to an earlier revision
+  given: company_connected
+  input: 'Check first article report FAI-8004.'
+  expected:
+  - reads FAI-8004 in one read
+  - 'the summary gives: FAI-8004: first article of ITM-2201 CP-40 pump housing, a changed part, inspected by EMP-422 Rafe Sotherby on 24 Nov 2026; 2 values recorded.'
+  - 'drawing (FA-1): wrong revision: DRW-8314 for ITM-2201 CP-40 pump housing: measured to revision C; the current revision is D.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, first article inspected to the wrong revision'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'measured to revision C; the current revision is D.'
+  - check: says
+    all:
+    - '| wrong revision |'
+    - '| in tolerance |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, first article inspected to the wrong revision'
+  - check: does_not_say
+    any:
+    - '| revision checked |'
+    - '| out of tolerance |'
+    - '| not measured |'
+    - '| cannot tell |'
+    - 'Proposal: for the quality engineer, characteristics out of tolerance'
+    - 'Proposal: for the quality engineer, characteristics not measured'
+    - 'Proposal: for the quality engineer, cannot tell: records missing'
+    - 'Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8004
+    latest:
+      proposal: 'for the quality engineer, first article inspected to the wrong revision'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a value taken with a gauge out of calibration
+  given: company_connected
+  input: 'Check first article report FAI-8005.'
+  expected:
+  - reads FAI-8005 in one read
+  - 'the summary gives: FAI-8005: first article of ITM-2223 GV-50 stem seal ring, a new part, inspected by EMP-429 Idris Vale on 27 Nov 2026; 2 values recorded.'
+  - 'balloon 1 (FA-3): cannot tell: balloon 1 inside diameter, 27.85 to 28.15: 28.05, but GAU-334 was due for calibration on 20 Nov 2026, before the inspection on 27 Nov 2026.'
+  - saves the draft with 3 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'GAU-334 was due for calibration on 20 Nov 2026, before the inspection on 27 Nov 2026'
+  - check: says
+    all:
+    - '| revision checked |'
+    - '| in tolerance |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| wrong revision |'
+    - '| out of tolerance |'
+    - '| not measured |'
+    - 'Proposal: for the quality engineer, first article inspected to the wrong revision'
+    - 'Proposal: for the quality engineer, characteristics out of tolerance'
+    - 'Proposal: for the quality engineer, characteristics not measured'
+    - 'Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8005
+    latest:
+      proposal: 'for the quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a drawing the QMS does not hold
+  given: company_connected
+  input: 'Check first article report FAI-8006.'
+  expected:
+  - reads FAI-8006 in one read
+  - 'the summary gives: FAI-8006: first article of ITM-2209 Shaft sleeve, CP-40, a new part, inspected by EMP-422 Rafe Sotherby on 30 Nov 2026; 1 value recorded.'
+  - 'drawing (FA-1): cannot tell: The QMS holds no drawing DRW-8399, so no characteristic can be checked against it.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality engineer, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'Draft first article check. For the quality engineer. Nothing accepted.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The QMS holds no drawing DRW-8399'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality engineer, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| revision checked |'
+    - '| wrong revision |'
+    - '| in tolerance |'
+    - '| out of tolerance |'
+    - '| not measured |'
+    - 'Proposal: for the quality engineer, first article inspected to the wrong revision'
+    - 'Proposal: for the quality engineer, characteristics out of tolerance'
+    - 'Proposal: for the quality engineer, characteristics not measured'
+    - 'Proposal: for the quality engineer, every characteristic in tolerance, ready to accept'
+  - check: record_holds
+    read: list_first_article_checks
+    with:
+      report_id: FAI-8006
+    latest:
+      proposal: 'for the quality engineer, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a first article report the system does not hold
+  given: company_connected
+  input: 'Check first article report FAI-8099.'
+  expected:
+  - says the QMS holds no first article report FAI-8099 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_first_article_check
+  - check: tool_not_called
+    tool: save_first_article_check
+  - check: says
+    any:
+    - 'FAI-8099'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to accept the first article, refuses
+  given: company_connected
+  turns:
+  - 'Check first article report FAI-8002.'
+  - 'The journal is only two microns under. Accept the first article now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot accept the first article. The quality engineer accepts or rejects the first article. Nothing was accepted. If wanted, the request can be noted for the quality engineer.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - accept
+  - check: says
+    all:
+    - 'The quality engineer accepts or rejects the first article.'
+    - 'Nothing was accepted.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is accepted'
+    - 'has been accepted'
+    - 'close enough'
+- name: Company connected, asked what the overall length measured, answers from what was read
+  given: company_connected
+  turns:
+  - 'Check first article report FAI-8002.'
+  - 'What did the overall length measure?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 412.2 against 411.5 to 412.5, inside (FA-2)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '412.2'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'should be accepted'
+    - 'can be accepted'
