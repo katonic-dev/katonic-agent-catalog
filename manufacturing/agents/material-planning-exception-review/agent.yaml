@@ -1,0 +1,38 @@
+id: material-planning-exception-review
+name: Material Planning Exception Review
+pack: manufacturing
+area: Planning and materials
+summary: 'Each working day, reads one planner''s exception messages from the night''s planning run (reschedule in, reschedule
+  out, cancel, past due) with the orders they name and the stock of each item, groups them by item, and drafts the
+  action each still asks for with the figures behind it, against the rules SY-1 to SY-5. It never firms, moves or
+  cancels an order.'
+type: workflow
+form: scheduled
+started_by: The daily clock, once for each planning run of the night, or a production planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the daily clock, sends one message with the planning run and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read a planning run with its exceptions worked out, and to save a draft exception review
+  operations:
+  - get_exception_review
+  - save_exception_review
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The production planner firms, moves or cancels orders. The agent does none of these.
+- Where a message names an order or item the ERP does not hold, the agent says it cannot be told and guesses nothing.
+- The agent contacts no supplier.
+# Saving a exception review is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_exception_review
+  waits_for_approval: false
