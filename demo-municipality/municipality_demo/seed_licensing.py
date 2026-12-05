@@ -174,4 +174,5 @@ def _new_application(store, n: int) -> tuple[str, str]:
                  f"{long_date(apps[aid]['submitted_on'])}. Check it.")
 
 
-EVENTS = {"licence-application": _new_application, **seed_licensing_permits.EVENTS}
+EVENTS = {"licence-application": _new_application, **seed_licensing_permits.EVENTS,
+          **seed_licensing_enforcement.EVENTS, **seed_licensing_visits.EVENTS}
