@@ -26,7 +26,7 @@ def substitution_of(d: dict, p: dict) -> dict:
     rows: list[dict] = []
     orig, alt = p["original_id"], p["alternate_id"]
     held = item_of(d, alt) is not None
-    appr = d.get("erp_item_approvals", {}).get(alt) or {}
+    appr = next((x for x in d.get("erp_item_approvals", {}).values() if x["item_id"] == alt), {})
     if not held:
         for point in ("engineering approval", "part approval"):
             rows.append(measure(point, "AS-1", "cannot tell",
@@ -100,7 +100,7 @@ def register(app, ctx: Ctx) -> None:
         return listing(list(d().get("erp_as_rules", {}).values()), sentence="The substitution rules are AS-1 to AS-5.")
 
     @reg(app, "get", "/item-approvals", "list_item_approvals", "List the engineering and part approvals of items",
-         "List the approvals as held: item_id, engineering (approved, pending), part_approval (approved, submitted, none) "
+         "List the approvals as held: id, item_id, engineering (approved, pending), part_approval (approved, submitted, none) "
          "and approved_on. It reads only.")
     def list_item_approvals():
         items = list(d().get("erp_item_approvals", {}).values())

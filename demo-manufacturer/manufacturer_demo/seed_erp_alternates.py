@@ -69,7 +69,7 @@ def build_alternates(today: date) -> dict:
     return {
         "erp_as_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in AS_RULES},
         "erp_items": {i: {"id": i, "name": n, "kind": k, "unit": u} for i, n, k, u in NEW_ITEMS},
-        "erp_item_approvals": {i: {"item_id": i, "engineering": e, "part_approval": p,
+        "erp_item_approvals": {f"IAP-{i[4:]}": {"id": f"IAP-{i[4:]}", "item_id": i, "engineering": e, "part_approval": p,
                                    "approved_on": d_ago(today, ago) if ago is not None else None}
                                for i, e, p, ago in APPROVALS},
         "erp_alternate_proposals": {p[0]: _proposal(*p, today) for p in PROPOSALS},

@@ -79,7 +79,7 @@ def _row_faults(case):
     """Each standing held to the facts beside it: the drawing checked only at its current revision; a characteristic
     with no value not measured; a value taken with a gauge due before the inspection cannot be told; otherwise in
     tolerance when the value lies within its limits, a limit included, and out of tolerance when not."""
-    from decimal import Decimal
+    from fractions import Fraction
     faults = []
     for r in _rows(case):
         f, point, standing = r["facts"], r["item"], r["standing"]
@@ -92,7 +92,7 @@ def _row_faults(case):
             elif not f.get("gauge_due") or f["gauge_due"] < (f.get("inspected_on") or ""):
                 want = "cannot tell"
             else:
-                inside = Decimal(f["low"]) <= Decimal(f["value"]) <= Decimal(f["high"])
+                inside = Fraction(f["low"]) <= Fraction(f["value"]) <= Fraction(f["high"])
                 want = "in tolerance" if inside else "out of tolerance"
         else:
             faults.append("the row %s is not one a first article check gives" % point)

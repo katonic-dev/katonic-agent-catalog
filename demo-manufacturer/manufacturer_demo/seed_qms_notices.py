@@ -54,7 +54,7 @@ COSTS = [
 def build_notices(today: date) -> dict:
     return {
         "qms_sn_rules": {rid: {"id": rid, "title": t, "text": x} for rid, t, x in SN_RULES},
-        "qms_supplier_receipts": {n: {"ncr_id": n, "supplier_lot": lot, "receipt_id": grn,
+        "qms_supplier_receipts": {grn: {"id": grn, "ncr_id": n, "supplier_lot": lot, "receipt_id": grn,
                                       "received_on": d_ago(today, ago)} for n, lot, grn, ago in DETAILS},
         "qms_nc_costs": {i: {"id": i, "ncr_id": n, "kind": k, "words": w, "amount": a, "currency": "GBP"}
                          for i, n, k, w, a in COSTS},
@@ -79,7 +79,8 @@ def supplier_non_conformance_raised(store, n: int):
     r["supplier_id"] = sup
     d = store.data
     d["qms_ncrs"][nid] = r
-    d["qms_supplier_receipts"][nid] = {"ncr_id": nid, "supplier_lot": f"SL-{7870 + n}", "receipt_id": f"GRN-{6470 + n}",
+    grn = f"GRN-{6470 + n}"
+    d["qms_supplier_receipts"][grn] = {"id": grn, "ncr_id": nid, "supplier_lot": f"SL-{7870 + n}", "receipt_id": grn,
                                        "received_on": d_ago(today, 0)}
     cid = f"NCC-{7970 + n}"
     d["qms_nc_costs"][cid] = {"id": cid, "ncr_id": nid, "kind": "sorting", "words": "1 hour sorting the stock",
