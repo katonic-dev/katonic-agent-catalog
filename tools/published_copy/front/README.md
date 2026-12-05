@@ -1,6 +1,6 @@
 # Katonic simulated companies
 
-{count} simulated companies to build and test AI agents on.
+A sandbox of {count} simulated companies to build and test AI agents on.
 
 Each one is a small service that plays the back-office systems of a company: a bank, an insurer, a telecom operator, a hospital network, a city authority and more. An agent reads from those systems and acts on them through MCP or OpenAPI. Afterwards the service tells you which operations the agent called and which records it changed, so a run is marked by what happened and not by what the agent said.
 
@@ -39,6 +39,8 @@ python start_all.py
 ```
 
 This starts every company on its own port, on the date its tests use, with one key for all of them. The ports and the dates are in the table below and in `companies.json`. Set `SIMULATED_COMPANIES_KEY` to choose the key; left unset, a key is made and printed once. `python start_all.py demo-bank demo-health` starts those two. Ctrl+C stops them all.
+
+To see that every company starts on your machine, run `python start_all.py --check`. It starts them, waits until each one answers on its port, on its date and with the key, and then stops them.
 
 ## The companies
 
