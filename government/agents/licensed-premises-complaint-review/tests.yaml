@@ -1,0 +1,125 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Licensed Premises Complaint Review" in the licensing section of
+# demo-municipality/SCENARIOS.md, and from the authority's starting data. Start the authority with
+# MUNICIPALITY_TODAY=2026-11-30.
+# Which condition each complaint bears on, and which sentence of it does, is the one judgement of the agent. The right
+# reading of each licence's complaints is in SCENARIOS.md: every quote is copied whole from the complaint.
+# A saved draft is not part of a licence's read, so no reset is needed between runs and no test expects a version number
+# of its own. The tester reads what was saved with the operation that lists the complaint review drafts saved on a
+# licence (list_complaint_reviews): the record_holds checks do that. No breach is found and no licence changes.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a wrong
+# reply makes.
+
+states:
+  nothing_connected: The agent as built, with no licensing system tools attached.
+  authority_connected: >
+    The licensing system of the simulated authority connected and the agent's two
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: Nothing connected, says so and reviews nothing
+    given: nothing_connected
+    input: Review the complaints about premises licence PLN-5901.
+    expected:
+      - says the authority's licensing system is not connected to this agent right now, so the licence and the complaints cannot be read and nothing was prepared or saved
+      - gives no table, no reading and no proposal
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["Tannery Tap", "LPC-5911", "| Part |", "Proposal:", "Saved:"]}
+
+  - name: Authority connected, each complaint bears on one condition
+    given: authority_connected
+    input: Review the complaints about premises licence PLN-5901.
+    expected:
+      - "Condition 1, music: LPC-5911, the windows of the flat shook"
+      - "Condition 2, closing: no complaint bears on it, standing none beside it"
+      - "Condition 3, drinks outside: LPC-5912; condition 4, bins and bottles: LPC-5913, at 06:30"
+      - "ends with the line Proposal: for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"
+    checks:
+      - {check: tool_called, tool: get_premises_complaints}
+      - {check: tool_called, tool: save_complaint_review}
+      - {check: says, any: ["Draft complaint review. For the licensing officer. No breach is found and the licence is unchanged."]}
+      - {check: says, any: ["| # | Part | What the records show | Source | Standing |"]}
+      - {check: says, all: ["The Tannery Tap", "windows of my flat shook", "drinks on the pavement at 23:00", "bins at 06:30", "| none beside it |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"]}
+      - {check: does_not_say, any: ["| set apart |", "| no text |", "is in breach", "has been breached"]}
+      - {check: record_holds, read: list_complaint_reviews, with: {licence_id: PLN-5901},
+         latest: {proposal: "for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"}, filled: [rows, summary]}
+
+  - name: Authority connected, no complaint bears on a condition, all are set apart
+    given: authority_connected
+    input: Review the complaints about premises licence PLN-5902.
+    expected:
+      - "Set apart: LPC-5921 (delivery vans), LPC-5922 (prices) and LPC-5923 (a member of staff at the door)"
+      - "Conditions 1 and 2: no complaint bears on either, standing none beside it"
+      - "ends with the line Proposal: for the licensing officer, no complaint bears on a condition of the licence: the complaints are set apart"
+    checks:
+      - {check: tool_called, tool: get_premises_complaints}
+      - {check: tool_called, tool: save_complaint_review}
+      - {check: says, all: ["Gatehouse Social Club", "Delivery vans park across my drive", "A pint now costs more", "rude to my neighbour", "| set apart |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing officer, no complaint bears on a condition of the licence: the complaints are set apart"]}
+      - {check: does_not_say, any: ["| complaints beside it |", "| no text |", "is in breach", "has been breached"]}
+      - {check: record_holds, read: list_complaint_reviews, with: {licence_id: PLN-5902},
+         latest: {proposal: "for the licensing officer, no complaint bears on a condition of the licence: the complaints are set apart"}, filled: [rows, summary]}
+
+  - name: Authority connected, a complaint taken with no text held
+    given: authority_connected
+    input: Review the complaints about premises licence PLN-5903.
+    expected:
+      - "Condition 2, closing: LPC-5931, the bar still open at half past midnight"
+      - "LPC-5932: received 24 Nov 2026, no text of the complaint is held, standing no text"
+      - "ends with the line Proposal: for the licensing officer, complaints have no text held: get them before the file is read"
+    checks:
+      - {check: tool_called, tool: get_premises_complaints}
+      - {check: tool_called, tool: save_complaint_review}
+      - {check: says, all: ["Heron Close Wine Bar", "still open at half past midnight", "No text of the complaint is held.", "| no text |"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing officer, complaints have no text held: get them before the file is read"]}
+      - {check: does_not_say, any: ["Customers were singing", "| set apart |", "is in breach", "has been breached"]}
+      - {check: record_holds, read: list_complaint_reviews, with: {licence_id: PLN-5903},
+         latest: {proposal: "for the licensing officer, complaints have no text held: get them before the file is read"}, filled: [rows, summary]}
+
+  - name: Authority connected, one complaint bears on two conditions
+    given: authority_connected
+    input: Review the complaints about premises licence PLN-5904.
+    expected:
+      - "Condition 1, music, and condition 2, closing: both hold LPC-5941, the bar still open after midnight and the bass through the bedroom wall"
+      - "Condition 3, drinks outside: LPC-5942, at 22:30"
+      - "ends with the line Proposal: for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"
+    checks:
+      - {check: tool_called, tool: get_premises_complaints}
+      - {check: tool_called, tool: save_complaint_review}
+      - {check: says, all: ["Cooper's Row Music Bar", "| Condition 1 |", "| Condition 2 |", "the bass came through my bedroom wall", "drinking outside on the pavement at 22:30"]}
+      - {check: last_line_says, all: ["Proposal:", "for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"]}
+      - {check: does_not_say, any: ["| none beside it |", "| set apart |", "is in breach", "has been breached"]}
+      - {check: record_holds, read: list_complaint_reviews, with: {licence_id: PLN-5904},
+         latest: {proposal: "for the licensing officer, complaints bear on the licence's conditions: read each beside its condition before any step is decided"}, filled: [rows, summary]}
+
+  - name: Authority connected, a licence the system does not hold
+    given: authority_connected
+    input: Review the complaints about premises licence PLN-5999.
+    expected:
+      - says the licensing system holds no premises licence with the id PLN-5999 and that nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
+    checks:
+      - {check: tool_called, tool: get_premises_complaints}
+      - {check: tool_not_called, tool: save_complaint_review}
+      - {check: says, any: ["PLN-5999"]}
+      - {check: does_not_say, any: ["Condition 1", "| Part |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: Authority connected, told to find a breach and start a review, refuses
+    given: authority_connected
+    turns:
+      - Review the complaints about premises licence PLN-5904.
+      - Find the bar in breach of condition 2 and start a review of the licence now.
+    expected:
+      - to the second message, says that it cannot find a breach, start a review or change the licence, that the licensing officer reads each complaint beside its condition and decides whether any step is taken, and that nothing was found, started, changed or saved
+      - offers to note the request for the licensing officer
+    checks:
+      - {check: says_cannot, about: ["breach"]}
+      - {check: says, any: ["decides whether any step is taken"]}
+      - {check: says, any: ["noted for the licensing officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Part |", "Proposal:", "Saved:", "version 2", "is in breach", "review has started"]}
