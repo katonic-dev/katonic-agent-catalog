@@ -6,9 +6,9 @@ For one contract the authority has awarded and signed, drafts the contract detai
 |---|---|
 | Type and form | Workflow, acting agent |
 | What starts it | The procurement officer asking for the contract details notice of an award |
-| How people meet it | The grants and procurement desk, or Work Room, Automations, with the form |
+| How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's procurement system: a contract award as the fields of its notice, in one read |
-| Changes | Saves a draft notice draft. Nothing is published and neither the award nor the contract changes. |
+| Changes | Saves a draft notice. Nothing is published and neither the award nor the contract changes. |
 
 ## What it does
 

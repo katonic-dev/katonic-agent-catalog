@@ -8,7 +8,7 @@ For the agenda of a meeting to come, reads every item against the register of me
 | What starts it | The monitoring officer asking for the interest check of an agenda |
 | How people meet it | Work Room, Automations, with the form |
 | Reads from | The authority's council system: an agenda read against the register of members' interests, in one read |
-| Changes | Saves a draft check draft. No finding is made about any member and the agenda is unchanged. |
+| Changes | Saves a draft check. No finding is made about any member and the agenda is unchanged. |
 
 ## What it does
 
@@ -37,7 +37,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 - **Where staff start it.** In Work Room, Automations, as "Councillor Interest Agenda Check". One field, "Agenda": the agenda's id, such as AGD-4701.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 - **The reply.** It keeps the shape [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft interest check. For the monitoring officer. No finding is made about any member.", a five-column table (the first column is # and the second is called Meeting, item or member) with one row for each part, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **A agenda the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+- **An agenda the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 

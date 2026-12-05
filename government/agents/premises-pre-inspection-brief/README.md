@@ -6,7 +6,7 @@ Before a booked inspection, prepares the inspector's brief: the booking, the pre
 |---|---|
 | Type and form | Workflow, event-triggered agent |
 | What starts it | An inspection booked in the licensing system, or an inspector |
-| How people meet it | An inspection booked: the Licensing desk. Staff can also start it from Work Room, Automations with the form |
+| How people meet it | An inspection booked starts it. Staff can also start it from Work Room, Automations, with the form |
 | Reads from | The authority's licensing system: the inspection booking with each part of its brief worked out, in one read |
 | Changes | Saves a draft brief. The booking is unchanged and no inspection is recorded. |
 
@@ -39,7 +39,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 - **Where staff start it.** In Work Room, Automations, as "Premises Pre-Inspection Brief". One field, "Inspection booking": the inspection booking's id.
 - **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
 - **The reply.** It keeps the shape [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft pre-inspection brief. For the inspector. Not a record of the inspection.", a five-column table (the first column is # and the second is called Part of the brief) with one row for each part, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **A inspection booking the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+- **An inspection booking the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
 
 ## Try it
 
