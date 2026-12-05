@@ -1,0 +1,31 @@
+# Repeat Non-Conformance Pattern List, Code step 1: the one quality review area the message names. The same text as find_area in step.py.
+import re
+
+IDS = r"(?i)\bQRA-\d+\b(?!-\d)"
+NOTHING = "Nothing was saved."
+
+
+def _and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def find_area(message):
+    """The one quality review area id the message names, wherever it stands: alone, in a sentence, after the form's field id
+    (area_id: QRA-7801 or area_id QRA-7801), in the form as JSON ({"area_id": "QRA-7801"}), or with the field
+    again after it. An id given twice counts once. No id, or two different ones, stop the run before any read."""
+    found = []
+    for ident in re.findall(IDS, str(message or "")):
+        ident = ident.upper()
+        if ident not in found:
+            found.append(ident)
+    if not found:
+        raise SystemExit("The message names no quality review area. Give its id, for example QRA-7801. %s" % NOTHING)
+    if len(found) > 1:
+        raise SystemExit("The message must name one quality review area, and it names %s. %s" % (_and(found), NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, with the form's field after it.
+message = r'''$trigger.message'''
+print(find_area(message), end="")
