@@ -6,14 +6,15 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_qms_gauges import build_gauges, calibration_failed
+from .seed_qms_inspection import build_inspection, inspection_lot_created
 from .seed_qms_ncr import build_ncr, non_conformance_raised
 from .seed_qms_procedures import build_procedures
 from .seed_qms_scar import build_scar
 from .seed_qms_warranty import build_warranty, warranty_claim_received
 
-PARTS: list = [build_ncr, build_scar, build_warranty, build_procedures, build_gauges]
+PARTS: list = [build_ncr, build_scar, build_warranty, build_procedures, build_gauges, build_inspection]
 EVENTS: dict = {"non-conformance-raised": non_conformance_raised, "warranty-claim-received": warranty_claim_received,
-                "gauge-calibration-failed": calibration_failed}
+                "gauge-calibration-failed": calibration_failed, "inspection-lot-created": inspection_lot_created}
 
 
 def build_qms(today: date) -> dict:
