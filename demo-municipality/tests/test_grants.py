@@ -12,7 +12,10 @@ CRITERIA = [f"GC-{n}" for n in range(1, 10)]
 CASES = ["GAP-8101", "GAP-8102", "GAP-8103", "GAP-8104", "GAP-8105", "GAP-8199"]
 SCEN = Path(__file__).resolve().parent.parent / "scenarios"
 ALL_OPS = {"get_fund_criteria", "list_grant_rounds", "get_grant_round", "list_grant_applications", "get_grant_application",
-           "get_grant_application_screening", "list_grant_screenings", "save_grant_screening", "list_grant_reports"}
+           "get_grant_application_screening", "list_grant_screenings", "save_grant_screening", "list_grant_reports",
+           # the monitoring part (grants_monitoring)
+           "get_progress_report_review", "list_progress_report_reviews", "save_progress_report_review"}
+DRAFTS = {"save_grant_screening", "save_progress_report_review"}
 
 
 def get(client, path, status=200):
@@ -201,8 +204,8 @@ def test_the_system_has_its_operations_and_only_the_draft_writes(client):
     doc = client.get("/grants/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == {"save_grant_screening"}
-    assert ops["save_grant_screening"][1].endswith("(draft)")
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
+    assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
 
 
 def test_reset_puts_the_grants_records_back(client, store):
