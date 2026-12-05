@@ -18,6 +18,6 @@ result: workflow              # the reply of the last Code step, step 6 of workf
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same series.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (FSR-4601 to FSR-4604). A test passes at five passes in a row when each result passes that test's checks.
+  - Started five times for each right-answer test of tests.yaml (FSR-4601 to FSR-4605). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on a series, and no file of the series has changed.
   - Started with FSR-4699. The run ends at the step that reads the series, with the system's own words, and nothing is saved.
