@@ -1,15 +1,37 @@
-# Predictive Maintenance, Code step 1: the region the message names, or all regions. The same text as find_region in step.py.
+# Predictive Maintenance, Code step 1: the region the message names, or all regions, and the day of the list, as the arguments of the read. The same text as find_the_list in step.py.
 import json
 import re
 
 ASKED_FOR = r"\bmaintenance\s+proposal\s+for\s+(?:the\s+)?(.+?)(?:\s+region)?\s*[.?!]?\s*$"
 ALL_REGIONS = "all regions"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+DAY_AFTER = r"\s+for\s*(?:%s)?\s*(?=[.?!]|$)"
+ASKED = r"\bmaintenance\s+proposal\s+for\b"
 NOTHING_READ = "Nothing was read or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
 def _words(name):
     """A name as plain lower-case words, to compare two names."""
     return " ".join(str(name or "").lower().split())
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
 def form_words(message):
@@ -46,12 +68,19 @@ def form_words(message):
 
 def find_region(message):
     """The region the message names after "maintenance proposal for", or all regions. No region stops the run with the two
-    sentences the instructions set. The system says whether it holds the name."""
+    sentences the instructions set. The system says whether it holds the name. A day after the region, or the empty place
+    the form leaves for one, is not part of its name."""
     words = form_words(message)
     if words is not None:
         # The form's field holds the region alone: it is read as "maintenance proposal for <the field>".
+        words = " ".join(re.sub(DATE, " ", words).split())
         message = words if re.search(ASKED_FOR, words, re.I) or not words else "maintenance proposal for %s" % words
-    found = re.search(ASKED_FOR, " ".join(str(message or "").split()), re.I)
+    text = re.sub(DAY_AFTER % DATE, "", " ".join(str(message or "").split()), flags=re.I)
+    # The sentence that asks ends at its full stop. The canvas may put the form's region after that stop.
+    start = re.search(ASKED, text, re.I)
+    end = re.search(r"[.?!](?:\s|$)", text[start.end():]) if start else None
+    text = text[:start.end() + end.end()].strip() if end else text
+    found = re.search(ASKED_FOR, text, re.I)
     if not found or not found.group(1).strip():
         raise SystemExit("Please name the region the maintenance proposal is for, or all regions. %s" % NOTHING_READ)
     name = found.group(1).strip().rstrip(".")
@@ -62,5 +91,28 @@ def find_region(message):
     return name
 
 
+def find_day(message):
+    """The day of the list, as 2026-11-28, or "" for the operator's own date: the first day written as 28 Nov 2026 or as
+    2026-11-28, in the form's fields or after the region in the message. Words after the region and "for" that are not a
+    day stop the run before any read."""
+    words = form_words(message)
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    if day:
+        return _iso(day.group(0))
+    # The words after the region and "for", up to the full stop. The canvas may put the form's region after that stop.
+    rest = re.search(r"\bmaintenance\s+proposal\s+for\s+[^.?!]+?\s+for\s+([^.?!]*)", text, re.I)
+    if words is None and rest and rest.group(1).strip(" .?!"):
+        raise SystemExit("The day the message gives, %s, could not be read as a date. %s" % (rest.group(1).strip(" .?!"), NOTHING_READ))
+    return ""
+
+
+def find_the_list(message):
+    """The arguments of the read: the region the message names, or all regions, and the day of the list ("" for the
+    operator's own date)."""
+    day = find_day(message)
+    return {"region": find_region(message), "day": day}
+
+
 message = r'''$trigger.message'''
-print(find_region(message), end="")
+print(json.dumps(find_the_list(message)), end="")

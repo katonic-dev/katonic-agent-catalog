@@ -20,8 +20,12 @@ def message(region: str) -> str:
     return "Prepare the capacity recommendations for the %s region." % region
 
 
-def links(client, region: str) -> dict:
-    return client.get("/performance/links", params={"region": region}, headers=H).json()
+PROPOSALS = {"Marlow Reach": "plan for the links heading for congestion", "Tallowby": "look first at the links over the threshold",
+             "Port Ilvane": "nothing to act on: every link is within"}
+
+
+def links(client, region: str, day: str = "") -> dict:
+    return client.get("/performance/links", params={"region": region, "day": day}, headers=H).json()
 
 
 def drafts(client, region: str) -> list:
@@ -34,11 +38,12 @@ def every_link(client) -> list:
             for i in links(client, "")["items"]]
 
 
-def no_run(client, region: str):
-    """One run of the workflow on this operator: find the region, read its links, check the read, save, write the reply."""
+def no_run(client, region: str, sent: str = ""):
+    """One run of the workflow on this operator: find the region and the day, read the links, check the read, save, write
+    the reply. Step 2 hands on the arguments of the read as JSON text."""
     s = step(NO)
-    asked = s.find_region(message(region))
-    listing = links(client, asked)
+    asked = json.dumps(s.find_the_list(sent or message(region)))
+    listing = links(client, **json.loads(asked))
     body = s.save_body(listing, asked)
     saved = client.post("/performance/capacity-recommendations", json=body, headers=H)
     assert saved.status_code == 200, saved.text
@@ -69,6 +74,7 @@ def test_no_a_region_gives_a_reply_that_passes_the_checks_of_its_test(client, re
     assert kept[0]["rows"] == body["rows"] and kept[0]["summary"] == body["summary"]
     assert kept[0]["added_by_the_operator"]["sentence"] == "Every mark is the standing the system works out."
     assert [r["link"] for r in body["rows"]] == [i["resource_id"] for i in listing["items"]]
+    assert body["proposal"] == kept[0]["proposal"] == PROPOSALS[region] and reply.endswith("Proposal: " + PROPOSALS[region])
     assert every_link(client) == before
     for other in REGIONS:
         if other != region:
@@ -97,6 +103,65 @@ def test_no_the_rows_follow_the_rules_of_the_instructions(client):
                                                   "outage OUT-7005 on RES-2108, as recorded, and is left out of the busy-hour average.")
     assert reply.count("93.0 percent") == 1
     assert rows["RES-2104"]["recommendation"].startswith("No action needed. The busy-hour average of RES-2104 is 80.0 percent")
+
+
+# ---------------------------------------------------------------- the day of the list
+
+DATED = "Prepare the capacity recommendations for the Marlow Reach region for 28 Nov 2026."
+OTHER_DAY = "Prepare the capacity recommendations for the Port Ilvane region for 27 Nov 2026."
+
+
+def test_no_the_operator_date_written_out_gives_the_list_of_that_day(client):
+    s = step(NO)
+    assert s.find_the_list(DATED) == {"region": "Marlow Reach", "day": "2026-11-28"}
+    assert s.find_the_list("Prepare the capacity recommendations for the Marlow Reach region for 2026-11-28.")["day"] == "2026-11-28"
+    listing, body, saved, reply = no_run(client, "Marlow Reach", DATED)
+    assert listing["day"] == "2026-11-28" and listing["list_held_for_the_day"] is True
+    assert failures(reply, the_test(DATED)["checks"]) == [], reply
+    assert body["rows"] == no_run(client, "Marlow Reach")[1]["rows"]
+
+
+def test_no_another_day_stops_with_two_sentences_and_nothing_is_saved(client):
+    s = step(NO)
+    asked = s.find_the_list(OTHER_DAY)
+    assert asked == {"region": "Port Ilvane", "day": "2026-11-27"}
+    said = stopped(s.save_body, links(client, **asked), json.dumps(asked))
+    assert said == ("The performance system works out the links by headroom for the operator date, 28 Nov 2026, and holds no "
+                    "list for 27 Nov 2026. No capacity recommendation was written and nothing was saved.")
+    assert failures(said, the_test(OTHER_DAY)["checks"]) == []
+    assert all(drafts(client, r) == [] for r in REGIONS)
+
+
+def test_no_a_read_of_another_day_than_the_one_asked_for_stops(client):
+    said = stopped(step(NO).save_body, links(client, "Tallowby"), json.dumps({"region": "Tallowby", "day": "2026-11-27"}))
+    assert "The message asks for the list of 2026-11-27 and the links read are of 2026-11-28." in said
+    assert said.endswith("Nothing was saved.") and drafts(client, "Tallowby") == []
+
+
+@pytest.mark.parametrize("sent", ["Prepare the capacity recommendations for the Tallowby region for last week.",
+                                  "Prepare the capacity recommendations for the Tallowby region for yesterday."])
+def test_no_a_day_that_cannot_be_read_stops_before_any_read(sent):
+    said = stopped(step(NO).find_the_list, sent)
+    assert "could not be read as a date" in said and said.endswith("Nothing was read or saved.")
+
+
+def test_no_the_form_with_the_day_left_empty_is_the_operator_date():
+    """The form's message with the day left empty, as the canvas gives it with the region after it."""
+    s = step(NO)
+    for sent in ("Prepare the capacity recommendations for the Tallowby region for .",
+                 "Prepare the capacity recommendations for the Tallowby region for . Tallowby",
+                 json.dumps({"region": "Tallowby", "day": ""}) + " Tallowby"):
+        assert s.find_the_list(sent) == {"region": "Tallowby", "day": ""}, sent
+    assert s.find_the_list(json.dumps({"region": "Tallowby", "day": "27 Nov 2026"})) == {"region": "Tallowby", "day": "2026-11-27"}
+
+
+def test_no_the_proposal_is_the_first_that_holds(client):
+    s = step(NO)
+    rows = lambda *marks: [{"mark": m} for m in marks]
+    assert s.proposal(rows("within", "heading for congestion", "over the threshold")) == "look first at the links over the threshold"
+    assert s.proposal(rows("cannot be told", "heading for congestion")) == "plan for the links heading for congestion"
+    assert s.proposal(rows("within", "cannot be told")) == "check why the readings are missing for the links that cannot be told"
+    assert s.proposal(rows("within")) == s.proposal([]) == "nothing to act on: every link is within"
 
 
 def test_no_a_region_the_system_does_not_hold_stops_with_the_three_sentences(client):
@@ -205,6 +270,9 @@ def test_no_a_draft_saved_with_another_mark_is_seen_by_the_operator_and_refused(
     listing = links(client, "Marlow Reach")
     body = s.save_body(listing, "Marlow Reach")
     body["rows"][0]["mark"] = "over the threshold"
+    refused = client.post("/performance/capacity-recommendations", json=body, headers=H)
+    assert refused.status_code == 409 and "call for: look first at the links over the threshold" in refused.text
+    body["proposal"] = "look first at the links over the threshold"
     saved = client.post("/performance/capacity-recommendations", json=body, headers=H).json()
     assert saved["draft"]["added_by_the_operator"]["marks_that_differ"]
     assert "does not hold the recommendations that were checked" in stopped(s.render_reply, listing, saved, "Marlow Reach")
@@ -219,8 +287,8 @@ def test_no_the_code_steps_as_pasted_give_what_step_py_gives(client, as_json, re
     sent = message(region)
     files = {p.name.split("-", 3)[2]: p.read_text(encoding="utf-8") for p in code_steps(NO)}
     asked = run(pasted(files["1"], sent, {}, as_json))
-    assert asked == region
-    listing = links(client, asked)
+    assert json.loads(asked) == {"region": region, "day": ""}
+    listing = links(client, **json.loads(asked))
     body = json.loads(run(pasted(files["2"], sent, {"list_links_by_headroom": listing, "find_the_region": asked}, as_json)))
     assert body == s.save_body(listing, asked)
     saved = client.post("/performance/capacity-recommendations", json=body, headers=H).json()

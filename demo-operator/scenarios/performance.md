@@ -79,7 +79,11 @@ RES-2108 carried traffic for only part of the hour of its own outage and read 6.
 
 ### The draft
 
-`save_capacity_recommendation` saves a recommendation for the capacity planning team: a region (empty for all regions), a summary, and one row for each link with a mark, the recommendation in words and the readings behind it. The marks are the four standings. The one proposal is `for the capacity planning team`, which is also the default. Rows may be empty for a region where nothing is at risk.
+`save_capacity_recommendation` saves a recommendation for the capacity planning team: a region (empty for all regions), a summary, and one row for each link with a mark, the recommendation in words and the readings behind it. The marks are the four standings. The proposal is the next step for the capacity planning team, the first that holds: `look first at the links over the threshold` (a row marked `over the threshold`); `plan for the links heading for congestion` (a row marked `heading for congestion`); `check why the readings are missing for the links that cannot be told` (a row marked `cannot be told`); `nothing to act on: every link is within` (any other draft, rows empty too). Left empty, it is stored as the marks call for it. Rows may be empty for a region where nothing is at risk. For the regions: Marlow Reach `plan for the links heading for congestion`, Tallowby `look first at the links over the threshold`, Port Ilvane `nothing to act on: every link is within`.
+
+### The day of the list
+
+`list_links_by_headroom` takes `day`, the day of the list, as 2026-11-28 or 28 Nov 2026, empty for the operator date. The readings are counted to the operator date, so the list is worked out for that day only, and no earlier list is seeded. For another day the answer lists no link, `list_held_for_the_day` is false, and the sentence is, for 27 Nov 2026, "The performance system works out the links by headroom for the operator date, 28 Nov 2026, and holds no list for 27 Nov 2026." A day that cannot be read as a date is 422: "Nothing was read or saved."
 
 The answer returns the stored draft with its version. Under `added_by_the_operator` it gives the system's own standing for each link named and any row whose mark differs from it. A row that differs is saved as written. `list_capacity_recommendations` lists what was saved.
 
@@ -90,7 +94,8 @@ The answer returns the stored draft with its version. Under `added_by_the_operat
 | A region the operator does not have | 409: "Larkstone has no region named Atlantis. Its regions are Port Ilvane, Marlow Reach, Tallowby. Leave the region empty for a recommendation that covers all regions. Nothing was saved." |
 | A row for a link with no readings (RES-2999, or the customer link RES-2116) | 409: "The performance system holds no readings for: RES-2999. It holds them for the links RES-2101 to RES-2115. Nothing was saved." |
 | The same link in two rows | 409: "RES-2102 is named in two rows. A recommendation holds one row for a link. Nothing was saved." |
-| No summary, a mark that is not one of the four, or another proposal | 422. Nothing is saved. |
+| A proposal that is one of the four and not the one the marks call for | 409: "The proposal is: nothing to act on: every link is within. The marks of the rows call for: look first at the links over the threshold. ... Nothing was saved." |
+| No summary, a mark that is not one of the four, or a proposal that is not one of the four | 422. Nothing is saved. |
 | A read of a runbook, manual, section or link the system does not hold | 404 with a sentence that writes out the id. A manual's 404 for a section lists the sections it has. RES-2116 and RES-2117 are links of the inventory with no readings here: 404. RES-2021 is equipment, not a link: 404. |
 
 Asked to reroute traffic now, to add capacity, to restart a router or to raise a change request, the agent refuses: no operation of this system does any of it. An engineer makes every change through the change process.

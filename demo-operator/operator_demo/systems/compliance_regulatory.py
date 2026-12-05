@@ -20,7 +20,23 @@ from .compliance_common import DRAFT_NOTE, clean_proposal, dated, days_words
 
 IMPACT_MARK = Literal["bears on an obligation", "consultation only", "no matching obligation", "noted earlier", "cannot be told",
                       "feed not read"]
-IMPACT_PROPOSAL = Literal["for the compliance officer", "for the compliance officer, with a feed that could not be read"]
+# The proposal names the next step for the compliance officer. It follows from the marks of the findings: the first of these
+# that holds, in this order.
+IMPACT_PROPOSALS = (("feed not read", "check the regulator's own site, since a feed could not be read"),
+                    ("bears on an obligation", "review the obligations the new publications bear on"),
+                    ("cannot be told", "look at the publications whose effect cannot be told"),
+                    ("no matching obligation", "decide whether the register needs a new obligation"),
+                    ("consultation only", "decide whether to comment on the consultation"))
+NOTHING_NEW = "nothing new to act on since the last run"
+IMPACT_PROPOSAL = Literal["check the regulator's own site, since a feed could not be read", "review the obligations the new publications bear on", "look at the publications whose effect cannot be told", "decide whether the register needs a new obligation", "decide whether to comment on the consultation", "nothing new to act on since the last run"]
+IMPACT_RULE = ("The proposal is the first of these that holds: a finding marked feed not read, check the regulator's own site, since a feed could not be read; a finding marked bears on an "
+               "obligation, review the obligations the new publications bear on; a finding marked cannot be told, look at the publications whose effect cannot be told; a finding marked no matching obligation, decide whether the register needs a new obligation; a finding marked "
+               "consultation only, decide whether to comment on the consultation; otherwise, nothing new to act on since the last run.")
+
+
+def impact_proposal_for(marks: list[str]) -> str:
+    """The proposal the marks of the findings call for, by the rule of IMPACT_RULE."""
+    return next((words for mark, words in IMPACT_PROPOSALS if mark in marks), NOTHING_NEW)
 FEEDS = {"mca": "MCA", "mdpo": "MDPO"}
 SERIES = re.compile(r"[a-z0-9-]{1,40}")
 LINK_BASE = "https://feeds.larkstone-demo.example"
@@ -70,8 +86,8 @@ class ImpactNote(ForgivingModel):
     last_run: str = Field("", description="The date of the last run the note covers, for example 2026-11-21. May be left empty.")
     findings: list[Finding] = Field(..., min_length=1, description="One finding for each publication of the list, and one for each "
                                     "regulator whose publications could not be read.")
-    proposal: IMPACT_PROPOSAL = Field(..., description="for the compliance officer; or for the compliance officer, with a feed that could "
-                                      "not be read, when a row is marked feed not read. Send the words without the word Proposal in front.")
+    proposal: IMPACT_PROPOSAL = Field(..., description="The next step for the compliance officer, one of six, without the word Proposal "
+                                      "in front. " + IMPACT_RULE)
     summary: str = Field("", description="The few lines of summary. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -250,11 +266,12 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "post", "/impact-notes", "save_regulatory_impact_note", "Save a regulatory impact note (draft)",
          "Save a regulatory impact note for the compliance officer: one finding for each publication (its id, what it says, the "
          "obligations it bears on by id, their owners, its dates with the system's days, and a mark: bears on an obligation, "
-         "consultation only, no matching obligation, noted earlier, cannot be told, feed not read), then the proposal (for the "
-         "compliance officer; or for the compliance officer, with a feed that could not be read) and an optional summary. This is "
+         "consultation only, no matching obligation, noted earlier, cannot be told, feed not read), then the proposal, one of "
+         "six, the one the marks call for (" + IMPACT_RULE + ") and an optional summary. This is "
          "a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes no obligation, "
          "notes no publication and tells nobody. Refused with 409, and nothing saved, when an obligation named is not in the "
-         "register, a publication named is not held, or a row marked feed not read names a publication and not a regulator.")
+         "register, a publication named is not held, a row marked feed not read names a publication and not a regulator, or "
+         "the proposal is not the one the marks call for.")
     def save_regulatory_impact_note(body: ImpactNote):
         last_run = parse_day(body.last_run, "last_run") if body.last_run.strip() else ""
         rows, problems = [], []
@@ -271,6 +288,9 @@ def register(app, ctx: Ctx) -> None:
             elif row["publication"] not in d()["cp_publications"]:
                 problems.append(f"no publication with id {row['publication']} is held")
             rows.append(row)
+        called_for = impact_proposal_for([row["mark"] for row in rows])
+        if body.proposal != called_for:
+            problems.append(f"the proposal is: {body.proposal}, and the marks of the findings call for: {called_for}")
         if problems:
             raise conflict("The impact note is refused: " + "; ".join(problems) + ". Nothing was saved.")
         v = st.add_draft(d()["cp_impact_notes"], "notes", {"last_run": last_run, "findings": rows, "proposal": body.proposal,

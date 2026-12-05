@@ -1,34 +1,38 @@
 # The workflow of this agent, so that a clock starts it each morning and staff start it from Work Room, Automations. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step checks that the message asks for the
-# morning's list, a Tool step reads the orders that are stopped and those near their limit, code builds the question for
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step finds what the message asks for, one
+# order by its id or the whole morning's list, and the day of the list, a Tool step reads the orders that are stopped and
+# those near their limit with those two as its arguments, code builds the question for
 # one model step that reads only the message each stopped order's step left, Code steps hold the model's answer to those
 # messages and write every row and the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that
 # wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Order Fallout
 agent: order-fallout
 built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prepares the draft fallout list for the orders the clock counts as stopped and those near their limit, saves it as a draft and returns it for the order desk.
+summary: A run prepares the draft fallout list for the orders the clock counts as stopped and those near their limit, or the row of one order asked for by its id, saves it as a draft and returns it for the order desk.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: null
   schedule:
-    in_words: Every morning at 06:05, after the orders system has counted the hours of every open step to 06:00. The schedule carries this morning's stopped orders as the value of the form's field.
+    in_words: Every morning at 06:05, after the orders system has counted the hours of every open step to 06:00. The clock leaves both fields of the form empty, so a run it starts asks for the whole list on the operator's own date.
     cron: "5 6 * * *"
 form:
-  - {id: list, label: Fallout list, kind: choice, required: true, choices: ["this morning's stopped orders"]}
-message: "Prepare the fallout list for {{list}}."   # what the Request step receives: the message the tests send
+  - {id: order_id, label: "Order (leave empty for the whole list)", kind: text, required: false, example: ORD-0000}
+  - {id: day, label: "Day of the list (leave empty for the operator's own date)", kind: date, required: false, example: 28 Nov 2026}
+message: "Prepare the fallout list for order {{order_id}} for the morning of {{day}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. Retrying a step, cancelling an order and deciding a porting request belong to named people and no step reaches them
 result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
 # The agent is not behind a desk. The run's result is what the order desk reads: how it reaches the desk (the run's page in
 # Automations, or a notice to the desk) is set when you build the workflow.
 result_goes_to: The order desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs, which is the test of tests.yaml that asks for this morning's stopped orders. Started five times from the Test tab with the message that ends "for order .", which is the test of the whole morning's list. A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with both fields of the form left empty, five runs, which is the test of tests.yaml whose message reads "for order  for the morning of .", the whole morning's list. Started five times from the Test tab with "Prepare the fallout list for this morning's stopped orders.", which is the test in a person's words. A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved drafts. The newest saved list holds seven rows that name eight orders, with ORD-4406 and ORD-4407 in one row.
+  - Started from the form with the order ORD-4401 and the day 28 Nov 2026, five runs, which is that order's test. The operator then holds the one row of ORD-4401, read with the operation that lists the saved drafts and that order's id, and the morning's list is as it was.
+  - Started from the form with the day 27 Nov 2026, once. The run stops at its fourth step with the system's sentence that it holds no list for that day, and nothing is saved.
   - After every run no order has a retry on it, no order's state has changed, and the porting request PRT-4502 is still open.
   - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
-  - Started once with "Prepare the fallout list for order ORD-4401." The run ends at its first step, before any read, and nothing is saved.
+  - Started once with "Prepare the fallout list for order ORD-4401 or ORD-4402." The run ends at its first step, before any read, and nothing is saved.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock. Record when it started and the run it made. Then pause the schedule, and after every publish check that it is still paused.
   - The fallout table has seven columns. Record whether the place the order desk reads the result shows every cell of every row.

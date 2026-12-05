@@ -405,7 +405,9 @@ def _porting_requests(today: date) -> dict:
 
 def build_orders(today: date) -> dict:
     return {"or_orders": _orders(today), "or_porting_rules": _rules(), "or_porting_requests": _porting_requests(today),
-            "or_fallout_lists": {FALLOUT_LIST: {"id": FALLOUT_LIST, "counted_to": counted_to(today), "drafts": []}}}
+            "or_fallout_lists": {FALLOUT_LIST: {"id": FALLOUT_LIST, "counted_to": counted_to(today), "drafts": []}},
+            # The rows saved for one order asked for by its id, kept apart from the morning's fallout list: order id -> drafts.
+            "or_fallout_rows": {}}
 
 
 def counts(d: dict) -> dict:

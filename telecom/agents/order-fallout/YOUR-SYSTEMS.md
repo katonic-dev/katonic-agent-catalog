@@ -12,8 +12,7 @@ Each part is marked one of three ways:
 
 | Operation | Effect | In your estate |
 |---|---|---|
-| `list_stopped_orders` | Read | Order management, with the network and service inventory and number portability behind it |
-| `get_order` | Read | The same estate, asked for one order by its id |
+| `list_stopped_orders` | Read | Order management, with the network and service inventory and number portability behind it. Given an order's id, the same read for that one order |
 | `save_fallout_list` | Draft | A store for drafts that you choose. An order management system has no fallout draft of its own |
 
 ## What `list_stopped_orders` returns
@@ -21,13 +20,15 @@ Each part is marked one of three ways:
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | The time counted to: 06:00 on the operator date | Computed | A rule on the date |
-| The stopped list: every order with an open step past its allowed hours, each whole as `get_order` gives it | Computed | A clock on the open step of every open order |
+| The day of the list, and whether a list is held for it: the operator date alone | Computed | A rule on the date. For another day both lists are empty and the sentence says so |
+| The stopped list: every order with an open step past its allowed hours, each whole as the next table gives it | Computed | A clock on the open step of every open order |
 | The near-the-limit list: every order with an open step at three quarters of its allowed hours or more and not past them, each whole | Computed | The same clock. Exactly on the allowed hours is not stopped |
 | The count of each list and the list's sentence | Computed | Counts |
 | For each order: its record and its steps with their messages | Raw | Order management |
 | For each order: the clock, the inventory records and the porting requests that name its number | Joined, then Computed | As in the next table |
+| Given an order's id: that one order in the list it belongs to, or in neither with the sentence on its clock, and a refusal with the id written out for an order the system does not hold | Computed | The same clock, for one order |
 
-## What `get_order` returns
+## What each order in the list holds
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
@@ -58,13 +59,14 @@ The agent counts no hour. Stopped, near the limit, the hours without progress in
 - an order is named in more than one row;
 - a row marked stopped, stopped same cause, not stated or disagree names an order the clock does not count as stopped;
 - a row marked stopped, same cause names fewer than two orders;
-- no row is sent, or a mark or the proposal is not one of the fixed choices.
+- no row is sent, or a mark or the proposal is not one of the fixed choices;
+- a save for one order holds another row than the one row that names that order alone.
 
 Your layer makes the same checks, or the code step before the save does. The check against the clock needs your layer to count the clock again at the time of the save.
 
 ## Where the draft is kept
 
-The simulated operator keeps each version of the fallout list with who wrote it, a time and a version number, and keeps earlier versions. Beside the draft it stores the time it counted to and the clock's own figures for each order named. No order changes state, no step is retried, no port is assigned and nothing is cancelled. Choose where drafts live in your estate: a table beside order management is enough. The desk reads them with `list_order_drafts`. Retrying a step, cancelling an order and deciding a porting request are separate changes for a named person, which no agent holds.
+The simulated operator keeps each version of the fallout list with who wrote it, a time and a version number, and keeps earlier versions. The row of one order asked for by its id is kept apart from the fallout list, with versions of its own for that order. Beside the draft it stores the time it counted to and the clock's own figures for each order named. No order changes state, no step is retried, no port is assigned and nothing is cancelled. Choose where drafts live in your estate: a table beside order management is enough. The desk reads them with `list_order_drafts`, and the rows of one order with that order's id. Retrying a step, cancelling an order and deciding a porting request are separate changes for a named person, which no agent holds.
 
 ## What reaches the model
 

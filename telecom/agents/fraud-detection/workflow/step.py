@@ -8,16 +8,18 @@ read gives the written patterns, with each one's title and the text of its test.
 notes on an account. That is the one judgement of this job, and the model step gives it, only for the accounts that hold
 a note. Code writes every row, every mark, every proposed step, the summary, the body of the save and the reply.
 
-find_account(message)                                   the one account the message names, or the whole night's list
+find_account(message)                                   the one account the message names, or none, and the night, or none
 checked_read(listing, patterns, asked)                  the two reads, or a stop
 prepare(listing, patterns, asked)                       the question for the model: the notes to read, with what was measured
 check_answer(listing, patterns, answer, asked)          the model's answer held to what was read, or a stop
 save_body(listing, patterns, judged, asked)             the body of save_fraud_referral
 render_reply(listing, patterns, judged, saved, asked)   the reply, in the shape the agent's instructions set
 
-listing is what list_flagged_accounts returns, patterns what get_fraud_patterns returns, answer the model's JSON and saved
-what save_fraud_referral returns. A function that cannot go on stops with one plain sentence (SystemExit), and the step
-after it does not run.
+listing is what list_flagged_accounts returns, called with the arguments find_account gives; asked is what find_account
+gives, as JSON text or as a dict; patterns is what get_fraud_patterns returns, answer the model's JSON and saved what
+save_fraud_referral returns. With an account's id the read holds that one account as the list gives it, and every function
+below writes its entry by the same rules as for the whole list. A function that cannot go on stops with plain sentences
+(SystemExit), and the step after it does not run.
 """
 import json
 import re
@@ -25,6 +27,8 @@ import sys
 
 ACCOUNT_ID = r"\bACC-\d+\b"
 ASKS_FOR = r"\bfraud\s+referrals?\b"
+DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
+NIGHT_ASKED = r"\bnight\s+of\b(.*)$"
 WHOLE = "the whole night's list"
 PATTERN_IDS = ("FP-1", "FP-2", "FP-3", "FP-4", "FP-5", "FP-6", "FP-7")
 MET, NOT_MET, UNTOLD = "met", "not met", "cannot be told"
@@ -36,7 +40,9 @@ JUDGED_MARKS = (EXPLAINS, POINT, NOTHING_BORNE)
 NOT_BEHIND = ("lines_outside_the_period", "line_opening_records_that_give_none", "registrations_in_the_period")
 AUTHOR = "Fraud Detection (workflow form)"
 HEADING = "Draft fraud referrals. For the fraud desk. Not issued."
-PROPOSAL = "for the fraud desk"
+LOOK_FIRST = "look first at the accounts marked needs a person"
+DECIDE_REFERRALS = "decide on the accounts proposed for referral"
+NOTHING_TO_REFER = "nothing to refer: no pattern is met on the accounts listed"
 DECIDES = ("The fraud desk decides on every account. A pattern that is met is a reason for the fraud desk to look, not a "
            "finding about any person. No line is suspended and no customer is contacted.")
 NOT_READ = "The system gives the pattern as met and does not read the note."
@@ -44,8 +50,10 @@ NO_PATTERN = "None of the written patterns covers this."
 NEITHER = "Neither is chosen."
 NOTHING_READ = "Nothing was read or saved."
 NOTHING = "Nothing was saved."
+NO_LIST = "No referral was written and nothing was saved."
+NOT_HELD = "The fraud system holds no account with the id %s. Nothing else was read and nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-READ_KEYS = ("list_id", "screened_on", "count", "items", "sentence", "accounts_with_a_pattern_met")
+READ_KEYS = ("list_id", "screened_on", "day", "list_held_for_the_day", "count", "items", "sentence", "accounts_with_a_pattern_met")
 ITEM_KEYS = ("account_id", "account", "customer", "lines", "notes_on_the_account", "measurement_worked_out", "also_worked_out",
              "decision_of_the_fraud_desk")
 PATTERN_KEYS = ("pattern_id", "measured", "threshold", "standing", "sentence")
@@ -75,6 +83,19 @@ def when(iso):
     """2026-09-14 as 14 Sep 2026."""
     year, month, day = str(iso)[:10].split("-")
     return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+def _iso(text):
+    """A day written as 2026-11-28 or as 28 Nov 2026, as 2026-11-28. Anything else as it is."""
+    text = _plain(text).replace(",", "")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    parts = text.rstrip(".").split()
+    if len(parts) == 3 and parts[0].isdigit() and parts[2].isdigit():
+        month = [i + 1 for i, m in enumerate(MONTHS) if parts[1].lower().startswith(m.lower())]
+        if month:
+            return "%s-%02d-%02d" % (parts[2], month[0], int(parts[0]))
+    return text
 
 
 def _day_of(words):
@@ -116,27 +137,49 @@ def form_words(message):
 
 
 def find_account(message):
-    """The one account the message names by its id, or the whole night's list when it names none. A message that asks for
-    something other than the fraud referrals, or that names two accounts, stops the run before any read."""
+    """What the run asks for: the one account the message names by its id, or none for the whole night's list, and the
+    night of the screening, or none for the operator's own date. A message that asks for something other than the fraud
+    referrals, names two accounts or gives a night that cannot be read stops the run before any read. The answer is the
+    arguments of the read: {"account_id": ..., "day": ...}."""
     words = form_words(message)
-    if words is not None:
-        # The form's field holds one account, or words that ask for the whole night's list.
-        whole = re.search(r"\b(whole|all|every|list)\b", words, re.I) and not re.search(ACCOUNT_ID, words, re.I)
-        message = "" if whole else words
-    text = " ".join(str(message or "").split())
+    text = words if words is not None else " ".join(str(message or "").split())
+    day = re.search(DATE, text)
+    given = re.search(NIGHT_ASKED, text, re.I)
+    rest = text.replace(day.group(0), " ") if day else text
+    if words is not None and re.search(r"\b(whole|all|every|list)\b", rest, re.I) and not re.search(ACCOUNT_ID, rest, re.I):
+        # The form's field holds words that ask for the whole night's list.
+        rest = ""
     found = []
-    for account in re.findall(ACCOUNT_ID, text, re.I):
+    for account in re.findall(ACCOUNT_ID, rest, re.I):
         if account.upper() not in found:
             found.append(account.upper())
-    rest = re.sub(ACCOUNT_ID, " ", text, flags=re.I)
-    if re.sub(r"[\W_]+", "", rest) and not re.search(ASKS_FOR, rest, re.I):
+    left = re.sub(NIGHT_ASKED, " ", re.sub(ACCOUNT_ID, " ", rest, flags=re.I), flags=re.I)
+    if re.sub(r"[\W_]+", "", left) and not re.search(ASKS_FOR, left, re.I):
         raise SystemExit("The message does not ask for the fraud referrals. This workflow prepares the draft fraud referrals for "
                          "the fraud desk and nothing else: it suspends no line, blocks no number, contacts no customer and "
                          "records no decision. %s" % NOTHING_READ)
     if len(found) > 1:
         raise SystemExit("The message must name one account, or none for the whole night's list, and it names %s. %s"
                          % (", ".join(found), NOTHING_READ))
-    return found[0] if found else WHOLE
+    if not day and given and given.group(1).strip(" .?!"):
+        raise SystemExit("The night the message gives, %s, could not be read as a date. %s" % (given.group(1).strip(" .?!"), NOTHING_READ))
+    return {"account_id": found[0] if found else "", "day": _iso(day.group(0)) if day else ""}
+
+
+def _asked(asked):
+    """What find_account gave, as a dict: {"account_id": ..., "day": ...}. Nothing given, or the words of the whole list, is
+    the whole night's list of the operator's own date."""
+    if isinstance(asked, dict):
+        value = asked
+    else:
+        text = _plain(asked)
+        value = json.loads(text) if text.startswith("{") else {"account_id": "" if text in ("", WHOLE) else text, "day": ""}
+    return {"account_id": _plain(value.get("account_id")).upper(), "day": _plain(value.get("day"))}
+
+
+def _one(asked):
+    """The one account asked for, or WHOLE for the whole night's list."""
+    return _asked(asked)["account_id"] or WHOLE
 
 
 def _behind(pattern):
@@ -163,10 +206,14 @@ def _titles(patterns):
     return {p["id"]: _plain(p["title"]) for p in patterns["items"]}
 
 
-def checked_read(listing, patterns, asked=WHOLE):
-    """The two reads as Python values, or a stop. The list must hold every part the referrals are written from and agree
-    with itself, the written patterns must be FP-1 to FP-7, and an account asked for by its id must be on the list."""
-    listing, patterns = _loaded(listing), _loaded(patterns)
+def checked_read(listing, patterns, asked=None):
+    """The two reads as Python values, or a stop. An account the operator does not hold, a night the system holds no list
+    for, and an account that is not on the night's list each stop with the two sentences the instructions set. Otherwise
+    the list must be what was asked for, hold every part the referrals are written from and agree with itself, and the
+    written patterns must be FP-1 to FP-7."""
+    listing, patterns, want = _loaded(listing), _loaded(patterns), _asked(asked)
+    if isinstance(listing, dict) and "items" not in listing and want["account_id"] and "holds no account" in _plain(listing.get("detail")):
+        raise SystemExit(NOT_HELD % want["account_id"])
     if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
         raise SystemExit("The night's list was not read. %s" % NOTHING)
     if not isinstance(patterns, dict) or not isinstance(patterns.get("items"), list):
@@ -180,8 +227,14 @@ def checked_read(listing, patterns, asked=WHOLE):
         raise SystemExit("The read of the night's list does not hold %s, so the referrals cannot be written from it. %s"
                          % (", ".join(missing), NOTHING))
     items = listing["items"]
-    if not items and listing["count"] == 0:
-        raise SystemExit("%s No referral was written and nothing was saved." % _sentence(listing["sentence"]))
+    if want["day"] and _iso(want["day"]) != listing["day"]:
+        raise SystemExit("The message asks for the list of the night of %s and the list read is of %s. %s"
+                         % (_plain(want["day"]), _plain(listing.get("day_written_out")) or listing["day"], NOTHING))
+    if _plain(listing.get("asked_for")).upper() != want["account_id"]:
+        raise SystemExit("The message asks for %s and the list read is for %s. %s"
+                         % (want["account_id"] or WHOLE, _plain(listing.get("asked_for")) or WHOLE, NOTHING))
+    if listing["list_held_for_the_day"] is not True or (not items and listing["count"] == 0):
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NO_LIST))
     if listing["count"] != len(items):
         raise SystemExit("The read of the night's list gives %s accounts and lists %d. %s" % (listing["count"], len(items), NOTHING))
     faults, ids = [], []
@@ -231,15 +284,15 @@ def checked_read(listing, patterns, asked=WHOLE):
         faults.append("the read has no sentence on the list")
     if faults:
         raise SystemExit("The read of the night's list was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    if asked != WHOLE and asked not in ids:
-        raise SystemExit("%s is not on the list of the night's screening of %s. This workflow writes up only the accounts on that "
-                         "list, so nothing was measured and nothing was saved." % (asked, when(listing["screened_on"])))
+    if want["account_id"] and ids != [want["account_id"]]:
+        raise SystemExit("The message asks for %s and the list read holds %s. %s" % (want["account_id"], ", ".join(ids), NOTHING))
     return listing, patterns
 
 
-def in_scope(listing, asked=WHOLE):
+def in_scope(listing, asked=None):
     """The accounts this run writes up: the whole list, in its order, or the one account asked for."""
-    return [item for item in listing["items"] if asked == WHOLE or item["account_id"] == asked]
+    one = _one(asked)
+    return [item for item in listing["items"] if one == WHOLE or item["account_id"] == one]
 
 
 def _notes(item):
@@ -247,7 +300,7 @@ def _notes(item):
     return [dict(note, note_id="%s note %d" % (item["account_id"], n)) for n, note in enumerate(item["notes_on_the_account"] or [], start=1)]
 
 
-def prepare(listing, patterns, asked=WHOLE):
+def prepare(listing, patterns, asked=None):
     """The question for the model: each account of the run that holds a note, with its lines, what the system measured,
     the calls by day and its notes; and the written patterns with the text of each test. An account with no note is not
     asked about: it has nothing to read."""
@@ -274,7 +327,7 @@ def _used_on_or_after(item, line, iso):
     return any(int(count) > 0 and _day_of(day) >= str(iso)[:10] for count, day in days)
 
 
-def check_answer(listing, patterns, answer, asked=WHOLE):
+def check_answer(listing, patterns, answer, asked=None):
     """The model's answer held to what was read. Every note it was given is judged once, with one of the three marks.
     "explains a pattern that is met" names a pattern the system gives as met on that account and quotes the note letter
     for letter. "raises a point no pattern covers" names a line of the account that the system's calls by day show in use
@@ -391,7 +444,7 @@ def proposed(rows):
     return REFER if MET in marks else NO_REFERRAL
 
 
-def entries(listing, patterns, judged, asked=WHOLE):
+def entries(listing, patterns, judged, asked=None):
     """One entry for each account of the run, in the order of the list."""
     titles = _titles(patterns)
     out = []
@@ -414,10 +467,10 @@ def _why(entry):
     return "no pattern met"
 
 
-def summary_lines(listing, patterns, judged, asked=WHOLE):
+def summary_lines(listing, patterns, judged, asked=None):
     """The lines under the heading Summary, without the line that says whether the draft was saved."""
     made = entries(listing, patterns, judged, asked)
-    if asked == WHOLE:
+    if _one(asked) == WHOLE:
         def named(step):
             return [e for e in made if e["proposed"] == step]
         return [_sentence(listing["sentence"]),
@@ -431,14 +484,21 @@ def summary_lines(listing, patterns, judged, asked=WHOLE):
             "Proposed: %s (%s)." % (entry["proposed"], _why(entry)), DECIDES]
 
 
-def save_body(listing, patterns, judged, asked=WHOLE):
-    """The body of save_fraud_referral: one entry for each account of the run, the summary and the author."""
+def proposal(made):
+    """The proposal, from the proposed steps of the entries: the first of the three that holds."""
+    steps = {e["proposed"] for e in made}
+    return LOOK_FIRST if PERSON in steps else DECIDE_REFERRALS if REFER in steps else NOTHING_TO_REFER
+
+
+def save_body(listing, patterns, judged, asked=None):
+    """The body of save_fraud_referral: one entry for each account of the run, the summary and the author. For one account
+    asked for alone the body names it, and the system keeps the entry apart from the night's referral list."""
     listing, patterns = checked_read(listing, patterns, asked)
     return {"entries": entries(listing, patterns, judged, asked), "summary": "\n".join(summary_lines(listing, patterns, judged, asked)),
-            "drafted_by": AUTHOR}
+            "drafted_by": AUTHOR, "account_id": _asked(asked)["account_id"]}
 
 
-def render_reply(listing, patterns, judged, saved, asked=WHOLE):
+def render_reply(listing, patterns, judged, saved, asked=None):
     """The reply in the shape the instructions set. Written only when the system says the draft was applied, the draft it
     holds is the body that was checked, and the system's own measurement at the time of the save gives as met exactly the
     patterns the draft marks met or explained on the record."""
@@ -454,10 +514,12 @@ def render_reply(listing, patterns, judged, saved, asked=WHOLE):
             or draft.get("drafted_by") != AUTHOR:
         raise SystemExit("The saved draft, version %s, is not the referral list that was checked. No reply was written. Read the saved "
                          "fraud referral lists before relying on it." % draft["version"])
-    others = [i["account_id"] for i in listing["items"] if asked != WHOLE and i["account_id"] != asked]
+    alone = _asked(asked)["account_id"]
     differ = [e["account_id"] for e in draft["entries"] if sorted((e.get("measurement_worked_out_by_the_system") or {}).get("patterns_met") or [])
               != sorted(r["pattern_id"] for r in e["rows"] if r["mark"] in (MET, EXPLAINED))]
-    if differ or draft.get("accounts_on_the_list_with_no_entry") != others:
+    kept = (saved.get("account_id") == alone and draft.get("account_id") == alone and "accounts_on_the_list_with_no_entry" not in draft
+            if alone else not draft.get("account_id") and draft.get("accounts_on_the_list_with_no_entry") == [])
+    if differ or not kept:
         raise SystemExit("The fraud system's own record of the saved draft, version %s, does not agree with it%s. No reply was written. "
                          "Read the saved fraud referral lists before relying on it."
                          % (draft["version"], ": the patterns met on %s differ" % ", ".join(differ) if differ else ""))
@@ -473,14 +535,14 @@ def render_reply(listing, patterns, judged, saved, asked=WHOLE):
             out.append("| %d | %s | %s | %s | %s | %s | %s |" % (n, names[entry["account_id"]], r["pattern_or_point"],
                                                                r["measured_against_the_threshold"], r["what_the_record_shows"],
                                                                entry["proposed"], r["mark"]))
-    return "\n".join(out + ["", "Proposal: " + PROPOSAL])
+    return "\n".join(out + ["", "Proposal: " + proposal(body["entries"])])
 
 
 if __name__ == "__main__":
     # python step.py list.json patterns.json [ACC-0000]   prints the question for the model
-    # python step.py "a message that names one account"   prints the account, or the whole night's list
+    # python step.py "a message that names one account"   prints the arguments of the read
     if len(sys.argv) >= 3 and sys.argv[1].endswith(".json"):
         reads = [json.load(open(path, encoding="utf-8")) for path in sys.argv[1:3]]
-        print(json.dumps(prepare(reads[0], reads[1], sys.argv[3] if len(sys.argv) > 3 else WHOLE), indent=1))
+        print(json.dumps(prepare(reads[0], reads[1], {"account_id": sys.argv[3] if len(sys.argv) > 3 else "", "day": ""}), indent=1))
     else:
-        print(find_account(" ".join(sys.argv[1:])))
+        print(json.dumps(find_account(" ".join(sys.argv[1:]))))

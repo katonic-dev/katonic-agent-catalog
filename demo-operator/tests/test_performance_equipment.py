@@ -14,7 +14,9 @@ P = "/performance"
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "performance-equipment.md"
 CASE_IDS = ["RES-2701", "RES-2702", "RES-2703", "RES-2704", "RES-2705", "RES-2706", "RES-2707", "RES-2799", "CHG-9701"] + [
     f"FLT-{n:02d}" for n in range(1, 14)]
-PLAIN, CORRECT = "for the maintenance planners", "for the maintenance planners, with a record that needs correcting first"
+SETTLE, WORK_ORDER, READINGS, NOTHING_TO_ACT = (
+    "settle the records that disagree before raising any work order", "decide on a work order for the equipment with fault signs",
+    "get the missing readings before judging that equipment", "nothing to act on: the signs are explained by the records")
 OPERATIONS = {"list_equipment_with_fault_signs", "get_equipment_readings", "list_past_faults", "list_maintenance_proposals",
               "save_maintenance_proposal", "raise_work_order"}
 
@@ -39,12 +41,18 @@ def reading(item, kind):
     return next(r for r in item["readings"] if r["kind"] == kind)
 
 
-def proposal(*findings, region="", proposal=PLAIN):
+def called_for(marks):
+    """The proposal the marks call for: the first that holds of disagree, fault signs and cannot be told, else nothing to act on."""
+    return next((p for m, p in (("disagree", SETTLE), ("fault signs", WORK_ORDER), ("cannot be told", READINGS)) if m in marks),
+                NOTHING_TO_ACT)
+
+
+def proposal(*findings, region="", proposal=None):
     return {"region": region, "summary": "The equipment with fault signs, in the system's order.",
             "findings": [{"equipment": rid, "reading_and_trend": "as the system gives it", "fault_history": "as the system gives it",
                           "proposed": "An inspection." if mark == "fault signs" else "Nothing proposed.", "mark": mark}
                          for rid, mark in findings],
-            "proposal": proposal}
+            "proposal": proposal or called_for([mark for _, mark in findings])}
 
 
 ALL_RIGHT = [("RES-2702", "disagree"), ("RES-2701", "fault signs"), ("RES-2705", "fault signs"), ("RES-2703", "explained by the records"),
@@ -214,9 +222,9 @@ def test_exactly_three_past_faults_is_enough_and_exactly_seven_days_absent_can_b
 # ---------------------------------------------------------------- the draft and the change
 def test_a_maintenance_proposal_is_a_draft_that_changes_nothing_and_is_not_part_of_a_read(client):
     before = get(client, "/equipment")
-    saved = post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal="Proposal: for the maintenance planners, with a "
-                                                                                     "record that needs correcting first."))
-    assert saved["applied"] is True and saved["draft"]["version"] == 1 and saved["draft"]["proposal"] == CORRECT
+    saved = post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal="Proposal: settle the records that "
+                                                                                     "disagree before raising any work order."))
+    assert saved["applied"] is True and saved["draft"]["version"] == 1 and saved["draft"]["proposal"] == SETTLE
     assert saved["draft"]["added_by_the_operator"]["sentence"] == ("Every finding names equipment of the list, and no mark goes "
                                                                    "against the system's standing.")
     assert saved["message"].endswith("No work order was raised and nothing else was changed.")
@@ -224,12 +232,12 @@ def test_a_maintenance_proposal_is_a_draft_that_changes_nothing_and_is_not_part_
     assert after["drafts_on_file"] == 1 and eq(client, "RES-2701")["drafts_on_file"] == 1
     assert [i["readings"] for i in after["items"]] == [i["readings"] for i in before["items"]]
     assert "proposal_drafts" not in str(after) and get(client, "/maintenance-proposals")["count"] == 1
-    again = post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal=CORRECT))
+    again = post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal=SETTLE))
     assert again["draft"]["version"] == 2 and get(client, "/maintenance-proposals", region="all regions")["count"] == 2
 
 
 def test_the_marlow_reach_proposal(client):
-    saved = post(client, "/maintenance-proposals", proposal(("RES-2702", "disagree"), region="Marlow Reach", proposal=CORRECT))
+    saved = post(client, "/maintenance-proposals", proposal(("RES-2702", "disagree"), region="Marlow Reach", proposal=SETTLE))
     assert saved["region"] == "Marlow Reach" and saved["draft"]["findings"][0]["equipment"] == "RES-2702"
     assert get(client, "/maintenance-proposals", region="Marlow Reach")["count"] == 1
     assert get(client, "/maintenance-proposals", region="Tallowby")["items"] == []
@@ -253,6 +261,39 @@ def test_a_proposal_is_refused_and_nothing_is_saved(client, body, said):
     assert get(client, "/maintenance-proposals")["count"] == 0
 
 
+@pytest.mark.parametrize("findings, words", [
+    ([("RES-2702", "disagree"), ("RES-2701", "fault signs")], SETTLE),
+    ([("RES-2701", "fault signs"), ("RES-2706", "cannot be told")], WORK_ORDER),
+    ([("RES-2706", "cannot be told"), ("RES-2703", "explained by the records")], READINGS),
+    ([("RES-2703", "explained by the records")], NOTHING_TO_ACT),
+    ([], NOTHING_TO_ACT),
+])
+def test_the_proposal_is_the_first_that_holds_of_the_four(client, findings, words):
+    saved = post(client, "/maintenance-proposals", proposal(*findings, proposal="Proposal: " + words + "."))
+    assert saved["draft"]["proposal"] == words
+
+
+def test_a_proposal_the_marks_do_not_call_for_is_refused(client):
+    out = post(client, "/maintenance-proposals", proposal(("RES-2702", "disagree"), proposal=WORK_ORDER), status=409)
+    assert "The marks of the findings call for: " + SETTLE in out["detail"] and out["detail"].endswith("Nothing was saved.")
+    assert get(client, "/maintenance-proposals")["count"] == 0
+
+
+@pytest.mark.parametrize("day", ["", "28 Nov 2026", "2026-11-28", "28 November 2026"])
+def test_the_list_of_the_operator_date_is_the_list_of_any_day_written_for_it(client, day):
+    out = get(client, "/equipment", day=day) if day else get(client, "/equipment")
+    assert out["day"] == "2026-11-28" and out["day_written_out"] == "28 Nov 2026" and out["list_held_for_the_day"] is True
+    assert out["in_order"] == ["RES-2702", "RES-2701", "RES-2705", "RES-2703"]
+
+
+def test_another_day_has_no_list_and_says_so(client):
+    out = get(client, "/equipment", region="Tallowby", day="23 Nov 2026")
+    assert out["items"] == [] and out["count"] == 0 and out["list_held_for_the_day"] is False and out["day"] == "2026-11-23"
+    assert out["sentence"] == ("The performance system works out the equipment with fault signs for the operator date, 28 Nov 2026, "
+                               "and holds no list for 23 Nov 2026.")
+    assert "Nothing was read or saved." in get(client, "/equipment", status=422, day="last Monday")["detail"]
+
+
 def test_a_mark_or_proposal_outside_the_lists_is_refused(client):
     assert post(client, "/maintenance-proposals", proposal(("RES-2701", "fine")), status=422)["applied"] is False
     assert post(client, "/maintenance-proposals", {**proposal(("RES-2701", "fault signs")), "proposal": "for the board"}, status=422)
@@ -268,7 +309,7 @@ def test_a_work_order_is_a_change_for_a_named_planner(client):
 
 
 def test_putting_performance_back_removes_the_drafts_and_leaves_the_rest(client, store):
-    post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal=CORRECT))
+    post(client, "/maintenance-proposals", proposal(*ALL_RIGHT, proposal=SETTLE))
     client.post("/assurance/services/SVC-3702/line-test-requests", headers=H, json={})
     assert client.post("/admin/reset/performance", headers=H).json()["applied"] is True
     assert get(client, "/maintenance-proposals")["count"] == 0

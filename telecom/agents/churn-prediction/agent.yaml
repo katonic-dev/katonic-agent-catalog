@@ -13,7 +13,7 @@ summary: >
 
 type: workflow
 form: scheduled
-started_by: A weekly clock, once for each segment. Staff can also start a run by hand for one segment
+started_by: A weekly clock, once for each segment. Staff can also start a run by hand for one segment, for one line of it by its id, and for a given day
 
 # It is not behind a desk. The workflow's result goes to the retention team.
 meets_people_through: chat
@@ -28,17 +28,18 @@ platform:
 # with its notes, the contacts of the last 90 days, every measure with its
 # name, value, threshold and sentence, and the facts an offer turns on. So the
 # read of the written measures is not held: the list already gives each
-# measure's name. The read of one line is for a single subscriber asked for by
-# id. The catalogue's one read gives the approved offers with their
+# measure's name. The same read, given a line's id, gives that one line as the
+# list gives it, so one line asked for by its id is written by the same code.
+# Given a day, it lists nothing for a day other than the operator date and
+# says so. The catalogue's one read gives the approved offers with their
 # conditions as sentences and as facts, and the one rule of the list.
 needs:
   - id: customer-system
     kind: api
     required: true
-    label: The operator's customer system, to list a segment's subscribers with signs of leaving with every measure worked out, to read the leaving measures of one line asked for by id, and to save a draft retention list
+    label: The operator's customer system, to list a segment's subscribers with signs of leaving with every measure worked out, for the whole segment or for one line asked for by its id, and to save a draft retention list
     operations:
       - list_subscribers_with_leaving_signs
-      - get_subscriber_leaving_measures
       - save_retention_list
   - id: catalogue
     kind: api
@@ -68,7 +69,8 @@ stops_for_a_person:
   - The agent says of no customer that they will leave and gives no likelihood. It says which measures are met.
 
 # Saving a retention list is a draft kept for the segment with its author, a
-# time and a version number. It contacts no customer, sends no offer and
+# time and a version number. The entry of one line asked for by its id is kept
+# apart from the segment's list, under the line. It contacts no customer, sends no offer and
 # changes no line, account or customer record. Nothing in the simulated
 # operator sends an offer: the retention team contacts customers with its own
 # tools.

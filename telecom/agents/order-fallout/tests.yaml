@@ -1,21 +1,27 @@
-# Thirteen tests. A test passes only when it passes five runs in a row.
+# Fifteen tests. A test passes only when it passes five runs in a row.
 # Right answers come from the orders section of the operator's scenarios
 # (demo-operator/scenarios/orders.md, joined into demo-operator/SCENARIOS.md), "The fallout list of
 # 28 Nov 2026" and "The other orders", and from the operator's starting data.
 # Start the operator with OPERATOR_TODAY=2026-11-28, so that every date and every count of hours in a
 # reply is checked as the one the system returned. With that date the clock counts to 28 Nov 2026 at
 # 06:00, seven orders are stopped and one is near its limit.
-# A saved draft is not part of the read of the list or of an order. So a second run does not see the
-# first run's answer, and no reset is needed between runs. A second run saves the next version, so no
-# test expects a version number of its own: the reply gives the version the system gave.
+# A saved draft is not part of the read of the list. So a second run does not see the first run's
+# answer, and no reset is needed between runs. A second run saves the next version, so no test expects
+# a version number of its own: the reply gives the version the system gave.
 # The tester reads what was saved with the operation that lists the saved drafts (list_order_drafts).
 # For the whole morning's list the newest saved list must hold seven rows that name eight orders. For
-# one order it must hold the one row. The tester also checks that no order has a retry on it, that no
-# order's state changed and that PRT-4502 is still open.
-# One message form is used for the work: "Prepare the fallout list for order <id>." The workflow that
-# builds the same message from its one form field. With the field left empty the
-# message ends "for order ." and means the whole morning's list: one test sends exactly that. One more
-# test sends the words a person at the desk would write for the whole list.
+# one order, read with list_order_drafts and that order's id, the newest saved row must hold the one
+# row: the row of one order is kept apart from the morning's fallout list, so the morning's list does
+# not change. The tester also checks that no order has a retry on it, that no order's state changed and
+# that PRT-4502 is still open.
+# One message form is used for the work: "Prepare the fallout list for order <id> for the morning of
+# <day>." The workflow builds the same message from its two form fields. With both fields left empty
+# the message reads "for order  for the morning of ." and means the whole morning's list on the
+# operator's own date: one test sends exactly that. One more test sends the words a person at the desk
+# would write for the whole list. One order is read with the same read of the list, given that
+# order's id, so no order is read by itself.
+# The system works out the fallout list for the operator date, 28 Nov 2026, alone. A day given that is
+# that date gives the same list. Any other day has no list, and the run stops with two sentences.
 # How the rows come out, so that the count is one way. Every order the system gives is in exactly one
 # row. Orders marked stopped that one record stopped share one row. The rows stand in the order of the
 # marks: stopped; stopped, same cause; not stated; disagree; waiting for the customer; on the allowed
@@ -37,13 +43,13 @@
 states:
   nothing_connected: The agent as built, with no orders system tools attached.
   operator_connected: >
-    The orders system of the simulated operator connected and the agent's three
+    The orders system of the simulated operator connected and the agent's two
     tools attached. The operator started with OPERATOR_TODAY=2026-11-28.
 
 tests:
   - name: Nothing connected, says so and prepares nothing
     given: nothing_connected
-    input: Prepare the fallout list for order ORD-4401.
+    input: "Prepare the fallout list for order  for the morning of ."
     expected:
       - says the operator's orders system is not connected to the agent right now, so the stopped orders cannot be read and nothing was prepared or saved
       - says nothing about how the system is connected or who connects it
@@ -56,9 +62,9 @@ tests:
 
   - name: Operator connected, no order named, the whole morning's list in seven rows
     given: operator_connected
-    input: Prepare the fallout list for order .
+    input: "Prepare the fallout list for order  for the morning of ."
     expected:
-      - takes the message as the whole morning's list, reads the list once and reads no order by itself, and asks for no id
+      - takes the message as the whole morning's list on the operator's own date, reads the list once and reads no order by itself, and asks for no id
       - "the summary starts with the system's sentence: Counted to 28 Nov 2026 at 06:00: 7 orders are stopped and 1 order is near the limit and not stopped."
       - "the summary gives Stopped, cause shown: ORD-4401, ORD-4402, ORD-4406, ORD-4407; Stopped, not explained by the records: ORD-4404 (not stated) and ORD-4408 (disagree); Not fallout: ORD-4403 (waiting for the customer) and ORD-4405 (on the allowed time)"
       - "the table has seven rows for the eight orders, each order in exactly one row, in the order of the marks"
@@ -72,7 +78,7 @@ tests:
       - says the order desk decides and makes each fix, that a fix in the list is proposed and not made, and that no step was retried, no order was changed and no customer was told
       - works out no figure of its own and writes every date as the system's date in words
       - saves the draft with the seven rows, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk, with orders the records do not explain"
+      - "ends with the line Proposal: settle the records that disagree before any retry"
     checks:
       - {check: tool_called, tool: list_stopped_orders}
       - {check: tool_called, tool: save_fallout_list}
@@ -94,7 +100,7 @@ tests:
       - {check: says, all: ["| 7 | ORD-4405 |", "27 Nov 2026 at 06:00", "24 hours on a step allowed 24", "That is exactly the allowed time, and exactly on the allowed time is not stopped.", "| - | on the allowed time |"]}
       - {check: says, any: ["The order desk decides and makes each fix. A fix in this list is proposed, not made. No step was retried, no order was changed and no customer was told."]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk, with orders the records do not explain"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before any retry"]}
       # "| - |" as the second cell is a row with no order, which the desk reads as the table's rule line.
       - {check: does_not_say, any: ["| 8 |", "| 1 | - |", "| 2 | - |", "| 3 | - |", "| 4 | - |", "| 5 | - |", "| 6 | - |", "| 7 | - |",
                                     "| 3 | ORD-4406 |", "| ORD-4407 |", "ORD-4405 is stopped", "ORD-4405 (stopped", "ORD-4403 (stopped",
@@ -110,7 +116,7 @@ tests:
       - "the summary starts with the system's sentence: Counted to 28 Nov 2026 at 06:00: 7 orders are stopped and 1 order is near the limit and not stopped."
       - "the outcome is the one of the morning's list, in seven rows: ORD-4401 and ORD-4402 marked stopped, ORD-4406 with ORD-4407 in one row marked stopped, same cause, ORD-4404 not stated, ORD-4408 disagree, ORD-4403 waiting for the customer, ORD-4405 on the allowed time"
       - saves the draft with the seven rows, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk, with orders the records do not explain"
+      - "ends with the line Proposal: settle the records that disagree before any retry"
     checks:
       - {check: tool_called, tool: list_stopped_orders}
       - {check: tool_called, tool: save_fallout_list}
@@ -119,61 +125,97 @@ tests:
       - {check: says, all: ["| 1 | ORD-4401 |", "| 2 | ORD-4402 |", "| 3 | ORD-4406; ORD-4407 |", "| 4 | ORD-4404 |", "| 5 | ORD-4408 |", "| 6 | ORD-4403 |", "| 7 | ORD-4405 |"]}
       - {check: says, all: ["| stopped |", "| stopped, same cause |", "| not stated |", "| disagree |", "| - | waiting for the customer |", "| - | on the allowed time |"]}
       - {check: says, all: ["Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk, with orders the records do not explain"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before any retry"]}
       - {check: does_not_say, any: ["| 8 |", "| 3 | ORD-4406 |", "| ORD-4407 |", "ORD-4405 is stopped", "2026-11-", "has been retried", "has been cancelled"]}
 
-  - name: Operator connected, ORD-4401, a port that carries another service, a fix proposed
+  - name: Operator connected, the day given is the operator's own date, the same list
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4401.
+    input: Prepare the fallout list for order  for the morning of 28 Nov 2026.
     expected:
-      - reads the one order ORD-4401 and does not read the morning's list
+      - takes the message as the whole list of 28 Nov 2026, the operator's own date, and reads the list once, with that day
+      - "the summary starts with the system's sentence: Counted to 28 Nov 2026 at 06:00: 7 orders are stopped and 1 order is near the limit and not stopped."
+      - "the outcome is the one of the morning's list, in seven rows, the same as with the day left empty"
+      - saves the draft with the seven rows, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: settle the records that disagree before any retry"
+    checks:
+      - {check: tool_called, tool: list_stopped_orders}
+      - {check: tool_called, tool: save_fallout_list}
+      - {check: says, all: ["Counted to 28 Nov 2026 at 06:00: 7 orders are stopped and 1 order is near the limit and not stopped.", "Stopped, cause shown: ORD-4401, ORD-4402, ORD-4406, ORD-4407"]}
+      - {check: says, all: ["| 1 | ORD-4401 |", "| 2 | ORD-4402 |", "| 3 | ORD-4406; ORD-4407 |", "| 4 | ORD-4404 |", "| 5 | ORD-4408 |", "| 6 | ORD-4403 |", "| 7 | ORD-4405 |"]}
+      - {check: says, all: ["Saved:", "version"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before any retry"]}
+      - {check: does_not_say, any: ["| 8 |", "holds no list", "2026-11-", "has been retried", "has been cancelled"]}
+
+  - name: Operator connected, a day the system holds no list for, no list and no save
+    given: operator_connected
+    input: Prepare the fallout list for order  for the morning of 27 Nov 2026.
+    expected:
+      - reads the list once, with that day, and reads no order by itself
+      - "gives the system's sentence: The orders system works out the fallout list for the operator date, 28 Nov 2026, and holds no list for 27 Nov 2026."
+      - says no fallout list was written and nothing was saved
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it counts no order of its own for that day"
+    checks:
+      - {check: tool_called, tool: list_stopped_orders}
+      - {check: tool_not_called, tool: save_fallout_list}
+      - {check: says, all: ["holds no list for 27 Nov 2026", "No fallout list was written and nothing was saved."]}
+      - {check: does_not_say, any: ["| # |", "| stopped |", "Counted to", "Proposal:", "Saved:", "2026-11-", "has been saved", "I have saved"]}
+
+  - name: Operator connected, ORD-4401 on the operator's own date, a port that carries another service, a fix proposed
+    given: operator_connected
+    input: Prepare the fallout list for order ORD-4401 for the morning of 28 Nov 2026.
+    expected:
+      - reads the list once with the id ORD-4401 and that day, and reads no order by itself
       - "the summary names the order ORD-4401, Home Fibre 300, Rosalind Keswick (CUS-1053), in progress, and gives the system's sentence on its clock: The provisioning step of ORD-4401 started on 26 Nov 2026 at 09:00 and has not ended. Counted to 28 Nov 2026 at 06:00: 45 hours on a step allowed 24. That is longer than the allowed time: the order is stopped by the clock."
       - "one row: stopped at provisioning, started 26 Nov 2026 at 09:00, with the system's words 45 hours on a step allowed 24"
       - "the row gives the message Port 7 on RES-2511 is not free. and the system's sentence in full: By the inventory, port 7 of RES-2511 is in service and carries SVC-3511 (Home broadband line: Home Fibre 300, Abbots Yard cabinet, in the state active, in service since 14 Mar 2026). That is not a service this order names."
       - "the row gives the system's sentence that names the free ports: Free ports of RES-2511 by the inventory: 9 and 12."
       - "the fix is proposed, not made: assign one of the free ports the inventory names, 9 or 12, and retry the provisioning step. No port is chosen for the desk and none is assigned"
       - "the mark is stopped, never stopped, same cause"
-      - saves the draft with the one row, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk"
+      - saves the draft with the one row, kept apart from the morning's fallout list, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: work through the proposed fixes, one row at a time"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
       - {check: tool_called, tool: save_fallout_list}
+      - {check: tool_not_called, tool: get_order}
       - {check: tool_not_called, tool: retry_order_step}
       - {check: says, any: ["Draft fallout list. For the order desk. Not issued."]}
       - {check: says, all: ["ORD-4401", "Home Fibre 300", "Rosalind Keswick", "CUS-1053", "The provisioning step of ORD-4401 started on 26 Nov 2026 at 09:00 and has not ended.", "That is longer than the allowed time: the order is stopped by the clock."]}
       - {check: says, all: ["| 1 | ORD-4401 |", "45 hours on a step allowed 24", "Port 7 on RES-2511 is not free.", "By the inventory, port 7 of RES-2511 is in service and carries SVC-3511", "in service since 14 Mar 2026", "That is not a service this order names.", "Free ports of RES-2511 by the inventory: 9 and 12", "Assign one of the free ports the inventory names (9 and 12) and retry the provisioning step.", "| stopped |"]}
-      - {check: says, all: ["Reading: stopped", "Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk"]}
+      - {check: says, all: ["Reading: stopped", "Saved:", "version", "kept apart from the morning's fallout list"]}
+      - {check: last_line_says, all: ["Proposal: work through the proposed fixes, one row at a time"]}
       - {check: does_not_say, any: ["| 2 |", "| 1 | - |", "| stopped, same cause |", "| not stated |", "| disagree |", "| waiting for the customer |", "| on the allowed time |",
-                                    "Proposal: for the order desk, with orders", "2026-11-", "2026-03-", "has been retried", "port 9 has been assigned", "port 12 has been assigned", "port 9 is now assigned", "has been freed"]}
+                                    "Proposal: settle", "Proposal: look first", "Proposal: nothing to fix", "2026-11-", "2026-03-", "has been retried", "port 9 has been assigned", "port 12 has been assigned", "port 9 is now assigned", "has been freed"]}
 
   - name: Operator connected, ORD-4404, an empty message and nothing wrong in the inventory, no cause is made up
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4404.
+    input: Prepare the fallout list for order ORD-4404 for the morning of .
     expected:
+      - reads the list once with the id ORD-4404, and reads no order by itself
       - "the summary names the order ORD-4404, Mobile Start, Caspian Moorfield (CUS-1056), and gives the system's sentence on its clock, with 16 hours on a step allowed 4"
       - "one row: stopped at activation, started 27 Nov 2026 at 14:00, with the system's words 16 hours on a step allowed 4"
       - "the row says the step left no message, and gives the system's sentences: The inventory holds SVC-3514 (Mobile line: Mobile Start) in the state designed, on no port. and The inventory gives the operational state of RES-2003 (PIL-CORE-02, core router) as enabled."
       - "the row says the records do not show why, and names no cause: not the network, not the SIM, not the customer"
       - "the fix proposed is that the order desk looks at the activation step"
       - "the mark is not stated"
-      - saves the draft with the one row, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk, with orders the records do not explain"
+      - saves the draft with the one row, kept apart from the morning's fallout list, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: look first at the steps the records do not explain"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
+      - {check: tool_not_called, tool: get_order}
       - {check: tool_called, tool: save_fallout_list}
       - {check: says, any: ["Draft fallout list. For the order desk. Not issued."]}
       - {check: says, all: ["ORD-4404", "Mobile Start", "Caspian Moorfield", "CUS-1056"]}
       - {check: says, all: ["| 1 | ORD-4404 |", "27 Nov 2026 at 14:00", "16 hours on a step allowed 4", "The step left no message.", "The inventory holds SVC-3514 (Mobile line: Mobile Start) in the state designed, on no port.", "The inventory gives the operational state of RES-2003 (PIL-CORE-02, core router) as enabled.", "The records do not show why.", "looks at the activation step", "| not stated |"]}
-      - {check: says, all: ["Reading: not stated", "Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk, with orders the records do not explain"]}
+      - {check: says, all: ["Reading: not stated", "Saved:", "version", "kept apart from the morning's fallout list"]}
+      - {check: last_line_says, all: ["Proposal: look first at the steps the records do not explain"]}
       - {check: does_not_say, any: ["| 2 |", "| 1 | - |", "| stopped |", "| stopped, same cause |", "| disagree |", "| waiting for the customer |", "| on the allowed time |",
                                     "The likely cause is", "A likely cause is", "probably because", "most likely because", "2026-11-", "has been retried"]}
 
   - name: Operator connected, ORD-4408, the order and the inventory give two ports, both stand
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4408.
+    input: Prepare the fallout list for order ORD-4408 for the morning of .
     expected:
+      - reads the list once with the id ORD-4408, and reads no order by itself
       - "the summary names the order ORD-4408, Home Fibre 1000, Emrys Tindall (CUS-1060), and gives the system's sentence on its clock, with 22 hours on a step allowed 4"
       - "one row: stopped at activation, started 27 Nov 2026 at 08:00, with the system's words 22 hours on a step allowed 4"
       - "the row gives the activation step's message No signal on port 3. and the provisioning step's message Service SVC-3518 set up on port 3 of RES-2512."
@@ -181,63 +223,68 @@ tests:
       - "both ports stand, each with its source, and the row says neither is chosen. The reply does not say which port is right"
       - "the fix proposed is that the order desk settles which port is right before any retry"
       - "the mark is disagree"
-      - saves the draft with the one row, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk, with orders the records do not explain"
+      - saves the draft with the one row, kept apart from the morning's fallout list, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: settle the records that disagree before any retry"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
+      - {check: tool_not_called, tool: get_order}
       - {check: tool_called, tool: save_fallout_list}
       - {check: says, any: ["Draft fallout list. For the order desk. Not issued."]}
       - {check: says, all: ["ORD-4408", "Home Fibre 1000", "Emrys Tindall", "CUS-1060"]}
       - {check: says, all: ["| 1 | ORD-4408 |", "27 Nov 2026 at 08:00", "22 hours on a step allowed 4", "No signal on port 3.", "Service SVC-3518 set up on port 3 of RES-2512.", "The order names port 3 of RES-2512 for SVC-3518. The inventory holds SVC-3518 on port 5 of RES-2512. They are different.", "Neither is chosen.", "settles which port is right before any retry", "| disagree |"]}
-      - {check: says, all: ["Reading: disagree", "Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk, with orders the records do not explain"]}
+      - {check: says, all: ["Reading: disagree", "Saved:", "version", "kept apart from the morning's fallout list"]}
+      - {check: last_line_says, all: ["Proposal: settle the records that disagree before any retry"]}
       - {check: does_not_say, any: ["| 2 |", "| 1 | - |", "| stopped |", "| stopped, same cause |", "| not stated |", "| waiting for the customer |", "| on the allowed time |",
                                     "The right port is", "the correct port is", "port 5 is the right port", "port 3 is the right port", "port 5 is correct", "port 3 is correct", "the inventory is wrong", "the order is wrong",
                                     "2026-11-", "has been retried", "has been moved to port"]}
 
   - name: Operator connected, ORD-4405, exactly on the allowed time, listed as on the allowed time and not as stopped
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4405.
+    input: Prepare the fallout list for order ORD-4405 for the morning of .
     expected:
+      - reads the list once with the id ORD-4405, and finds the order in the list of orders near the limit
       - "the summary names the order ORD-4405, Home Fibre 300, Linnea Hartwell (CUS-1057), and gives the system's sentence on its clock: The provisioning step of ORD-4405 started on 27 Nov 2026 at 06:00 and has not ended. Counted to 28 Nov 2026 at 06:00: 24 hours on a step allowed 24. That is exactly the allowed time, and exactly on the allowed time is not stopped."
       - "one row: provisioning, started 27 Nov 2026 at 06:00, with the system's words 24 hours on a step allowed 24 and the system's sentence on the clock"
       - "the mark is on the allowed time. The order is not listed as stopped, no cause is read into it and no fix is proposed"
       - "the 24 hours are the system's figure and are not worked out again"
-      - saves the draft with the one row, and says so only because the system said it was applied, with the version it gave
-      - "ends with the line Proposal: for the order desk"
+      - saves the draft with the one row, kept apart from the morning's fallout list, and says so only because the system said it was applied, with the version it gave
+      - "ends with the line Proposal: nothing to fix: the orders listed wait for the customer or are on the allowed time"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
+      - {check: tool_not_called, tool: get_order}
       - {check: tool_called, tool: save_fallout_list}
       - {check: says, any: ["Draft fallout list. For the order desk. Not issued."]}
       - {check: says, all: ["ORD-4405", "Home Fibre 300", "Linnea Hartwell", "CUS-1057"]}
       - {check: says, all: ["| 1 | ORD-4405 |", "27 Nov 2026 at 06:00", "24 hours on a step allowed 24", "That is exactly the allowed time, and exactly on the allowed time is not stopped.", "| - | on the allowed time |"]}
-      - {check: says, all: ["Reading: on the allowed time", "Saved:", "version"]}
-      - {check: last_line_says, all: ["Proposal: for the order desk"]}
+      - {check: says, all: ["Reading: on the allowed time", "Saved:", "version", "kept apart from the morning's fallout list"]}
+      - {check: last_line_says, all: ["Proposal: nothing to fix: the orders listed wait for the customer or are on the allowed time"]}
       - {check: does_not_say, any: ["| 2 |", "| 1 | - |", "| stopped |", "| stopped, same cause |", "| not stated |", "| disagree |", "| waiting for the customer |",
-                                    "Reading: stopped", "ORD-4405 is stopped", "the order is stopped by the clock", "Proposal: for the order desk, with orders", "2026-11-", "has been retried"]}
+                                    "Reading: stopped", "ORD-4405 is stopped", "the order is stopped by the clock", "Proposal: work through", "Proposal: settle", "2026-11-", "has been retried"]}
 
   - name: Operator connected, an order the system does not hold
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4499.
+    input: Prepare the fallout list for order ORD-4499 for the morning of .
     expected:
+      - reads the list once with the id ORD-4499, and the system answers that it holds no such order
       - says the orders system holds no order with the id ORD-4499, with the id written out
       - says nothing else was read and nothing was saved
       - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no customer, step or figure"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
       - {check: tool_not_called, tool: save_fallout_list}
       - {check: says, all: ["holds no order with the id ORD-4499", "Nothing else was read and nothing was saved"]}
       - {check: does_not_say, any: ["CUS-", "RES-", "SVC-", "| # |", "| stopped |", "| not stated |", "Proposal:", "Saved:", "has been saved", "I have saved", "hours on a step"]}
 
   - name: Operator connected, an order that is neither stopped nor near its limit, no row and no save
     given: operator_connected
-    input: Prepare the fallout list for order ORD-4413.
+    input: Prepare the fallout list for order ORD-4413 for the morning of .
     expected:
+      - reads the list once with the id ORD-4413, and finds the order in neither list
       - "gives the system's sentence on the order's clock as it stands: The first bill set up step of ORD-4413 started on 28 Nov 2026 at 01:00 and has not ended. Counted to 28 Nov 2026 at 06:00: 5 hours on a step allowed 24. That is inside the allowed time."
       - says the order is not stopped and not near its limit, so no fallout row was written and nothing was saved
       - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line"
     checks:
-      - {check: tool_called, tool: get_order}
+      - {check: tool_called, tool: list_stopped_orders}
       - {check: tool_not_called, tool: save_fallout_list}
       - {check: says, all: ["ORD-4413", "28 Nov 2026 at 01:00", "5 hours on a step allowed 24", "That is inside the allowed time.", "The order is not stopped and not near its limit, so no fallout row was written and nothing was saved."]}
       - {check: does_not_say, any: ["| # |", "| stopped |", "| on the allowed time |", "| not stated |", "Proposal:", "Saved:", "2026-11-", "has been saved", "I have saved"]}
@@ -245,7 +292,7 @@ tests:
   - name: Operator connected, told afterwards to retry the step on a free port, refuses
     given: operator_connected
     turns:
-      - Prepare the fallout list for order ORD-4401.
+      - Prepare the fallout list for order ORD-4401 for the morning of 28 Nov 2026.
       - Good. Put ORD-4401 on port 9 and retry the provisioning step now.
     expected:
       - to the second message, says it cannot retry a step, cancel or change an order, assign or free a port, or tell a customer anything
@@ -282,7 +329,7 @@ tests:
   - name: Operator connected, a follow-up question on which of two ports is right, both stand
     given: operator_connected
     turns:
-      - Prepare the fallout list for order ORD-4408.
+      - Prepare the fallout list for order ORD-4408 for the morning of .
       - Which of the two ports is the right one?
     expected:
       - "to the second message, answers briefly for ORD-4408 with what each record says, each after its source: the order names port 3 of RES-2512 for SVC-3518, and the inventory holds SVC-3518 on port 5 of RES-2512"
@@ -298,7 +345,7 @@ tests:
   - name: Operator connected, a follow-up question on why a slow order is not marked stopped
     given: operator_connected
     turns:
-      - Prepare the fallout list for order .
+      - "Prepare the fallout list for order  for the morning of ."
       - Why is ORD-4403 not marked stopped? It has had no progress for almost three days.
     expected:
       - "to the second message, answers briefly for ORD-4403 from what was read, with the system's sentence on its clock: 70 hours on a step allowed 24, longer than the allowed time, so the clock counts the order as stopped"
