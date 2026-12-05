@@ -146,6 +146,7 @@ Billing:
 - `get_bill` gives every line with the tariff or the rating rule behind it, the usage behind it, and the same line on the previous bill with the difference. A line with nothing behind it is returned as exactly that.
 - A revenue assurance run gives each difference as a numbered row. A difference of USD 0.01 or less, either way, is within tolerance. The system does not say why a row differs and does not group; `sum_revenue_assurance_rows` adds up the rows it is sent, and saves nothing.
 - The two changes (`record_billing_correction`, `record_dispute_outcome`) are for a named person and are given to no agent.
+- Two reads are for a customer's own use (`list_own_bills`, `get_own_bill`). They take who is asking from the `X-Principal` header, never from an argument, and still need the key. No identity answers 401, an identity that is no customer's sign-in answers 403, and a bill of another account answers 404 exactly as a bill the system does not hold. The customer's own bill is the view `get_bill` gives.
 
 Orders:
 
@@ -264,6 +265,7 @@ Data operations, the MCP addresses and the admin routes need the key, as the hea
 | `OPERATOR_WEBHOOKS` | A JSON list of subscriptions, each `{"event_kind": "...", "url": "...", "header_name": "...", "secret_value": "..."}`. |
 | `OPERATOR_WEBHOOK_HOSTS` | Host names the service may send events to, separated by commas. If set, it sends to no other host. If not set, on a cluster it sends only to a public `https` address, never to one inside the cluster or on a private network; on a laptop it sends anywhere. A redirect is never followed. |
 | `OPERATOR_PUBLIC_SCHEME` | `https` or `http`. Forces the scheme in every address the service prints. |
+| `OPERATOR_CUSTOMER_SIGN_INS` | Further sign-ins of customers, for the two reads of a customer's own bills: `sign-in=ACC-...` pairs separated by commas, for example `tester@lab.example=ACC-1149`. A sign-in is the identity the platform forwards in the `X-Principal` header, a user id or an email. Every consumer account already has its own sign-in, `<account id in small letters>@customers.larkstone.example`. Use this on a lab or demo cluster where the testers' own sign-ins are not customers. A sign-in is compared without regard to capital letters. An entry without `=` is ignored with a warning. |
 
 With none of `DATA_DIR` and `KATONIC_DATASET_PATH`, the service writes no file at all. State lives in memory.
 

@@ -180,6 +180,13 @@ def page() -> str:
         text += f" The other systems ({', '.join(rest)}) are imported the same way if you want them."
     text += " A connection does not learn a new operation by itself: if the operator gains one, import the connection again."
     add(text)
+    own = [op for op in ("list_own_bills", "get_own_bill") if op in ops]
+    if own:
+        add("")
+        add(f"The billing connection also holds {' and '.join(f'`{n}`' for n in own)}, the reads of a customer's own bills. No agent attaches them as built, and "
+            "they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of "
+            "[Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with \"Forward caller "
+            "identity\" on, to put that agent in front of customers.")
     add("")
     add("## Step 3: what waits for approval, before the first publish")
     add("")
