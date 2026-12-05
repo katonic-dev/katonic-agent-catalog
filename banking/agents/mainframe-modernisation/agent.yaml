@@ -48,7 +48,7 @@ demo_bank_systems: [legacy]
 stops_for_a_person:
   - An engineer reviews the output of every stage. Nothing is deployed, installed, scheduled or run in the bank.
   - Whether a flagged old behaviour is kept or changed is for the engineer and the owner of the rule. A rule marked in a comment as needing sign-off is named as such.
-  - The agent has no way to run code in the invented bank. Unless the platform gives it one, every check is made by reading, and the draft says so.
+  - The agent has no way to run code in the simulated bank. Unless the platform gives it one, every check is made by reading, and the draft says so.
 
 # Saving a conversion is a draft kept with its author, a time and a version
 # number. It changes nothing in the old system and installs nothing.

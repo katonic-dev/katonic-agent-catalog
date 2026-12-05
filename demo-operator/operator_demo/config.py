@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-operator")
 
 OPERATOR_NAME = "Larkstone Telecom"
-INVENTED_NOTICE = (
-    "Larkstone Telecom is invented, and so is every person, business, site, piece of equipment, ticket "
+SIMULATED_NOTICE = (
+    "Larkstone Telecom is simulated, and so is every person, business, site, piece of equipment, ticket "
     "and record in this service. Nothing here describes a real operator, a real network or a real customer."
 )
 SEED = 20260201

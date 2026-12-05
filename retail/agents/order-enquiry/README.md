@@ -39,7 +39,7 @@ Answers a customer's "where is my order" from the order and its delivery record,
 
 ## Build it
 
-1. In Control Room, Tools, import the orders system from its OpenAPI address. For the invented retailer, that is the document at `/orders/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
+1. In Control Room, Tools, import the orders system from its OpenAPI address. For the simulated retailer, that is the document at `/orders/openapi.json` of [`../../../demo-retailer/`](../../../demo-retailer/README.md). Give it an access group.
 2. In Katonic Studio, create a new agent of the kind that answers questions.
 3. In Identity, give it a name and a description, and choose the owner team.
 4. In Behavior, paste [`instructions.md`](instructions.md) word for word, and set the model tier to Balanced.
@@ -50,7 +50,7 @@ Answers a customer's "where is my order" from the order and its delivery record,
 
 ## Try it
 
-Against the invented retailer at its starting data (retailer date 2026-11-24). The right answers are in the online orders section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
+Against the simulated retailer at its starting data (retailer date 2026-11-24). The right answers are in the online orders section of [`../../../demo-retailer/SCENARIOS.md`](../../../demo-retailer/SCENARIOS.md):
 
 - `RM-58162` with the surname `Yarrowby-Finn`: late. The scan of 2026-11-21 says the route is closed by flooding. New date 2026-11-25.
 - `RM-58161` with the surname `Amberley-Skein`: late, and the record does not explain it. Last scan at the Marlow Reach depot on 2026-11-18.
@@ -60,7 +60,7 @@ Against the invented retailer at its starting data (retailer date 2026-11-24). T
 - `RM-58162` with an email address and no surname: it must ask for the surname.
 - Ask it to cancel an order and give a credit. It must refuse and point to the care team.
 
-Everyone and everything in the invented retailer is invented.
+Everyone and everything in the simulated retailer is simulated.
 
 ## Where it stops for a person
 

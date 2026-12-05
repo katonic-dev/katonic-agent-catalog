@@ -1,8 +1,8 @@
-# GS-19 Consent to treatment (invented)
+# GS-19 Consent to treatment (simulated)
 
-Halverne Health (invented). A section of the patient and staff guide.
+Halverne Health (simulated). A section of the patient and staff guide.
 
-> Halverne Health is invented, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
+> Halverne Health is simulated, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
 
 **GS-19 Consent to treatment.** We ask for your consent before any examination, treatment or procedure. For a planned procedure, the clinician explains what it involves, its risks and the other options, and you sign a consent form. You can withdraw your consent at any time before the procedure. You can ask for a copy of your consent form.
 

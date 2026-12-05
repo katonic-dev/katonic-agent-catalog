@@ -1,5 +1,5 @@
 {
- "$comment": "What makes the generic case desk the legal front door desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its staff, parties, matters, requests, records and rights are invented, and nothing on this desk is legal advice. A decision here records what the legal operations manager, privacy counsel or IP counsel decided; it assigns no request on the legal system, answers no one, sends, withholds and erases no record, renews and transfers no right, and calls no change operation of the company. No case shows a record of a request for personal data or a person a record names.",
+ "$comment": "What makes the generic case desk the legal front door desk of the legal pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The company (Tarnwell Group), its staff, parties, matters, requests, records and rights are simulated, and nothing on this desk is legal advice. A decision here records what the legal operations manager, privacy counsel or IP counsel decided; it assigns no request on the legal system, answers no one, sends, withholds and erases no record, renews and transfers no right, and calls no change operation of the company. No case shows a record of a request for personal data or a person a record names.",
  "desk": {
   "id": "front-door",
   "name": "Legal front door desk",
@@ -35,7 +35,7 @@
   "noTextNote": "No account was supplied with this case. Work from the request, the request for personal data or the right the case names, read from the company's legal system.",
   "askPlaceholder": "For example: which record gives this date or this mark?",
   "searchPlaceholder": "Search cases, people, parties, rights",
-  "demoNote": "Demo data: the company, its staff, parties, records and rights are invented, and nothing here is legal advice. Nothing here assigns a request, answers a person, withholds or erases a record, or renews a right.",
+  "demoNote": "Demo data: the company, its staff, parties, records and rights are simulated, and nothing here is legal advice. Nothing here assigns a request, answers a person, withholds or erases a record, or renews a right.",
   "listFields": [
    "when"
   ],

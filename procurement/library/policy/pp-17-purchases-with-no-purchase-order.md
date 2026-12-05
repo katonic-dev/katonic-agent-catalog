@@ -1,8 +1,8 @@
-# PP-17 Purchases with no purchase order (invented)
+# PP-17 Purchases with no purchase order (simulated)
 
-Tarnwell Group (invented). A section of the procurement policy.
+Tarnwell Group (simulated). A section of the procurement policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **PP-17 Purchases with no purchase order.** The purchasing card's limit for one purchase is USD 3,000.00, and a purchase up to that limit may be made on the card with no purchase order. A supplier may also invoice with no purchase order for the supplies finance's FP-4 lists, or under a contract that allows call-off with no purchase order.
 

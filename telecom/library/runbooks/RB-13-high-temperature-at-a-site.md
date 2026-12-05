@@ -1,8 +1,8 @@
-# RB-13 High temperature at a site (invented)
+# RB-13 High temperature at a site (simulated)
 
-Larkstone Telecom (invented). Runbook RB-13, version 3.
+Larkstone Telecom (simulated). Runbook RB-13, version 3.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real network or real equipment, and nothing here is an instruction for real equipment.
 
 ## When this runbook applies
 

@@ -5,7 +5,7 @@ The sums are here as well: a bordereau measured row by row against the terms wit
 claim recovers under each treaty with its working, and a partner measured against its service levels and credentials. The
 system calls them, so an agent never adds, takes a share or counts a day.
 
-Everything is invented: every coverholder, reinsurer, administrator, repairer, supplier, insured and person.
+Everything is simulated: every coverholder, reinsurer, administrator, repairer, supplier, insured and person.
 """
 
 from __future__ import annotations
@@ -929,40 +929,40 @@ def build_partners(today: date) -> dict:
 
     add("PTN-8901", "Brackenhall Claims Administration", "administrator", "Handles travel claims for the insurer.",
         "from a complete claim to its settlement", {"turnaround": 5.0, "complaints": 2.0}, fig(640, 4.1, 8, "2026-11-06"),
-        [("licence", "Claims administrator's licence", "Meridia Trades Register (invented)", "2027-06-30"),
-         ("insurance_certificate", "Professional indemnity insurance", "Stonebeck Assurance (invented)", "2027-03-31")])
+        [("licence", "Claims administrator's licence", "Meridia Trades Register (simulated)", "2027-06-30"),
+         ("insurance_certificate", "Professional indemnity insurance", "Stonebeck Assurance (simulated)", "2027-03-31")])
     add("PTN-8902", "Ilvane Bodyworks Network", "repair_network", "Repairs motor vehicles after a claim.",
         "from the car's arrival to its return", {"turnaround": 8.0, "complaints": 3.0, "re_repairs": 4.0},
         fig(300, 7.2, 6, "2026-11-09", re_repairs=9),
-        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (invented)", "2027-09-30"),
-         ("accreditation", "Motor repair standard", "Meridia Vehicle Repair Board (invented)", "2027-02-28")])
+        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (simulated)", "2027-09-30"),
+         ("accreditation", "Motor repair standard", "Meridia Vehicle Repair Board (simulated)", "2027-02-28")])
     add("PTN-8903", "Marlow Reach Glass and Glazing", "supplier", "Replaces windscreens and household glass.",
         "from the order to the glass being fitted", {"turnaround": 3.0, "complaints": 2.0}, fig(250, 4.2, 3, "2026-11-05"),
-        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (invented)", "2027-05-31")])
+        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (simulated)", "2027-05-31")])
     add("PTN-8904", "Tallowby Motor Repairers", "repair_network", "Repairs motor vehicles after a claim.",
         "from the car's arrival to its return", {"turnaround": 8.0, "complaints": 3.0, "re_repairs": 4.0},
         fig(160, 6.5, 2, "2026-11-04", re_repairs=4),
-        [("insurance_certificate", "Public liability insurance", "Harrowmere Mutual (invented)", "2027-07-31"),
-         ("accreditation", "Motor repair standard", "Meridia Vehicle Repair Board (invented)", "2026-11-14")])
+        [("insurance_certificate", "Public liability insurance", "Harrowmere Mutual (simulated)", "2027-07-31"),
+         ("accreditation", "Motor repair standard", "Meridia Vehicle Repair Board (simulated)", "2026-11-14")])
     add("PTN-8905", "Copperlow Hire Cars", "supplier", "Supplies a hire car while a customer's car is repaired.",
         "from the order to the hire car being delivered", {"turnaround": 2.0, "complaints": 2.5}, fig(200, 1.4, 4, "2026-11-07"),
-        [("licence", "Vehicle hire operator's licence", "Meridia Trades Register (invented)", "2027-04-30"),
-         ("insurance_certificate", "Motor fleet insurance", "Harrowmere Mutual (invented)", "2026-12-15")])
+        [("licence", "Vehicle hire operator's licence", "Meridia Trades Register (simulated)", "2027-04-30"),
+         ("insurance_certificate", "Motor fleet insurance", "Harrowmere Mutual (simulated)", "2026-12-15")])
     add("PTN-8906", "Fernside Loss Adjusters", "supplier", "Visits and reports on larger property claims.",
         "from the instruction to the first report", {"turnaround": 10.0, "complaints": 2.0}, fig(200, 8.6, 4, "2026-11-05"),
-        [("licence", "Loss adjuster's licence", "Meridia Trades Register (invented)", "2027-12-31"),
-         ("insurance_certificate", "Professional indemnity insurance", "Stonebeck Assurance (invented)", "2027-06-30")])
+        [("licence", "Loss adjuster's licence", "Meridia Trades Register (simulated)", "2027-12-31"),
+         ("insurance_certificate", "Professional indemnity insurance", "Stonebeck Assurance (simulated)", "2027-06-30")])
     add("PTN-8907", "Quarrymead Medical Claims Administrators", "administrator", "Handles medical claims for the insurer.",
         "from a complete claim to its settlement", {"turnaround": 5.0, "complaints": 2.0}, fig(510, 4.6, None, "2026-11-09"),
-        [("licence", "Claims administrator's licence", "Meridia Trades Register (invented)", "2027-08-31"),
-         ("insurance_certificate", "Professional indemnity insurance", "Harrowmere Mutual (invented)", "2027-01-31")])
+        [("licence", "Claims administrator's licence", "Meridia Trades Register (simulated)", "2027-08-31"),
+         ("insurance_certificate", "Professional indemnity insurance", "Harrowmere Mutual (simulated)", "2027-01-31")])
     out["PTN-8907"]["period"]["note"] = ("The monthly report gives the jobs and the turnaround. Its line for complaints is empty: no "
                                          "figure was given for the period.")
     add("PTN-8908", "Saltmarsh Roofing and Building Repairs", "repair_network", "Repairs buildings after a claim.",
         "from the instruction to the repair being finished", {"turnaround": 12.0, "complaints": 3.0, "re_repairs": 5.0},
         fig(80, 10.5, 2, "2026-11-17", re_repairs=6),
-        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (invented)", "2027-10-31"),
-         ("accreditation", "Building repair standard", "Meridia Builders' Guild (invented)", "2027-04-30")])
+        [("insurance_certificate", "Public liability insurance", "Stonebeck Assurance (simulated)", "2027-10-31"),
+         ("accreditation", "Building repair standard", "Meridia Builders' Guild (simulated)", "2027-04-30")])
     return out
 
 

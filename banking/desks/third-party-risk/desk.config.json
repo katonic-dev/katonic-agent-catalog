@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the third-party risk desk. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine. The bank (Meridian Trust Bank), its standard, its suppliers and their documents are invented.",
+  "$comment": "What makes the generic case desk the third-party risk desk. Start it with DESK_CONFIG pointing at this file. Needs the settings-driven case desk engine. The bank (Meridian Trust Bank), its standard, its suppliers and their documents are simulated.",
   "desk": {
     "id": "third-party-risk",
     "name": "Third-party risk desk",
@@ -37,7 +37,7 @@
     "libraryInstruction": "The desk has searched the bank's standards library \"{library}\" for you. The passages it returned are below, each with its document. Treat them as the standard: take every requirement from them, in the standard's own order and with its clause numbers, and cite the document and the clause number at the start of the passage. Do not use any requirement that is not in them. Do not say that no standard is connected.",
     "askPlaceholder": "For example: which evidence did you rely on for requirement 2.3?",
     "searchPlaceholder": "Search by supplier or service",
-    "demoNote": "Demo data: the bank, its standard, these suppliers and their documents are invented. Nothing here is a real assessment.",
+    "demoNote": "Demo data: the bank, its standard, these suppliers and their documents are simulated. Nothing here is a real assessment.",
     "listFields": [
       "tier",
       "received_on"
@@ -292,7 +292,7 @@
         "Each answer needs its evidence. An answer with no evidence, or with evidence that says something else, does not meet the bank's standard.",
         "Send it through the supplier portal and quote {number}."
       ],
-      "signature": "Third-Party Risk, Meridian Trust Bank (an invented bank, for demonstration)"
+      "signature": "Third-Party Risk, Meridian Trust Bank (a simulated bank, for demonstration)"
     }
   },
   "decisionLabels": {

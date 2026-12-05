@@ -15,7 +15,7 @@ states:
   nothing_connected: The manager as built, with no specialist attached. The manager holds no tool in any state.
   operator_connected: >
     The manager, which holds no tool, with its two specialists attached, each
-    with only the tools agent.yaml gives it. The field system of the invented
+    with only the tools agent.yaml gives it. The field system of the simulated
     operator connected. The operator at its starting data, with
     OPERATOR_TODAY=2026-11-28.
   dispatch_alone: >

@@ -1,10 +1,10 @@
-# Tarnwell Group (invented)
+# Tarnwell Group (simulated)
 
-Tarnwell Group is invented, and so is every employee, candidate, vendor, customer, invoice, journal and record in this service. Nothing here describes a real company, bank, tax authority or person.
+Tarnwell Group is simulated, and so is every employee, candidate, vendor, customer, invoice, journal and record in this service. Nothing here describes a real company, bank, tax authority or person.
 
-This is one small service that plays the systems of a company's finance and HR departments, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the invented utility](../demo-utility/README.md).
+This is one small service that plays the systems of a company's finance and HR departments, so that AI agents have something realistic to read from and act on. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real authority keeps separate systems. It is built on the same skeleton as [the simulated utility](../demo-utility/README.md).
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -14,7 +14,7 @@ The agents of the six department packs ([finance](../finance/README.md), [HR](..
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 118 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170, HR group 1's EMP-3100 to EMP-3137, HR group 2's EMP-3200 to EMP-3220 and HR group 3's EMP-3240 to EMP-3267 as named) with their positions, the positions with no holder, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the invented banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
+| registry | `/registry` | The fixed register both packs read: the three entities, 15 departments with 30 cost centres, the grades G1 to G7, 118 employees (EMP-3001 to EMP-3060, EMP-3150 to EMP-3153, EMP-3170, HR group 1's EMP-3100 to EMP-3137, HR group 2's EMP-3200 to EMP-3220 and HR group 3's EMP-3240 to EMP-3267 as named) with their positions, the positions with no holder, entity, grade, manager, start date and the approval limits each holds, 40 vendors (VEN-501 to VEN-540) with country, email domain, terms and the non-PO list, 25 customers (CUS-601 to CUS-620, CUS-640 to CUS-644), the simulated banks and countries, and the approval matrix AL-1 to AL-9 | 8 |
 | payables | `/payables` | Purchase orders, goods receipts, vendor invoices and credit notes with delivery notes and AP-1 to AP-9; vendor bank details (last four digits only) and bank change requests with callbacks and VB-1 to VB-9; expense claims with receipts, company card lines and the expense policy EX-1 to EX-8; payment runs with the treasury's cash records and RN-1 to RN-7; the payment record with DP-1 to DP-6; incoming tax invoices and the vendors' sales tax registrations with TX-1 to TX-6 | 30 |
 | ledger | `/ledger` | The chart of accounts, the three lock dates and the OSM rates; manual journals with their lines, approvals and documents and GL-1 to GL-9; the five bank accounts with statements, statement lines, ledger items, matches and BR-1 to BR-9 (last four digits only); intercompany balances by pair and month with IR-1 to IR-7; the close checklist CL-1 to CL-20 of each month with CK-1 to CK-8; the finance policy FP-1 to FP-40; the month-end accrual worksheets with AC-1 to AC-6; the capital invoices with FA-1 to FA-6; the cash forecast inputs with FC-1 to FC-7 | 32 |
 | receivables | `/receivables` | Customer invoices and credit notes with disputes and promises, receipts, sales orders, payment history, credit records and credit limit requests with CR-1 to CR-9; dunning letters with DN-1 to DN-9; budget lines by cost centre with actuals, explanations, overrides and revision memos and BV-1 to BV-7; customer refund requests with their receipts and credit notes and RV-1 to RV-6 | 19 |
@@ -256,4 +256,4 @@ These routes need the key.
 
 ## Connecting it to a platform
 
-The steps are the same as for the invented bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../finance/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.
+The steps are the same as for the simulated bank: [install guide](../demo-bank/docs/install-on-katonic.md), with the main file `demo-company/main.py` and the settings `COMPANY_API_KEY` and `COMPANY_TODAY`. [The build guide](../finance/BUILD-ON-A-CLUSTER.md) says how the agents are then built and tested.

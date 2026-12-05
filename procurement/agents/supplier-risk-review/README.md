@@ -60,7 +60,7 @@ The steps will be written here once they have been run on a cluster. None of the
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `VEN-504`: insurance expiring on the 61st day and a share of exactly 70.0%, both clear. Proposal: no action.
 - `VEN-520`: a change of terms asked 14 days ago and a quality incident open 12 days, two watch. Proposal: watch.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `VEN-511`: a change of owner, which the rules do not cover, and a rating of C. Proposal: the rules do not cover it.
 - `VEN-599`: the register holds no such vendor. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

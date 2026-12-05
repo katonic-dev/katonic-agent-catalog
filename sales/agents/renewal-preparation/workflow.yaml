@@ -12,7 +12,7 @@ trigger:
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: null                # the company has no arrival for a renewal
   schedule:
-    in_words: Every day at 07:00, once for each maintenance subscription whose notice date falls in the next 90 days. Each schedule carries its subscription's id as the value of the form's field. A workflow of fixed steps cannot choose the subscriptions itself, so the renewals manager sets one schedule for each subscription that comes up and pauses it once the renewal is decided; on the invented company these are SUB-2301 to SUB-2305. A subscription whose notice date is further off gets its term row marked met, not within, and a run on one is harmless.
+    in_words: Every day at 07:00, once for each maintenance subscription whose notice date falls in the next 90 days. Each schedule carries its subscription's id as the value of the form's field. A workflow of fixed steps cannot choose the subscriptions itself, so the renewals manager sets one schedule for each subscription that comes up and pauses it once the renewal is decided; on the simulated company these are SUB-2301 to SUB-2305. A subscription whose notice date is further off gets its term row marked met, not within, and a run on one is harmless.
     cron: "0 7 * * *"
 form:
   - {id: subscription, label: Subscription id, kind: text, required: true, example: SUB-0000}

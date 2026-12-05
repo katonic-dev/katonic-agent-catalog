@@ -58,7 +58,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `MKP-9701`: Brightwell Plumbing Merchants, a delivery wording change and a cap of exactly 100.0% of the yearly value. Proposal: the changes are within the playbook.
 - `MKP-9702`: Fallowfield Mechanical, payment within exactly 45 days and a warranty of exactly 24 months, with two reply points. Proposal: fallback positions to decide.
@@ -68,7 +68,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `MKP-9706`: Stavely Rail Depots, an added carbon reporting clause the playbook does not hold. Proposal: the playbook does not cover it.
 - `MKP-9749`: the system holds no such markup. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented, and no law named here is a real one.
+Everyone and everything in the simulated company is simulated, and no law named here is a real one.
 
 ## Where it stops for a person
 

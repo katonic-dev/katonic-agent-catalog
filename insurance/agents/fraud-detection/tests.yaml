@@ -17,7 +17,7 @@
 states:
   nothing_connected: The agent as built, with no investigations tools attached.
   insurer_connected: >
-    The investigations system of the invented insurer connected and its four
+    The investigations system of the simulated insurer connected and its four
     tools attached. The insurer at its starting data.
 
 tests:

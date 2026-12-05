@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the pricing and replenishment desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Two kinds of case sit in one queue, and each goes to its own agent: Price change, Replenishment order. Rowanmere Group, its suppliers, its competitors and every record are invented.",
+  "$comment": "What makes the generic case desk the pricing and replenishment desk of Rowanmere Market. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Two kinds of case sit in one queue, and each goes to its own agent: Price change, Replenishment order. Rowanmere Group, its suppliers, its competitors and every record are simulated.",
   "desk": {
     "id": "pricing-and-replenishment",
     "name": "Pricing and replenishment desk",
@@ -37,7 +37,7 @@
     "noTextNote": "No records were supplied with this case. Say so under the heading \"Summary\", write no table and no draft, and write the last line as: Proposal: ask again: the case came with no records.",
     "askPlaceholder": "For example: which rule did you check first for line 2?",
     "searchPlaceholder": "Search by kind, category, supplier or line",
-    "demoNote": "Demo data: Rowanmere Group, its suppliers, its competitors and every price, stock figure and order are invented.",
+    "demoNote": "Demo data: Rowanmere Group, its suppliers, its competitors and every price, stock figure and order are simulated.",
     "listFields": [
       "kind",
       "about"

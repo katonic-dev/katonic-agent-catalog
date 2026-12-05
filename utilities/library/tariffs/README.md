@@ -1,6 +1,6 @@
-# Tariffs and service terms (invented)
+# Tariffs and service terms (simulated)
 
-The tariffs and service terms of Quillmoor Utilities, an invented utility, as documents: one Markdown file for each of the fourteen numbered sections, and one PDF of all of them. Nothing here describes a real utility, a real tariff, a real price or a real country.
+The tariffs and service terms of Quillmoor Utilities, a simulated utility, as documents: one Markdown file for each of the fourteen numbered sections, and one PDF of all of them. Nothing here describes a real utility, a real tariff, a real price or a real country.
 
 | Section | File |
 |---|---|
@@ -23,7 +23,7 @@ All fourteen sections in one file: [tariffs-and-service-terms.pdf](tariffs-and-s
 
 ## Why they are here
 
-The invented utility serves each section as a numbered record through its customer system (`search_tariff_sections`, `get_tariff_section`), so that an agent can be tried before any document store is connected. A real utility keeps them as documents. These files are the same texts as documents, for trying the Tariff and Service Q&A agent with a knowledge source.
+The simulated utility serves each section as a numbered record through its customer system (`search_tariff_sections`, `get_tariff_section`), so that an agent can be tried before any document store is connected. A real utility keeps them as documents. These files are the same texts as documents, for trying the Tariff and Service Q&A agent with a knowledge source.
 
 Three things in the texts are kept on purpose. TS-3 pays for electricity that solar panels send to the network and says nothing of any other equipment, so a question it does not cover has a real case. TS-9 gives the late payment fee as USD 12.00 and TS-13 gives it as USD 15.00, and neither is corrected: an answer states both. And the date of the gas rate change in TS-4 is written for the utility date 30 Nov 2026.
 

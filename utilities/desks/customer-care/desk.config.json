@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the customer care desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its customers, accounts, bills, meters and reads are invented.",
+  "$comment": "What makes the generic case desk the customer care desk of the utilities pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The utility (Quillmoor Utilities), its customers, accounts, bills, meters and reads are simulated.",
   "desk": {
     "id": "customer-care",
     "name": "Customer care desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the bill, the read exception batch or the arrangement request the case names, read from the utility's systems.",
     "askPlaceholder": "For example: which record gives the closing read of the bill?",
     "searchPlaceholder": "Search by bill, batch, request, account, usage point, meter or kind",
-    "demoNote": "Demo data: the utility, its customers, accounts, bills, meters and reads are invented. Nothing here changes a bill, sends a letter, edits a read, agrees an arrangement or disconnects anyone.",
+    "demoNote": "Demo data: the utility, its customers, accounts, bills, meters and reads are simulated. Nothing here changes a bill, sends a letter, edits a read, agrees an arrangement or disconnects anyone.",
     "listFields": [
       "when"
     ],

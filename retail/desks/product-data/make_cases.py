@@ -1,4 +1,4 @@
-"""Builds cases.json for the product data desk from the invented retailer's own records.
+"""Builds cases.json for the product data desk from the simulated retailer's own records.
 
 Nineteen cases, as the retailer's catalogue system holds them when the retailer's date is 24 November 2026:
 the six new products that have no description yet, and a listing check for each of thirteen listings (the ten
@@ -20,7 +20,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_product_data_desk_cases.py runs the same comparison, and builds every case
 again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -42,10 +42,10 @@ LISTINGS = ["AG-4401", "AG-4407", "AG-4412", "AG-4413", "BK-5703", "CH-5506", "C
 KIND_NEW = "New product"
 KIND_CHECK = "Listing check"
 
-COMMENT = ("Nineteen invented cases for the demo: six new products with no description yet, and a listing check for each of "
-           "thirteen listings. Made by make_cases.py from the records the invented retailer (demo-retailer) holds at "
+COMMENT = ("Nineteen simulated cases for the demo: six new products with no description yet, and a listing check for each of "
+           "thirteen listings. Made by make_cases.py from the records the simulated retailer (demo-retailer) holds at "
            "retailer date 2026-11-24. Do not edit by hand: change the service's seed and run the script. Rowanmere Group, "
-           "its suppliers, its products and every record are invented.")
+           "its suppliers, its products and every record are simulated.")
 
 # The four attributes, each with the short label a case gives it: the allergen statement is "Allergens" and the
 # country of origin is "Origin", so that a label stays on one line beside its value.

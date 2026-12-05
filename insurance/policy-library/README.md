@@ -1,6 +1,6 @@
-# Policy library (invented)
+# Policy library (simulated)
 
-The policy wordings of Thornmere Mutual Insurance, an invented insurer, as documents. Nothing here is a contract of insurance.
+The policy wordings of Thornmere Mutual Insurance, a simulated insurer, as documents. Nothing here is a contract of insurance.
 
 | Wording | Files |
 |---|---|
@@ -9,7 +9,7 @@ The policy wordings of Thornmere Mutual Insurance, an invented insurer, as docum
 
 ## Why they are here
 
-The invented insurer serves each wording as numbered clauses through its policy system, so that an agent can be tried before any document store is connected. A real insurer keeps its wordings as documents. These files are the same wordings as documents, for trying an agent with the wording in a knowledge source.
+The simulated insurer serves each wording as numbered clauses through its policy system, so that an agent can be tried before any document store is connected. A real insurer keeps its wordings as documents. These files are the same wordings as documents, for trying an agent with the wording in a knowledge source.
 
 The files are written from the insurer's own data by [`demo-insurer/tools/make_wording_documents.py`](../../demo-insurer/tools/make_wording_documents.py), and a test keeps the Markdown in step with the data. Do not edit them by hand.
 

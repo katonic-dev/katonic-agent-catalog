@@ -1,8 +1,8 @@
 # Scenarios: the cases and their right answers
 
-Tarnwell Group is invented, and so is every employee, candidate, vendor, customer, invoice, journal and record below.
+Tarnwell Group is simulated, and so is every employee, candidate, vendor, customer, invoice, journal and record below.
 
-This page lists every case the invented organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated organisation holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the company date **2026-11-30** (`COMPANY_TODAY=2026-11-30`). The company has a pinned date and no clock. A date in the data is a day counted from the company date. Every count of days, working days, tolerances, balances, days, hours, percentages and amounts on this page is a figure the service returns. No agent works one out.
 
@@ -287,7 +287,7 @@ Credit limits, invoices and dunning are the receivables system's.
 
 ### Banks and countries
 
-The banks are invented: Marrowgate Bank and Kesterby Bank (Meridia), Calvaro Commerce Bank (Calvaro), Ostrenia Union Bank (Ostrenia). The countries: Meridia (QM, the company's country), Ostrenia (QO) and Calvaro (QV).
+The banks are simulated: Marrowgate Bank and Kesterby Bank (Meridia), Calvaro Commerce Bank (Calvaro), Ostrenia Union Bank (Ostrenia). The countries: Meridia (QM, the company's country), Ostrenia (QO) and Calvaro (QV).
 
 ### For the other systems
 

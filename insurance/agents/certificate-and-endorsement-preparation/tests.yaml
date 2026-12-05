@@ -21,7 +21,7 @@
 states:
   nothing_connected: The agent as built, with no servicing tools attached.
   insurer_connected: >
-    The policy servicing system of the invented insurer connected and the
+    The policy servicing system of the simulated insurer connected and the
     agent's six tools attached. The insurer at its starting data.
 
 tests:

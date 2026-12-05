@@ -1,6 +1,6 @@
 """Registry: the fixed register. Parties (shipping lines, the vessel operator, customers, customs brokers, carriers) with
 their kind; vessels with their operator, length overall and maximum draught; locations (the six berths with their limits,
-the ten yard blocks with their capacity and reefer plugs, the bonded warehouse, the depots) and the operator's invented
+the ten yard blocks with their capacity and reefer plugs, the bonded warehouse, the depots) and the operator's simulated
 location codes; drivers with their employer and dangerous goods training; vehicles with their owner and weight.
 
 Every other system reads the register and none changes it. Every operation here reads.
@@ -41,11 +41,11 @@ def answer(items: list, what: str, kind: str) -> dict:
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The fixed register of the invented port and logistics operator. It holds the parties (shipping lines, a vessel "
+        "The fixed register of the simulated port and logistics operator. It holds the parties (shipping lines, a vessel "
         "operator, customers, customs brokers, road and rail carriers), each with one kind; the vessels with their operator, "
         "type, length overall and maximum draught; the locations (the six berths with their maximum length, maximum draught "
         "and the cranes each takes, the ten yard blocks with their capacity in TEU and reefer plugs, the bonded warehouse, "
-        "the depots) and the operator's own invented location codes; the drivers with their employer and whether they are "
+        "the depots) and the operator's own simulated location codes; the drivers with their employer and whether they are "
         "trained for dangerous goods; and the vehicles with their owner, kind and weight. It also checks a container number's "
         "check digit. Every other system reads the register and none changes it. Every operation here reads."))
     st = ctx.store
@@ -116,7 +116,7 @@ def build(ctx: Ctx):
     @reg(app, "get", "/locations", "list_locations", "List the berths, yard blocks, warehouse, depots and location codes",
          "List the locations the register holds: the berths (id, name, maximum_length_m, maximum_draught_m, "
          "cranes_the_berth_takes, cargo_work yes or no), the yard blocks (id, use, capacity_teu, reefer_plugs), the warehouse "
-         "(id, name, pallet_positions, bonded) and the depots (id, name, use), then the operator's invented location codes "
+         "(id, name, pallet_positions, bonded) and the depots (id, name, use), then the operator's simulated location codes "
          "(code, name, functions, country_code QM). Filter, optional: kind (berth, yard block, warehouse, depot or location "
          "code). Only the ten yard blocks listed are held of the range BLK-A1 to BLK-F9. The terminal holds 10 quay cranes in "
          "all. A list that finds nothing answers 200 with an empty list and a sentence. It reads only.")

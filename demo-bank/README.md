@@ -1,10 +1,10 @@
-# Meridian Trust Bank (invented)
+# Meridian Trust Bank (simulated)
 
-Meridian Trust Bank is invented, and so is every person, company, account and record in this service. Nothing here describes a real bank or a real customer.
+Meridian Trust Bank is simulated, and so is every person, company, account and record in this service. Nothing here describes a real bank or a real customer.
 
-This is one small service that plays the back-office systems of a bank, so that AI agents have something realistic to read from and act on. It holds nineteen systems with invented data. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real bank keeps separate systems. Next to them it serves the public website of an invented regulator, which is not one of the bank's systems.
+This is one small service that plays the back-office systems of a bank, so that AI agents have something realistic to read from and act on. It holds nineteen systems with simulated data. Each system has its own OpenAPI document, its own docs page and its own MCP address, the way a real bank keeps separate systems. Next to them it serves the public website of a simulated regulator, which is not one of the bank's systems.
 
-Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: invented`.
+Every JSON answer carries `"demo_data": true` at the top level, and every response carries the header `X-Demo-Data: simulated`.
 
 Licence: Apache-2.0.
 
@@ -20,7 +20,7 @@ Licence: Apache-2.0.
 | lending | `/lending` | loan applications, documents, credit policy, approved loans | 11 |
 | fraud | `/fraud` | fraud cases on card payments and payments, the rules that raise them, decisions | 6 |
 | recon | `/recon` | reconciliation breaks between the ledger and bank statements, the ledger and statement entries (each readable and searchable), matching rules, proposals, postings | 9 |
-| news | `/news` | an invented press archive from two invented outlets, for adverse media screening | 3 |
+| news | `/news` | a simulated press archive from two simulated outlets, for adverse media screening | 3 |
 | onboarding | `/onboarding` | account opening applications and their documents, the bank's requirements, periodic reviews of existing customers | 12 |
 | complaints | `/complaints` | customer complaints, the complaints procedure, classifications, responses and redress | 6 |
 | collections | `/collections` | transcripts of collections calls, the conduct rules, call reviews | 5 |
@@ -30,7 +30,7 @@ Licence: Apache-2.0.
 | funds | `/funds` | a pension scheme: funds and fact sheets, members, holdings, contribution batches, transfer forms | 10 |
 | crm | `/crm` | relationship managers' meetings, what a client holds across the bank, earlier contact | 5 |
 | finance | `/finance` | a finance warehouse (general ledger and management accounts for 24 months) that answers one read-only SQL query at a time | 4 |
-| research | `/research` | invented listed companies on an invented exchange: filings, prices, consensus estimates | 6 |
+| research | `/research` | simulated listed companies on a simulated exchange: filings, prices, consensus estimates | 6 |
 
 For each system `<path>`:
 
@@ -63,9 +63,9 @@ The news system also serves each article as a plain web page at `/news/pages/<ar
 
 The scenarios and their right answers are in [SCENARIOS.md](SCENARIOS.md).
 
-## The regulator's public website (invented)
+## The regulator's public website (simulated)
 
-The "Meridia Financial Conduct Authority (invented)" is not one of the bank's systems. It stands for a regulator's public website, so it needs no key and has no MCP address and no OpenAPI document. It starts with six publications dated over the last 60 days.
+The "Meridia Financial Conduct Authority (simulated)" is not one of the bank's systems. It stands for a regulator's public website, so it needs no key and has no MCP address and no OpenAPI document. It starts with six publications dated over the last 60 days.
 
 | Address | What it gives |
 |---|---|
@@ -77,7 +77,7 @@ Publication ids look like `MFCA-2026-045`. They are written to be compared with 
 
 ## Regulator test feeds
 
-Two invented RSS 2.0 feeds stand in for the FCA news feed and the ECB press feed, so that a scheduled monitoring workflow (`banking/agents/regulatory-monitoring`) can be tested on demand: a first run, nothing new, a feed that gained a publication, a feed that cannot be read. They are not one of the bank's systems and not a regulator. They need no key and have no MCP address and no OpenAPI document. Each channel title says it is a test copy, and every item is invented.
+Two simulated RSS 2.0 feeds stand in for the FCA news feed and the ECB press feed, so that a scheduled monitoring workflow (`banking/agents/regulatory-monitoring`) can be tested on demand: a first run, nothing new, a feed that gained a publication, a feed that cannot be read. They are not one of the bank's systems and not a regulator. They need no key and have no MCP address and no OpenAPI document. Each channel title says it is a test copy, and every item is simulated.
 
 The `fca` feed has one element per line, like the live FCA feed. The `ecb` feed has all its items on one long line, like the live ECB feed. Each starts with eight items dated up to the bank date, newest first.
 
@@ -88,7 +88,7 @@ The `fca` feed has one element per line, like the live FCA feed. The `ecb` feed 
 
 These three admin calls need the key, like the other admin routes:
 
-- `POST /admin/feeds/<series>/<feed>/publish` adds one invented item at the top of that feed and answers with its title, date and link. Titles come from a fixed list, and each new item is dated one day after the one before, starting the day after the bank date.
+- `POST /admin/feeds/<series>/<feed>/publish` adds one simulated item at the top of that feed and answers with its title, date and link. Titles come from a fixed list, and each new item is dated one day after the one before, starting the day after the bank date.
 - `POST /admin/feeds/<series>/<feed>/unreadable?on=true` makes that feed answer 503 with a short plain-text body. `on=false` brings back the same document.
 - `GET /admin/feeds/<series>` gives, for each feed, the number of items, their titles, dates and links, and whether it is unreadable.
 
@@ -182,6 +182,6 @@ Registering a system's MCP address with the platform is not covered here: use th
 
 ## Notes for people who build on it
 
-- All names, places, bank codes, identifiers and country codes are invented. Countries use codes that no real country has (`XM` is Meridia, the bank's home). The watchlist is the "Meridia Consolidated Demonstration List (invented)".
+- All names, places, bank codes, identifiers and country codes are simulated. Countries use codes that no real country has (`XM` is Meridia, the bank's home). The watchlist is the "Meridia Consolidated Demonstration List (simulated)".
 - Account numbers are IBAN-shaped with correct check digits, except where a scenario needs a wrong one. Card numbers appear only masked.
 - If the `fastapi-offline` package is not installed, the docs pages are switched off. The OpenAPI documents are still served.

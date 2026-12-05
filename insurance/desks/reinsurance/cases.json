@@ -1,5 +1,5 @@
 {
-  "$comment": "The fourteen demo cases of the reinsurance desk: four bordereaux and ten recovery cases (nine paid claims, each a case of its own, and the two paid claims of one event in one case). The desk lists the newest case first, so the file is written last to first. Everything is invented: Thornmere Mutual Insurance, its coverholders, its reinsurers, its binders and treaties and the insured. Every id, date and amount is what the invented insurer returns when it is started with the date 26 November 2026.",
+  "$comment": "The fourteen demo cases of the reinsurance desk: four bordereaux and ten recovery cases (nine paid claims, each a case of its own, and the two paid claims of one event in one case). The desk lists the newest case first, so the file is written last to first. Everything is simulated: Thornmere Mutual Insurance, its coverholders, its reinsurers, its binders and treaties and the insured. Every id, date and amount is what the simulated insurer returns when it is started with the date 26 November 2026.",
   "cases": [
     {
       "title": "Penhallow Printing Works, press 2 seized: recovery",

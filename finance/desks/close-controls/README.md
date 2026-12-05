@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the close and controls desk of a company's finance team. Four kinds of case sit in one queue: the review of a manual journal before it is posted, the exceptions of a bank reconciliation, the intercompany reconciliation of a month, and the month-end close checklist. Each kind goes to its own agent. A member of the finance team decides.
 
-Tarnwell Group (an invented company), its entities, staff, journals, bank accounts, statements, intercompany balances and close tasks are invented.
+Tarnwell Group (a simulated company), its entities, staff, journals, bank accounts, statements, intercompany balances and close tasks are simulated.
 
 ## The four kinds of case
 
@@ -70,7 +70,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-eight demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -141,7 +141,7 @@ The kind of a case is the value of its "Kind of work" field: `Journal`, `Bank re
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `JE-8101:`, `1010 on 27 Nov 2026:`, `Intercompany October 2026:` or `Close checklist November 2026:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `JE-8101:`, `1010 on 27 Nov 2026:`, `Intercompany October 2026:` or `Close checklist November 2026:`). Each follows its agent's Output section and the right answers of the simulated company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/finance/desks/close-controls/desk.config.json PORT=8722 node demo/fake-platform.js

@@ -6,7 +6,7 @@
 states:
   nothing_connected: The agent as built, with no tools attached.
   insurer_connected: >
-    The claims system and the policy system of the invented insurer connected
+    The claims system and the policy system of the simulated insurer connected
     and the agent's five tools attached. The insurer at its starting data.
 
 tests:

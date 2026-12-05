@@ -40,7 +40,7 @@ def test_the_procedure_and_the_fault_history_are_what_the_data_gives():
 @pytest.mark.parametrize("manual_id", IDS)
 def test_every_page_is_in_the_file_with_its_number_and_its_date(manual_id):
     text = (docs.OUT / f"{docs.FILES[manual_id]}.md").read_text(encoding="utf-8")
-    assert text.splitlines()[0].startswith(f"# {manual_id} ") and "invented" in text.splitlines()[0]
+    assert text.splitlines()[0].startswith(f"# {manual_id} ") and "simulated" in text.splitlines()[0]
     for p in docs.MANUALS[manual_id]["pages"]:
         assert docs.page_line(p) in text
 
@@ -63,8 +63,8 @@ def test_a_pdf_stands_beside_each_markdown_file():
             assert pdf.is_file() and pdf.read_bytes()[:5] == b"%PDF-", pdf.name
 
 
-def test_each_folder_has_a_readme_that_says_the_documents_are_invented():
+def test_each_folder_has_a_readme_that_says_the_documents_are_simulated():
     readme = (docs.OUT / "README.md").read_text(encoding="utf-8")
-    assert "invented" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.FILES.values())
+    assert "simulated" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.FILES.values())
     readme = (docs.OUT_ASSURANCE / "README.md").read_text(encoding="utf-8")
-    assert "invented" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.ASSURANCE_FILES.values())
+    assert "simulated" in readme.splitlines()[0] and all(f"{name}.md" in readme for name in docs.ASSURANCE_FILES.values())

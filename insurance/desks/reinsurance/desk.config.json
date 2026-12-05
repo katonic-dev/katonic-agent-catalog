@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the reinsurance desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its coverholders, its reinsurers, its binders, its treaties, its bordereaux, its paid claims and the insured are invented.",
+  "$comment": "What makes the generic case desk the reinsurance desk of the insurance pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The insurer (Thornmere Mutual Insurance), its coverholders, its reinsurers, its binders, its treaties, its bordereaux, its paid claims and the insured are simulated.",
   "desk": {
     "id": "reinsurance",
     "name": "Reinsurance desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No summary was supplied with this case. Work from the record the case names, read from the insurer's reinsurance system.",
     "askPlaceholder": "For example: which term does row 5 differ from?",
     "searchPlaceholder": "Search by sender, insured, bordereau, claim, treaty or kind",
-    "demoNote": "Demo data: the insurer, its coverholders, its reinsurers, its binders and treaties, its bordereaux, its paid claims and the insured are invented. Nothing here is a real bordereau or a real recovery.",
+    "demoNote": "Demo data: the insurer, its coverholders, its reinsurers, its binders and treaties, its bordereaux, its paid claims and the insured are simulated. Nothing here is a real bordereau or a real recovery.",
     "listFields": [
       "reference"
     ],

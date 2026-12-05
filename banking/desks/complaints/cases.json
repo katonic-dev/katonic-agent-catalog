@@ -1,5 +1,5 @@
 {
-  "$comment": "Five invented complaints for the demo, from the invented bank Meridian Trust Bank: CMP-1001 a fee taken twice (the bank erred), CMP-1002 a late payment (no bank error), CMP-1003 a declined loan (not a service failure), CMP-1004 a blocked card after a bereavement (a possibly vulnerable customer) and CMP-1005 a complaint never acknowledged. The customers, their records and their words do not exist. Dates are as at the bank date 2026-11-24.",
+  "$comment": "Five simulated complaints for the demo, from the simulated bank Meridian Trust Bank: CMP-1001 a fee taken twice (the bank erred), CMP-1002 a late payment (no bank error), CMP-1003 a declined loan (not a service failure), CMP-1004 a blocked card after a bereavement (a possibly vulnerable customer) and CMP-1005 a complaint never acknowledged. The customers, their records and their words do not exist. Dates are as at the bank date 2026-11-24.",
   "cases": [
     {
       "title": "Anselm Drozdowich (CMP-1001)",

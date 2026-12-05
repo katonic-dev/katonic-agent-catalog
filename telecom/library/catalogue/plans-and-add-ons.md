@@ -1,8 +1,8 @@
-# Plans and add-ons (invented)
+# Plans and add-ons (simulated)
 
-Larkstone Telecom (invented). A document of the catalogue.
+Larkstone Telecom (simulated). A document of the catalogue.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real plan, a real price or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real plan, a real price or a real country.
 
 ## What this document is
 

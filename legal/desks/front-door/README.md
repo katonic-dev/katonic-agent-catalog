@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the legal front door desk of a company's in-house legal team. Three kinds of case sit in one queue: a request to legal from a member of staff, a person's request for their personal data, and the IP renewal check of a right or of the register for the week. Each kind goes to its own agent. The legal operations manager, privacy counsel or IP counsel decides. Legal Policy Q&A, the fourth agent of the group, is answered in chat and has no desk.
 
-Tarnwell Group (an invented company), its staff, lawyers, parties, matters, requests, records and rights are invented. Nothing on this desk is legal advice.
+Tarnwell Group (a simulated company), its staff, lawyers, parties, matters, requests, records and rights are simulated. Nothing on this desk is legal advice.
 
 ## The three kinds of case
 
@@ -67,7 +67,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-two demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -133,7 +133,7 @@ The kind of a case is the value of its "Kind of work" field: `Request to legal`,
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LRQ-9501:`, `DSR-4801:`, `IPR-4901:` or `IP renewals for today`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the invented company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, count and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LRQ-9501:`, `DSR-4801:`, `IPR-4901:` or `IP renewals for today`). Each full reply is the reply the agent's workflow form writes: its `step.py` was run against the simulated company at 30 Nov 2026, read the case, built the draft, had it saved by a fresh copy of the company and wrote the reply in the Output shape of the agent's instructions; then its Saved line was put in the stand-in's words, that nothing was saved. Every id, date, count and sentence of the system in it is what the company returns. The short replies are the two sentences the instructions set for an id not held.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/legal/desks/front-door/desk.config.json PORT=8822 node demo/fake-platform.js

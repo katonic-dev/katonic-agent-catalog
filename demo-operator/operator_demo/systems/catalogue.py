@@ -83,7 +83,7 @@ def _names(items: list[str]) -> str:
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
         "The catalogue of the simulated operator. It holds the plans PLN-01 to PLN-08, the add-ons ADD-01 to ADD-05, three roaming "
-        "zones of invented countries with their rates and one calling zone, four devices, the published terms as the numbered "
+        "zones of simulated countries with their rates and one calling zone, four devices, the published terms as the numbered "
         "clauses TRM-1 to TRM-12, and the approved retention offers OFR-1 to OFR-6. Every operation is a read. The catalogue finds "
         "the zone a country is in and works out a roaming cost and a device's instalments, so that nobody has to do a sum. It does "
         "not read a clause against a question: which clause bears on a matter is the reader's judgement. Where a plan's record and "
@@ -305,7 +305,7 @@ def build(ctx: Ctx):
     # ------------------------------------------------------------ roaming
     @reg(app, "get", "/roaming/zones", "list_roaming_zones", "List the roaming zones with their countries and rates",
          "List the three roaming zones and the one calling zone. roaming_zones holds zone 1, zone 2 and zone 3, each with id, "
-         "name, countries (invented countries, named as the bills name them), rates (data_a_gb, a_minute and a_message in USD, "
+         "name, countries (simulated countries, named as the bills name them), rates (data_a_gb, a_minute and a_message in USD, "
          "where no pass is held; empty for zone 1, where a postpaid mobile plan's own allowance is used as at home with no extra "
          "charge), rating_rule_of_billing (the rating rule the billing system holds for the zone), passes (the passes on sale for "
          "the zone, each with id, name, price, data in GB and what it gives) and text. calling_zones holds calling zone A, which is "

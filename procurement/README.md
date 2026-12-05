@@ -1,8 +1,8 @@
 # Procurement department pack
 
-A department starter pack: eighteen agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same invented company as the finance and HR packs, Tarnwell Group: three legal entities in the invented country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
+A department starter pack: eighteen agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance and HR packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
 
-The invented company's procurement system runs with its tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
+The simulated company's procurement system runs with its tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
 Every agent follows one rule: it prepares the work, and a named member of staff decides. No agent approves a requisition, raises or changes a purchase order, awards a request for quotation, onboards or blocks a supplier, signs or renews a contract, changes a price or writes to a supplier.
 
@@ -40,6 +40,6 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 17 | [Maverick Buyer Report](agents/maverick-buyer-report/) | Reads card and other spend outside a purchase order by cost centre and lists repeat buying outside the agreed routes | Workflow, scheduled | Work Room, Automations |
 | 18 | [Contract Award Recommendation](agents/contract-award-recommendation/) | Reads the scored evaluation and due-diligence results and drafts the award paper for the approver | Workflow, event-triggered | Work Room, Automations |
 
-## Invented data
+## Simulated data
 
-Tarnwell Group does not exist. Every entity, employee, supplier, requisition, quote, contract and record of it in this repository is invented. No law, regulator, standard body or product in this pack is real.
+Tarnwell Group does not exist. Every entity, employee, supplier, requisition, quote, contract and record of it in this repository is simulated. No law, regulator, standard body or product in this pack is real.

@@ -94,7 +94,7 @@ def test_new_openapi_documents_are_valid_and_plain(client):
         text = json.dumps(doc)
         assert "anyOf" not in text and "nullable" not in text and '"type": "null"' not in text, s
         assert "ApiKeyAuth" in doc["components"]["securitySchemes"]
-        assert "invented" in doc["info"]["description"].split(".")[0].lower()
+        assert "simulated" in doc["info"]["description"].split(".")[0].lower()
         assert DASH not in json.dumps(doc, ensure_ascii=False)
         for item in doc["paths"].values():
             for op in item.values():
@@ -868,7 +868,7 @@ def test_finance_commentary_is_a_draft_with_versions(client, store):
 
 def test_companies_and_filings(client):
     rows = get(client, "/research/companies")["items"]
-    assert [r["company_id"] for r in rows] == ["RSC-6001", "RSC-6002", "RSC-6003"] and all(r["exchange"].endswith("(invented)") for r in rows)
+    assert [r["company_id"] for r in rows] == ["RSC-6001", "RSC-6002", "RSC-6003"] and all(r["exchange"].endswith("(simulated)") for r in rows)
     assert all(r["latest_filing_date"] == "2026-08-21" for r in rows)
     fl = get(client, "/research/companies/RSC-6002/filings")["items"]
     assert [(f["filing_id"], f["type"]) for f in fl] == [("FIL-6103", "annual"), ("FIL-6104", "half_year")] and fl[0]["published"] < fl[1]["published"]
@@ -1056,9 +1056,9 @@ def test_new_data_has_no_dashes_and_no_filler_text():
         assert word.lower() not in text.lower(), word
 
 
-def test_invented_names_only_in_the_new_data():
+def test_simulated_names_only_in_the_new_data():
     text = json.dumps({k: v for k, v in build_all(TODAY_D).items() if k in NEW_KEYS}, ensure_ascii=False)
-    assert "(invented)" in text and "Port Ilvane Securities Market" in text
+    assert "(simulated)" in text and "Port Ilvane Securities Market" in text
     for real in ("NASDAQ", "NYSE", "London Stock Exchange", "FTSE", "Dow Jones", "S&P", "Bloomberg", "Reuters", "Oracle", "IBM", "SWIFT", "Visa", "Mastercard",
                  "Barclays", "HSBC", "JPMorgan", "Citibank", "Tesco", "Maersk", "Nestle", "Unilever", "ISO 20022"):
         assert real.lower() not in text.lower(), real

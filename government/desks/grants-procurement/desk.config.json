@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the grants and procurement desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its organisations, residents, applications, tenders, bids, suppliers, requests and records are invented. Written by a script from the agents' instructions; change the agents and the script together.",
+  "$comment": "What makes the generic case desk the grants and procurement desk of the government pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The authority (Port Ilvane Municipality), its organisations, residents, applications, tenders, bids, suppliers, requests and records are simulated. Written by a script from the agents' instructions; change the agents and the script together.",
   "desk": {
     "id": "grants-procurement",
     "name": "Grants and procurement desk",
@@ -32,7 +32,7 @@
     "noTextNote": "No account was supplied with this case. Work from the application, the tender, the supplier or the request the case names, read from the authority's own systems.",
     "askPlaceholder": "For example: which record gives this figure or this mark?",
     "searchPlaceholder": "Search by application, tender, supplier, request, organisation or kind",
-    "demoNote": "Demo data: the authority, its organisations, residents, applications, tenders, suppliers, requests and records are invented. Nothing here awards a grant or a contract, excludes a supplier or releases a record.",
+    "demoNote": "Demo data: the authority, its organisations, residents, applications, tenders, suppliers, requests and records are simulated. Nothing here awards a grant or a contract, excludes a supplier or releases a record.",
     "listFields": [
       "when"
     ],

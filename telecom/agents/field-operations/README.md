@@ -61,7 +61,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `What torque do the antenna clamp bolts at SIT-173 take?`: SM-11 page 3 (revised 12 Mar 2025) gives 45 newton metres and SM-11 page 7 (revised 9 Sep 2026) gives 55. The field supervisor confirms which holds.
 - `Can I climb the mast at SIT-173 when there is ice on the ladder?`: the site manuals are silent. The field supervisor decides.
 
-Everyone and everything in the simulated operator is invented, the sites, the technicians and the manuals among them. Nothing in the manuals is an instruction for real work on site.
+Everyone and everything in the simulated operator is simulated, the sites, the technicians and the manuals among them. Nothing in the manuals is an instruction for real work on site.
 
 ## Where it stops for a person
 

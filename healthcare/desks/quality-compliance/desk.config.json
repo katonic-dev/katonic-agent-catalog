@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the quality and compliance desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, incident reports, audit samples and credentialing files are invented. Nothing on this desk is clinical advice.",
+  "$comment": "What makes the generic case desk the quality and compliance desk of the healthcare pack. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads a table by its own header row. The organisation (Halverne Health), its patients, practitioners, incident reports, audit samples and credentialing files are simulated. Nothing on this desk is clinical advice.",
   "desk": {
     "id": "quality-compliance",
     "name": "Quality and compliance desk",
@@ -34,7 +34,7 @@
     "noTextNote": "No account was supplied with this case. Work from the incident report, the audit sample or the credentialing file the case names, read from the organisation's quality system.",
     "askPlaceholder": "For example: which record gives this date or this mark?",
     "searchPlaceholder": "Search cases, patients, wards",
-    "demoNote": "Demo data: the organisation, its patients, practitioners, incident reports, audit samples and credentialing files are invented. Nothing here is clinical advice. Nothing here grades an incident, sends a report, passes an audit or grants a privilege.",
+    "demoNote": "Demo data: the organisation, its patients, practitioners, incident reports, audit samples and credentialing files are simulated. Nothing here is clinical advice. Nothing here grades an incident, sends a report, passes an audit or grants a privilege.",
     "listFields": [
       "kind",
       "when"

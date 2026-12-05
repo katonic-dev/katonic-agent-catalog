@@ -1,8 +1,8 @@
 # Scenarios and right answers
 
-Thornmere Mutual Insurance is invented, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
+Thornmere Mutual Insurance is simulated, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
 
-All dates are relative to the insurer date (today, or `INSURER_TODAY`). The dates written below are the ones the service gives when it is started with `INSURER_TODAY=2026-11-26`. Amounts are USD. Everything happens in Meridia, an invented country.
+All dates are relative to the insurer date (today, or `INSURER_TODAY`). The dates written below are the ones the service gives when it is started with `INSURER_TODAY=2026-11-26`. Amounts are USD. Everything happens in Meridia, a simulated country.
 
 ## Policies (system: policy)
 
@@ -493,7 +493,7 @@ CLM-4009 (BRK-7501, POL-2009) is under review with no payment recorded. A claim 
 
 ## Investigations (system: investigations)
 
-Six handling standards (LS-1 to LS-6), eight closed claims for the leakage review (CLM-6101 to CLM-6108), six fraud indicators (FI-1 to FI-6), eight new claims waiting for the fraud check (CLM-6201 to CLM-6208), seven claims referred to the investigations desk (CLM-6301 to CLM-6307), thirteen earlier closed claims (CLM-6011 to CLM-6041), thirty-three parties (PTY-3001 to PTY-3029 people, PTY-3501 to PTY-3513 firms) and three public notices (PN-901 to PN-903). Policies POL-2701 to POL-2727 are held in this system only; five closed claims read POL-2001, POL-2002, POL-2011, POL-2012 and POL-2014 from the policy system. Every phone number is `+999 555 ....`, every bank account `DEMO-ACCT-....`, and every notice is invented.
+Six handling standards (LS-1 to LS-6), eight closed claims for the leakage review (CLM-6101 to CLM-6108), six fraud indicators (FI-1 to FI-6), eight new claims waiting for the fraud check (CLM-6201 to CLM-6208), seven claims referred to the investigations desk (CLM-6301 to CLM-6307), thirteen earlier closed claims (CLM-6011 to CLM-6041), thirty-three parties (PTY-3001 to PTY-3029 people, PTY-3501 to PTY-3513 firms) and three public notices (PN-901 to PN-903). Policies POL-2701 to POL-2727 are held in this system only; five closed claims read POL-2001, POL-2002, POL-2011, POL-2012 and POL-2014 from the policy system. Every phone number is `+999 555 ....`, every bank account `DEMO-ACCT-....`, and every notice is simulated.
 
 The system does every sum, count and match. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation declines a claim, holds a payment, asks for money back or says that a person did wrong. A read never returns saved drafts: it gives `drafts_on_file`, and `list_leakage_finding_drafts`, `list_fraud_referral_drafts` and `list_case_file_drafts` read them.
 
@@ -585,13 +585,13 @@ A claimant's own other claims are not links. On CLM-6304 the repairer, Rope Walk
 
 Six complaint categories (CC-1 to CC-6) and seven handling rules (CH-1 to CH-7), eight new complaints (CMP-7101 to CMP-7108) and two earlier closed ones (CMP-7051, CMP-7052); seven conduct rules (CND-1 to CND-7) and one audit sample (AUD-7200) of eight files (AF-7201 to AF-7208); a publications feed of eight new items (PUB-7301 to PUB-7308) and two noted earlier (PUB-7291, PUB-7292), with an obligations register of twelve obligations (OBL-01 to OBL-12); three disputed claims (DSP-7401 to DSP-7403) with 11, 9 and 8 documents, seven document categories (DC-1 to DC-7) and a privilege guide of seven rules (PG-1 to PG-7).
 
-The regulators are invented: the Meridia Insurance Authority and the Meridia Data Protection Office. So is every circular, lawyer, law firm and court reference.
+The regulators are simulated: the Meridia Insurance Authority and the Meridia Data Protection Office. So is every circular, lawyer, law firm and court reference.
 
 The system does every day count. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation upholds or rejects a complaint, sends a letter, finds a breach, reports to a regulator, decides what is privileged or gives a legal opinion. A read never returns saved drafts: it gives `drafts_on_file`, and `list_complaint_response_drafts`, `list_audit_record_drafts`, `list_regulatory_impact_note_drafts` and `list_document_schedule_drafts` read them.
 
 ### Working days
 
-A working day is any day that is not a weekend day and not a public holiday of Meridia. The invented public holidays are Founding Day (9 Mar), Harbour Day (22 Jun), Lantern Day (12 Oct) and Charter Day (16 Nov), each year. The day something is received is day 0. `get_complaints_procedure` and `get_conduct_rules` list the holidays, and every count names the holidays it passed over.
+A working day is any day that is not a weekend day and not a public holiday of Meridia. The simulated public holidays are Founding Day (9 Mar), Harbour Day (22 Jun), Lantern Day (12 Oct) and Charter Day (16 Nov), each year. The day something is received is day 0. `get_complaints_procedure` and `get_conduct_rules` list the holidays, and every count names the holidays it passed over.
 
 ### Complaints procedure
 
@@ -789,7 +789,7 @@ The same kind of report has two answers: an engineer's or surveyor's report aske
 
 Two binders (BND-8601, BND-8602) and two treaties (TRY-8651, TRY-8652) with numbered terms; four bordereaux for 1 Oct 2026 to 31 Oct 2026 (BDX-8701 to BDX-8704); eleven paid claims (RCL-8801 to RCL-8811), one event (EVT-8891) and two recoveries already raised (RCV-8851, RCV-8852); eight partners (PTN-8901 to PTN-8908) with service levels SL-1 to SL-4, the credentials term SL-5 and credentials (PTN-8901-C1 and so on).
 
-Every coverholder, reinsurer, administrator, repairer, supplier and insured is invented.
+Every coverholder, reinsurer, administrator, repairer, supplier and insured is simulated.
 
 The system does every sum, share and day count and returns its working. Every save is a draft with a version number, and changes nothing else: there is no change operation. No operation books a recovery, pays, rejects a bordereau, ends a contract, or contacts a reinsurer, a coverholder or a supplier. A read never returns saved drafts: it gives `drafts_on_file` (or `recovery_list_drafts_on_file`), and `list_bordereau_difference_drafts`, `list_recovery_list_drafts` and `list_partner_review_drafts` read them. Results name a role (the reinsurance accountant, the supplier manager), never a member of staff. Every code has a plain label beside it.
 
@@ -871,7 +871,7 @@ Three chat agents for the insurer's own staff read this system: Product Change A
 
 The system does every sum, ratio and comparison and returns its working. No operation changes a product, a rate, a limit or a policy. The one save, `save_portfolio_question_for_a_person`, stores a question for a person as a draft note (QN-8901 onwards) and changes nothing else. A read never returns a saved question: `get_proposed_product_change` gives `questions_on_file`, and `list_portfolio_questions_for_a_person` reads them.
 
-Every person, document reference and filing is invented, as is the regulator, the Meridia Insurance Authority.
+Every person, document reference and filing is simulated, as is the regulator, the Meridia Insurance Authority.
 
 ### Product catalogue
 

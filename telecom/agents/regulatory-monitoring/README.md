@@ -7,7 +7,7 @@ Each week reads what the operator's two regulators have published since the last
 | Type and form | Workflow, scheduled agent |
 | What starts it | A weekly clock, with the date of the last run. Staff can also start it from Work Room, Automations |
 | How people meet it | The run's result, for the compliance officer. It has no desk: staff can also start it from Work Room, Automations. Its publications can be passed to the catalog's regulatory change desk: see "The regulatory change desk" below |
-| Reads from | The operator's compliance system: the publications of the Meridia Communications Authority and the Meridia Data Protection Office (both invented) of the last 30 days, and the obligations register |
+| Reads from | The operator's compliance system: the publications of the Meridia Communications Authority and the Meridia Data Protection Office (both simulated) of the last 30 days, and the obligations register |
 | Changes | Saves a draft impact note. It notes no publication and changes no obligation |
 
 ## What it does
@@ -50,7 +50,7 @@ Against the simulated operator at its starting data, started with `OPERATOR_TODA
 - `Prepare the regulatory impact note for publication PUB-5702.`: one row, consultation only.
 - `Prepare the regulatory impact note for publication PUB-5799.`: the system holds no such publication. Nothing is saved.
 
-The two regulators, their publications and the operator are invented.
+The two regulators, their publications and the operator are simulated.
 
 ## Also tried with a feed
 

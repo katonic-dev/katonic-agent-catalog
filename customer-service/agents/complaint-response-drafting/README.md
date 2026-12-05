@@ -56,11 +56,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Complaint Response Drafting".
 - **The form.** One field, "Complaint": the complaint's id.
 - **What a run does.** It takes the message "Draft the response to complaint" with that id. It is the same message the tests send, so what was tested is what runs. Where the saved draft is ready to approve, the run stops at an approval step for the complaints handler, or for the customer service lead where the remedy is above the handler's limit, who sees the table and the whole response. Only on approval does the next step record the response as sent, in the approver's name. On a decline nothing is recorded. The workflow's result is the reply, word for word, either way.
-- **What else starts it.** A call from the service desk's own tool, when a complaint is ready for its final response. The invented company raises no arrival for that.
+- **What else starts it.** A call from the service desk's own tool, when a complaint is ready for its final response. The simulated company raises no arrival for that.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `CMP-4701`: acknowledged after 1 day, the final response due 15 Dec 2026, three points each found, a goodwill credit of exactly USD 250.00, within the handler's limit. Proposal: ready to approve. After EMP-3382 approves, the workflow records the response as sent; a second send is refused.
 - `CMP-4702`: acknowledged after 5 days, the final response due 26 Nov 2026, passed. Proposal: overdue, ready to approve.
@@ -70,7 +70,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `CMP-4706`: about a driver of Fenwick Freight, a subcontractor. Proposal: the rules do not cover it.
 - `CMP-4799`: the system holds no such complaint. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

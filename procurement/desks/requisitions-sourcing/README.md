@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into the requisitions and sourcing desk of a company's procurement team. Four kinds of case sit in one queue: the check of a purchase requisition, the comparison of the quotes of a closed request for quotation with the award notice it drafts, the check of a sole-source request, and the review of a purchase order change. Each kind goes to its own agent. A member of the procurement team, or the approver named on a requisition, decides.
 
-Tarnwell Group (an invented company), its entities, suppliers, staff, requisitions, requests for quotation, quotes, sole-source requests and purchase orders are invented.
+Tarnwell Group (a simulated company), its entities, suppliers, staff, requisitions, requests for quotation, quotes, sole-source requests and purchase orders are simulated.
 
 ## The four kinds of case
 
@@ -68,7 +68,7 @@ A button is marked "Agent's proposal" where the proposal is a step this desk has
 
 ## The twenty-seven demo cases
 
-In the order of the queue. Every figure is what the invented company returns for its date of 30 Nov 2026.
+In the order of the queue. Every figure is what the simulated company returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
@@ -139,7 +139,7 @@ The kind of a case is the value of its "Kind of work" field: `Purchase requisiti
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PRQ-7601:`, `RFQ-7701:`, `SSR-7904:` or `POC-8002:`). Each follows its agent's Output section and the right answers of the invented company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `PRQ-7601:`, `RFQ-7701:`, `SSR-7904:` or `POC-8002:`). Each follows its agent's Output section and the right answers of the simulated company's scenario list, and every id, date, figure and sentence of the system in it is what the company returns for 30 Nov 2026, built by a script from the company's own replies. Each full reply says it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/procurement/desks/requisitions-sourcing/desk.config.json PORT=8752 node demo/fake-platform.js

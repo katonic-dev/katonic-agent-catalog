@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's reinsurance accounts team. Bordereaux and paid claims sit in one queue. A bordereau is set against the numbered terms of its binder or treaty, and the differences are listed. A paid claim is set against the treaty that answers, with what is to raise and the system's working. Each kind goes to its own agent. A reinsurance accountant decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its coverholders, its reinsurers, its binders, its treaties, its bordereaux, its paid claims and the insured are invented. Nothing here is a real bordereau or a real recovery.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its coverholders, its reinsurers, its binders, its treaties, its bordereaux, its paid claims and the insured are simulated. Nothing here is a real bordereau or a real recovery.
 
 ## The two kinds of case
 
@@ -98,7 +98,7 @@ A case whose kind is neither of the two offers Refer on and the send back only. 
 | RCL-8810 | Recovery | Nothing due: the share is collected in the quarterly account |
 | RCL-8811 | Recovery | Nothing due: the cash call is raised in full by RCV-8852 |
 
-The partners of the invented insurer (PTN-89xx) do not belong to this desk. No demo case has a late premium, and none has a bordereau row with two differences: the invented insurer has no such record.
+The partners of the simulated insurer (PTN-89xx) do not belong to this desk. No demo case has a late premium, and none has a bordereau row with two differences: the simulated insurer has no such record.
 
 ## Which engine it needs
 
@@ -142,7 +142,7 @@ Build the two agents from [`bordereaux-check`](../../agents/bordereaux-check/REA
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the invented insurer's scenario list. Every id, date, amount and sentence in it is what the invented insurer returns when it is started with the date 26 November 2026: the replies were built by a script from the insurer's own output, and no figure was typed. The one thing that is not the insurer's is the reading of a description against the excluded risks (row 8 of BDX-8701), which is the agent's own work. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one canned reply for each demo case, keyed by the case title. Each follows the right answers in the simulated insurer's scenario list. Every id, date, amount and sentence in it is what the simulated insurer returns when it is started with the date 26 November 2026: the replies were built by a script from the insurer's own output, and no figure was typed. The one thing that is not the insurer's is the reading of a description against the excluded risks (row 8 of BDX-8701), which is the agent's own work. Each reply says that it comes from the stand-in and that nothing was saved. Start it with the same `DESK_CONFIG`:
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/reinsurance/desk.config.json node demo/fake-platform.js

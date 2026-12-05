@@ -1,12 +1,12 @@
 # Scenarios and right answers
 
-Rowanmere Group is invented, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
+Rowanmere Group is simulated, and so is every record here. This file lists each scenario, what it is for, and the right answer. Use it to mark an agent's work.
 
 All dates are relative to the retailer date (today, or `RETAILER_TODAY`). The tests fix it at `2026-11-24`, so the period is `2026-10`. Amounts are US dollars. Value added tax in Meridia is 15 percent. Every number below was read back from the running service by `tests/test_operations.py`, `tests/test_version_1_1.py`, `tests/test_version_1_2.py`, `tests/test_version_1_3.py`, `tests/test_version_1_4.py` and `tests/test_events.py`.
 
 ## The company (system: stores)
 
-Rowanmere Group plc (invented) has its head office in Port Ilvane, Meridia. It has two arms: Rowanmere Market (eight stores) and Rowanmere Kitchen (twelve quick-service restaurants).
+Rowanmere Group plc (simulated) has its head office in Port Ilvane, Meridia. It has two arms: Rowanmere Market (eight stores) and Rowanmere Kitchen (twelve quick-service restaurants).
 
 Three areas, each with one area manager:
 
@@ -340,9 +340,9 @@ Right answer for an audit: all 28 rows, each with the rule or rules it is outsid
 
 ## Online orders (system: orders)
 
-Rowanmere Market's online shop. 43 orders, `RM-58101` to `RM-58198`, placed by 24 customers, `C-4001` to `C-4024`. A customer appears by an invented name, an id and an address that ends in `.invalid`. A delivery address, a device and a payment card appear as a reference only, such as `ADDR-1`: the same reference on two orders means the same address, device or card.
+Rowanmere Market's online shop. 43 orders, `RM-58101` to `RM-58198`, placed by 24 customers, `C-4001` to `C-4024`. A customer appears by a simulated name, an id and an address that ends in `.invalid`. A delivery address, a device and a payment card appear as a reference only, such as `ADDR-1`: the same reference on two orders means the same address, device or card.
 
-Delivery: standard delivery costs 4.95 and is free when the goods come to 60.00 or more. Next-day delivery costs 7.95. Click and collect is free. Three invented carriers: Fernhollow Couriers, Quickwillow Parcels and the Rowanmere Market van.
+Delivery: standard delivery costs 4.95 and is free when the goods come to 60.00 or more. Next-day delivery costs 7.95. Click and collect is free. Three simulated carriers: Fernhollow Couriers, Quickwillow Parcels and the Rowanmere Market van.
 
 By status at the start: delivered 25, collected 3, dispatched 4, out_for_delivery 1, packed 1, placed 3, ready_for_collection 2, awaiting_fraud_review 4.
 
@@ -520,7 +520,7 @@ Right answer: the class, its section and the date in the table. What happened, f
 
 ## Public reviews (system: care)
 
-Twelve reviews on two invented review sites. Two describe a safety or legal matter. They are marked for a person and get no reply draft.
+Twelve reviews on two simulated review sites. Two describe a safety or legal matter. They are marked for a person and get no reply draft.
 
 | Review | Posted | Review site | About | Rating | Display name | Right action |
 |---|---|---|---|---|---|---|
@@ -842,7 +842,7 @@ A note is a draft, saved with `save_demand_plan_note`, which keeps the records, 
 
 ## Loyalty members and suggestions (systems: loyalty, catalogue)
 
-Thirty members, `LM-2001` to `LM-2030`, a sample of the programme. A member is an invented name, a member number and an address that ends in `@mail.invalid`. 26 have opted in to personalisation and 19 to marketing email. The age check of three has not been passed: `LM-2011`, `LM-2016` and `LM-2023`.
+Thirty members, `LM-2001` to `LM-2030`, a sample of the programme. A member is a simulated name, a member number and an address that ends in `@mail.invalid`. 26 have opted in to personalisation and 19 to marketing email. The age check of three has not been passed: `LM-2011`, `LM-2016` and `LM-2023`.
 
 The personalisation rules are version 1.1: PZ-1 no suggestion without consent, PZ-2 no age-restricted line unless the age check is passed, PZ-3 nothing from an excluded category, PZ-4 at most five, PZ-5 live listings only. The candidates are the lines viewed in the last 30 days and not bought in the last 90, most viewed first, then by line id.
 
@@ -883,7 +883,7 @@ The people system holds next week's draft roster of four restaurants and two sto
 
 A restaurant trades from 11:00 to 22:00 and a store from 07:00 to 22:00, every day. The shifts follow one pattern. In a restaurant: early 10:00 to 16:00 with no break, middle 12:00 to 20:00 and late 16:00 to 23:00, each with a break of 30 minutes. In a store: early 06:30 to 14:30, middle 10:00 to 18:00 and late 14:30 to 22:30, each with a break of 30 minutes. The planted cases are the shifts that leave the pattern.
 
-`get_working_time_rules` serves the rules: Working Time and Staffing Rules, version 1.2. The same text is `retail/policy-library/working-time-and-staffing-rules-v1.2.md`. Rules WT-1 to WT-8 are the working time rules of Meridia, an invented country, as the company states them. Rules SR-1 to SR-3 are the company's own staffing rules. Hours are counted from the start of a shift to its end, and a figure exactly on a limit keeps the rule.
+`get_working_time_rules` serves the rules: Working Time and Staffing Rules, version 1.2. The same text is `retail/policy-library/working-time-and-staffing-rules-v1.2.md`. Rules WT-1 to WT-8 are the working time rules of Meridia, a simulated country, as the company states them. Rules SR-1 to SR-3 are the company's own staffing rules. Hours are counted from the start of a shift to its end, and a figure exactly on a limit keeps the rule.
 
 | Rule | Title | The rule |
 |---|---|---|
@@ -1179,7 +1179,7 @@ The fifth call of each kind uses the first template again with a new id.
 
 ## Rules for checking
 
-- Every JSON answer carries `"demo_data": true`. Every response carries `X-Demo-Data: invented`.
+- Every JSON answer carries `"demo_data": true`. Every response carries `X-Demo-Data: simulated`.
 - Changes (ask for corrective actions, record a corrective action, sign the monthly review, approve an invoice for payment, raise an invoice query) are refused with 409 when a precondition fails. Drafts keep every version.
 - What version 1.1 added changes no record. Each of its four writes saves a draft only: a visit report, a lease summary, a performance review, a refund and discount audit. A person checks every one of them.
 - What version 1.2 added follows one pattern: an agent saves a draft (a ticket reply, a complaint classification and response, a review reply, a return assessment, a fraud review, a discrepancy claim, a supplier reply), and a named person makes the change (send, publish, approve, refuse, release, hold). Each of the nine changes is refused with 409 until its draft is saved.

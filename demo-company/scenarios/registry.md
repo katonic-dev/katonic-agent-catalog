@@ -277,7 +277,7 @@ Credit limits, invoices and dunning are the receivables system's.
 
 ### Banks and countries
 
-The banks are invented: Marrowgate Bank and Kesterby Bank (Meridia), Calvaro Commerce Bank (Calvaro), Ostrenia Union Bank (Ostrenia). The countries: Meridia (QM, the company's country), Ostrenia (QO) and Calvaro (QV).
+The banks are simulated: Marrowgate Bank and Kesterby Bank (Meridia), Calvaro Commerce Bank (Calvaro), Ostrenia Union Bank (Ostrenia). The countries: Meridia (QM, the company's country), Ostrenia (QO) and Calvaro (QV).
 
 ### For the other systems
 

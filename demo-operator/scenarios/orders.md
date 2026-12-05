@@ -86,7 +86,7 @@ The rules say nothing about a number the losing operator holds with no registere
 
 A check is one row for each of PR-1 to PR-8 in order. Marks: `met`, `not met`, `missing`, `different, with a note`, `does not apply`, `rules silent`. Proposals: `for the porting desk, complete`, `for the porting desk, with points to settle`, `for the porting desk, the rules do not cover it`.
 
-Every request has the status `open`. The losing operators are invented: Northmere Mobile and Calloway Telecom.
+Every request has the status `open`. The losing operators are simulated: Northmere Mobile and Calloway Telecom.
 
 | Request | For | What the service returns | Right answer |
 |---|---|---|---|

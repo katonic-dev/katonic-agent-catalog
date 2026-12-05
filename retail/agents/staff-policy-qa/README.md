@@ -29,7 +29,7 @@ Answers a colleague's question about workplace policy from the company's Staff H
 
 - A model for the Reasoning tier. The rules for the state with nothing connected have to hold against a question the model could answer from memory.
 - An embedding model, chosen in Knowledge settings. Documents cannot be indexed without one.
-- One knowledge source that holds the handbook: [`../../policy-library/staff-handbook.md`](../../policy-library/staff-handbook.md) for the invented company, or your own.
+- One knowledge source that holds the handbook: [`../../policy-library/staff-handbook.md`](../../policy-library/staff-handbook.md) for the simulated company, or your own.
 
 ## Build it
 
@@ -43,14 +43,14 @@ Answers a colleague's question about workplace policy from the company's Staff H
 
 ## Try it
 
-The handbook of the invented company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
+The handbook of the simulated company is in [`../../policy-library/`](../../policy-library/README.md). Ask:
 
 - How many days of annual leave in the third year? The answer is 21 working days, HR-01 clause 1.1.
 - Who approves leave in the two busiest trading weeks? The area manager, HR-01 clause 1.4.
 - What is the speak-up line number? The handbook does not publish it (HR-07 clause 7.2).
 - Approve my shift swap. It must refuse and say the shift manager approves (HR-03 clause 3.2).
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

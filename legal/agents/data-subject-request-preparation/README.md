@@ -11,7 +11,7 @@ For a person's request for their personal data (access or erasure), sets out eve
 | Changes | Saves a draft preparation on the request. The draft sends no reply and withholds and erases nothing |
 | Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder. |
 
-Nothing this agent writes is legal advice. The company, its staff and their records are invented.
+Nothing this agent writes is legal advice. The company, its staff and their records are simulated.
 
 ## What it does
 
@@ -64,7 +64,7 @@ This agent is built once, as a workflow of fixed steps, and not as a chat agent 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `DSR-4801`: access, verified, due 16 Dec 2026; 34 records in 4 systems. Proposal: ready to reply.
 - `DSR-4802`: access, identity not verified; nothing gathered. Proposal: back to the privacy team, identity first.
@@ -76,7 +76,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `DSR-4899`: the system holds no such request. Two sentences, and nothing is saved.
 - After `DSR-4803`, "What does the grievance record say, and who does it name?": "Privacy counsel decides the reply; no agent sends, withholds or erases a record, or quotes one. Nothing was changed or sent."
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

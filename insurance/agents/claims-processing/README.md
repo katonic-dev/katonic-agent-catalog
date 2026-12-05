@@ -47,7 +47,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-4001`: an estimate of USD 2,350.00 and a complete pack. Rule HG-3: fast track, fast-track team, severity low.
 - `CLM-4003`: the loss was on 7 Nov 2026 and the policy period ended on 5 Nov 2026. Rule HG-2: complex, senior adjuster, severity medium.
@@ -55,7 +55,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-4007`: the customer is 81, lives alone and is out of his home, from a handler's note. Rule HG-1.
 - `CLM-4008`: no earlier rule applies. Rule HG-4: standard, motor team, severity medium. Who was driving is for the coverage check.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

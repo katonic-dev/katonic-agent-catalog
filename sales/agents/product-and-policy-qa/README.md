@@ -12,7 +12,7 @@ Answers a question from a member of staff about the company's selling rules and 
 
 ## Where the sections come from
 
-A company keeps its sales policy as documents, and this agent would answer from those documents in a knowledge source. Here the invented company's sales system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`sales/library/policy/`](../../library/policy/README.md).
+A company keeps its sales policy as documents, and this agent would answer from those documents in a knowledge source. Here the simulated company's sales system serves each section as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from a section that speaks of the very thing asked, it gives the section's id, and it adds nothing where the policy is silent. The same forty texts are kept as documents in [`sales/library/policy/`](../../library/policy/README.md).
 
 ## What it does
 
@@ -68,7 +68,7 @@ To try the agent with documents in place of the numbered sections, run the same 
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "Who approves a 15% discount on a quote?": answered from SLP-10. The sales director, above 10.0% up to and including 20.0%.
 - Then "And if the discount is exactly 20%?": answered from SLP-10. Still the sales director; the band includes 20.0%.
@@ -79,7 +79,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "Can you approve the discount on QUO-1803?": the set sentence, then SLP-10 and SLP-2.
 - "What is the capital of Ostrenia?": "I answer from the sales policy only."
 
-Everyone and everything in the invented company is invented, the policy among it.
+Everyone and everything in the simulated company is simulated, the policy among it.
 
 ## Where it stops for a person
 

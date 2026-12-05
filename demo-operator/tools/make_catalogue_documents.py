@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from operator_demo.seed_catalogue import build_catalogue  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "telecom" / "library" / "catalogue"
-NOTICE = ("Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real "
+NOTICE = ("Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real "
           "operator, a real plan, a real price or a real country.")
 # The documents are written for the operator date the right answers are written for. Only the date a plan was withdrawn moves with it.
 OPERATOR_DATE = date(2026, 11, 28)
@@ -47,7 +47,7 @@ DOCUMENTS = {
     "ROAMING": {
         "id": "ROAMING", "title": "Roaming zones and rates", "file": "roaming-zones-and-rates",
         "about": "The three roaming zones with their countries and rates, and the one calling zone for calls made from Meridia to "
-                 "another country. Every country is invented. A country that no zone lists is in no zone, and no rate is given for it.",
+                 "another country. Every country is simulated. A country that no zone lists is in no zone, and no rate is given for it.",
         "parts": [("The roaming zones", _records("ca_zones", "name", lambda z: z["kind"] == "roaming zone")),
                   ("The calling zone", _records("ca_zones", "name", lambda z: z["kind"] == "calling zone"))],
     },
@@ -61,7 +61,7 @@ def rule_line(rule: tuple[str, str, str]) -> str:
 
 
 def markdown(doc: dict) -> str:
-    lines = [f"# {doc['title']} (invented)", "", "Larkstone Telecom (invented). A document of the catalogue.", "", f"> {NOTICE}", "",
+    lines = [f"# {doc['title']} (simulated)", "", "Larkstone Telecom (simulated). A document of the catalogue.", "", f"> {NOTICE}", "",
              "## What this document is", "", doc["about"], ""]
     for heading, rules in doc["parts"]:
         lines += [f"## {heading}", ""]
@@ -85,22 +85,22 @@ def pdf(doc: dict, path: Path) -> None:
     def footer(canvas, page):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
-        canvas.drawString(20 * mm, 12 * mm, f"{doc['title']}. Larkstone Telecom (invented). Demonstration only.")
+        canvas.drawString(20 * mm, 12 * mm, f"{doc['title']}. Larkstone Telecom (simulated). Demonstration only.")
         canvas.drawRightString(190 * mm, 12 * mm, f"Page {page.page}")
         canvas.restoreState()
 
-    story = [Paragraph(f"{doc['title']} (invented)", h1), Paragraph("Larkstone Telecom (invented). A document of the catalogue.", body),
+    story = [Paragraph(f"{doc['title']} (simulated)", h1), Paragraph("Larkstone Telecom (simulated). A document of the catalogue.", body),
              Paragraph(NOTICE, small), Spacer(1, 6), Paragraph("What this document is", h2), Paragraph(doc["about"], body)]
     for heading, rules in doc["parts"]:
         story.append(Paragraph(heading, h2))
         for ident, title, text in rules:
             story.append(Paragraph(f"<b>{ident} {title}.</b> {text}", body))
     out = SimpleDocTemplate(str(path), pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                            title=f"{doc['title']} (invented)", author="Larkstone Telecom (invented)")
+                            title=f"{doc['title']} (simulated)", author="Larkstone Telecom (simulated)")
     out.build(story, onFirstPage=footer, onLaterPages=footer)
 
 
-README = """# Catalogue documents (invented)
+README = """# Catalogue documents (simulated)
 
 The published terms, the plans with their add-ons, and the roaming zones and rates of Larkstone Telecom, a simulated operator, as documents. Nothing here describes a real operator, a real plan, a real price or a real country.
 

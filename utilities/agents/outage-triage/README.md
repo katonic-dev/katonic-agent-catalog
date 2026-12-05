@@ -44,14 +44,14 @@ The workflow has no model step: the utility's read gives every finding, figure a
 
 ## Try it
 
-Against the invented utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
+Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
 - `OUT-7001`: nine calls from eight premises on the Mill Cross feeder, every one fed through the recloser `REC-1211`, which locked out at 06:52 (`SCE-7301`). 412 customers are behind it, and two life-support customers, `UP-4105` and `UP-4117`, each in a row of its own. Three meters sent a last gasp at 06:52. The earlier outage `OUT-7004` on the same recloser is worth a look, with its crew's cause as its own record. `TX-624`, on the same feeder and not behind the recloser, is not counted. Proposal: one likely device.
 - `OUT-7002`: calls on two feeders with no device in common. `TX-631` is related for the Tanner Row calls. At Chandlers Walk the call and the meter disagree: both are shown. Proposal: more than one device.
 - `OUT-7003`: one call from one premises, no device event, and the meter reports power present. Proposal: a single premises.
 - `OUT-7099`: the system holds no such outage. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented utility is invented.
+Everyone and everything in the simulated utility is simulated.
 
 ## Where it stops for a person
 

@@ -1,6 +1,6 @@
 # The desk section for the agent
 
-Invented company: Rowanmere Group and everything in this text is made up.
+Simulated company: Rowanmere Group and everything in this text is made up.
 
 The agent behind this desk, Product Recall Preparation, has its own instructions in its own folder. Those instructions tell the agent to read the stock, orders and stores systems, to save the pack on the batch, and to end on a fixed last line. The desk asks for something else: the agent works from the message alone, saves nothing, and ends on the proposal line.
 

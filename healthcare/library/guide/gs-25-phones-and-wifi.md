@@ -1,8 +1,8 @@
-# GS-25 Phones and wifi (invented)
+# GS-25 Phones and wifi (simulated)
 
-Halverne Health (invented). A section of the patient and staff guide.
+Halverne Health (simulated). A section of the patient and staff guide.
 
-> Halverne Health is invented, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
+> Halverne Health is simulated, and so is this document. It is written for demonstration. Nothing here describes a real hospital, a real service, a real charge or a real country.
 
 **GS-25 Phones and wifi.** Free wifi is available across the hospital and the clinics. Patients can use their own phones on the wards; please keep the sound low and take no photos or videos of other patients or of staff. Staff may ask for phones to be switched off in some treatment areas.
 

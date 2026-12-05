@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a retailer's merchants and buyers. Two kinds of case sit in one queue. A category's prices are set beside what two competitors publish and beside the pricing rules, and a price change is recommended only where the rules allow it. A supplier's lines are worked out by the replenishment rules, and one purchase order is drafted for the lines that run out. Each kind goes to its own agent. A person decides.
 
-Rowanmere Group (an invented company in the invented country Meridia), its suppliers, the two competitors and every price, stock figure and order are invented.
+Rowanmere Group (a simulated company in the simulated country Meridia), its suppliers, the two competitors and every price, stock figure and order are simulated.
 
 ## The two kinds of case
 
@@ -71,11 +71,11 @@ A case offers only the decisions of its kind, and the desk refuses any other. Th
 | Orchard Gate Fresh Produce Ltd (SUP-304) | Replenishment order | FP-5801 75 cases (900 units), after the 360 units already on order. FP-5802 145 cases (1,160 units) |
 | Drennock Home and Care Ltd (SUP-317) | Replenishment order | Nothing to order. HH-6105 Batteries is overstocked at 90.0 days. PC-6606 Toothpaste has exactly 56.0 days and is not |
 
-These are the records the invented retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each line, under "Prices" and "Replenishment".
+These are the records the simulated retailer holds when its date is 24 November 2026. [Its scenario list](../../../demo-retailer/SCENARIOS.md) gives the right answer for each line, under "Prices" and "Replenishment".
 
 ## Where the cases come from
 
-`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the invented retailer in [`demo-retailer/`](../../../demo-retailer/README.md). A price case carries every line of the category: price, cost, the competitors' published prices, stock on hand and sales in the last four weeks, and the pricing rules word for word. A replenishment case carries every line of the supplier: stock, sales, case size and open orders, the supplier's lead time and minimum order, and the replenishment rules word for word. The script works out which suppliers have a line that runs out. It starts no server.
+`cases.json` is not typed by hand. [`make_cases.py`](make_cases.py) builds it from the seed of the simulated retailer in [`demo-retailer/`](../../../demo-retailer/README.md). A price case carries every line of the category: price, cost, the competitors' published prices, stock on hand and sales in the last four weeks, and the pricing rules word for word. A replenishment case carries every line of the supplier: stock, sales, case size and open orders, the supplier's lead time and minimum order, and the replenishment rules word for word. The script works out which suppliers have a line that runs out. It starts no server.
 
 ```bash
 python make_cases.py           # writes cases.json
@@ -113,7 +113,7 @@ npm start
 | `PRICE_OPTIMIZATION_AGENT_ID` | The agent for cases of the kind Price change. If it is empty, drafting such a case fails and says which setting to fill |
 | `INVENTORY_FORECASTING_AGENT_ID` | The same, for Replenishment order |
 | `KATONIC_AGENT_ID` | The agent for a case whose kind is neither of the two. The desk asks it only to say that the kind is not recognised, and such a case offers only "Send back to the agent" |
-| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is an invented merchant |
+| `LOCAL_USER`, `LOCAL_USER_NAME` | The person the desk records when no sign-in stands in front of it. The demo user is a simulated merchant |
 | `SEED_DEMO` | `true` loads the twelve demo cases on the first start. Open one and press "Ask the agent to draft" |
 | `DESK_LIBRARY_DIR` | Not used. This desk has no library: each case carries its records and its rules |
 
@@ -133,6 +133,6 @@ The demo platform shows how the desk works. It does not test the agents.
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the two drafting instructions |
 | `cases.json` | The twelve demo cases, written by `make_cases.py` |
-| `make_cases.py` | Builds `cases.json` from the invented retailer's records |
+| `make_cases.py` | Builds `cases.json` from the simulated retailer's records |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
 | `agent-desk-sections.md` | The section each of the two agents needs before the desk is pointed at it |

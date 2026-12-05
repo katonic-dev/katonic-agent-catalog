@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-utility")
 
 UTILITY_NAME = "Quillmoor Utilities"
-INVENTED_NOTICE = (
-    "Quillmoor Utilities is invented, and so is every person, business, site, piece of equipment, ticket "
+SIMULATED_NOTICE = (
+    "Quillmoor Utilities is simulated, and so is every person, business, site, piece of equipment, ticket "
     "and record in this service. Nothing here describes a real utility, a real network or a real customer."
 )
 SEED = 20260201

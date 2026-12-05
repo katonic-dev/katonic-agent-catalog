@@ -22,7 +22,7 @@ platform:
   tier: reasoning
 
 # An insurer would keep its appetite statement as a document in a knowledge
-# source. Here the statement is served by the invented insurer's underwriting
+# source. Here the statement is served by the simulated insurer's underwriting
 # system as numbered rules, because an agent with a knowledge source cannot be
 # published on the cluster used. The README says so.
 # The agent reads and saves nothing: the underwriting system has no operation

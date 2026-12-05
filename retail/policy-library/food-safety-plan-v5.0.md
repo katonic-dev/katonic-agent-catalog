@@ -1,7 +1,7 @@
-# Rowanmere Kitchen (an invented company, for demonstration only)
+# Rowanmere Kitchen (a simulated company, for demonstration only)
 # Food Safety Plan
 
-**SAMPLE DOCUMENT FOR DEMONSTRATION. Every limit, schedule and name here is invented. It is not a food safety plan for any real operation and is not food safety guidance.**
+**SAMPLE DOCUMENT FOR DEMONSTRATION. Every limit, schedule and name here is simulated. It is not a food safety plan for any real operation and is not food safety guidance.**
 
 - Document: Food Safety Plan
 - Version: 5.0

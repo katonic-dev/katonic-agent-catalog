@@ -20,9 +20,9 @@ PART_FILES = {"network": ["network", "network-connections", "network-water-balan
 
 HEAD = """# Scenarios: the cases and their right answers
 
-Quillmoor Utilities is invented, and so is every customer, premises, piece of equipment, outage, bill and record below.
+Quillmoor Utilities is simulated, and so is every customer, premises, piece of equipment, outage, bill and record below.
 
-This page lists every case the invented utility holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
+This page lists every case the simulated utility holds, what each is for, and the right answer with its figures as the service gives them. The tests in `tests/` prove every answer on this page against the running service. An agent's tests are written from this page, and a person reading it alone can mark an agent's work.
 
 The right answers are written for the utility date **2026-11-30** (`UTILITY_TODAY=2026-11-30`). The utility has a pinned date and no clock. A time in the data is a day counted from the utility date and a time of day. Every count of minutes, hours, days and working days on this page is a figure the service returns. No agent works one out.
 

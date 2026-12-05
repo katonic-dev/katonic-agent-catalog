@@ -1,6 +1,6 @@
 # Install Meridian Trust Bank on the Katonic platform
 
-Meridian Trust Bank is an invented bank, kept as one small service. This guide puts it inside your own Katonic platform and turns its back-office systems into tools that agents can call.
+Meridian Trust Bank is a simulated bank, kept as one small service. This guide puts it inside your own Katonic platform and turns its back-office systems into tools that agents can call.
 
 What you get when you finish:
 
@@ -173,7 +173,7 @@ Four of the fifteen tools change data: `open_card_dispute`, `block_card`, `reque
 
 ## Check it works
 
-1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (invented)" and lists the nineteen systems with links to their OpenAPI documents and docs pages.
+1. Open the landing page. Open `<the app's address>` in a browser. It is titled "Meridian Trust Bank (simulated)" and lists the nineteen systems with links to their OpenAPI documents and docs pages.
 
    ![The bank's landing page: the nineteen systems](images/23-bank-landing-page.png)
 

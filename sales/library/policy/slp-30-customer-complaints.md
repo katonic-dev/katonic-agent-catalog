@@ -1,8 +1,8 @@
-# SLP-30 Customer complaints (invented)
+# SLP-30 Customer complaints (simulated)
 
-Tarnwell Group (invented). A section of the sales policy.
+Tarnwell Group (simulated). A section of the sales policy.
 
-> Tarnwell Group is invented, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
+> Tarnwell Group is simulated, and so is this document. It is written for demonstration. Nothing here describes a real company, a real rule, a real law or a real country.
 
 **SLP-30 Customer complaints.** A complaint from a customer is opened as a support case and stays open until the customer is told the outcome.
 

@@ -514,7 +514,7 @@ def register(app, ctx: Ctx) -> None:
          "Prioritisation calls it only after the credit controller approves. It takes the latest saved draft for that day "
          "and entity that holds a letter (or the version given), works the list out again, and records a new dunning letter "
          "DUN- for the account first in the order, with its stage, the invoices it names, its fee, pay-by date and the "
-         "letter's text, state unresolved, sent today by the name given. The invented company sends nothing real. Refused "
+         "letter's text, state unresolved, sent today by the name given. The simulated company sends nothing real. Refused "
          "with 409, and nothing sent, when no draft with a letter is saved for the list (\"No draft letter is saved for the "
          "list of 30 Nov 2026. Nothing was sent.\"), when the list's day is not today, when the first account has no stage "
          "due, or when a letter of the same stage to the same customer was sent today. Refused with 422 when no name is "
@@ -555,4 +555,4 @@ def register(app, ctx: Ctx) -> None:
             st.save()
         return {"applied": True, "kind": "change", "letter": rec,
                 "message": f"{lid}, a {letter['stage']} to {letter['customer_id']}, is recorded as sent by {body.sent_by}. "
-                           "Nothing real was sent: the company is invented."}
+                           "Nothing real was sent: the company is simulated."}

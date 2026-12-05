@@ -5,7 +5,7 @@ body { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background
 h1, h2, p, ul { margin: 0; }
 ul { list-style: none; padding: 0; }
 
-.invented { background: #fff4d6; color: #5c4200; border-bottom: 1px solid #ecd9a0; text-align: center; font-size: 13px; padding: 7px 16px; }
+.simulated { background: #fff4d6; color: #5c4200; border-bottom: 1px solid #ecd9a0; text-align: center; font-size: 13px; padding: 7px 16px; }
 
 .top { display: flex; align-items: center; gap: 32px; background: var(--accent); color: #fff; padding: 0 28px; min-height: 60px; }
 .brand { display: flex; align-items: center; gap: 10px; flex: none; }

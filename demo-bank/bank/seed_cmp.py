@@ -40,7 +40,7 @@ def working_days_between(a: date, b: date) -> int:
 
 
 PROCEDURE = {
-    "procedure_id": "MTB-PROC-CMP-1", "title": "Customer complaints procedure (invented)",
+    "procedure_id": "MTB-PROC-CMP-1", "title": "Customer complaints procedure (simulated)",
     "what_is_a_complaint": "Any expression of dissatisfaction about the bank's service, a charge, a payment, a card, a loan or a member of staff, "
                            "by any channel. The customer does not need to use the word complaint.",
     "categories": [
@@ -81,7 +81,7 @@ PROCEDURE = {
                             "money) is handled with priority, by one named person, in a plain and kind tone, with no standard letters, and "
                             "without waiting for the full 15 working days where the customer is in difficulty.",
     "escalation": "After the final response, or after 15 working days without one, the customer may take the complaint to the Meridia Financial "
-                  "Ombudsman Service (invented). The customer must do so within 6 months of the final response. It costs the customer nothing.",
+                  "Ombudsman Service (simulated). The customer must do so within 6 months of the final response. It costs the customer nothing.",
     "logging": "Every complaint has a log entry that gives the category, the dates, the outcome, any redress and the name of the person who "
                "approved the response."}
 

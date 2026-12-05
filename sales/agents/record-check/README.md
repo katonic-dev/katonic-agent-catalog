@@ -53,11 +53,11 @@ The steps will be written here once they have been run on a cluster. None of the
 - **Where staff start it.** In Work Room, Automations, as "Record Check".
 - **The form.** One field, "Opportunity": the opportunity's id.
 - **What a run does.** It takes the message "Check opportunity" with that id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply, word for word.
-- **What else starts it.** A webhook. When an opportunity changes, the arrival `opportunity-updated` calls the workflow's webhook with the opportunity's id. On the invented company, `POST /admin/simulate/opportunity-updated` makes one arrive, numbered from `OPP-1570`.
+- **What else starts it.** A webhook. When an opportunity changes, the arrival `opportunity-updated` calls the workflow's webhook with the opportunity's id. On the simulated company, `POST /admin/simulate/opportunity-updated` makes one arrive, numbered from `OPP-1570`.
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - `OPP-1501`: every row met; the close date is 30 Nov 2026, today, which is not past. Proposal: the record is complete.
 - `OPP-1502`: no product line, a close date of 25 Nov 2026 that has passed, and an amount with no line to equal. Proposal: back to the owner, fields to complete.
@@ -66,7 +66,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - `OPP-1505`: the stage is "on hold", which the stage table does not hold: rules silent. Proposal: the rules do not cover it.
 - `OPP-1599`: the system holds no such opportunity. Two sentences, and nothing is saved.
 
-Everyone and everything in the invented company is invented.
+Everyone and everything in the simulated company is simulated.
 
 ## Where it stops for a person
 

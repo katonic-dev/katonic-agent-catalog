@@ -1,6 +1,6 @@
 ## Table row
 
-| customs | /customs | Import declarations with their document sets and certificates, the invented tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40; the customs holds on each consignee's shipments and HS-1 to HS-6 | 27 |
+| customs | /customs | Import declarations with their document sets and certificates, the simulated tariff, import tax and country list with CU-1 to CU-9; document sets with DR-1 to DR-6; the free zone stock of WHS-41 with its lines, movements, count calendar and FZ-1 to FZ-9; the customer service guide CG-1 to CG-40; the customs holds on each consignee's shipments and HS-1 to HS-6 | 27 |
 
 ## Things to know
 
@@ -10,4 +10,4 @@
 - Percentages are to two decimals and money to the cent, rounded half up. A limit (CU-2's 0.5 per cent, CU-5's and DR-6's 2.0 per cent, FZ-7's 0.5 per cent) is compared exactly, before rounding, and a value on it falls inside.
 - Values of a declaration or a document are kept as printed: a blank word is empty text and a blank figure is empty, and no read fills it from another document.
 - The guide's CG-6 to CG-9 end with the terminal's rules DD-1 to DD-9 they repeat, word for word, and CG-7 and CG-8 take their charges from the terminal's tariffs. `tools/make_guide_documents.py` writes the forty sections as documents in `logistics/library/guide/`.
-- The register holds group 2's parties PTY-1150 to PTY-1169 and the invented countries Ostrenia (QO), Calvaro (QV) and Belmark (QW), each with the names the customs system takes as the same country.
+- The register holds group 2's parties PTY-1150 to PTY-1169 and the simulated countries Ostrenia (QO), Calvaro (QV) and Belmark (QW), each with the names the customs system takes as the same country.

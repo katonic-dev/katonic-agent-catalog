@@ -23,7 +23,7 @@ message: "Prepare the deal approval pack for {{opportunity_id}}."   # what the R
 steps:
   - id: approval
     kind: approval
-    who_may_approve: The approver the discount matrix names for the deal, the first approver the pack names (on the invented company, Saskia Brandreth, the sales director, for OPP-1511)
+    who_may_approve: The approver the discount matrix names for the deal, the first approver the pack names (on the simulated company, Saskia Brandreth, the sales director, for OPP-1511)
     shows: The reply of the third Code step, whole. It holds the table of the seven checks and, under the heading The approval pack, the whole pack, so the approver sees exactly what would be recorded.
     if_declined: Nothing is recorded and the record step does not run. The draft and its pack stay on file at the company with their version, the quote stays not approved, and the run ends with the reply as its result. The approval record keeps who declined, when, and the approver's note.
     # The approval is reached only when the gate (the fourth Code step) let the run go on: the draft was saved as built
@@ -44,8 +44,8 @@ steps:
     inputs:
       opportunity_id: The form's opportunity field, as written.
       draft_version: The saved draft's version, from the gate.
-      approved_by: The name of the approver the pack names first, from the gate (on the invented company, Saskia Brandreth for OPP-1511). Never the workflow, and never the agent.
-    # On the invented company this step sends nothing to the customer and changes no stage: it records DAP-<quote>, the
+      approved_by: The name of the approver the pack names first, from the gate (on the simulated company, Saskia Brandreth for OPP-1511). Never the workflow, and never the agent.
+    # On the simulated company this step sends nothing to the customer and changes no stage: it records DAP-<quote>, the
     # quote approved by the name given on the company date, from the version of the draft.
 result: workflow             # the reply of the third Code step, step 6 of workflow/README.md, given out by step 10; never the approval record
 checks_on_a_cluster:

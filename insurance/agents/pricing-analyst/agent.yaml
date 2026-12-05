@@ -22,7 +22,7 @@ platform:
   tier: reasoning
 
 # Every ratio, trend, premium change and credibility figure is worked out by
-# the invented insurer's portfolio system under its pricing method, and comes
+# the simulated insurer's portfolio system under its pricing method, and comes
 # back with its working. The agent sends the question's own values and reads
 # the answer. It does no sum of its own.
 needs:

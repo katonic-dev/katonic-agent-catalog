@@ -1,12 +1,12 @@
-# Roaming zones and rates (invented)
+# Roaming zones and rates (simulated)
 
-Larkstone Telecom (invented). A document of the catalogue.
+Larkstone Telecom (simulated). A document of the catalogue.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real plan, a real price or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real plan, a real price or a real country.
 
 ## What this document is
 
-The three roaming zones with their countries and rates, and the one calling zone for calls made from Meridia to another country. Every country is invented. A country that no zone lists is in no zone, and no rate is given for it.
+The three roaming zones with their countries and rates, and the one calling zone for calls made from Meridia to another country. Every country is simulated. A country that no zone lists is in no zone, and no rate is given for it.
 
 ## The roaming zones
 

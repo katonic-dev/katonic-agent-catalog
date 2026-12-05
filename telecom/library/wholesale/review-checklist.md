@@ -1,8 +1,8 @@
-# The review checklist (invented)
+# The review checklist (simulated)
 
-Larkstone Telecom (invented). The checklist of the wholesale team.
+Larkstone Telecom (simulated). The checklist of the wholesale team.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
 
 ## What this document is
 

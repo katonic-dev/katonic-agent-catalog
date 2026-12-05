@@ -1,4 +1,4 @@
-// Member website for the Meridian Trust Pension Scheme (invented), with a chat box.
+// Member website for the Meridian Trust Pension Scheme (simulated), with a chat box.
 // The page talks to this server. This server talks to an agent on a Katonic
 // platform through its public chat API (POST /public/v1/chat). The API key
 // stays on the server and is never logged or sent to the page.
@@ -40,7 +40,7 @@ const NO_AGENT = "No agent is connected. Set KATONIC_BASE_URL, KATONIC_API_KEY a
 const UNREACHABLE = "The assistant did not answer. Try again, or call member services.";
 
 // ---- Stand-in answers (PORTAL_DEMO=true) ----
-// Every figure is as the invented bank's fund system holds it for member MEM-5001
+// Every figure is as the simulated bank's fund system holds it for member MEM-5001
 // at its starting data (prices dated 31 Oct 2026).
 const STAND_IN_LABEL = "Stand-in answer (fixed text, not from an agent)";
 const STAND_IN = [

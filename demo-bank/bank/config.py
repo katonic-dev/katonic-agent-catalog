@@ -13,8 +13,8 @@ from pathlib import Path
 log = logging.getLogger("demo-bank")
 
 BANK_NAME = "Meridian Trust Bank"
-INVENTED_NOTICE = (
-    "Meridian Trust Bank is invented, and so is every person, company, account "
+SIMULATED_NOTICE = (
+    "Meridian Trust Bank is simulated, and so is every person, company, account "
     "and record in this service. Nothing here describes a real bank or a real customer."
 )
 SEED = 20260101

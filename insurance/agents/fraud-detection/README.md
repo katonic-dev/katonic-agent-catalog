@@ -51,7 +51,7 @@ To build it:
 
 ## Try it
 
-Against the invented insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`:
 
 - `CLM-6201`: a clean claim. No indicator is met. Proposal: no referral.
 - `CLM-6202`: every figure is close to its threshold and none reaches it: 34 days, 2 earlier claims, 2 claims with one repairer, 91.0 percent of the sum insured. The bank account is also on a claim by a person recorded at the claimant's own address, who is not counted. No indicator is met.
@@ -62,7 +62,7 @@ Against the invented insurer at its starting data, started with `INSURER_TODAY=2
 - `CLM-6207`: 9 days after the start of the policy period, and an estimate at 98.0 percent of the sum insured. FI-1 and FI-6 are met.
 - `CLM-6208`: another person on the records has the claimant's name and another date of birth. That person's three claims are not the claimant's. No indicator is met.
 
-Everyone and everything in the invented insurer is invented.
+Everyone and everything in the simulated insurer is simulated.
 
 ## Where it stops for a person
 

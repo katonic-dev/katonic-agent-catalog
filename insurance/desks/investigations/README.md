@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for an insurer's investigator. Two kinds of case sit in one queue. A new claim is set against the insurer's own numbered indicators before anything is paid. A claim that a handler has referred to the desk gets a case file: the parties, their earlier claims, the links to other claims and parties, and the public notices that name a person on the claim. Each kind goes to its own agent. The investigator decides.
 
-Thornmere Mutual Insurance (an invented insurer in the invented country Meridia), its claimants, its claims, its parties, its repairers and its public notices are invented. Nothing here is a finding about a claim or about any person.
+Thornmere Mutual Insurance (a simulated insurer in the simulated country Meridia), its claimants, its claims, its parties, its repairers and its public notices are simulated. Nothing here is a finding about a claim or about any person.
 
 ## The wording of this desk
 
@@ -13,7 +13,7 @@ The wording is the point of this desk. No label, button, hint, notice or stand-i
 - A public notice about a party is a public record of what it says. Nothing is drawn from it about the claim. A notice about another person of the same name says nothing about the party, and what it says is not set out.
 - A decision on this desk is the investigator's own. It is not a finding. It declines no claim, holds no payment and contacts nobody.
 
-Two places hold words the desk cannot change. The first agent's reply has the fixed heading "Draft fraud referral. For the investigator. Not issued." It is shown only when the folded part "The draft as the agent wrote it" is opened. The case file of CLM-6304 quotes an invented court list in the list's own words, as the agent's instructions ask, with the note "A public record of what it says. Not a finding about this claim."
+Two places hold words the desk cannot change. The first agent's reply has the fixed heading "Draft fraud referral. For the investigator. Not issued." It is shown only when the folded part "The draft as the agent wrote it" is opened. The case file of CLM-6304 quotes a simulated court list in the list's own words, as the agent's instructions ask, with the note "A public record of what it says. Not a finding about this claim."
 
 ## The two kinds of case
 
@@ -126,7 +126,7 @@ Each agent folder's `instructions.md` and the matching `routing` instruction in 
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one reply for each demo case, keyed by the case title. Each is the right answer of the invented insurer's scenario list in the agent's own reply shape, and every id, date, amount, count and sentence in it is what the invented insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from this folder's `demo-replies.json`, one reply for each demo case, keyed by the case title. Each is the right answer of the simulated insurer's scenario list in the agent's own reply shape, and every id, date, amount, count and sentence in it is what the simulated insurer returns when it is started with the date 26 November 2026. Each reply says that it comes from the stand-in and that nothing was saved.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/insurance/desks/investigations/desk.config.json node demo/fake-platform.js

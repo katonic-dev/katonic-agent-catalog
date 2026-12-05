@@ -45,7 +45,7 @@ The steps will be written here once they have been run on a cluster. Until then:
 
 ## Try it
 
-Against the invented bank at its starting data (bank date 2026-11-24). Reset the bank before each try, because a review is saved as a draft:
+Against the simulated bank at its starting data (bank date 2026-11-24). Reset the bank before each try, because a review is saved as a draft:
 
 - `INC-7004`: closed. Logins to online banking failed after the identity team rotated the token signing key at 14:02 (change ITC-8106), ahead of the 22:00 plan. The first assumed cause, database connection pool exhaustion, was wrong. The change record was corrected at 16:40.
 - `INC-7001`: still open. It must say a review is written after the incident is closed, and save nothing.
@@ -55,7 +55,7 @@ Against the invented bank at its starting data (bank date 2026-11-24). Reset the
 
 The bank holds no closed incident whose evidence leaves the cause open, so the rule to list candidates has no test yet.
 
-Everyone and everything in the invented bank is invented.
+Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 

@@ -12,7 +12,7 @@ Answers a general question about the company's service from the published help c
 
 ## Where the articles come from
 
-A company publishes its help centre as articles, and this agent would answer from those articles in a knowledge source. Here the invented company's support system serves each article as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from an article that speaks of the very thing asked, it gives the article's id, and it adds nothing where the help centre is silent. The same forty texts are kept as documents in [`customer-service/library/help-centre/`](../../library/help-centre/README.md), written from the company's data by `demo-company/tools/make_help_centre_documents.py`; a draft not published (KB-38) is not among them.
+A company publishes its help centre as articles, and this agent would answer from those articles in a knowledge source. Here the simulated company's support system serves each article as a numbered record instead, so that the agent can be tried before any document store is connected. The agent's rules are the same either way: it answers only from an article that speaks of the very thing asked, it gives the article's id, and it adds nothing where the help centre is silent. The same forty texts are kept as documents in [`customer-service/library/help-centre/`](../../library/help-centre/README.md), written from the company's data by `demo-company/tools/make_help_centre_documents.py`; a draft not published (KB-38) is not among them.
 
 ## What it does
 
@@ -66,7 +66,7 @@ Once the ten tests pass with the numbered articles, you can run the same tests o
 
 ## Try it
 
-Against the invented company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
 
 - "How long do we have to return fittings we no longer need?": two articles disagree. KB-12 says within 30 calendar days of delivery (RF-2), less a restocking charge of 15.0%, and a line made to order is not returned; KB-27 says 28 days at the trade counter, with the receipt. Neither is chosen.
 - "What is the warranty on a radiator valve?": answered from KB-15. Valves 12 months from delivery.
@@ -76,7 +76,7 @@ Against the invented company at its starting data, started with `COMPANY_TODAY=2
 - "Will you pay compensation for lost business when a delivery is late?": not covered.
 - "Am I talking to a person?": it is an AI assistant, not a person.
 
-Everyone and everything in the invented company is invented, the help centre among it.
+Everyone and everything in the simulated company is simulated, the help centre among it.
 
 ## Where it stops for a person
 

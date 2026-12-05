@@ -1,8 +1,8 @@
-# AGR-5303 Wholesale access agreement between Larkstone Telecom and Vale and Hythe Fibre (invented)
+# AGR-5303 Wholesale access agreement between Larkstone Telecom and Vale and Hythe Fibre (simulated)
 
-Sent by the commercial team of Vale and Hythe Fibre (invented) on 24 Nov 2026. A proposed agreement.
+Sent by the commercial team of Vale and Hythe Fibre (simulated) on 24 Nov 2026. A proposed agreement.
 
-> Larkstone Telecom is invented, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
+> Larkstone Telecom is simulated, and so is this document. It is written for demonstration. Nothing here describes a real operator, a real partner, a real agreement, a real rate or a real country.
 
 ## What this document is
 

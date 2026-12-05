@@ -1,5 +1,5 @@
 {
-  "$comment": "What makes the generic case desk the loss prevention desk of Rowanmere Group. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Three kinds of case sit in one queue, and each goes to its own agent: Flagged order, Till audit, Stock loss. The desk records what a person decided and calls no operation of the retailer. Rowanmere Group, its customers, its colleagues and every record are invented.",
+  "$comment": "What makes the generic case desk the loss prevention desk of Rowanmere Group. Start it with DESK_CONFIG pointing at this file. Needs the case desk engine that reads the routing key. Three kinds of case sit in one queue, and each goes to its own agent: Flagged order, Till audit, Stock loss. The desk records what a person decided and calls no operation of the retailer. Rowanmere Group, its customers, its colleagues and every record are simulated.",
   "desk": {
     "id": "loss-prevention",
     "name": "Loss prevention desk",
@@ -35,7 +35,7 @@
     "noTextNote": "No records were supplied with this case. Say so under the heading \"Summary\", write no table, and write the last line as: Proposal: ask again: the case came with no records.",
     "askPlaceholder": "For example: which record did you set row 1 against?",
     "searchPlaceholder": "Search by number, site or kind",
-    "demoNote": "Demo data: Rowanmere Group, its customers, its colleagues and every order, till row and stock count are invented.",
+    "demoNote": "Demo data: Rowanmere Group, its customers, its colleagues and every order, till row and stock count are simulated.",
     "listFields": [
       "kind"
     ],

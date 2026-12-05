@@ -1,4 +1,4 @@
-"""Builds cases.json for the recall desk from the invented retailer's own records.
+"""Builds cases.json for the recall desk from the simulated retailer's own records.
 
 Three cases, as the retailer's stock system holds them when the retailer's date is 24 November 2026:
 the recalled batch BT-44031, and two more recalls with a smaller reach. The seed holds one recalled
@@ -21,7 +21,7 @@ Usage, from anywhere:
 
 The test demo-retailer/tests/test_recall_desk_cases.py runs the same comparison, and builds every case
 again from what the service returns.
-Rowanmere Group is invented, and so is every record.
+Rowanmere Group is simulated, and so is every record.
 """
 
 from __future__ import annotations
@@ -40,11 +40,11 @@ RETAILER_DATE = date(2026, 11, 24)
 ARRIVALS = 2
 KIND = "Recalled batch"
 
-COMMENT = ("Three invented cases for the demo: the recalled batch BT-44031 and two recalls with a smaller reach, BT-90001 and "
+COMMENT = ("Three simulated cases for the demo: the recalled batch BT-44031 and two recalls with a smaller reach, BT-90001 and "
            "BT-90002, which are the first two recalls the retailer's seed makes when one arrives. Made by make_cases.py "
-           "from the records the invented retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: "
+           "from the records the simulated retailer (demo-retailer) holds at retailer date 2026-11-24. Do not edit by hand: "
            "change the service's seed and run the script. Rowanmere Group, its suppliers, its customers, its colleagues "
-           "and every record are invented.")
+           "and every record are simulated.")
 
 
 def words(value: str) -> str:

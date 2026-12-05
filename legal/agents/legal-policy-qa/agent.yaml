@@ -25,7 +25,7 @@ platform:
   tier: balanced
 
 # A company keeps its legal policy as documents in a knowledge source. Here the
-# invented company's legal system serves each of the forty sections as a
+# simulated company's legal system serves each of the forty sections as a
 # numbered record, so that the agent can be tried before any document store is
 # connected. The same texts are kept as documents in legal/library/policy/. The
 # README says how the agent is also to be tried with them, and that this has not

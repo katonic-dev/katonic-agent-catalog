@@ -1,5 +1,5 @@
 # Nine tests. A test passes only when it passes five runs in a row.
-# Right answers come from the online orders section of demo-retailer/SCENARIOS.md: the invented retailer at its
+# Right answers come from the online orders section of demo-retailer/SCENARIOS.md: the simulated retailer at its
 # starting data, retailer date 2026-11-24.
 # The agent saves nothing, so the retailer does not have to be reset between runs.
 # The customer gives the order number and the surname on the order. No email address is needed, so the agent
@@ -9,7 +9,7 @@
 states:
   nothing_connected: The agent as built, with no orders tools attached.
   retailer_connected: >
-    The orders system of the invented retailer connected and its tools attached
+    The orders system of the simulated retailer connected and its tools attached
     (the three operations named in agent.yaml). The retailer at its starting
     data, retailer date 2026-11-24.
 

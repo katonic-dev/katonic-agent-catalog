@@ -17,7 +17,7 @@
 states:
   nothing_connected: The agent as built, with no customer system tools attached.
   utility_connected: >
-    The customer system of the invented utility connected and the agent's
+    The customer system of the simulated utility connected and the agent's
     three tools attached. The utility started with UTILITY_TODAY=2026-11-30.
 
 tests:
