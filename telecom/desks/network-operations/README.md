@@ -19,7 +19,7 @@ The desk sends the agent one message: the instruction for the kind, then the cas
 
 The desk decides nothing about the network. A decision on the desk records that a person takes, sends back or sets aside the agent's draft.
 
-- **"Add to the ticket" records the engineer's decision in the register.** It does not call the operator's `add_trouble_ticket_note` or `update_trouble_ticket_status`. The engineer adds the summary to the ticket in the assurance system.
+- **"Add to the ticket" records the engineer's decision in the register.** It does not call the operator's `add_trouble_ticket_note` or `update_trouble_ticket_status`. The summary reaches the ticket as a note through the approval step of the [Trouble Ticket Enrichment workflow](../../agents/trouble-ticket-enrichment/workflow.yaml): the engineer who owns the ticket approves the run there, and only then does the workflow's own step add the summary of the saved draft, word for word. An edit made on the desk stays in the register and does not reach the ticket.
 - The desk names no cause and closes no ticket.
 - **"Take the next step" records the support engineer's decision in the register.** It does not call the operator's `approve_line_test` or `approve_field_visit`, and it raises nothing to network operations. A line test or a visit that Fault Diagnosis asked for waits in the assurance system until the support engineer approves it there.
 - "Accept the draft" issues nothing and sends the review to nobody. The incident manager owns the findings and the actions.
@@ -77,7 +77,7 @@ A gap is red, not amber: it is a time limit that the system's own figure says wa
 
 | Kind | Decision | What it records |
 |---|---|---|
-| Ticket | Add to the ticket | The engineer takes the summary for the ticket. The desk adds nothing to the ticket and changes no status |
+| Ticket | Add to the ticket | The engineer takes the summary for the ticket. The desk adds nothing to the ticket and changes no status: the note reaches the ticket through the workflow's approval step, not through this decision |
 | Fault | Take the next step | The support engineer takes the next step the diagnosis names, with a note on which and on any request approved in the assurance system. The desk approves no request, runs no test, books no visit and raises nothing to network operations |
 | Incident review | Accept the draft | The incident manager accepts the draft review. Nothing is issued and the review goes to nobody |
 | Security alert | Open an investigation | What the investigation is to look at. The desk blocks nothing and closes no alert |
@@ -85,7 +85,7 @@ A gap is red, not amber: it is a time limit that the system's own figure says wa
 | All four | Send back | The reason, which the agent sees. The agent drafts again and the new version comes back for review |
 | Ticket, Fault, Incident review | No action | The reason. The draft is set aside and nothing changes on the ticket, the fault or the incident |
 
-The server refuses a decision the kind does not offer. The person who entered a case by hand cannot decide it. No button is marked "Agent's proposal". A proposal of a ticket or a security alert names the next step of the engineer or the security team, such as "check change CHG-9020 first" or "settle which source address is right first", and that step is taken in their own tools, not as a decision of this desk. The incident manager's two proposals name who the draft is for.
+The server refuses a decision the kind does not offer. The person who entered a case by hand cannot decide it. No button is marked "Agent's proposal". A proposal of a ticket or a security alert names the next step of the engineer or the security team, such as "check change CHG-9020 first" or "settle which source address is right first", and that step is taken in their own tools, not as a decision of this desk. Whether a ticket's summary is added to the ticket is decided at the approval step of the Trouble Ticket Enrichment workflow, not on this desk. The incident manager's two proposals name who the draft is for.
 
 ### A short reply
 

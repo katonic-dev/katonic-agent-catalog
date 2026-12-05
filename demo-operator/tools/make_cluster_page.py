@@ -255,7 +255,7 @@ def page() -> str:
     add("Things to know:")
     add("")
     add("- **A workflow with an approval step.** After the reply comes an approval by the person the table of step 3 names, then the step that calls the held tool with the version of the draft the save step returned. The tester never approves or declines a run: a person approves one and declines one, and what the operator holds after each is checked.")
-    add("- **A run that drafts nothing ends before the save.** A record the system does not hold, or a case with nothing due, gives nothing to approve and nothing to send.")
+    add("- **A run that drafts nothing ends before the save.** A record the system does not hold, or a case with nothing due, gives nothing to approve, and the held step after the approval does not run: nothing is sent and nothing is added to a record.")
     add("- **A start by a call.** Where the operator has no arrival for the case, start the workflow by hand to show a start by a call.")
     add("- **A start by a clock.** After a test start, pause the schedule, and check after every publish that it is still paused.")
     add("- **A start by an event.** Point a subscription (`POST <operator>/admin/subscriptions`) at the workflow's webhook and send the arrival, for example `POST <operator>/admin/simulate/trouble-ticket`. On a cluster the operator sends events only to a public `https` address, unless the host is listed in the operator's setting `OPERATOR_WEBHOOK_HOSTS`. Setting it means deploying the operator again, which puts its data back to the start: do it when no test is running.")

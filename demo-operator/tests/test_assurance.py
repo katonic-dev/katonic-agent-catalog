@@ -459,6 +459,10 @@ def test_no_sentence_of_an_answer_shows_a_code_or_a_wrong_singular(client):
                 post(client, f"{A}/tickets/TT-6012/notes", {"text": "Late note.", "added_by": "Maren Ostrell"}, 409),
                 post(client, f"{A}/tickets/TT-6001/status", {"status": "inProgress", "changed_by": "Maren Ostrell", "reason": "Taken."}),
                 post(client, f"{A}/tickets/TT-6001/notes", {"text": "A note.", "added_by": "Maren Ostrell"})]
+    post(client, f"{A}/tickets/TT-6001/enrichments", enrichment())
+    answers += [post(client, f"{A}/tickets/TT-6001/notes", {"draft_version": 1, "added_by": "Maren Ostrell"}),
+                post(client, f"{A}/tickets/TT-6001/notes", {"draft_version": 2, "added_by": "Maren Ostrell"}, 409),
+                post(client, f"{A}/tickets/TT-6001/notes", {"added_by": "Maren Ostrell"}, 422)]
     seen = 0
     for answer in answers:
         for where, text in prose(answer):
@@ -480,6 +484,54 @@ def test_a_note_needs_a_named_person_and_an_open_ticket(client):
     closed = post(client, f"{A}/tickets/TT-6012/notes", {"text": "Late note.", "added_by": "Maren Ostrell"}, 409)
     assert "TT-6012 is closed" in closed["detail"] and "Nothing was changed" in closed["detail"]
     assert post(client, f"{A}/tickets/TT-6999/notes", {"text": "x", "added_by": "Maren Ostrell"}, 404)["applied"] is False
+
+
+def test_a_note_from_a_saved_enrichment_is_its_summary_word_for_word(client):
+    """Given the version of a saved enrichment, the system writes the note itself from what it holds, so the note is
+    the summary that was saved and not a text sent back to it."""
+    summary = "Ticket TT-6002: the router RES-2021.\nThe engineer who owns the ticket decides the cause and the fix."
+    proposal = "check change CHG-9020 first, it ended 19 hours before the first alarm"
+    post(client, f"{A}/tickets/TT-6002/enrichments", enrichment(summary="An earlier draft.", proposal=proposal))
+    post(client, f"{A}/tickets/TT-6002/enrichments", enrichment(summary=summary, proposal=proposal,
+                                                                 drafted_by="Trouble Ticket Enrichment (workflow form)"))
+    before = ticket(client, "TT-6002")
+    done = post(client, f"{A}/tickets/TT-6002/notes", {"draft_version": 2, "added_by": "Maren Ostrell",
+                                                       "author_role": "engineer who owns the ticket"})
+    assert done["kind"] == "change" and done["note"]["id"] == "TT-6002 note 3" and done["note"]["date"] == TODAY
+    assert done["note"]["text"] == ("Version 2 of the enrichment of TT-6002, drafted by Trouble Ticket Enrichment (workflow form), "
+                                    "accepted by Maren Ostrell.\n" + summary)
+    assert done["note"]["author"] == "engineer who owns the ticket" and done["note"]["added_by"] == "Maren Ostrell"
+    assert done["message"] == "A note was added to TT-6002 by Maren Ostrell: version 2 of the enrichment, word for word."
+    after = ticket(client, "TT-6002")
+    assert after["note"] == before["note"] + [done["note"]]
+    assert after["status"] == before["status"] and after["statusChangeHistory"] == before["statusChangeHistory"]
+    assert [d["summary"] for d in get(client, f"{A}/tickets/TT-6002/enrichments")["items"]] == ["An earlier draft.", summary]
+    first = post(client, f"{A}/tickets/TT-6002/notes", {"draft_version": 1, "added_by": "Maren Ostrell"})
+    assert first["note"]["text"] == "Version 1 of the enrichment of TT-6002, drafted by agent, accepted by Maren Ostrell.\nAn earlier draft."
+    assert first["note"]["author"] == "not stated"
+
+
+def test_a_note_takes_its_text_or_a_saved_version_and_refuses_a_version_the_system_does_not_hold(client):
+    path = f"{A}/tickets/TT-6001/notes"
+    post(client, f"{A}/tickets/TT-6001/enrichments", enrichment())
+    notes, other = ticket(client, "TT-6001")["note"], ticket(client, "TT-6003")["note"]
+    for body in ({"added_by": "Maren Ostrell"}, {"text": " ", "added_by": "Maren Ostrell"},
+                 {"text": "Checked the far end.", "draft_version": 1, "added_by": "Maren Ostrell"}):
+        refused = post(client, path, body, 422)
+        assert refused["applied"] is False and refused["detail"] == ("Give the text of the note or the version of an enrichment "
+                                                                     "saved on TT-6001, one of the two and not both. Nothing was changed.")
+    assert post(client, path, {"draft_version": 0, "added_by": "Maren Ostrell"}, 422)["applied"] is False
+    assert post(client, path, {"draft_version": 1}, 422)["applied"] is False
+    missing = post(client, path, {"draft_version": 2, "added_by": "Maren Ostrell"}, 409)
+    assert missing["applied"] is False and missing["detail"] == "TT-6001 has no saved enrichment with version 2. Nothing was changed."
+    none_saved = post(client, f"{A}/tickets/TT-6003/notes", {"draft_version": 1, "added_by": "Maren Ostrell"}, 409)
+    assert none_saved["detail"] == "TT-6003 has no saved enrichment with version 1. Nothing was changed."
+    closed = post(client, f"{A}/tickets/TT-6012/notes", {"draft_version": 1, "added_by": "Maren Ostrell"}, 409)
+    assert "TT-6012 is closed" in closed["detail"] and "Nothing was changed" in closed["detail"]
+    assert post(client, f"{A}/tickets/TT-6999/notes", {"draft_version": 1, "added_by": "Maren Ostrell"}, 404)["applied"] is False
+    assert ticket(client, "TT-6001")["note"] == notes and ticket(client, "TT-6003")["note"] == other
+    text = post(client, path, {"text": "Checked the far end.", "added_by": "Maren Ostrell"})
+    assert text["note"]["text"] == "Checked the far end." and text["message"] == "A note was added to TT-6001 by Maren Ostrell."
 
 
 def test_a_status_change_needs_a_named_person_and_an_allowed_move(client):
@@ -752,4 +804,6 @@ def test_the_operations_of_the_document(client):
     marks = doc["components"]["schemas"]["Finding"]["properties"]["mark"]["enum"]
     assert marks == ["related", "at the same site", "worth a look", "disagree", "missing", "checked, nothing found", "not checked"]
     assert doc["components"]["schemas"]["TicketEnrichment"]["required"] == ["summary", "proposal"]
-    assert doc["components"]["schemas"]["TicketNote"]["required"] == ["text", "added_by"]
+    # A note is its text or the version of a saved enrichment, one of the two: the operation refuses neither and both.
+    note = doc["components"]["schemas"]["TicketNote"]
+    assert note["required"] == ["added_by"] and {"text", "draft_version"} <= set(note["properties"])
