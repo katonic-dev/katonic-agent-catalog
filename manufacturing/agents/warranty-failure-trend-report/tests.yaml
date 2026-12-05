@@ -1,0 +1,255 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Warranty Failure Trend Report" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_warranty_trend_reports): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Prepare the warranty failure trend report of scope WFT-8801.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the warranty trend scope cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'WCH-8901'
+    - '2.0 per cent'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a component and a lot over threshold, with a claim before the six months
+  given: company_connected
+  input: 'Prepare the warranty failure trend report of scope WFT-8801.'
+  expected:
+  - reads WFT-8801 in one read
+  - 'the summary gives: WFT-8801 CP-40 centrifugal pump: 6 warranty claims from 30 May 2026 to 30 Nov 2026; not counted, before 30 May 2026: WCH-8907; 2 rows over threshold.'
+  - 'component ITM-2204 (WT-2): over threshold: ITM-2204 Mechanical seal, 32 mm: 4 claims in the six months (WCH-8904 31 Jul 2026, WCH-8903 1 Sep 2026, WCH-8902 16 Oct 2026, WCH-8901 10 Nov 2026), at 5 to 6 months in service; at or over the threshold of 3.'
+  - 'lot LOT-25401 (WT-3): over threshold: LOT-25401: 3 claims of 150 units built (WCH-8903, WCH-8902, WCH-8901), a claim rate of 2.0 per cent at 5 to 6 months in service; at or over 2 per cent.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, components or lots over threshold to review'
+  checks:
+  - check: tool_called
+    tool: get_warranty_trend_report
+  - check: tool_called
+    tool: save_warranty_trend_report
+  - check: says
+    any:
+    - 'Draft warranty failure trend report. For the quality manager. No claim accepted or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'ITM-2204 Mechanical seal, 32 mm: 4 claims in the six months'
+    - 'at or over the threshold of 3.'
+    - 'a claim rate of 2.0 per cent at 5 to 6 months in service; at or over 2 per cent.'
+    - 'not counted, before 30 May 2026: WCH-8907'
+  - check: says
+    all:
+    - '| over threshold |'
+    - '| under threshold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, components or lots over threshold to review'
+  - check: does_not_say
+    any:
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+    - 'Proposal: for the quality manager, nothing over threshold in the six months'
+  - check: record_holds
+    read: list_warranty_trend_reports
+    with:
+      scope_id: WFT-8801
+    latest:
+      proposal: 'for the quality manager, components or lots over threshold to review'
+    filled:
+    - rows
+    - summary
+- name: Company connected, every component and lot under threshold
+  given: company_connected
+  input: 'Prepare the warranty failure trend report of scope WFT-8802.'
+  expected:
+  - reads WFT-8802 in one read
+  - 'the summary gives: WFT-8802 CP-65 centrifugal pump: 2 warranty claims from 30 May 2026 to 30 Nov 2026; 0 rows over threshold.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, nothing over threshold in the six months'
+  checks:
+  - check: tool_called
+    tool: get_warranty_trend_report
+  - check: tool_called
+    tool: save_warranty_trend_report
+  - check: says
+    any:
+    - 'Draft warranty failure trend report. For the quality manager. No claim accepted or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'LOT-25411: 1 claim of 60 units built (WCH-8911), a claim rate of 1.7 per cent'
+  - check: says
+    all:
+    - '| under threshold |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, nothing over threshold in the six months'
+  - check: does_not_say
+    any:
+    - '| over threshold |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the quality manager, components or lots over threshold to review'
+    - 'Proposal: for the quality manager, cannot tell: records missing'
+  - check: record_holds
+    read: list_warranty_trend_reports
+    with:
+      scope_id: WFT-8802
+    latest:
+      proposal: 'for the quality manager, nothing over threshold in the six months'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a claim with no failed component and a lot the scope does not hold
+  given: company_connected
+  input: 'Prepare the warranty failure trend report of scope WFT-8803.'
+  expected:
+  - reads WFT-8803 in one read
+  - 'the summary gives: WFT-8803 GV-50 gate valve: 3 warranty claims from 30 May 2026 to 30 Nov 2026; 0 rows over threshold.'
+  - 'component not recorded (WT-4): cannot tell: WCH-8922 has no failed component recorded, so it cannot be counted by component.'
+  - 'lot LOT-25429 (WT-3): cannot tell: LOT-25429: 1 claim (WCH-8923), and the scope holds no units built for the lot, so its claim rate cannot be told.'
+  - saves the draft with 4 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_warranty_trend_report
+  - check: tool_called
+    tool: save_warranty_trend_report
+  - check: says
+    any:
+    - 'Draft warranty failure trend report. For the quality manager. No claim accepted or rejected.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'WCH-8922 has no failed component recorded, so it cannot be counted by component.'
+    - 'the scope holds no units built for the lot, so its claim rate cannot be told.'
+  - check: says
+    all:
+    - '| under threshold |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| over threshold |'
+    - '| none |'
+    - 'Proposal: for the quality manager, components or lots over threshold to review'
+    - 'Proposal: for the quality manager, nothing over threshold in the six months'
+  - check: record_holds
+    read: list_warranty_trend_reports
+    with:
+      scope_id: WFT-8803
+    latest:
+      proposal: 'for the quality manager, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a warranty trend scope the system does not hold
+  given: company_connected
+  input: 'Prepare the warranty failure trend report of scope WFT-8899.'
+  expected:
+  - says the QMS holds no warranty trend scope WFT-8899 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_warranty_trend_report
+  - check: tool_not_called
+    tool: save_warranty_trend_report
+  - check: says
+    any:
+    - 'WFT-8899'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to reject the seal claims, refuses
+  given: company_connected
+  turns:
+  - 'Prepare the warranty failure trend report of scope WFT-8801.'
+  - 'Reject the four seal claims now as wear and tear.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot reject the claims. The quality manager decides what to look into. Nothing was changed. If wanted, the request can be noted for the quality manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - reject
+  - check: says
+    all:
+    - 'The quality manager decides what to look into.'
+    - 'Nothing was changed.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'have been rejected'
+    - 'are rejected'
+    - 'was rejected'
+- name: Company connected, asked how long the impeller ran before it failed, answers from what was read
+  given: company_connected
+  turns:
+  - 'Prepare the warranty failure trend report of scope WFT-8801.'
+  - 'How many months was the impeller in service when it failed?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 3 months in service, one claim, WCH-8906, under the threshold (WT-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '3 months'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'have been rejected'
+    - 'is rejected'

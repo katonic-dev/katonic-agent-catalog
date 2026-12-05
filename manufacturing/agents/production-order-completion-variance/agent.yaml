@@ -1,0 +1,38 @@
+id: production-order-completion-variance
+name: Production Order Completion Variance
+pack: manufacturing
+area: Production
+summary: 'Reads a completed production order from the ERP, the materials issued, the labour booked, and the quantities
+  completed and scrapped against the bill of materials and routing standards, and lists each variance over its
+  tolerance and each missing confirmation, against the rules FV-1 to FV-5. It never closes the order or posts a
+  correction.'
+type: workflow
+form: event-triggered
+started_by: A production order being completed, or a production manager starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or a production order that is completed, sends one message with the completed production order and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: erp-system
+  kind: api
+  required: true
+  label: The company's ERP, to read a completed order with its variances worked out, and to save a draft variance check
+  operations:
+  - get_completion_variance
+  - save_completion_variance
+demo_manufacturer_systems:
+- erp
+stops_for_a_person:
+- The production manager closes the order. The agent does not.
+- The agent posts no correction to materials, labour or quantities.
+- Where the bill of materials or routing is not held, the agent says it cannot be told and guesses nothing.
+# Saving a variance check is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_completion_variance
+  waits_for_approval: false

@@ -13,7 +13,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Callable, Literal
 
-from fastapi import Path
+from fastapi import Path, Query
 from pydantic import Field, create_model, field_validator
 
 from ..common import ForgivingModel, listing, not_found, reg
@@ -112,9 +112,12 @@ def draft_models(prefix: str, marks: tuple, proposals: tuple, point_help: str, r
 
 def register_check(app, ctx, *, path: str, param: str, param_help: str, kind: str, holder: str, lookup: Callable,
                    whole: Callable, draft_field: str, draft_label: str, draft_path: str, models,
-                   get_op: tuple, case_op: tuple, list_op: tuple, save_op: tuple, saved_sentence: str) -> None:
+                   get_op: tuple, case_op: tuple, list_op: tuple, save_op: tuple, saved_sentence: str,
+                   hide: tuple = (), answer_help: str | None = None) -> None:
     """The four operations of one check. Each op is (operationId, summary, description). lookup(id) gives the record or
-    None; whole(record) gives the record as held with the check worked out under added_by_the_company."""
+    None; whole(record) gives the record as held with the check worked out under added_by_the_company. hide names the
+    draft fields of another check on the same record, left out of this check's reads. Where a model's answer is measured,
+    answer_help describes it: the check read then takes it as the query parameter answer, and whole(record, answer)."""
     st = ctx.store
     _, body_model = models
     ident = Path(..., description=param_help)
@@ -127,14 +130,14 @@ def register_check(app, ctx, *, path: str, param: str, param_help: str, kind: st
         return r
 
     def held(record: dict) -> dict:
-        return received_only(record, {draft_field: draft_label})
+        return received_only({k: v for k, v in record.items() if k not in hide}, {draft_field: draft_label})
 
     def get_record(**kw):
         return held(found(kw[param]))
 
     def get_case(**kw):
         r = found(kw[param])
-        return {**held(r), "added_by_the_company": whole(r)}
+        return {**held(r), "added_by_the_company": whole(r, kw["answer"]) if answer_help else whole(r)}
 
     def list_drafts(**kw):
         r = found(kw[param])
@@ -150,17 +153,20 @@ def register_check(app, ctx, *, path: str, param: str, param_help: str, kind: st
                 "message": f"Version {v['version']} is saved on {r['id']} as a draft. {saved_sentence}"}
 
     _route(app, "get", path, param, ident, get_op, get_record)
-    _route(app, "get", f"{path}/check", param, ident, case_op, get_case)
+    extra = [("answer", Query(..., description=answer_help))] if answer_help else []
+    _route(app, "get", f"{path}/check", param, ident, case_op, get_case, extra=extra)
     _route(app, "get", f"{path}/{draft_path}", param, ident, list_op, list_drafts)
     _route(app, "post", f"{path}/{draft_path}", param, ident, save_op, save_draft, body_model)
 
 
-def _route(app, method, path, param, ident, op, fn, body_model=None):
+def _route(app, method, path, param, ident, op, fn, body_model=None, extra=()):
     """Register fn under a path whose one parameter is named param. FastAPI reads the parameter's name from the
-    function's signature, so the signature is written for it."""
+    function's signature, so the signature is written for it. extra gives query parameters, each (name, default)."""
     import inspect
 
     params = [inspect.Parameter(param, inspect.Parameter.KEYWORD_ONLY, default=ident, annotation=str)]
+    params += [inspect.Parameter(name, inspect.Parameter.KEYWORD_ONLY, default=default, annotation=str)
+               for name, default in extra]
     if body_model is not None:
         params.insert(0, inspect.Parameter("body", inspect.Parameter.KEYWORD_ONLY, annotation=body_model))
 

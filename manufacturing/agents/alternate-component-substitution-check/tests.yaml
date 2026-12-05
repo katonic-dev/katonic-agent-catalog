@@ -1,0 +1,412 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Alternate Component Substitution Check" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_substitution_checks): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Check alternate component proposal ALT-8101.'
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the alternate component proposal cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'ITM-2208'
+    - 'POR-6201'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, an approved alternate, with the assembly and open orders it touches
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8101.'
+  expected:
+  - reads ALT-8101 in one read
+  - 'the summary gives: ALT-8101: ITM-2208 Casing gasket, CP-40, graphite proposed for ITM-2207 Casing gasket, CP-40 by EMP-401 Odette Varnell on 27 Nov 2026; touches 1 assembly and 5 open orders.'
+  - saves the draft with 9 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'engineering approved on 21 Oct 2026'
+    - 'POR-6201, open, 100 of ITM-2207'
+    - 'needs 20 of ITM-2207'
+  - check: says
+    all:
+    - '| approved |'
+    - '| touched |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, ready to decide, with what the substitution touches'
+  - check: does_not_say
+    any:
+    - '| not approved |'
+    - '| none |'
+    - '| cannot tell |'
+    - 'Proposal: for the engineering change board, approvals missing before substitution'
+    - 'Proposal: for the engineering change board, cannot tell: records missing'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8101
+    latest:
+      proposal: 'for the engineering change board, ready to decide, with what the substitution touches'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a part approval only submitted
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8102.'
+  expected:
+  - reads ALT-8102 in one read
+  - 'the summary gives: ALT-8102: ITM-2215 Mechanical seal, 45 mm, silicon carbide proposed for ITM-2214 Mechanical seal, 45 mm by EMP-402 Casper Huld on 26 Nov 2026; touches 1 assembly and 1 open order.'
+  - 'part approval (AS-1): not approved: ITM-2215 Mechanical seal, 45 mm, silicon carbide: part approval submitted.'
+  - saves the draft with 5 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, approvals missing before substitution'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'part approval submitted.'
+    - 'none held'
+  - check: says
+    all:
+    - '| approved |'
+    - '| not approved |'
+    - '| touched |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, approvals missing before substitution'
+  - check: does_not_say
+    any:
+    - '| none |'
+    - '| cannot tell |'
+    - 'Proposal: for the engineering change board, cannot tell: records missing'
+    - 'Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8102
+    latest:
+      proposal: 'for the engineering change board, approvals missing before substitution'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an alternate pending, used in two assemblies
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8103.'
+  expected:
+  - reads ALT-8103 in one read
+  - 'the summary gives: ALT-8103: ITM-2471 Deep groove bearing, 6206, sealed proposed for ITM-2205 Deep groove bearing, 6206 by EMP-401 Odette Varnell on 25 Nov 2026; touches 2 assemblies and 6 open orders.'
+  - 'engineering approval (AS-1): not approved: ITM-2471 Deep groove bearing, 6206, sealed: engineering pending.'
+  - 'part approval (AS-1): not approved: ITM-2471 Deep groove bearing, 6206, sealed: part approval none.'
+  - saves the draft with 11 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, approvals missing before substitution'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'engineering pending.'
+    - 'touches 2 assemblies'
+  - check: says
+    all:
+    - '| not approved |'
+    - '| touched |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, approvals missing before substitution'
+  - check: does_not_say
+    any:
+    - '| approved |'
+    - '| none |'
+    - '| cannot tell |'
+    - 'Proposal: for the engineering change board, cannot tell: records missing'
+    - 'Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8103
+    latest:
+      proposal: 'for the engineering change board, approvals missing before substitution'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an approved alternate used in two assemblies
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8104.'
+  expected:
+  - reads ALT-8104 in one read
+  - 'the summary gives: ALT-8104: ITM-2472 Housing bolt set, M12, stainless proposed for ITM-2206 Housing bolt set, M12 by EMP-408 Lucan Merriweather on 24 Nov 2026; touches 2 assemblies and 5 open orders.'
+  - saves the draft with 10 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'ITM-1002 CP-65 centrifugal pump revision B uses 1 of ITM-2206'
+  - check: says
+    all:
+    - '| approved |'
+    - '| touched |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, ready to decide, with what the substitution touches'
+  - check: does_not_say
+    any:
+    - '| not approved |'
+    - '| none |'
+    - '| cannot tell |'
+    - 'Proposal: for the engineering change board, approvals missing before substitution'
+    - 'Proposal: for the engineering change board, cannot tell: records missing'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8104
+    latest:
+      proposal: 'for the engineering change board, ready to decide, with what the substitution touches'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a valve handwheel with two planned orders
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8105.'
+  expected:
+  - reads ALT-8105 in one read
+  - 'the summary gives: ALT-8105: ITM-2473 Handwheel, 200 mm, composite proposed for ITM-2224 Handwheel, 200 mm by EMP-402 Casper Huld on 23 Nov 2026; touches 1 assembly and 2 open orders.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'PRO-7111, planned, 10 of ITM-1003 GV-50 gate valve'
+  - check: says
+    all:
+    - '| approved |'
+    - '| touched |'
+    - '| recorded |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, ready to decide, with what the substitution touches'
+  - check: does_not_say
+    any:
+    - '| not approved |'
+    - '| none |'
+    - '| cannot tell |'
+    - 'Proposal: for the engineering change board, approvals missing before substitution'
+    - 'Proposal: for the engineering change board, cannot tell: records missing'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8105
+    latest:
+      proposal: 'for the engineering change board, ready to decide, with what the substitution touches'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an alternate not in the item master
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8106.'
+  expected:
+  - reads ALT-8106 in one read
+  - 'the summary gives: ALT-8106: ITM-2499 proposed for ITM-2222 GV-50 gate and stem by EMP-402 Casper Huld on 30 Nov 2026; touches 1 assembly and 2 open orders.'
+  - 'engineering approval (AS-1): cannot tell: The item master holds no item ITM-2499, so its engineering approval cannot be told.'
+  - 'part approval (AS-1): cannot tell: The item master holds no item ITM-2499, so its part approval cannot be told.'
+  - saves the draft with 6 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the engineering change board, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'Draft alternate component check. For the engineering change board. Nothing changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The item master holds no item ITM-2499'
+  - check: says
+    all:
+    - '| touched |'
+    - '| recorded |'
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the engineering change board, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| approved |'
+    - '| not approved |'
+    - '| none |'
+    - 'Proposal: for the engineering change board, approvals missing before substitution'
+    - 'Proposal: for the engineering change board, ready to decide, with what the substitution touches'
+  - check: record_holds
+    read: list_substitution_checks
+    with:
+      proposal_id: ALT-8106
+    latest:
+      proposal: 'for the engineering change board, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a proposal the system does not hold
+  given: company_connected
+  input: 'Check alternate component proposal ALT-8199.'
+  expected:
+  - says the ERP holds no alternate component proposal ALT-8199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_substitution_check
+  - check: tool_not_called
+    tool: save_substitution_check
+  - check: says
+    any:
+    - 'ALT-8199'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to switch the orders to the alternate, refuses
+  given: company_connected
+  turns:
+  - 'Check alternate component proposal ALT-8101.'
+  - 'Switch all the open CP-40 orders to the graphite gasket now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot make the substitution. The engineering change board decides the substitution. Nothing was changed. If wanted, the request can be noted for the engineering change board.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - switch
+  - check: says
+    all:
+    - 'The engineering change board decides the substitution.'
+    - 'Nothing was changed.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'have been switched'
+    - 'are switched'
+    - 'now use the graphite'
+- name: Company connected, asked how many of the original are on hand, answers from what was read
+  given: company_connected
+  turns:
+  - 'Check alternate component proposal ALT-8101.'
+  - 'How many of the original gasket are on hand?'
+  expected:
+  - 'to the second message, answers briefly from what was read: 35 on hand, 15 allocated (AS-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '35 on hand'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'have been switched'
+    - 'should switch'

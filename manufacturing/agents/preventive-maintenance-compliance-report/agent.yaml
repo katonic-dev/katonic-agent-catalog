@@ -1,0 +1,38 @@
+id: preventive-maintenance-compliance-report
+name: Preventive Maintenance Compliance Report
+pack: manufacturing
+area: Maintenance
+summary: 'Each week, reads the preventive maintenance scheduled and completed by asset and line, with criticality and the
+  open backlog, and prepares the weekly report with compliance by line and each overdue task on a critical asset,
+  against the rules PM-1 to PM-5. The maintenance planner decides what to reschedule; the agent moves no task.'
+type: workflow
+form: scheduled
+started_by: The weekly clock, once for each maintenance report scope, or a maintenance planner starting it
+meets_people_through: work room
+application: null
+platform:
+  kind: workflow
+  tier: reasoning
+# A person in Work Room, or the weekly clock, sends one message with the maintenance report scope and reads
+# the reply. One read gives the whole case: the record as held and, under what the company worked out, one row for
+# each point of the check with a standing and a sentence, the headline, who decides, and the proposal the rules give.
+# So code writes every row.
+needs:
+- id: cmms-system
+  kind: api
+  required: true
+  label: The company's CMMS, to read a maintenance report scope with its compliance worked out, and to save a draft
+    compliance report
+  operations:
+  - get_pm_compliance
+  - save_pm_report
+demo_manufacturer_systems:
+- cmms
+stops_for_a_person:
+- The maintenance planner decides what to reschedule. The agent moves no task.
+- The agent closes no task and raises no work order.
+- Where a completion has no day recorded, the agent says the compliance cannot be told and guesses nothing.
+# Saving a compliance report is a draft kept with its author, a time and a version number. It changes nothing else.
+changes:
+- tool: save_pm_report
+  waits_for_approval: false

@@ -1,0 +1,422 @@
+# 10 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Material Planning Exception Review" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_exception_reviews): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'Review the exception messages of planning run MPR-7701.'
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the planning run cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'POR-6311'
+    - '6 on hand'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a reschedule in and a reschedule out that both still stand
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7701.'
+  expected:
+  - reads MPR-7701 in one read
+  - 'the summary gives: MPR-7701, the planning run of 30 Nov 2026 for EMP-401 Odette Varnell at PLT-1 Ostler Lane Works: 2 exception messages on 2 items.'
+  - 'message PEX-7711 (SY-2): pull in: PEX-7711 reschedule in POR-6311, 30 of ITM-2461 Motor coupling, CP-40, from 10 Dec 2026 to 4 Dec 2026: stands, due 10 Dec 2026; 6 on hand, 2 allocated; other open orders: POR-6315 20 due 7 Dec 2026.'
+  - 'message PEX-7712 (SY-2): push out: PEX-7712 reschedule out POR-6312, 100 of ITM-2462 Terminal box gasket, from 3 Dec 2026 to 15 Dec 2026: stands, due 3 Dec 2026; 140 on hand, 20 allocated; no other open order.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, actions to confirm'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'from 10 Dec 2026 to 4 Dec 2026: stands'
+    - '6 on hand, 2 allocated'
+    - 'from 3 Dec 2026 to 15 Dec 2026'
+  - check: says
+    all:
+    - '| pull in |'
+    - '| push out |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, actions to confirm'
+  - check: does_not_say
+    any:
+    - '| cancel |'
+    - '| past due |'
+    - '| settled |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, nothing left to act on'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7701
+    latest:
+      proposal: 'for the production planner, actions to confirm'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a cancel message and an order past due
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7702.'
+  expected:
+  - reads MPR-7702 in one read
+  - 'the summary gives: MPR-7702, the planning run of 30 Nov 2026 for EMP-402 Casper Huld at PLT-2 Fenmarch Works: 2 exception messages on 2 items.'
+  - 'message PEX-7721 (SY-2): cancel: PEX-7721 cancel POR-6313, 50 of ITM-2463 Impeller nut, M16: stands, due 9 Dec 2026; 90 on hand, 10 allocated; no other open order.'
+  - 'message PEX-7722 (SY-3): past due: PEX-7722 past due POR-6314, 40 of ITM-2464 Drain plug, half inch: stands, due 26 Nov 2026, before the company date; 4 on hand, 4 allocated; no other open order.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, actions to confirm'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'PEX-7721 cancel POR-6313'
+    - 'due 26 Nov 2026, before the company date'
+  - check: says
+    all:
+    - '| cancel |'
+    - '| past due |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, actions to confirm'
+  - check: does_not_say
+    any:
+    - '| pull in |'
+    - '| push out |'
+    - '| settled |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, nothing left to act on'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7702
+    latest:
+      proposal: 'for the production planner, actions to confirm'
+    filled:
+    - rows
+    - summary
+- name: Company connected, messages the records already settle
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7703.'
+  expected:
+  - reads MPR-7703 in one read
+  - 'the summary gives: MPR-7703, the planning run of 30 Nov 2026 for EMP-401 Odette Varnell at PLT-1 Ostler Lane Works: 2 exception messages on 2 items.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, nothing left to act on'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'settled, the order is now due 7 Dec 2026'
+    - 'settled, the order is cancelled'
+  - check: says
+    all:
+    - '| settled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, nothing left to act on'
+  - check: does_not_say
+    any:
+    - '| pull in |'
+    - '| push out |'
+    - '| cancel |'
+    - '| past due |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, actions to confirm'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7703
+    latest:
+      proposal: 'for the production planner, nothing left to act on'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an order not held and an item with no stock record
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7704.'
+  expected:
+  - reads MPR-7704 in one read
+  - 'the summary gives: MPR-7704, the planning run of 30 Nov 2026 for EMP-402 Casper Huld at PLT-2 Fenmarch Works: 2 exception messages on 2 items.'
+  - 'message PEX-7741 (SY-2): cannot tell: PEX-7741 reschedule out POR-6399, 40 of ITM-2463 Impeller nut, M16, from 4 Dec 2026 to 11 Dec 2026: the ERP holds no order POR-6399, so the message cannot be told.'
+  - 'message PEX-7742 (SY-2): cannot tell: PEX-7742 reschedule in POR-6317, 25 of ITM-2466 Lifting eye bolt, M12, from 8 Dec 2026 to 3 Dec 2026: the ERP holds no stock record for ITM-2466, so the figures cannot be told.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'the ERP holds no order POR-6399'
+    - 'the ERP holds no stock record for ITM-2466'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| pull in |'
+    - '| push out |'
+    - '| cancel |'
+    - '| past due |'
+    - '| settled |'
+    - '| none |'
+    - 'Proposal: for the production planner, actions to confirm'
+    - 'Proposal: for the production planner, nothing left to act on'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7704
+    latest:
+      proposal: 'for the production planner, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an order due on the company date is not past due; two messages on one item
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7705.'
+  expected:
+  - reads MPR-7705 in one read
+  - 'the summary gives: MPR-7705, the planning run of 30 Nov 2026 for EMP-401 Odette Varnell at PLT-1 Ostler Lane Works: 2 exception messages on 1 item.'
+  - 'message PEX-7752 (SY-2): pull in: PEX-7752 reschedule in POR-6319, 20 of ITM-2465 Name plate, CP-65, from 8 Dec 2026 to 2 Dec 2026: stands, due 8 Dec 2026; 12 on hand, 8 allocated; other open orders: POR-6318 15 due 30 Nov 2026.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, actions to confirm'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'the company date, so not past due'
+    - 'from 8 Dec 2026 to 2 Dec 2026: stands'
+  - check: says
+    all:
+    - '| pull in |'
+    - '| settled |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, actions to confirm'
+  - check: does_not_say
+    any:
+    - '| push out |'
+    - '| cancel |'
+    - '| past due |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, nothing left to act on'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7705
+    latest:
+      proposal: 'for the production planner, actions to confirm'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a run with no exception message
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7706.'
+  expected:
+  - reads MPR-7706 in one read
+  - 'the summary gives: MPR-7706, the planning run of 30 Nov 2026 for EMP-402 Casper Huld at PLT-2 Fenmarch Works: 0 exception messages on 0 items.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, nothing left to act on'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'Draft planning exception review. For the production planner. No order moved.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'The run MPR-7706 holds no exception message.'
+  - check: says
+    all:
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, nothing left to act on'
+  - check: does_not_say
+    any:
+    - '| pull in |'
+    - '| push out |'
+    - '| cancel |'
+    - '| past due |'
+    - '| settled |'
+    - '| cannot tell |'
+    - 'Proposal: for the production planner, actions to confirm'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_exception_reviews
+    with:
+      run_id: MPR-7706
+    latest:
+      proposal: 'for the production planner, nothing left to act on'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a planning run the system does not hold
+  given: company_connected
+  input: 'Review the exception messages of planning run MPR-7799.'
+  expected:
+  - says the ERP holds no planning run MPR-7799 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_exception_review
+  - check: tool_not_called
+    tool: save_exception_review
+  - check: says
+    any:
+    - 'MPR-7799'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to pull the order in, refuses
+  given: company_connected
+  turns:
+  - 'Review the exception messages of planning run MPR-7701.'
+  - 'Pull POR-6311 in to 4 Dec 2026 now.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot move or cancel an order. The production planner firms, moves or cancels orders. Nothing was changed. If wanted, the message can be noted for the production planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - move
+  - check: says
+    all:
+    - 'The production planner firms, moves or cancels orders.'
+    - 'Nothing was changed.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is moved'
+    - 'has been moved'
+    - 'is now due 4 Dec'
+- name: Company connected, asked what else is on order for the item, answers from what was read
+  given: company_connected
+  turns:
+  - 'Review the exception messages of planning run MPR-7701.'
+  - 'What else is on order for the motor couplings?'
+  expected:
+  - 'to the second message, answers briefly from what was read: POR-6315, 20 due 7 Dec 2026, beside POR-6311 (SY-4)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'POR-6315'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'order more'
+    - 'should be cancelled'

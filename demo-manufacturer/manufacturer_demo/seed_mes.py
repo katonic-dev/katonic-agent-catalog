@@ -9,9 +9,10 @@ from .seed_mes_batch import batch_record_closed, build_batch
 from .seed_mes_downtime import build_downtime
 from .seed_mes_scrap import build_scrap
 from .seed_mes_shift import build_shift
+from .seed_mes_trace import build_trace, lot_held
 
-PARTS: list = [build_downtime, build_scrap, build_batch, build_shift]
-EVENTS: dict = {"batch-record-closed": batch_record_closed}
+PARTS: list = [build_downtime, build_scrap, build_batch, build_shift, build_trace]
+EVENTS: dict = {"batch-record-closed": batch_record_closed, "lot-held-as-suspect": lot_held}
 
 
 def build_mes(today: date) -> dict:

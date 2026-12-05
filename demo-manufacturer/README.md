@@ -14,10 +14,10 @@ The agents of [the manufacturing pack](../manufacturing/README.md) are built aga
 
 | System | Path | What it holds | Operations |
 |---|---|---|---|
-| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 19 |
-| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 21 |
-| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 7 |
-| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 29 |
+| erp | `/erp` | Master data: plants, lines, work centres, people with their skills, items, suppliers, customers; and the planning records | 50 |
+| qms | `/qms` | Quality management: specifications, gauges, rework instructions, non-conformance reports with their measurements, the plant procedures, and the other quality records the agents read | 71 |
+| cmms | `/cmms` | Maintenance management: assets with their criticality and isolation points, spare parts, permits to work and maintenance work orders | 32 |
+| mes | `/mes` | Manufacturing execution: stoppages with their reason codes, production and scrap counts, batch records and shift logs | 36 |
 | ehs | `/ehs` | Environment, health and safety: safety incident reports, witness statements and reports to the regulator | 6 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -35,6 +35,13 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 ### ERP
 
 - The master data is fixed. `list_lines`, `list_people` (by role, plant or skill), `get_person`, `list_items`, `get_item` (the MCP read), `list_suppliers` and `get_supplier` read it.
+- Planning groups PLG-6101 to PLG-6105 each plan made items at one plant; `get_shortage_outlook` sets out the components their open orders need in the next ten working days against stock and open purchase orders (`list_purchase_orders`).
+- `get_late_order_list` lists each planning group's released orders that have started and are not complete, late, likely late or on time against the due day, at 8 hours a working day; exactly enough working days is on time (PJ-1 to PJ-5).
+- `get_exception_review` sets out one planner's exception messages of the night's planning run, MPR-7701 to MPR-7706, grouped by item: each still standing or settled by the records, with on hand, allocated and the other open orders; an order due on the company date is not past due (SY-1 to SY-5).
+- `get_completion_variance` holds a completed order, PRO-7231 to PRO-7236, to its standards: materials within 5 per cent and labour within 10 per cent either way (exactly on the tolerance is within), scrap up to 2 per cent, and nothing recorded is missing (FV-1 to FV-5).
+- Arrival: `production-order-completed` (PRO-7270 onwards), from two rotating templates.
+- An alternate component proposal ALT-8101 to ALT-8106 is read by `get_substitution_check`: the alternate's engineering and part approvals, each released bill of materials that uses the original, each open production and purchase order that needs it, and the stock of both (AS-1 to AS-5).
+- Arrival: `alternate-component-proposed` (ALT-8170 onwards), from two rotating templates.
 
 ### QMS
 
@@ -44,12 +51,31 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - The plant procedures PP-1 to PP-20 are searched by any word with `search_plant_procedures` and read one at a time with `get_procedure_section`; PP-7 and PP-8 give different times for reporting a near miss, on purpose.
 - Arrival: `non-conformance-raised` (NCR-8170 onwards), from two rotating templates.
 - Arrival: `warranty-claim-received` (WCL-9170 onwards), from two rotating templates.
+- A failed calibration GCR-7401 to GCR-7406 is traced by `get_gauge_impact`: measurements from the day of the gauge's last good calibration to the day of the failure, both days included, and the lots they passed with what was shipped of each (GI-1 to GI-5).
+- Arrival: `gauge-calibration-failed` (GCR-7470 onwards), from two rotating templates.
+- An inspection lot ILT-7601 to ILT-7606 is checked by `get_inspection_readiness`: the plan at the lot's revision, each specification at the plan's revision, each gauge due for calibration on or after the day the lot is due, and the inspector authorised for the plan's highest class (IK-1 to IK-5).
+- Arrival: `inspection-lot-created` (ILT-7670 onwards), from two rotating templates.
+- A quality review area QRA-7801 to QRA-7804 is read by `get_pattern_list`: the non-conformance reports of the 90 days up to the company date at its work centres (the first day counts), grouped by specification, work centre and supplier, three, four and three reports making a pattern (RN-1 to RN-5).
+- A part approval package PAP-7901 to PAP-7906 is checked by `get_part_approval_check`: the drawing at its current revision, then each element its submission level requires, every balloon inside its tolerance (a limit included) and every key characteristic with an index of at least 1.67 (PA-1 to PA-5).
+- Arrival: `part-approval-submitted` (PAP-7970 onwards), from two rotating templates.
+- A report caused by supplier material NCR-7821 to NCR-7824 is read by `get_supplier_notice`: the supplier, the supplier lot and goods receipt with the quantity affected, each measurement outside its specification, each cost with the total, and the request to contain within 2 and answer within 10 working days (SN-1 to SN-5).
+- Arrival: `supplier-non-conformance-raised` (NCR-7870 onwards), from two rotating templates.
+- A first article report FAI-8001 to FAI-8006 is checked by `get_first_article_check`: the drawing revision it was measured to, then each ballooned characteristic in tolerance (a limit included), out of tolerance or not measured, each value counting only with a gauge in calibration on the day (FA-1 to FA-5).
+- Arrival: `first-article-submitted` (FAI-8070 onwards), from two rotating templates.
+- A warranty trend scope WFT-8801 to WFT-8803 is read by `get_warranty_trend_report`: the warranty claims of the six months up to the company date on one finished item, by failed component against the scope's threshold and by build lot against 2 per cent of the units built, each with the months in service; a claim with no failed component and a lot with no units built cannot be told (WT-1 to WT-5).
+- A compliance scope MCG-9001 to MCG-9003 is read by `get_declaration_gaps`: for each finished item, the components of its released bill of materials whose substance declaration is missing, expired, failing or incomplete against the restricted substance list RSL-9001 to RSL-9005, the item taking its first gap (MC-1 to MC-5).
 
 ### CMMS
 
 - One read gives each whole job pack, `get_job_pack`; `get_maintenance_work_order` (the MCP read) gives the work order as held.
 - Exactly the quantity needed of a spare part is in stock; a permit must be issued and valid on the planned day; the day 90 days before a work order counts in its history.
 - Arrival: `maintenance-work-order-raised` (MWO-5170 onwards), from two rotating templates.
+- Maintenance requests MNR-5401 to MNR-5406 are reviewed by `get_request_review`: the asset, the details, open work orders and requests on the same asset as possible duplicates, a year of history and the proposed priority (MX-1 to MX-6).
+- Arrival: `maintenance-request-raised` (MNR-5470 onwards), from two rotating templates.
+- A maintenance report scope PMR-8201 to PMR-8203 is read by `get_pm_compliance`: for the seven days before the company date, each line's tasks due and done on time against 80 per cent, with its backlog, and each overdue task on an asset of criticality A (PM-1 to PM-5).
+- A reliability review scope RFR-8601 to RFR-8603 is read by `get_repeat_failure_review`: the corrective work orders of the 12 months up to the company date by asset and failure code, three failures making a repeat, each with the days between them, the downtime and the cost; a work order with no failure code cannot be told (RF-1 to RF-5).
+- A finished maintenance job MJD-8701 to MJD-8704 is debriefed in two reads: `get_debrief_question` gives the technician's notes line by line with the failure code list and the lines of the notes as closed lists, and `get_job_debrief_check` measures an answer, the code and the follow-up line picked with the words they rest on, and sets the parts issued against the parts planned and the labour booked against the estimate (MD-1 to MD-5).
+- Arrival: `maintenance-job-finished` (MJD-8770 onwards), from two rotating templates.
 
 ### MES
 
@@ -59,6 +85,8 @@ The systems are named the way a manufacturer names them: the ERP (planning and m
 - A critical step of a batch record signed twice by the same person is unsigned; a lot released on the day of the batch is released; a result exactly on a limit is within.
 - A line at exactly 95 per cent of plan is on plan; a line with a stoppage open at the end of the shift is stopped; a hold released before the end of the shift is not carried over.
 - Arrival: `batch-record-closed` (BR-4170 onwards), from two rotating templates.
+- A suspect lot LOT-7501 to LOT-7506 is traced by `get_lot_trace` through the lots made from it to the stock left, the units in the plant and the units shipped to each customer (RY-1 to RY-5).
+- Arrival: `lot-held-as-suspect` (LOT-7570 onwards), from two rotating templates.
 
 ### EHS
 
@@ -110,12 +138,22 @@ These routes need the key.
 - `POST /admin/reset` puts the data back to the start; `POST /admin/reset/<system>` puts back only what that one system has changed.
 - `GET /admin/state` gives counts, and under `changed_by` which system has changed what.
 - `GET`, `POST` and `DELETE /admin/subscriptions` manage subscriptions: an event kind (one of those below, or `*`), a URL, a header name and a secret value.
+- `POST /admin/simulate/alternate-component-proposed` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "alternate-component-proposed", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/batch-record-closed` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "batch-record-closed", "item_id": "...", "system": "mes", "demo_data": true}`.
 - `POST /admin/simulate/engineering-change-raised` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "engineering-change-raised", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/first-article-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "first-article-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/gauge-calibration-failed` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "gauge-calibration-failed", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/inspection-lot-created` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "inspection-lot-created", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/lot-held-as-suspect` makes one new item arrive in the mes system and tells every subscriber: `{"message": "...", "event_type": "lot-held-as-suspect", "item_id": "...", "system": "mes", "demo_data": true}`.
+- `POST /admin/simulate/maintenance-job-finished` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-job-finished", "item_id": "...", "system": "cmms", "demo_data": true}`.
+- `POST /admin/simulate/maintenance-request-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-request-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/maintenance-work-order-raised` makes one new item arrive in the cmms system and tells every subscriber: `{"message": "...", "event_type": "maintenance-work-order-raised", "item_id": "...", "system": "cmms", "demo_data": true}`.
 - `POST /admin/simulate/non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/order-planned` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "order-planned", "item_id": "...", "system": "erp", "demo_data": true}`.
+- `POST /admin/simulate/part-approval-submitted` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "part-approval-submitted", "item_id": "...", "system": "qms", "demo_data": true}`.
+- `POST /admin/simulate/production-order-completed` makes one new item arrive in the erp system and tells every subscriber: `{"message": "...", "event_type": "production-order-completed", "item_id": "...", "system": "erp", "demo_data": true}`.
 - `POST /admin/simulate/safety-incident-reported` makes one new item arrive in the ehs system and tells every subscriber: `{"message": "...", "event_type": "safety-incident-reported", "item_id": "...", "system": "ehs", "demo_data": true}`.
+- `POST /admin/simulate/supplier-non-conformance-raised` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "supplier-non-conformance-raised", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `POST /admin/simulate/warranty-claim-received` makes one new item arrive in the qms system and tells every subscriber: `{"message": "...", "event_type": "warranty-claim-received", "item_id": "...", "system": "qms", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
