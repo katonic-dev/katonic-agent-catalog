@@ -20,7 +20,7 @@ PART_FILES: dict = {
             "erp-7-alternates"],
     "qms": ["qms", "qms-1-ncr", "qms-2-scar", "qms-3-warranty", "qms-4-procedures", "qms-5-gauges", "qms-6-inspection",
             "qms-7-patterns", "qms-8-approvals", "qms-9-notices", "qms-10-first-article",
-            "qms-11-trends"],
+            "qms-11-trends", "qms-12-declarations"],
     "cmms": ["cmms", "cmms-1-job-pack", "cmms-2-requests", "cmms-3-pm", "cmms-4-failures", "cmms-5-debriefs"],
     "mes": ["mes", "mes-1-downtime", "mes-2-scrap", "mes-3-batch", "mes-4-shift", "mes-5-trace"],
     "ehs": ["ehs", "ehs-1-incident"],
