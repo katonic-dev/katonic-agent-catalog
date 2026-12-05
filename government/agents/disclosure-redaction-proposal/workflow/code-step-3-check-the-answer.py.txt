@@ -1,0 +1,204 @@
+# Disclosure Redaction Proposal, Code step 3: hold the model's answer to the records and print every field of the save. The same text as check_answer and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Disclosure Redaction Proposal (workflow form)"
+QUALIFIED = ("for the information officer, passages are marked under a qualified exemption: a public interest test is "
+             "needed before release")
+MARKED = "for the information officer, passages are marked for redaction: check each before release"
+CLEAN = "for the information officer, nothing is marked: the records can be released as they are"
+TO_REDACT = "to redact"
+NOTHING_TO_REDACT = "nothing to redact"
+END_MARKS = " .,;:!?\"'“”‘’"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def parse_answer(answer):
+    """The model's answer as a dict: given as a dict, as JSON text (with or without a code fence), or as a dict that
+    holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("The reading of the records is not one JSON object, so nothing was saved.")
+    if not isinstance(answer, dict):
+        raise SystemExit("The reading of the records is not one JSON object, so nothing was saved.")
+    return answer
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _sentences(text):
+    """The text as its sentences, each with where it starts and ends in the text as one line."""
+    text, out, start = _plain(text), [], 0
+    for found in re.finditer(r"[.!?](?=\s|$)", text):
+        out.append((start, found.end(), text[start:found.end()].strip()))
+        start = found.end() + 1
+    if start < len(text):
+        out.append((start, len(text), text[start:].strip()))
+    return out
+
+
+def whole_sentence(text, quote):
+    """The whole sentence of the text that holds the quote, or the sentences it runs across; None when the quote is not in
+    the text. A quote is compared with the end marks at either end stripped."""
+    text, bare = _plain(text), _bare(quote)
+    at = text.find(bare) if bare else -1
+    if at < 0:
+        return None
+    return " ".join(s for start, end, s in _sentences(text) if start < at + len(bare) and end > at)
+
+
+def check_answer(case, answer):
+    """The model's answer held to the records: the request is the one read; every passage is in the record it names,
+    once; every exemption is one of the list; EX-2 and EX-8 only where a note of that record rests on them; no EX-1
+    passage names a person EX-1 does not protect; and every protected person's name in a record is inside an EX-1 passage
+    of that record. Gives each passage marked, in the order of the records and of the text, with the whole sentence that
+    holds it. Any fault stops the run before the save."""
+    case, answer = _loaded(case), parse_answer(answer)
+    records = {r["record_id"]: r for r in case["records"]}
+    allowed = [e["id"] for e in case["part_exemptions"]]
+    faults, kept, seen = [], [], set()
+    if _bare(answer.get("request_id")) != case["id"]:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("request_id")) or "no request", case["id"]))
+    given = answer.get("marks")
+    if not isinstance(given, list):
+        faults.append("the answer must give the marks as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        rid, eid, quote = _bare(item.get("record")).upper(), _bare(item.get("exemption")).upper(), _bare(item.get("quote"))
+        if rid not in records:
+            faults.append("%s is not a record marked for release on %s" % (rid or "a record with no id", case["id"]))
+            continue
+        if eid not in allowed:
+            faults.append("a passage of %s is marked under %s, which is not an exemption a part may be redacted under"
+                          % (rid, eid or "no exemption"))
+            continue
+        text = _plain(records[rid]["text"])
+        held = whole_sentence(text, quote)
+        if not held:
+            faults.append("the passage marked under %s in %s is not in that record" % (eid, rid))
+            continue
+        if (rid, quote) in seen:
+            faults.append("a passage of %s is marked twice" % rid)
+            continue
+        if eid != "EX-1" and not any(n.get("exemption") == eid for n in records[rid]["notes"]):
+            faults.append("%s holds no note under %s, so no passage of it can be marked under %s" % (rid, eid, eid))
+            continue
+        named = [p for p in case["people_named"] if p["name"] in quote and not p["protected_by_ex1"]]
+        if eid == "EX-1" and named:
+            faults.append("the passage marked under EX-1 in %s names %s %s, whom EX-1 does not protect"
+                          % (rid, named[0]["id"], named[0]["name"]))
+            continue
+        seen.add((rid, quote))
+        kept.append({"record": rid, "exemption": eid, "quote": quote, "sentence": held, "at": text.find(quote)})
+    for p in case["people_named"]:
+        for rid in p["named_in"] if p["protected_by_ex1"] else []:
+            if not any(k["record"] == rid and k["exemption"] == "EX-1" and p["name"] in k["quote"] for k in kept):
+                faults.append("%s %s is named in %s and no passage marked under EX-1 holds the name" % (p["id"], p["name"], rid))
+    if faults:
+        raise SystemExit("The reading of the records of %s was refused, so nothing was saved: %s."
+                         % (case["id"], "; ".join(faults)))
+    order = [r["record_id"] for r in case["records"]]
+    kept.sort(key=lambda k: (order.index(k["record"]), k["at"]))
+    return {"marks": [{k: v for k, v in m.items() if k != "at"} for m in kept]}
+
+
+def _grounds(case, record, mark):
+    """Why the passage may be redacted, in the system's words: the note it rests on, or the person EX-1 protects."""
+    if mark["exemption"] != "EX-1":
+        note = next(n for n in record["notes"] if n.get("exemption") == mark["exemption"])
+        return _sentence(note["text"])
+    people = [p for p in case["people_named"] if p["protected_by_ex1"] and p["name"] in mark["quote"]]
+    if people:
+        return _sentence(people[0]["sentence"])
+    return "the passage is personal information of a living person other than the requester."
+
+
+def proposal_rows(case, checked):
+    """Every row of the table: each passage marked, in the order of the records and of the text, then each record with
+    nothing marked."""
+    titles = {r["record_id"]: r for r in case["records"]}
+    exemptions = {e["id"]: e["title"] for e in case["part_exemptions"]}
+    rows = []
+    for m in checked["marks"]:
+        r = titles[m["record"]]
+        rows.append({"part": _cell("%s %s" % (r["record_id"], r["title"])),
+                     "what_the_records_show": _cell('Redact "%s" in: "%s" %s, %s: %s' % (
+                         m["quote"], _plain(m["sentence"]), m["exemption"], exemptions[m["exemption"]].lower(),
+                         _grounds(case, r, m))),
+                     "source": m["exemption"], "standing": TO_REDACT})
+    marked = {m["record"] for m in checked["marks"]}
+    for r in case["records"]:
+        if r["record_id"] not in marked:
+            rows.append({"part": _cell("%s %s" % (r["record_id"], r["title"])),
+                         "what_the_records_show": "Nothing marked: the record is released as it is.", "source": "-",
+                         "standing": NOTHING_TO_REDACT})
+    return rows
+
+
+def proposal(case, checked):
+    """The first of the instructions' three proposals that holds."""
+    qualified = {e["id"] for e in case["part_exemptions"] if e["qualified"]}
+    if any(m["exemption"] in qualified for m in checked["marks"]):
+        return QUALIFIED
+    if checked["marks"]:
+        return MARKED
+    return CLEAN
+
+
+def summary_lines(case, checked):
+    """At most four lines; the Saved line is the last and is written once the system has said the draft was saved."""
+    worked = case["added_by_the_authority"]
+    marks = checked["marks"]
+    by = ", ".join("%s %d" % (e["id"], sum(1 for m in marks if m["exemption"] == e["id"])) for e in case["part_exemptions"]
+                   if any(m["exemption"] == e["id"] for m in marks))
+    clean = [r["record_id"] for r in case["records"] if not any(m["record"] == r["record_id"] for m in marks)]
+    found = ("Marked: %d passage%s (%s)." % (len(marks), "" if len(marks) == 1 else "s", by) if marks else "Nothing marked.")
+    if clean and marks:
+        found += " Nothing marked in %s." % ", ".join(clean)
+    decides = {QUALIFIED: "The information officer weighs the public interest and decides each passage before release.",
+               MARKED: "The information officer checks each passage and decides what is redacted before release.",
+               CLEAN: "The information officer decides whether the records are released as they are."}
+    lines = [_sentence(worked["case_line"]), _sentence(worked["sentence"]), found, decides[proposal(case, checked)]]
+    return [_plain(line) for line in lines]
+
+
+def save_body(case, checked):
+    """The arguments of save_redaction_proposal: the request's id, which the tool puts in the path, then each field of
+    the body by itself."""
+    case = _loaded(case)
+    return {"request_id": case["id"], "rows": proposal_rows(case, checked), "proposal": proposal(case, checked),
+            "summary": "\n".join(summary_lines(case, checked)), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_release_texts}}
+answer = $n_mark_the_passages
+print(json.dumps(save_body(case, check_answer(case, answer))), end="")

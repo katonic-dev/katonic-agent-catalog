@@ -1,0 +1,27 @@
+# The workflow of this agent, so that a licensing officer starts it from Work Room, Automations with the licence's id.
+# It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system gives the licence with its
+# conditions and the complaints about the premises; one model step reads each complaint for the condition it bears on,
+# and code holds that reading to the licence and the complaints' text. Written by hand in the plain form of
+# docs/agent-folder-format.md.
+name: Licensed Premises Complaint Review
+agent: licensed-premises-complaint-review
+built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one premises licence with its conditions and the complaints about the premises, sets each complaint beside the condition it bears on, saves the review as a draft and returns it for the licensing officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: licence_id, label: Premises licence, kind: text, required: true, example: PLN-0000}
+message: "Review the complaints about premises licence {{licence_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+checks_on_a_cluster:
+  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same licence."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "Started five times for each right-answer test of tests.yaml (PLN-5901 to PLN-5904). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the complaint review drafts saved on a licence, and the licence is as it was."
+  - "Started with PLN-5999. The run ends at the step that reads the licence, with the system's own words, and nothing is saved."
+  - "A model answer that names a complaint with no text held, gives a condition not on the licence, gives a quote not in the complaint or one that holds no word the condition is filed under, sets apart a complaint that holds a condition's words, or leaves a complaint unanswered, ends the run at the step that checks the answer, and nothing is saved."
+  - "Record how the result reached Work Room, Automations, or that it did not. The table has five columns. Record whether every cell of every row is shown."

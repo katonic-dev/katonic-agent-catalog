@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_grants_monitoring
 from .seed_common import at, d_ago
 
 FUND_ID = "PICEF"
@@ -179,6 +180,7 @@ def build_grants(today: date) -> dict:
         "gr_criteria": {cid: {"id": cid, "title": title, "criterion": text} for cid, title, text in CRITERIA},
         "gr_applications": {r["id"]: r for r in application_records(today)},
         "gr_reports": {r["id"]: r for r in report_records(today)},
+        **seed_grants_monitoring.build_monitoring(today),  # progress reports on running grants
     }
 
 

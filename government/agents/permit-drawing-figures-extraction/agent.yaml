@@ -1,0 +1,46 @@
+id: permit-drawing-figures-extraction
+name: Permit Drawing Figures Extraction
+pack: government
+area: Licensing
+summary: >
+  Reads the drawing sheets submitted with a building permit application and
+  drafts the figures they show (plot area, footprint, height, storeys,
+  setbacks, parking), each with the sheet and the sentence it comes from, set
+  beside the figure the applicant gave on the form. It never accepts or
+  validates the application: the building control officer checks the figures
+  before Building Permit Review uses them.
+
+type: workflow
+form: acting
+started_by: A building control officer asking for the figures of an application's drawings
+
+meets_people_through: application
+application: Licensing desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk sends one message with the application's id and reads the reply. One read gives the drawing sheets as the
+# architect's words, the figures to find (F-1 to F-7, each with its unit) and the figures the applicant gave on the
+# form. The system does not read a figure off a sheet: the workflow's one model step does, and code holds that answer
+# to the sheets and sets each figure beside the form's.
+needs:
+  - id: licensing-system
+    kind: api
+    required: true
+    label: The authority's licensing system, to read the drawing sheets and form figures of a building permit application, and to save a draft of the figures
+    operations:
+      - get_permit_drawings
+      - save_drawing_figures
+
+demo_municipality_systems: [licensing]
+
+stops_for_a_person:
+  - "The building control officer checks every figure before Building Permit Review uses it. The agent accepts no application, validates nothing and measures no building rule."
+  - "Where a figure on the drawings differs from the form, the agent shows both and chooses neither."
+  - "Where the drawings do not show a figure, the agent says so and works none out; the officer asks the applicant."
+
+# Saving the figures is a draft kept with its author, a time and a version number. The application and its figures are unchanged.
+changes:
+  - {tool: save_drawing_figures, waits_for_approval: false}

@@ -13,7 +13,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_licensing_inspections, seed_licensing_permits, seed_licensing_renewals
+from . import (seed_licensing_enforcement, seed_licensing_inspections, seed_licensing_permits, seed_licensing_renewals,
+               seed_licensing_drawings, seed_licensing_due, seed_licensing_premises, seed_licensing_visits)
 from .seed_common import d_ago, long_date
 
 FOOD, TRADING, INDUSTRIAL = "food business licence", "general trading licence", "light industrial licence"
@@ -137,7 +138,9 @@ def build_licensing(today: date) -> dict:
     own = {"lc_licence_applications": {r["id"]: r for r in licence_application_records(today)},
            "lc_licence_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in LICENCE_RULES}}
     for part in (seed_licensing_permits.build_permits(today), seed_licensing_inspections.build_inspections(today),
-                 seed_licensing_renewals.build_renewals(today)):
+                 seed_licensing_renewals.build_renewals(today), seed_licensing_enforcement.build_enforcement(today),
+                 seed_licensing_visits.build_visits(today), seed_licensing_drawings.build_drawings(today),
+                 seed_licensing_due.build_due(today), seed_licensing_premises.build_premises(today)):
         own.update(part)
     return own
 
@@ -145,7 +148,8 @@ def build_licensing(today: date) -> dict:
 def counts(d: dict) -> dict:
     out = {"licence applications awaiting check": sum(
         1 for a in d.get("lc_licence_applications", {}).values() if a.get("status") == "awaiting check")}
-    for part in (seed_licensing_permits, seed_licensing_inspections, seed_licensing_renewals):
+    for part in (seed_licensing_permits, seed_licensing_inspections, seed_licensing_renewals, seed_licensing_enforcement,
+                 seed_licensing_visits):
         out.update(part.counts(d))
     return out
 

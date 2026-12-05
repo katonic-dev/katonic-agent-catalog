@@ -1,0 +1,46 @@
+id: disclosure-redaction-proposal
+name: Disclosure Redaction Proposal
+pack: government
+area: Grants and procurement
+summary: >
+  Reads the records an information officer has marked for release on an
+  information request and proposes the passages to redact, each with the
+  exemption it rests on (personal information, commercial confidence, health
+  and safety) and the whole sentence that holds it. It never redacts,
+  releases or refuses a record: the information officer decides each passage
+  before release.
+
+type: workflow
+form: acting
+started_by: An information officer asking for the redactions of the records marked for release on a request
+
+meets_people_through: application
+application: Grants and procurement desk
+
+platform:
+  kind: workflow
+  tier: reasoning
+
+# The desk sends one message with the request's id and reads the reply. One read gives each record marked for release
+# with its text and the notes the authority holds on parts of it, the exemptions a part may be redacted under, and every
+# resident and member of staff of the registry named in the texts with whether EX-1 protects them. The system does not
+# read the texts for passages: the workflow's one model step does, and code holds that answer to the records.
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to read the records marked for release on an information request, and to save a draft redaction proposal
+    operations:
+      - get_release_texts
+      - save_redaction_proposal
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - "The information officer decides every passage before release, and weighs the public interest for a passage marked under a qualified exemption. The agent redacts, releases and refuses nothing."
+  - "The agent marks no passage under an exemption a record's note does not rest on, and never marks the requester, a member of staff named in their role or a person who has died under EX-1."
+  - "Where nothing is marked, the officer still decides whether the records are released as they are."
+
+# Saving the proposal is a draft kept with its author, a time and a version number. The request and its records are unchanged.
+changes:
+  - {tool: save_redaction_proposal, waits_for_approval: false}

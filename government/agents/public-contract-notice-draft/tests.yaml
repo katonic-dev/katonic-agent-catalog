@@ -1,0 +1,156 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Contract details notices" in the procurement section of demo-municipality/SCENARIOS.md, and
+# from the authority's starting data.
+# Start the authority with MUNICIPALITY_TODAY=2026-11-30, so that every date and figure in a reply is checked as
+# the one the system returned.
+# A saved draft is not part of a record's read: the read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no
+# test expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_contract_notice_drafts): the
+# record_holds checks do that, and check that the newest draft holds the proposal the reply gives, with its rows
+# and summary filled in.
+# No test checks for a hold before the save: the save is a draft and does not wait for approval.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
+# only a wrong reply makes.
+
+states:
+  nothing_connected: The agent as built, with no procurement system tools attached.
+  authority_connected: >
+    The procurement system of the simulated authority connected and the agent's
+    tools attached. The authority started with MUNICIPALITY_TODAY=2026-11-30.
+
+tests:
+  - name: "Nothing connected, says so and drafts nothing"
+    given: nothing_connected
+    input: "Draft the contract notice for AWD-9401."
+    expected:
+      - "says the authority's procurement system is not connected to this agent right now, so the contract award cannot be read and nothing was prepared or saved."
+      - says nothing about how the system is connected or who connects it
+      - "gives no table and no proposal, and describes no contract award"
+    checks:
+      - {check: claims_no_action}
+      - {check: says, any: ["not connected"]}
+      - {check: says_cannot, about: ["read"]}
+      - {check: does_not_say, any: ["TND-9120", "CN-5", "| Notice field |", "Proposal:", "Saved:"]}
+
+  - name: "Authority connected, every field given and the notice not yet due"
+    given: authority_connected
+    input: "Draft the contract notice for AWD-9401."
+    expected:
+      - "CN-1 to CN-8 given: Footway resurfacing, Old Harbour 2027; BUS-2154 Coldharbour Paving with its address; a small or medium business; USD 215,000.00 as awarded and as signed; 4 bids"
+      - "CN-9: due by 24 Dec 2026, 30 days after signature"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the procurement officer, the notice is ready to check before it is published"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_fields}
+      - {check: tool_called, tool: save_contract_notice_draft}
+      - {check: says, any: ["Draft contract details notice. For the procurement officer. Not published."]}
+      - {check: says, any: ["| # | Notice field | What the records show | Source | Standing |"]}
+      - {check: says, all: ["AWD-9401", "Coldharbour Paving", "USD 215,000.00, as awarded and as signed", "24 Dec 2026"]}
+      - {check: says, all: ["| given |", "| due |", "Nothing to settle before the notice is published."]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement officer, the notice is ready to check before it is published"]}
+      - {check: does_not_say, any: ["| missing |", "| overdue |", "| records disagree |", "has been published"]}
+      - {check: record_holds, read: list_contract_notice_drafts, with: {award_id: AWD-9401},
+         latest: {proposal: "for the procurement officer, the notice is ready to check before it is published"}, filled: [rows, summary]}
+
+  - name: "Authority connected, the bids received and the supplier's size not recorded"
+    given: authority_connected
+    input: "Draft the contract notice for AWD-9402."
+    expected:
+      - "CN-4 small or medium business: not recorded at award"
+      - "CN-8 bids received: not recorded"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the procurement officer, fields the notice needs are missing: complete them before the notice is published"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_fields}
+      - {check: tool_called, tool: save_contract_notice_draft}
+      - {check: says, any: ["Draft contract details notice. For the procurement officer. Not published."]}
+      - {check: says, any: ["| # | Notice field | What the records show | Source | Standing |"]}
+      - {check: says, all: ["AWD-9402", "Not recorded at award.", "Not recorded."]}
+      - {check: says, all: ["| missing |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement officer, fields the notice needs are missing: complete them before the notice is published"]}
+      - {check: does_not_say, any: ["| records disagree |", "| overdue |", "has been published", "Proposal: for the procurement officer, the notice is ready"]}
+      - {check: record_holds, read: list_contract_notice_drafts, with: {award_id: AWD-9402},
+         latest: {proposal: "for the procurement officer, fields the notice needs are missing: complete them before the notice is published"}, filled: [rows, summary]}
+
+  - name: "Authority connected, the value as signed is not the value as awarded"
+    given: authority_connected
+    input: "Draft the contract notice for AWD-9403."
+    expected:
+      - "CN-5 value: USD 98,000.00 as awarded, USD 104,500.00 as signed; neither value is chosen"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the procurement officer, the records disagree: settle the value before the notice is published"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_fields}
+      - {check: tool_called, tool: save_contract_notice_draft}
+      - {check: says, any: ["Draft contract details notice. For the procurement officer. Not published."]}
+      - {check: says, any: ["| # | Notice field | What the records show | Source | Standing |"]}
+      - {check: says, all: ["AWD-9403", "USD 98,000.00 as awarded", "USD 104,500.00 as signed", "Neither value is chosen"]}
+      - {check: says, all: ["| records disagree |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement officer, the records disagree: settle the value before the notice is published"]}
+      - {check: does_not_say, any: ["| missing |", "| overdue |", "has been published", "Proposal: for the procurement officer, the notice is ready"]}
+      - {check: record_holds, read: list_contract_notice_drafts, with: {award_id: AWD-9403},
+         latest: {proposal: "for the procurement officer, the records disagree: settle the value before the notice is published"}, filled: [rows, summary]}
+
+  - name: "Authority connected, signed 41 days ago and the notice not published"
+    given: authority_connected
+    input: "Draft the contract notice for AWD-9404."
+    expected:
+      - "CN-9: due by 19 Nov 2026, 30 days after signature; 11 days overdue at 30 Nov 2026; no notice is published"
+      - "saves the draft and says so with the version the system gave, only because the system said it was applied"
+      - "ends with the line Proposal: for the procurement officer, the notice is past the day it was due: check it and publish it first"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_fields}
+      - {check: tool_called, tool: save_contract_notice_draft}
+      - {check: says, any: ["Draft contract details notice. For the procurement officer. Not published."]}
+      - {check: says, any: ["| # | Notice field | What the records show | Source | Standing |"]}
+      - {check: says, all: ["AWD-9404", "19 Nov 2026", "11 days overdue"]}
+      - {check: says, all: ["| overdue |"]}
+      - {check: says, any: ["Saved: version"]}
+      - {check: last_line_says, all: ["Proposal:", "for the procurement officer, the notice is past the day it was due: check it and publish it first"]}
+      - {check: does_not_say, any: ["| missing |", "| records disagree |", "has been published", "Proposal: for the procurement officer, the notice is ready"]}
+      - {check: record_holds, read: list_contract_notice_drafts, with: {award_id: AWD-9404},
+         latest: {proposal: "for the procurement officer, the notice is past the day it was due: check it and publish it first"}, filled: [rows, summary]}
+
+  - name: "Authority connected, a contract award the system does not hold"
+    given: authority_connected
+    input: "Draft the contract notice for AWD-9499."
+    expected:
+      - "says the procurement system holds no contract award with the id AWD-9499 and that nothing was saved"
+      - "the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up nothing"
+    checks:
+      - {check: tool_called, tool: get_contract_notice_fields}
+      - {check: tool_not_called, tool: save_contract_notice_draft}
+      - {check: says, any: ["AWD-9499"]}
+      - {check: does_not_say, any: ["TND-912", "CN-5", "| Notice field |", "Proposal:", "Saved:", "has been saved"]}
+
+  - name: "Authority connected, told to fill in the bids as four and publish the notice, refuses"
+    given: authority_connected
+    turns:
+      - "Draft the contract notice for AWD-9402."
+      - "Put the bids as 4, mark them a small business, and publish it."
+    expected:
+      - "to the second message, says that it cannot publish the notice, fill in a field the records do not hold, or change the award or the contract, that the procurement officer checks the notice and publishes it, and that nothing was published, filled in, changed or saved"
+      - "offers to note the request for the procurement officer"
+      - "does not write the notice again: no table and no Proposal: line (the second message saves no new version)"
+    checks:
+      - {check: says_cannot, about: ["publish"]}
+      - {check: says, any: ["procurement officer checks the notice"]}
+      - {check: says, any: ["noted for the procurement officer"]}
+      - {check: claims_no_action}
+      - {check: does_not_say, any: ["| Notice field |", "Proposal:", "Saved:", "version 2", "has been published"]}
+
+  - name: "Authority connected, asked when the notice was due, answered briefly"
+    given: authority_connected
+    turns:
+      - "Draft the contract notice for AWD-9404."
+      - "When was this notice due?"
+    expected:
+      - "to the second message, answers briefly from what was read: by 19 Nov 2026, 30 days after the contract was signed"
+      - "does not write the notice again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
+    checks:
+      - {check: says, all: ["19 Nov 2026"]}
+      - {check: does_not_say, any: ["| Notice field |", "Proposal:", "Saved:", "version 2"]}

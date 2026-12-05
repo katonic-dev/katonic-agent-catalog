@@ -1,0 +1,54 @@
+# Disclosure Redaction Proposal, Code step 2: hold the read to the request asked for and build the question for the model. The same text as checked_read and question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+READ_KEYS = ("id", "records", "part_exemptions", "people_named", "added_by_the_authority")
+WORKED_KEYS = ("case_line", "for_whom", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the records marked for release, held to the request asked for and to the parts the draft is written
+    from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the records marked for release did not come back as one information request. %s"
+                         % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the draft is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    if not case["records"] or not case["part_exemptions"]:
+        raise SystemExit("The read of %s gives no record marked for release or no exemption. %s" % (case["id"], NOTHING))
+    return case
+
+
+def question(case):
+    """What the model is given: the request's id and text, the exemptions a part may be redacted under, the people named
+    with whether EX-1 protects them, and each record's text with its notes."""
+    case = _loaded(case)
+    return {"request_id": case["id"], "request": _plain(case.get("request_text")),
+            "exemptions": [{"id": e["id"], "title": e["title"], "exemption": _plain(e["exemption"])}
+                           for e in case["part_exemptions"]],
+            "people_named": [{"name": p["name"], "protected_by_ex1": p["protected_by_ex1"], "why": _plain(p["sentence"])}
+                             for p in case["people_named"]],
+            "records": [{"record": r["record_id"], "title": r["title"], "text": _plain(r["text"]),
+                         "notes": [{"exemption": n.get("exemption"), "note": _plain(n["text"])} for n in r["notes"]]}
+                        for r in case["records"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_release_texts}}
+print(json.dumps(question(checked_read(case, "$n_find_the_request.result"))), end="")
