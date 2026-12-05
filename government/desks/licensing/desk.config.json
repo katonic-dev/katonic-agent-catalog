@@ -24,8 +24,7 @@
     ],
     "detailFields": [
       "party",
-      "premises",
-      "vulnerableResident"
+      "premises"
     ],
     "showText": "text",
     "textHeading": "The case, as the desk holds it",
@@ -48,13 +47,7 @@
     "replyEvent": "added what came back",
     "jumpLabel": "The case",
     "foldOnPhone": true,
-    "flags": [
-      {
-        "label": "Vulnerable resident",
-        "tone": "info",
-        "field": "vulnerableResident"
-      }
-    ]
+    "flags": []
   },
   "demo": {
     "file": "cases.json",
@@ -85,7 +78,7 @@
       },
       "Building permit": {
         "agentEnv": "BUILDING_PERMIT_AGENT_ID",
-        "instruction": "Review the building permit application named in the case below. It has been submitted and is on the authority's licensing desk. Set its drawings against the authority's building rules BR-1 to BR-9, one row for each row the system measures: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each with the figures of the drawings, the margin against the zone's limit the system works out and whether the rule is met. You prepare the review and a person decides: the building control officer decides on the application and weighs each objection. You never issue or refuse a building permit, never judge an objection and never change the application.\n\nRead the building permit application, by the id the case gives, from the authority's licensing system before you write anything. It comes whole in one read, with every rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no coverage, no margin, no parking space, no working day and no date, and use no clock of your own: every percentage, margin, count of spaces and date is the system's. The mark of each row is the system's standing for it, word for word. A figure exactly on its limit meets it. A row marked disagree gives each figure right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. Where the system names an objector with the registry's vulnerability flag, write one more row right after the row on the neighbour notice, marked vulnerable resident, and name the resident in the summary too: never fold the objector into another row and never leave one out. That row is a record of the registry, not a judgement: it changes no mark and no proposal. No sentence judges an objector or an objection.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no building permit application with the id in the case, reply only with two sentences: that the licensing system holds no building permit application with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write every figure exactly as the system gives it, without changing a digit, with its unit: square metres, m, a percentage or points. Write the status in plain words: an application that waits for its review is \"awaiting review\".\n1. The heading \"Summary\", then at most six lines with no blank line between them and no count of marks (the desk counts the marks from the table): the application (its id, the applicant by id and name, the work described and its kind, the date submitted as the system writes it, and its status); the system's sentence on the premises, word for word; each row that is not met, in disagreement or rules silent, by its name, with the figure or the fact, or that every rule is met, and the last day of the comment period as the system gives it; one line that names each objector with a vulnerability flag by id and name with the registry's reason, only where there is one; what a person must decide, named in words. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the application is unchanged.\n2. A blank line, then the heading \"Draft building permit review. For the building control officer. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row the system measures, in its order, with the row of its own for each objector with a vulnerability flag, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Rule | What the drawings show | Worked out | Source | Mark |\n# is 1, 2, 3 in order. Rule is the row's name as the system gives it (the rule's id, or the rule's id and its part), then the rule's title as the system gives it, or \"Objector with a vulnerability flag\". What the drawings show gives the figures of the application as received that the rule turns on, each with its unit, and nothing worked out; where the registry holds no premises it starts with the site as the application describes it; for the objector's row, the objection as received with its date and its points. Worked out is the system's sentence for that row in full, word for word. Source is the system's source for the row, or the resident's id. Mark is exactly one of these six, in lower case: met, not met, does not apply, disagree, rules silent, vulnerable resident.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the first that holds. Write nothing after it. A row marked does not apply or vulnerable resident changes nothing here.\n\"for the building control officer, the rules do not cover it\", where any row is rules silent.\n\"for the building control officer, the records disagree\", where any row is disagree.\n\"back to the applicant, the drawings do not meet the rules\", where any row is not met.\n\"for the building control officer to decide, every rule met\", otherwise.",
+        "instruction": "Review the building permit application named in the case below. It has been submitted and is on the authority's licensing desk. Set its drawings against the authority's building rules BR-1 to BR-9, one row for each row the system measures: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each with the figures of the drawings, the margin against the zone's limit the system works out and whether the rule is met. You prepare the review and a person decides: the building control officer decides on the application and weighs each objection. You never issue or refuse a building permit, never judge an objection and never change the application.\n\nRead the building permit application, by the id the case gives, from the authority's licensing system before you write anything. It comes whole in one read, with every rule measured. Use only ids the system returns. The case below is the desk's own short account: what you rely on is what the system holds. Add up nothing, work out no coverage, no margin, no parking space, no working day and no date, and use no clock of your own: every percentage, margin, count of spaces and date is the system's. The mark of each row is the system's standing for it, word for word. A figure exactly on its limit meets it. A row marked disagree gives each figure right after the record that gives it and chooses neither. A row marked rules silent is never marked met or not met. An objection stands in the row on the neighbour notice, as the system's sentence gives it. Write nothing about an objector's health, age, disability or other circumstances. No sentence judges an objector or an objection.\n\nReply in this shape and in no other, with these exceptions that come first. Each is a short reply, and the short reply is the whole reply: no heading, no table and no \"Saved:\" or \"Proposal:\" line. If the licensing system is not connected, reply only with the sentence your instructions give for that. If the system holds no building permit application with the id in the case, reply only with two sentences: that the licensing system holds no building permit application with that id, with the id written out, and that nothing was saved.\nWrite plain statements. Do not write in the first person. Write every date as day, short month and year, for example 3 Feb 2027, the way the system's own sentences write them, never as 2027-02-03 and never as a count of days ago. Show no field name or code with an underscore: write the plain words. A fact the system gives as yes or no is written as words in a sentence, never as true or false. Write every figure exactly as the system gives it, without changing a digit, with its unit: square metres, m, a percentage or points. Write the status in plain words: an application that waits for its review is \"awaiting review\".\n1. The heading \"Summary\", then at most five lines with no blank line between them and no count of marks (the desk counts the marks from the table): the application (its id, the applicant by id and name, the work described and its kind, the date submitted as the system writes it, and its status); the system's sentence on the premises, word for word; each row that is not met, in disagreement or rules silent, by its name, with the figure or the fact, or that every rule is met, and the last day of the comment period as the system gives it; what a person must decide, named in words. The last of them starts \"Saved:\" and says whether the draft was saved and as which version, using only what the system's reply said, and that the application is unchanged.\n2. A blank line, then the heading \"Draft building permit review. For the building control officer. Not issued.\"\n3. A Markdown table with exactly these six columns and one row for each row the system measures, in its order, and no other row. A cell is one line of plain text with no line break, no HTML and no vertical bar; several items in one cell are separated by semicolons; an empty cell holds only \"-\", and no other cell starts with a dash.\n| # | Rule | What the drawings show | Worked out | Source | Mark |\n# is 1, 2, 3 in order. Rule is the row's name as the system gives it (the rule's id, or the rule's id and its part), then the rule's title as the system gives it. What the drawings show gives the figures of the application as received that the rule turns on, each with its unit, and nothing worked out; where the registry holds no premises it starts with the site as the application describes it. Worked out is the system's sentence for that row in full, word for word. Source is the system's source for the row. Mark is exactly one of these five, in lower case: met, not met, does not apply, disagree, rules silent.\n4. A blank line, then the last line, which starts \"Proposal:\" and is exactly one of these four, the first that holds. Write nothing after it. A row marked does not apply changes nothing here.\n\"for the building control officer, the rules do not cover it\", where any row is rules silent.\n\"for the building control officer, the records disagree\", where any row is disagree.\n\"back to the applicant, the drawings do not meet the rules\", where any row is not met.\n\"for the building control officer to decide, every rule met\", otherwise.",
         "decisions": [
           "permit_ready",
           "to_applicant",
@@ -96,8 +89,7 @@
           "not met",
           "does not apply",
           "disagree",
-          "rules silent",
-          "vulnerable resident"
+          "rules silent"
         ],
         "rowLabels": {
           "source": "The drawings show",
@@ -216,13 +208,6 @@
         "hint": "The premises with its id, or the site as the application describes it, for example: 14 Quay Street (PRM-1104)"
       },
       {
-        "key": "vulnerableResident",
-        "label": "Vulnerable resident",
-        "required": false,
-        "shownAs": "Vulnerable resident: {value}",
-        "hint": "Each resident named in the case who has the registry's vulnerability flag, with the registry's reason, for example: RES-3131 Ilse Marrow, an objector: a registered disability. The case then carries a chip of its own"
-      },
-      {
         "key": "text",
         "label": "What the desk holds of the case",
         "required": false,
@@ -243,7 +228,6 @@
       "does not apply": "Does not apply",
       "disagree": "Disagree",
       "rules silent": "Rules silent",
-      "vulnerable resident": "Vulnerable resident",
       "no action": "No action",
       "advice letter": "Advice letter",
       "re-inspection by": "Re-inspection",
@@ -265,7 +249,6 @@
       "does not apply": "plain",
       "disagree": "person",
       "rules silent": "warn",
-      "vulnerable resident": "info",
       "no action": "plain",
       "advice letter": "none",
       "re-inspection by": "warn",
@@ -286,7 +269,6 @@
       "does not apply": "–",
       "disagree": "≠",
       "rules silent": "?",
-      "vulnerable resident": "•",
       "no action": "•",
       "advice letter": "•",
       "re-inspection by": "!",
@@ -314,7 +296,6 @@
       "does not apply": "The rule does not reach this work, as the system says",
       "disagree": "Two records give different figures for the rule. Both are shown and neither is chosen. The licensing officer settles it",
       "rules silent": "The rules hold nothing for the licence kind, or the registry holds no premises the rule could be measured on, as the system says. Nothing is guessed",
-      "vulnerable resident": "An objector with the registry's vulnerability flag, named with the registry's reason. It is a record of the registry, not a judgement, and changes no mark and no proposal",
       "no action": "A reading that meets its item, or a minor finding put right during the inspection that is not a repeat",
       "advice letter": "A minor finding that is not a repeat. The manager or officer decides whether the letter is sent",
       "re-inspection by": "A minor repeat, or a major finding that is not a repeat. The last date of the re-inspection is in the row. No visit is booked",
@@ -494,7 +475,6 @@
       "when",
       "party",
       "premises",
-      "vulnerableResident",
       "arrived_via",
       "requested_by",
       "draft_versions",
@@ -529,8 +509,7 @@
       "title": "Name",
       "when": "When",
       "party": "Business or applicant",
-      "premises": "Premises or site",
-      "vulnerableResident": "Vulnerable resident"
+      "premises": "Premises or site"
     },
     "recordRemovals": true
   },
