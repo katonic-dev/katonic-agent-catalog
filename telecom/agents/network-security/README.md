@@ -38,6 +38,7 @@ Started with a security alert's id, it reads the alert with everything around it
 - A model for the Reasoning tier.
 - The operator's assurance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the inventory: the read of an alert already returns the equipment and what rests on it.
 - The Network operations desk, which sends the alert's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

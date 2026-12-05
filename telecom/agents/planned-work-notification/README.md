@@ -38,6 +38,7 @@ For an approved change, lists everyone a notice of planned work is owed to, with
 - A model for the Reasoning tier.
 - The operator's change system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold `send_planned_work_notice`.
 - The Change desk, which sends the change's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

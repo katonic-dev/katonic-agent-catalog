@@ -39,6 +39,7 @@ A manager with two specialists for the field operations of the operator. Dispatc
 - A model for the Reasoning tier, for the manager and each specialist.
 - The operator's field system, connected as an imported API. Give Dispatch its three operations and Manuals its two, and nothing else. The field system also has `assign_job`, a change for a named dispatcher: give it to no agent.
 - A tool approval policy that auto-approves the save of a dispatch proposal, which only writes a draft.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

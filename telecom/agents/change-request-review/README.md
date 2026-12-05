@@ -35,6 +35,7 @@ Sets a change request against the operator's nine change rules, one row for each
 - A model for the Reasoning tier.
 - The operator's change system, connected as an imported API, with the three operations listed in [`agent.yaml`](agent.yaml) and no others.
 - The Change desk, which sends the change request's id, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

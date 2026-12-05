@@ -37,6 +37,7 @@ Reads the transcript of a call or a chat when it ends and prepares the draft cas
 - A model for the Reasoning tier, for the one model step that reads the turns.
 - The operator's customer system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The workflow does not hold the read of a case alone: the read of a transcript already gives its case. It does not hold the change that puts a note on a case either: that belongs to the care agent who took the contact.
 - The Customer care desk, which sends the transcript's id, if you want to meet the agent through a screen. Staff can also start it from Work Room, Automations with the form.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

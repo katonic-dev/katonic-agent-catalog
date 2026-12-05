@@ -35,6 +35,7 @@ Each month, for one business contract, sets the system's figures for the month b
 - The operator's business system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml). The workflow's send step alone also holds the change that records a report as sent.
 - One schedule for each contract, with the month given as the words the last complete month.
 - The Business desk, if you want to meet the agent through a screen.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

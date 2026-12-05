@@ -1,0 +1,74 @@
+# Complaint Handling: what your systems must give
+
+The simulated operator answers one read of a complaint with the whole case: the complaint as logged, the customer, the account and the line, every contact of the last 180 days, the earlier complaints, and every date the complaints code sets, already counted in working days and calendar days with a status and a sentence. A complaints log does not. It holds the complaint and perhaps the day it was acknowledged, while the customer and the contacts sit in the CRM, and nothing counts working days over the public holidays. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+
+Each part is marked one of three ways:
+
+- **Raw**: a record one system holds, returned as it is.
+- **Joined**: records of two or more systems put side by side by an id.
+- **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
+
+## The operations
+
+| Operation | Effect | In your estate |
+|---|---|---|
+| `get_complaint` | Read | The complaints log or case management, with the CRM's customer, account, line and contact history behind it, and a working-day calendar |
+| `get_complaints_code` | Read | The operator's complaints code and its public holidays, kept as a document or in a GRC and obligations register |
+| `save_complaint_response` | Draft | A store for drafts that you choose. A complaints log has no draft response of its own |
+
+## What `get_complaint` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The complaint: id, status, customer, account and line by id, who made it, the channel, the day received, the matter in the log's words | Raw | The complaints log's record |
+| The customer's text as written, and the bills it concerns by id | Raw | The same record |
+| The day acknowledged and the day of the final response, where there are any | Raw | The same record |
+| The outside body, its date and reference, where the complaint is with the ombudsman or the regulator, with a sentence | Raw | The same record, with a fixed wording |
+| Further letters, the responses sent and what a complaints officer decided to give | Raw | The same record |
+| The count of draft responses on file | Computed | A count in the draft store |
+| The customer, the account and the line, as the customer system holds them, with the count of lines and a sentence naming who made it | Joined | Complaint to the CRM by the customer, account and line ids |
+| Every contact on the account in the 180 days to the operator date, each whole, oldest first, with a count and a sentence | Joined, then Computed | Account to the contact history, filtered by date |
+| Earlier complaints by the same customer, in short | Joined, then Computed | The complaints log, by customer, ordered by the day received |
+| A sentence on the bills the complaint concerns | Computed | A wording of the ids |
+| The acknowledgement: the last day, 2 working days after the day received, the working days elapsed, left or over, the public holidays passed over by name, a status and a sentence | Computed | A working-day calendar with the public holidays, and the operator date |
+| The final response: the last day, 30 days after the day received, the days elapsed, left or over, a status and a sentence | Computed | A calendar-day count and the operator date |
+| The ombudsman: the first day the customer may go, whether that day has come, and a sentence | Computed | A rule on the day received and the day of the final response |
+| The operator date, and a sentence on how the days are counted | Raw | The system's date and a fixed text |
+
+## What `get_complaints_code` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each clause: id, title, the clause as written, how it is judged | Raw | The complaints code, as a document or numbered clauses |
+| The limit of a clause as a figure, and which way a value exactly on the limit falls | Raw | The same clause, with the figure kept as a field |
+| The five categories of complaint | Raw | The same code |
+| The public holidays, each with its name, day of the year and dates in this year and the next | Raw | The operator's holiday calendar |
+| What a working day is, who the code is written for, and what the code does not speak of | Raw | Fixed texts kept with the code |
+
+## What the agent takes as given
+
+The agent counts no day and marks no date. Every last day, every count of working days or calendar days, every holiday passed over and every status (in time, not yet due, due today, late) is the system's, and the rows give the system's sentences in full with its status as the mark. It also takes the outside body from the record and stops before drafting where there is one. Your layer returns the same dates and statuses, counted with the same holidays and the same rule for the day received as day 0. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+
+## What the save refuses
+
+`save_complaint_response` stores nothing and answers with a reason when:
+
+- the complaint is with an outside body;
+- a category is not one of the five of the code;
+- no main category is sent and the proposal treats the record as a complaint, or a second category is sent without a main one;
+- a mark or the proposal is not one of the fixed choices, or the body has no row;
+- the system holds no such complaint.
+
+Your layer makes the same checks, or the code step before the save does.
+
+## Where the draft is kept
+
+The simulated operator keeps each draft on the complaint, with who wrote it, a time and a version number, and keeps earlier versions. A draft holds the categories, the rows, the response, the log entry, the proposal and the summary. It leaves the complaint's status as it was, sends nothing, acknowledges nothing and gives nothing. Choose where drafts live in your estate: a table beside the complaints log, or a draft field of the case. The desk reads them with `list_complaint_responses`. Sending the response and recording what is given are two separate changes, held by a named complaints officer, and the agent does not hold them.
+
+## What reaches the model
+
+One step calls the model. It is given the complaint's id, the matter in the log's words, the customer's own text, and every contact of the history with its id, date, channel, author's role, matter and note. No date the system counted is sent, and no customer name, account, line or bill. The customer's text and the contacts' notes are free text and may hold personal data, such as a name, a phone number, an address, an amount or a health or safety matter the customer raises. A complaint with an outside body makes no model call.
+
+## The largest piece of work
+
+A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. The join of the complaint to the CRM's account and its recent contacts is a second, smaller piece.

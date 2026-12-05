@@ -47,6 +47,7 @@ That reading is the agent's: it says in plain words which line, or which line th
 - A model for the Balanced tier.
 - The operator's billing system, connected as an imported API, with the one operation listed in [`agent.yaml`](agent.yaml), the read of one bill, and no others. The system also has reads of a tariff and of a rating rule. The agent does not need them: the bill's read gives the rating rule behind each line with its sentence and dates, and the terms of every tariff the bill names. Do not attach the operations for disputes, revenue assurance runs, corrections or outcomes to this agent.
 - The operator's care system, connected as an imported API, with the one operation that notes a call-back request and no others. Do not attach the operations for complaints.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 

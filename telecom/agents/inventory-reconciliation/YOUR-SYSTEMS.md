@@ -1,0 +1,67 @@
+# Inventory Reconciliation: what your systems must give
+
+The simulated operator answers one read with the whole reconciliation of a region: every port where the inventory and the network's own report differ, already matched, sorted into three kinds and counted, and behind each row the orders that touched the record and the changes carried out on the equipment. A network inventory holds what it believes is in service, and the network reports what is active. Neither compares the two, and neither brings the orders and changes beside a difference. This page lists what the read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+
+Each part is marked one of three ways:
+
+- **Raw**: a record one system holds, returned as it is.
+- **Joined**: records of two or more systems put side by side by an id.
+- **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
+
+## The operations
+
+| Operation | Effect | In your estate |
+|---|---|---|
+| `get_inventory_reconciliation` | Read | Network and service inventory, the network's discovery of active ports, with order management and change management behind it |
+| `save_reconciliation_findings` | Draft | A store for drafts that you choose. An inventory has no findings draft of its own |
+
+## What `get_inventory_reconciliation` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The report taken from the network: its id, the time taken, the equipment it was expected from and received from, and the count of active ports reported | Raw | The night's discovery run |
+| Whether the report is complete, with the equipment it was not received from and a sentence | Computed | The equipment expected set against the equipment received |
+| The rows: every port that differs, each with an id and one of three kinds (in the inventory and not on the network, on the network and not in the inventory, on both with a field that differs) | Joined, then Computed | Inventory ports in service set against the active ports reported, by equipment and port number, then a service label to find a service reported on another port |
+| For a row of the third kind: the field that differs, port or speed profile, with both values | Computed | A comparison of the two records |
+| For each row: the equipment's name, role and site, and the service where the inventory holds one, with a sentence | Joined | Row to network inventory and service inventory |
+| For each row: what the inventory holds, the port record with its last update and the service in short, with a sentence | Raw | The inventory's port and service records |
+| For each row: what the network reports, the active port with its speed profile and the label it holds, with a sentence | Raw | The discovery record |
+| For each row: the orders that touched the record, each with what it asked of the record and the inventory's own log of it | Joined | The inventory's change log, by port and service |
+| For each of those orders: its state, order date and the times of its steps as order management holds them now, whether it is open, and a sentence | Joined, then Computed | Order management, by the order's id, then a rule on the state |
+| For each row: the changes carried out on the equipment, each with its summary, status and actual start and end | Joined | Change management, by equipment, only where an actual start is recorded |
+| For each row: the ids of the orders still open on it, and a sentence on what is behind it | Computed | A filter over the orders behind the row |
+| The count of each kind of row and of all rows, in figures and in words | Computed | Counts over the rows |
+| The ports looked at and the ports on which the two agree | Computed | Counts over the comparison |
+| The equipment that could not be compared, each with the ports the inventory holds on it and those in service, and a sentence | Joined, then Computed | Missing equipment to the inventory's ports, then a count |
+| The count of findings saved for the region, and the read's sentence | Computed | A count in the draft store and a summary of the counts |
+
+## What the agent takes as given
+
+The agent matches no port and counts no row. The kind of each row, the field that differs, the counts of each kind, whether the report is complete and the open orders on each row are the system's. The code steps choose each group and mark from those fields, and the model is asked only what an order asked of the record. Your layer returns the same rows and counts. Where you do not return the sentences, change the code step that writes the groups to build them from the figures.
+
+## What the save refuses
+
+`save_reconciliation_findings` stores nothing and answers with a reason when:
+
+- the system holds no report for the region;
+- a row is named that the reconciliation of the region does not hold;
+- a row is in two groups, or a row of the reconciliation is in no group;
+- a group is marked likely cause shown and one of its rows has no order and no change behind it;
+- a group is marked explained by an open order and one of its rows has no open order on it;
+- a group is marked cannot be told and the report is complete, or the report is not complete and no group is marked cannot be told;
+- the proposal is for the inventory team alone and a group is marked no cause shown or cannot be told;
+- a mark or the proposal is not one of the fixed choices.
+
+Your layer makes the same checks, or the code step before the save does. The checks need the reconciliation worked out again at the time of the save.
+
+## Where the draft is kept
+
+The simulated operator keeps each version of the findings on the region, with who wrote it, a time, a version number and the id of the report it was read from, and keeps earlier versions. It corrects no record, releases no port and changes nothing on the network. Choose where findings live in your estate: a table beside the inventory is enough. The team reads them with `list_inventory_drafts`. Correcting a port record is a separate change for a named member of the inventory team, which no agent holds.
+
+## What reaches the model
+
+One step calls the model, and only for completed orders behind a row whose likely cause the fields do not settle. For each it is given the region, the row's id, the order's id and what the order asked of the record in the orders system's own words. That text can name a service or a plan. No customer record, equipment record, network report or count is sent. For a region where the fields settle every row, the model is given an empty list.
+
+## The largest piece of work
+
+A discovery-versus-inventory reconciliation engine: matching every active port the network reports to the ports the inventory holds in service, sorting each difference into a kind, and knowing which equipment did not report. Beside it, a join of each difference to the inventory's change log, order management and change management, so that the orders and changes behind a row come with it.

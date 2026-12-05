@@ -40,6 +40,7 @@ The five policies: POL-11 Acceptable use of the operator's equipment, POL-12 Exp
 
 - A model for the Balanced tier.
 - The operator's compliance system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations that read the regulators' publications, the returns and the data subject requests, and save drafts of them. Do not attach them to this agent.
+- On your own systems: [`YOUR-SYSTEMS.md`](YOUR-SYSTEMS.md) lists what each read must return, part by part, and what you build first.
 
 ## Build it
 
