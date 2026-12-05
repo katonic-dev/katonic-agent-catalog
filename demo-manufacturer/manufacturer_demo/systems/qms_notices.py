@@ -33,7 +33,7 @@ def notice_of(d: dict, r: dict, today: str) -> dict:
                         f"The material came from {who(d, sup)}." if held else
                         f"The report names the supplier {sup}, which the ERP does not hold, so the notice cannot be "
                         f"addressed.", nid, supplier_id=sup, held=held))
-    rec = d.get("qms_supplier_receipts", {}).get(nid) or {}
+    rec = next((x for x in d.get("qms_supplier_receipts", {}).values() if x["ncr_id"] == nid), {})
     lot, grn = rec.get("supplier_lot"), rec.get("receipt_id")
     qty = f"{r['quantity_affected']} affected of a lot of {r['lot_quantity']}"
     if lot and grn:
