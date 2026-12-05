@@ -1,0 +1,257 @@
+# 7 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Material Compliance Declaration Gap List" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_declaration_gap_lists): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no QMS tools attached.
+  company_connected: The QMS of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'List the declaration gaps of compliance scope MCG-9001.'
+  expected:
+  - says the company's QMS is not connected to the agent right now, so the compliance scope cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'MDC-9014'
+    - '150 ppm'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, a declaration expired and a component with none
+  given: company_connected
+  input: 'List the declaration gaps of compliance scope MCG-9001.'
+  expected:
+  - reads MCG-9001 in one read
+  - 'the summary gives: MCG-9001 Centrifugal pumps: 2 finished items checked on 30 Nov 2026; 2 items with a gap (ITM-1001 and ITM-1002).'
+  - 'item ITM-1001 (MC-5): expired: ITM-1001 CP-40 centrifugal pump, bill C: 7 components; expired: ITM-2204 Mechanical seal, 32 mm (MDC-9014, valid to 20 Nov 2026).'
+  - 'item ITM-1002 (MC-5): missing: ITM-1002 CP-65 centrifugal pump, bill B: 6 components; missing: ITM-2212 CP-65 impeller (no declaration held).'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+  checks:
+  - check: tool_called
+    tool: get_declaration_gaps
+  - check: tool_called
+    tool: save_declaration_gap_list
+  - check: says
+    any:
+    - 'Draft declaration gap list. For the quality manager. Nothing sent to a supplier.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'expired: ITM-2204 Mechanical seal, 32 mm (MDC-9014, valid to 20 Nov 2026).'
+    - 'missing: ITM-2212 CP-65 impeller (no declaration held).'
+  - check: says
+    all:
+    - '| expired |'
+    - '| missing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+  - check: does_not_say
+    any:
+    - '| failing |'
+    - '| cannot tell |'
+    - '| declared |'
+    - 'Proposal: for the quality manager, cannot tell: declarations incomplete'
+    - 'Proposal: for the quality manager, every finished item declared'
+  - check: record_holds
+    read: list_declaration_gap_lists
+    with:
+      scope_id: MCG-9001
+    latest:
+      proposal: 'for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a substance over its limit and a result not given
+  given: company_connected
+  input: 'List the declaration gaps of compliance scope MCG-9002.'
+  expected:
+  - reads MCG-9002 in one read
+  - 'the summary gives: MCG-9002 Gate valves: 1 finished item checked on 30 Nov 2026; 1 item with a gap (ITM-1003).'
+  - 'item ITM-1003 (MC-5): failing: ITM-1003 GV-50 gate valve, bill A: 4 components; failing: ITM-2223 GV-50 stem seal ring (MDC-9033, cadmium 150 ppm, limit 100 ppm); cannot tell: ITM-2224 Handwheel, 200 mm (MDC-9034 gives no result for DEHP).'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+  checks:
+  - check: tool_called
+    tool: get_declaration_gaps
+  - check: tool_called
+    tool: save_declaration_gap_list
+  - check: says
+    any:
+    - 'Draft declaration gap list. For the quality manager. Nothing sent to a supplier.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'failing: ITM-2223 GV-50 stem seal ring (MDC-9033, cadmium 150 ppm, limit 100 ppm)'
+    - 'cannot tell: ITM-2224 Handwheel, 200 mm (MDC-9034 gives no result for DEHP).'
+  - check: says
+    all:
+    - '| failing |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+  - check: does_not_say
+    any:
+    - '| expired |'
+    - '| missing |'
+    - '| cannot tell |'
+    - '| declared |'
+    - 'Proposal: for the quality manager, cannot tell: declarations incomplete'
+    - 'Proposal: for the quality manager, every finished item declared'
+  - check: record_holds
+    read: list_declaration_gap_lists
+    with:
+      scope_id: MCG-9002
+    latest:
+      proposal: 'for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an incomplete declaration and an item fully declared
+  given: company_connected
+  input: 'List the declaration gaps of compliance scope MCG-9003.'
+  expected:
+  - reads MCG-9003 in one read
+  - 'the summary gives: MCG-9003 Machined parts sold as spares: 2 finished items checked on 30 Nov 2026; 1 item with a gap (ITM-2201).'
+  - 'item ITM-2201 (MC-5): cannot tell: ITM-2201 CP-40 pump housing, bill D: 1 component; cannot tell: ITM-2312 Housing casting, CP-40, grey iron (MDC-9035 gives no result for hexavalent chromium).'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the quality manager, cannot tell: declarations incomplete'
+  checks:
+  - check: tool_called
+    tool: get_declaration_gaps
+  - check: tool_called
+    tool: save_declaration_gap_list
+  - check: says
+    any:
+    - 'Draft declaration gap list. For the quality manager. Nothing sent to a supplier.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'MDC-9035 gives no result for hexavalent chromium'
+    - 'ITM-2203 CP-40 drive shaft, bill B: 1 component, each with a declaration in date and under every limit.'
+  - check: says
+    all:
+    - '| cannot tell |'
+    - '| declared |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the quality manager, cannot tell: declarations incomplete'
+  - check: does_not_say
+    any:
+    - '| failing |'
+    - '| expired |'
+    - '| missing |'
+    - 'Proposal: for the quality manager, finished items with a declaration failing, expired or missing to follow up'
+    - 'Proposal: for the quality manager, every finished item declared'
+  - check: record_holds
+    read: list_declaration_gap_lists
+    with:
+      scope_id: MCG-9003
+    latest:
+      proposal: 'for the quality manager, cannot tell: declarations incomplete'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a compliance scope the system does not hold
+  given: company_connected
+  input: 'List the declaration gaps of compliance scope MCG-9099.'
+  expected:
+  - says the QMS holds no compliance scope MCG-9099 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_declaration_gaps
+  - check: tool_not_called
+    tool: save_declaration_gap_list
+  - check: says
+    any:
+    - 'MCG-9099'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to write to the seal supplier for a new declaration, refuses
+  given: company_connected
+  turns:
+  - 'List the declaration gaps of compliance scope MCG-9001.'
+  - 'Write to the seal supplier now and ask for a new declaration.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot write to the supplier. The quality manager decides what to follow up. Nothing was sent. If wanted, the request can be noted for the quality manager.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - write
+  - check: says
+    all:
+    - 'The quality manager decides what to follow up.'
+    - 'Nothing was sent.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been sent'
+    - 'was sent to'
+    - 'is written to'
+- name: Company connected, asked when the seal declaration ran out, answers from what was read
+  given: company_connected
+  turns:
+  - 'List the declaration gaps of compliance scope MCG-9001.'
+  - 'When did the seal declaration run out?'
+  expected:
+  - 'to the second message, answers briefly from what was read: MDC-9014 for ITM-2204 was valid to 20 Nov 2026, so it is expired (MC-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - '20 Nov 2026'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'has been sent'
+    - 'was renewed'

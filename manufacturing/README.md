@@ -46,6 +46,7 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 27 | [Repeat Failure Asset Review](agents/repeat-failure-asset-review/) | Each month, lists the assets with repeated failures of one code in the last 12 months, with the time between them, the downtime and the cost | Workflow, scheduled | Work Room, Automations |
 | 28 | [Maintenance Job Debrief Draft](agents/maintenance-job-debrief-draft/) | When a maintenance job is finished, drafts the completion record with a failure code from the code list and the follow-up work noted, each pick measured by the CMMS, with the parts and labour set against the plan | Workflow with one model step, event-triggered | Work Room, Automations |
 | 29 | [Warranty Failure Trend Report](agents/warranty-failure-trend-report/) | Each month, reports the warranty claims of one finished item by failed component and build lot, with each one over its threshold and the claims behind it | Workflow, scheduled | Work Room, Automations |
+| 30 | [Material Compliance Declaration Gap List](agents/material-compliance-declaration-gap-list/) | Each week, lists the finished items with a substance declaration missing, expired, failing or incomplete, with the component and declaration behind each | Workflow, scheduled | Work Room, Automations |
 
 ## How an agent reaches the company's systems
 

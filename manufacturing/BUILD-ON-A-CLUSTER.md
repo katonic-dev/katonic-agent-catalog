@@ -39,7 +39,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Tessmoor demo manufacturer: erp` | 50 |
-| `Tessmoor demo manufacturer: qms` | 64 |
+| `Tessmoor demo manufacturer: qms` | 71 |
 | `Tessmoor demo manufacturer: cmms` | 32 |
 | `Tessmoor demo manufacturer: mes` | 36 |
 | `Tessmoor demo manufacturer: ehs` | 6 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-28 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+29 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -80,6 +80,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_repeat_failure_review` | Repeat Failure Asset Review |
 | `save_debrief_draft` | Maintenance Job Debrief Draft |
 | `save_warranty_trend_report` | Warranty Failure Trend Report |
+| `save_declaration_gap_list` | Material Compliance Declaration Gap List |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -97,7 +98,7 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 28 workflows
+## Step 5: the 29 workflows
 
 Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. One workflow, Maintenance Job Debrief Draft, also has one model step: it reads the job's question first, a model picks the failure code and the follow-up line from closed lists, and the CMMS measures each pick before code writes a row. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its Tool steps call and the number of its tests.
 
@@ -131,6 +132,7 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [Repeat Failure Asset Review](agents/repeat-failure-asset-review/workflow/README.md) | a clock (On the first working day of each month at 07:00, once for each reliability review scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are RFR-8601 to RFR-8603), or by hand | Reliability review scope | `Review the repeat failures of reliability review scope {{scope_id}}.` | cmms: `get_repeat_failure_review`, `save_repeat_failure_review` | 7 |
 | [Maintenance Job Debrief Draft](agents/maintenance-job-debrief-draft/workflow/README.md) | the arrival `maintenance-job-finished`, or by hand | Finished maintenance job | `Draft the debrief of finished maintenance job {{job_id}}.` | cmms: `get_debrief_question`, `get_job_debrief_check`, `save_debrief_draft` | 8 |
 | [Warranty Failure Trend Report](agents/warranty-failure-trend-report/workflow/README.md) | a clock (On the first working day of each month at 07:00, once for each warranty trend scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are WFT-8801 to WFT-8803), or by hand | Warranty trend scope | `Prepare the warranty failure trend report of scope {{scope_id}}.` | qms: `get_warranty_trend_report`, `save_warranty_trend_report` | 7 |
+| [Material Compliance Declaration Gap List](agents/material-compliance-declaration-gap-list/workflow/README.md) | a clock (Each Monday at 06:30, once for each compliance scope; each start carries the scope's id as the value of the form's field. On 30 Nov 2026 the starts are MCG-9001 to MCG-9003), or by hand | Compliance scope | `List the declaration gaps of compliance scope {{scope_id}}.` | qms: `get_declaration_gaps`, `save_declaration_gap_list` | 7 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 
