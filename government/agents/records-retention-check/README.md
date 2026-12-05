@@ -1,6 +1,6 @@
 # Records Retention Check
 
-Reads one file series against the authority's retention schedule and lists, file by file, what is due on the day of the check, so that the records manager sees at once which files are due for disposal, which for review, which are not yet due, which are held by a legal hold, and which the schedule cannot settle. Every date is the records system's. It destroys, transfers and reviews nothing.
+Reads one file series against the authority's retention schedule and lists, file by file, what is due on the day of the check, so that the records manager sees at once which files are due for disposal, which for review, which are not yet due, which are on hold, and which the schedule cannot settle. Every date is the records system's. It destroys, transfers and reviews nothing.
 
 | | |
 |---|---|
@@ -15,6 +15,7 @@ Reads one file series against the authority's retention schedule and lists, file
 - Reads the series, every time. One read gives the series as kept (its class of the retention schedule and each file with the day it was closed and any legal hold) and what the system worked out: a sentence on the series and its class, and for each file the day it falls due and a standing with a sentence.
 - Writes a first row for the series, then one row for each file with the system's sentence and its standing as the mark: due for disposal, due for review, not yet due, on hold or cannot tell.
 - Sets out a file under a legal hold with the hold's reason, and never calls it due for disposal.
+- Sets out a file past its day that an open information request or ombudsman enquiry names as on hold, with the request or the enquiry. Once that is answered, the file is due again.
 - Where the series has no class of the schedule, says the schedule cannot settle its files and gives no date.
 - Saves the check as a draft, and says it was saved only if the system's reply says so.
 - Ends with one proposal line: nothing is due; files are due for disposal; files are due for review; or the schedule cannot settle a file.
@@ -47,6 +48,7 @@ Against the simulated authority at its starting data, started with `MUNICIPALITY
 - `FSR-4602`: older complaint files: two past their 6 years and one that falls due on the day of the check, all due for disposal.
 - `FSR-4603`: contract files: one due for review, one past its day but held for a claim that is not settled.
 - `FSR-4604`: market trader files, a series with no class of the schedule. Cannot tell.
+- `FSR-4605`: complaint files past their 6 years: one named in an open information request and one in an open ombudsman enquiry, both on hold; one named in a request already answered, due for disposal.
 - `FSR-4699`: the system holds no such series. The run ends at its read step, and nothing is saved.
 
 Everyone and everything in the simulated authority is simulated.

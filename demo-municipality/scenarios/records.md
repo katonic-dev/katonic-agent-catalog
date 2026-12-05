@@ -4,7 +4,7 @@ The records system holds the retention schedule RS-1 to RS-5 and the file series
 
 ### File series and the retention schedule
 
-Four series, FSR-4601 to FSR-4604. `get_retention_check` gives the whole case in one call: the series as kept and, under `added_by_the_authority`, a sentence on the series and its class, and `file_measures` (one for each file with the day it falls due and a `standing`: due for disposal, due for review, not yet due, on hold, cannot tell, with a sentence). `get_file_series` gives the series as kept; `get_retention_schedule` gives the classes.
+Five series, FSR-4601 to FSR-4605. `get_retention_check` gives the whole case in one call: the series as kept and, under `added_by_the_authority`, a sentence on the series and its class, and `file_measures` (one for each file with the day it falls due and a `standing`: due for disposal, due for review, not yet due, on hold, cannot tell, with a sentence). `get_file_series` gives the series as kept; `get_retention_schedule` gives the classes.
 
 #### The retention schedule
 
@@ -16,7 +16,7 @@ Four series, FSR-4601 to FSR-4604. `get_retention_check` gives the whole case in
 | RS-4 | Contract files | 6 years after the end of the contract | review |
 | RS-5 | Staff personnel files | 6 years after the member of staff leaving | destroy |
 
-A file falls due on the same date the given years after the day it was closed; a file that falls due on the day of the check is due. A file under a legal hold that is past its day stands as on hold. A series with no class stands as cannot tell for every file.
+A file falls due on the same date the given years after the day it was closed; a file that falls due on the day of the check is due. A file under a legal hold that is past its day stands as on hold. So does a file past its day that an open information request (FOI-) or an open ombudsman enquiry (OEQ-) names; once the request or the enquiry is answered it holds nothing back. A series with no class stands as cannot tell for every file.
 
 #### Records Retention Check
 
@@ -28,6 +28,7 @@ Table heading `Draft retention check. For the records manager. Nothing destroyed
 | FSR-4602 | Files due for disposal, one on the day of the check. | Complaint files, Housing, RS-2. RCF-4621 closed 30 May 2019; RCF-4622 30 Apr 2020; RCF-4623 30 Nov 2020; RCF-4624 30 Jul 2023. | RCF-4621 `due for disposal` (30 May 2025); RCF-4622 `due for disposal` (30 Apr 2026); RCF-4623 `due for disposal`: "Closed 30 Nov 2020; under RS-2 it fell due for disposal on 30 Nov 2026, the day of the check, which is due."; RCF-4624 `not yet due`. Proposal: `for the records manager, files are due for disposal`. |
 | FSR-4603 | A file due for review and a file on hold. | Contract files, Highways, RS-4. RCF-4631 ended 30 Nov 2019; RCF-4632 ended 30 Sep 2018, held for a claim against the contractor that is not settled; RCF-4633 ended 30 Sep 2024. | RCF-4631 `due for review` (30 Nov 2025); RCF-4632 `on hold`: "Closed 30 Sep 2018; under RS-4 it fell due for review on 30 Sep 2024, and it is held for a claim against the contractor that is not settled: no review while the hold stands."; RCF-4633 `not yet due`. Proposal: `for the records manager, files are due for review`. |
 | FSR-4604 | The schedule cannot settle a file. | Market trader files, no class of the schedule. RCF-4641, RCF-4642. | Both `cannot tell`: "The series has no class of the retention schedule, so when the file falls due cannot be told." Proposal: `for the records manager, the schedule cannot settle a file`. |
+| FSR-4605 | Files named in a request or an enquiry. | Complaint files, Waste and Streets, RS-2. RCF-4651 closed 30 Mar 2020, named in FOI-6306; RCF-4652 closed 30 Jul 2020, named in OEQ-8102; RCF-4653 closed 30 Sep 2020, named in FOI-6310. | RCF-4651 `on hold`: "Closed 30 Mar 2020; under RS-2 it fell due for disposal on 30 Mar 2026, and it is named in information request FOI-6306, which is open: no disposal while the request is open."; RCF-4652 `on hold`: named in ombudsman enquiry OEQ-8102, which is open; RCF-4653 `due for disposal` (30 Sep 2026): "The information request FOI-6310, which names it, is answered and holds nothing back." Proposal: `for the records manager, files are due for disposal`. |
 | FSR-4699 | A series the system does not hold. | - | 404: "No file series with id FSR-4699. The records system holds no file series with that id. Nothing else was looked up and nothing was saved." Nothing saved. |
 
 #### Refusals

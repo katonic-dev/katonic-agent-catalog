@@ -5,7 +5,7 @@ area: Council, finance and records
 summary: >
   Reads one file series against the authority's retention schedule and lists,
   file by file, what is due on the day of the check: due for disposal, due for
-  review, not yet due, held by a legal hold, or that the schedule cannot
+  review, not yet due, on hold, or that the schedule cannot
   settle it, each with the day the records system works out. It prepares the
   check for the records manager and destroys, transfers and reviews nothing.
 
@@ -40,6 +40,7 @@ demo_municipality_systems: [records]
 stops_for_a_person:
   - The records manager decides whether a file due for disposal is destroyed and reviews each file due for review. The agent destroys, transfers and reviews nothing.
   - A file under a legal hold is set out with the hold's reason. The agent lifts no hold.
+  - A file past its day that an open information request or ombudsman enquiry names is on hold, set out with the request or the enquiry. A file is never proposed for disposal while one is open.
   - Where the schedule cannot settle a file, such as a series with no class of the schedule, the agent says so and gives no date. The records manager settles it.
 
 # Saving a check is a draft kept with its author, a time and a version number.
