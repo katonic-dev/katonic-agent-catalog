@@ -49,7 +49,7 @@ This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.
 
 Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
 
-- `BPA-5301`: a new three-storey building at 5 Tannery Yard. Coverage 63.0% against 60%, the east side 0.2 m short and one parking space short: three rules not met. The front setback is exactly on the limit and met. The objector `RES-3131` has the registry's vulnerability flag, a registered disability, and takes a row of her own. Proposal: back to the applicant.
+- `BPA-5301`: a new three-storey building at 5 Tannery Yard. Coverage 63.0% against 60%, the east side 0.2 m short and one parking space short: three rules not met. The front setback is exactly on the limit and met. The objector `RES-3131` has the registry's vulnerability flag, a registered disability, and takes a row of their own. Proposal: back to the applicant.
 - `BPA-5302`: a two-storey rear extension at 11 Heron Close. A side exactly on the limit; the fire escape rule does not apply at two storeys. Every rule met.
 - `BPA-5303`: a roof extension at 14 Quay Street, in the heritage area. The drawings give 13.1 m and the form 11.8 m, either side of the heritage limit of 12.0 m: disagree. Zinc cladding is not in the heritage palette. Proposal: the records disagree.
 - `BPA-5304`: a floating pontoon at Berth 4, Old Harbour quay, which the registry holds no premises for: six rules silent. Proposal: the rules do not cover it.

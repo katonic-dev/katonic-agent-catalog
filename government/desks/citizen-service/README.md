@@ -67,19 +67,19 @@ In the order of the queue. Every figure is what the simulated authority returns 
 
 | Case | What the agent should find |
 |---|---|
-| REQ-6101 | RR-9 takes the place of RR-1 (vulnerable resident), due 1 Dec 2026; REQ-6113 worth a look, same resident, another service, not a duplicate; RES-3197 Joram Vell in a row of his own. One route |
+| REQ-6101 | RR-9 takes the place of RR-1 (vulnerable resident), due 1 Dec 2026; REQ-6113 worth a look, same resident, another service, not a duplicate; RES-3197 Joram Vell in a row of their own. One route |
 | REQ-6103 | No routing rule matches; no team, no due date. For the team leader |
 | REQ-6102 | RR-2 (due 3 Dec 2026) and RR-8 (due 1 Dec 2026) both match; the request's due date cannot be told. Two rules match |
 | REQ-6105 | RR-4, due 7 Dec 2026; RR-5 does not fire at 30 mm; REQ-6112 the same service at the same premises. A duplicate |
 | REQ-6106 | Times heard missing; received at the weekend, counts from 30 Nov 2026; RR-6, due 7 Dec 2026. Back to the resident |
 | REQ-6104 | RR-3; received at 17:00 exactly, the clock counts from 27 Nov 2026; due 4 Dec 2026. One route |
 | REQ-6199 | Not held: two sentences |
-| REQ-6125 | Large print followed, the reply opens with "Format: large print"; RES-3187 Signe Calder in a row of her own; bin emptied inside the due date. Approve and send |
+| REQ-6125 | Large print followed, the reply opens with "Format: large print"; RES-3187 Signe Calder in a row of their own; bin emptied inside the due date. Approve and send |
 | REQ-6123 | The team's record and the resident's account differ; both set out; recheck 1 Dec 2026 from 09:00 to 12:00. The accounts differ |
 | REQ-6122 | A complaint at stage 1; the missed visit of 12 Nov 2026 has no reason in the record and none is given; an apology; new visit 3 Dec 2026; stage 2 by 28 Dec 2026. Approve and send |
 | REQ-6124 | No work done and none booked; due 7 Dec 2026. A holding reply |
 | REQ-6121 | Bin emptied 27 Nov 2026 at 11:20, inside the due date; not a complaint, no stage. Approve and send |
-| HAA-7102 | EL-6 and EL-7 missing; fast track, decision due 7 Dec 2026; RES-3184 Edda Sarn in a row of her own; two questions. Back to the applicant |
+| HAA-7102 | EL-6 and EL-7 missing; fast track, decision due 7 Dec 2026; RES-3184 Edda Sarn in a row of their own; two questions. Back to the applicant |
 | HAA-7104 | EL-5 rules silent (no cap for funeral costs); EL-1 exactly 6 whole months, met. For the team leader |
 | HAA-7105 | EL-1 disagree: 5 whole months by the registry, 22 by the application; EL-8 met with the guardian. The records disagree |
 | HAA-7103 | EL-4 not met: PAY-7205, rent arrears, 267 days before. A rule not met |

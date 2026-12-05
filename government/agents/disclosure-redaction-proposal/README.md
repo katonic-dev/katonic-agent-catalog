@@ -48,7 +48,7 @@ Against the simulated authority at its starting data, started with `MUNICIPALITY
 - `FOI-6301`: a summary of the invoices paid under a contract and its schedule of rates. The three unit rates are marked under EX-2, on the note that the same rates are in a bid under evaluation, and the supplier's site manager's mobile number under EX-1; the member of the finance team named in their role and the total paid are not. Proposal: a public interest test is needed before release.
 - `FOI-6304`: a grants panel's decision list. A contact's name and home address are marked under EX-1; the panel members named in their role and the organisations are not. Proposal: passages are marked for redaction.
 - `FOI-6305`: a food inspection report that names only the inspector in their role. Nothing is marked. Proposal: the records can be released as they are.
-- `FOI-6306`: a late father's records asked for by his daughter. The sentence with a key safe code is marked under EX-8 and the neighbour's name under EX-1; the father, who has died, and the requester are not. Proposal: passages are marked for redaction.
+- `FOI-6306`: a late parent's records asked for by the resident's child. The sentence with a key safe code is marked under EX-8 and the neighbour's name under EX-1; the father, who has died, and the requester are not. Proposal: passages are marked for redaction.
 - `FOI-6399`: the system holds no such request. The run ends at its read step, and nothing is saved.
 
 Everyone and everything in the simulated authority is simulated.
