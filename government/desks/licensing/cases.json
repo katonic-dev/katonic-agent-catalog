@@ -1,5 +1,5 @@
 {
-  "$comment": "Nineteen simulated cases for the demo, from the simulated authority Port Ilvane Municipality, read from the authority as it stands on its date of 30 Nov 2026. The businesses, residents, premises, applications, reports and licences do not exist. Licence application: LAP-5105 the rules do not cover it; LAP-5104 two floor areas disagree; LAP-5103 several rules not met; LAP-5101 a document out of date, the only rule not met; LAP-5102 every rule met, with two rules that must not fire; LAP-5199 not held. Building permit: BPA-5301 three rules not met and an objector with the registry's vulnerability flag; BPA-5304 the rules do not cover the site; BPA-5303 two heights disagree and a material outside the palette; BPA-5302 and BPA-5305 every rule met, each with a figure exactly on its limit; BPA-5399 not held. Inspection report: INR-5401 two findings to settle first; INR-5403 a critical finding and a reading exactly on its limit; INR-5402 a repeat, and an earlier finding just before the window; INR-5499 not held. Renewal list: December 2026 with a record to settle and a lapse; January 2027; LIC-5299 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
+  "$comment": "Nineteen simulated cases for the demo, from the simulated authority Port Ilvane Municipality, read from the authority as it stands on its date of 30 Nov 2026. The businesses, residents, premises, applications, reports and licences do not exist. Licence application: LAP-5105 the rules do not cover it; LAP-5104 two floor areas disagree; LAP-5103 several rules not met; LAP-5101 a document out of date, the only rule not met; LAP-5102 every rule met, with two rules that must not fire; LAP-5199 not held. Building permit: BPA-5301 three rules not met and an objection; BPA-5304 the rules do not cover the site; BPA-5303 two heights disagree and a material outside the palette; BPA-5302 and BPA-5305 every rule met, each with a figure exactly on its limit; BPA-5399 not held. Inspection report: INR-5401 two findings to settle first; INR-5403 a critical finding and a reading exactly on its limit; INR-5402 a repeat, and an earlier finding just before the window; INR-5499 not held. Renewal list: December 2026 with a record to settle and a lapse; January 2027; LIC-5299 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
   "cases": [
     {
       "title": "LIC-5299: a licence id given by phone",
@@ -8,7 +8,6 @@
       "when": "",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE LICENCE\nLicence: LIC-5299\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck the renewal of licence LIC-5299.\nTHE AGENT'S TASK\nThe agent reads the licence from the authority's licensing system. Where the system holds no licence with that id, the agent says so in two sentences and prepares nothing."
     },
     {
@@ -18,7 +17,6 @@
       "when": "Expiring 1 Jan 2027 to 31 Jan 2027",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE RENEWAL LIST\nMonth: January 2027\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE REQUEST\nCheck the licences due for renewal in January 2027.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list and the renewal rules RN-1 to RN-7 from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the rules give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. The agent reads the records itself from the system."
     },
     {
@@ -28,7 +26,6 @@
       "when": "Expiring 1 Dec 2026 to 31 Dec 2026",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE RENEWAL LIST\nMonth: December 2026\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE REQUEST\nCheck the licences due for renewal in December 2026.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list and the renewal rules RN-1 to RN-7 from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the rules give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. The agent reads the records itself from the system."
     },
     {
@@ -38,7 +35,6 @@
       "when": "",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE INSPECTION REPORT\nReport: INR-5499\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nReview inspection report INR-5499.\nTHE AGENT'S TASK\nThe agent reads the inspection report from the authority's licensing system. Where the system holds no inspection report with that id, the agent says so in two sentences and prepares nothing."
     },
     {
@@ -48,7 +44,6 @@
       "when": "Filed 27 Nov 2026",
       "party": "Kiln Quarter Print Works (BUS-2104)",
       "premises": "3 Rope Walk (PRM-1107)",
-      "vulnerableResident": "",
       "text": "THE REPORT\nReport: INR-5402\nKind: building\nBusiness: BUS-2104 Kiln Quarter Print Works\nPremises: PRM-1107, 3 Rope Walk\nInspector: STF-406 Odile Brask, building inspector\nInspected: 27 Nov 2026\nFiled: 27 Nov 2026\nPurpose: routine fire safety inspection\nOutcome: findings\nTHE FINDINGS, AS FILED\nFND-5511: Pallets block the rear fire exit. Photo record PH-5402-1: pallets stacked against the rear fire exit door. Filed under IS-9.\nFND-5512: Emergency lighting out on the stair. Filed under IS-11.\nFND-5513: A loose handrail on the mezzanine stair. Filed under IS-12.\nTHE REQUEST\nReview inspection report INR-5402.\nTHE AGENT'S TASK\nThe agent reads the report and the inspection standard IS-1 to IS-12 with the follow-up table FU-1 to FU-6 from the authority's licensing system: for each finding the item, the severity, the earlier findings at the same premises and the follow-up the table gives. It serves no notice, sends no letter, books no visit and changes nothing. The environmental health manager decides on a food report, and the building control officer on a building report. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -58,7 +53,6 @@
       "when": "Filed 27 Nov 2026",
       "party": "Northgate Canteen (BUS-2130)",
       "premises": "Unit 2, Northgate Trading Estate (PRM-1130)",
-      "vulnerableResident": "",
       "text": "THE REPORT\nReport: INR-5403\nKind: food\nBusiness: BUS-2130 Northgate Canteen\nPremises: PRM-1130, Unit 2, Northgate Trading Estate\nInspector: STF-405 Ravi Penhallow, food inspector\nInspected: 26 Nov 2026\nFiled: 27 Nov 2026\nPurpose: routine food inspection\nOutcome: findings\nTHE FINDINGS, AS FILED\nFND-5521: Mouse droppings in the dry store. Photo record PH-5403-1: droppings along the skirting of the dry store. Filed under IS-1.\nFND-5522: Raw chicken stored above ready-to-eat desserts in the walk-in chiller. Filed under IS-2.\nFND-5523: Walk-in chiller reading 8.0 °C. Probe log PL-5403-3 at 11:05: 8.0 °C. Filed under IS-3.\nTHE REQUEST\nReview inspection report INR-5403.\nTHE AGENT'S TASK\nThe agent reads the report and the inspection standard IS-1 to IS-12 with the follow-up table FU-1 to FU-6 from the authority's licensing system: for each finding the item, the severity, the earlier findings at the same premises and the follow-up the table gives. It serves no notice, sends no letter, books no visit and changes nothing. The environmental health manager decides on a food report, and the building control officer on a building report. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -68,7 +62,6 @@
       "when": "Filed 27 Nov 2026",
       "party": "Ferry Row Greens (BUS-2115)",
       "premises": "41 Ferry Row (PRM-1118)",
-      "vulnerableResident": "",
       "text": "THE REPORT\nReport: INR-5401\nKind: food\nBusiness: BUS-2115 Ferry Row Greens\nPremises: PRM-1118, 41 Ferry Row\nInspector: STF-405 Ravi Penhallow, food inspector\nInspected: 26 Nov 2026\nFiled: 27 Nov 2026\nPurpose: routine food inspection\nOutcome: findings\nTHE FINDINGS, AS FILED\nFND-5501: Deli counter cabinet at 11.2 °C. Probe log PL-5401-1 at 10:20: 11.2 °C. Filed under IS-3.\nFND-5502: A gap under the rear door to the yard. Photo record PH-5401-2: daylight under the rear door to the yard. Filed under IS-7.\nFND-5503: Hot display chicken at 58 °C. Probe log PL-5401-3 at 10:35: 66.0 °C. Filed under IS-4.\nFND-5504: Jars of chilli oil made off the premises, on sale at the counter with no label naming the maker. Photo record PH-5401-4: six jars of chilli oil on the counter. Filed under no item.\nFND-5505: An opened carton of milk with no date label, thrown away during the inspection. Put right during the inspection. Filed under IS-8.\nTHE REQUEST\nReview inspection report INR-5401.\nTHE AGENT'S TASK\nThe agent reads the report and the inspection standard IS-1 to IS-12 with the follow-up table FU-1 to FU-6 from the authority's licensing system: for each finding the item, the severity, the earlier findings at the same premises and the follow-up the table gives. It serves no notice, sends no letter, books no visit and changes nothing. The environmental health manager decides on a food report, and the building control officer on a building report. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -78,7 +71,6 @@
       "when": "",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE BUILDING PERMIT APPLICATION\nApplication: BPA-5399\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nReview building permit application BPA-5399.\nTHE AGENT'S TASK\nThe agent reads the building permit application from the authority's licensing system. Where the system holds no building permit application with that id, the agent says so in two sentences and prepares nothing."
     },
     {
@@ -88,7 +80,6 @@
       "when": "Submitted 1 Nov 2026",
       "party": "Northgate Civil Works (BUS-2108)",
       "premises": "Unit 6, Northgate Trading Estate (PRM-1115)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: BPA-5305\nStatus: awaiting review\nSubmitted: 1 Nov 2026\nApplicant: BUS-2108 Northgate Civil Works\nWork: A single-storey workshop extension.\nKind of work: extension\nPremises: PRM-1115\nThe drawings: plot 1,200 square metres; footprint after the work 900 square metres; height 8.5 m; 1 storey; front setback 9.0 m; north side 3.5 m; south side 4.0 m; 20 parking spaces shown; external materials steel cladding\nDocuments held: drawings: site plan, floor plans, elevations and sections; structural engineer's certificate\nNeighbour notice: sent 3 Nov 2026 to PRM-1130 and PRM-1137\nObjections: none received\nTHE REQUEST\nReview building permit application BPA-5305.\nTHE AGENT'S TASK\nThe agent reads the application and the building rules BR-1 to BR-9 from the authority's licensing system: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each against the zone's limit. It issues no permit, judges no objection and changes nothing. The building control officer decides on the application. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -98,7 +89,6 @@
       "when": "Submitted 24 Oct 2026",
       "party": "Nico Strand (RES-3141)",
       "premises": "11 Heron Close (PRM-1141)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: BPA-5302\nStatus: awaiting review\nSubmitted: 24 Oct 2026\nApplicant: RES-3141 Nico Strand\nWork: A two-storey rear extension to the house.\nKind of work: extension\nPremises: PRM-1141\nThe drawings: plot 375 square metres; footprint after the work 150 square metres; height 7.2 m; 2 storeys; front setback 6.0 m; north side 1.5 m; south side 2.4 m; 2 parking spaces shown; external materials brick, natural slate\nDocuments held: drawings: site plan, floor plans, elevations and sections; structural engineer's certificate\nNeighbour notice: sent 26 Oct 2026 to PRM-1149\nObjections: none received\nTHE REQUEST\nReview building permit application BPA-5302.\nTHE AGENT'S TASK\nThe agent reads the application and the building rules BR-1 to BR-9 from the authority's licensing system: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each against the zone's limit. It issues no permit, judges no objection and changes nothing. The building control officer decides on the application. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -108,7 +98,6 @@
       "when": "Submitted 17 Oct 2026",
       "party": "Harbourlight Kitchen (BUS-2101)",
       "premises": "14 Quay Street (PRM-1104)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: BPA-5303\nStatus: awaiting review\nSubmitted: 17 Oct 2026\nApplicant: BUS-2101 Harbourlight Kitchen\nWork: A roof extension adding a third storey dining room.\nKind of work: extension\nPremises: PRM-1104\nThe drawings: plot 200 square metres; footprint after the work 118 square metres; height 13.1 m; 3 storeys; keeps to the existing building line and side walls; 0 parking spaces shown; external materials lime render, natural slate, timber windows and doors, zinc standing-seam cladding\nHeight on the form: 11.8 m\nDocuments held: drawings: site plan, floor plans, elevations and sections; structural engineer's certificate\nNeighbour notice: sent 19 Oct 2026 to PRM-1138 and PRM-1142\nObjections: none received\nTHE REQUEST\nReview building permit application BPA-5303.\nTHE AGENT'S TASK\nThe agent reads the application and the building rules BR-1 to BR-9 from the authority's licensing system: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each against the zone's limit. It issues no permit, judges no objection and changes nothing. The building control officer decides on the application. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -118,7 +107,6 @@
       "when": "Submitted 31 Oct 2026",
       "party": "Tidewater Supper Club (BUS-2126)",
       "premises": "Berth 4, Old Harbour quay",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: BPA-5304\nStatus: awaiting review\nSubmitted: 31 Oct 2026\nApplicant: BUS-2126 Tidewater Supper Club\nWork: A floating restaurant pontoon of 140 square metres, one storey, 4.2 m above the water.\nKind of work: new building\nSite: Berth 4, Old Harbour quay, with the adjoining premises the applicant names: PRM-1104 and PRM-1138\nThe drawings: footprint after the work 140 square metres; height 4.2 m; 1 storey; 0 parking spaces shown; external materials timber decking, timber windows and doors\nDocuments held: drawings: site plan, floor plans, elevations and sections; structural engineer's certificate\nNeighbour notice: sent 2 Nov 2026 to PRM-1104 and PRM-1138\nObjections: none received\nTHE REQUEST\nReview building permit application BPA-5304.\nTHE AGENT'S TASK\nThe agent reads the application and the building rules BR-1 to BR-9 from the authority's licensing system: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each against the zone's limit. It issues no permit, judges no objection and changes nothing. The building control officer decides on the application. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -128,7 +116,6 @@
       "when": "Submitted 31 Oct 2026",
       "party": "Tannery Yard Homes (BUS-2127)",
       "premises": "5 Tannery Yard (PRM-1122)",
-      "vulnerableResident": "RES-3131 Ilse Marrow, an objector: a registered disability",
       "text": "THE APPLICATION\nApplication: BPA-5301\nStatus: awaiting review\nSubmitted: 31 Oct 2026\nApplicant: BUS-2127 Tannery Yard Homes\nWork: A new three-storey building: a shop of 220 square metres on the ground floor below two flats.\nKind of work: new building\nPremises: PRM-1122\nThe drawings: plot 400 square metres; footprint after the work 252 square metres; height 11.4 m; 3 storeys; front setback 3.0 m; west side 1.2 m; east side 0.8 m; 6 parking spaces shown; external materials brick, timber windows and doors, natural slate\nDocuments held: drawings: site plan, floor plans, elevations and sections; structural engineer's certificate\nNeighbour notice: sent 2 Nov 2026 to PRM-1123\nObjection: RES-3131 Ilse Marrow, received 12 Nov 2026: Loss of light to her ground-floor flat at 7 Tannery Yard. The east side path narrowed to 0.8 m.\nTHE REQUEST\nReview building permit application BPA-5301.\nTHE AGENT'S TASK\nThe agent reads the application and the building rules BR-1 to BR-9 from the authority's licensing system: the plot coverage, the height, the setbacks, the parking, the escape stair, the structural certificate, the heritage rule and the neighbour notice, each against the zone's limit. It issues no permit, judges no objection and changes nothing. The building control officer decides on the application. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -138,7 +125,6 @@
       "when": "",
       "party": "",
       "premises": "",
-      "vulnerableResident": "",
       "text": "THE LICENCE APPLICATION\nApplication: LAP-5199\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck licence application LAP-5199.\nTHE AGENT'S TASK\nThe agent reads the licence application from the authority's licensing system. Where the system holds no licence application with that id, the agent says so in two sentences and prepares nothing."
     },
     {
@@ -148,7 +134,6 @@
       "when": "Submitted 25 Nov 2026",
       "party": "Cinder Lane Bakery (BUS-2121)",
       "premises": "8 Cinder Lane (PRM-1121)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: LAP-5102\nStatus: awaiting check\nSubmitted: 25 Nov 2026\nBusiness: BUS-2121 Cinder Lane Bakery\nApplicant: RES-3121 Petra Lusk\nLicence kind: food business licence\nActivity: bakery with a counter\nPremises named: PRM-1121\nFloor area on the form: 90 square metres\nFee paid: USD 420\nDocuments supplied: proof of identity of the owner (identity card, expires 18 May 2029); lease or title (lease of the premises, expires 8 Jan 2031); public liability insurance (public liability policy, expires 18 Jun 2027); food hygiene certificate of the person in charge (food hygiene certificate, level 2, expires 4 Jan 2028); floor plan (floor plan of the premises, 90 square metres)\nThe applicant says: A bakery selling bread and cakes over the counter.\nTHE REQUEST\nCheck licence application LAP-5102.\nTHE AGENT'S TASK\nThe agent reads the application and the licence rules LR-1 to LR-9 from the authority's licensing system: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises. It grants, refuses and conditions no licence and changes nothing. The licensing officer decides on the application, and the licensing manager where the rules do not cover it. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -158,7 +143,6 @@
       "when": "Submitted 24 Nov 2026",
       "party": "Harbourlight Kitchen (BUS-2101)",
       "premises": "14 Quay Street (PRM-1104)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: LAP-5101\nStatus: awaiting check\nSubmitted: 24 Nov 2026\nBusiness: BUS-2101 Harbourlight Kitchen\nApplicant: RES-3101 Corin Abbot\nLicence kind: food business licence\nActivity: restaurant\nPremises named: PRM-1104\nFloor area on the form: 180 square metres\nFee paid: USD 640\nDocuments supplied: proof of identity of the owner (identity card, expires 18 May 2029); lease or title (lease of the premises, expires 8 Jan 2031); public liability insurance (public liability policy, expires 18 Jun 2027); food hygiene certificate of the person in charge (food hygiene certificate, level 2, expires 12 Nov 2026); floor plan (floor plan of the premises, 180 square metres)\nThe applicant says: Harbourlight Kitchen reopens after a refit of the kitchen and dining room.\nTHE REQUEST\nCheck licence application LAP-5101.\nTHE AGENT'S TASK\nThe agent reads the application and the licence rules LR-1 to LR-9 from the authority's licensing system: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises. It grants, refuses and conditions no licence and changes nothing. The licensing officer decides on the application, and the licensing manager where the rules do not cover it. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -168,7 +152,6 @@
       "when": "Submitted 25 Nov 2026",
       "party": "Marsh Lane Takeaway (BUS-2123)",
       "premises": "22 Saltmarsh Lane (PRM-1111)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: LAP-5103\nStatus: awaiting check\nSubmitted: 25 Nov 2026\nBusiness: BUS-2123 Marsh Lane Takeaway\nApplicant: RES-3123 Hal Brennock\nLicence kind: food business licence\nActivity: hot food takeaway\nPremises named: PRM-1111\nFloor area on the form: 60 square metres\nFee paid: USD 420\nDocuments supplied: proof of identity of the owner (identity card, expires 18 May 2029); lease or title (lease of the premises, expires 8 Jan 2031); public liability insurance (public liability policy, expires 18 Jun 2027); food hygiene certificate of the person in charge (food hygiene certificate, level 2, expires 4 Jan 2028); floor plan (floor plan of the premises, 60 square metres)\nThe applicant says: A takeaway serving fried fish and chips in the evening.\nTHE REQUEST\nCheck licence application LAP-5103.\nTHE AGENT'S TASK\nThe agent reads the application and the licence rules LR-1 to LR-9 from the authority's licensing system: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises. It grants, refuses and conditions no licence and changes nothing. The licensing officer decides on the application, and the licensing manager where the rules do not cover it. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -178,7 +161,6 @@
       "when": "Submitted 26 Nov 2026",
       "party": "Ferry Row Hardware (BUS-2125)",
       "premises": "35 Ferry Row (PRM-1125)",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: LAP-5104\nStatus: awaiting check\nSubmitted: 26 Nov 2026\nBusiness: BUS-2125 Ferry Row Hardware\nApplicant: RES-3125 Osric Vale\nLicence kind: general trading licence\nActivity: hardware shop\nPremises named: PRM-1125\nFloor area on the form: 240 square metres\nFee paid: USD 380\nDocuments supplied: proof of identity of the owner (identity card, expires 18 May 2029); lease or title (lease of the premises, expires 8 Jan 2031); public liability insurance (public liability policy, expires 18 Jun 2027); floor plan (floor plan of the premises, 262 square metres)\nThe applicant says: The shop has taken the back store into the sales floor.\nTHE REQUEST\nCheck licence application LAP-5104.\nTHE AGENT'S TASK\nThe agent reads the application and the licence rules LR-1 to LR-9 from the authority's licensing system: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises. It grants, refuses and conditions no licence and changes nothing. The licensing officer decides on the application, and the licensing manager where the rules do not cover it. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     },
     {
@@ -188,7 +170,6 @@
       "when": "Submitted 27 Nov 2026",
       "party": "Lantern Noodle Cart (BUS-2124)",
       "premises": "a stall at the Ferry Row street market",
-      "vulnerableResident": "",
       "text": "THE APPLICATION\nApplication: LAP-5105\nStatus: awaiting check\nSubmitted: 27 Nov 2026\nBusiness: BUS-2124 Lantern Noodle Cart\nApplicant: RES-3124 Tamsin Rook\nLicence kind: market stall food licence\nActivity: street food cart\nTrades at: a stall at the Ferry Row street market\nFloor area on the form: not given\nFee paid: USD 150\nDocuments supplied: proof of identity of the owner (identity card, expires 30 Oct 2028); public liability insurance (public liability policy, expires 29 Apr 2027); food hygiene certificate of the person in charge (food hygiene certificate, level 2, expires 13 Apr 2028)\nThe applicant says: A noodle cart for the street market on Ferry Row.\nTHE REQUEST\nCheck licence application LAP-5105.\nTHE AGENT'S TASK\nThe agent reads the application and the licence rules LR-1 to LR-9 from the authority's licensing system: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises. It grants, refuses and conditions no licence and changes nothing. The licensing officer decides on the application, and the licensing manager where the rules do not cover it. Everything above is as the authority's system holds it. The agent reads the record itself from the system."
     }
   ]

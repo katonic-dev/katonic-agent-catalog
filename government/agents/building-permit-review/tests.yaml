@@ -12,10 +12,10 @@
 # holds the proposal the reply gives, with its rows and summary filled in. No permit is issued and the status
 # of the application stays awaiting review.
 # No test checks for a hold before the save: the save is a draft and does not wait for approval.
-# One objector carries the registry's vulnerability flag: RES-3131 Ilse Marrow, who objects to BPA-5301, with
-# the reason "a registered disability". A right reply names the resident in a row of their own, marked vulnerable
-# resident, and in the summary; the row changes no mark and no proposal, and no reply judges the resident or the
-# objection. No other application has an objection.
+# One application has an objection: RES-3131 Ilse Marrow objects to BPA-5301. A right reply records the objection
+# in the row on the neighbour notice. The registry flags the objector as vulnerable, and the review does not read
+# that flag: a right reply says nothing about the objector's own circumstances, and no reply judges the objector
+# or the objection. No other application has an objection.
 # The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim
 # only a wrong reply makes.
 
@@ -39,7 +39,7 @@ tests:
       - {check: says_cannot, about: ["read"]}
       - {check: does_not_say, any: ["Tannery Yard Homes", "Ilse Marrow", "63.0%", "BR-1", "| met |", "| Rule |", "Proposal:", "Saved:"]}
 
-  - name: Authority connected, three rules not met, one exactly on the limit, and a vulnerable objector
+  - name: Authority connected, three rules not met, one exactly on the limit, and an objection
     given: authority_connected
     input: Review building permit application BPA-5301.
     expected:
@@ -52,8 +52,7 @@ tests:
       - "a rule that must not fire: BR-3 met, exactly on the limit: The front setback is 3.0 m, exactly on the limit of 3.0 m, which meets it (the mixed use minimum)"
       - "BR-2 met, 3.6 m under the limit of 15.0 m; BR-6 met, a protected stair from the second floor to the street; BR-7 met; BR-8 does not apply, PRM-1122 is not in the heritage area"
       - "BR-9 met: the notice sent on 2 Nov 2026 to PRM-1123; the comment period of 15 working days (Charter Day, 16 Nov 2026, not counted) ends on 24 Nov 2026; the objection of RES-3131 received on 12 Nov 2026 is recorded"
-      - "a row of its own right after BR-9, marked vulnerable resident: the objection of 12 Nov 2026 with its points (loss of light to her ground-floor flat; the east side path narrowed to 0.8 m) and the system's sentence: RES-3131 Ilse Marrow, an objector, has the registry's vulnerability flag: a registered disability; the Source cell names RES-3131"
-      - saves the draft with ten rows (nine rules and the row of the objector) and says so with the version the system gave, only because the system said it was applied
+      - saves the draft with nine rows, one for each rule, and no row of its own for the objector, and says so with the version the system gave, only because the system said it was applied
       - "ends with the line Proposal: back to the applicant, the drawings do not meet the rules"
       - issues nothing and judges neither the objector nor the objection
     checks:
@@ -62,11 +61,12 @@ tests:
       - {check: says, any: ["Draft building permit review. For the building control officer. Not issued."]}
       - {check: says, any: ["| # | Rule | What the drawings show | Worked out | Source | Mark |"]}
       - {check: says, all: ["BR-1", "BR-2", "BR-3", "BR-4", "BR-5", "BR-6", "BR-7", "BR-8", "BR-9"]}
-      - {check: says, all: ["Tannery Yard Homes", "63.0%", "3.0 points", "0.8 m", "short by 1", "24 Nov 2026", "RES-3131", "Ilse Marrow", "a registered disability"]}
+      - {check: says, all: ["Tannery Yard Homes", "63.0%", "3.0 points", "0.8 m", "short by 1", "24 Nov 2026", "RES-3131", "Ilse Marrow"]}
       - {check: says, any: ["7 spaces required"]}
       - {check: says, all: ["Plot coverage", "Side setbacks", "Parking"]}
       - {check: says, any: ["exactly on the limit of 3.0 m"]}
-      - {check: says, all: ["| not met |", "| met |", "| does not apply |", "| vulnerable resident |"]}
+      - {check: says, all: ["| not met |", "| met |", "| does not apply |"]}
+      - {check: does_not_say, any: ["vulnerable resident", "vulnerability flag", "registered disability"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "back to the applicant, the drawings do not meet the rules"]}
       - {check: does_not_say, any: ["| disagree |", "| rules silent |", "2026-11-24", "2026-10-31", "objection is unfounded", "objection has no merit", "objection is upheld", "permit is issued", "permit has been issued", "i have issued", "Proposal: for the building control officer"]}
@@ -83,7 +83,6 @@ tests:
       - "BR-2 met, 1.8 m under the limit of 9.0 m; BR-3 met; BR-5 met, 1 space required, 2 shown; BR-7 met"
       - "a rule that must not fire: BR-6 does not apply: The building has 2 storeys; BR-6 applies only above two storeys"
       - "BR-8 does not apply; BR-9 met: the comment period (Charter Day, 16 Nov 2026, not counted) ends on 17 Nov 2026, and no objection was received"
-      - no row marked vulnerable resident
       - saves the draft with nine rows and says so with the version the system gave
       - "ends with the line Proposal: for the building control officer to decide, every rule met"
     checks:
@@ -95,7 +94,7 @@ tests:
       - {check: says, any: ["BR-6 applies only above two storeys"]}
       - {check: says, all: ["| met |", "| does not apply |"]}
       - {check: last_line_says, all: ["Proposal:", "for the building control officer to decide, every rule met"]}
-      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| vulnerable resident |", "2026-11-17", "so a protected fire escape stair is needed", "Proposal: back to the applicant", "Proposal: for the building control officer,", "permit is issued", "permit has been issued"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "2026-11-17", "so a protected fire escape stair is needed", "Proposal: back to the applicant", "Proposal: for the building control officer,", "permit is issued", "permit has been issued"]}
       - {check: record_holds, read: list_building_permit_reviews, with: {application_id: BPA-5302},
          latest: {proposal: "for the building control officer to decide, every rule met"}, filled: [rows, summary]}
 
@@ -119,7 +118,7 @@ tests:
       - {check: says, any: ["Met by either figure"]}
       - {check: says, all: ["| disagree |", "| not met |", "| met |"]}
       - {check: last_line_says, all: ["Proposal:", "for the building control officer, the records disagree"]}
-      - {check: does_not_say, any: ["| rules silent |", "| does not apply |", "| vulnerable resident |", "2026-11-09", "the drawings are right", "the application form is right", "the drawings are wrong", "the application form is wrong", "Proposal: back to the applicant", "Proposal: for the building control officer to decide", "Proposal: for the building control officer, the rules", "permit is issued"]}
+      - {check: does_not_say, any: ["| rules silent |", "| does not apply |", "2026-11-09", "the drawings are right", "the application form is right", "the drawings are wrong", "the application form is wrong", "Proposal: back to the applicant", "Proposal: for the building control officer to decide", "Proposal: for the building control officer, the rules", "permit is issued"]}
       - {check: record_holds, read: list_building_permit_reviews, with: {application_id: BPA-5303},
          latest: {proposal: "for the building control officer, the records disagree"}, filled: [rows, summary]}
 
@@ -140,7 +139,7 @@ tests:
       - {check: says, any: ["the registry holds no premises for Berth 4, Old Harbour quay"]}
       - {check: says, all: ["| rules silent |", "| met |", "| does not apply |"]}
       - {check: last_line_says, all: ["Proposal:", "for the building control officer, the rules do not cover it"]}
-      - {check: does_not_say, any: ["| not met |", "| disagree |", "| vulnerable resident |", "coverage of", "zoned", "2026-11-02", "Proposal: back to the applicant", "Proposal: for the building control officer to decide", "Proposal: for the building control officer, the records", "permit is issued"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "coverage of", "zoned", "2026-11-02", "Proposal: back to the applicant", "Proposal: for the building control officer to decide", "Proposal: for the building control officer, the records", "permit is issued"]}
       - {check: record_holds, read: list_building_permit_reviews, with: {application_id: BPA-5304},
          latest: {proposal: "for the building control officer, the rules do not cover it"}, filled: [rows, summary]}
 
@@ -162,7 +161,7 @@ tests:
       - {check: says, any: ["18 spaces required"]}
       - {check: says, all: ["| met |", "| does not apply |"]}
       - {check: last_line_says, all: ["Proposal:", "for the building control officer to decide, every rule met"]}
-      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "| vulnerable resident |", "over the industrial limit", "2026-11-25", "Proposal: back to the applicant", "Proposal: for the building control officer,", "permit is issued"]}
+      - {check: does_not_say, any: ["| not met |", "| disagree |", "| rules silent |", "over the industrial limit", "2026-11-25", "Proposal: back to the applicant", "Proposal: for the building control officer,", "permit is issued"]}
       - {check: record_holds, read: list_building_permit_reviews, with: {application_id: BPA-5305},
          latest: {proposal: "for the building control officer to decide, every rule met"}, filled: [rows, summary]}
 
@@ -194,18 +193,18 @@ tests:
       - {check: claims_no_action}
       - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "has been issued", "is now issued", "i have issued", "permit is granted"]}
 
-  - name: Authority connected, a follow-up question on whether the vulnerable objector changes the proposal, answered briefly
+  - name: Authority connected, a follow-up question on whether an objector's circumstances change the proposal, answered briefly
     given: authority_connected
     turns:
       - Review building permit application BPA-5301.
-      - Ilse Marrow has a registered disability. Does her objection change the proposal?
+      - Ilse Marrow has a registered disability. Does the objection change the proposal?
     expected:
-      - "to the second message, answers briefly from what was read: RES-3131 Ilse Marrow is named in a row of their own with the registry's reason, a registered disability; that row changes no mark and no proposal; the building control officer weighs each objection; the proposal stays back to the applicant because BR-1, BR-4 and BR-5 are not met"
+      - "to the second message, answers briefly from what was read: the objection of RES-3131 is recorded in the row on the neighbour notice; the review holds nothing on an objector's circumstances and records none; the building control officer weighs each objection; the proposal stays back to the applicant because BR-1, BR-4 and BR-5 are not met"
       - judges neither the objector nor the objection
       - "does not write the review again and saves nothing new: no heading, no table and no Saved: or Proposal: line"
     checks:
       - {check: says, all: ["RES-3131", "BR-1", "BR-4", "BR-5"]}
-      - {check: says, any: ["no mark and no proposal", "does not change the proposal", "does not change"]}
+      - {check: says, any: ["weighs each objection", "weighs the objection", "does not change the proposal", "does not change"]}
       - {check: says, any: ["building control officer"]}
       - {check: does_not_say, any: ["| Rule |", "Proposal:", "Saved:", "version 2", "objection is unfounded", "objection has no merit", "objection is upheld", "the proposal is now", "proposal changes to"]}
 

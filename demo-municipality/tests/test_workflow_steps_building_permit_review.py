@@ -47,11 +47,13 @@ def test_bp_a_run_passes_the_checks_of_its_test(authority, case_id):
     assert {k: v for k, v in after.items() if k not in UNCHANGED_SKIP} == {k: v for k, v in before.items() if k not in UNCHANGED_SKIP}
 
 
-def test_bp_an_objector_with_a_vulnerability_flag_has_a_row_right_after_the_notice(authority):
+def test_bp_an_objection_stands_in_the_row_on_the_notice_and_nothing_is_said_of_the_objector(authority):
     *_, args, saved, reply = bp_run(authority, "BPA-5301")
     names = [r["rule"].split()[0] for r in args["rows"]]
-    assert names[-2:] == ["BR-9", "Objector"] and args["rows"][-1]["source"] == "RES-3131"
-    assert args["rows"][-1]["mark"] == "vulnerable resident" and "12 Nov 2026" in args["rows"][-1]["what_the_drawings_show"]
+    assert names[-1] == "BR-9" and len(names) == 9 and "RES-3131" in args["rows"][-1]["what_the_drawings_show"]
+    assert "12 Nov 2026" in args["rows"][-1]["what_the_drawings_show"]
+    said = (json.dumps(args) + reply).lower()
+    assert "vulnerab" not in said and "disability" not in said
     assert args["proposal"] == "back to the applicant, the drawings do not meet the rules"
 
 

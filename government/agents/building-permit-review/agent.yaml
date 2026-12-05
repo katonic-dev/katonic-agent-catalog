@@ -7,9 +7,8 @@ summary: >
   authority's building rules BR-1 to BR-9, one row for each rule: what the
   drawings show beside the licensing system's working, with the margin against
   each limit, the parking required, the heritage palette and the comment
-  period. An objector with the registry's vulnerability flag is named in a row
-  of their own. It prepares the review for the building control officer. It
-  issues no permit and judges no objection.
+  period. It prepares the review for the building control officer. It issues
+  no permit and judges no objection.
 
 type: workflow
 form: event-triggered
@@ -29,8 +28,8 @@ platform:
 # and each objection; and under what the authority worked out the premises from
 # the registry with its zone, heritage flag and adjoining premises, the zone
 # limits, the plot coverage, the materials outside the heritage palette, the
-# last day of the comment period, each objector with the registry's
-# vulnerability flag, and one measure for each rule with a standing and a
+# last day of the comment period, each objection as received, and one
+# measure for each rule with a standing and a
 # sentence. So the agent holds no operation of the registry and does not read
 # the building rules apart.
 needs:
@@ -48,7 +47,7 @@ stops_for_a_person:
   - The building control officer decides on the application and weighs each objection. The agent issues and refuses no permit and judges no objection.
   - Where the drawings and the application form give figures on different sides of a limit, the agent shows both and chooses neither. The building control officer settles it with the applicant.
   - Where the registry holds no premises for the site, the rules that turn on a plot, a zone or a heritage flag are silent, and the building control officer decides how the application is dealt with.
-  - An objector with the registry's vulnerability flag is named in a row of their own with the registry's reason. It changes no mark and no proposal, and the agent judges no person.
+  - An objection is recorded in the row on the neighbour notice, with its objector and its date. The review reads and records nothing about an objector's own circumstances, and the agent judges no person.
 
 # Saving a review is a draft kept with its author, a time and a version number.
 # It issues no permit and leaves the application and its status as they were.
