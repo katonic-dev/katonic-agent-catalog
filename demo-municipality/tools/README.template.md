@@ -33,7 +33,7 @@ Where a public standard has words for the records, the systems use them: Open311
 
 ```
 pip install -r requirements.txt
-python -m uvicorn main:app --port 8080
+MUNICIPALITY_TODAY=2026-11-30 python -m uvicorn main:app --port 8080
 ```
 
 The first start prints a key on the terminal, because `MUNICIPALITY_API_KEY` was not set. Use it:
