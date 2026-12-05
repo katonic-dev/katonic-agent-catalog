@@ -51,7 +51,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - Working days (comment periods, re-inspections, grace periods) pass over Saturdays, Sundays and the holidays of Meridia; Charter Day, 16 Nov 2026, falls inside several counts.
 - Where two records disagree (a floor area, a height, a reading, a holder), each figure stands with the record that gives it and neither is chosen.
 - Every save is a draft for a named official with earlier versions kept: nothing grants, refuses or revokes a licence, issues a permit, serves a notice, books a visit, renews a licence or records a lapse.
-- Arrivals: `licence-application` (LAP-5151 onwards) and `building-permit-application` (BPA-5351 onwards), each from three rotating templates. A building permit arrival's comment period has ended on the day it arrives.
+- Arrivals: `licence-application` (LAP-5151 onwards), `building-permit-application` (BPA-5351 onwards), `violation-report` (ENF-5651 onwards) and `inspection-booked` (INB-5751 onwards), each from three rotating templates. A building permit arrival's comment period has ended on the day it arrives.
 
 ### Cases: service requests
 
@@ -191,8 +191,10 @@ These routes need the key.
 - `POST /admin/simulate/case-ready-for-reply` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "case-ready-for-reply", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/evaluation-marks-in` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "evaluation-marks-in", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Marking a run

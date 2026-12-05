@@ -310,6 +310,8 @@ Table heading `Draft enforcement case file. For the licensing manager. Not issue
 | ENF-5605 | A kind the policy does not cover: amplified music in the street at PRM-1118, BUS-2115 Ferry Row Greens, reported on 27 Nov 2026. | EP-6 lists no option: policy silent. Inspections INR-5401 (26 Nov 2026, 5 findings) and INR-5470 (3 Mar 2025, 1 finding). Proposal: the enforcement policy does not cover it. |
 | ENF-5699 | A report the system does not hold. | 404 that names ENF-5699 and says nothing was saved. |
 
+Arrivals: `violation-report` adds ENF-5651 onwards. Reports arrive from three templates in turn, each reported on the authority date with no step taken: goods on the pavement at PRM-1145 (BUS-2145), trading after the licensed hours at PRM-1111 (BUS-2123) and trade waste on the highway at PRM-1137 (BUS-2137). Each has an earlier violation of the same kind at the premises inside the window of 24 months (ENF-5601, ENF-5602 and ENF-5581, ENF-5603), so each is a repeat breach and EP-2 gives the options: a final warning letter; a formal notice, for the licensing manager to consider. The money owed at PRM-1111 (OWE-1505) and PRM-1137 (OWE-1510) is set out apart. An arrival stays open at its premises, so a pre-inspection brief there lists it until the licensing system is reset.
+
 ### Pre-inspection briefs
 
 The sixth part of the licensing system holds the inspections booked at premises: the bookings INB-5701 to INB-5705, each with the premises, the business the booking officer names, the kind (food or building), the day booked for and the inspector. Premises Pre-Inspection Brief works here, and reads the licences, the inspection reports and the violation reports the other parts hold.
@@ -328,6 +330,8 @@ Table heading `Draft pre-inspection brief. For the inspector. Not a record of th
 | INB-5704 | Records that disagree: the booking names BUS-2104 Kiln Quarter Print Works at PRM-1136, 9 Rope Walk. | The registry holds BUS-2136 Rope Walk Tailors at PRM-1136: records disagree, neither chosen. The last building inspection INR-5404 passed. Proposal: the records disagree, settle them before the visit. |
 | INB-5705 | A first fire safety inspection of PRM-1145, BUS-2145 Ferry Row Cycle Shop, booked for 7 Dec 2026. | No licence and no building inspection held, so no finding to check. ENF-5601 is open. Proposal: no earlier finding to check. |
 | INB-5799 | A booking the system does not hold. | 404 that names INB-5799 and says nothing was saved. |
+
+Arrivals: `inspection-booked` adds INB-5751 onwards. Bookings arrive from three templates in turn, each booked on the authority date for three days later by STF-402: a routine food inspection of PRM-1118 (BUS-2115) with STF-405, a routine food inspection of PRM-1135 (BUS-2135) with STF-405 and a routine fire safety inspection of PRM-1107 (BUS-2104) with STF-406. Each brief reads the same records as the booking already held at those premises (INB-5701, INB-5702, INB-5703): findings to check again at PRM-1118 and PRM-1107, no earlier finding to check at PRM-1135.
 
 ### Drawing figures
 

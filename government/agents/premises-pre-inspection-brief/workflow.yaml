@@ -8,7 +8,7 @@ summary: A run prepares the brief of one inspection booking, saves it as a draft
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
-  event: "inspection-booked"
+  event: "inspection-booked"   # the authority's arrival: POST /admin/simulate/inspection-booked adds a booking, INB-5751 onward
   schedule: null
 form:
   - {id: booking_id, label: "Inspection booking", kind: text, required: true, example: "INB-0000"}
@@ -21,5 +21,6 @@ checks_on_a_cluster:
   - "Started five times for each right-answer test of tests.yaml (INB-5701 to INB-5705). A test passes at five passes in a row when each result passes that test's checks."
   - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the briefs saved on an inspection booking, and the booking is unchanged."
   - "Started with INB-5799. The run ends at the step that reads the brief, with the system's own words, and nothing is saved."
-  - "The authority has no arrival for an inspection booking yet: until it has one, record how the event would start the workflow and start it by hand."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/inspection-booked on the authority starts one run for the booking that arrived (INB-5751 and up). Record what started, when, and the run it made."
+  - "Bookings arrive from three templates in turn, each booked on the authority date for three days later by STF-402: a routine food inspection of PRM-1118 (BUS-2115) with STF-405, a routine food inspection of PRM-1135 (BUS-2135) with STF-405 and a routine fire safety inspection of PRM-1107 (BUS-2104) with STF-406. Each brief reads the same records as the booking already held at those premises (INB-5701, INB-5702, INB-5703): findings to check again at PRM-1118 and PRM-1107, no earlier finding to check at PRM-1135. Those are the right answers for those bookings, not faults of the run."
   - "Record how the result reached the licensing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."

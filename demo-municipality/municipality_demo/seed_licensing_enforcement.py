@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from .seed_common import d_ago
+from .seed_common import d_ago, long_date
 
 KINDS_COVERED = ("goods on the pavement", "trading after the licensed hours", "trade waste on the highway")
 
@@ -87,3 +87,27 @@ def build_enforcement(today: date) -> dict:
 
 def counts(d: dict) -> dict:
     return {"violation reports open": sum(1 for r in d.get("lc_violation_reports", {}).values() if r.get("status") == "open")}
+
+
+# ------------------------------------------------------------------ arrivals
+_TEMPLATES = [  # premises, business, reported by, kind, what was seen
+    ("PRM-1145", "BUS-2145", "STF-401", "goods on the pavement",
+     "Two display racks on the pavement outside 48 Ferry Row, leaving a narrow way to pass."),
+    ("PRM-1111", "BUS-2123", "STF-405", "trading after the licensed hours",
+     "Customers were served at 23:20; the licence allows trading until 23:00."),
+    ("PRM-1137", "BUS-2137", "STF-406", "trade waste on the highway",
+     "Six sacks of trade waste left on the verge of the estate road outside Unit 9."),
+]
+
+
+def _new_report(store, n: int) -> tuple[str, str]:
+    today = store.settings.municipality_today
+    premises, business, by, kind, seen = _TEMPLATES[n % len(_TEMPLATES)]
+    reports = store.data.setdefault("lc_violation_reports", {})
+    vid = store.next_free("violation_report", 5651, reports, lambda k: f"ENF-{k}")
+    reports[vid] = _report(today, vid, premises=premises, business=business, reported=0, by=by, kind=kind, seen=seen)
+    return vid, (f"A violation was reported: {vid}, {kind} at {premises}, reported on "
+                 f"{long_date(reports[vid]['reported_on'])}. Prepare its case file.")
+
+
+EVENTS = {"violation-report": _new_report}
