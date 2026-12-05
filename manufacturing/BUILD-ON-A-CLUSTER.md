@@ -38,7 +38,7 @@ In Control Room, Tools, import `<company>/<system>/openapi.json` once for each s
 
 | Connection | Tools |
 |---|---|
-| `Tessmoor demo manufacturer: erp` | 24 |
+| `Tessmoor demo manufacturer: erp` | 31 |
 | `Tessmoor demo manufacturer: qms` | 28 |
 | `Tessmoor demo manufacturer: cmms` | 13 |
 | `Tessmoor demo manufacturer: mes` | 36 |
@@ -48,7 +48,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-15 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
+16 tools save a draft. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the workflow that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -67,6 +67,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_request_review` | Maintenance Request Review |
 | `save_gauge_impact` | Gauge Calibration Failure Impact |
 | `save_lot_trace` | Lot Trace and Recall Scope |
+| `save_late_order_list` | Late Production Order List |
 
 Tools that change a record: none. No agent and no workflow of this pack holds one, so nothing needs a "Requires approval" rule and no workflow has an approval step.
 
@@ -84,7 +85,7 @@ The `needs` block of each `agent.yaml` is the truth for the operations; this tab
 
 After Plant Procedures Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/procedures](library/procedures/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 15 workflows
+## Step 5: the 16 workflows
 
 Each workflow agent is built once, as the fixed steps of its folder's `workflow/` (the README there gives every step, and `workflow.canvas.yaml` is the same workflow for the builder's YAML editor). Code finds the record, a Tool step reads it whole with its check worked out, code writes every row of the reply from the system's own fields and sentences, and a Tool step saves the draft. No workflow of this pack has a model step. Staff start each from Work Room, Automations, and a clock or an arrival can start it. The table gives how each workflow starts, what its form asks, the message its Request step receives, the tools its two Tool steps call and the number of its tests.
 
@@ -105,6 +106,7 @@ Each workflow agent is built once, as the fixed steps of its folder's `workflow/
 | [Maintenance Request Review](agents/maintenance-request-review/workflow/README.md) | the arrival `maintenance-request-raised`, or by hand | Maintenance request | `Review maintenance request {{request_id}}.` | cmms: `get_request_review`, `save_request_review` | 10 |
 | [Gauge Calibration Failure Impact](agents/gauge-calibration-failure-impact/workflow/README.md) | the arrival `gauge-calibration-failed`, or by hand | Calibration | `Trace the impact of calibration {{calibration_id}}.` | qms: `get_gauge_impact`, `save_gauge_impact` | 10 |
 | [Lot Trace and Recall Scope](agents/lot-trace-and-recall-scope/workflow/README.md) | the arrival `lot-held-as-suspect`, or by hand | Lot | `Trace lot {{lot_id}}.` | mes: `get_lot_trace`, `save_lot_trace` | 10 |
+| [Late Production Order List](agents/late-production-order-list/workflow/README.md) | a clock (Each working day at 06:30, once for each planning group the ERP holds; each start carries the group's id as the value of the form's field. On 30 Nov 2026 the starts are PLG-6101 to PLG-6105), or by hand | Planning group | `List the late production orders of planning group {{group_id}}.` | erp: `get_late_order_list`, `save_late_order_list` | 9 |
 
 Plant Procedures Q&A is a chat agent and has no workflow.
 

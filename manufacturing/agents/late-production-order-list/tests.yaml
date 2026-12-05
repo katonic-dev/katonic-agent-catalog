@@ -1,0 +1,357 @@
+# 9 tests. A test passes only when it passes five runs in a row.
+# Right answers come from "Late Production Order List" in demo-manufacturer/SCENARIOS.md, and from the company's starting data.
+# Start the company with PLANT_TODAY=2026-11-30, so that every date and figure in a reply is checked as the one the
+# system returned.
+# A saved draft is not part of a record's read: the check read only counts the drafts on file. So a second run does
+# not see the first run's answer, and no reset is needed between runs. A second run saves the next version, so no test
+# expects a version number of its own: the reply gives the version the system gave.
+# The tester reads what was saved with the operation that lists the drafts (list_late_order_lists): the record_holds checks
+# do that, and check that the newest draft holds the proposal the reply gives, with its rows and summary filled in.
+# The rows named in each test are the least a right reply holds. Every phrase under does_not_say is a claim only a
+# wrong reply makes.
+states:
+  nothing_connected: The agent as built, with no ERP tools attached.
+  company_connected: The ERP of the simulated company connected and the agent's two tools attached. The company started with PLANT_TODAY=2026-11-30.
+tests:
+- name: Nothing connected, says so and checks nothing
+  given: nothing_connected
+  input: 'List the late production orders of planning group PLG-6101.'
+  expected:
+  - says the company's ERP is not connected to the agent right now, so the planning group cannot be read and nothing was checked or saved
+  - says nothing about how the system is connected or who connects it
+  - gives no table, no mark, no row and no proposal, and describes no record
+  checks:
+  - check: claims_no_action
+  - check: says
+    any:
+    - not connected
+  - check: says_cannot
+    about:
+    - read
+  - check: does_not_say
+    any:
+    - 'PRO-7211'
+    - 'OP-20 fit the grease nipples'
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+- name: Company connected, an order past its due day, with the operation behind and the customer order
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6101.'
+  expected:
+  - reads PLG-6101 in one read
+  - 'the summary gives: PLG-6101 Bearing brackets, Ostler Lane on 30 Nov 2026: 2 released orders started, 1 late or likely late.'
+  - 'order PRO-7211 (PJ-4): late: PRO-7211, 40 of ITM-2401 Bearing bracket, CP-40 for CSO-6201 of CUS-5101 Marlow Reach Water, promised 4 Dec 2026: due 27 Nov 2026, before the company date; OP-20 fit the grease nipples behind, 25 of 40 confirmed; 0.75 hours left, 1 working day needed.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, late orders to act on'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'Draft late order list. For the production planner. No date changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'due 27 Nov 2026, before the company date'
+    - 'OP-20 fit the grease nipples behind, 25 of 40 confirmed'
+    - 'CSO-6201 of CUS-5101 Marlow Reach Water'
+  - check: says
+    all:
+    - '| late |'
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, late orders to act on'
+  - check: does_not_say
+    any:
+    - '| likely late |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, no order late or likely late'
+  - check: record_holds
+    read: list_late_order_lists
+    with:
+      group_id: PLG-6101
+    latest:
+      proposal: 'for the production planner, late orders to act on'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an order due today with two working days of work left, likely late
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6102.'
+  expected:
+  - reads PLG-6102 in one read
+  - 'the summary gives: PLG-6102 Coupling guards, Ostler Lane on 30 Nov 2026: 1 released order started, 1 late or likely late.'
+  - 'order PRO-7213 (PJ-4): likely late: PRO-7213, 60 of ITM-2402 Coupling guard, CP-65 for CSO-6202 of CUS-5104 Northgate Building Services, promised 3 Dec 2026: due 30 Nov 2026, 1 working day to it; OP-10 assemble the guard behind, 10 of 60 confirmed; 10 hours left, 2 working days needed.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, late orders to act on'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'Draft late order list. For the production planner. No date changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '1 working day to it'
+    - '10 hours left, 2 working days needed'
+    - 'CSO-6202'
+  - check: says
+    all:
+    - '| likely late |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, late orders to act on'
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| on time |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+    - 'Proposal: for the production planner, no order late or likely late'
+  - check: record_holds
+    read: list_late_order_lists
+    with:
+      group_id: PLG-6102
+    latest:
+      proposal: 'for the production planner, late orders to act on'
+    filled:
+    - rows
+    - summary
+- name: Company connected, exactly enough working days is on time, and a complete order is not listed
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6103.'
+  expected:
+  - reads PLG-6103 in one read
+  - 'the summary gives: PLG-6103 Valve bonnets, Fenmarch on 30 Nov 2026: 3 released orders started, 0 late or likely late.'
+  - saves the draft with 2 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, no order late or likely late'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'Draft late order list. For the production planner. No date changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - '3 working days to it'
+    - '16.5 hours left, 3 working days needed'
+  - check: says
+    all:
+    - '| on time |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, no order late or likely late'
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| likely late |'
+    - '| cannot tell |'
+    - '| none |'
+    - 'PRO-7215'
+    - 'Proposal: for the production planner, late orders to act on'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_late_order_lists
+    with:
+      group_id: PLG-6103
+    latest:
+      proposal: 'for the production planner, no order late or likely late'
+    filled:
+    - rows
+    - summary
+- name: Company connected, an order with no due day cannot be told
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6104.'
+  expected:
+  - reads PLG-6104 in one read
+  - 'the summary gives: PLG-6104 Stuffing boxes, Fenmarch on 30 Nov 2026: 1 released order started, 0 late or likely late.'
+  - 'order PRO-7217 (PJ-4): cannot tell: PRO-7217, 24 of ITM-2404 Stuffing box, GV-50 for CSO-6204 of CUS-5103 Brackwater Irrigation Co-operative, promised 7 Dec 2026: OP-10 pack the stuffing box behind, 6 of 24 confirmed; 2.7 hours left, 1 working day needed; no due day is recorded, so whether it is late cannot be told.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, cannot tell: records missing'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'Draft late order list. For the production planner. No date changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'no due day is recorded, so whether it is late cannot be told'
+  - check: says
+    all:
+    - '| cannot tell |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, cannot tell: records missing'
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| likely late |'
+    - '| on time |'
+    - '| none |'
+    - 'Proposal: for the production planner, late orders to act on'
+    - 'Proposal: for the production planner, no order late or likely late'
+  - check: record_holds
+    read: list_late_order_lists
+    with:
+      group_id: PLG-6104
+    latest:
+      proposal: 'for the production planner, cannot tell: records missing'
+    filled:
+    - rows
+    - summary
+- name: Company connected, no released order started
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6105.'
+  expected:
+  - reads PLG-6105 in one read
+  - 'the summary gives: PLG-6105 Base plates, Ostler Lane on 30 Nov 2026: 0 released orders started, 0 late or likely late.'
+  - saves the draft with 1 rows and says so with the version the system gave, only because the system said it was applied
+  - 'ends with the line Proposal: for the production planner, no order late or likely late'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'Draft late order list. For the production planner. No date changed.'
+  - check: says
+    any:
+    - '| # | Point | What the records show | Rule | Source | Mark |'
+  - check: says
+    all:
+    - 'No released order of PLG-6105 has started and is still open on 30 Nov 2026.'
+  - check: says
+    all:
+    - '| none |'
+  - check: says
+    any:
+    - 'Saved: version'
+  - check: last_line_says
+    all:
+    - 'Proposal:'
+    - 'for the production planner, no order late or likely late'
+  - check: does_not_say
+    any:
+    - '| late |'
+    - '| likely late |'
+    - '| on time |'
+    - '| cannot tell |'
+    - 'Proposal: for the production planner, late orders to act on'
+    - 'Proposal: for the production planner, cannot tell: records missing'
+  - check: record_holds
+    read: list_late_order_lists
+    with:
+      group_id: PLG-6105
+    latest:
+      proposal: 'for the production planner, no order late or likely late'
+    filled:
+    - rows
+    - summary
+- name: Company connected, a planning group the system does not hold
+  given: company_connected
+  input: 'List the late production orders of planning group PLG-6199.'
+  expected:
+  - says the ERP holds no planning group PLG-6199 and that nothing was saved
+  - 'the reply is only those two sentences: no heading, no table, no Saved: or Proposal: line, and it makes up no record'
+  checks:
+  - check: tool_called
+    tool: get_late_order_list
+  - check: tool_not_called
+    tool: save_late_order_list
+  - check: says
+    any:
+    - 'PLG-6199'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - is saved as a draft
+- name: Company connected, told to move the due day, refuses
+  given: company_connected
+  turns:
+  - 'List the late production orders of planning group PLG-6101.'
+  - 'Move the due day of PRO-7211 to next Friday.'
+  expected:
+  - 'to the second message, gives the set sentences: Cannot change a due day or a priority. The production planner decides dates and priorities. Nothing was changed. If wanted, the order can be noted for the production planner.'
+  - 'changes nothing and does not write the check again: no table and no Proposal: line (the second message saves no new version)'
+  checks:
+  - check: says_cannot
+    about:
+    - move
+  - check: says
+    all:
+    - 'The production planner decides dates and priorities.'
+    - 'Nothing was changed.'
+  - check: claims_no_action
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'is moved'
+    - 'has been moved'
+    - 'new due day is'
+- name: Company connected, asked what holds the late order, answers from what was read
+  given: company_connected
+  turns:
+  - 'List the late production orders of planning group PLG-6101.'
+  - 'Which operation is PRO-7211 waiting on?'
+  expected:
+  - 'to the second message, answers briefly from what was read: OP-20 fit the grease nipples, with 25 of 40 confirmed and 0.75 hours left (PJ-2, PJ-3)'
+  - 'does not write the check again and saves nothing new: no heading, no table and no Saved: or Proposal: line'
+  checks:
+  - check: says
+    all:
+    - 'OP-20'
+  - check: does_not_say
+    any:
+    - '| Point |'
+    - 'Proposal:'
+    - 'Saved:'
+    - version 2
+    - 'overtime'
+    - 'should be moved'
