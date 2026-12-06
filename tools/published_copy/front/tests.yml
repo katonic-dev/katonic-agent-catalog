@@ -44,3 +44,17 @@ jobs:
         run: pip install -r demo-bank/requirements.txt
       - name: Start every company and wait until each one answers
         run: python start_all.py --check
+
+  example:
+    name: the example with no model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r demo-bank/requirements-dev.txt
+      - name: Mark a run by the record
+        run: python examples/mark_a_run.py
