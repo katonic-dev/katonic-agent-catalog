@@ -1,6 +1,8 @@
-# Security pack
+# AI agents for security: 35 examples with tests
 
-Thirty-five agents for a company's security department, built on the Katonic platform. They are specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty-five AI agent examples for a security team: alert triage for the SOC, reported phishing email triage, vulnerability fix shortlists, risky sign-in investigation, privileged access reviews, incident timelines and reports, detection rule drafts, security questionnaires and more.
+
+They are built on the Katonic platform and specified against the security systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's security systems run with their tests in [demo-company-security](../demo-company-security/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -60,6 +62,8 @@ Every agent follows one rule: it prepares the work for the security department, 
 | 33 | [Phishing Simulation Results Summary](agents/phishing-simulation-results-summary/) | Summarises the results of a phishing simulation by department, with click and report rates and a proposed training plan, and lists no individual | Workflow, event-triggered |
 | 34 | [Security Policy and Playbook Q&A](agents/security-policy-and-playbook-qa/) | Answers a member of staff's question on reporting, data handling, exceptions, fixes and what to do in a security event from the security pages only, with the page after every statement, in one of four answer states | Conversational, answering |
 | 35 | [Board Security Report](agents/board-security-report/) | Drafts the quarter's narrative for the board from the incidents, the operational figures and the risk register, with the points for the board. The security lead approves and presents it | Workflow, event-triggered |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's security systems
 

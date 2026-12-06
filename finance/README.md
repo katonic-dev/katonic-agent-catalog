@@ -1,6 +1,8 @@
-# Finance department pack
+# AI agents for finance: 18 examples with tests
 
-A department starter pack: eighteen agents a finance team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one simulated company, Tarnwell Group: three legal entities in the simulated country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
+Eighteen AI agent examples for a finance department: invoice three-way match, duplicate payment and vendor bank change checks, bank reconciliation exceptions, month-end close, journal entry review, accruals, collections, cash forecast, expense claims and more.
+
+A department starter pack: a finance team can build them on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one simulated company, Tarnwell Group: three legal entities in the simulated country Meridia (a manufacturer, a distributor and a services business) with one shared finance team. The [HR pack](../hr/README.md) works against the same company.
 
 The simulated company's finance systems run with their tests in [demo-company](../demo-company/README.md), and the finance policy is in [library/policy](library/policy/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -41,6 +43,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Budget Variance Commentary](agents/budget-variance-commentary/) | For a cost centre and month, the variance and the parts that explain it, with what is left unexplained | Workflow, scheduled | Receivables and planning desk |
 | 17 | [Cash Forecast Preparation](agents/cash-forecast-preparation/) | From the receivables, the payables and the payment calendar, the 13-week cash view with each week against the minimum and the assumptions shown | Workflow, scheduled | Receivables and planning desk |
 | 18 | [Finance Policy Q&A](agents/finance-policy-qa/) | Answers a question from the numbered sections of the finance policy, with the section cited | Conversational, answering | Chat |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

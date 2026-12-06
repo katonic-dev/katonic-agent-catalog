@@ -1,6 +1,8 @@
-# Sales department pack
+# AI agents for sales: 18 examples with tests
 
-A department starter pack: eighteen agents a sales team can build on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
+Eighteen AI agent examples for a sales team: inbound lead checks (lead qualification) and routing, deal approval packs, quote and order form checks, forecast preparation, stalled deals, renewals, account plans, commission statements and more.
+
+A department starter pack: a sales team can build them on the Katonic platform, whatever the company's industry, and the three desks people use twelve of them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a sales team that sells the group's fittings, installation and maintenance to building, housing, facilities, utility, marine and rail customers.
 
 The simulated company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -39,6 +41,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Win and Loss Review](agents/win-and-loss-review/) | For a month that has ended, the closed deals grouped by outcome and recorded reason, with the deals that hold no reason | Workflow, scheduled | Work Room, Automations |
 | 17 | [Territory Coverage Check](agents/territory-coverage-check/) | For a territory, each account against its owner and its last activity, with the accounts with no owner or no activity in 90 days | Workflow, scheduled | Work Room, Automations |
 | 18 | [Reference Customer Check](agents/reference-customer-check/) | Reads a reference request against the customer's consent and its uses in the last 90 days, and names an overused reference | Workflow, acting | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## Simulated data
 

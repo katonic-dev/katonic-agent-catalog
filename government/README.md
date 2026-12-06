@@ -1,6 +1,8 @@
-# Government and public sector pack
+# AI agents for government: 30 examples with tests
 
-A starter pack: thirty agents a city authority or a government department can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund, buys works, goods and services, prepares its committee papers, consults the public, hears parking appeals, keeps a housing register, sets its budget and keeps its records.
+Thirty AI agent examples for a city authority or government agency: building permit review, licence (license) applications, benefit eligibility, citizen case triage, grant screening, information requests, tender evaluation, council papers and more.
+
+A starter pack: a city authority or a government department can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund, buys works, goods and services, prepares its committee papers, consults the public, hears parking appeals, keeps a housing register, sets its budget and keeps its records.
 
 The simulated authority's systems run with their tests in [demo-municipality](../demo-municipality/README.md), and the service guide is in [library/service-guide](library/service-guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -54,6 +56,8 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 28 | [Records Retention Check](agents/records-retention-check/) | Reads a file series against the retention schedule and lists, file by file, what is due for review or disposal, with legal holds and files the schedule cannot settle | Workflow, acting | Work Room, Automations |
 | 29 | [Committee Minutes Draft](agents/committee-minutes-draft/) | Drafts the minutes of a committee meeting from the officer's notes, with each resolution worded as the clerk recorded it | Workflow, acting | Work Room, Automations |
 | 30 | [Councillor Interest Agenda Check](agents/councillor-interest-agenda-check/) | Checks the agenda of a meeting to come against the register of members' interests and lists each possible interest item by item | Workflow, acting | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

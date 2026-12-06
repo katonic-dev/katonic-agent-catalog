@@ -1,6 +1,8 @@
-# Risk and compliance pack
+# AI agents for risk and compliance: 35 examples with tests
 
-Thirty-five agents for a company's risk and compliance department, built on the Katonic platform. They are specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty-five AI agent examples for a risk and compliance department: internal audit planning, workpapers and reports, control testing and evidence, key risk indicator breaches, regulatory change, third-party due diligence, AI system inventory and risk classification, policy attestations and more.
+
+They are built on the Katonic platform and specified against the risk and compliance systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's risk and compliance systems run with their tests in [demo-company-risk-compliance](../demo-company-risk-compliance/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -60,6 +62,8 @@ Every agent follows one rule: it prepares the work for the risk and compliance d
 | 33 | [Processing Records Update Check](agents/processing-records-update-check/) | Lists systems holding personal data with no record of processing, records naming retired systems and processors missing from records, for the data protection officer | Workflow, event-triggered |
 | 34 | [Data Protection Impact Assessment Preparation](agents/data-protection-impact-assessment-preparation/) | Pre-fills the impact assessment template from a project brief and the vendor's documents, naming special category data, transfers and open questions, for the data protection officer to conclude | Workflow, event-triggered |
 | 35 | [AI System Technical File Check](agents/ai-system-technical-file-check/) | Sets each heading a high-risk AI system's technical file needs as present, partial, out of date or missing, with the source document, for the system owner | Workflow, event-triggered |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's risk and compliance systems
 

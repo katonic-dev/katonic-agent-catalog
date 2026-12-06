@@ -1,6 +1,8 @@
-# Insurance pack
+# AI agents for insurance: 31 examples with tests
 
-31 agents an insurer can build on the Katonic platform, and the desks people use them through. They are written against one simulated company, Thornmere Mutual Insurance: motor, home, commercial property and group medical cover in the simulated country Meridia.
+Thirty-one AI agent examples for an insurer: first notice of loss (FNOL) intake, claims processing, coverage checks, settlement calculation, underwriting support and referral memos, fraud detection, bordereaux checks, policy servicing and more.
+
+An insurer can build them on the Katonic platform, and the desks people use them through. They are written against one simulated company, Thornmere Mutual Insurance: motor, home, commercial property and group medical cover in the simulated country Meridia.
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent.
 
@@ -59,6 +61,8 @@ Every agent follows one rule: it prepares the work, and a person makes the decis
 | 30 | [Treaty Recovery](agents/treaty-recovery/README.md) | Lists paid claims that reach a treaty's attachment point with no recovery raised | Workflow, scheduled | Reinsurance desk |
 | | **Partners** | | | |
 | 31 | [Partner Quality](agents/partner-quality/README.md) | Checks administrators, repair networks and suppliers against service levels and credentials | Workflow, scheduled | Sent to the supplier manager |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

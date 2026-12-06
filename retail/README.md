@@ -1,6 +1,8 @@
-# Retail and restaurants pack
+# AI agents for retail and restaurants: 36 examples with tests
 
-36 agents a retailer or a restaurant operator can build on the Katonic platform, and the desks and applications people use them through. They are written against one simulated company, Rowanmere Group: a store chain with an online shop, and a restaurant chain that is partly franchised.
+Thirty-six AI agent examples for a retailer and restaurant operator: inventory forecasting and demand planning, price and promotion review, returns, order enquiries, food safety records, menu and allergen questions, shrink analysis, store procedures and more.
+
+A retailer or a restaurant operator can build them on the Katonic platform, and the desks and applications people use them through. They are written against one simulated company, Rowanmere Group: a store chain with an online shop, and a restaurant chain that is partly franchised.
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent.
 
@@ -56,6 +58,8 @@ Every agent follows one rule: it prepares the work, and a person makes the decis
 | 35 | [Lease Summary](agents/lease-summary/README.md) | Summarises a store lease: term, rent, review and break dates, repair duties, each with the clause | Conversational, answering | Chat |
 | | **For every colleague** | | | |
 | 36 | [Colleague Assistant](agents/colleague-assistant/README.md) | The one assistant every colleague uses. It passes each request to the specialist built for it and says which one answered | Multi-agent, manager | Chat |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 The company's documents the written agents read are in [`policy-library/`](policy-library/README.md).
 
