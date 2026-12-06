@@ -10,7 +10,8 @@ What the copy holds:
   - in each company, a conftest.py that leaves out the tests which check the agent packs (see needs_packs.py);
   - a front page, a guide for contributors, the security page, the licence, the notice and a workflow that runs
     each company's tests and starts all the companies together;
-  - an examples folder, with one example that marks a run with no model;
+  - an examples folder, with one example that marks a run with no model and a moving picture of one run of it
+    (see draw_a_run.py);
   - glama.json, which names the maintainers to the Glama directory of MCP servers;
   - forms for an issue, and a note for a pull request that sends it to this repository.
 
