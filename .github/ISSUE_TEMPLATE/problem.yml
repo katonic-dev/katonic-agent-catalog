@@ -1,0 +1,30 @@
+name: A problem
+description: Something in an agent pack or a simulated company does not work, or a page says something wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a simulated company, a call that can be repeated helps most: the route or the tool, the arguments and the company's date setting.
+
+        For a security problem, do not open an issue. Use **Report a vulnerability** on the Security tab. Please do not paste a key.
+  - type: input
+    id: where
+    attributes:
+      label: Pack or company
+      description: The folder, and the agent or the system in it.
+      placeholder: banking/agents/complaint-handling, or demo-bank and /cards
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did and what came back
+      description: Say what you expected.
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: The company's date setting, for a simulated company
+      description: For example BANK_TODAY=2026-11-24. Leave it empty if you set none.

@@ -1,0 +1,15 @@
+name: An idea
+description: A system, a case, an operation or an example you would like to see.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like to see
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What you are building or testing
+      description: It tells us what an agent needs from the company.
