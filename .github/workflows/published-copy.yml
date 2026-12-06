@@ -93,6 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: published-copy
@@ -106,3 +107,5 @@ jobs:
       - name: Mark a run by the record
         working-directory: copy
         run: python examples/mark_a_run.py
+      - name: The picture shows what the example prints
+        run: python tools/published_copy/draw_a_run.py --check copy
