@@ -11,7 +11,8 @@ What the copy holds:
   - a front page, a guide for contributors, the security page, the licence, the notice and a workflow that runs
     each company's tests and starts all the companies together;
   - an examples folder, with one example that marks a run with no model;
-  - glama.json, which names the maintainers to the Glama directory of MCP servers.
+  - glama.json, which names the maintainers to the Glama directory of MCP servers;
+  - forms for an issue, and a note for a pull request that sends it to this repository.
 
 Use:  python tools/published_copy/write_copy.py <folder>
 The folder is made if it is not there. If it holds an earlier copy, that copy is replaced; a .git folder in it is
@@ -234,7 +235,10 @@ def main() -> None:
         "{source}": SOURCE, "{copy}": COPY, "{copy_name}": COPY.split("/")[1],
     }
     pages = {"README.md": "README.md", "CONTRIBUTING.md": "CONTRIBUTING.md", "SECURITY.md": "SECURITY.md",
-             "NOTICE": "NOTICE", "tests.yml": ".github/workflows/tests.yml"}
+             "NOTICE": "NOTICE", "tests.yml": ".github/workflows/tests.yml",
+             "pull_request_template.md": ".github/pull_request_template.md"}
+    pages.update({f"issue_forms/{form.name}": f".github/ISSUE_TEMPLATE/{form.name}"
+                  for form in sorted((FRONT / "issue_forms").glob("*.yml"))})
     for name, place in pages.items():
         text = front(name)
         for key, value in facts.items():

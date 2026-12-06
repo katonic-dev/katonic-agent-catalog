@@ -13,6 +13,7 @@ This repository stays the one source. Nothing is edited in the copy.
 - `start_all.py`, which starts every company on its own port and on the date its tests use, and `companies.json`, the list it reads: each company's folder, name, port, date and settings. With `--check` it starts them, waits until each one answers and stops them.
 - An `examples` folder, with one example that marks a run with no model. Its files are in [`front/examples/`](front/examples).
 - `glama.json`, which names the maintainers to the Glama directory of MCP servers.
+- Three forms for an issue (a problem, an idea, a question) and a note that sends a pull request to this repository. Their text is in [`front/issue_forms/`](front/issue_forms) and [`front/pull_request_template.md`](front/pull_request_template.md).
 - `COPIED-FROM`, which names this repository and the commit.
 
 ## Write the copy
