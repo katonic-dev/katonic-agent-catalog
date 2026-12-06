@@ -24,7 +24,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-retailer/`](demo-retailer/README.md) | Rowanmere Group, a simulated retailer and restaurant operator: its back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`insurance/`](insurance/README.md) | The insurance pack: 31 agents, and the desks people use them through |
 | [`demo-insurer/`](demo-insurer/README.md) | Thornmere Mutual Insurance, a simulated insurer: nine back-office systems behind an API, each with an OpenAPI file and an MCP address |
-| [`telecom/`](telecom/README.md) | The telecom pack: 32 agents for network operations, security, customer care, billing and revenue, orders and activation, business customers, service assurance and field, wholesale and regulatory work, and the four desks people use them through |
+| [`telecom/`](telecom/README.md) | The telecom pack: 32 agents for network operations, fraud and security, customer care, billing and revenue, orders and activation, business customers, service assurance and field, wholesale and regulatory work, and the seven desks people use them through |
 | [`demo-operator/`](demo-operator/README.md) | Larkstone Telecom, a simulated operator: fourteen back-office systems behind an API, each with an OpenAPI file and an MCP address |
 | [`utilities/`](utilities/README.md) | The utilities pack: 18 agents and three desks for an electricity, water and gas utility (outage and field, customer care, assets and compliance) |
 | [`demo-utility/`](demo-utility/README.md) | Quillmoor Utilities, a simulated utility: its network model, outage, assets, meter and customer systems behind an API, each with an OpenAPI file and an MCP address |
