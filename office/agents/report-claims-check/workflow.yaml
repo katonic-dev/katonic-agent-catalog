@@ -1,0 +1,27 @@
+# The workflow of this agent, so that an officer starts it from Work Room, Automations with the report's id. It is built
+# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the report from the message and the
+# form, a Tool step reads it whole with the documents sent with it, a first model step lists the statements that can be
+# checked, a Code step holds that list to the report, a second model step finds the document and the passage for each
+# statement, a Code step holds those to the documents, compares the figures and writes every field of the save, the
+# draft is saved and a last Code step writes the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Report Claims Check
+agent: report-claims-check
+built_from: workflow/        # the steps, the code and the two prompts: workflow/README.md
+summary: A run checks each statement of one written progress report against the documents sent with it, saves the check as a draft and returns it for the officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # started from Work Room, Automations with the form
+  event: null                # the company sends no event when a report arrives
+  schedule: null
+form:
+  - {id: report_id, label: Progress report, kind: text, required: true, example: PGR-0000}
+message: "Check the progress report {{report_id}} against the documents sent with it."   # what the Request step receives
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same report.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (PGR-6701 to PGR-6706). A test passes at five passes in a row when each result passes that test's checks. Record both model answers of every run, so that a list or a finding that changes from run to run can be seen.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the checks saved on a report, and the report is as it was.
+  - Started once with PGR-6799. The run ends at the step that reads the report, with the system's own words, and nothing is saved.
+  - A first answer that gives a statement not word for word in its sentence, or leaves a figure of a sentence out of every statement, ends the run at step 6. A second answer that gives a passage not word for word in its document, or a document not sent with the report, ends the run at step 8. Nothing is saved in either.
+  - The workflow's result is the last Code step's text, word for word. Record whether every cell of every row is shown.

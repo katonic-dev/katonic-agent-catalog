@@ -16,9 +16,9 @@ Every agent follows one rule: it prepares the work, and the person who asked for
 
 | # | Agent | What it does | Type and form | How people meet it |
 |---|---|---|---|---|
-| 1 | Meeting Notes and Actions | From a meeting's transcript and invitation: the decisions, the actions with an owner and a due date only where the transcript gives them, the open questions, who spoke and who was invited and did not speak | Workflow, started by hand | Work Room, Automations |
-| 2 | Document Second Reader | Reads a document as four readers (what could go wrong, what is not covered, what is stated without support, whether it reads clearly), each finding quoting its paragraph and sorted as must fix, should fix or for the author to consider | Workflow, started by hand | Work Room, Automations |
-| 3 | Report Claims Check | Takes each statement of a written progress report and finds the attached document that bears it out, contradicts it or is missing, and names any document no statement relies on | Workflow, started by hand | Work Room, Automations |
+| 1 | [Meeting Notes and Actions](agents/meeting-notes-and-actions/) | From a meeting's transcript and invitation: the decisions, the actions with an owner and a due date only where the transcript gives them, the open questions, who spoke and who was invited and did not speak | Workflow, started by hand | Work Room, Automations |
+| 2 | [Document Second Reader](agents/document-second-reader/) | Reads a document as four readers (what could go wrong, what is not covered, what is stated without support, whether it reads clearly), each finding quoting its paragraph and sorted as must fix, should fix or for the author to consider | Workflow, started by hand | Work Room, Automations |
+| 3 | [Report Claims Check](agents/report-claims-check/) | Takes each statement of a written progress report and finds the attached document that bears it out, contradicts it or is missing, and names any document no statement relies on | Workflow, started by hand | Work Room, Automations |
 
 ## Building them
 

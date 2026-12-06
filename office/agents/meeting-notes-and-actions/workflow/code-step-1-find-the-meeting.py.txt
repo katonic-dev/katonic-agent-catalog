@@ -1,0 +1,43 @@
+# Meeting Notes and Actions, Code step 1: the one meeting id in the message and the form. The same text as find_meeting in step.py.
+import re
+
+MEETING_ID = r"\bMTG-\d{4}\b"
+AUTHOR = "Meeting Notes and Actions (workflow form)"
+NOTHING = "Nothing was saved."
+LANGUAGES = ("en", "ar")
+LANGUAGE_NAMES = {"en": "English", "ar": "Arabic"}
+TIME = r"\d{2,3}:\d{2}"
+NOT_NAMED = "not named"
+NOT_GIVEN = "not given"
+KINDS = (("decisions", "decision"), ("actions", "action"), ("open_questions", "open question"))
+ANSWER_KEYS = ("meeting_id", "decisions", "actions", "open_questions", "instructions")
+MOST = 40              # items in one answer
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+ARABIC_LETTER = "[ء-ي]"
+LATIN_LETTER = "[A-Za-z]"
+SHORT_VOWELS = "[ً-ْٰـ]"
+END_MARKS = ".,;:!?\"'()[]،؛؟…-"
+PROPOSALS = ("for the person who asked, a decision stated two ways",
+             "for the person who asked, actions with no owner",
+             "for the person who asked, ready to check")
+DECIDES = ("The person who asked reads the notes beside the transcript, fills any owner or due date the meeting did not "
+           "give, and sends them.")
+HEADING = "Draft notes. For the person who asked. Not sent."
+COLUMNS = "| # | Kind | What the notes say | Said | Owner | Due |"
+RULE_LINE = "|---|---|---|---|---|---|"
+SAVED = "Saved: version %s of the notes is saved as a draft. Nothing was sent and no task was created."
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def find_meeting(message):
+    """The one meeting id the message names, as MTG-0000. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(MEETING_ID, str(message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one meeting by its id, for example MTG-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.meeting_id: read both.
+message = r'''$trigger.message $trigger.meeting_id'''
+print(find_meeting(message), end="")

@@ -1,0 +1,26 @@
+# The workflow of this agent, so that a member of staff starts it from Work Room, Automations with the meeting's id. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the meeting from the message
+# and the form, a Tool step reads it whole, a Code step writes the question for the one model step, the model reads
+# which line holds a decision, an action or an open question, a Code step holds that answer to the transcript and writes
+# every field of the notes from the system's texts, the draft is saved and a last Code step writes the reply. Written by
+# hand in the plain form of docs/agent-folder-format.md.
+name: Meeting Notes and Actions
+agent: meeting-notes-and-actions
+built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
+summary: A run reads one meeting already held, drafts its decisions, actions and open questions with the line, speaker and time of each, saves the notes as a draft and returns them for the person who asked.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # started from Work Room, Automations with the form
+  event: null                # the meeting recorder sends no event when a meeting ends
+  schedule: null
+form:
+  - {id: meeting_id, label: Meeting, kind: text, required: true, example: MTG-0000}
+message: "Write the notes and actions of meeting {{meeting_id}}."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+checks_on_a_cluster:
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (MTG-6501 to MTG-6506). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the draft notes saved on a meeting, and nothing was sent. The draft of MTG-6504 is in Arabic, and the draft of MTG-6505 holds no decision on line 5.
+  - Started once with MTG-6599. The run ends at the step that reads the meeting, with the system's own words, and nothing is saved.
+  - A model answer that gives an owner who neither said the line nor is named in it, a due date not said in the action's own line, a decision stated two ways that does not name the other line both ways round, or an item not written in the language of the meeting, ends the run at the step that checks the answer, and nothing is saved.
+  - The workflow's result is the last Code step's text, word for word. Record whether every cell of the table, the Arabic ones among them, is shown in Work Room.
