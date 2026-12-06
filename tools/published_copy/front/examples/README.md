@@ -60,6 +60,8 @@ The run passes: CRD-2001 is blocked with the reason lost, and no other record ch
 
 The port and the time of the block differ from run to run. The rest is the same on every run, because the bank holds the same data on each start.
 
+The front page shows [`mark_a_run.svg`](mark_a_run.svg), a moving picture of one run. Its lines are the lines that run printed. It shows them at reading speed, which is slower than they came.
+
 ## Test an agent of your own
 
 Put your agent where `play_the_agent` is. Give it the MCP address and the key, and keep the rest: the reset, the mark, the two questions to the bank and the check.

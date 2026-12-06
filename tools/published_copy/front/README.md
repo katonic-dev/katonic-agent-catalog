@@ -4,6 +4,10 @@ A sandbox of {count} simulated companies to build and test AI agents on.
 
 Each one is a small service that plays the back-office systems of a company: a bank, an insurer, a telecom operator, a hospital network, a city authority and more. An agent reads from those systems and acts on them through MCP or OpenAPI. Afterwards the service tells you which operations the agent called and which records it changed, so a run is marked by what happened and not by what the agent said.
 
+[![A run of the example with no model. A script plays the agent: it blocks a lost card in the simulated bank through MCP, and one guessed argument is refused. Then the bank lists the calls and the one record that changed.](examples/mark_a_run.svg)](examples/README.md)
+
+The picture replays one run of [the example with no model](examples/README.md) at reading speed.
+
 A company runs on a laptop with Python. It needs no platform, no account and no model key.
 
 Every company, person, account and record here is simulated. Nothing describes a real organisation or a real customer.
