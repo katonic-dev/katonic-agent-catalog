@@ -88,6 +88,10 @@ CASES: list[str] = [
     'LRQ-9501', 'LRQ-9502', 'LRQ-9503', 'LRQ-9504', 'LRQ-9505', 'LRQ-9599', 'DSR-4801', 'DSR-4802', 'DSR-4803',
     'DSR-4804', 'DSR-4805', 'DSR-4806', 'DSR-4807', 'DSR-4899', 'IPR-4901', 'IPR-4902', 'IPR-4903', 'IPR-4904',
     'IPR-4905', 'IPR-4906', 'IPR-4907', 'IPR-4999', 'LGP-2', 'LGP-6', 'LGP-9', 'LGP-10', 'LGP-25', 'LGP-27',
+    # office, the office pack's own system (scenarios/office.md)
+    'MTG-6501', 'MTG-6502', 'MTG-6503', 'MTG-6504', 'MTG-6505', 'MTG-6506', 'MTG-6599', 'DOC-6601', 'DOC-6602',
+    'DOC-6603', 'DOC-6604', 'DOC-6605', 'DOC-6699', 'PGR-6701', 'PGR-6702', 'PGR-6703', 'PGR-6704', 'PGR-6705',
+    'PGR-6706', 'PGR-6799', 'ATT-6721', 'ATT-6741', 'ATT-6754',
 ]
 
 # The area files whose systems are built, as paths from the repository root (finance/spec/... or hr/spec/...).

@@ -23,6 +23,7 @@ READ_CALLS = {
     "sales": ("get_inbound_lead_check", {"lead_id": "LD-1401"}, "id", "LD-1401"),
     "support": ("get_ticket", {"ticket_id": "TKT-4101"}, "id", "TKT-4101"),
     "legal": ("get_nda_review", {"nda_id": "NDA-9601"}, "id", "NDA-9601"),
+    "office": ("get_meeting_for_notes", {"meeting_id": "MTG-6501"}, "id", "MTG-6501"),
 }
 
 
