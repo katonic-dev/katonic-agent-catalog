@@ -1,0 +1,18 @@
+name: An idea
+description: An agent, a pack, a system, a case or an operation you would like to see.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: Before a large change, such as a new pack or a new company, an issue lets us agree on its shape before you write it.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like to see
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What you are building or testing
+      description: It tells us what an agent needs.

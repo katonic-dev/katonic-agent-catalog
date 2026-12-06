@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A change
+    url: https://github.com/katonic-dev/katonic-agent-catalog/blob/main/CONTRIBUTING.md
+    about: Pull requests are welcome. This page says how to make one and what a change should keep.
+  - name: A security problem
+    url: https://github.com/katonic-dev/katonic-agent-catalog/security/advisories/new
+    about: Report it in private. Please do not open an issue.

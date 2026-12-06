@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A change to a company
+    url: https://github.com/{copy}/blob/main/CONTRIBUTING.md
+    about: The companies are written in the Katonic Agent Catalog, and a pull request goes there. This page says how.
+  - name: A security problem
+    url: https://github.com/{copy}/security/advisories/new
+    about: Report it in private. Please do not open an issue.
