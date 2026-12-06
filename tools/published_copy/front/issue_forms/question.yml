@@ -1,0 +1,15 @@
+name: A question
+description: How something works, or how to do something with a company.
+labels: ["question"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: input
+    id: company
+    attributes:
+      label: Company and system, if the question is about one
+      placeholder: demo-bank, /cards
