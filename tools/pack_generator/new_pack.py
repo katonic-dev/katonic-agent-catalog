@@ -479,7 +479,7 @@ index:
 def pack_readme_template(c: dict) -> str:
     return f"""# {c["title"]} pack
 
-@@count@@ agents for a company's {c["name"]} department, built on the Katonic platform. They are specified against the {c["name"]} systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+@@count@@ agents for a company's {c["name"]} department, built on the Katonic platform. They are specified against the {c["name"]} systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service, legal and office packs run against [demo-company](../demo-company/README.md).
 
 The company's {c["name"]} systems run with their tests in [{c["service"]}](../{c["service"]}/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 

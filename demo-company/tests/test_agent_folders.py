@@ -32,6 +32,10 @@ NEWER_FORM_PACKS.add("legal")
 NEWER_FORM_PACKS.add("hr")
 # The finance pack too.
 NEWER_FORM_PACKS.add("finance")
+# The office pack (../office), agents every team uses, shares the service as well, and its workflow agents are built
+# the same way.
+PACKS.append(REPO / "office")
+NEWER_FORM_PACKS.add("office")
 
 AGENT_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/agent.yaml"))
 TEST_FILES = sorted(f for p in PACKS for f in (p / "agents").glob("*/tests.yaml"))
