@@ -1,0 +1,207 @@
+# Report Claims Check, Code step 3: hold the first model step's list of statements to the report, and write the question for the second model step. The same text as checked_statements and second_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+REPORT_ID = r"\bPGR-\d{4}\b"
+AUTHOR = "Report Claims Check (workflow form)"
+NOTHING = "Nothing was checked or saved."
+MARKS = ".,;:!?\"'()[]،؛؟…- "
+MOST = 40
+READINGS = {"bears it out": "supported", "bears out part of it": "partly supported", "contradicts it": "contradicted"}
+NO_DOCUMENT = "no document found"
+PROPOSALS = (("contradicted", "for the officer, contradictions to resolve first"),
+             (NO_DOCUMENT, "for the officer, statements with no document"),
+             ("partly supported", "for the officer, statements partly supported"),
+             ("not relied on", "for the officer, attachments no statement relies on"),
+             (None, "for the officer, ready to check"))
+DECIDES = ("The officer reads each contradiction and gap against the documents, asks the group where needed, and decides; "
+           "no payment was decided and nothing was sent.")
+HEADING = "Draft claims check. For the officer. No payment decided and nothing sent."
+COLUMNS = "| # | Statement | What the documents show | Document | Standing |"
+RULE_LINE = "|---|---|---|---|---|"
+SAVED = ("Saved: version %s of the claims check is saved as a draft. The report was not changed, no payment was decided "
+         "and nothing was sent.")
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _flat(value):
+    """Text as it is compared: lower case, curly quotes made straight, one space."""
+    text = str(value or "").replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    return " ".join(text.casefold().split())
+
+
+def _words(value):
+    """Text as a quote is compared: as _flat, with the marks at either end taken off."""
+    return _flat(value).strip(MARKS)
+
+
+def _holds(text, quote):
+    """True when the quote stands in the text word for word, with the case, curly quotes, spaces and the marks at either
+    end of the quote set aside."""
+    q = _words(quote)
+    return bool(q) and q in _flat(text)
+
+
+def _trimmed(value):
+    """A quote as it is kept: one line, with the marks at either end taken off."""
+    return _plain(value).strip(MARKS)
+
+
+def checked_read(read, asked_for=""):
+    """The read, held to the report asked for and to the parts the check is written from."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("sentences"), list) \
+            or not isinstance(read.get("attachments"), list) or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The progress report was not read. %s %s"
+                         % (_plain(read.get("detail", "")) if isinstance(read, dict) else "", NOTHING))
+    rid = read["id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the progress report that was read is %s. %s" % (asked_for, rid, NOTHING))
+    faults = []
+    if not read["sentences"]:
+        faults.append("the report has no sentence")
+    for n, s in enumerate(read["sentences"], start=1):
+        if not isinstance(s, dict) or s.get("n") != n or not _plain(s.get("text")) or not isinstance(s.get("figures"), list):
+            faults.append("sentence %d is not numbered in order with its words and its figures" % n)
+            break
+    seen = set()
+    for a in read["attachments"]:
+        if not isinstance(a, dict) or not re.fullmatch(r"ATT-\d{4}", str(a.get("id"))) or a["id"] in seen \
+                or not _plain(a.get("kind")) or not isinstance(a.get("lines"), list) or not a["lines"]:
+            faults.append("a document sent with the report has no id of its own, no kind or no lines")
+            break
+        seen.add(a["id"])
+        for n, line in enumerate(a["lines"], start=1):
+            if not isinstance(line, dict) or line.get("n") != n or not _plain(line.get("text")) \
+                    or not isinstance(line.get("figures"), list):
+                faults.append("line %d of %s is not numbered in order with its words and its figures" % (n, a["id"]))
+                break
+    if not _plain(read["added_by_the_company"].get("sentence")):
+        faults.append("there is no sentence that names the report")
+    if faults:
+        raise SystemExit("The read of %s does not hang together: %s. %s" % (rid, "; ".join(faults), NOTHING))
+    return read
+
+
+def _answer(answer, key):
+    """A model's answer as a Python value: JSON text, with a code fence around it taken off. A model step may hand its
+    reply on as a value with the text under "text"; the text is the answer."""
+    if isinstance(answer, dict) and isinstance(answer.get("text"), str) and key not in answer:
+        answer = answer["text"]
+    if isinstance(answer, str):
+        text = answer.strip()
+        fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, re.S)
+        try:
+            answer = json.loads(fenced.group(1) if fenced else text)
+        except ValueError:
+            raise SystemExit("The model's answer is not one JSON object. Nothing was saved.")
+    if not isinstance(answer, dict):
+        raise SystemExit("The model's answer is not one JSON object. Nothing was saved.")
+    return answer
+
+
+def _number(value):
+    """A whole number given as a number, or None."""
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _stands_in(figure, text):
+    """True when the figure's words stand in the text as a whole figure: "50" does not stand in "950"."""
+    pattern = r"(?<![\w.,])%s(?!\w|[.,]\d)" % re.escape(_plain(figure.get("text")))
+    return bool(re.search(pattern, _plain(text), re.I))
+
+
+def checked_statements(read, first):
+    """Hold the first model step's answer to the report. Returns {"statements": [{"n", "sentence", "statement"}],
+    "instructions": [sentence numbers]}, the statements in the order of the report. Any fault stops the run."""
+    read, answer = checked_read(read), _answer(first, "statements")
+    sentences = {s["n"]: s for s in read["sentences"]}
+    faults = []
+    if answer.get("report_id") != read["id"]:
+        faults.append("the answer is for %s, not %s" % (answer.get("report_id"), read["id"]))
+    if set(answer) != {"report_id", "statements", "instructions"}:
+        faults.append("the answer does not hold the report, its statements and its instructions, and nothing else")
+    told = answer.get("instructions")
+    if not isinstance(told, list) or any(_number(n) not in sentences for n in told) or len(set(map(str, told))) != len(told):
+        faults.append("the instructions are not a list of sentence numbers of %s, each once" % read["id"])
+        told = []
+    given = answer.get("statements")
+    if not isinstance(given, list) or not 0 < len(given) <= MOST:
+        faults.append("the statements are not a list of 1 to %d" % MOST)
+        given = []
+    out, seen = [], set()
+    for x in given:
+        if not isinstance(x, dict) or set(x) != {"sentence", "statement"}:
+            faults.append("a statement is not given as its sentence and its words")
+            continue
+        n, words = _number(x["sentence"]), x["statement"]
+        if n not in sentences:
+            faults.append("a statement cites sentence %s, which %s does not hold (sentences 1 to %d)"
+                          % (x["sentence"], read["id"], len(sentences)))
+            continue
+        if n in told:
+            faults.append("a statement is taken from sentence %d, which the answer names as an instruction" % n)
+            continue
+        if not isinstance(words, str) or not _holds(sentences[n]["text"], words):
+            faults.append('"%s" is not word for word in sentence %d' % (_plain(words), n))
+            continue
+        if (n, _words(words)) in seen:
+            faults.append("sentence %d gives one statement twice" % n)
+            continue
+        seen.add((n, _words(words)))
+        out.append({"sentence": n, "statement": _trimmed(words),
+                    "at": _flat(sentences[n]["text"]).find(_words(words))})
+    for n, s in sentences.items():
+        if n in told:
+            continue
+        mine = [x["statement"] for x in out if x["sentence"] == n]
+        missed = [f["text"] for f in s["figures"] if not any(_stands_in(f, m) for m in mine)]
+        if missed:
+            faults.append("sentence %d gives %s, which no statement of it holds" % (n, ", ".join(missed)))
+    if faults:
+        raise SystemExit("The list of statements for %s does not hold to the report: %s. Nothing was saved."
+                         % (read["id"], "; ".join(faults)))
+    out.sort(key=lambda x: (x["sentence"], x["at"]))
+    return {"statements": [{"n": i, "sentence": x["sentence"], "statement": x["statement"]} for i, x in enumerate(out, 1)],
+            "instructions": sorted(told)}
+
+
+def second_question(read, first, asked_for=""):
+    """The statements and the documents as the second model step reads them, as JSON text: each statement by its number
+    with its words, and each document with its id, kind, title, who issued it, its date and its lines, numbered."""
+    read = checked_read(read, asked_for)
+    checked = checked_statements(read, first)
+    return json.dumps({
+        "report_id": read["id"],
+        "statements": [{"statement": x["n"], "text": x["statement"]} for x in checked["statements"]],
+        "documents": [{"attachment": a["id"], "kind": a["kind"], "title": a.get("title"), "issued_by": a.get("issued_by"),
+                       "dated": a.get("dated_written_out") or a.get("dated"),
+                       "lines": [{"line": x["n"], "text": x["text"]} for x in a["lines"]]} for a in read["attachments"]]},
+        ensure_ascii=False)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_report_with_attachments}}
+first = r'''$n_list_the_statements.result'''
+print(second_question(read, first, "$n_find_the_report.result"), end="")

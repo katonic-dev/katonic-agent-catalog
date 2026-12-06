@@ -86,7 +86,7 @@ def generated_packs():
     return sorted(yaml.safe_load(p.read_text(encoding="utf-8"))["pack"] for p in REPO.glob("*/tools/pack.yaml"))
 
 
-WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education"] + generated_packs()
+WRITTEN_HERE = ["telecom", "procurement", "customer-service", "legal", "office", "sales", "insurance", "government", "retail", "logistics", "banking", "hr", "finance", "healthcare", "manufacturing", "energy", "aviation", "education"] + generated_packs()
 WRITTEN_ELSEWHERE = {
     "utilities": "demo-utility/tools/make_workflow_files.py, from demo-utility/tools/workflows/<agent>.yaml",
 }

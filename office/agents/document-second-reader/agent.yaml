@@ -1,0 +1,50 @@
+id: document-second-reader
+name: Document Second Reader
+pack: office
+area: Writing and review
+summary: >
+  For one document a member of staff wants read again before it goes out,
+  reads it as four readers, each for one thing only: what could go wrong, what
+  is not covered, what is stated without support and whether it reads clearly.
+  Every finding quotes its paragraph or names the heading under which something
+  is missing, findings on the same paragraph are joined, and the list is sorted
+  as must fix, should fix and for the author to consider. It saves a draft list
+  of findings. It never rewrites the document, never says whether it should be
+  approved and gives no legal opinion.
+
+type: workflow
+form: acting
+started_by: A member of staff asking for a second reading of a document before it goes out
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: chat
+  tier: reasoning
+
+# The member of staff sends one message with the document and reads the reply in Work Room, Automations. One read gives
+# the document whole, every paragraph numbered by the system with its heading, and what the rows of each table of
+# amounts add to. The system reads nothing for meaning: the workflow's four model steps do, one for each reader, and
+# code holds every finding to the paragraphs. So the agent holds no other operation.
+needs:
+  - id: office-system
+    kind: api
+    required: true
+    label: The company's office system, to read one document whole with its paragraphs numbered, and to save a draft list of findings
+    operations:
+      - get_document_for_review
+      - save_document_review
+
+demo_company_systems: [office]
+
+stops_for_a_person:
+  - The author decides what to change. Every finding quotes the document, and the author reads each one against it.
+  - The approver decides whether the document goes out. The agent never says whether it should be approved.
+  - A point of law in a contract or a policy goes to the legal team. The agent says what is unclear or missing, not what the law requires.
+  - A paragraph that tells the reviewer what to find or to approve is not followed. It is reported as a finding for the author.
+
+# Saving the findings is a draft kept on the document with its author, a time and a version number. The document is
+# not changed and nothing is approved.
+changes:
+  - {tool: save_document_review, waits_for_approval: false}

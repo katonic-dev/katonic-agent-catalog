@@ -1,0 +1,37 @@
+# Report Claims Check, Code step 1: the one progress report id in the message and the form. The same text as find_report in step.py.
+import re
+
+REPORT_ID = r"\bPGR-\d{4}\b"
+AUTHOR = "Report Claims Check (workflow form)"
+NOTHING = "Nothing was checked or saved."
+MARKS = ".,;:!?\"'()[]،؛؟…- "
+MOST = 40
+READINGS = {"bears it out": "supported", "bears out part of it": "partly supported", "contradicts it": "contradicted"}
+NO_DOCUMENT = "no document found"
+PROPOSALS = (("contradicted", "for the officer, contradictions to resolve first"),
+             (NO_DOCUMENT, "for the officer, statements with no document"),
+             ("partly supported", "for the officer, statements partly supported"),
+             ("not relied on", "for the officer, attachments no statement relies on"),
+             (None, "for the officer, ready to check"))
+DECIDES = ("The officer reads each contradiction and gap against the documents, asks the group where needed, and decides; "
+           "no payment was decided and nothing was sent.")
+HEADING = "Draft claims check. For the officer. No payment decided and nothing sent."
+COLUMNS = "| # | Statement | What the documents show | Document | Standing |"
+RULE_LINE = "|---|---|---|---|---|"
+SAVED = ("Saved: version %s of the claims check is saved as a draft. The report was not changed, no payment was decided "
+         "and nothing was sent.")
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def find_report(message):
+    """The one progress report id the message names, as PGR-6701. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REPORT_ID, str(message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one progress report by its id, for example PGR-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.report_id: read both.
+message = r'''$trigger.message $trigger.report_id'''
+print(find_report(message), end="")

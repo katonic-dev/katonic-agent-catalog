@@ -1,0 +1,28 @@
+# The workflow of this agent, so that a member of staff starts it from Work Room, Automations with the document. It is
+# built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the document from the message
+# and the form, a Tool step reads it whole with its paragraphs numbered, a Code step writes the one question, four model
+# steps each read it for one thing only and none sees another's answer, a Code step holds every finding to the
+# paragraphs, joins the findings on the same paragraph and sorts them, the draft is saved and a last Code step writes
+# the reply. Written by hand in the plain form of docs/agent-folder-format.md.
+name: Document Second Reader
+agent: document-second-reader
+built_from: workflow/        # the steps, the code and the prompts: workflow/README.md
+summary: A run reads one document as four readers, holds each finding to the paragraph it quotes, sorts the findings as must fix, should fix and for the author to consider, saves them as a draft and returns them for the author.
+trigger:
+  kind: by_hand
+  also_by_hand: true         # started from Work Room, Automations with the form
+  event: null                # the company sends no event when a document is written
+  schedule: null
+form:
+  - {id: document, label: Document, kind: text, required: true, example: DOC-0000}
+message: "Give document {{document}} a second reading."   # what the Request step receives: the message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+checks_on_a_cluster:
+  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same document."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "Started five times for each right-answer test of tests.yaml (DOC-6601 to DOC-6605). A test passes at five passes in a row when each result passes that test's checks. Record the four readers' answers of every run, so that a reading that changes from run to run can be seen."
+  - "After each of those runs the company holds the draft the result says was saved, read with the operation that lists the draft findings saved on a document, and the document is as it was. The draft of DOC-6604 holds no finding sorted must fix."
+  - "Started once with DOC-6699. The run ends at the step that reads the document, with the system's own words, and nothing is saved."
+  - "Each of the four LLM steps reads only the output of the step that builds the question. No LLM step is given the output of another."
+  - "A reader's finding that cites a paragraph the document does not hold, or quotes words its paragraph does not hold, is dropped and named in the summary, and the run goes on."

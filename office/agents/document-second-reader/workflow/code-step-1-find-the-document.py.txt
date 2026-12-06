@@ -1,0 +1,39 @@
+# Document Second Reader, Code step 1: the one document id in the message and the form. The same text as find_document in step.py.
+import re
+
+DOCUMENT_ID = r"\bDOC-\d{4}\b"
+AUTHOR = "Document Second Reader (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+READERS = ("what could go wrong", "what is not covered", "what is stated without support", "whether it reads clearly")
+SORTS = ("must fix", "should fix", "for the author to consider")
+FINDING_KEYS = ("cites", "heading", "finding", "sort")
+MOST = 8               # findings in one reader's answer
+LONGEST = 400          # characters in one reader's finding
+MARKS = ".,;:!?\"'()[]-"
+PROPOSALS = (("must fix", "for the author, must-fix findings first"),
+             ("should fix", "for the author, should-fix findings only"),
+             ("for the author to consider", "for the author, points to consider only"),
+             (None, "for the author, no findings"))
+NO_MUST = "There is no must-fix finding."
+DECIDES = ("The author decides what to change and the approver whether it goes out. The document was not changed, and "
+           "this review does not say whether it should go out.")
+HEADING = "Draft findings. For the author. The document was not changed."
+COLUMNS = "| # | Sort | Readers | Where | Finding |"
+RULE_LINE = "|---|---|---|---|---|"
+NO_ROWS = "No reader made a finding that holds to the document."
+SAVED = "Saved: version %s of the findings is saved as a draft. The document was not changed."
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def find_document(message):
+    """The one document id the message names, as DOC-6601. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(DOCUMENT_ID, str(message or "").upper())))
+    if len(found) != 1:
+        raise SystemExit("The message must name one document by its id, for example DOC-0000. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message reaches the step as $trigger.message, the form's field as $trigger.document: read both.
+message = r'''$trigger.message $trigger.document'''
+print(find_document(message), end="")
