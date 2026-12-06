@@ -10,6 +10,17 @@ A manager with two specialists for the field operations of the operator. Dispatc
 | Reads from | The operator's field system: the dispatch view of a day with every measure worked out, one job, and the site manuals SM-11 to SM-13 as numbered pages |
 | Changes | Dispatch saves a draft dispatch proposal. Nothing is assigned |
 
+<!-- screens:start -->
+## What it looks like
+
+One run against the simulated operator, on `What torque do the antenna clamp bolts at SIT-173 take?`.
+
+| [![Field Operations: the team: one manager and its specialists](docs/images/team.jpg)](docs/images/team.jpg) | [![Field Operations: the question, asked in the Work Room](docs/images/question.jpg)](docs/images/question.jpg) | [![Field Operations: the manager called a specialist, then answered](docs/images/answer.jpg)](docs/images/answer.jpg) |
+|---|---|---|
+| The team: one manager and its specialists | The question, asked in the Work Room | The manager called a specialist, then answered |
+
+<!-- screens:end -->
+
 ## The team
 
 | Agent | Holds | Does |
