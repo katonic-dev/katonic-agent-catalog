@@ -1,6 +1,8 @@
-# Utilities pack
+# AI agents for utilities: 18 examples with tests
 
-A starter pack: eighteen agents an electricity, water and gas utility can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the simulated country Meridia.
+Eighteen AI agent examples for an electricity, water and gas utility: outage triage and customer notifications, switching plans and permits, high bill explanations, meter read exceptions, payment arrangements, asset condition, vegetation work and more.
+
+A starter pack: an electricity, water and gas utility can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated company, Quillmoor Utilities: distribution and retail of electricity, water and gas in the simulated country Meridia.
 
 The simulated utility's systems run with their tests in [demo-utility](../demo-utility/README.md), and the tariff sections are in [library/tariffs](library/tariffs/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -42,6 +44,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Smart Meter Rollout Exception Review](agents/smart-meter-rollout-exception-review/) | For a weekly rollout batch, groups the failed installations by the cause the installer recorded and lists the revisits needed with what each needs | Workflow, event-triggered | Work Room, Automations |
 | 17 | [Disconnection Review](agents/disconnection-review/) | Sets an account proposed for disconnection for arrears against the protection rules, rule by rule, and flags a protected customer | Workflow, event-triggered | Work Room, Automations |
 | 18 | [Capital Project Status Report](agents/capital-project-status-report/) | Drafts a capital project's monthly status report: each milestone against its baseline with the slippage in days, and the forecast at completion against the budget | Workflow, API | Work Room, Automations, the project office's reporting |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

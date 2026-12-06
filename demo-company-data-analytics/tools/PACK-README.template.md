@@ -1,6 +1,8 @@
-# Data and analytics pack
+# AI agents for data and analytics: 34 examples with tests
 
-@@count@@ agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+@@count@@ AI agent examples for a data and analytics team: business questions answered from the semantic model with the query shown (text to SQL), data quality scorecards and incidents, failed pipeline runs, schema change impact, table documentation, access requests, model drift and more.
+
+They are built on the Katonic platform and specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -17,6 +19,8 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 | # | Agent | What it does | Type and form |
 |---|---|---|---|
 @@rows@@
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's data and analytics systems
 

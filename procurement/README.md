@@ -1,6 +1,8 @@
-# Procurement department pack
+# AI agents for procurement: 18 examples with tests
 
-A department starter pack: eighteen agents a procurement team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance and HR packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
+Eighteen AI agent examples for a procurement department: purchase requisition checks, quote comparison, supplier onboarding and risk, sole-source justification, contract clauses and renewals, off-contract spend, goods receipt discrepancies and more.
+
+A department starter pack: a procurement team can build them on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance and HR packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and a shared procurement team that buys for all three.
 
 The simulated company's procurement system runs with its tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -39,6 +41,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Savings Tracker Check](agents/savings-tracker-check/) | Reads claimed savings against the purchase orders raised and flags savings with no order behind them | Workflow, scheduled | Work Room, Automations |
 | 17 | [Maverick Buyer Report](agents/maverick-buyer-report/) | Reads card and other spend outside a purchase order by cost centre and lists repeat buying outside the agreed routes | Workflow, scheduled | Work Room, Automations |
 | 18 | [Contract Award Recommendation](agents/contract-award-recommendation/) | Reads the scored evaluation and due-diligence results and drafts the award paper for the approver | Workflow, event-triggered | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## Simulated data
 

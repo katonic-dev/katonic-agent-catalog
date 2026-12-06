@@ -1,6 +1,8 @@
-# Telecom pack
+# AI agents for telecom: 32 examples with tests
 
-Agents a telecom operator can build on the Katonic platform, and the desks people use them through. Each agent has its own folder: the instructions, what it needs connected, its tests and how to build it.
+Thirty-two AI agent examples for a telecom operator: trouble ticket enrichment and fault diagnosis for network operations, SIM swap and fraud checks, bill explanations and disputes, number porting, order fallout, churn prediction, wholesale settlement and more.
+
+A telecom operator can build them on the Katonic platform, and the desks people use them through. Each agent has its own folder: the instructions, what it needs connected, its tests and how to build it.
 
 The pack is built against Larkstone Telecom, a simulated operator with mobile, home broadband, business services and wholesale in the simulated country Meridia. Its systems run as one small service in [`demo-operator/`](../demo-operator/README.md), so every agent here can be built and tested before any real system is connected.
 
@@ -76,6 +78,8 @@ Three agents show the pack in a quarter of an hour, against the simulated operat
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/) | Prepares a return the regulator requires from the operator's records and in the regulator's format, and lists what the records do not hold | Workflow, scheduled | Compliance desk |
 | [Data Subject Request](agents/data-subject-request/) | For a request to see or erase personal data, lists the systems that hold it, assembles what is in scope and marks what concerns other people or must be kept by law | Workflow, event-triggered | Compliance desk |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/) | Answers a member of staff's question from the operator's own policies and procedures, with the section cited, and says when they are silent | Conversational, answering | Chat |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 Every telecom use case is also described at [katonic.ai/solutions/telecommunications](https://www.katonic.ai/solutions/telecommunications).
 

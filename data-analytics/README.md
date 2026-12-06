@@ -1,6 +1,8 @@
-# Data and analytics pack
+# AI agents for data and analytics: 34 examples with tests
 
-Thirty-four agents for a company's data and analytics department, built on the Katonic platform. They are specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
+Thirty-four AI agent examples for a data and analytics team: business questions answered from the semantic model with the query shown (text to SQL), data quality scorecards and incidents, failed pipeline runs, schema change impact, table documentation, access requests, model drift and more.
+
+They are built on the Katonic platform and specified against the data and analytics systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md).
 
 The company's data and analytics systems run with their tests in [demo-company-data-analytics](../demo-company-data-analytics/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -60,6 +62,8 @@ Every agent follows one rule: it prepares the work for the data and analytics de
 | 32 | [Data Platform Cost Breakdown](agents/data-platform-cost-breakdown/) | Prepares the month's breakdown of the data warehouse's compute spend from the query history, the bill and the warehouse settings, with spend by team and workload, the top cost drivers, the change from last month and the savings options | Workflow, event-triggered |
 | 33 | [Data Governance Council Pack](agents/data-governance-council-pack/) | Prepares the monthly data governance council pack from the issue log, quality scorecards, policy exceptions and open access and lineage gaps, with each decision needed and each one carried over, for the chief data officer | Workflow, event-triggered |
 | 34 | [Data Product Specification Draft](agents/data-product-specification-draft/) | Drafts a data product specification from a domain's tables, consumers, refresh history and quality checks, with schema, service level, checks, permitted uses and owner, for the domain owner to publish | Workflow, event-triggered |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's data and analytics systems
 

@@ -1,6 +1,8 @@
-﻿# Energy pack
+﻿# AI agents for oil, gas and energy: 30 examples with tests
 
-Thirty agents an oil, gas and energy company can build on the Katonic platform. They are specified against one simulated company, Varrowby Energy. It operates the Tolland Alpha offshore installation and the Tolland Deep field with two partners, holds a share of the Harl North joint venture operated by another company, exports crude through the Brackwater terminal, and runs a network of service stations supplied from the Brackwater depot.
+Thirty AI agent examples for an oil, gas and energy company: permit to work review, management of change, production variance and allocation, well test validation, integrity and maintenance backlogs, incident investigation, emissions returns, fuel retail reconciliation and more.
+
+An oil, gas and energy company can build them on the Katonic platform. They are specified against one simulated company, Varrowby Energy. It operates the Tolland Alpha offshore installation and the Tolland Deep field with two partners, holds a share of the Harl North joint venture operated by another company, exports crude through the Brackwater terminal, and runs a network of service stations supplied from the Brackwater depot.
 
 The simulated company's systems run with their tests in [demo-energy](../demo-energy/README.md), and the safety procedures are in [library/procedures](library/procedures/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -54,6 +56,8 @@ Every agent follows one rule: it prepares the work, and a named role decides. No
 | 10 | [Fuel Retail Site Reconciliation](agents/fuel-retail-site-reconciliation/) | Reads a site's week of dips, deliveries and pump sales, lists tanks outside tolerance and deliveries to query | Workflow, API | Area manager |
 | 15 | [Fuel Tank Replenishment Proposal](agents/fuel-tank-replenishment-proposal/) | Reads a station's tank dips, sales and booked deliveries, proposes an order for each tank short within 3 days and names a booking that would overfill | Workflow, by hand | Supply planner |
 | 29 | [Pump Price Change Check](agents/pump-price-change-check/) | Reads an approved price file and the prices each station's pumps and price sign show, lists every station and grade that differs and since when | Workflow, by hand | Pricing analyst |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's systems
 
