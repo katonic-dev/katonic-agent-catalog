@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 COMPANY = Path(__file__).resolve().parents[1].name
 PACKS = {
     "demo-airline": ["aviation"], "demo-bank": ["banking"],
-    "demo-company": ["customer-service", "finance", "hr", "legal", "procurement", "sales"],
+    "demo-company": ["customer-service", "finance", "hr", "legal", "office", "procurement", "sales"],
     "demo-company-data-analytics": ["data-analytics"], "demo-company-it": ["it"],
     "demo-company-risk-compliance": ["risk-compliance"], "demo-company-security": ["security"],
     "demo-energy": ["energy"], "demo-health": ["healthcare"], "demo-insurer": ["insurance"],

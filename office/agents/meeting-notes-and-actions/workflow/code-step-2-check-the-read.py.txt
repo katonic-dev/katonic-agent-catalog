@@ -1,0 +1,125 @@
+# Meeting Notes and Actions, Code step 2: hold the read to the meeting asked for, and write the question for the model step. The same text as checked_read and question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+MEETING_ID = r"\bMTG-\d{4}\b"
+AUTHOR = "Meeting Notes and Actions (workflow form)"
+NOTHING = "Nothing was saved."
+LANGUAGES = ("en", "ar")
+LANGUAGE_NAMES = {"en": "English", "ar": "Arabic"}
+TIME = r"\d{2,3}:\d{2}"
+NOT_NAMED = "not named"
+NOT_GIVEN = "not given"
+KINDS = (("decisions", "decision"), ("actions", "action"), ("open_questions", "open question"))
+ANSWER_KEYS = ("meeting_id", "decisions", "actions", "open_questions", "instructions")
+MOST = 40              # items in one answer
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+ARABIC_LETTER = "[ء-ي]"
+LATIN_LETTER = "[A-Za-z]"
+SHORT_VOWELS = "[ً-ْٰـ]"
+END_MARKS = ".,;:!?\"'()[]،؛؟…-"
+PROPOSALS = ("for the person who asked, a decision stated two ways",
+             "for the person who asked, actions with no owner",
+             "for the person who asked, ready to check")
+DECIDES = ("The person who asked reads the notes beside the transcript, fills any owner or due date the meeting did not "
+           "give, and sends them.")
+HEADING = "Draft notes. For the person who asked. Not sent."
+COLUMNS = "| # | Kind | What the notes say | Said | Owner | Due |"
+RULE_LINE = "|---|---|---|---|---|---|"
+SAVED = "Saved: version %s of the notes is saved as a draft. Nothing was sent and no task was created."
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _people_ok(value):
+    return isinstance(value, list) and all(isinstance(p, dict) and p.get("employee_id") and _plain(p.get("name")) for p in value)
+
+
+def checked_read(read, asked_for=""):
+    """The read, held to the meeting asked for and to the parts the notes are written from."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("transcript"), list) \
+            or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The meeting was not read. %s %s"
+                         % (_plain(read.get("detail", "")) if isinstance(read, dict) else "", NOTHING))
+    mid, added, lines = read["id"], read["added_by_the_company"], read["transcript"]
+    if asked_for and mid != asked_for:
+        raise SystemExit("The message names %s and the meeting that was read is %s. %s" % (asked_for, mid, NOTHING))
+    faults = []
+    if read.get("language") not in LANGUAGES:
+        faults.append("the language is not en or ar")
+    if not _people_ok(read.get("invited")) or not read.get("invited"):
+        faults.append("the people invited are not given, each with an employee id and a name")
+    if not lines:
+        faults.append("the transcript has no line")
+    for n, x in enumerate(lines, start=1):
+        if not isinstance(x, dict) or x.get("line") != n or not re.fullmatch(TIME, str(x.get("at", ""))) \
+                or not x.get("speaker") or not _plain(x.get("speaker_name")) or not _plain(x.get("text")) \
+                or not isinstance(x.get("dates"), list):
+            faults.append("line %d is not numbered in order with a time, a speaker and its words" % n)
+            break
+    groups = [added.get(k) for k in ("speakers", "invited_did_not_speak", "spoke_not_invited")]
+    if not all(_people_ok(g) for g in groups):
+        faults.append("the speakers, the people invited who did not speak and the people who spoke and were not invited "
+                      "are not each given")
+    elif not faults:
+        said = []
+        for x in lines:
+            if x["speaker"] not in said:
+                said.append(x["speaker"])
+        invited = [p["employee_id"] for p in read["invited"]]
+        speakers, silent, uninvited = ([p["employee_id"] for p in g] for g in groups)
+        if sorted(speakers) != sorted(said):
+            faults.append("the speakers are not the people who speak in the transcript")
+        if sorted(silent) != sorted(e for e in invited if e not in said):
+            faults.append("the people invited who did not speak are not the invited who say no line")
+        if sorted(uninvited) != sorted(e for e in said if e not in invited):
+            faults.append("the people who spoke and were not invited are not the speakers missing from the invitation")
+    if not _plain(added.get("sentence")):
+        faults.append("there is no sentence that names the meeting")
+    if faults:
+        raise SystemExit("The read of %s does not hang together: %s. %s" % (mid, "; ".join(faults), NOTHING))
+    return read
+
+
+def question(read, asked_for=""):
+    """The meeting as the model step reads it, as JSON text: the people of the meeting, and each line with its number,
+    time, speaker, words and the dates said in it."""
+    read = checked_read(read, asked_for)
+    added = read["added_by_the_company"]
+    spoke = [p["employee_id"] for p in added["speakers"]]
+    invited = [p["employee_id"] for p in read["invited"]]
+    people = [{"employee_id": p["employee_id"], "name": p["name"], "title": p.get("title", ""),
+               "invited": p["employee_id"] in invited, "spoke": p["employee_id"] in spoke}
+              for p in read["invited"] + added["spoke_not_invited"]]
+    return json.dumps({
+        "meeting_id": read["id"], "title": read.get("title", ""), "language": read["language"], "people": people,
+        "lines": [{"line": x["line"], "at": x["at"], "speaker": x["speaker"], "speaker_name": x["speaker_name"],
+                   "text": x["text"], "dates_said": [{"words": d.get("text"), "date": d.get("value")} for d in x["dates"]]}
+                  for x in read["transcript"]]},
+        ensure_ascii=False)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_meeting_for_notes}}
+print(question(read, "$n_find_the_meeting.result"), end="")

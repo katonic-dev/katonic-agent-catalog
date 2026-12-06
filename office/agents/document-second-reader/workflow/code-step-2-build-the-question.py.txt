@@ -1,0 +1,108 @@
+# Document Second Reader, Code step 2: hold the read to the document asked for, and write the question the four readers read. The same text as checked_read and question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+DOCUMENT_ID = r"\bDOC-\d{4}\b"
+AUTHOR = "Document Second Reader (workflow form)"
+NOTHING = "Nothing was reviewed or saved."
+READERS = ("what could go wrong", "what is not covered", "what is stated without support", "whether it reads clearly")
+SORTS = ("must fix", "should fix", "for the author to consider")
+FINDING_KEYS = ("cites", "heading", "finding", "sort")
+MOST = 8               # findings in one reader's answer
+LONGEST = 400          # characters in one reader's finding
+MARKS = ".,;:!?\"'()[]-"
+PROPOSALS = (("must fix", "for the author, must-fix findings first"),
+             ("should fix", "for the author, should-fix findings only"),
+             ("for the author to consider", "for the author, points to consider only"),
+             (None, "for the author, no findings"))
+NO_MUST = "There is no must-fix finding."
+DECIDES = ("The author decides what to change and the approver whether it goes out. The document was not changed, and "
+           "this review does not say whether it should go out.")
+HEADING = "Draft findings. For the author. The document was not changed."
+COLUMNS = "| # | Sort | Readers | Where | Finding |"
+RULE_LINE = "|---|---|---|---|---|"
+NO_ROWS = "No reader made a finding that holds to the document."
+SAVED = "Saved: version %s of the findings is saved as a draft. The document was not changed."
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. An MCP tool's output can come as
+    {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_read(read, asked_for=""):
+    """The read, held to the document asked for and to the parts the review is written from."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id") or not isinstance(read.get("paragraphs"), list) \
+            or not isinstance(read.get("added_by_the_company"), dict):
+        raise SystemExit("The document was not read. %s %s"
+                         % (_plain(read.get("detail", "")) if isinstance(read, dict) else "", NOTHING))
+    did, added = read["id"], read["added_by_the_company"]
+    if asked_for and did != asked_for:
+        raise SystemExit("The message names %s and the document that was read is %s. %s" % (asked_for, did, NOTHING))
+    faults, heads = [], []
+    paras = read["paragraphs"]
+    if not paras:
+        faults.append("it has no paragraph")
+    for n, p in enumerate(paras, start=1):
+        if not isinstance(p, dict) or p.get("n") != n or not _plain(p.get("text")) or not _plain(p.get("heading")):
+            faults.append("paragraph %d is not numbered in order with its heading and its text" % n)
+            break
+        if p["heading"] not in heads:
+            heads.append(p["heading"])
+    if added.get("headings") != heads:
+        faults.append("the headings are not the headings of the paragraphs, in order")
+    if added.get("paragraphs") != len(paras):
+        faults.append("the count of paragraphs is not the paragraphs given")
+    tables = added.get("tables")
+    if not isinstance(tables, list):
+        faults.append("the sums of the tables are missing")
+        tables = []
+    for t in tables:
+        n = t.get("paragraph") if isinstance(t, dict) else None
+        if not isinstance(n, int) or not 0 < n <= len(paras) or not isinstance(paras[n - 1], dict) \
+                or not paras[n - 1].get("table") or not _plain(t.get("sentence")):
+            faults.append("a table sum names no paragraph that holds a table, or has no sentence")
+    if not _plain(added.get("sentence")):
+        faults.append("there is no sentence that names the document")
+    if faults:
+        raise SystemExit("The read of %s does not hang together: %s. %s" % (did, "; ".join(faults), NOTHING))
+    return read
+
+
+def question(read, asked_for=""):
+    """The document as each reader reads it, as JSON text: its id, title and kind, the headings in order, every
+    paragraph with its number, heading, text and any table, and the system's sentence on each table of amounts."""
+    read = checked_read(read, asked_for)
+    added = read["added_by_the_company"]
+    paras = []
+    for p in read["paragraphs"]:
+        para = {"paragraph": p["n"], "heading": p["heading"], "text": p["text"]}
+        if p.get("table"):
+            para["table"] = {"columns": p["table"].get("columns", []), "rows": p["table"].get("rows", [])}
+        paras.append(para)
+    return json.dumps({"document_id": read["id"], "title": read.get("title", ""), "kind": read.get("kind", ""),
+                       "headings": added["headings"], "paragraphs": paras,
+                       "table_sums": [t["sentence"] for t in added["tables"]]}, ensure_ascii=False)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_document_for_review}}
+print(question(read, "$n_find_the_document.result"), end="")
