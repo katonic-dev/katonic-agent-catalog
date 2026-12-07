@@ -1,6 +1,8 @@
-# HR department pack
+# AI agents for HR: 18 examples with tests
 
-A department starter pack: eighteen agents an HR team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one simulated company, Tarnwell Group: about 1,200 staff in three legal entities in the simulated country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
+Eighteen AI agent examples for an HR department: candidate (resume) screening summaries, offer letters, onboarding readiness, leave requests, payroll changes, timesheet exceptions, grievance triage, probation reviews, handbook questions and more.
+
+A department starter pack: an HR team can build them on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against one simulated company, Tarnwell Group: about 1,200 staff in three legal entities in the simulated country Meridia, with one shared HR team. The [finance pack](../finance/README.md) works against the same company.
 
 The simulated company's HR systems run with their tests in [demo-company](../demo-company/README.md), and the employee handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -42,6 +44,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Promotion Case Preparation](agents/promotion-case-preparation/) | Sets out a promotion nomination against the promotion criteria, met and not met, for the promotion panel; recommends no outcome | Workflow, acting | Work Room, Automations |
 | 17 | [Reference Check Summary](agents/reference-check-summary/) | Sets out the references received against the offer's conditions, with each gap and contradiction flagged, for the HR business partner | Workflow, acting | Work Room, Automations |
 | 18 | [Salary Benchmark Check](agents/salary-benchmark-check/) | Checks a proposed salary against the band for its grade and location, and flags an out-of-band offer with the amount over or under | Workflow, acting | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

@@ -1,6 +1,8 @@
-# Customer service department pack
+# AI agents for customer service: 18 examples with tests
 
-A department starter pack: eighteen agents a customer service team can build on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
+Eighteen AI agent examples for a customer service team: ticket and email triage, reply drafting, call summaries, customer context, refund and goodwill checks, complaint responses, conversation review for quality, knowledge gaps and more.
+
+A department starter pack: a customer service team can build them on the Katonic platform, whatever the company's industry, and the three desks people use them through. They are specified against the same simulated company as the finance, HR and procurement packs, Tarnwell Group: three legal entities in the simulated country Meridia, about 1,200 staff, and one shared customer service team that answers the trade customers of all three.
 
 The simulated company's systems run with their tests in [demo-company](../demo-company/README.md). [OPEN-SOURCE-REVIEW.md](OPEN-SOURCE-REVIEW.md) says what was read before the design was written.
 
@@ -39,6 +41,8 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | 16 | [Vulnerable Customer Flag Review](agents/vulnerable-customer-flag-review/) | For one conversation, proposes a vulnerable customer flag for the customer service lead to decide: each indicator with the whole line it rests on and its handling step | Workflow, acting | Work Room, Automations |
 | 17 | [Macro and Template Audit](agents/macro-and-template-audit/) | For one set of reply templates, each policy value quoted against the value in force and each last review against the 180 days allowed | Workflow, acting | Work Room, Automations |
 | 18 | [Handover Note Preparation](agents/handover-note-preparation/) | For one handover between advisers, each item's state against the handover time in the order of its time due | Workflow, acting | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## Simulated data
 

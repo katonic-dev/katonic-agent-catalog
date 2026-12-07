@@ -1,6 +1,8 @@
-# Aviation pack
+# AI agents for airlines and airports: 30 examples with tests
 
-Thirty agents an airline and the airport that is its home base can build on the Katonic platform. They are specified against one simulated company, Wrenmoor Airways, and its simulated home base, Marlow Reach Airport, in the simulated country Meridia. It flies to five stations, keeps a fleet of six aircraft, carries passengers, bags and cargo, rosters its crews, defers and rectifies defects, takes safety reports, buys ground handling and catering, and lets space in its terminal to tenants.
+Thirty AI agent examples for an airline and its home airport: flight disruption summaries and recovery options, passenger rebooking and compensation, baggage claims, crew duty time and roster rules, aircraft defect deferrals, maintenance due lists, cargo quotes, turnaround delays and more.
+
+An airline and the airport that is its home base can build them on the Katonic platform. They are specified against one simulated company, Wrenmoor Airways, and its simulated home base, Marlow Reach Airport, in the simulated country Meridia. It flies to five stations, keeps a fleet of six aircraft, carries passengers, bags and cargo, rosters its crews, defers and rectifies defects, takes safety reports, buys ground handling and catering, and lets space in its terminal to tenants.
 
 The simulated company's systems run with their tests in [demo-airline](../demo-airline/README.md), and the passenger policy is in [library/passenger-policy](library/passenger-policy/README.md) as documents for a knowledge source. To build the pack, read [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md).
 
@@ -46,6 +48,8 @@ Every agent follows one rule: it prepares the work, and a named person decides. 
 | [Airworthiness Directive Applicability Pack](agents/airworthiness-directive-applicability-pack/) | Reads a new airworthiness directive for the part numbers, serial ranges and modifications it names, and marks each part installed on the fleet: applies, does not apply or cannot tell, with a draft engineering order | Workflow with one model step | By hand |
 | [Air Cargo Quote Draft](agents/air-cargo-quote-draft/) | Reads a forwarder's cargo enquiry for what it asks to carry and drafts the quote from the tariff, with each flight of the route on the days asked: space, no space, cannot tell or not carried | Workflow with one model step | By hand |
 | [Passenger Policy Q&A](agents/passenger-policy-qa/) | Answers a passenger's question from the passenger policy PSP-1 to PSP-30 only, with the section after every statement: answered, partly answered, not in the policy or the policy disagrees | Conversational, answering | A question in chat |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's systems
 

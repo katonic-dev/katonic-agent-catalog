@@ -1,6 +1,8 @@
-# Education pack
+# AI agents for universities: 30 examples with tests
 
-Thirty agents a university can build on the Katonic platform. They are specified against one simulated university, Corrowdale University, in Marlow Reach, a city of the simulated country Meridia. It takes applications, makes offers and awards scholarships, keeps attendance, grants extensions and interruptions, hears academic integrity cases, registers students on modules, holds exam boards, runs course evaluations and monitors its programmes, makes its statutory returns, timetables its rooms, staff and exams, allocates workload, bills fees, costs and spends research grants, advises its students and looks after their safety.
+Thirty AI agent examples for a university: admission application checks, applicant enquiries, scholarship eligibility, transfer credit, graduation audits, timetable and exam clashes, student fee accounts, academic integrity cases, research grant budgets and more.
+
+A university can build them on the Katonic platform. They are specified against one simulated university, Corrowdale University, in Marlow Reach, a city of the simulated country Meridia. It takes applications, makes offers and awards scholarships, keeps attendance, grants extensions and interruptions, hears academic integrity cases, registers students on modules, holds exam boards, runs course evaluations and monitors its programmes, makes its statutory returns, timetables its rooms, staff and exams, allocates workload, bills fees, costs and spends research grants, advises its students and looks after their safety.
 
 The simulated university's systems run with their tests in [demo-university](../demo-university/README.md), and the student handbook is in [library/handbook](library/handbook/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -52,6 +54,8 @@ Every agent follows one rule: it prepares the work for registry, academic and we
 | 28 | [Safeguarding Concern Triage](agents/safeguarding-concern-triage/) | Sets out a reported concern against the safeguarding procedure's steps, for the safeguarding lead; assesses no risk | Workflow, api |
 | 29 | [Student Handbook Q&A](agents/student-handbook-qa/) | Answers a question from the numbered sections of the student handbook, with the section cited | Conversational, answering |
 | 30 | [Advising Appointment Brief](agents/advising-appointment-brief/) | Prepares a one-page brief of facts for an advising appointment: progress, deadlines, holds and open requests | Workflow, api |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the university's systems
 

@@ -1,6 +1,8 @@
-# Logistics and ports pack
+# AI agents for logistics and ports: 18 examples with tests
 
-A starter pack: eighteen agents a port operator, a customs broker or a freight and trucking company can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the simulated country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
+Eighteen AI agent examples for a port and logistics operator: import declaration checks and customs holds, shipping document discrepancies, demurrage and detention, carrier invoice audit, shipment exceptions, cold chain excursions, berth and yard plans and more.
+
+A starter pack: a port operator, a customs broker or a freight and trucking company can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated operator, Ilvane Ports and Logistics: the container terminal at Port Ilvane, the harbour city of the simulated country Meridia, a bonded warehouse in the Northgate Free Zone, and a freight forwarding and trucking arm.
 
 The simulated operator's systems run with their tests in [demo-port](../demo-port/README.md), and the customer service guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -41,6 +43,8 @@ Every agent follows one rule: it prepares the work, and a named officer decides.
 | 14 | [Warehouse Cycle Count Review](agents/warehouse-cycle-count-review/) | Sets a cycle count against the book stock and lists each variance over tolerance, both ways | Workflow, event-triggered | Freight and fleet desk |
 | 15 | [Route Cost Variance Review](agents/route-cost-variance-review/) | Each month, each route's planned trip cost against the actual, with the planner's cause for each route over plan | Workflow, scheduled | Freight and fleet desk |
 | 16 | [Cold Chain Excursion Review](agents/cold-chain-excursion-review/) | Reads a reefer shipment's temperature log against the product's limit and lists each excursion and gap | Workflow, API | Freight and fleet desk |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 

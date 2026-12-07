@@ -1,6 +1,8 @@
-# Banking pack
+# AI agents for banking: 30 examples with tests
 
-30 agents a bank can build on the Katonic platform, and the applications people use them through.
+Thirty AI agent examples for a bank: customer onboarding and KYC, sanctions alert review, AML investigation, credit analysis and loan documents, payment investigation and repair, reconciliation breaks, complaints, regulatory monitoring and more.
+
+A bank can build them on the Katonic platform, and the applications people use them through.
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent.
 
@@ -52,6 +54,8 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 26 | [Contribution and Transfer Processing](agents/contribution-and-transfer-processing/README.md) | Checks contribution files and transfer forms against the written procedures and reports how many passed and how many need a person | Multi-agent, pipeline | Batch report, failed forms to a person |
 | | **Capital markets** | | | |
 | 30 | [Equity Research Report](agents/equity-research-report/README.md) | Reads filings and market data and drafts an equity research report for an analyst | Autonomous | Research desk |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 
