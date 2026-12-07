@@ -106,31 +106,33 @@ We read the code of twenty open projects before opening this one. Several do thi
 
 What this repository adds, of the projects we read: the back office of several industries, with every system's source in the repository, every operation both an API call and an MCP tool, and nothing to sign up for.
 
+A longer comparison, with a link to each project: [What open environments exist for testing enterprise AI agents?](https://www.katonic.ai/blog/open-environments-for-testing-enterprise-ai-agents)
+
 ## Questions
 
 ### What is a simulated company for testing AI agents?
 
-A small service that plays the back-office systems of a business. The bank here plays core banking, cards, payments, lending and more. It stands in for those systems while you build and test an agent. Its data is simulated, and nothing in it describes a real organisation or a real customer.
+A small service that plays the back-office systems of a business. The bank here plays core banking, cards, payments, lending and more. It stands in for those systems while you build and test an agent. Its data is simulated, and nothing in it describes a real organisation or a real customer. [A longer answer](https://www.katonic.ai/blog/what-is-a-simulated-company-for-testing-ai-agents).
 
 ### How do I test an AI agent without touching production systems?
 
-Start one of these companies and point the agent at it. The agent reads and acts on the company's systems through MCP or OpenAPI, and no production system is touched. A company runs on a laptop or a development cluster.
+Start one of these companies and point the agent at it. The agent reads and acts on the company's systems through MCP or OpenAPI, and no production system is touched. A company runs on a laptop or a development cluster. [A longer answer](https://www.katonic.ai/blog/how-to-test-an-ai-agent-without-production-systems).
 
 ### How do I check what an AI agent actually changed?
 
-Ask the company. `POST /admin/mark` sets a point to compare from. After the run, `GET /admin/changes?since=mark` lists every record added, removed or changed, and `GET /admin/calls?since=mark` lists every operation called and what came of each call. [The example](examples/README.md) shows both answers for one run.
+Ask the company. `POST /admin/mark` sets a point to compare from. After the run, `GET /admin/changes?since=mark` lists every record added, removed or changed, and `GET /admin/calls?since=mark` lists every operation called and what came of each call. [The example](examples/README.md) shows both answers for one run. [A longer answer](https://www.katonic.ai/blog/how-to-check-what-an-ai-agent-changed).
 
 ### How do I give an AI agent read-only tools over MCP?
 
-Add `?effects=read` to a system's MCP address. That address lists the tools that read and no others, and a call to any other tool is refused. With `?effects=read,draft` the address also lists the tools that save a draft.
+Add `?effects=read` to a system's MCP address. That address lists the tools that read and no others, and a call to any other tool is refused. With `?effects=read,draft` the address also lists the tools that save a draft. [A longer answer](https://www.katonic.ai/blog/read-only-mcp-tools-for-an-ai-agent).
 
 ### How do I test a human approval step in an agent workflow?
 
-Give the agent an address with `?effects=read,draft`. It can prepare the work and save it as a draft, and that address lists no tool that changes a record. Your test plays the person: it reads the draft, then makes the change through the full address or leaves it. Afterwards `GET /admin/changes?since=mark` says what changed.
+Give the agent an address with `?effects=read,draft`. It can prepare the work and save it as a draft, and that address lists no tool that changes a record. Your test plays the person: it reads the draft, then makes the change through the full address or leaves it. Afterwards `GET /admin/changes?since=mark` says what changed. [A longer answer](https://www.katonic.ai/blog/how-to-test-a-human-approval-step-in-an-agent-workflow).
 
 ### How do I make AI agent tests repeatable?
 
-Start the company with the date setting from the table above. It then holds the same data on every start. `POST /admin/reset` puts the data back to the start between runs.
+Start the company with the date setting from the table above. It then holds the same data on every start. `POST /admin/reset` puts the data back to the start between runs. [A longer answer](https://www.katonic.ai/blog/how-to-make-ai-agent-tests-repeatable).
 
 ### Is there a simulated bank to test an AI agent on?
 
