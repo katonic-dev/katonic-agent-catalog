@@ -1,6 +1,8 @@
-# IT pack
+# AI agents for IT: 37 examples with tests
 
-Thirty-seven agents for a company's IT department, built on the Katonic platform. They are specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
+Thirty-seven AI agent examples for an IT department: service desk ticket triage and replies, access requests, joiner, mover and leaver packs, incident investigation and root cause analysis, change risk checks, patch plans, software licence (license) positions, cloud cost anomalies and more.
+
+They are built on the Katonic platform and specified against the IT systems of one simulated company, Tarnwell Group, the same company whose finance, HR, procurement, sales, customer service and legal packs run against [demo-company](../demo-company/README.md). Its IT department runs a service desk, the directory and its accounts, the laptops, tablets, phones and software of some 170 people, the servers, network and backups of three sites, and four cloud accounts.
 
 The company's IT systems run with their tests in [demo-company-it](../demo-company-it/README.md), as their own small service beside `demo-company`: the same register, the same date setting and no shared id.
 
@@ -64,6 +66,8 @@ Every agent follows one rule: it prepares the work for the IT department, and a 
 | | **Running IT** | | |
 | 36 | [IT Service Level Report](agents/it-service-level-report/) | Prepares the month's service level report of an IT service, with the availability and the two ticket levels met or missed and each miss with the reason on record, before the service owner signs it off | Workflow, event-triggered |
 | 37 | [IT Control Evidence Pack](agents/it-control-evidence-pack/) | Prepares the evidence pack of an audit request, one row for each IT control with the records that show it and each gap marked, before the IT compliance lead decides what is submitted | Workflow, event-triggered |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's IT systems
 

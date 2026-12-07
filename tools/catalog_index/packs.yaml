@@ -1,0 +1,159 @@
+# The packs, in the order the front page and docs/all-agents.md show them.
+#
+#   folder       the pack's folder
+#   group        industry or department
+#   name         the pack's name in the tables
+#   heading      the first heading of the pack's own page, before ": <count> examples with tests"
+#   company      the simulated company the pack is built against
+#   company_is   what that company is, when "a simulated company" does not say it
+#   examples     the agents the front page names for the pack, by the name in their agent.yaml
+#   written_in   where the pack's page is changed, when the page is written by the pack generator
+packs:
+  - folder: banking
+    group: industry
+    name: Banking
+    heading: AI agents for banking
+    company: Meridian Trust Bank
+    company_is: a simulated bank
+    examples: [Sanctions Alert Review, AML Investigation, Customer Onboarding, Credit Analysis, Reconciliation Break]
+  - folder: insurance
+    group: industry
+    name: Insurance
+    heading: AI agents for insurance
+    company: Thornmere Mutual Insurance
+    company_is: a simulated insurer
+    examples: [First Notice of Loss Intake, Claims Processing, Coverage Check, Underwriting Support, Fraud Detection]
+  - folder: telecom
+    group: industry
+    name: Telecom
+    heading: AI agents for telecom
+    company: Larkstone Telecom
+    company_is: a simulated operator
+    examples: [Trouble Ticket Enrichment, Fault Diagnosis, SIM Swap Check, Bill Dispute Investigation, Churn Prediction]
+  - folder: healthcare
+    group: industry
+    name: Healthcare
+    heading: AI agents for healthcare
+    company: Halverne Health
+    company_is: a simulated hospital and clinic network
+    examples: [Prior Authorisation Check, Claim Denial Review, Referral Triage, Discharge Readiness Review]
+  - folder: government
+    group: industry
+    name: Government and public sector
+    heading: AI agents for government
+    company: Port Ilvane Municipality
+    company_is: a simulated city authority
+    examples: [Building Permit Review, Benefit Eligibility Assessment, Grant Application Screening, Information Request Review]
+  - folder: retail
+    group: industry
+    name: Retail and restaurants
+    heading: AI agents for retail and restaurants
+    company: Rowanmere Group
+    company_is: a simulated retailer and restaurant operator
+    examples: [Inventory Forecasting, Returns Processing, Price Optimization, Food Safety Record Check]
+  - folder: manufacturing
+    group: industry
+    name: Manufacturing
+    heading: AI agents for manufacturing
+    company: Tessmoor Components
+    company_is: a simulated maker of pumps and valves
+    examples: [Quality Non-Conformance Review, Downtime Cause Review, Component Shortage Outlook, Warranty Claim Assessment]
+  - folder: energy
+    group: industry
+    name: Oil, gas and energy
+    heading: AI agents for oil, gas and energy
+    company: Varrowby Energy
+    company_is: a simulated oil, gas and energy company
+    examples: [Permit to Work Review, Production Allocation Reconciliation, Management of Change Review, Daily Production Variance Report]
+  - folder: utilities
+    group: industry
+    name: Utilities
+    heading: AI agents for utilities
+    company: Quillmoor Utilities
+    company_is: a simulated utility
+    examples: [Outage Triage, High Bill Explanation, Meter Read Exception Review, Vegetation Work Prioritisation]
+  - folder: logistics
+    group: industry
+    name: Logistics and ports
+    heading: AI agents for logistics and ports
+    company: Ilvane Ports and Logistics
+    company_is: a simulated port and logistics operator
+    examples: [Import Declaration Check, Demurrage and Detention Review, Carrier Invoice Audit, Shipment Exception Triage]
+  - folder: aviation
+    group: industry
+    name: Airlines and airports
+    heading: AI agents for airlines and airports
+    company: Wrenmoor Airways and Marlow Reach Airport
+    company_is: a simulated airline and its home base
+    examples: [Flight Disruption Summary, Passenger Compensation Eligibility Check, Crew Duty Time Check, Aircraft Defect Deferral Review]
+  - folder: education
+    group: industry
+    name: Education
+    heading: AI agents for universities
+    company: Corrowdale University
+    company_is: a simulated university
+    examples: [Admission Application Check, Scholarship Eligibility Assessment, Graduation Requirements Audit, Timetable Clash Review]
+  - folder: finance
+    group: department
+    name: Finance
+    heading: AI agents for finance
+    company: Tarnwell Group
+    examples: [Invoice Three-Way Match, Bank Reconciliation Exceptions, Month-End Close Checklist, Duplicate Payment Check, Collections Prioritisation]
+  - folder: hr
+    group: department
+    name: HR
+    heading: AI agents for HR
+    company: Tarnwell Group
+    examples: [Candidate Screening Summary, Onboarding Readiness, Payroll Change Review, Leave Request Check]
+  - folder: procurement
+    group: department
+    name: Procurement
+    heading: AI agents for procurement
+    company: Tarnwell Group
+    examples: [Purchase Requisition Check, Supplier Onboarding Check, Quote Comparison, Contract Renewal Watch]
+  - folder: sales
+    group: department
+    name: Sales
+    heading: AI agents for sales
+    company: Tarnwell Group
+    examples: [Inbound Lead Check, Lead Routing, Forecast Preparation, Renewal Preparation]
+  - folder: customer-service
+    group: department
+    name: Customer service
+    heading: AI agents for customer service
+    company: Tarnwell Group
+    examples: [Ticket Triage, Reply Drafting, Call Summary, Refund Eligibility Check]
+  - folder: legal
+    group: department
+    name: Legal
+    heading: AI agents for legal
+    company: Tarnwell Group
+    examples: [NDA Review, Contract Markup, Data Subject Request Preparation, Outside Counsel Invoice Review]
+  - folder: it
+    group: department
+    name: IT
+    heading: AI agents for IT
+    company: Tarnwell Group
+    examples: [Service Desk Ticket Triage, IT Root Cause Analysis Draft, Patch Deployment Plan, Cloud Cost Anomaly Note, Application Access Request Preparation]
+    written_in: edit demo-company-it/tools/PACK-README.template.md, then run python tools/pack_generator/make_pack_index.py demo-company-it
+  - folder: security
+    group: department
+    name: Security
+    heading: AI agents for security
+    company: Tarnwell Group
+    examples: [Security Alert Triage Preparation, Reported Phishing Email Triage, Vulnerability Fix Shortlist, Risky Sign-In Investigation]
+    written_in: edit demo-company-security/tools/PACK-README.template.md, then run python tools/pack_generator/make_pack_index.py demo-company-security
+  - folder: data-analytics
+    group: department
+    name: Data and analytics
+    heading: AI agents for data and analytics
+    company: Tarnwell Group
+    examples: [Business Data Question Answer, Data Quality Scorecard, Failed Pipeline Run Brief, Model Drift Brief]
+    written_in: edit demo-company-data-analytics/tools/PACK-README.template.md, then run python tools/pack_generator/make_pack_index.py demo-company-data-analytics
+  - folder: risk-compliance
+    group: department
+    name: Risk and compliance
+    heading: AI agents for risk and compliance
+    company: Tarnwell Group
+    examples: [Third-Party Due Diligence Summary, Control Test Workpaper Preparation, Audit Report Preparation, AI System Risk Classification Preparation]
+    written_in: edit demo-company-risk-compliance/tools/PACK-README.template.md, then run python tools/pack_generator/make_pack_index.py demo-company-risk-compliance

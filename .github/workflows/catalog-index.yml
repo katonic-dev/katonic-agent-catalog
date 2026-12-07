@@ -1,0 +1,27 @@
+name: catalog index
+
+# The front page's counts and docs/all-agents.md are written by a script from the agent folders.
+# This check fails when they are not what the script writes, or when a pack's page states another count.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    name: the pages agree with the folders
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install pyyaml
+      - name: Check
+        run: python tools/catalog_index/write_index.py --check

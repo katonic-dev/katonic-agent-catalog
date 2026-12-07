@@ -1,18 +1,85 @@
 # Katonic Agent Catalog
 
-Agents and applications you can build on the Katonic platform. Each one has its own folder: the instructions, what the agent needs connected, its tests and a build guide.
+<!-- catalog-index:start (written by tools/catalog_index/write_index.py; edit tools/catalog_index/front-page.template.md, not this part) -->
 
-There are twelve industry packs (banking, retail and restaurants, insurance, telecom, utilities, government and public sector, healthcare, logistics and ports, manufacturing, oil, gas and energy, airlines and airports, and education) and eight department packs (finance, HR, procurement, sales, customer service, legal, IT and security) that suit a company in any industry. Each comes with a simulated company to build against, so an agent can be built and tested before any real system is connected.
+582 AI agent examples for the enterprise, open source under Apache-2.0, in 22 packs: 12 industries and 10 departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
+
+The agents are built on the Katonic platform. Every pack comes with a simulated company to build against (a bank, an insurer, a telecom operator, a hospital network, a city authority and more), so an agent can be built and tested before any real system is connected.
 
 One rule holds for every agent here: it prepares the work, and a person makes the decision.
 
-- **To see one in a quarter of an hour,** read [a short way in](insurance/README.md#a-short-way-in) in the insurance pack, or open any agent from a pack's table.
+## Find an agent
+
+| Pack | Agents | For example | Built against |
+|---|---|---|---|
+| **Industries** | | | |
+| [Banking](banking/README.md) | 30 | [Sanctions Alert Review](banking/agents/sanctions-alert-review/README.md), [AML Investigation](banking/agents/aml-investigation/README.md), [Customer Onboarding](banking/agents/customer-onboarding/README.md), [Credit Analysis](banking/agents/credit-analysis/README.md), [Reconciliation Break](banking/agents/reconciliation-break/README.md) | Meridian Trust Bank |
+| [Insurance](insurance/README.md) | 31 | [First Notice of Loss Intake](insurance/agents/first-notice-of-loss-intake/README.md), [Claims Processing](insurance/agents/claims-processing/README.md), [Coverage Check](insurance/agents/coverage-check/README.md), [Underwriting Support](insurance/agents/underwriting-support/README.md), [Fraud Detection](insurance/agents/fraud-detection/README.md) | Thornmere Mutual Insurance |
+| [Telecom](telecom/README.md) | 32 | [Trouble Ticket Enrichment](telecom/agents/trouble-ticket-enrichment/README.md), [Fault Diagnosis](telecom/agents/fault-diagnosis/README.md), [SIM Swap Check](telecom/agents/sim-swap-check/README.md), [Bill Dispute Investigation](telecom/agents/bill-dispute-investigation/README.md), [Churn Prediction](telecom/agents/churn-prediction/README.md) | Larkstone Telecom |
+| [Healthcare](healthcare/README.md) | 18 | [Prior Authorisation Check](healthcare/agents/prior-authorisation-check/README.md), [Claim Denial Review](healthcare/agents/claim-denial-review/README.md), [Referral Triage](healthcare/agents/referral-triage/README.md), [Discharge Readiness Review](healthcare/agents/discharge-readiness-review/README.md) | Halverne Health |
+| [Government and public sector](government/README.md) | 30 | [Building Permit Review](government/agents/building-permit-review/README.md), [Benefit Eligibility Assessment](government/agents/benefit-eligibility-assessment/README.md), [Grant Application Screening](government/agents/grant-application-screening/README.md), [Information Request Review](government/agents/information-request-review/README.md) | Port Ilvane Municipality |
+| [Retail and restaurants](retail/README.md) | 36 | [Inventory Forecasting](retail/agents/inventory-forecasting/README.md), [Returns Processing](retail/agents/returns-processing/README.md), [Price Optimization](retail/agents/price-optimization/README.md), [Food Safety Record Check](retail/agents/food-safety-record-check/README.md) | Rowanmere Group |
+| [Manufacturing](manufacturing/README.md) | 30 | [Quality Non-Conformance Review](manufacturing/agents/quality-non-conformance-review/README.md), [Downtime Cause Review](manufacturing/agents/downtime-cause-review/README.md), [Component Shortage Outlook](manufacturing/agents/component-shortage-outlook/README.md), [Warranty Claim Assessment](manufacturing/agents/warranty-claim-assessment/README.md) | Tessmoor Components |
+| [Oil, gas and energy](energy/README.md) | 30 | [Permit to Work Review](energy/agents/permit-to-work-review/README.md), [Production Allocation Reconciliation](energy/agents/production-allocation-reconciliation/README.md), [Management of Change Review](energy/agents/management-of-change-review/README.md), [Daily Production Variance Report](energy/agents/daily-production-variance-report/README.md) | Varrowby Energy |
+| [Utilities](utilities/README.md) | 18 | [Outage Triage](utilities/agents/outage-triage/README.md), [High Bill Explanation](utilities/agents/high-bill-explanation/README.md), [Meter Read Exception Review](utilities/agents/meter-read-exception-review/README.md), [Vegetation Work Prioritisation](utilities/agents/vegetation-work-prioritisation/README.md) | Quillmoor Utilities |
+| [Logistics and ports](logistics/README.md) | 18 | [Import Declaration Check](logistics/agents/import-declaration-check/README.md), [Demurrage and Detention Review](logistics/agents/demurrage-and-detention-review/README.md), [Carrier Invoice Audit](logistics/agents/carrier-invoice-audit/README.md), [Shipment Exception Triage](logistics/agents/shipment-exception-triage/README.md) | Ilvane Ports and Logistics |
+| [Airlines and airports](aviation/README.md) | 30 | [Flight Disruption Summary](aviation/agents/flight-disruption-summary/README.md), [Passenger Compensation Eligibility Check](aviation/agents/passenger-compensation-eligibility-check/README.md), [Crew Duty Time Check](aviation/agents/crew-duty-time-check/README.md), [Aircraft Defect Deferral Review](aviation/agents/aircraft-defect-deferral-review/README.md) | Wrenmoor Airways and Marlow Reach Airport |
+| [Education](education/README.md) | 30 | [Admission Application Check](education/agents/admission-application-check/README.md), [Scholarship Eligibility Assessment](education/agents/scholarship-eligibility-assessment/README.md), [Graduation Requirements Audit](education/agents/graduation-requirements-audit/README.md), [Timetable Clash Review](education/agents/timetable-clash-review/README.md) | Corrowdale University |
+| **Departments** | | | |
+| [Finance](finance/README.md) | 18 | [Invoice Three-Way Match](finance/agents/invoice-three-way-match/README.md), [Bank Reconciliation Exceptions](finance/agents/bank-reconciliation-exceptions/README.md), [Month-End Close Checklist](finance/agents/month-end-close-checklist/README.md), [Duplicate Payment Check](finance/agents/duplicate-payment-check/README.md), [Collections Prioritisation](finance/agents/collections-prioritisation/README.md) | Tarnwell Group |
+| [HR](hr/README.md) | 18 | [Candidate Screening Summary](hr/agents/candidate-screening-summary/README.md), [Onboarding Readiness](hr/agents/onboarding-readiness/README.md), [Payroll Change Review](hr/agents/payroll-change-review/README.md), [Leave Request Check](hr/agents/leave-request-check/README.md) | Tarnwell Group |
+| [Procurement](procurement/README.md) | 18 | [Purchase Requisition Check](procurement/agents/purchase-requisition-check/README.md), [Supplier Onboarding Check](procurement/agents/supplier-onboarding-check/README.md), [Quote Comparison](procurement/agents/quote-comparison/README.md), [Contract Renewal Watch](procurement/agents/contract-renewal-watch/README.md) | Tarnwell Group |
+| [Sales](sales/README.md) | 18 | [Inbound Lead Check](sales/agents/inbound-lead-check/README.md), [Lead Routing](sales/agents/lead-routing/README.md), [Forecast Preparation](sales/agents/forecast-preparation/README.md), [Renewal Preparation](sales/agents/renewal-preparation/README.md) | Tarnwell Group |
+| [Customer service](customer-service/README.md) | 18 | [Ticket Triage](customer-service/agents/ticket-triage/README.md), [Reply Drafting](customer-service/agents/reply-drafting/README.md), [Call Summary](customer-service/agents/call-summary/README.md), [Refund Eligibility Check](customer-service/agents/refund-eligibility-check/README.md) | Tarnwell Group |
+| [Legal](legal/README.md) | 18 | [NDA Review](legal/agents/nda-review/README.md), [Contract Markup](legal/agents/contract-markup/README.md), [Data Subject Request Preparation](legal/agents/data-subject-request-preparation/README.md), [Outside Counsel Invoice Review](legal/agents/outside-counsel-invoice-review/README.md) | Tarnwell Group |
+| [IT](it/README.md) | 37 | [Service Desk Ticket Triage](it/agents/service-desk-ticket-triage/README.md), [IT Root Cause Analysis Draft](it/agents/it-root-cause-analysis-draft/README.md), [Patch Deployment Plan](it/agents/patch-deployment-plan/README.md), [Cloud Cost Anomaly Note](it/agents/cloud-cost-anomaly-note/README.md), [Application Access Request Preparation](it/agents/application-access-request-preparation/README.md) | Tarnwell Group |
+| [Security](security/README.md) | 35 | [Security Alert Triage Preparation](security/agents/security-alert-triage-preparation/README.md), [Reported Phishing Email Triage](security/agents/reported-phishing-email-triage/README.md), [Vulnerability Fix Shortlist](security/agents/vulnerability-fix-shortlist/README.md), [Risky Sign-In Investigation](security/agents/risky-sign-in-investigation/README.md) | Tarnwell Group |
+| [Data and analytics](data-analytics/README.md) | 34 | [Business Data Question Answer](data-analytics/agents/business-data-question-answer/README.md), [Data Quality Scorecard](data-analytics/agents/data-quality-scorecard/README.md), [Failed Pipeline Run Brief](data-analytics/agents/failed-pipeline-run-brief/README.md), [Model Drift Brief](data-analytics/agents/model-drift-brief/README.md) | Tarnwell Group |
+| [Risk and compliance](risk-compliance/README.md) | 35 | [Third-Party Due Diligence Summary](risk-compliance/agents/third-party-due-diligence-summary/README.md), [Control Test Workpaper Preparation](risk-compliance/agents/control-test-workpaper-preparation/README.md), [Audit Report Preparation](risk-compliance/agents/audit-report-preparation/README.md), [AI System Risk Classification Preparation](risk-compliance/agents/ai-system-risk-classification-preparation/README.md) | Tarnwell Group |
+
+Every agent with one sentence on what it does: [all 582 agents on one page](docs/all-agents.md).
+
+## Start here
+
+- **To see one in a quarter of an hour,** read [a short way in](insurance/README.md#a-short-way-in) in the insurance pack, or open any agent from the table above.
 - **To try one,** [install the simulated bank on the Katonic platform](demo-bank/docs/install-on-katonic.md), step by step with screens, and build an agent from its folder.
+- **To run the simulated companies on their own,** without the platform, see [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies).
 - **To write your own,** read [the format every agent folder follows](docs/agent-folder-format.md).
 - **To report a problem or propose a change,** read [how to contribute](CONTRIBUTING.md).
 - **To talk to Katonic,** go to [katonic.ai](https://www.katonic.ai).
 
 Every agent ships with its tests. Run them on your own model before you rely on an agent. Nothing here is a tested integration with a named product.
+
+## Questions this repository answers
+
+**Where can I find AI agent examples for my industry?**
+Twelve industry packs hold 333 agents: banking (30), insurance (31), telecom (32), healthcare (18), government and public sector (30), retail and restaurants (36), manufacturing (30), oil, gas and energy (30), utilities (18), logistics and ports (18), airlines and airports (30) and education (30). Each pack's page lists its agents by area of work.
+
+**Where can I find AI agent examples for finance, HR, IT, security and other departments?**
+Ten department packs hold 249 agents that suit a company in any industry: finance (18), HR (18), procurement (18), sales (18), customer service (18), legal (18), IT (37), security (35), data and analytics (34) and risk and compliance (35).
+
+**What does an AI agent look like when it is written down?**
+One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
+
+**How do you test an AI agent?**
+Each agent here has between 5 and 19 tests, 5,393 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 580 of the 582 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+
+**Do these agents act on their own?**
+Most do not. 522 are workflows of fixed steps, 46 are conversational, 7 are autonomous and 7 are multi-agent. Every one of the 582 lists where it stops for a person. Of the 558 tools that write anything, 552 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
+
+**Does every agent call a language model?**
+No. The build guides of 352 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
+
+**Can I try an agent without connecting my own systems?**
+Yes. Each pack is built against a simulated company whose back-office systems sit behind an API, each with an OpenAPI file and an MCP address. Start the company, build the agent from its folder and run its tests. The companies are also published on their own at [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies).
+
+**Can I reuse an agent as a template?**
+Yes. Everything here is Apache-2.0. Copy the folder, build the agent in Katonic Studio from its build guide, and swap the simulated company's API for your own: the `needs` list in `agent.yaml` names the operations the agent relies on, and any system that offers them will do. Keep the tests and change their right answers to your own data.
+
+**What do I need to build one?**
+The Katonic platform, the systems listed under `needs` in the agent's `agent.yaml` (or the simulated company in their place), and a model of your choice where the agent has a model step.
+
+<!-- catalog-index:end -->
 
 ## What is in this repository
 
@@ -52,9 +119,15 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 | [`demo-company-it/`](demo-company-it/README.md) | The IT systems of Tarnwell Group, simulated: service desk, identity, assets, operations and cloud behind an API, each with an OpenAPI file and an MCP address |
 | [`security/`](security/README.md) | The security department pack: 35 agents for a company's security department (alert triage and investigation, security incident records, reported email, vulnerabilities and exposure, identity security, detection and threat intelligence, data loss, security assurance, awareness, reporting and policy) |
 | [`demo-company-security/`](demo-company-security/README.md) | The security systems of Tarnwell Group, simulated: security monitoring, the security incident register, mail protection, exposure management, access security and security assurance behind an API, each with an OpenAPI file and an MCP address |
+| [`data-analytics/`](data-analytics/README.md) | The data and analytics department pack: 34 agents for a company's data and analytics department (questions and self-service analytics, metrics and the semantic layer, reports and dashboards, data quality, access and privacy, catalogue and lineage, pipelines, master and reference data, model records) |
+| [`demo-company-data-analytics/`](demo-company-data-analytics/README.md) | The data and analytics systems of Tarnwell Group, simulated, behind an API, each with an OpenAPI file and an MCP address |
+| [`risk-compliance/`](risk-compliance/README.md) | The risk and compliance department pack: 35 agents for a company's risk and compliance department (internal audit, control testing and monitoring, enterprise and operational risk, regulatory change and obligations, third-party risk, privacy and AI governance, policies and attestations, conduct and ethics, issues and incidents) |
+| [`demo-company-risk-compliance/`](demo-company-risk-compliance/README.md) | The risk and compliance systems of Tarnwell Group, simulated, behind an API, each with an OpenAPI file and an MCP address |
 | [`demo-company/`](demo-company/README.md) | Tarnwell Group, a simulated company: its register, payables, ledger, receivables, people, payroll, procurement and department systems behind an API, each with an OpenAPI file and an MCP address, shared by the finance, HR, procurement and sales packs |
 | [`docs/`](docs/agent-folder-format.md) | The format every agent folder follows |
+| [`docs/all-agents.md`](docs/all-agents.md) | Every agent in the repository on one page: its name, its area, one sentence on what it does, and its type and form |
 | [`tools/pack_generator/`](tools/pack_generator/README.md) | The generator of a department pack: an agent is written from one spec file and proved on its simulated company, and a new pack is started from one start file |
+| [`tools/catalog_index/`](tools/catalog_index/write_index.py) | The script that counts the agents and writes the top of this page and `docs/all-agents.md` from the agent folders, so no count is kept by hand |
 
 ## How the pieces fit
 

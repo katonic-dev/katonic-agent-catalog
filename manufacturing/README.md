@@ -1,6 +1,8 @@
-# Manufacturing pack
+# AI agents for manufacturing: 30 examples with tests
 
-Thirty agents a discrete manufacturer can build on the Katonic platform. They are specified against one simulated company, Tessmoor Components: a maker of centrifugal pumps and gate valves with two plants in the simulated country Meridia, Ostler Lane Works in Tallowby (housing machining, pump assembly, test and paint) and Fenmarch Works in Marlow Reach (seal compound mixing and moulding, valve assembly). It plans and releases production orders, inspects what it makes, raises non-conformances and corrective actions with its suppliers, maintains its machines, runs batches against master records, records downtime, scrap and safety incidents, and answers warranty claims.
+Thirty AI agent examples for a manufacturer: quality non-conformance review, downtime causes, maintenance work orders and preventive maintenance, component shortages, production order readiness, warranty claims, lot trace and recall scope and more.
+
+A discrete manufacturer can build them on the Katonic platform. They are specified against one simulated company, Tessmoor Components: a maker of centrifugal pumps and gate valves with two plants in the simulated country Meridia, Ostler Lane Works in Tallowby (housing machining, pump assembly, test and paint) and Fenmarch Works in Marlow Reach (seal compound mixing and moulding, valve assembly). It plans and releases production orders, inspects what it makes, raises non-conformances and corrective actions with its suppliers, maintains its machines, runs batches against master records, records downtime, scrap and safety incidents, and answers warranty claims.
 
 The simulated company's systems run with their tests in [demo-manufacturer](../demo-manufacturer/README.md), and the plant procedures are in [library/procedures](library/procedures/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -47,6 +49,8 @@ Every agent follows one rule: it prepares the work, and a named planner, enginee
 | 28 | [Maintenance Job Debrief Draft](agents/maintenance-job-debrief-draft/) | When a maintenance job is finished, drafts the completion record with a failure code from the code list and the follow-up work noted, each pick measured by the CMMS, with the parts and labour set against the plan | Workflow with one model step, event-triggered | Work Room, Automations |
 | 29 | [Warranty Failure Trend Report](agents/warranty-failure-trend-report/) | Each month, reports the warranty claims of one finished item by failed component and build lot, with each one over its threshold and the claims behind it | Workflow, scheduled | Work Room, Automations |
 | 30 | [Material Compliance Declaration Gap List](agents/material-compliance-declaration-gap-list/) | Each week, lists the finished items with a substance declaration missing, expired, failing or incomplete, with the component and declaration behind each | Workflow, scheduled | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## How an agent reaches the company's systems
 

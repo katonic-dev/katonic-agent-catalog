@@ -1,6 +1,8 @@
-# Healthcare pack
+# AI agents for healthcare: 18 examples with tests
 
-A starter pack: eighteen agents a hospital or health network can build on the Katonic platform, and the three desks people use them through. They are specified against one simulated organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the simulated country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
+Eighteen AI agent examples for a hospital and clinic network: prior authorisation (prior authorization) checks, claim denial review, coding queries, referral triage, discharge readiness, waiting list validation, medication reconciliation and more.
+
+A starter pack: a hospital or health network can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated organisation, Halverne Health: one acute hospital and three community clinics in Port Ilvane, the harbour city of the simulated country Meridia. It takes referrals, keeps waiting lists, admits and discharges patients, asks payers for prior authorisation, sends claims and bills, reports incidents, audits its records and grants clinical privileges.
 
 The simulated organisation's systems run with their tests in [demo-health](../demo-health/README.md), and the patient and staff guide is in [library/guide](library/guide/README.md) as documents for a knowledge source. [BUILD-ON-A-CLUSTER.md](BUILD-ON-A-CLUSTER.md) takes you through the build.
 
@@ -42,6 +44,8 @@ Every agent follows one rule: it prepares the work, and a named clinician or off
 | 16 | [Patient and Staff Guide Q&A](agents/patient-and-staff-guide-qa/) | Answers a question from the numbered sections of the patient and staff guide, with the section cited; never gives clinical advice | Conversational, answering | Chat |
 | 17 | [Complaint Acknowledgement Preparation](agents/complaint-acknowledgement-preparation/) | For a complaint, lists each point in the complainant's own words, any sentence that tells of harm, and drafts the acknowledgement letter | Workflow, API | Work Room, Automations |
 | 18 | [Medical Device Recall Check](agents/medical-device-recall-check/) | For a maker's recall notice, lists every device of the model in the register against the serial range, with where each affected device is | Workflow, API | Work Room, Automations |
+
+Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
 ## The desks
 
