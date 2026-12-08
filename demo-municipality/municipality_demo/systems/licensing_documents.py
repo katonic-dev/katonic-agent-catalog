@@ -317,7 +317,8 @@ def register(app, ctx: Ctx) -> None:
                 "records_read": {"business_id": a.get("business_id"), "owner_resident_id": owner_id,
                                  "business_premises_id": (bus or {}).get("premises_id"),
                                  "premises_named": a.get("premises_id"),
-                                 "heritage_consents": [c["reference"] for c in (prem or {}).get("heritage_consents", [])],
+                                 "heritage_consents": [{"reference": c["reference"], "use": c.get("use"), "issued_on": c.get("issued_on")}
+                                                       for c in (prem or {}).get("heritage_consents", [])],
                                  "licences": [x["id"] for x in lics], "inspections": [x["id"] for x in inspections["items"]],
                                  "money_owed": [o["id"] for o in owed]},
                 "sentence": "Sums only, worked out for the day of the check. No rule is marked and nothing was saved."}
