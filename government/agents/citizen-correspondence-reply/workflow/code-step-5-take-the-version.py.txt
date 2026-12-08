@@ -1,0 +1,37 @@
+# Citizen Correspondence Reply, Code step 5: the request and the version of the saved draft, for the send after an approval. The same text as send_arguments in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Citizen Correspondence Reply"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _checked_save(case, body, saved):
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The case system did not say that the draft reply of %s was saved. No reply was written and nothing "
+                         "was sent. %s" % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("request_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved draft reply to %s, version %s, does not hold the draft reply that was built. Nothing was sent. "
+                         "Read the draft replies on the request before relying on any of them." % (case["id"], draft["version"]))
+    return draft
+
+
+def send_arguments(case, body, saved):
+    """The request's id and the version the save gave, for the send that runs after the team leader approves. It makes
+    the same checks of the save as render_reply."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    draft = _checked_save(case, body, saved)
+    return {"request_id": case["id"], "draft_version": draft["version"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_reply_case}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_case_reply}}
+print(json.dumps(send_arguments(case, body, saved)), end="")
