@@ -28,6 +28,7 @@ The marks, and when each is used:
 - sender found: one resident of the registry fits the sender. Source: that resident's id.
 - sender not told apart: more than one resident fits and the words do not tell them apart. Source: each of their ids.
 - sender not found: no resident fits.
+  A finding on the sender rests on the sender's name and address as the message gives them, which are not words of the message's text. Give it an empty quote.
 - matter: one for each matter, with the words that raise it.
 - detail given: a detail of the service the words give, with the words.
 - detail missing: a required detail of the service the words do not give. One for each. Use this mark only for a detail the service definition lists as required, and put that detail's code under "detail": a finding with this mark and no code is refused. Something else the message lacks, such as a phone number, is not a detail missing: leave it out.
