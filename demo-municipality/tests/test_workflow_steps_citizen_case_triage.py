@@ -309,7 +309,7 @@ def test_ct_a_first_answer_that_passed_is_used_whatever_the_second_reply_says(au
 
 
 def a_fault_of_each_kind():
-    """A first answer with each fault the real runs showed, by the message it is about, and what the check names."""
+    """A first answer with a fault of each kind a run may show, by the message it is about, and what the check names."""
     def dots(a):
         a["findings"][1]["quote"] = "our recycling bin ... 26 November"
     def no_code(a):
