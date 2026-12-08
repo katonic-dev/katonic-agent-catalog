@@ -1,5 +1,7 @@
 # Ticket Triage
 
+> **Replaced by [Contact Triage](../contact-triage/).** Contact Triage reads the same emails and new tickets as one model-led agent. This folder is kept until the pack table, the root README, the list of all agents and the generated pack-wide indexes are rewritten to name Contact Triage in its place; then it can be removed. Build Contact Triage, not this one.
+
 For a new ticket, sets out everything the triage lead needs to assign it: the category against the ticket's words, the priority, the team and the owner the rules propose with each adviser's open tickets, the information the category needs and what is missing, the order named, any possible duplicate, who raised the ticket and the first response due, each with the company support system's sentence. An order named that is held for another customer is named as a control point in a row of its own, as the record that holds it, with no detail of that order shared and accusing no one. It assigns, merges and closes nothing.
 
 | | |

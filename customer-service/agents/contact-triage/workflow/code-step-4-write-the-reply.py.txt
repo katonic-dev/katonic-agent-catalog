@@ -1,0 +1,52 @@
+# Contact Triage, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Contact Triage (model-led)"
+HEADING = "Draft triage of an email or a new ticket. For the triage lead. Nothing is routed and no ticket is opened."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(item_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    item_read, body, saved = _loaded(item_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The support system did not say that the triage of %s was saved. No reply was written."
+                         % item_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved triage of %s, version %s, does not hold the triage that was built. No reply was "
+                         "written. Read the triages on the item before relying on any of them."
+                         % (item_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the triage is saved as a draft on %s. No ticket is opened, assigned or changed and no "
+        "email is answered." % (draft["version"], item_read["id"]),
+        "", HEADING, "", "| # | Matter | Finding | The customer's words | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        matter = "Whole item" if r["matter"] == 0 else "Matter %d" % r["matter"]
+        words = '"%s"' % _plain(r["quote"]) if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, matter, _cell(r["finding"]), words, _cell(r["source"]),
+                                                         r["mark"]))
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+item_read = {{n_get_intake_item}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_contact_triage}}
+print(render_reply(item_read, body, saved), end="")

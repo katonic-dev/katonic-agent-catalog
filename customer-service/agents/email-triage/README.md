@@ -1,5 +1,7 @@
 # Email Triage
 
+> **Replaced by [Contact Triage](../contact-triage/).** Contact Triage reads the same emails and new tickets as one model-led agent. This folder is kept until the pack table, the root README, the list of all agents and the generated pack-wide indexes are rewritten to name Contact Triage in its place; then it can be removed. Build Contact Triage, not this one.
+
 For an email that arrives at one of the company's service mailboxes, sets out everything the triage lead needs to place it: the sender the company holds, a ticket the subject names, the team whose routing words the email holds, the priority the rules give, each attachment and any card number, each with the company support system's sentence. An attachment of a type the company does not open and a card number in the email are each named as a control point in a row of its own, as the record that holds it, accusing no one; the card number is shown by its last four digits only. It opens, assigns, reopens and answers nothing.
 
 | | |
