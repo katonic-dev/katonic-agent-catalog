@@ -24,6 +24,7 @@ checks_on_a_cluster:
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on an inbound message, and the message is still unsorted. No service request is opened.
   - The trace of the agent step lists the look-ups the triage reader chose. Record them for each test, beside the look-ups the test names.
   - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With MSG-7111 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the message is saved.
   - Started with MSG-7199. The run ends at the step that reads the message, with the system's own words, and nothing is saved.
   - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same message.
   - The workflow's result is the last Code step's text, word for word.
