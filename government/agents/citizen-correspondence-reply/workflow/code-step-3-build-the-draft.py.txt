@@ -1,4 +1,4 @@
-# Citizen Correspondence Reply, Code step 3: hold the draft and the checker's verdicts to the read, and print every field of the save. The same text as checked_read and check_draft and save_body in step.py.
+# Citizen Correspondence Reply, Code step 3: hold the draft and the checker's verdicts, each quote of either, to the read, and print every field of the save. The same text as checked_read and check_draft and save_body in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -149,6 +149,16 @@ def _bare(text):
 def _quoted(quote, texts):
     bare = _bare(quote)
     return bool(bare) and any(bare in t for t in texts)
+
+
+def _runs(verdict):
+    """The runs of words a verdict of the checker quotes, each one held to its record by itself: the list under quotes,
+    and a single string under quote, the older shape, as a list of one. Empty runs are left out."""
+    runs = []
+    for key in ("quotes", "quote"):
+        value = verdict.get(key)
+        runs += value if isinstance(value, list) else [] if value is None else [value]
+    return [run for run in runs if _bare(run)]
 
 
 def _figures(text):
@@ -323,8 +333,10 @@ def check_draft(case, draft, verdicts):
         source = _plain(v.get("source")).upper()
         if source and source not in index:
             faults.append("the checker names %s for sentence %d, which is not a record the system holds" % (source, s["number"]))
-        elif source and _bare(v.get("quote")) and not _quoted(v.get("quote"), index[source]):
-            faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(v.get("quote")), s["number"], source))
+        elif source:
+            for run in _runs(v):
+                if not _quoted(run, index[source]):
+                    faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(run), s["number"], source))
         s.update({"verdict": verdict, "checked_against": source or "-", "checker_note": note})
     if faults:
         raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (main, "; ".join(faults)))

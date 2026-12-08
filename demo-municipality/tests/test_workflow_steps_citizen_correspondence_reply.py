@@ -160,7 +160,7 @@ def checked_by(answer, **marks):
     for x in answer["sentences"]:
         verdict, note = marks.get(x["number"], ("supported", ""))
         out.append({"number": x["number"], "verdict": verdict, "source": x["sources"][0] if verdict == "supported" else "",
-                    "quote": (x["quotes"] or [""])[0] if verdict == "supported" else "", "note": note})
+                    "quotes": x["quotes"][:1] if verdict == "supported" else [], "note": note})
     return {"request": answer["request"], "verdicts": out}
 
 
@@ -294,6 +294,29 @@ def test_cr_a_quote_is_held_with_its_end_marks_and_curly_quotes_stripped(authori
     assert step(CR).check_draft(case, answer, checked_by(answer))["sentences"][3]["quotes"][0] == "the waste is still there"
 
 
+def checked_with(rid, number, **verdict):
+    """The checker's answer on a right draft, with the verdict on one sentence given in its own shape."""
+    verdicts = checked_by(RIGHT[rid])
+    verdicts["verdicts"][number - 1] = {"number": number, "verdict": "supported", "source": rid, "note": "", **verdict}
+    return verdicts
+
+
+def test_cr_a_verdict_with_one_quote_for_each_field_it_rests_on_passes(authority):
+    verdicts = checked_with("REQ-6121", 1, quotes=["Missed bin collection", "19 Gull Terrace, Saltmarsh"])
+    *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts)
+    assert saved["applied"] is True and body["statements"][0]["verdict"] == "supported"
+    assert body["statements"][0]["checked_against"] == "REQ-6121"
+
+
+def test_cr_a_verdict_in_the_older_shape_with_one_quote_as_text_passes(authority):
+    verdicts = checked_with("REQ-6121", 1, quote="Missed bin collection")
+    *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts)
+    assert saved["applied"] is True and body["statements"][0]["verdict"] == "supported"
+    verdicts = checked_with("REQ-6121", 1, quote="Missed bin collection at 19 Gull Terrace")
+    assert 'the checker\'s words "Missed bin collection at 19 Gull Terrace" for sentence 1 are not in REQ-6121' in \
+        refused(authority, "REQ-6121", RIGHT["REQ-6121"], verdicts)
+
+
 # ---------------------------------------------------------------- wrong answers, each refused before the save
 
 def wrong(rid, at, **change):
@@ -308,6 +331,21 @@ def test_cr_a_quote_not_in_the_record_is_refused(authority):
         refused(authority, "REQ-6121", answer)
 
 
+def test_cr_a_verdict_whose_second_quote_is_not_in_the_record_is_refused(authority):
+    joined = "Missed bin collection My general waste bin was missed on the collection day. 19 Gull Terrace, Saltmarsh"
+    verdicts = checked_with("REQ-6121", 1, quotes=["Missed bin collection", joined])
+    message = refused(authority, "REQ-6121", RIGHT["REQ-6121"], verdicts)
+    assert 'the checker\'s words "%s" for sentence 1 are not in REQ-6121' % joined.rstrip(".") in message
+    assert 'the checker\'s words "Missed bin collection" for' not in message and "nothing was saved" in message
+
+
+def test_cr_a_quote_with_a_field_name_in_front_is_refused(authority):
+    answer = wrong("REQ-6121", 1, quotes=["service_request_id: REQ-6121", "address: 19 Gull Terrace, Saltmarsh"])
+    message = refused(authority, "REQ-6121", answer)
+    assert 'the words "service_request_id: REQ-6121" of sentence 1 are not in REQ-6121' in message
+    assert 'the words "address: 19 Gull Terrace, Saltmarsh" of sentence 1 are not in REQ-6121' in message
+
+
 def test_cr_a_date_or_a_figure_found_in_no_source_is_refused(authority):
     answer = wrong("REQ-6121", 3, text="Our record shows that the collections crew emptied your bin on 28 Nov 2026 at 11:20.")
     assert 'sentence 3 gives "28 Nov 2026", which none of its sources holds' in refused(authority, "REQ-6121", answer)
@@ -320,7 +358,7 @@ def test_cr_a_date_or_a_figure_found_in_no_source_is_refused(authority):
 def test_cr_a_sentence_the_checker_marked_not_supported_is_refused(authority):
     answer = RIGHT["REQ-6122"]
     verdicts = checked_by(answer)
-    verdicts["verdicts"][4] = {"number": 5, "verdict": "not supported", "source": "", "quote": "",
+    verdicts["verdicts"][4] = {"number": 5, "verdict": "not supported", "source": "", "quotes": [],
                                "note": "The record holds no reason either way."}
     assert "the checker marked sentence 5 not supported: The record holds no reason either way" in \
         refused(authority, "REQ-6122", answer, verdicts)
@@ -332,7 +370,7 @@ def test_cr_a_promise_is_refused(authority):
                                     ["my garden waste fee for this year is waived"]))
     answer["sentences"] = renumbered(answer["sentences"])
     verdicts = checked_by(answer)
-    verdicts["verdicts"][3].update({"verdict": "promise", "source": "", "quote": "", "note": "No record waives the fee."})
+    verdicts["verdicts"][3].update({"verdict": "promise", "source": "", "quotes": [], "note": "No record waives the fee."})
     message = refused(authority, "REQ-6128", answer, verdicts)
     assert "the checker marked sentence 4 a promise the record does not make: No record waives the fee" in message
     assert "nothing was saved" in message
@@ -383,7 +421,7 @@ def test_cr_other_faults_of_the_draft_or_the_verdicts_are_refused(authority):
     verdicts["verdicts"][0]["verdict"] = "looks fine"
     assert 'the verdict "looks fine", which is not on the list' in refused(authority, rid, RIGHT[rid], verdicts)
     verdicts = checked_by(RIGHT[rid])
-    verdicts["verdicts"][2]["quote"] = "Bin emptied by the night crew"
+    verdicts["verdicts"][2]["quotes"] = ["Bin emptied by the night crew"]
     assert "the checker's words" in refused(authority, rid, RIGHT[rid], verdicts)
 
 

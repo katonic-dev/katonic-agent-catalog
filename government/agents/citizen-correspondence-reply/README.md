@@ -26,12 +26,12 @@ The model, the reply drafter:
 
 The model, the reply checker:
 
-- reads the case itself, and gives each sentence one verdict: supported, not supported, or a promise no record holds, with the record and the words that support it.
+- reads the case itself, and gives each sentence one verdict: supported, not supported, or a promise no record holds, with the record that supports it and its words: a list of quotes, one unbroken run of words for each field of the record the sentence rests on.
 
 Code:
 
 - holds every id to what the read holds, every quote to its source letter for letter, and every date, time and figure of a sentence to its sources;
-- holds every verdict to its record, and stops on a sentence marked not supported or a promise;
+- holds every verdict to its record, each of its quotes letter for letter, and stops on a quote the record does not hold or a sentence marked not supported or a promise;
 - checks that the reply has the parts the reply standards require and no internal code;
 - builds the reply from the drafter's sentences, chooses the proposal, saves the draft and writes what the team leader reads.
 
