@@ -1,4 +1,4 @@
-# Citizen Case Triage, Code step 2: hold the agent's answer to the message and the services, and print the route question. The same text as check_answer and route_question in step.py.
+# Citizen Case Triage, Code step 3: take the first answer where it passed, else the second held to the same check, and print the route question. The same text as final_answer and route_question in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -63,17 +63,31 @@ def quote_is_in(message_read, quote):
     return bool(bare) and any(bare in part for part in message_words(message_read))
 
 
-def check_answer(answer, message_read, services, asked_for=""):
-    """The agent's answer held to the message as read and to the services the case system holds. Every fault is named
-    in one sentence and the run stops: a mark off the list, an id that is not well formed, a missing part, a quote that
-    is not in the message, a figure in a finding found nowhere, a service the system does not hold."""
-    answer = read_answer(answer) if isinstance(answer, str) else answer
-    message_read, services = _loaded(message_read), _loaded(services)
+def checked_message(message_read, asked_for=""):
+    """The read of the message, held to the message asked for. A read that is not one message, or is another message,
+    stops the run: a second reading cannot mend it."""
+    message_read = _loaded(message_read)
     if not isinstance(message_read, dict) or not message_read.get("id"):
         raise SystemExit("The read of the inbound message did not come back as one message. %s" % NOTHING)
+    if asked_for and message_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the message that was read is %s. %s" % (asked_for, message_read["id"],
+                                                                                         NOTHING))
+    return message_read
+
+
+def answer_faults(answer, message_read, services):
+    """The agent's answer held to the message as read and to the services the case system holds. Gives the checked
+    answer and the list of faults, each a short sentence: an answer that is not one JSON object, a mark off the list,
+    an id that is not well formed, a missing part, a quote that is not in the message, a figure in a finding found
+    nowhere, a service the system does not hold. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one valid JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one valid JSON object"]
+    message_read, services = _loaded(message_read), _loaded(services)
     mid = message_read["id"]
-    if asked_for and mid != asked_for:
-        raise SystemExit("The message names %s and the message that was read is %s. %s" % (asked_for, mid, NOTHING))
     codes = {s["service_code"]: s for s in (services or {}).get("items", [])}
     faults = []
     if str(answer.get("message", mid)).upper() != mid:
@@ -153,9 +167,28 @@ def check_answer(answer, message_read, services, asked_for=""):
     for m in checked_matters:
         if not any(r["mark"] == "matter" and r["matter"] == m["matter"] for r in rows):
             faults.append("matter %d has no finding marked matter" % m["matter"])
+    return {"message": mid, "matters": checked_matters, "findings": rows}, faults
+
+
+def check_answer(answer, message_read, services, asked_for="", again=False):
+    """The agent's answer held to the message as read and to the services, strictly. Every fault is named in one
+    sentence and the run stops. again says that the answer is the one of the second reading."""
+    message_read = checked_message(message_read, asked_for)
+    checked, faults = answer_faults(answer, message_read, services)
     if faults:
-        raise SystemExit("The triage reader's answer is refused: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"message": mid, "matters": checked_matters, "findings": rows}
+        raise SystemExit("The triage reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, message_read, services, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    message_read = checked_message(message_read, asked_for)
+    checked, faults = answer_faults(first, message_read, services)
+    if not faults:
+        return checked
+    return check_answer(second, message_read, services, asked_for, again=True)
 
 
 def route_question(checked):
@@ -186,6 +219,7 @@ def route_question(checked):
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 message_read = {{n_get_inbound_message}}
 services = {{n_list_services}}
-answer = r'''$n_triage_reader.text'''
-checked = check_answer(answer, message_read, services, "$n_find_the_message.result")
+first = r'''$n_triage_reader.text'''
+second = r'''$n_triage_reader_second_reading.text'''
+checked = final_answer(first, second, message_read, services, "$n_find_the_message.result")
 print(json.dumps(route_question(checked)), end="")

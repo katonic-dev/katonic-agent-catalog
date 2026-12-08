@@ -9,7 +9,14 @@ reply.
 
 find_message_id(message)                              the one inbound message id in the message
 read_answer(text)                                     the agent's reply as one JSON object, or stop
+checked_message(message_read, asked)                  holds the read of the message to the one asked for, or stops
+answer_faults(answer, message_read, services)         the answer held to the message and the services, and its faults
 check_answer(answer, message_read, services, asked)   holds every part of the answer to the message and the services
+first_check(answer, message_read, services, asked)    the first check: whether it passed, the faults, and the message
+                                                      of the second reading
+final_answer(first, second, message_read, services, asked)
+                                                      the answer the rest of the graph uses: the first where it passed,
+                                                      else the second, held to the same check, or stop
 route_question(checked)                               the arguments of the route operation, from the checked answer
 draft_body(checked, routes)                           the arguments of the save: rows, proposal, summary, author
 render_reply(message_read, body, saved)               the reply, once the system says the draft was saved
@@ -17,6 +24,10 @@ render_reply(message_read, body, saved)               the reply, once the system
 message_read is what get_inbound_message returns, services what list_services returns, routes what
 work_out_message_routes returns and saved what save_message_triage returns. A function that cannot go on stops with
 one plain sentence (SystemExit), and the step after it does not run.
+
+The repair pass: the first check does not stop on a fault of the answer. It names the faults, and the graph hands them
+to the triage reader once more, with its first answer. The same check then decides on the answer it gives. A first
+answer that passed is always the one used, and the second reply is then ignored.
 """
 import json
 import re
@@ -44,6 +55,12 @@ FOLLOW_UP = "for the case officer, a follow-up of an open request"
 MISSING = "back to the resident for missing details"
 ONE_ROUTE = "for the case officer, one route"
 QUOTE_ENDS = " .,;:!?\"'"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the message again with your tools "
+          "and copy the words exactly as the resident wrote them. Give the object and nothing else.")
 
 
 def _loaded(value):
@@ -108,17 +125,31 @@ def quote_is_in(message_read, quote):
     return bool(bare) and any(bare in part for part in message_words(message_read))
 
 
-def check_answer(answer, message_read, services, asked_for=""):
-    """The agent's answer held to the message as read and to the services the case system holds. Every fault is named
-    in one sentence and the run stops: a mark off the list, an id that is not well formed, a missing part, a quote that
-    is not in the message, a figure in a finding found nowhere, a service the system does not hold."""
-    answer = read_answer(answer) if isinstance(answer, str) else answer
-    message_read, services = _loaded(message_read), _loaded(services)
+def checked_message(message_read, asked_for=""):
+    """The read of the message, held to the message asked for. A read that is not one message, or is another message,
+    stops the run: a second reading cannot mend it."""
+    message_read = _loaded(message_read)
     if not isinstance(message_read, dict) or not message_read.get("id"):
         raise SystemExit("The read of the inbound message did not come back as one message. %s" % NOTHING)
+    if asked_for and message_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the message that was read is %s. %s" % (asked_for, message_read["id"],
+                                                                                         NOTHING))
+    return message_read
+
+
+def answer_faults(answer, message_read, services):
+    """The agent's answer held to the message as read and to the services the case system holds. Gives the checked
+    answer and the list of faults, each a short sentence: an answer that is not one JSON object, a mark off the list,
+    an id that is not well formed, a missing part, a quote that is not in the message, a figure in a finding found
+    nowhere, a service the system does not hold. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one valid JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one valid JSON object"]
+    message_read, services = _loaded(message_read), _loaded(services)
     mid = message_read["id"]
-    if asked_for and mid != asked_for:
-        raise SystemExit("The message names %s and the message that was read is %s. %s" % (asked_for, mid, NOTHING))
     codes = {s["service_code"]: s for s in (services or {}).get("items", [])}
     faults = []
     if str(answer.get("message", mid)).upper() != mid:
@@ -198,9 +229,56 @@ def check_answer(answer, message_read, services, asked_for=""):
     for m in checked_matters:
         if not any(r["mark"] == "matter" and r["matter"] == m["matter"] for r in rows):
             faults.append("matter %d has no finding marked matter" % m["matter"])
+    return {"message": mid, "matters": checked_matters, "findings": rows}, faults
+
+
+def check_answer(answer, message_read, services, asked_for="", again=False):
+    """The agent's answer held to the message as read and to the services, strictly. Every fault is named in one
+    sentence and the run stops. again says that the answer is the one of the second reading."""
+    message_read = checked_message(message_read, asked_for)
+    checked, faults = answer_faults(answer, message_read, services)
     if faults:
-        raise SystemExit("The triage reader's answer is refused: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"message": mid, "matters": checked_matters, "findings": rows}
+        raise SystemExit("The triage reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def task_line(mid):
+    """The message the triage reader was handed, word for word, as the agent step gives it."""
+    return "Triage inbound message %s." % mid
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, message_read, services, asked_for=""):
+    """The first check of the triage reader's answer. It runs the whole check and stops only where the read of the
+    message is wrong. A fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    message_read = checked_message(message_read, asked_for)
+    _, faults = answer_faults(answer, message_read, services)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(message_read["id"]), answer, faults)}
+
+
+def final_answer(first, second, message_read, services, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    message_read = checked_message(message_read, asked_for)
+    checked, faults = answer_faults(first, message_read, services)
+    if not faults:
+        return checked
+    return check_answer(second, message_read, services, asked_for, again=True)
 
 
 def route_question(checked):

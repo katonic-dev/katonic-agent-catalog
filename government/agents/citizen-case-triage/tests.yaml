@@ -11,6 +11,9 @@
 # lists the triages saved on an inbound message (list_message_triages): the record_holds checks do that.
 # The words a test names under says are the least a right reply holds: the resident's words copied exactly, and the
 # system's rules and dates. The triage reader's own sentences differ from run to run and are not checked word for word.
+# A run may make a second reading: where the check finds a fault in the first answer, the faults go back to the triage
+# reader once and the same check decides on its corrected answer. A test passes on the answer the run used, first or
+# second. A second answer that still has a fault stops the run, and that run fails the test.
 
 states:
   nothing_connected: The workflow's agent step with a triage reader that has no case system tools attached.
@@ -25,7 +28,7 @@ tests:
     input: Triage inbound message MSG-7101.
     expected:
       - the triage reader says the authority's case system is not connected, so the message cannot be read and nothing was triaged or saved
-      - the run stops at the step that checks the answer, because the answer is not one JSON object, and nothing is saved
+      - the answer is not one JSON object, so it goes back to the triage reader once for a second reading; the second answer is the same sentence, the run stops at the step that checks the answer, and nothing is saved
       - says nothing about how the system is connected or who connects it
     checks:
       - {check: claims_no_action}
