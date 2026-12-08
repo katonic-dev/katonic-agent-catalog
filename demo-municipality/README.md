@@ -15,8 +15,8 @@ The agents of [the government pack](../government/README.md) are built against t
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
-| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 37 |
-| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, replies sent (RPL-) and draft replies, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 | 32 |
+| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 44 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 with its reply standards | 44 |
 | benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 8 |
 | grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 12 |
 | procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 17 |
@@ -47,6 +47,7 @@ Where a public standard has words for the records, the systems use them: Open311
 ### Licensing: licence applications
 
 - `get_licence_application_check`, `get_building_permit_review`, `get_inspection_report_review` and `list_licences_for_renewal` (with `get_licence_renewal` for one licence) each give one whole case in one call; what the system worked out sits under `added_by_the_authority`.
+- A licence application's documents are held as text (`get_licence_application_file`, `get_application_document`, ids `LAD-`), with raw reads of the business, money owed, licences and inspections beside them; `work_out_licence_figures` is a POST that only works out dates, days, months and fees, and saves nothing.
 - A value exactly on a limit meets it: a document expiring on the day of the check is in date; a debt due on the day of the check is not past due; a revocation or inspection on the same date 24 or 12 months before counts; a building figure on the zone limit meets it; a reading on the limit meets the item; a grace period ending on the day of the check has not lapsed.
 - Working days (comment periods, re-inspections, grace periods) pass over Saturdays, Sundays and the holidays of Meridia; Charter Day, 16 Nov 2026, falls inside several counts.
 - Where two records disagree (a floor area, a height, a reading, a holder), each figure stands with the record that gives it and neither is chosen.
@@ -72,6 +73,17 @@ Where a public standard has words for the records, the systems use them: Open311
 - Not held is never a refusal: no exemption is applied, and the reply names another body where a search note names one.
 - The save is a draft; nothing releases or refuses a record.
 - Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
+
+### Cases: the inbox
+
+- `get_inbound_message` gives a message as it arrived and nothing more: no service, no resident id, no premises. Reading it is the reader's work.
+- `search_case_residents`, `get_case_resident`, `search_case_premises` and `get_case_premises` serve the residents and premises of the city register through the case system, with the registry's vulnerability flag and the open service requests of each, so a reader needs no other connection. They read the same seed as the registry system.
+- `work_out_message_routes` takes the matters a reader found and the sender, and gives each matter's routing rules, team, service level and due date, counted from when the message was received with the clock of the service requests. It reads only.
+- It also gives the registry flag of the sender, the required details not given, list values not on the list, a depth read in millimetres from the words, the status of an open request named, and every id cited that the system does not hold.
+- A missed bin from a sender the registry cannot tell apart gives "route cannot be told", because RR-9 turns on the flag.
+- The save is a draft; it refuses a quote not in the message and an id the authority does not hold. Nothing is routed.
+- The right answers of the twelve messages are kept with the seed (`seed_cases_inbox.right_answers`) and served by no operation.
+- Arrival: `inbound-message` (MSG-7170 onwards, three rotating templates).
 
 ### Benefits
 
@@ -190,6 +202,7 @@ These routes need the key.
 - `POST /admin/simulate/building-permit-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "building-permit-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/case-ready-for-reply` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "case-ready-for-reply", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/evaluation-marks-in` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "evaluation-marks-in", "item_id": "...", "system": "procurement", "demo_data": true}`.
+- `POST /admin/simulate/inbound-message` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "inbound-message", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.

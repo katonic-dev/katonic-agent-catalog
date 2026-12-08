@@ -37,10 +37,10 @@ if not FORMS:
     pytest.skip("the government workflow folders are not next to this copy of the authority", allow_module_level=True)
 
 STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
-# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's, and
-# "$n_<step>.result" for a Code step's printed text. A bare $n_ of a Tool step gives only the text field of its output,
+# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's,
+# "$n_<step>.result" for a Code step's printed text and "$n_<step>.text" for the reply of an agent step. A bare $n_ of a Tool step gives only the text field of its output,
 # so a Tool step is always written with the braces.
-PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result|\.text)?")
 TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 
@@ -288,3 +288,22 @@ def test_the_readme_prompt_is_the_prompt_of_the_steps(agent):
     readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
     for node in [n for n in maker.load_spec()[agent]["nodes"] if n["kind"] == "llm"]:
         assert node["prompt"].strip() in readme, "the prompt of %s is not in the README word for word" % node["id"]
+
+
+@pytest.mark.parametrize("agent", FORMS)
+def test_an_agent_step_is_handed_the_message_the_readme_gives_and_its_reply_is_checked(agent):
+    """Where a workflow hands part of the job to a published chat agent, the message of tools/workflows/<agent>.yaml is
+    the one the README's step table gives, and the Code step right after the agent step reads its reply."""
+    sys.path.insert(0, str(TOOLS))
+    try:
+        import make_workflow_files as maker
+    finally:
+        sys.path.remove(str(TOOLS))
+    nodes = maker.load_spec()[agent]["nodes"]
+    readme = (workflow(agent) / "README.md").read_text(encoding="utf-8")
+    for at, node in enumerate(nodes):
+        if node["kind"] != "agent":
+            continue
+        assert "message `%s`" % node["message"] in readme, "the message of %s is not in the README's table" % node["id"]
+        after = nodes[at + 1]
+        assert after["kind"] == "code" and "$%s.text" % node["id"] in after["tail"],             "the step after %s is not a Code step that reads its reply" % node["id"]
