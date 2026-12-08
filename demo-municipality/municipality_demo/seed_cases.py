@@ -248,7 +248,8 @@ def _work(entry, recorded, what, by, outcome, *, reason=None, booked_from=None, 
 def request_records(today: date) -> list[dict]:
     a = lambda n, hm="09:00": at(today, n, hm)  # noqa: E731
     r = lambda *args, **kw: _request(today, *args, **kw)  # noqa: E731
-    return [
+    from . import seed_cases_replies
+    return seed_cases_replies.with_letters(today, [  # the residents' letters, and REQ-6127 and REQ-6128
         # Agent 1, Citizen Case Triage: new requests awaiting triage
         r("REQ-6101", "MISSED-BIN", a(0, "08:40"), "RES-3197", "PRM-1197",
           {"collection_day": d_ago(today, 3), "bin_type": "general"},
@@ -348,7 +349,7 @@ def request_records(today: date) -> list[dict]:
                       booked_from=a(18, "18:00"), booked_to=a(18, "20:00")),
                 _work(3, a(14, "14:40"), "a new visit booked", "the noise team", "booked",
                       booked_from=a(-3, "18:00"), booked_to=a(-3, "20:00"))]),
-    ]
+    ], _request, _note, _work)
 
 
 def reply_records(today: date) -> list[dict]:

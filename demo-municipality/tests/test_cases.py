@@ -14,6 +14,7 @@ ALL_OPS = {
     "list_services", "get_service_definition", "get_routing_rules", "list_service_requests", "get_service_request",
     "get_request_triage", "list_request_triages", "save_request_triage",
     "get_reply_case", "list_case_reply_drafts", "save_case_reply", "send_case_reply", "get_reply", "get_contact_preference",
+    "list_case_correspondence", "get_reply_standards", "work_out_reply_dates",
     "search_service_guide", "get_guide_section",
     # group 3: information requests (cases_information)
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
@@ -80,10 +81,10 @@ def test_the_plain_read_answers_with_the_id_and_holds_nothing_worked_out(client)
 
 def test_the_list_and_a_search_that_matches_any_word(client):
     every = get(client, "/requests")
-    assert every["count"] == 17 and all("triage_drafts" not in r for r in every["items"])
+    assert every["count"] == 19 and all("triage_drafts" not in r for r in every["items"])
     assert [r["id"] for r in get(client, "/requests?q=pothole zebra")["items"]] == ["REQ-6105", "REQ-6112"]
     assert [r["id"] for r in get(client, "/requests?address_id=PRM-1181")["items"]] == ["REQ-6105", "REQ-6112"]
-    assert get(client, "/requests?status=closed")["count"] == 4
+    assert get(client, "/requests?status=closed")["count"] == 6
     none = get(client, "/requests?q=zebra")
     assert none["count"] == 0 and none["sentence"] == ("Looked for: any of the words zebra. The case system holds no service "
                                                        "request that matches.")
