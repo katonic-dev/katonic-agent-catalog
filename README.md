@@ -2,7 +2,7 @@
 
 <!-- catalog-index:start (written by tools/catalog_index/write_index.py; edit tools/catalog_index/front-page.template.md, not this part) -->
 
-582 AI agent examples for the enterprise, open source under Apache-2.0, in 22 packs: 12 industries and 10 departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
+583 AI agent examples for the enterprise, open source under Apache-2.0, in 22 packs: 12 industries and 10 departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
 
 The agents are built on the Katonic platform. Every pack comes with a simulated company to build against (a bank, an insurer, a telecom operator, a hospital network, a city authority and more), so an agent can be built and tested before any real system is connected.
 
@@ -30,14 +30,14 @@ One rule holds for every agent here: it prepares the work, and a person makes th
 | [HR](hr/README.md) | 18 | [Candidate Screening Summary](hr/agents/candidate-screening-summary/README.md), [Onboarding Readiness](hr/agents/onboarding-readiness/README.md), [Payroll Change Review](hr/agents/payroll-change-review/README.md), [Leave Request Check](hr/agents/leave-request-check/README.md) | Tarnwell Group |
 | [Procurement](procurement/README.md) | 18 | [Purchase Requisition Check](procurement/agents/purchase-requisition-check/README.md), [Supplier Onboarding Check](procurement/agents/supplier-onboarding-check/README.md), [Quote Comparison](procurement/agents/quote-comparison/README.md), [Contract Renewal Watch](procurement/agents/contract-renewal-watch/README.md) | Tarnwell Group |
 | [Sales](sales/README.md) | 18 | [Inbound Lead Check](sales/agents/inbound-lead-check/README.md), [Lead Routing](sales/agents/lead-routing/README.md), [Forecast Preparation](sales/agents/forecast-preparation/README.md), [Renewal Preparation](sales/agents/renewal-preparation/README.md) | Tarnwell Group |
-| [Customer service](customer-service/README.md) | 18 | [Ticket Triage](customer-service/agents/ticket-triage/README.md), [Reply Drafting](customer-service/agents/reply-drafting/README.md), [Call Summary](customer-service/agents/call-summary/README.md), [Refund Eligibility Check](customer-service/agents/refund-eligibility-check/README.md) | Tarnwell Group |
+| [Customer service](customer-service/README.md) | 19 | [Ticket Triage](customer-service/agents/ticket-triage/README.md), [Reply Drafting](customer-service/agents/reply-drafting/README.md), [Call Summary](customer-service/agents/call-summary/README.md), [Refund Eligibility Check](customer-service/agents/refund-eligibility-check/README.md) | Tarnwell Group |
 | [Legal](legal/README.md) | 18 | [NDA Review](legal/agents/nda-review/README.md), [Contract Markup](legal/agents/contract-markup/README.md), [Data Subject Request Preparation](legal/agents/data-subject-request-preparation/README.md), [Outside Counsel Invoice Review](legal/agents/outside-counsel-invoice-review/README.md) | Tarnwell Group |
 | [IT](it/README.md) | 37 | [Service Desk Ticket Triage](it/agents/service-desk-ticket-triage/README.md), [IT Root Cause Analysis Draft](it/agents/it-root-cause-analysis-draft/README.md), [Patch Deployment Plan](it/agents/patch-deployment-plan/README.md), [Cloud Cost Anomaly Note](it/agents/cloud-cost-anomaly-note/README.md), [Application Access Request Preparation](it/agents/application-access-request-preparation/README.md) | Tarnwell Group |
 | [Security](security/README.md) | 35 | [Security Alert Triage Preparation](security/agents/security-alert-triage-preparation/README.md), [Reported Phishing Email Triage](security/agents/reported-phishing-email-triage/README.md), [Vulnerability Fix Shortlist](security/agents/vulnerability-fix-shortlist/README.md), [Risky Sign-In Investigation](security/agents/risky-sign-in-investigation/README.md) | Tarnwell Group |
 | [Data and analytics](data-analytics/README.md) | 34 | [Business Data Question Answer](data-analytics/agents/business-data-question-answer/README.md), [Data Quality Scorecard](data-analytics/agents/data-quality-scorecard/README.md), [Failed Pipeline Run Brief](data-analytics/agents/failed-pipeline-run-brief/README.md), [Model Drift Brief](data-analytics/agents/model-drift-brief/README.md) | Tarnwell Group |
 | [Risk and compliance](risk-compliance/README.md) | 35 | [Third-Party Due Diligence Summary](risk-compliance/agents/third-party-due-diligence-summary/README.md), [Control Test Workpaper Preparation](risk-compliance/agents/control-test-workpaper-preparation/README.md), [Audit Report Preparation](risk-compliance/agents/audit-report-preparation/README.md), [AI System Risk Classification Preparation](risk-compliance/agents/ai-system-risk-classification-preparation/README.md) | Tarnwell Group |
 
-Every agent with one sentence on what it does: [all 582 agents on one page](docs/all-agents.md).
+Every agent with one sentence on what it does: [all 583 agents on one page](docs/all-agents.md).
 
 ## Start here
 
@@ -56,16 +56,16 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 Twelve industry packs hold 333 agents: banking (30), insurance (31), telecom (32), healthcare (18), government and public sector (30), retail and restaurants (36), manufacturing (30), oil, gas and energy (30), utilities (18), logistics and ports (18), airlines and airports (30) and education (30). Each pack's page lists its agents by area of work.
 
 **Where can I find AI agent examples for finance, HR, IT, security and other departments?**
-Ten department packs hold 249 agents that suit a company in any industry: finance (18), HR (18), procurement (18), sales (18), customer service (18), legal (18), IT (37), security (35), data and analytics (34) and risk and compliance (35).
+Ten department packs hold 250 agents that suit a company in any industry: finance (18), HR (18), procurement (18), sales (18), customer service (19), legal (18), IT (37), security (35), data and analytics (34) and risk and compliance (35).
 
 **What does an AI agent look like when it is written down?**
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
 
 **How do you test an AI agent?**
-Each agent here has between 5 and 19 tests, 5,401 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 580 of the 582 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+Each agent here has between 5 and 19 tests, 5,413 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 581 of the 583 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
 
 **Do these agents act on their own?**
-Most do not. 522 are workflows of fixed steps, 46 are conversational, 7 are autonomous and 7 are multi-agent. Every one of the 582 lists where it stops for a person. Of the 558 tools that write anything, 552 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
+Most do not. 523 are workflows of fixed steps, 46 are conversational, 7 are autonomous and 7 are multi-agent. Every one of the 583 lists where it stops for a person. Of the 559 tools that write anything, 553 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
 No. The build guides of 349 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.

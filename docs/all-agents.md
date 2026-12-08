@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-582 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+583 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 30 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 30 | [Customer service](#customer-service) | 19 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -538,11 +538,12 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Customer service
 
-18 agents and 185 tests, built against Tarnwell Group, a simulated company. [The pack](../customer-service/README.md).
+19 agents and 197 tests, built against Tarnwell Group, a simulated company. [The pack](../customer-service/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
-| [Call Summary](../customer-service/agents/call-summary/README.md) | Contacts | After a call, drafts the after-call note from the transcript. | Workflow, event-triggered |
+| [Call Summary](../customer-service/agents/call-summary/README.md) | Contacts | After a call, reads the transcript and drafts the after-call note for the adviser who took it. | Workflow, event-triggered |
+| [Contact Triage](../customer-service/agents/contact-triage/README.md) | Contacts | Reads an email or a new ticket in the customer's own words and sets out for the triage lead who sent it, each matter it raises with its category and impact, the information each gives and lacks, the order and the ticket each names, and any instruction written into the text, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Customer Context](../customer-service/agents/customer-context/README.md) | Contacts | For a customer, and the contact on the line where one is named, gathers into one view the contacts of the last 90 days by channel, each open ticket with its first response and resolution due, each order of the 90 days on time, late or due, each promised update, an open complaint, whether the contact is authorised and the preferred contact, as the support system works them out. | Workflow, event-triggered |
 | [Email Triage](../customer-service/agents/email-triage/README.md) | Contacts | For an email that arrives at a service mailbox, sets out the sender the company holds, a ticket the subject names, the team whose routing words the email holds, the priority the rules give, each attachment and any card number, as the support system works them out. | Workflow, event-triggered |
 | [Handover Note Preparation](../customer-service/agents/handover-note-preparation/README.md) | Contacts | For one handover from one adviser to another, reads every item handed over and sets out, as the support system works them out, each item's state against the handover time, in the order of its time due. | Workflow, acting |
@@ -554,7 +555,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Repeat Contact Analysis](../customer-service/agents/repeat-contact-analysis/README.md) | Quality and knowledge | For one month that has ended, reads every contact the service desk logged and sets out, as the support system works them out, the customers who came back on the same matter within 7 days with each contact and the reason the adviser recorded, and the month's repeat rate against its target. | Workflow, acting |
 | [Self-Service Answer](../customer-service/agents/self-service-answer/README.md) | Quality and knowledge | Answers a general question about the company's service (ordering, delivery, returns, refunds, warranty, invoices, installation, maintenance, complaints) from the published help centre articles KB-1 to KB-40 only, with the article after every statement, and says that it is an AI assistant. | Conversational, answering |
 | [Vulnerable Customer Flag Review](../customer-service/agents/vulnerable-customer-flag-review/README.md) | Quality and knowledge | For one conversation with a customer, reads it whole and proposes, for the customer service lead to decide, whether the customer may need a vulnerable customer flag. | Workflow, acting |
-| [Complaint Response Drafting](../customer-service/agents/complaint-response-drafting/README.md) | Resolutions | For a complaint, sets out the acknowledgement and the final response due, the timeline of every contact on its ticket, the records behind each point raised, the remedy asked against the complaints handler's limit, whether the handler is the person complained about and the referral wording, as the support system works them out, and drafts the final response. | Workflow, event-triggered |
+| [Complaint Response Drafting](../customer-service/agents/complaint-response-drafting/README.md) | Resolutions | For a complaint, reads the customer's letter and finds each point it raises, quoting the customer's own words, with the records the support system holds for each point and whether they support it. | Workflow, event-triggered |
 | [Escalation Preparation](../customer-service/agents/escalation-preparation/README.md) | Resolutions | Each morning lists the open tickets that meet an escalation rule (age, repeat contact, a target passed, a promise overdue, a key account's complaint, words of legal action, reopening) with the records behind each, as the support system works them out, for the customer service lead; or checks one ticket. | Workflow, scheduled |
 | [Goodwill Credit Check](../customer-service/agents/goodwill-credit-check/README.md) | Resolutions | For one goodwill credit proposed to a customer, reads it and sets out, as the support system works them out, the proposer's limit by their role, the customer's goodwill credits in the 365 days up to the day proposed with this one, the reason against the reasons the rule allows, and the ticket it names. | Workflow, acting |
 | [Refund Eligibility Check](../customer-service/agents/refund-eligibility-check/README.md) | Resolutions | For a refund request, sets out the order and its payment, the return window or the warranty, a line made to order, the quantity, the refund the rules give with any restocking charge, the account the refund would go to and who decides, as the support system works them out. | Workflow, event-triggered |
