@@ -11,6 +11,7 @@ save. Code then writes the rows, the summary and the proposal, and after the sav
 find_request_id(message)                the one service request id in the message
 checked_read(case, asked_for)           holds the read to the request asked for, or stops
 parse_answer(answer, who)               a model agent's answer as a dict
+draft_for_checker(case, answer)         the drafter's sentences as the checker is handed them, or stops
 check_draft(case, draft, verdicts)      holds the drafter's and the checker's answers to the read, or stops
 proposal(case)                          the one proposal, by the first rule that holds
 save_body(case, checked)                the arguments of save_case_reply
@@ -257,6 +258,24 @@ def _check_rests(label, item, index, faults):
             faults.append('the words "%s" of %s are not in %s' % (_bare(quote), label, ", ".join(map(_plain, sources))))
     for figure in _unfound(item.get("text"), texts):
         faults.append('%s gives "%s", which none of its sources holds' % (label, figure))
+
+
+def draft_for_checker(case, answer):
+    """The drafter's sentences as the checker is handed them: the request's id and each sentence with its number,
+    paragraph, part, text, sources and quotes, and nothing else of the drafter's answer. It stops when the answer is not
+    one JSON object, drafts nothing, is for another request or holds no sentence, so the checker is not called."""
+    case = _loaded(case)
+    draft, main = parse_answer(answer, "the drafter"), case["id"]
+    if _plain(draft.get("outcome")).lower() != "drafted":
+        raise SystemExit("The drafter drafted no reply to %s: %s Nothing was saved."
+                         % (main, _sentence(draft.get("note") or "it gave no reason")))
+    if _bare(draft.get("request")).upper() != main:
+        raise SystemExit("The draft is for %s, not %s. %s" % (_plain(draft.get("request")) or "no request", main, NOTHING))
+    sentences = draft.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        raise SystemExit("The draft of %s holds no sentence, so nothing was saved." % main)
+    keys = ("number", "paragraph", "part", "text", "sources", "quotes")
+    return {"request": main, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
 
 
 def check_draft(case, draft, verdicts):

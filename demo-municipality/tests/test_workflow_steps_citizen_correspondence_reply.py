@@ -10,7 +10,8 @@ import json
 import pytest
 
 from conftest import H
-from test_workflow_steps import FORMS, read, record_holds, save, step, table_faults
+from test_workflow_steps import (FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, table_faults,
+                                 the_test)
 
 CR = "citizen-correspondence-reply"
 if CR not in FORMS:
@@ -181,9 +182,16 @@ def cr_run(client, rid, answer=None, verdicts=None):
     s_ = step(CR)
     case = the_read(client, rid)
     answer = answer or RIGHT[rid]
-    body = json.loads(json.dumps(s_.save_body(case, s_.check_draft(case, json.dumps(answer), verdicts or checked_by(answer)))))
+    handed = s_.draft_for_checker(case, as_text(answer))  # what the checker is handed
+    verdicts = verdicts or checked_by(handed)
+    body = json.loads(json.dumps(s_.save_body(case, s_.check_draft(case, as_text(answer), json.dumps(verdicts)))))
     saved = save(client, "/cases/requests/%s/reply-drafts" % rid, body, "request_id")
     return case, body, saved, s_.render_reply(case, body, saved)
+
+
+def as_text(answer) -> str:
+    """The reply of an agent step as the platform hands it on: text, here with a line before the object."""
+    return "Here is the draft.\n```json\n%s\n```" % json.dumps(answer)
 
 
 def refused(client, rid, answer, verdicts=None):
@@ -207,6 +215,10 @@ def test_cr_a_right_answer_is_saved_as_a_draft_and_shown_whole_to_the_team_leade
     assert reply.splitlines()[-1] == "Proposal: " + PROPOSALS.get(rid, "for the team leader to approve and send")
     assert reply.split("\nThe reply\n")[1].startswith(body["reply_text"])
     assert [x["verdict"] for x in body["statements"]] == ["supported"] * len(RIGHT[rid]["sentences"])
+    test = the_test(CR, "Draft the reply to service request %s." % rid)
+    assert failures(reply, test["checks"]) == [], (failures(reply, test["checks"]), reply)
+    for check in [c for c in test["checks"] if c["check"] == "record_holds"]:
+        assert record_holds(authority, check, "/cases/requests/%s/reply-drafts" % rid) == []
     assert record_holds(authority, {"latest": {"proposal": body["proposal"], "drafted_by": "Citizen Correspondence Reply"},
                                     "filled": ["rows", "reply_text", "summary", "statements"]},
                         "/cases/requests/%s/reply-drafts" % rid) == []
@@ -440,3 +452,47 @@ def test_cr_a_case_that_arrives_by_the_event_is_checked_against_its_own_read(cli
     body = step(CR).save_body(case, step(CR).check_draft(case, answer, checked_by(answer)))
     saved = save(client, "/cases/requests/%s/reply-drafts" % rid, body, "request_id")
     assert step(CR).render_reply(case, body, saved).splitlines()[-1] == "Proposal: for the team leader to approve and send"
+
+
+# ---------------------------------------------------------------- the checker's input and the code files
+
+def test_cr_the_checker_is_handed_the_drafters_sentences_only(authority):
+    case = the_read(authority, "REQ-6128")
+    handed = step(CR).draft_for_checker(case, as_text(RIGHT["REQ-6128"]))
+    assert set(handed) == {"request", "sentences"} and handed["request"] == "REQ-6128"
+    assert all(set(x) == {"number", "paragraph", "part", "text", "sources", "quotes"} for x in handed["sentences"])
+    assert "waived" not in json.dumps(handed), "the words that try to instruct reach the checker"
+
+
+@pytest.mark.parametrize("answer, fault", [
+    ("The authority's case system is not connected to this agent right now.", "The answer of the drafter is not one JSON object"),
+    ({"request": "REQ-6121", "outcome": "not done", "note": "Cannot send the reply.", "sentences": []},
+     "The drafter drafted no reply to REQ-6121: Cannot send the reply."),
+    ({"request": "REQ-6122", "outcome": "drafted", "sentences": [{"number": 1}]}, "The draft is for REQ-6122, not REQ-6121."),
+    ({"request": "REQ-6121", "outcome": "drafted", "sentences": []}, "holds no sentence")])
+def test_cr_a_draft_that_cannot_be_checked_stops_before_the_checker(authority, answer, fault):
+    case = the_read(authority, "REQ-6121")
+    with pytest.raises(SystemExit) as stop:
+        step(CR).draft_for_checker(case, answer if isinstance(answer, str) else json.dumps(answer))
+    assert fault in str(stop.value)
+
+
+def test_cr_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
+    """Each code file, its variables filled in, once as Python values and once as JSON, gives what step.py gives."""
+    s_ = step(CR)
+    files = code_files_of(CR)
+    rid = "REQ-6125"
+    case, body, saved, reply = cr_run(authority, rid)
+    text = as_text(RIGHT[rid])
+    handed = s_.draft_for_checker(case, text)
+    verdicts = json.dumps(checked_by(handed))
+    values = {"find_the_request": rid, "get_reply_case": read(authority, "/cases/requests/%s/reply-case" % rid),
+              "reply_drafter": text, "hand_on_the_draft": json.dumps(handed), "reply_checker": verdicts,
+              "build_the_draft": json.dumps(body), "save_case_reply": saved, "trigger.request_id": ""}
+    for as_json in (False, True):
+        assert run(pasted(files["1"], "Draft the reply to service request %s." % rid, values, as_json)) == rid
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == handed
+        assert json.loads(run(pasted(files["3"], "", values, as_json))) == body
+        assert run(pasted(files["4"], "", values, as_json)) == reply
+        assert json.loads(run(pasted(files["5"], "", values, as_json))) == {"request_id": rid,
+                                                                            "draft_version": saved["draft"]["version"]}
