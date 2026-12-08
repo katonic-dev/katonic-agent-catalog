@@ -107,3 +107,7 @@ CASES += ["PLN-5901", "PLN-5902", "PLN-5903", "PLN-5904", "PLN-5999"]
 
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
+
+# The inbox: messages in residents' own words (Citizen Case Triage, the model-led form).
+CASES += ["MSG-7101", "MSG-7102", "MSG-7103", "MSG-7104", "MSG-7105", "MSG-7106", "MSG-7107", "MSG-7108", "MSG-7109",
+          "MSG-7110", "MSG-7111", "MSG-7112", "MSG-7199"]

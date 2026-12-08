@@ -5,48 +5,82 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
 
 name: Citizen Case Triage
 connection: case system
 result: $n_write_the_reply.result
 nodes:
-  - id: n_find_the_request
+  - id: n_find_the_message
     kind: code
-    title: Find the request
-    file: code-step-1-find-the-request.py.txt
-    does: the one service request id in the message
-    runs: [find_request_id]
+    title: Find the message
+    file: code-step-1-find-the-message.py.txt
+    does: the one inbound message id in the message
+    runs: [find_message_id]
     tail: |
-      # A typed message reaches the step as $trigger.message, the form's field as $trigger.request_id: read both.
-      message = r'''$trigger.message $trigger.request_id'''
-      print(find_request_id(message), end="")
-  - id: n_get_request_triage
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.message_id: read both.
+      message = r'''$trigger.message $trigger.message_id'''
+      print(find_message_id(message), end="")
+  - id: n_get_inbound_message
     kind: tool
-    title: Read the request
-    args: {request_id: $n_find_the_request.result}
-  - id: n_build_the_triage
+    title: Read the message
+    args: {message_id: $n_find_the_message.result}
+  - id: n_list_services
+    kind: tool
+    title: List the services
+    args: {}
+  - id: n_triage_reader
+    kind: agent
+    title: Triage reader
+    display_name: Triage reader
+    message: Triage inbound message $n_find_the_message.result.
+    timeout_s: 180
+  - id: n_check_the_answer
     kind: code
-    title: Build the triage
-    file: code-step-2-build-the-triage.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the answer
+    file: code-step-2-check-the-answer.py.txt
+    does: hold the agent's answer to the message and the services, and print the route question
+    runs: [check_answer, route_question]
     tail: |
-      case = {{n_get_request_triage}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")
-  - id: n_save_request_triage
+      message_read = {{n_get_inbound_message}}
+      services = {{n_list_services}}
+      answer = r'''$n_triage_reader.text'''
+      checked = check_answer(answer, message_read, services, "$n_find_the_message.result")
+      print(json.dumps(route_question(checked)), end="")
+  - id: n_work_out_message_routes
+    kind: tool
+    title: Work out the routes
+    args: {message_id: $n_find_the_message.result, resident_id: $n_check_the_answer.json.resident_id,
+           sender_candidates: $n_check_the_answer.json.sender_candidates, matters: $n_check_the_answer.json.matters,
+           cited_ids: $n_check_the_answer.json.cited_ids}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-3-build-the-draft.py.txt
+    does: check the answer again, hold it to the routes the system worked out, and print every field of the save
+    runs: [check_answer, draft_body]
+    tail: |
+      message_read = {{n_get_inbound_message}}
+      services = {{n_list_services}}
+      routes = {{n_work_out_message_routes}}
+      answer = r'''$n_triage_reader.text'''
+      checked = check_answer(answer, message_read, services, "$n_find_the_message.result")
+      print(json.dumps(draft_body(checked, routes)), end="")
+  - id: n_save_message_triage
     kind: tool
     title: Save the draft
-    args: {request_id: $n_find_the_request.result, rows: $n_build_the_triage.json.rows,
-           proposal: $n_build_the_triage.json.proposal, summary: $n_build_the_triage.json.summary,
-           drafted_by: $n_build_the_triage.json.drafted_by}
+    args: {message_id: $n_find_the_message.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-4-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
-      case = {{n_get_request_triage}}
-      saved = {{n_save_request_triage}}
-      print(render_reply(case, saved), end="")
+      message_read = {{n_get_inbound_message}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_message_triage}}
+      print(render_reply(message_read, body, saved), end="")
