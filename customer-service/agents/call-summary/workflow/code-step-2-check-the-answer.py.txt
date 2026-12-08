@@ -1,0 +1,169 @@
+# Call Summary, Code step 2: hold the agent's answer to the transcript and the codes, and print the check question. The same text as check_answer and check_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:CALL|ORD|TKT|CUS|CNT|RFD)-\d{3,4}\b|\b(?:RSN|OUT)-\d\b"
+PERSON = r"\bEMP-\d{4}\b"
+NOTHING = "Nothing was saved."
+FINDING_MARKS = ("reason", "record named", "commitment, follow-up recorded", "commitment, no follow-up recorded",
+                 "money or goods promised", "open question", "outcome")
+QUOTED_MARKS = ("reason", "commitment, follow-up recorded", "commitment, no follow-up recorded",
+                "money or goods promised", "open question")
+COMMITMENT_MARKS = ("commitment, follow-up recorded", "commitment, no follow-up recorded")
+MOOD_WORDS = ("angry", "annoyed", "upset", "frustrated", "irate", "happy", "pleased", "satisfied", "unhappy",
+              "mood", "sentiment", "tone of voice", "emotional", "calm", "rude", "polite")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _ids(text):
+    return [x.upper() for x in re.findall(ID, str(text or ""), re.I)]
+
+
+def _lines_of(value):
+    """The line numbers a finding cites, from a list of numbers or a text such as "5, 6"."""
+    if isinstance(value, list):
+        value = " ".join(str(x) for x in value)
+    return [int(x) for x in re.findall(r"\d+", str(value or ""))]
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The call reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The call reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The call reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def quote_in_lines(call_read, lines, quote):
+    """A quote is in the lines it cites when one of them holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    texts = [_plain(x["text"]) for x in call_read["lines"] if x["line"] in lines]
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def check_answer(answer, call_read, codes, asked_for=""):
+    """The agent's answer held to the transcript as read and to the codes. Every fault is named in one sentence and the
+    run stops: a mark off the list, an id that is not well formed, a line that is not in the transcript, a quote that is
+    not in the lines it cites, a commitment on a line the adviser did not speak, a code off the list, an adviser named, a
+    word about the caller's mood, a missing part."""
+    answer = read_answer(answer) if isinstance(answer, str) else answer
+    call_read, codes = _loaded(call_read), _loaded(codes)
+    if not isinstance(call_read, dict) or not call_read.get("id") or not isinstance(call_read.get("lines"), list):
+        raise SystemExit("The read of the call did not come back as one transcript. %s" % NOTHING)
+    cid = call_read["id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the call that was read is %s. %s" % (asked_for, cid, NOTHING))
+    reasons = {c["id"] for c in (codes or {}).get("reason_codes", [])}
+    outcomes = {c["id"] for c in (codes or {}).get("outcome_codes", [])}
+    speakers = {x["line"]: x["speaker"] for x in call_read["lines"]}
+    faults = []
+    if str(answer.get("call", cid)).upper() != cid:
+        faults.append("the answer is about %s, not %s" % (answer.get("call"), cid))
+    reason, outcome = _plain(answer.get("reason")).upper(), _plain(answer.get("outcome")).upper()
+    if reason not in reasons:
+        faults.append("the reason code %r is not one of the reason codes" % answer.get("reason"))
+    if outcome not in outcomes:
+        faults.append("the outcome code %r is not one of the outcome codes" % answer.get("outcome"))
+    note = str(answer.get("note") or "").strip()
+    if not note:
+        faults.append("the answer has no note")
+    findings = answer.get("findings")
+    if not isinstance(findings, list) or not findings:
+        faults.append("the answer has no finding")
+        findings = []
+    rows = []
+    for k, f in enumerate(findings, start=1):
+        f = f if isinstance(f, dict) else {}
+        mark, finding, quote = _plain(f.get("mark")).lower(), _plain(f.get("finding")), _plain(f.get("quote"))
+        source = _plain(f.get("source")) or "-"
+        lines = _lines_of(f.get("lines"))
+        if mark not in FINDING_MARKS:
+            faults.append("finding %d has the mark %r, which is not on the list" % (k, f.get("mark")))
+        if not finding:
+            faults.append("finding %d says nothing" % k)
+        tokens = [t for t in re.split(r"[,;\s]+", source) if t and t != "-"]
+        for token in tokens:
+            if not re.fullmatch(ID, token.upper()):
+                faults.append("finding %d cites %s, which is not a well formed id" % (k, token))
+        for n in lines:
+            if n not in speakers:
+                faults.append("finding %d cites line %d, which is not in the transcript" % (k, n))
+        if quote and not quote_in_lines(call_read, lines, quote):
+            faults.append("the quote of finding %d is not in the lines it cites: %r" % (k, quote))
+        if mark in QUOTED_MARKS and not quote:
+            faults.append("finding %d is marked %s and quotes no words" % (k, mark))
+        if mark in COMMITMENT_MARKS + ("money or goods promised",):
+            if len(lines) != 1:
+                faults.append("finding %d is marked %s and must cite one line" % (k, mark))
+            elif speakers.get(lines[0]) != "adviser":
+                faults.append("finding %d is marked %s on line %d, which the adviser did not speak" % (k, mark, lines[0]))
+        rows.append({"mark": mark, "finding": finding, "lines": lines, "quote": quote,
+                     "source": ", ".join(t.upper() for t in tokens) or "-"})
+    for mark in ("reason", "outcome"):
+        count = sum(1 for r in rows if r["mark"] == mark)
+        if count != 1:
+            faults.append("the answer must have one finding marked %s, and it has %d" % (mark, count))
+    said = " ".join([note] + [r["finding"] for r in rows])
+    if re.search(PERSON, said, re.I):
+        faults.append("the answer names an employee, and a note names no adviser")
+    moods = [w for w in MOOD_WORDS if re.search(r"\b%s\b" % re.escape(w), said, re.I)]
+    if moods:
+        faults.append("the answer reads the caller's mood (%s), and a note does not" % ", ".join(moods))
+    if faults:
+        raise SystemExit("The call reader's answer is refused: %s. %s" % ("; ".join(faults), NOTHING))
+    return {"call": cid, "reason_code": reason, "outcome_code": outcome, "note": note, "findings": rows}
+
+
+def check_question(checked):
+    """The arguments of work_out_call_checks, from the checked answer: the records named, the commitment lines, the lines
+    promising money or goods, and every other id or code the answer cites."""
+    checked = _loaded(checked)
+    rows = checked["findings"]
+    records = []
+    for r in rows:
+        if r["mark"] == "record named":
+            for i in _ids(r["source"]):
+                if i[:4] in ("ORD-", "TKT-") and i not in records:
+                    records.append(i)
+    cited = []
+    for r in rows:
+        for i in _ids(r["source"]):
+            if i != checked["call"] and i not in records and i not in cited:
+                cited.append(i)
+    for code in (checked["reason_code"], checked["outcome_code"]):
+        if code not in cited:
+            cited.append(code)
+    return {"call_id": checked["call"], "records": records,
+            "commitment_lines": [r["lines"][0] for r in rows if r["mark"] in COMMITMENT_MARKS],
+            "money_lines": [r["lines"][0] for r in rows if r["mark"] == "money or goods promised"],
+            "cited_ids": cited}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+call_read = {{n_get_call_transcript}}
+codes = {{n_list_call_codes}}
+answer = r'''$n_call_reader.text'''
+checked = check_answer(answer, call_read, codes, "$n_find_the_call.result")
+print(json.dumps(check_question(checked)), end="")
