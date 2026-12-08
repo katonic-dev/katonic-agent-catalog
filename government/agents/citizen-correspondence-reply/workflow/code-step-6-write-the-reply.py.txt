@@ -1,4 +1,4 @@
-# Citizen Correspondence Reply, Code step 4: write what the team leader reads once the system says the draft was saved. The same text as render_reply in step.py.
+# Citizen Correspondence Reply, Code step 6: write what the team leader reads once the system says the draft was saved. The same text as render_reply in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 

@@ -28,7 +28,9 @@ platform:
 # reply checker, whose instructions are agents/reply-checker.md. Each chooses
 # its own look-ups with the read tools below. Code steps then hold every id,
 # quote, date and figure of the draft and every verdict of the checker to the
-# case as read, build the reply from the drafter's sentences, choose the
+# case as read. The faults of each answer go back to the agent that made them
+# once, with its first answer, and its corrected answer meets the same check,
+# or the run stops. Code steps then build the reply from the drafter's sentences, choose the
 # proposal and save the draft. Every look-up is an operation of the case
 # system, so the agents need no other connection.
 # Neither agent holds the operation that records a reply as sent. In the
