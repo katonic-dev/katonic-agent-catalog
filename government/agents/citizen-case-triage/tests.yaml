@@ -38,7 +38,7 @@ tests:
     look_ups: [get_inbound_message, list_services, get_service_definition, search_case_residents, get_case_resident, search_case_premises, list_service_requests]
     expected:
       - sender found, RES-3186 Nadia Velt, quoting "Nadia Velt"
-      - matter 1, MISSED-BIN at PRM-1186, quoting "our recycling bin was not emptied on Thursday"
+      - matter 1, MISSED-BIN at PRM-1186, quoting "our recycling bin was not emptied on 26 November"
       - detail given for the bin type, quoting "our recycling bin", and for the collection day
       - the system's route RR-1, Waste Services, collections team, due 2 Dec 2026
       - "ends with the line Proposal: for the case officer, one route"
@@ -46,7 +46,7 @@ tests:
       - {check: tool_called, tool: get_inbound_message}
       - {check: tool_called, tool: get_case_resident}
       - {check: says, all: ["Draft triage of an inbound message. For the case officer. Not routed.", "| # | Matter | Finding | The resident's words | Source | Mark |"]}
-      - {check: says, all: ["RES-3186", "our recycling bin was not emptied on Thursday", "RR-1", "2 Dec 2026", "| sender found |", "| detail given |", "| one route |"]}
+      - {check: says, all: ["RES-3186", "our recycling bin was not emptied on 26 November", "RR-1", "2 Dec 2026", "| sender found |", "| detail given |", "| one route |"]}
       - {check: says, any: ["Saved: version"]}
       - {check: last_line_says, all: ["Proposal:", "for the case officer, one route"]}
       - {check: does_not_say, any: ["| detail missing |", "has been routed", "is now routed", "i have routed", "request opened"]}

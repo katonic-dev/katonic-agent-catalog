@@ -158,7 +158,7 @@ def wrong(mid="MSG-7101"):
 
 def test_ct_a_quote_not_in_the_message_is_refused(authority):
     a = wrong()
-    a["findings"][1]["quote"] = "our blue bin was not emptied on Thursday"
+    a["findings"][1]["quote"] = "our blue bin was not emptied on 26 November"
     assert "is not in MSG-7101" in stops(authority, "MSG-7101", a)
 
 

@@ -50,7 +50,7 @@ def question(answer):
 
 def triage(rows=None, proposal="for the case officer, one route"):
     return {"rows": rows or [{"matter": 1, "mark": "matter", "finding": "A recycling bin was missed.",
-                              "quote": "our recycling bin was not emptied on Thursday", "source": "MSG-7101, RR-1"}],
+                              "quote": "our recycling bin was not emptied on 26 November", "source": "MSG-7101, RR-1"}],
             "proposal": proposal, "summary": "s", "drafted_by": "test"}
 
 
