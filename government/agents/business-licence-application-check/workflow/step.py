@@ -1,26 +1,32 @@
 """Business Licence Application Check, the code steps of the workflow. Plain Python, standard library only.
 
-The authority's licensing system already does the whole of this job but the writing. One read of a licence application
-for checking gives every licence rule LR-1 to LR-9 measured, each with its standing (met, not met, disagree, rules
-silent), its source and the system's sentence with its figures, dates and ids, and the premises with the system's
-sentence. So code writes every row and every line of the summary from those fields and sentences, and the workflow has
-no model step.
+Two model agents do the reading and the judgment. The document reader reads every document of the application and gives
+the facts of each, with the words they come from. The records and rules checker is given those facts, pulls the records
+each rule needs and writes, for each rule LR-1 to LR-9, its finding in words, the mark, the records it rests on and the
+words it quotes. Code holds both answers to what was read, and the licensing system works out every date, day and fee.
 
-find_application_id(message)        the one licence application id in the message
-checked_read(case, asked_for)       holds the read to the application asked for, or stops
-check_rows(case)                    the rows of the table, one for each rule in the system's order
-proposal(case)                      the one proposal, by the first rule of the instructions that holds
-save_body(case)                     the arguments of save_licence_application_check
-render_reply(case, saved)           the reply, in the shape the agent's instructions set
+find_application_id(message)                       the one licence application id in the message
+checked_file(file, asked_for)                      holds the read of the application to the one asked for, or stops
+parse_answer(answer, what)                         a model agent's answer as a dict
+check_facts(file, answer)                          holds the reader's facts to the documents' words; the checker's message
+                                                   and the question for the figures
+check_finding(file, checked, answer, figures)      holds the checker's finding to the records, the quotes and the figures
+proposal(rows)                                     the one proposal, by the first rule that holds
+save_body(file, checked, answer, figures)          the arguments of save_licence_application_check
+render_reply(file, checked, answer, figures, saved)  the reply
 
-case is what get_licence_application_check returns and saved what save_licence_application_check returns. A function
-that cannot go on stops with one plain sentence (SystemExit), and the step after it does not run.
+file is what get_licence_application_file returns with the words of every document, checked what check_facts gives,
+figures what work_out_licence_figures returns and saved what save_licence_application_check returns. A function that
+cannot go on stops with one plain sentence (SystemExit), and the step after it does not run.
 """
 import json
 import re
 import sys
 
 APPLICATION_ID = r"\bLAP-\d{4}\b"
+RECORD_ID = re.compile(r"^(?:LAP-\d{4}|LAD-\d{4}-\d{1,2}|BUS-\d{4}|RES-\d{4}|PRM-\d{4}|OWE-\d{4}|LIC-\d{4}|INR-\d{4}"
+                       r"|HC-\d{4}-[A-Z]|LR-[1-9])$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
 AUTHOR = "Business Licence Application Check (workflow form)"
 NOTHING = "Nothing was prepared or saved."
 HEADING = "Draft licence application check. For the licensing officer. Not issued."
@@ -29,10 +35,33 @@ NOT_MET = "for the licensing officer to decide, a rule not met"
 DOCUMENTS = "back to the applicant for documents"
 DISAGREE = "for the licensing officer, the records disagree"
 SILENT = "for the licensing manager, the rules do not cover it"
-STANDINGS = ("met", "not met", "disagree", "rules silent")
-READ_KEYS = ("id", "status", "business_id", "applicant_resident_id", "licence_kind", "activity", "premises_described",
-             "floor_area_sqm", "fee_paid_usd", "added_by_the_authority")
-WORKED_KEYS = ("submitted_written_out", "business", "owner", "premises_sentence", "rule_measures")
+MARKS = ("met", "not met", "disagree", "rules silent")
+DIFFER = "The reading and the sum differ."
+RULE_TITLES = {"LR-1": "Documents held and in date", "LR-2": "The zone allows the activity", "LR-3": "Heritage consent",
+               "LR-4": "The applicant is the owner", "LR-5": "No money owed past due",
+               "LR-6": "No revocation in 24 months", "LR-7": "A passed inspection in 12 months", "LR-8": "The fee",
+               "LR-9": "The premises"}
+FOOD = "food business licence"
+KINDS = (FOOD, "general trading licence", "light industrial licence")
+ID_DOC, LEASE, INSURANCE = "proof of identity of the owner", "lease or title", "public liability insurance"
+HYGIENE, PLAN, WASTE = "food hygiene certificate of the person in charge", "floor plan", "waste disposal contract"
+FACTS = {  # (the facts every document of the kind gives, the facts it may give besides)
+    ID_DOC: (("name", "number", "expiry"), ()),
+    LEASE: (("landlord", "tenant", "premises", "use", "area", "expiry"), ("starts",)),
+    INSURANCE: (("insured", "policy", "premises", "expiry"), ("starts",)),
+    HYGIENE: (("name", "premises", "issued", "expiry"), ()),
+    PLAN: (("premises", "room", "total"), ()),
+    WASTE: (("customer", "premises", "expiry"), ("starts",)),
+}
+DATE_FACTS = ("expiry", "starts", "issued")
+NUMBER_FACTS = ("area", "room", "total")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "status", "submitted_written_out", "business_id", "business_name", "applicant_resident_id",
+             "applicant_name", "licence_kind", "activity", "premises_id", "premises_address", "premises_described",
+             "floor_area_sqm", "fee_paid_usd", "documents")
 
 
 def _loaded(value):
@@ -55,6 +84,53 @@ def _cell(text):
     return _plain(text).lstrip("- ") or "-"
 
 
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
 def find_application_id(message):
     """The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
     builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
@@ -65,108 +141,436 @@ def find_application_id(message):
     return found[0]
 
 
-def checked_read(case, asked_for=""):
-    """The read of the licence application for checking, held to the application asked for and to the parts the check
-    is written from."""
-    case = _loaded(case)
-    if not isinstance(case, dict) or not case.get("id"):
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
         raise SystemExit("The read of the licence application did not come back as one application. %s" % NOTHING)
-    if asked_for and case["id"] != asked_for:
-        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, case["id"], NOTHING))
-    worked = case.get("added_by_the_authority") or {}
-    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
     if missing:
-        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
-    odd = [r.get("rule") for r in worked["rule_measures"] if r.get("standing") not in STANDINGS]
-    if not worked["rule_measures"] or odd:
-        raise SystemExit("The read of %s gives no rule, or a rule with a standing the check does not know: %s. %s"
-                         % (case["id"], ", ".join(map(str, odd)) or "none", NOTHING))
-    return case
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
 
 
-def _row(rule, shows, source, mark):
-    return {"rule": _plain(rule), "what_the_application_shows": _cell(shows), "source": _cell(source), "mark": mark}
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
 
 
-def check_rows(case):
-    """One row for each rule, in the system's order, from the system's standing, source and sentence."""
-    return [_row("%s %s" % (m["rule"], m["title"]), _sentence(m["sentence"]), m.get("source"), m["standing"])
-            for m in case["added_by_the_authority"]["rule_measures"]]
+def _number(value):
+    try:
+        return float(str(value).replace(",", ""))
+    except ValueError:
+        return None
 
 
-def proposal(case):
-    """The first of the instructions' five proposals that holds."""
-    measures = case["added_by_the_authority"]["rule_measures"]
-    marks = [m["standing"] for m in measures]
+def _form(file):
+    """The application form as the records and rules checker is given it."""
+    premises = ("%s, %s" % (file["premises_id"], file["premises_address"]) if file["premises_id"] else
+                "none named; the applicant means to trade at %s" % (file["premises_described"] or "no place given"))
+    return {"id": file["id"], "status": file["status"], "submitted": file["submitted_written_out"],
+            "business": "%s %s" % (file["business_id"], file["business_name"] or ""),
+            "applicant": "%s %s" % (file["applicant_resident_id"], file["applicant_name"] or ""),
+            "kind": file["licence_kind"], "activity": file["activity"], "premises": premises,
+            "area": file["floor_area_sqm"], "fee": file["fee_paid_usd"], "says": file.get("applicant_says", "")}
+
+
+def check_facts(file, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once with the facts of its kind; every quote is in its document; every value stands in its quote; a date is a date
+    and an area a number; every note quotes its document. Gives the facts, the notes, the question for the system's
+    figures and the message for the records and rules checker. Any fault stops the run before anything is saved."""
+    file, answer = _loaded(file), parse_answer(answer, "The reading of the documents")
+    held = {d["document_id"]: d for d in file["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", file["id"]))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        kind, text = held[did]["document"], held[did]["text"]
+        need, may = FACTS.get(kind, ((), ()))
+        facts, named = [], []
+        for fact in item.get("facts") if isinstance(item.get("facts"), list) else []:
+            fact = fact if isinstance(fact, dict) else {}
+            name, value, quote = _bare(fact.get("fact")).lower(), fact.get("value"), fact.get("quote") or ""
+            if name not in need + may:
+                faults.append("%s is not a fact of a %s (%s)" % (name or "a fact with no name", kind, did))
+                continue
+            if name != "room" and name in named:
+                faults.append("%s gives %s twice" % (did, name))
+                continue
+            named.append(name)
+            if value is None or _plain(value) == "":
+                if _bare(quote):
+                    faults.append("%s gives no %s but quotes words for it" % (did, name))
+                facts.append({"fact": name, "value": None, "quote": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for %s of %s is not in the document" % (name, did))
+                continue
+            if name in DATE_FACTS:
+                iso = read_date(value)
+                if iso is None:
+                    faults.append("%s of %s is not a date: %s" % (name, did, _plain(value)))
+                    continue
+                if iso not in figures_in(quote)[0]:
+                    faults.append("the %s given for %s is not the date its quote gives" % (name, did))
+                    continue
+                value = iso
+            elif name in NUMBER_FACTS:
+                number = _number(value)
+                if number is None or number not in figures_in(quote)[1]:
+                    faults.append("the %s given for %s is not a figure its quote gives" % (name, did))
+                    continue
+                value = number
+            elif _bare(value).lower() not in _plain(quote).lower():
+                faults.append("the %s given for %s is not in its quote" % (name, did))
+                continue
+            facts.append({"fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                          "quote": _bare(quote)})
+        lacking = [n for n in need if n not in named]
+        if lacking:
+            faults.append("%s gives no %s" % (did, ", ".join(lacking)))
+        docs.append({"document": did, "kind": kind, "facts": facts})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        did = _bare(note.get("document")).upper()
+        if did not in held:
+            faults.append("a note names %s, which is not a document of %s" % (did or "no document", file["id"]))
+        elif not _in(note.get("quote"), held[did]["text"]):
+            faults.append("the quote of a note on %s is not in the document" % did)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % did)
+        else:
+            notes.append({"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused, so nothing was saved: %s."
+                         % (file["id"], "; ".join(faults)))
+    order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+    ends = [{"document_id": d["document"], "expires_on": f["value"]} for d in docs for f in d["facts"]
+            if f["fact"] == "expiry" and f["value"]]
+    areas = ([{"by": "the application form", "floor_area_sqm": file["floor_area_sqm"]}]
+             if file["floor_area_sqm"] is not None else [])
+    areas += [{"by": "the stated total of %s" % d["document"], "floor_area_sqm": f["value"]} for d in docs
+              for f in d["facts"] if f["fact"] == "total" and f["value"] is not None]
+    rooms = [{"document_id": d["document"], "room": _bare(f["quote"].split(":")[0]), "area_sqm": f["value"]}
+             for d in docs for f in d["facts"] if f["fact"] == "room" and f["value"] is not None]
+    given_to_checker = {"application": _form(file), "documents": docs, "notes": notes}
+    message = ("Check licence application %s against the licence rules LR-1 to LR-9. The application form and the facts "
+               "read off its documents, each held to the document's words, are in this JSON object:\n%s"
+               % (file["id"], json.dumps(given_to_checker, ensure_ascii=False)))
+    return {"application_id": file["id"], "documents": docs, "notes": notes, "ask_documents": ends,
+            "ask_floor_areas": areas, "ask_rooms": rooms, "message": message}
+
+
+def _held_ids(file, figures):
+    seen = figures.get("records_read") or {}
+    ids = {file["id"], file["business_id"], file["applicant_resident_id"], file["premises_id"]}
+    ids |= {d["document_id"] for d in file["documents"]} | set(RULE_TITLES)
+    for key in ("business_id", "owner_resident_id", "business_premises_id", "premises_named"):
+        ids.add(seen.get(key))
+    for key in ("licences", "inspections", "money_owed"):
+        ids |= set(seen.get(key) or [])
+    ids |= {c.get("reference") for c in seen.get("heritage_consents") or [] if isinstance(c, dict)}
+    return {x for x in ids if x}
+
+
+def _records(file, checked, figures):
+    """The text of each record the check may name, by id, so that a figure in a finding can be held to it."""
+    out = {}
+
+    def add(ident, value):
+        out.setdefault(ident, []).append(json.dumps(value, ensure_ascii=False))
+
+    form = {k: v for k, v in file.items() if k != "documents"}
+    add(file["id"], form)
+    add(file["id"], figures.get("fees"))
+    add(file["id"], figures.get("rooms"))
+    for d in checked["documents"]:
+        add(d["document"], d["facts"])
+    for d in figures.get("documents") or []:
+        add(d["document_id"], d)
+    for r in figures.get("rooms") or []:
+        add(r["document_id"], r)
+    for r in (figures.get("fees") or {}).get("readings") or []:
+        for ident in re.findall(r"LAD-\d{4}-\d{1,2}", r.get("by", "")):
+            add(ident, r)
+    for o in figures.get("money_owed") or []:
+        add(o["id"], o)
+    for c in (figures.get("records_read") or {}).get("heritage_consents") or []:
+        if isinstance(c, dict) and c.get("reference"):
+            add(c["reference"], c)
+    for part in ("revocations", "inspections"):
+        for x in (figures.get(part) or {}).get("items") or []:
+            add(x["id"], x)
+    return out
+
+
+def _rule_figures(rule, figures):
+    """The figures a rule turns on as a whole: the windows, the debts, the documents' dates, the fee table."""
+    part = {"LR-1": figures.get("documents"), "LR-5": figures.get("money_owed"), "LR-6": figures.get("revocations"),
+            "LR-7": figures.get("inspections"), "LR-8": figures.get("fees")}.get(rule)
+    return [json.dumps([figures.get("day_of_the_check"), figures.get("day_of_the_check_iso"), part], ensure_ascii=False)]
+
+
+def system_marks(file, figures):
+    """What the system's figures say of the rules that turn on a date or a fee, with the system's sentences. A rule whose
+    standing is not settled by a figure alone is left out."""
+    kind = file["licence_kind"]
+    out = {}
+    late = [d for d in figures.get("documents") or [] if d.get("in_date") is False]
+    if kind in KINDS and late:
+        out["LR-1"] = ("not met", " ".join(d["sentence"] for d in late))
+    past = [o for o in figures.get("money_owed") or [] if o.get("past_due")]
+    out["LR-5"] = (("not met", " ".join(o["sentence"] for o in past)) if past else
+                   ("met", "No money owed by the business or its owner is past its due date."))
+    inside = [x for x in (figures.get("revocations") or {}).get("items") or [] if x.get("inside_the_window")]
+    out["LR-6"] = (("not met", " ".join(x["sentence"] for x in inside)) if inside else
+                   ("met", "No licence of the owner was revoked inside the window of 24 months."))
+    if kind == FOOD and file["premises_id"]:
+        passed = [x for x in (figures.get("inspections") or {}).get("items") or []
+                  if x.get("inside_the_window") and x.get("outcome") == "passed"]
+        out["LR-7"] = (("met", passed[0]["sentence"]) if passed else
+                       ("not met", "No passed inspection of %s falls inside the window of 12 months." % file["premises_id"]))
+    elif kind in KINDS and kind != FOOD:
+        out["LR-7"] = ("met", "LR-7 asks for an inspection only for a food business licence.")
+    elif kind not in KINDS:
+        out["LR-7"] = ("rules silent", "The rules name no licence kind called %s." % kind)
+    fees = figures.get("fees") or {}
+    readings = fees.get("readings") or []
+    if not fees.get("in_the_fee_table"):
+        out["LR-8"] = ("rules silent", fees.get("sentence") or "The fee table names no such licence kind.")
+    elif readings:
+        said = " ".join(r["sentence"] for r in readings)
+        if len({r["fee_usd"] for r in readings}) > 1:
+            out["LR-8"] = ("disagree", said)
+        else:
+            out["LR-8"] = ("met" if readings[0]["fee_usd"] == fees.get("fee_paid_usd") else "not met", said)
+    return out
+
+
+def check_finding(file, checked, answer, figures):
+    """The checker's answer held to the records: the application is the one read; every rule LR-1 to LR-9 is answered
+    once; every mark is one of the four; every source is a well formed id the system returned in this run; every quote
+    is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
+    system's figures for the rule, and every figure in a question in the run's reads. Any of these faults stops the run.
+    A mark on a date or fee rule that the system's figures contradict is not a fault: the row is marked disagree and
+    says that the reading and the sum differ, for the officer. Gives the rows in order and the questions."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    answer = parse_answer(answer, "The check of the rules")
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
+    records, sums = _records(file, checked, figures), system_marks(file, figures)
+    faults, rows = [], {}
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the check is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("rules")
+    if not isinstance(given, list):
+        faults.append("the check must give the rules as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        rule = _bare(item.get("rule")).upper()
+        if rule not in RULE_TITLES:
+            faults.append("%s is not a licence rule" % (rule or "a row with no rule"))
+            continue
+        if rule in rows:
+            faults.append("%s is answered twice" % rule)
+            continue
+        mark = _bare(item.get("mark")).lower().replace("_", " ")
+        finding = _plain(item.get("finding"))
+        here = []
+        if mark not in MARKS:
+            here.append("the mark of %s is %s, which is not one of the four" % (rule, _plain(item.get("mark")) or "empty"))
+        if not finding:
+            here.append("%s has no finding" % rule)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % rule)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (rule, s))
+            elif s not in held:
+                here.append("%s names %s, which the system does not hold for this application" % (rule, s))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            did = _bare(q.get("document")).upper()
+            if did not in texts:
+                here.append("%s quotes %s, which is not a document of %s" % (rule, did or "no document", file["id"]))
+            elif not _in(q.get("words"), texts[did]):
+                here.append("a quote of %s is not in %s" % (rule, did))
+            else:
+                quotes.append({"source": did, "words": _bare(q["words"])})
+        if not here:
+            known = [q["words"] for q in quotes] + _rule_figures(rule, figures)
+            for s in sources:
+                known += records.get(s, [])
+            dates, numbers = figures_in(" ".join(known))
+            said_dates, said_numbers = figures_in(finding)
+            stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+            if stray:
+                here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
+        if here:
+            faults += here
+            rows[rule] = None
+            continue
+        row = {"rule": "%s %s" % (rule, RULE_TITLES[rule]), "finding": _sentence(finding), "sources": sources,
+               "quotes": quotes, "mark": mark}
+        if rule in sums and sums[rule][0] != mark:
+            row["finding"] = "%s The reading marks %s %s: %s The system's figures give %s: %s" % (
+                DIFFER, rule, mark, _sentence(finding), sums[rule][0], _sentence(sums[rule][1]))
+            row["mark"], row["differs"] = "disagree", True
+        rows[rule] = row
+    faults += ["%s is missing" % r for r in RULE_TITLES if r not in rows]
+    questions = []
+    if isinstance(answer.get("questions"), list):
+        everything = figures_in(" ".join(sum(records.values(), [])) + json.dumps(figures) + " ".join(texts.values()))
+        for q in answer["questions"]:
+            q = _plain(q)
+            if not q:
+                continue
+            d, n = figures_in(q)
+            if d - everything[0] or n - everything[1]:
+                faults.append("a question for the applicant gives a figure found in no record of the run")
+            questions.append(_sentence(q))
+    if faults:
+        raise SystemExit("The check of the rules of %s was refused, so nothing was saved: %s."
+                         % (file["id"], "; ".join(dict.fromkeys(faults))))
+    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}
+
+
+def proposal(rows):
+    """The first of the five proposals that holds."""
+    marks = [r["mark"] for r in rows]
     if "rules silent" in marks:
         return SILENT
     if "disagree" in marks:
         return DISAGREE
-    not_met = [m["rule"] for m in measures if m["standing"] == "not met"]
+    not_met = [r["rule"].split()[0] for r in rows if r["mark"] == "not met"]
     if not_met == ["LR-1"]:
         return DOCUMENTS
     return NOT_MET if not_met else ALL_MET
 
 
-def summary_lines(case):
-    """At most five lines; the Saved line is the last and is written once the system has said the draft was saved."""
-    worked = case["added_by_the_authority"]
-    business, owner = worked["business"], worked["owner"] or {}
+def summary_lines(file, checked, found):
+    """At most six lines; the Saved line is written after them once the system has said the draft was saved."""
+    rows = found["rows"]
     lines = ["%s: %s %s, applicant %s %s, %s for %s, submitted %s; %s." % (
-        case["id"], business["id"], business["trading_name"], case["applicant_resident_id"], owner.get("name", ""),
-        case["licence_kind"], case["activity"], worked["submitted_written_out"], case["status"])]
-    premises = _sentence(worked["premises_sentence"])
-    if not case.get("premises_id") and case.get("premises_described"):
-        premises += " The applicant means to trade at %s." % _plain(case["premises_described"])
-    if case["floor_area_sqm"]:
-        area = "The application form gives %s square metres" % case["floor_area_sqm"]
-    else:
-        area = "The application form gives no floor area"
-    lines.append("%s %s; the fee paid is USD %s." % (premises, area, case["fee_paid_usd"]))
-    open_rules = [m for m in worked["rule_measures"] if m["standing"] != "met"]
-    lines.append(" ".join("%s %s: %s" % (m["rule"], m["standing"], _sentence(m["sentence"])) for m in open_rules)
-                 or "Every rule is met by the system's measure.")
+        file["id"], file["business_id"], file["business_name"] or "", file["applicant_resident_id"],
+        file["applicant_name"] or "", file["licence_kind"], file["activity"], file["submitted_written_out"], file["status"])]
+    where = ("Premises named: %s, %s." % (file["premises_id"], file["premises_address"]) if file["premises_id"] else
+             "No premises named; the applicant means to trade at %s." % (file["premises_described"] or "no place given"))
+    area = ("the application form gives %s square metres" % file["floor_area_sqm"] if file["floor_area_sqm"] is not None
+            else "the application form gives no floor area")
+    lines.append("%s The %s; the fee paid is USD %s." % (where, area, "{:,}".format(file["fee_paid_usd"])))
+    open_rules = ["%s %s" % (r["rule"].split()[0], r["mark"]) for r in rows if r["mark"] != "met"]
+    lines.append("Rules: " + "; ".join(open_rules) + "; every other rule met." if open_rules else
+                 "Every rule is met by the reading and the system's figures.")
+    differ = [r["rule"].split()[0] for r in rows if r.get("differs")]
+    if differ:
+        lines.append("The reading and the sum differ on %s: the licensing officer sees both." % ", ".join(differ))
+    if checked["notes"]:
+        lines.append("Noted in the documents: " + " ".join('%s: "%s" %s' % (n["document"], n["quote"], n["note"])
+                                                             for n in checked["notes"]))
     decides = {ALL_MET: "The licensing officer decides on the application.",
                NOT_MET: "The licensing officer decides on the application with the rules that are not met.",
                DOCUMENTS: "The applicant is asked for the documents; the licensing officer decides once they are in.",
                DISAGREE: "The licensing officer settles which record is right; neither is chosen.",
                SILENT: "The licensing manager decides how an application the rules do not cover is handled."}
-    lines.append(decides[proposal(case)])
+    lines.append(decides[proposal(rows)])
     return [_plain(line) for line in lines]
 
 
-def save_body(case):
+def save_body(file, checked, answer, figures):
     """The arguments of save_licence_application_check: the application's id, which the tool puts in the path, then each
-    field of the body by itself."""
-    case = _loaded(case)
-    return {"application_id": case["id"], "rows": check_rows(case), "proposal": proposal(case),
-            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
+    field of the body by itself. A row's quotes and the questions are sent only where there are any."""
+    file, checked = _loaded(file), _loaded(checked)
+    found = check_finding(file, checked, answer, figures)
+    rows = []
+    for r in found["rows"]:
+        row = {"rule": r["rule"], "what_the_application_shows": _cell(r["finding"]), "source": "; ".join(r["sources"]),
+               "mark": r["mark"]}
+        if r["quotes"]:
+            row["quotes"] = r["quotes"]
+        rows.append(row)
+    body = {"application_id": file["id"], "rows": rows, "proposal": proposal(found["rows"]),
+            "summary": "\n".join(summary_lines(file, checked, found)), "drafted_by": AUTHOR}
+    if found["questions"]:
+        body["questions_for_the_applicant"] = found["questions"]
+    return body
 
 
-def render_reply(case, saved):
-    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
-    case, saved = _loaded(case), _loaded(saved)
-    body = save_body(case)
+def render_reply(file, checked, answer, figures, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    file, checked, saved = _loaded(file), _loaded(checked), _loaded(saved)
+    body = save_body(file, checked, answer, figures)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The licensing system did not say that the check of %s was saved. No reply was written. %s"
-                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+                         % (file["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
     kept = {k: v for k, v in body.items() if k not in ("application_id", "drafted_by")}
-    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+    if (any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR
+            or ("questions_for_the_applicant" not in body and draft.get("questions_for_the_applicant"))):
         raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
-                         "Read the checks on the application before relying on any of them." % (case["id"], draft["version"]))
-    out = ["Summary"] + summary_lines(case) + [
+                         "Read the checks on the application before relying on any of them." % (file["id"], draft["version"]))
+    found = check_finding(file, checked, answer, figures)
+    out = ["Summary"] + summary_lines(file, checked, found) + [
         "Saved: version %s of the check is saved as a draft. The application is unchanged." % draft["version"],
         "", HEADING, "", "| # | Rule | What the application shows | Source | Mark |", "|---|---|---|---|---|"]
-    out += ["| %d | %s | %s | %s | %s |" % (n, r["rule"], r["what_the_application_shows"], r["source"], r["mark"])
-            for n, r in enumerate(body["rows"], start=1)]
+    for n, r in enumerate(body["rows"], start=1):
+        shown = r["what_the_application_shows"] + "".join(' Quoted from %s: "%s".' % (q["source"], _plain(q["words"]))
+                                                          for q in r.get("quotes", []))
+        out.append("| %d | %s | %s | %s | %s |" % (n, r["rule"], _cell(shown), _cell(r["source"]), r["mark"]))
+    if body.get("questions_for_the_applicant"):
+        out += ["", "Questions for the applicant:"] + ["- " + q for q in body["questions_for_the_applicant"]]
     return "\n".join(out + ["", "Proposal: " + body["proposal"]])
 
 
 if __name__ == "__main__":
-    # py step.py case.json                              prints the arguments of the save
-    # py step.py "a message that names LAP-5101"        prints the application id
-    if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
-        print(json.dumps(save_body(checked_read(json.load(open(sys.argv[1], encoding="utf-8")))), indent=1))
+    # py step.py "a message that names LAP-5101"                     prints the application id
+    # py step.py file.json reading.json                               prints what check_facts gives
+    # py step.py file.json checked.json check.json figures.json       prints the arguments of the save
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0].endswith(".json"):
+        print(json.dumps(check_facts(checked_file(json.load(open(args[0], encoding="utf-8"))),
+                                     json.load(open(args[1], encoding="utf-8"))), indent=1))
+    elif len(args) == 4 and args[0].endswith(".json"):
+        loaded = [json.load(open(a, encoding="utf-8")) for a in args]
+        print(json.dumps(save_body(checked_file(loaded[0]), *loaded[1:]), indent=1))
     else:
-        print(find_application_id(" ".join(sys.argv[1:])))
+        print(find_application_id(" ".join(args)))

@@ -215,7 +215,7 @@ def test_lap_5101_the_certificate_ran_out_18_days_before_the_check(client):
     assert d["sentence"] == ("LAD-5101-4, the food hygiene certificate of the person in charge, ends on 12 Nov 2026, 18 days "
                              "before the day of the check, 30 Nov 2026: not in date.")
     assert fig["money_owed"][0]["sentence"] == "OWE-1501, a fine of USD 150 due 14 Aug 2026, was paid on 10 Aug 2026: not past due."
-    assert fig["inspections"]["items"][0]["inside_the_window"] is True and fig["records_read"]["heritage_consents"] == ["HC-1104-A"]
+    assert fig["inspections"]["items"][0]["inside_the_window"] is True and fig["records_read"]["heritage_consents"][0]["reference"] == "HC-1104-A"
 
 
 def test_lap_5102_a_debt_due_today_and_a_revocation_a_day_early_do_not_count(client):
