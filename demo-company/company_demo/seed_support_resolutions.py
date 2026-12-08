@@ -2,7 +2,8 @@
 
 Tickets TKT-4121 to TKT-4125 (replies to draft), TKT-4151 to TKT-4157 (escalation), TKT-4161 to TKT-4166 (the complaints'
 tickets); calls CALL-4354, CALL-4361 and CALL-4364; orders ORD-4511, ORD-4521 to ORD-4525, ORD-4531 to ORD-4537 and
-ORD-4561 to ORD-4566; refund requests RFD-4601 to RFD-4607 and RFD-4611; complaints CMP-4701 to CMP-4706; the rules RD-,
+ORD-4561 to ORD-4566; refund requests RFD-4601 to RFD-4607 and RFD-4611; complaints CMP-4701 to CMP-4706, each with its
+letter LTR-4701 to LTR-4706 (seed_support_complaint_letters.py); the rules RD-,
 ES-, CM- and RF-. Arrival: refund-requested.
 """
 
@@ -11,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import at, d_ago, long_date
+from .seed_support_complaint_letters import letters
 from .seed_support_common import conversation, ev, hist, line, merge, msg, order, promise, say, ticket
 
 RULE_TEXT = {
@@ -35,8 +37,12 @@ RULE_TEXT = {
     "CM-1": "A complaint is acknowledged within 3 calendar days of its receipt (3 days included).",
     "CM-2": "The final response is due 21 calendar days after receipt. The system gives the date and the days left; a date before the company's date has passed.",
     "CM-3": "The timeline is every message, call and history entry of the complaint's ticket in date order.",
-    "CM-4": "Each point raised names the records behind it. Each record held is found; a record named and not held is nothing found.",
-    "CM-5": "A goodwill credit up to and including USD 250.00 is the complaints handler's to give; above it, the customer service lead's. A refund follows the refund rules RF-1 to RF-9.",
+    "CM-4": "Each point the customer's letter raises is answered from the records. A point a record the support system "
+            "holds supports is found; a point no record it holds supports, or one that names a record it does not hold, is "
+            "nothing found.",
+    "CM-5": "A goodwill credit up to and including USD 250.00 is the complaints handler's to give; above it, the customer "
+            "service lead's. With it, the customer's goodwill credits in the 365 days stay within USD 1,500.00 (GW-2); above "
+            "that, the customer service lead's. A refund follows the refund rules RF-1 to RF-9.",
     "CM-6": "The complaints handler is not the person the complaint is about. The same person is named as a control point.",
     "CM-7": "The final response tells the customer that it may refer the complaint to the Meridia Trade Disputes Service within 6 months of the final response, in the words of KB-31.",
     "CM-8": "The rules cover complaints about the company and its staff. A complaint about a subcontractor's staff (a vendor in the register): the rules hold nothing on it, and the system says so.",
@@ -170,36 +176,34 @@ def tickets(t: date) -> dict:
                         hist(t, 4, "15:00", "EMP-3387", "resolved"), hist(t, 2, "10:00", "CNT-2634", "reopened")]),
         # the complaints' tickets
         ticket(t, "TKT-4161", "CUS-609", "CNT-2615", "email", (6, "10:00"), "EMP-3382", "Complaint: late delivery of ORD-4561",
-               "A complaint about the delivery of ORD-4561.", "delivery", "one order", "normal", "open", owner="EMP-3382",
+               "A formal complaint by letter, LTR-4701.", "delivery", "one order", "normal", "open", owner="EMP-3382",
                team="Complaints", order_id="ORD-4561", first_response=(5, "09:30"),
-               messages=[msg(t, 6, "10:00", "CNT-2615", "This is a formal complaint. ORD-4561 arrived late, the pallets "
-                             "were left outside our locked gate, and nobody called back as promised."),
+               messages=[msg(t, 6, "10:00", "CNT-2615", "Please find our formal complaint attached.", letter_id="LTR-4701"),
                          msg(t, 5, "09:30", "EMP-3382", "We have received your complaint and will reply in full.", "out",
                              acknowledgement=True)],
                history=[hist(t, 5, "09:30", "EMP-3382", "acknowledged")]),
         ticket(t, "TKT-4162", "CUS-602", "CNT-2603", "email", (25, "14:00"), "EMP-3382", "Complaint: invoiced for valves not delivered",
-               "Invoiced for 12 valves of ORD-4562 that were not delivered.", "invoice and account", "one order", "normal",
+               "A formal complaint by letter, LTR-4702.", "invoice and account", "one order", "normal",
                "open", owner="EMP-3382", team="Complaints", order_id="ORD-4562", first_response=(20, "10:00"),
-               messages=[msg(t, 25, "14:00", "CNT-2603", "We complain that we were invoiced for 60 valves and received 48.")],
+               messages=[msg(t, 25, "14:00", "CNT-2603", "Please find our formal complaint attached.", letter_id="LTR-4702")],
                history=[hist(t, 20, "10:00", "EMP-3382", "acknowledged")]),
         ticket(t, "TKT-4164", "CUS-605", "CNT-2608", "email", (5, "11:00"), "EMP-3382", "Complaint: handling of a call",
-               "A complaint about how a call was handled.", "delivery", "a question", "normal", "open", owner="EMP-3382",
+               "A complaint by letter, LTR-4704.", "delivery", "a question", "normal", "open", owner="EMP-3382",
                team="Complaints", first_response=(4, "10:00"),
-               messages=[msg(t, 5, "11:00", "CNT-2608", "I complain about how my call on the missing pallet was handled.")],
+               messages=[msg(t, 5, "11:00", "CNT-2608", "Please find my complaint attached.", letter_id="LTR-4704")],
                history=[hist(t, 4, "10:00", "EMP-3382", "acknowledged")]),
         ticket(t, "TKT-4165", "CUS-606", "CNT-2611", "email", (10, "09:00"), "EMP-3382", "Complaint: repeat valve leaks",
-               "A complaint about repeat leaks after a visit.", "maintenance visit", "one order", "normal", "open",
+               "A formal complaint by letter, LTR-4705.", "maintenance visit", "one order", "normal", "open",
                owner="EMP-3382", team="Complaints", first_response=(10, "15:00"), site_address="Unit 7, Ferry Row Trade Park",
                asset_tag="GH-ZV-118",
-               messages=[msg(t, 10, "09:00", "CNT-2611", "We wish to complain: the valve has leaked after each visit."),
+               messages=[msg(t, 10, "09:00", "CNT-2611", "Please find our formal complaint attached.", letter_id="LTR-4705"),
                          msg(t, 6, "14:00", "EMP-3382", "We acknowledge your complaint and are looking into it.", "out",
                              acknowledgement=True)],
                history=[hist(t, 8, "10:00", "EMP-3382", "acknowledged")]),
         ticket(t, "TKT-4166", "CUS-620", "CNT-2627", "email", (3, "16:00"), "EMP-3382", "Complaint: the driver's conduct",
-               "A complaint about the driver who delivered ORD-4566.", "delivery", "one order", "normal", "open",
+               "A complaint by letter, LTR-4706.", "delivery", "one order", "normal", "open",
                owner="EMP-3382", team="Complaints", order_id="ORD-4566", first_response=(2, "09:00"),
-               messages=[msg(t, 3, "16:00", "CNT-2627", "We complain about the driver who delivered ORD-4566: he was rude "
-                             "to our staff and blocked the yard.")],
+               messages=[msg(t, 3, "16:00", "CNT-2627", "Please find our complaint attached.", letter_id="LTR-4706")],
                history=[hist(t, 2, "09:00", "EMP-3382", "acknowledged")]),
     ]
     return {"su_tickets": {x["id"]: x for x in k}}
@@ -254,33 +258,27 @@ def refunds(t: date) -> dict:
     return {"su_refund_requests": {x["id"]: x for x in r}}
 
 
-def complaint(t: date, cid: str, ticket_id: str, customer: str, contact: str, received: tuple, points: list, remedy: tuple,
-              about_employee: str | None = None, about_vendor: str | None = None) -> dict:
+def complaint(t: date, cid: str, ticket_id: str, customer: str, contact: str, received: tuple, letter_id: str,
+              remedy: tuple, about_employee: str | None = None, about_vendor: str | None = None) -> dict:
+    """A complaint as the register holds it once logged: the letter it came in, the remedy asked as logged, and who it is
+    about where that is a member of staff or a vendor. The points raised are in the letter only (LTR-), in the customer's
+    words; their right answers are seed_support_complaint_letters.POINTS, which no operation serves."""
     kind, amount = remedy
     return {"id": cid, "ticket_id": ticket_id, "customer_id": customer, "contact_id": contact,
-            "received_at": at(t, *received), "channel": "email", "handler_id": "EMP-3382",
-            "points": [{"point": p, "records": r} for p, r in points], "remedy": {"kind": kind, "amount": amount},
-            "about_employee_id": about_employee, "about_vendor_id": about_vendor, "state": "open"}
+            "received_at": at(t, *received), "channel": "email", "handler_id": "EMP-3382", "letter_id": letter_id,
+            "remedy": {"kind": kind, "amount": amount}, "about_employee_id": about_employee,
+            "about_vendor_id": about_vendor, "state": "open"}
 
 
 def complaints(t: date) -> dict:
     k = [
-        complaint(t, "CMP-4701", "TKT-4161", "CUS-609", "CNT-2615", (6, "10:00"),
-                  [("ORD-4561 arrived 4 days after the date promised", ["ORD-4561"]),
-                   ("The pallets were left outside the locked site gate", ["DN-66561"]),
-                   ("Nobody called back as promised", ["CALL-4361"])], ("goodwill credit", 250.00)),
-        complaint(t, "CMP-4702", "TKT-4162", "CUS-602", "CNT-2603", (25, "14:00"),
-                  [("Invoiced for 12 valves of ORD-4562 that were not delivered", ["ORD-4562"])], ("none", None)),
-        complaint(t, "CMP-4703", "TKT-4153", "CUS-604", "CNT-2606", (8, "11:00"),
-                  [("The engineer did not arrive for the booked visit, twice", ["TKT-4153", "JOB-7731"])],
-                  ("goodwill credit", 400.00)),
-        complaint(t, "CMP-4704", "TKT-4164", "CUS-605", "CNT-2608", (5, "11:00"),
-                  [("The call about the missing pallet was handled badly", ["CALL-4364"])], ("none", None),
+        complaint(t, "CMP-4701", "TKT-4161", "CUS-609", "CNT-2615", (6, "10:00"), "LTR-4701", ("goodwill credit", 250.00)),
+        complaint(t, "CMP-4702", "TKT-4162", "CUS-602", "CNT-2603", (25, "14:00"), "LTR-4702", ("none", None)),
+        complaint(t, "CMP-4703", "TKT-4153", "CUS-604", "CNT-2606", (8, "11:00"), "LTR-4703", ("goodwill credit", 400.00)),
+        complaint(t, "CMP-4704", "TKT-4164", "CUS-605", "CNT-2608", (5, "11:00"), "LTR-4704", ("none", None),
                   about_employee="EMP-3382"),
-        complaint(t, "CMP-4705", "TKT-4165", "CUS-606", "CNT-2611", (10, "09:00"),
-                  [("The zone valve leaked again after each visit", ["TKT-4131"])], ("none", None)),
-        complaint(t, "CMP-4706", "TKT-4166", "CUS-620", "CNT-2627", (3, "16:00"),
-                  [("The driver who delivered ORD-4566 was rude and blocked the yard", ["ORD-4566"])], ("none", None),
+        complaint(t, "CMP-4705", "TKT-4165", "CUS-606", "CNT-2611", (10, "09:00"), "LTR-4705", ("none", None)),
+        complaint(t, "CMP-4706", "TKT-4166", "CUS-620", "CNT-2627", (3, "16:00"), "LTR-4706", ("none", None),
                   about_vendor="VEN-519"),
     ]
     return {"su_complaints": {x["id"]: x for x in k}}
@@ -291,12 +289,13 @@ def rules() -> dict:
 
 
 def build_resolutions(today: date) -> dict:
-    return merge(orders(today), tickets(today), calls(today), refunds(today), complaints(today), rules(),
-                 {"su_escalation_checks": {}})
+    return merge(orders(today), tickets(today), calls(today), refunds(today), complaints(today), letters(today),
+                 rules(), {"su_escalation_checks": {}})
 
 
 def counts(d: dict) -> dict:
-    return {"refund requests": len(d.get("su_refund_requests", {})), "complaints": len(d.get("su_complaints", {}))}
+    return {"refund requests": len(d.get("su_refund_requests", {})), "complaints": len(d.get("su_complaints", {})),
+            "complaint letters": len(d.get("su_complaint_letters", {}))}
 
 
 def refund_requested(store, n: int):
