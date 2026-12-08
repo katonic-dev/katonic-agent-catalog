@@ -1,29 +1,30 @@
-# The workflow of this agent, so that staff start it from Work Room, Automations, and a new service request can start
-# it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the request for
-# triage, Code steps write every row from the case system's fields and sentences and save the draft. The system already
-# gives every finding, so there is no model step. It is not a chat agent with a workflow that wraps it. Written by hand
-# in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a message arriving in the
+# authority's inbox can start it. It is the graph of workflow/ (see workflow/README.md): Tool steps read the message and
+# the services, an Agent step hands the reading to the published triage reader, Code steps check its answer against the
+# message as read, a Tool step asks the case system for the route and due date of each matter, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Citizen Case Triage
 agent: citizen-case-triage
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run triages one service request or complaint against its service definition and the routing rules, saves the triage as a draft and returns it for the case officer at the citizen service desk.
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one resident's message in their own words, sets out its sender, matters, details, signs of danger or vulnerability and related open requests with the route the case system works out for each matter, saves the triage as a draft and returns it for the case officer at the citizen service desk.
 trigger:
   kind: webhook
   also_by_hand: true          # staff start it from Work Room, Automations with the form
-  event: service-request      # the authority's arrival: POST /admin/simulate/service-request adds a request, REQ-6170 onward
+  event: inbound-message      # the authority's arrival: POST /admin/simulate/inbound-message adds a message, MSG-7170 onward
   schedule: null
-  # The arrival's message carries the new request's id as its item id. That id fills the form's field.
+  # The arrival's message carries the new message's id as its item id. That id fills the form's field.
 form:
-  - {id: request_id, label: Service request, kind: text, required: true, example: REQ-0000}
-message: "Triage service request {{request_id}}."   # what the Request step receives: the message the tests send
+  - {id: message_id, label: Inbound message, kind: text, required: true, example: MSG-0000}
+message: "Triage inbound message {{message_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow              # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
 checks_on_a_cluster:
-  - Started five times for each right-answer test of tests.yaml (REQ-6101 to REQ-6106). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on a service request, and the request is still open and awaiting triage, with no team and no due date. The draft of REQ-6101 holds the row of its own that names RES-3197.
-  - Started with REQ-6199. The run ends at the step that reads the request, with the system's own words, and nothing is saved.
-  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same request.
+  - Started five times for each right-answer test of tests.yaml (MSG-7101 to MSG-7112). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on an inbound message, and the message is still unsorted. No service request is opened.
+  - The trace of the agent step lists the look-ups the triage reader chose. Record them for each test, beside the look-ups the test names.
+  - Started with MSG-7199. The run ends at the step that reads the message, with the system's own words, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same message.
   - The workflow's result is the last Code step's text, word for word.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/service-request on the authority starts one run for the request that arrived (REQ-6170 and up). Record what started, when, and the run it made.
-  - Requests arrive from three templates in turn, each received on the authority's date at 09:10. The first is a missed recycling bin from RES-3179 at PRM-1180, routed by RR-1, with REQ-6111 from the same resident listed as worth a look. The second is a pothole of 55 mm from RES-3196 at PRM-1196, routed by RR-5, the urgent rule, with REQ-6103 from the same resident listed as worth a look. The third is a noise report from RES-3188 at PRM-1188, routed by RR-6, with REQ-6124 from the same resident listed as worth a look. Each ends with the proposal of one route. The case-ready-for-reply arrival takes ids from the same range, so the ids of the two arrivals interleave.
-  - Record how the result reached the citizen service desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/inbound-message on the authority starts one run for the message that arrived (MSG-7170 and up). Record what started, when, and the run it made.
+  - Messages arrive from three templates in turn, each received on the authority's date at 09:10. The first is a pothole about 6 cm deep at the foot of Orchard Steps, which the case system reads as 60 mm. The second is a missed garden bin at 27 Beacon Road. The third is a flickering street light, post NG-30, at 30 Beacon Road.
+  - Record how the result reached the citizen service desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.
