@@ -245,6 +245,8 @@ def test_the_read_for_a_reply_also_gives_the_letters_the_whole_guide_and_the_req
     assert [h.get("letter_id") for h in c["history"] if h["kind"] == "resident's letter"] == ["LTR-6302"]
     assert "triage_drafts" not in c["complaint"]["request_complained_of_record"]
     assert case(client, "REQ-6121")["complaint"] is None
+    assert [r["id"] for r in case(client, "REQ-6121")["other_requests_of_the_resident"]] == ["REQ-6114"]
+    assert [r["id"] for r in c["other_requests_of_the_resident"]] == ["REQ-6131"]
 
 
 def test_the_reply_standards_give_sg_31_to_35_and_how_to_take_it_further(client):
