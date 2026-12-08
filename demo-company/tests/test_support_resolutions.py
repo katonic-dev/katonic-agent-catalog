@@ -20,12 +20,12 @@ EXPECTED = {
     '/escalations?ticket=TKT-4156': ('for the customer service lead, a control point first', [('Age', 'nothing found'), ('Repeat contact', 'nothing found'), ('Targets', 'nothing found'), ('Promised update', 'nothing found'), ('Complaint', 'nothing found'), ('Words', 'nothing found'), ('Reopened', 'nothing found'), ('Priority', 'control point')]),
     '/escalations': ('for the customer service lead, the rules do not cover it', [('Open tickets checked', 'listed'), ('TKT-4125, Stavely Rail Depots', 'escalate'), ('TKT-4143, Kilnmoor Water Company', 'escalate'), ('TKT-4144, Kilnmoor Water Company', 'escalate'), ('TKT-4151, Pickering Vale Contractors', 'escalate'), ('TKT-4153, Easterby Housing Trust', 'escalate'), ('TKT-4154, Quenby Industrial Estates', 'disagree'), ('TKT-4155, Hartlegate Fabrications', 'rules silent'), ('TKT-4156, Marrowby Heating Installers', 'control point'), ('TKT-4157, Kestle Valley Farms', 'escalate'), ('TKT-4162, Corrin Building Supplies', 'escalate')]),
     # complaint
-    '/complaints/CMP-4701/response': ('for the complaints handler: response ready to approve', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Point 1', 'found'), ('Point 2', 'found'), ('Point 3', 'found'), ('Remedy', 'within'), ('Handler', 'met'), ('Referral', 'met')]),
-    '/complaints/CMP-4702/response': ('for the complaints handler: overdue, response ready to approve', [('Acknowledgement', 'not met'), ('Final response due', 'not met'), ('Timeline', 'listed'), ('Point 1', 'found'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('Referral', 'met')]),
-    '/complaints/CMP-4703/response': ("for the customer service lead: the remedy is above the handler's limit", [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Point 1', 'nothing found'), ('Remedy', 'above the limit'), ('Handler', 'met'), ('Referral', 'met')]),
-    '/complaints/CMP-4704/response': ('for the complaints handler, a control point first', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Point 1', 'found'), ('Remedy', 'does not apply'), ('Handler', 'control point'), ('Referral', 'met')]),
-    '/complaints/CMP-4705/response': ('for the complaints handler, the records disagree', [('Acknowledgement', 'disagree'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Point 1', 'found'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('Referral', 'met')]),
-    '/complaints/CMP-4706/response': ('for the complaints handler, the rules do not cover it', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Point 1', 'found'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('About', 'rules silent'), ('Referral', 'met')]),
+    '/complaints/CMP-4701/response': ('for the complaints handler: response ready to approve', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Remedy', 'within'), ('Goodwill in 365 days', 'within'), ('Handler', 'met'), ('Referral', 'met')]),
+    '/complaints/CMP-4702/response': ('for the complaints handler: overdue, response ready to approve', [('Acknowledgement', 'not met'), ('Final response due', 'not met'), ('Timeline', 'listed'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('Referral', 'met')]),
+    '/complaints/CMP-4703/response': ("for the customer service lead: the remedy is above the handler's limit", [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Remedy', 'above the limit'), ('Goodwill in 365 days', 'within'), ('Handler', 'met'), ('Referral', 'met')]),
+    '/complaints/CMP-4704/response': ('for the complaints handler, a control point first', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Remedy', 'does not apply'), ('Handler', 'control point'), ('Referral', 'met')]),
+    '/complaints/CMP-4705/response': ('for the complaints handler, the records disagree', [('Acknowledgement', 'disagree'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('Referral', 'met')]),
+    '/complaints/CMP-4706/response': ('for the complaints handler, the rules do not cover it', [('Acknowledgement', 'met'), ('Final response due', 'met'), ('Timeline', 'listed'), ('Remedy', 'does not apply'), ('Handler', 'met'), ('About', 'rules silent'), ('Referral', 'met')]),
     # refund
     '/refunds/RFD-4601/eligibility': ('for the refunds officer: eligible as asked', [('Order and payment', 'met'), ('Window', 'met'), ('Made to order', 'met'), ('Quantity', 'met'), ('Amount', 'met'), ('Account', 'met'), ('Who decides', 'within')]),
     '/refunds/RFD-4602/eligibility': ('not eligible as asked: back to the adviser', [('Order and payment', 'met'), ('Window', 'met'), ('Made to order', 'not met'), ('Quantity', 'met'), ('Amount', 'met'), ('Account', 'met'), ('Who decides', 'within')]),
@@ -129,16 +129,92 @@ def test_an_escalation_check_is_saved_apart_from_the_ticket(client):
 def test_the_complaint_cases(client):
     s = sentences(client, "/complaints/CMP-4701/response")
     assert "1 day, within 3" in s["Acknowledgement"] and "15 Dec 2026, 21 days after receipt; 15 days left" in s["Final response due"]
-    assert "exactly the handler's USD 250.00, within" in s["Remedy"] and "DN-66561 held" in s["Point 2"]
+    assert "exactly the handler's USD 250.00, within" in s["Remedy"] and "Point 1" not in s
+    assert "CUS-609 was given no goodwill credit in the 365 days up to 30 Nov 2026" in s["Goodwill in 365 days"]
     s = sentences(client, "/complaints/CMP-4702/response")
     assert "5 days, more than 3" in s["Acknowledgement"] and "26 Nov 2026" in s["Final response due"] and "passed 4 days ago" in s["Final response due"]
     s = sentences(client, "/complaints/CMP-4703/response")
-    assert "JOB-7731 not held by the support system" in s["Point 1"] and "USD 400.00" in s["Remedy"]
+    assert "USD 400.00" in s["Remedy"] and "with this credit USD 400.00, against USD 1,500.00, within" in s["Goodwill in 365 days"]
     assert "is the handler named and the person the complaint is about" in sentences(client, "/complaints/CMP-4704/response")["Handler"]
     assert "By the ticket's history, 22 Nov 2026, 2 days, met; by the acknowledgement message on TKT-4165, 24 Nov 2026, 4 days, not met" \
         in sentences(client, "/complaints/CMP-4705/response")["Acknowledgement"]
     assert "VEN-519 Fenwick Freight" in sentences(client, "/complaints/CMP-4706/response")["About"]
     assert "Meridia Trade Disputes Service" in get(client, "/complaints/CMP-4701/response")["added_by_the_company"]["referral_wording"]
+
+
+def test_a_complaint_comes_as_a_letter_and_the_register_lists_no_points(client):
+    """The points raised are in the customer's letter only: no read of the complaint lists them."""
+    from company_demo.seed_support_complaint_letters import POINTS
+    for cid in POINTS:
+        held = get(client, f"/complaints/{cid}")
+        letter = held["letter"]
+        assert held["letter_id"] == letter["id"] == "LTR-" + cid[4:] and letter["complaint_id"] == cid
+        assert letter["received_at"] == held["received_at"] and len(letter["text"].split()) >= 80
+        whole = get(client, f"/complaints/{cid}/response")
+        assert whole["letter"]["text"] == letter["text"]
+        for read in (held, whole):
+            assert "points" not in read and "Point 1" not in str(read)
+        for words, records, mark in POINTS[cid]["points"]:
+            assert words in letter["text"], (cid, words)
+        quote, amount = POINTS[cid]["remedy"]
+        assert (quote is None) is (held["remedy"]["amount"] is None) and (quote is None or quote in letter["text"])
+        assert held["remedy"]["amount"] == amount
+    texts = " ".join(get(client, f"/complaints/{cid}")["letter"]["text"] for cid in POINTS)
+    for day in ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "yesterday", "tomorrow",
+                "today", "last week", "next week"):
+        assert day.lower() not in texts.lower(), day
+    for word in ("legal action", "solicitor", "trade disputes service", chr(0x2014), chr(0x2013)):
+        assert word not in texts.lower(), "a letter word that would change another agent's right answer, or a dash"
+
+
+def test_the_complaint_ticket_holds_a_covering_note_and_not_the_points(client):
+    for tid, lid in (("TKT-4161", "LTR-4701"), ("TKT-4162", "LTR-4702"), ("TKT-4166", "LTR-4706")):
+        first = get(client, f"/tickets/{tid}")["messages"][0]
+        assert first["letter_id"] == lid and "attached" in first["text"] and len(first["text"].split()) <= 6
+
+
+def test_any_one_record_is_read_by_its_id_and_one_not_held_says_so(client):
+    assert get(client, "/records/DN-66561")["record"]["note"] == "left outside the locked site gate; no one on site to sign"
+    assert get(client, "/records/CALL-4361")["record"]["lines"][2]["text"] == "I'll call you back when the driver has a time."
+    assert get(client, "/records/LTR-4703")["record"]["complaint_id"] == "CMP-4703"
+    assert get(client, "/records/JOB-7731", 404)["detail"] == "JOB-7731 is not held by the support system. Nothing else was looked up."
+
+
+def test_the_complainants_records_are_listed_raw_and_searched(client):
+    calls = get(client, "/complaints/CMP-4701/records?kind=calls")
+    assert [x["id"] for x in calls["calls"]] == ["CALL-4361"] and set(calls) >= {"calls", "sentence"} and "orders" not in calls
+    every = get(client, "/complaints/CMP-4701/records")
+    assert {"ORD-4561", "ORD-4508"} <= {x["id"] for x in every["orders"]}
+    assert all(x["customer_id"] == "CUS-609" for k in ("orders", "tickets", "calls", "chats", "emails", "refund_requests")
+               for x in every[k])
+    assert [x["id"] for x in get(client, "/complaints/CMP-4705/records?kind=emails&words=leaking")["emails"]] == ["EML-4202"]
+    assert get(client, "/complaints/CMP-4701/records?kind=jobs", 422)["detail"].endswith("Nothing was read.")
+
+
+def test_the_dates_and_the_remedy_are_worked_out_by_the_system(client):
+    d = get(client, "/complaints/CMP-4705/dates")
+    assert d["acknowledgement_dates_differ"] is True and d["final_response_due_written_out"] == "11 Dec 2026"
+    assert d["acknowledged_by_the_tickets_history"]["days_from_receipt"] == 2
+    assert d["acknowledged_by_the_acknowledgement_message"]["within_3"] is False
+    d = get(client, "/complaints/CMP-4702/dates")
+    assert d["days_left"] == -4 and d["final_response_sentence"].endswith("passed 4 days ago.")
+    r = get(client, "/complaints/CMP-4701/remedy")
+    assert r["approver"] == "EMP-3382" and [m["standing"] for m in r["rule_measures"]] == ["within", "within"]
+    r = get(client, "/complaints/CMP-4701/remedy?amount=250.01")
+    assert r["approver"] == "EMP-3043" and r["rule_measures"][0]["standing"] == "above the limit"
+    assert get(client, "/complaints/CMP-4702/remedy")["rule_measures"][0]["standing"] == "does not apply"
+    p = get(client, "/complaint-procedure")
+    assert [x["id"] for x in p["items"]] == [f"CM-{n}" for n in range(1, 10)] and p["referral_article"]["id"] == "KB-31"
+    assert "within 6 months of the date of our final response" in p["referral_article"]["text"]
+
+
+def test_a_draft_keeps_the_points_and_the_statements_of_a_model_led_run(client):
+    body = {"rows": [{"check": "Acknowledgement", "what_the_records_show": "1 day", "mark": "met"}],
+            "proposal": "for the complaints handler: response ready to approve", "response": "Final response.",
+            "points": [{"number": 1, "finding": "The order was late."}], "statements": [{"number": 1, "verdict": "supported"}]}
+    saved = client.post("/support/complaints/CMP-4701/responses", headers=H, json=body).json()
+    assert saved["applied"] and saved["draft"]["points"][0]["finding"] == "The order was late."
+    assert get(client, "/complaints/CMP-4701/responses")["items"][0]["statements"] == [{"number": 1, "verdict": "supported"}]
 
 
 def save_response(client, cid, proposal, response="Dear customer, our final response follows."):
