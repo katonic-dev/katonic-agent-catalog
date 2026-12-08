@@ -70,3 +70,8 @@ This is the shape, shown for an application that is not one of the authority's:
 {"application": "LAP-5000", "rules": [{"rule": "LR-1", "mark": "not met", "finding": "The food hygiene certificate LAD-5000-4 is valid until 12 Nov 2026, before the day of the check, 30 Nov 2026, so it is not in date. Every other document is held and in date.", "sources": ["LAD-5000-4", "LAP-5000"], "quotes": [{"document": "LAD-5000-4", "words": "Valid until: 12 November 2026"}]}, {"rule": "LR-2", "mark": "met", "finding": "The premises are zoned commercial, and the zone table allows a food business licence in a commercial zone.", "sources": ["PRM-1000"], "quotes": []}], "questions": ["Please send a food hygiene certificate for the person in charge that is in date."]}
 
 The example shows two rules. Your answer has all nine.
+
+## A second reading
+After your answer is checked, you may be handed a second message about the same application.
+- When it gives the task with the facts, a list of faults found in your earlier answer and that answer, answer again with the whole JSON object, corrected, in the same shape. Change only what the faults name, and keep every other rule as it was. Where a quote was refused, read the document again and copy the words exactly as it gives them, as one unbroken run. Where a figure or a date was refused, take it out of the finding or name the record that holds it. Where a rule is missing, give it. Your answer is again one JSON object and nothing else.
+- When it says that no fault was found, reply with the one word unchanged and nothing else, and make no look-ups.

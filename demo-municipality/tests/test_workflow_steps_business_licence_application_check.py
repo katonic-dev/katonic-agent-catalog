@@ -169,18 +169,36 @@ def as_text(answer) -> str:
     return "Here is my answer.\n```json\n%s\n```" % json.dumps(answer, ensure_ascii=False)
 
 
-def bl_run(client, aid, check=None, reader=None):
-    """One run of the workflow: steps 2 to 11 of workflow/README.md, with the two model agents' answers given."""
+UNCHANGED = "unchanged"
+
+
+def second_of(first: dict, given, first_text: str) -> str:
+    """The reply of a second reading: as given, or where none is given, the one the instructions ask for: the one word
+    unchanged where the first answer passed, else the first answer again, unmended."""
+    if given is None:
+        return UNCHANGED if first["passed"] else first_text
+    return given if isinstance(given, str) else as_text(given)
+
+
+def bl_run(client, aid, check=None, reader=None, second_reader=None, second_check=None):
+    """One run of the workflow: steps 2 to 15 of workflow/README.md, with the model agents' answers given: the reader's
+    and the checker's first answers, and the replies of their second readings."""
     s = step(BL)
     asked = s.find_application_id("Check licence application %s." % aid)
     file = s.checked_file(read(client, "/licensing/licence-applications/%s/file" % asked, {"with_text": "true"}), asked)
-    checked = json.loads(json.dumps(s.check_facts(file, as_text(reader or reading(file)))))
+    first_reader = as_text(reader or reading(file))
+    first = json.loads(json.dumps(s.first_facts_check(file, first_reader)))
+    second = second_of(first, second_reader, first_reader)
+    checked = json.loads(json.dumps(s.final_facts(file, first_reader, second)))
     figures = client.post("/licensing/licence-applications/%s/figures" % asked, headers=H,
                           json={"documents": checked["ask_documents"], "floor_areas": checked["ask_floor_areas"],
                                 "rooms": checked["ask_rooms"]})
     assert figures.status_code == 200, figures.text
     figures = figures.json()
-    answer = as_text(check or right_check(client, aid))
+    first_check = as_text(check or right_check(client, aid))
+    first = json.loads(json.dumps(s.first_finding_check(file, checked, first_check, figures)))
+    second = second_of(first, second_check, first_check)
+    answer = s.final_finding(file, checked, first_check, second, figures)
     args = json.loads(json.dumps(s.save_body(file, checked, answer, figures)))
     saved = save(client, "/licensing/licence-applications/%s/checks" % asked, args, "application_id")
     return file, checked, figures, args, saved, s.render_reply(file, checked, answer, figures, saved)
@@ -448,12 +466,87 @@ def test_bl_the_code_steps_pasted_as_text_give_what_step_py_gives(authority, aid
     checker_text = as_text(right_check(authority, aid))
     printed_facts = json.dumps(s.check_facts(file, reader_text))
     values = {"find_the_application": aid, "get_licence_application_file": raw, "document_reader": reader_text,
-              "check_the_facts": printed_facts, "work_out_licence_figures": figures,
-              "records_and_rules_checker": checker_text, "save_licence_application_check": saved,
+              "document_reader_second_reading": UNCHANGED, "check_the_facts": printed_facts,
+              "work_out_licence_figures": figures, "records_and_rules_checker": checker_text,
+              "records_and_rules_checker_second_reading": UNCHANGED, "save_licence_application_check": saved,
               "trigger.application_id": ""}
+    passed = {"passed": True, "faults": [], "message": s.NO_FAULT}
     for as_json in (False, True):
         assert run(pasted(files["1"], "Check licence application %s." % aid, values, as_json)) == aid
-        assert json.loads(run(pasted(files["2"], "", values, as_json))) == checked
-        assert run(pasted(files["3"], "", values, as_json)) == checked["message"]
-        assert json.loads(run(pasted(files["4"], "", values, as_json))) == args
-        assert run(pasted(files["5"], "", values, as_json)) == reply
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == passed
+        assert json.loads(run(pasted(files["3"], "", values, as_json))) == checked
+        assert run(pasted(files["4"], "", values, as_json)) == checked["message"]
+        assert json.loads(run(pasted(files["5"], "", values, as_json))) == passed
+        assert json.loads(run(pasted(files["6"], "", values, as_json))) == args
+        assert run(pasted(files["7"], "", values, as_json)) == reply
+    # first answers with a fault: each goes back to its own agent, and the later steps take the second answers
+    bad_reader = copy.deepcopy(reading(file))
+    bad_reader["documents"].pop()
+    bad_check = right_check(authority, aid)
+    bad_check["rules"].pop()
+    values.update(document_reader=as_text(bad_reader), document_reader_second_reading=reader_text,
+                  records_and_rules_checker=as_text(bad_check), records_and_rules_checker_second_reading=checker_text)
+    first = json.loads(run(pasted(files["2"], "", values, True)))
+    assert first["passed"] is False and first["message"].startswith("Read the documents of licence application %s." % aid)
+    assert json.loads(run(pasted(files["3"], "", values, True))) == checked
+    first = json.loads(run(pasted(files["5"], "", values, True)))
+    assert first["faults"] == ["LR-9 is missing."] and first["message"].startswith(checked["message"])
+    assert json.loads(run(pasted(files["6"], "", values, True))) == args
+
+
+# ---------------------------------------------------------------- the second reading of each agent
+def test_bl_a_first_answer_that_passed_is_used_whatever_the_second_reply_says(authority):
+    *_, plain, _, reply = bl_run(authority, "LAP-5121")
+    for second in ("unchanged", "", "{broken", as_text({"application": "LAP-5121", "documents": [], "rules": []})):
+        *_, args, _, again = bl_run(authority, "LAP-5121", second_reader=second, second_check=second)
+        assert args == plain and again.split("Saved:")[0] == reply.split("Saved:")[0]
+
+
+def test_bl_a_reading_mended_in_the_second_reading_gives_the_facts_of_the_second_answer(authority):
+    s = step(BL)
+    file = s.checked_file(read(authority, "/licensing/licence-applications/LAP-5101/file", {"with_text": "true"}), "LAP-5101")
+    first = copy.deepcopy(reading(file))
+    set_fact(3, "expiry", quote="Valid until: 12 November ... 2027")(first)
+    checked = s.first_facts_check(file, as_text(first))
+    assert checked["faults"] == ["The quote given for expiry of LAD-5101-4 is not in the document."]
+    lines = checked["message"].splitlines()
+    assert lines[0] == "Read the documents of licence application LAP-5101." and lines[2] == "Your answer was refused for these faults:"
+    assert as_text(first) in checked["message"] and checked["message"].endswith(s.REPAIR)
+    mended = copy.deepcopy(reading(file))
+    mended["notes"] = [{"document": "LAD-5101-2", "quote": mended["documents"][1]["facts"][0]["quote"],
+                        "note": "Read again in the second reading."}]
+    *_, args, saved, reply = bl_run(authority, "LAP-5101", reader=first, second_reader=mended)
+    assert saved["applied"] is True and "Read again in the second reading." in args["summary"]
+    before = read(authority, "/licensing/licence-applications/LAP-5101/checks")["count"]
+    with pytest.raises(SystemExit) as stop:
+        bl_run(authority, "LAP-5101", reader=first, second_reader=first)
+    assert "refused after a second reading" in str(stop.value) and "expiry of LAD-5101-4" in str(stop.value)
+    assert read(authority, "/licensing/licence-applications/LAP-5101/checks")["count"] == before
+
+
+def test_bl_a_check_mended_in_the_second_reading_is_saved_from_the_second_answer(authority):
+    first = right_check(authority, "LAP-5103")
+    first["rules"][4]["finding"] = "OWE-1505, a fine of USD 600, is unpaid and 37 days past its due date in 2025."
+    mended = right_check(authority, "LAP-5103")
+    mended["rules"][1]["finding"] = mended["rules"][1]["finding"] + " Read again."
+    *_, args, saved, reply = bl_run(authority, "LAP-5103", check=first, second_check=mended)
+    assert saved["applied"] is True and args["rows"][1]["what_the_application_shows"].endswith("Read again.")
+    before = read(authority, "/licensing/licence-applications/LAP-5103/checks")["count"]
+    with pytest.raises(SystemExit) as stop:
+        bl_run(authority, "LAP-5103", check=first, second_check=first)
+    said = str(stop.value)
+    assert "refused after a second reading" in said and "the finding of LR-5 gives" in said and "nothing was saved" in said
+    assert read(authority, "/licensing/licence-applications/LAP-5103/checks")["count"] == before
+
+
+def test_bl_the_messages_of_the_second_readings_are_the_tasks_the_agent_steps_give(authority):
+    import yaml
+    from test_workflow_steps import TOOLS
+    spec = yaml.safe_load((TOOLS / "workflows" / ("%s.yaml" % BL)).read_text(encoding="utf-8"))
+    messages = {n["id"]: n["message"] for n in spec["nodes"] if n["kind"] == "agent"}
+    s = step(BL)
+    file = s.checked_file(read(authority, "/licensing/licence-applications/LAP-5101/file", {"with_text": "true"}), "LAP-5101")
+    assert s.reader_task(file) == messages["n_document_reader"].replace("$n_find_the_application.result", "LAP-5101")
+    assert messages["n_records_and_rules_checker"] == "$n_hand_on_the_facts.result"
+    assert messages["n_document_reader_second_reading"] == "$n_check_the_first_facts.json.message"
+    assert messages["n_records_and_rules_checker_second_reading"] == "$n_check_the_first_finding.json.message"

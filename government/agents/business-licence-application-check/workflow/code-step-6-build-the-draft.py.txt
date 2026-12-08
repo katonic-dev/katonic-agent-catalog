@@ -1,4 +1,4 @@
-# Business Licence Application Check, Code step 5: write the reply once the system says the draft was saved. The same text as checked_file and render_reply in step.py.
+# Business Licence Application Check, Code step 6: take the checker's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the system's figures, and print every field of the save. The same text as checked_file and final_finding and save_body in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -8,7 +8,6 @@ RECORD_ID = re.compile(r"^(?:LAP-\d{4}|LAD-\d{4}-\d{1,2}|BUS-\d{4}|RES-\d{4}|PRM
 ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
 AUTHOR = "Business Licence Application Check (model-led)"
 NOTHING = "Nothing was prepared or saved."
-HEADING = "Draft licence application check. For the licensing officer. Not issued."
 ALL_MET = "for the licensing officer to decide, every rule met"
 NOT_MET = "for the licensing officer to decide, a rule not met"
 DOCUMENTS = "back to the applicant for documents"
@@ -218,17 +217,22 @@ def system_marks(file, figures):
     return out
 
 
-def check_finding(file, checked, answer, figures):
+def finding_faults(file, checked, answer, figures):
     """The checker's answer held to the records: the application is the one read; every rule LR-1 to LR-9 is answered
     once; every mark is one of the four; every source is a well formed id the system returned in this run; every quote
     is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
-    system's figures for the rule, and every figure in a question in the run's reads. Any of these faults stops the run.
-    A mark on a date or fee rule that the system's figures contradict is not a fault: the row is marked disagree and
-    says that the reading and the sum differ, for the officer. Gives the rows in order and the questions."""
+    system's figures for the rule, and every figure in a question in the run's reads. A mark on a date or fee rule that
+    the system's figures contradict is not a fault: the row is marked disagree and says that the reading and the sum
+    differ, for the officer. Gives the rows in order and the questions, or None, and the list of faults, each a short
+    sentence. It stops nothing on a fault of the answer: the caller decides. Figures for another application stop the
+    run: a second reading cannot mend them."""
     file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
-    answer = parse_answer(answer, "The check of the rules")
     if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
         raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The check of the rules")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
     held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
     records, sums = _records(file, checked, figures), system_marks(file, figures)
     faults, rows = [], {}
@@ -305,9 +309,30 @@ def check_finding(file, checked, answer, figures):
                 faults.append("a question for the applicant gives a figure found in no record of the run")
             questions.append(_sentence(q))
     if faults:
-        raise SystemExit("The check of the rules of %s was refused, so nothing was saved: %s."
-                         % (file["id"], "; ".join(dict.fromkeys(faults))))
-    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}
+        return None, list(dict.fromkeys(faults))
+    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}, []
+
+
+def check_finding(file, checked, answer, figures, again=False):
+    """The checker's answer held to the records, the quotes and the figures, strictly. Any fault stops the run before
+    anything is saved, with one sentence that names each fault. again says that the answer is the one of the second
+    reading."""
+    file = _loaded(file)
+    found, faults = finding_faults(file, checked, answer, figures)
+    if faults:
+        raise SystemExit("The check of the rules of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return found
+
+
+def final_finding(file, checked, first, second, figures):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = finding_faults(file, checked, first, figures)
+    if not faults:
+        return parse_answer(first, "The check of the rules")
+    check_finding(file, checked, second, figures, again=True)
+    return parse_answer(second, "The check of the rules")
 
 
 def proposal(rows):
@@ -371,36 +396,11 @@ def save_body(file, checked, answer, figures):
     return body
 
 
-def render_reply(file, checked, answer, figures, saved):
-    """The reply, written only when the system says the draft that was built was saved."""
-    file, checked, saved = _loaded(file), _loaded(checked), _loaded(saved)
-    body = save_body(file, checked, answer, figures)
-    draft = saved.get("draft") if isinstance(saved, dict) else None
-    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
-        raise SystemExit("The licensing system did not say that the check of %s was saved. No reply was written. %s"
-                         % (file["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
-    kept = {k: v for k, v in body.items() if k not in ("application_id", "drafted_by")}
-    if any(draft.get(k, [] if k == "questions_for_the_applicant" else None) != v for k, v in kept.items()) \
-            or draft.get("drafted_by") != AUTHOR:
-        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
-                         "Read the checks on the application before relying on any of them." % (file["id"], draft["version"]))
-    found = check_finding(file, checked, answer, figures)
-    out = ["Summary"] + summary_lines(file, checked, found) + [
-        "Saved: version %s of the check is saved as a draft. The application is unchanged." % draft["version"],
-        "", HEADING, "", "| # | Rule | What the application shows | Source | Mark |", "|---|---|---|---|---|"]
-    for n, r in enumerate(body["rows"], start=1):
-        shown = r["what_the_application_shows"] + "".join(' Quoted from %s: "%s".' % (q["source"], _plain(q["words"]))
-                                                          for q in r.get("quotes", []))
-        out.append("| %d | %s | %s | %s | %s |" % (n, r["rule"], _cell(shown), _cell(r["source"]), r["mark"]))
-    if body.get("questions_for_the_applicant"):
-        out += ["", "Questions for the applicant:"] + ["- " + q for q in body["questions_for_the_applicant"]]
-    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
 checked = r'''$n_check_the_facts.result'''
 figures = {{n_work_out_licence_figures}}
-answer = r'''$n_records_and_rules_checker.text'''
-saved = {{n_save_licence_application_check}}
-print(render_reply(file, checked, answer, figures, saved), end="")
+first = r'''$n_records_and_rules_checker.text'''
+second = r'''$n_records_and_rules_checker_second_reading.text'''
+answer = final_finding(file, checked, first, second, figures)
+print(json.dumps(save_body(file, checked, answer, figures)), end="")
