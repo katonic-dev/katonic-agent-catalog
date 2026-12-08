@@ -1,0 +1,20 @@
+# Call Summary, Code step 1: the one call id in the message. The same text as find_call_id in step.py.
+import re
+
+CALL_ID = r"\bCALL-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_call_id(message):
+    """The one call the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the builder's
+    test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(CALL_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one call by its id, for example CALL-4301. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.call_id: read both.
+message = r'''$trigger.message $trigger.call_id'''
+print(find_call_id(message), end="")

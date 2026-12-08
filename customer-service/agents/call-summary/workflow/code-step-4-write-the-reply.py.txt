@@ -1,0 +1,54 @@
+# Call Summary, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Call Summary (model-led)"
+HEADING = "Draft after-call note. For the adviser who took the call. Nothing is recorded on the ticket."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(call_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    call_read, body, saved = _loaded(call_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The support system did not say that the note on %s was saved. No reply was written."
+                         % call_read.get("id"))
+    keys = ("rows", "proposal", "reason_code", "outcome_code", "note", "summary")
+    if any(draft.get(k) != body[k] for k in keys) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved note on %s, version %s, does not hold the note that was built. No reply was written. "
+                         "Read the notes on the call before relying on any of them." % (call_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the note is saved as a draft on %s. Nothing is recorded on the ticket; the adviser checks "
+        "the note and records it." % (draft["version"], call_read["id"]),
+        "", HEADING, "", "| # | Finding | Lines | The call's words | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % _plain(r["quote"]) if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, _cell(r["finding"]), _cell(r["lines"]), words,
+                                                         _cell(r["source"]), r["mark"]))
+    out += ["", "Note: " + _plain(body["note"]), "",
+            "Codes proposed: reason %s, outcome %s." % (body["reason_code"], body["outcome_code"]),
+            "", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+call_read = {{n_get_call_transcript}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_call_note}}
+print(render_reply(call_read, body, saved), end="")

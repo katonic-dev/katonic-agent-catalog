@@ -1,0 +1,231 @@
+# The canvas of this workflow in the form the workflow builder reads. It is written by
+# tools/make_canvases.py from this folder's workflow/ files: change those and run the tool again.
+#
+# To use it: New agent, "Automate a process", "Blank workflow", open YAML, put this text in place of what is there and
+# press Apply. Then open each Tool step and pick its tool on your own connection to the simulated company: the step's
+# title and its arguments are already set. Check the arguments after you pick a tool, since the builder may reset them.
+# Open each Approve step and set who may approve, how they are told and how long it waits: the builder reads none of
+# the text written there.
+type: workflow_dag
+version: 1
+canvas:
+  width: 3240
+  height: 460
+nodes:
+- id: n_trigger
+  title: Request
+  kind: in
+  config:
+    inputs:
+    - id: item_id
+      type: text
+      label: Email or new ticket, for example EML-0000
+      required: true
+  position:
+    x: 120
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_find_the_item
+  title: Find the item
+  kind: code
+  config:
+    language: python
+    code: "# Contact Triage, Code step 1: the one email or ticket id in the message. The same text as find_item_id in step.py.\nimport re\n\nEMAIL_ID = r\"\\bEML-\\d{4}\\b\"\nTICKET_ID = r\"\\bTKT-\\d{4}\\b\"\nNOTHING = \"Nothing was saved.\"\n\n\ndef find_item_id(message):\n    \"\"\"The one email or ticket the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the\n    builder's test line of the form, or the published form as JSON. An email id wins over a ticket id, since an email may\n    name a ticket. No id, or two different ids of the kind, stops the run.\"\"\"\n    text = str(message or \"\")\n    emails = sorted({x.upper() for x in re.findall(EMAIL_ID, text, re.I)})\n    found = emails or sorted({x.upper() for x in re.findall(TICKET_ID, text, re.I)})\n    if len(found) != 1:\n        raise SystemExit(\"The message must name one email or one new ticket by its id, for example EML-4201 or TKT-4101. \"\n                         \"It names %s. %s\" % (\", \".join(found) if found else \"none\", NOTHING))\n    return found[0]\n\n\n# A typed message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.\nmessage = r'''$trigger.message $trigger.item_id'''\nprint(find_item_id(message), end=\"\")\n"
+  position:
+    x: 380
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_get_intake_item
+  title: Read the item
+  kind: tool
+  config:
+    args: '{"item_id": "$n_find_the_item.result"}'
+  position:
+    x: 640
+    y: 240
+  width: null
+  sub: get_intake_item (support system connection)
+  badge: null
+- id: n_get_contact_routing
+  title: Read the routing
+  kind: tool
+  config:
+    args: '{}'
+  position:
+    x: 900
+    y: 240
+  width: null
+  sub: get_contact_routing (support system connection)
+  badge: null
+- id: n_contact_reader
+  title: Contact reader
+  kind: agent
+  config:
+    agent_id: PICK-YOUR-PUBLISHED-AGENT
+    message: Triage contact $n_find_the_item.result.
+    display_name: Contact reader
+    agent_type: chat
+    timeout_s: 180
+  position:
+    x: 1160
+    y: 240
+  width: null
+  sub: Contact reader
+  badge: null
+- id: n_check_the_answer
+  title: Check the answer
+  kind: code
+  config:
+    language: python
+    code: "# Contact Triage, Code step 2: hold the agent's answer to the item and the routing, and print the route question. The same text as check_answer and route_question in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nID = r\"\\b(?:EML|TKT|CNT|CUS|ORD|VEN)-\\d{3,4}\\b\"\nFIGURE = r\"\\d+(?:[.,:]\\d+)*\"\nCARD = r\"\\d(?:[ -]?\\d){11,18}\"\nNOTHING = \"Nothing was saved.\"\nSENDER_MARKS = (\"sender authorised\", \"sender not authorised\", \"sender not held\", \"sender is a vendor\",\n                \"sender not a contact\", \"sender not found\")\nFINDING_MARKS = SENDER_MARKS + (\"matter\", \"information given\", \"information missing\", \"open ticket on the matter\",\n                                \"ticket named\", \"order of another customer\", \"category on the ticket differs\",\n                                \"automatic reply\", \"instruction in the text\", \"nothing found\")\nQUOTED_MARKS = (\"matter\", \"order of another customer\", \"category on the ticket differs\",\n                \"automatic reply\", \"instruction in the text\")\nINFORMATION_MARKS = (\"information given\", \"information missing\")\nQUOTE_ENDS = \" .,;:!?\\\"'\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes.\"\"\"\n    text = str(value if value is not None else \"\").replace(\"|\", \"/\").replace(\"’\", \"'\").replace(\"‘\", \"'\")\n    return \" \".join(text.split())\n\n\ndef _ids(text):\n    return [x.upper() for x in re.findall(ID, str(text or \"\"), re.I)]\n\n\ndef read_answer(text):\n    \"\"\"The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object\n    is the text between the first { and the last }.\"\"\"\n    text = str(text or \"\")\n    start, end = text.find(\"{\"), text.rfind(\"}\")\n    if start < 0 or end < start:\n        raise SystemExit(\"The contact reader did not answer with one JSON object. %s\" % NOTHING)\n    try:\n        answer = json.loads(text[start:end + 1])\n    except ValueError:\n        raise SystemExit(\"The contact reader's answer is not valid JSON. %s\" % NOTHING)\n    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):\n        answer = list(answer.values())[0]\n    if not isinstance(answer, dict):\n        raise SystemExit(\"The contact reader did not answer with one JSON object. %s\" % NOTHING)\n    return answer\n\n\ndef item_words(item_read):\n    \"\"\"The parts of the item a quote may come from: who it is from, the subject and the text.\"\"\"\n    return [_plain(item_read.get(k)) for k in (\"from\", \"subject\", \"text\") if item_read.get(k)]\n\n\ndef quote_is_in(item_read, quote):\n    \"\"\"A quote is in the item when one part holds it letter for letter, its end marks stripped.\"\"\"\n    bare = _plain(quote).strip(QUOTE_ENDS)\n    return bool(bare) and any(bare in part for part in item_words(item_read))\n\n\ndef check_answer(answer, item_read, routing, asked_for=\"\"):\n    \"\"\"The agent's answer held to the item as read and to the routing of the desk. Every fault is named in one sentence\n    and the run stops: a mark off the list, an id that is not well formed, a missing part, a quote that is not in the\n    item, a figure in a finding found nowhere, a card number, a category or an impact the desk does not hold, a piece of\n    information that is not one its category needs.\"\"\"\n    answer = read_answer(answer) if isinstance(answer, str) else answer\n    item_read, routing = _loaded(item_read), _loaded(routing)\n    if not isinstance(item_read, dict) or not item_read.get(\"id\"):\n        raise SystemExit(\"The read of the item did not come back as one email or ticket. %s\" % NOTHING)\n    iid = item_read[\"id\"]\n    if asked_for and iid != asked_for:\n        raise SystemExit(\"The message names %s and the item that was read is %s. %s\" % (asked_for, iid, NOTHING))\n    categories = {c[\"category\"]: c for c in (routing or {}).get(\"categories\", [])}\n    impacts = set(((routing or {}).get(\"impacts\") or {}).keys())\n    faults = []\n    if str(answer.get(\"item\", iid)).upper() != iid:\n        faults.append(\"the answer is about %s, not %s\" % (answer.get(\"item\"), iid))\n    matters, findings = answer.get(\"matters\"), answer.get(\"findings\")\n    if not isinstance(matters, list) or not matters:\n        faults.append(\"the answer names no matter\")\n        matters = []\n    if not isinstance(findings, list) or not findings:\n        faults.append(\"the answer has no finding\")\n        findings = []\n    checked_matters = []\n    for n, m in enumerate(matters, start=1):\n        m = m if isinstance(m, dict) else {}\n        category, impact = _plain(m.get(\"category\")).lower(), _plain(m.get(\"impact\")).lower()\n        order, ticket = _plain(m.get(\"order\")).upper(), _plain(m.get(\"ticket\")).upper()\n        given = [_plain(g).lower() for g in (m.get(\"given\") or []) if _plain(g)]\n        if m.get(\"matter\") not in (n, str(n)):\n            faults.append(\"matter %d is numbered %s\" % (n, m.get(\"matter\")))\n        if category and category not in categories:\n            faults.append(\"matter %d names the category %s, which the desk does not hold\" % (n, category))\n        if impact not in impacts:\n            faults.append(\"matter %d gives the impact %r, which is not one of the desk's\" % (n, m.get(\"impact\")))\n        if order and not re.fullmatch(r\"ORD-\\d{4}\", order):\n            faults.append(\"matter %d names the order %s, which is not an order id\" % (n, order))\n        if ticket and not re.fullmatch(r\"TKT-\\d{4}\", ticket):\n            faults.append(\"matter %d names the ticket %s, which is not a ticket id\" % (n, ticket))\n        needs = categories.get(category, {}).get(\"information_needed\", [])\n        for g in given:\n            if g not in needs:\n                faults.append(\"matter %d gives %s, which %s does not need\" % (n, g, category or \"no category\"))\n        checked_matters.append({\"matter\": n, \"category\": category, \"impact\": impact, \"order\": order, \"ticket\": ticket,\n                                \"given\": given})\n    rows = []\n    for k, f in enumerate(findings, start=1):\n        f = f if isinstance(f, dict) else {}\n        mark, finding, quote = _plain(f.get(\"mark\")).lower(), _plain(f.get(\"finding\")), _plain(f.get(\"quote\"))\n        source = _plain(f.get(\"source\")) or \"-\"\n        information = _plain(f.get(\"information\")).lower()\n        try:\n            matter = int(f.get(\"matter\", 0))\n        except (TypeError, ValueError):\n            matter = -1\n        if mark not in FINDING_MARKS:\n            faults.append(\"finding %d has the mark %r, which is not on the list\" % (k, f.get(\"mark\")))\n        if not finding:\n            faults.append(\"finding %d says nothing\" % k)\n        if not 0 <= matter <= len(checked_matters):\n            faults.append(\"finding %d is about matter %s, which the answer does not name\" % (k, f.get(\"matter\")))\n        tokens = [t for t in re.split(r\"[,;\\s]+\", source) if t and t != \"-\"]\n        for token in tokens:\n            if not re.fullmatch(ID, token.upper()):\n                faults.append(\"finding %d cites %s, which is not a well formed id\" % (k, token))\n        if re.search(CARD, finding) or re.search(CARD, quote):\n            faults.append(\"finding %d holds a card number\" % k)\n        if quote and not quote_is_in(item_read, quote):\n            faults.append(\"the quote of finding %d is not in %s: %r\" % (k, iid, quote))\n        if mark in QUOTED_MARKS and not quote:\n            faults.append(\"finding %d is marked %s and quotes no words\" % (k, mark))\n        said = re.sub(ID, \" \", finding, flags=re.I)\n        where = \" \".join([quote, source] + item_words(item_read))\n        for figure in re.findall(FIGURE, said):\n            if not re.search(r\"(?<![\\d.,:])%s(?![\\d])\" % re.escape(figure), where):\n                faults.append(\"finding %d gives the figure %s, which is found nowhere in the item\" % (k, figure))\n        if mark in INFORMATION_MARKS and 1 <= matter <= len(checked_matters):\n            given = checked_matters[matter - 1][\"given\"]\n            if not information:\n                faults.append(\"finding %d is marked %s and names no information\" % (k, mark))\n            elif mark == \"information given\" and information not in given:\n                faults.append(\"finding %d gives %s, which matter %d does not hold\" % (k, information, matter))\n            elif mark == \"information missing\" and information in given:\n                faults.append(\"finding %d says %s is missing, and matter %d gives it\" % (k, information, matter))\n        if mark == \"order of another customer\" and 1 <= matter <= len(checked_matters) \\\n                and not checked_matters[matter - 1][\"order\"]:\n            faults.append(\"finding %d is marked order of another customer and matter %d names no order\" % (k, matter))\n        rows.append({\"matter\": matter, \"mark\": mark, \"information\": information, \"finding\": finding, \"quote\": quote,\n                     \"source\": \", \".join(t.upper() for t in tokens) or \"-\"})\n    senders = [r for r in rows if r[\"mark\"] in SENDER_MARKS]\n    if len(senders) != 1:\n        faults.append(\"the answer must have one finding on who sent the item, and it has %d\" % len(senders))\n    for m in checked_matters:\n        if not any(r[\"mark\"] == \"matter\" and r[\"matter\"] == m[\"matter\"] for r in rows):\n            faults.append(\"matter %d has no finding marked matter\" % m[\"matter\"])\n    if faults:\n        raise\
+      \ SystemExit(\"The contact reader's answer is refused: %s. %s\" % (\"; \".join(faults), NOTHING))\n    return {\"item\": iid, \"matters\": checked_matters, \"findings\": rows}\n\n\ndef route_question(checked):\n    \"\"\"The arguments of work_out_contact_routes, from the checked answer: each matter with its category, impact, order,\n    ticket and information given, and every other id the answer cites.\"\"\"\n    checked = _loaded(checked)\n    matters = [{\"category\": m[\"category\"] or None, \"impact\": m[\"impact\"], \"order_id\": m[\"order\"] or None,\n                \"ticket_id\": m[\"ticket\"] or None, \"given\": m[\"given\"]} for m in checked[\"matters\"]]\n    cited = []\n    for r in checked[\"findings\"]:\n        for i in _ids(r[\"source\"]):\n            if i != checked[\"item\"] and i not in cited:\n                cited.append(i)\n    return {\"item_id\": checked[\"item\"], \"matters\": matters, \"cited_ids\": cited}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nitem_read = {{n_get_intake_item}}\nrouting = {{n_get_contact_routing}}\nanswer = r'''$n_contact_reader.text'''\nchecked = check_answer(answer, item_read, routing, \"$n_find_the_item.result\")\nprint(json.dumps(route_question(checked)), end=\"\")\n"
+  position:
+    x: 1420
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_work_out_contact_routes
+  title: Work out the routes
+  kind: tool
+  config:
+    args: '{"item_id": "$n_find_the_item.result", "matters": "$n_check_the_answer.json.matters", "cited_ids": "$n_check_the_answer.json.cited_ids"}'
+  position:
+    x: 1680
+    y: 240
+  width: null
+  sub: work_out_contact_routes (support system connection)
+  badge: null
+- id: n_build_the_draft
+  title: Build the draft
+  kind: code
+  config:
+    language: python
+    code: "# Contact Triage, Code step 3: check the answer again, hold it to the routes the system worked out, and print every field of the save. The same text as check_answer and draft_body in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\nimport re\n\nID = r\"\\b(?:EML|TKT|CNT|CUS|ORD|VEN)-\\d{3,4}\\b\"\nFIGURE = r\"\\d+(?:[.,:]\\d+)*\"\nCARD = r\"\\d(?:[ -]?\\d){11,18}\"\nAUTHOR = \"Contact Triage (model-led)\"\nNOTHING = \"Nothing was saved.\"\nSENDER_MARKS = (\"sender authorised\", \"sender not authorised\", \"sender not held\", \"sender is a vendor\",\n                \"sender not a contact\", \"sender not found\")\nFINDING_MARKS = SENDER_MARKS + (\"matter\", \"information given\", \"information missing\", \"open ticket on the matter\",\n                                \"ticket named\", \"order of another customer\", \"category on the ticket differs\",\n                                \"automatic reply\", \"instruction in the text\", \"nothing found\")\nQUOTED_MARKS = (\"matter\", \"order of another customer\", \"category on the ticket differs\",\n                \"automatic reply\", \"instruction in the text\")\nINFORMATION_MARKS = (\"information given\", \"information missing\")\nSENDER_KINDS = {\"authorised contact\": \"sender authorised\", \"contact not authorised\": \"sender not authorised\",\n                \"address not held, a customer's domain\": \"sender not held\", \"a vendor\": \"sender is a vendor\",\n                \"not a contact\": \"sender not a contact\", \"not found\": \"sender not found\"}\nCONTROL = \"for the triage lead, a control point first\"\nDISAGREE = \"for the triage lead, the records disagree\"\nNOT_COVERED = \"for the customer service lead, the rules do not cover it\"\nAUTOMATIC = \"no ticket: an automatic reply\"\nSPLIT = \"for the triage lead: split into separate items as proposed\"\nADD = \"for the triage lead: add to the ticket named\"\nMISSING = \"back to the customer for missing information\"\nROUTE = \"for the triage lead: route as proposed\"\nQUOTE_ENDS = \" .,;:!?\\\"'\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes.\"\"\"\n    text = str(value if value is not None else \"\").replace(\"|\", \"/\").replace(\"’\", \"'\").replace(\"‘\", \"'\")\n    return \" \".join(text.split())\n\n\ndef read_answer(text):\n    \"\"\"The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object\n    is the text between the first { and the last }.\"\"\"\n    text = str(text or \"\")\n    start, end = text.find(\"{\"), text.rfind(\"}\")\n    if start < 0 or end < start:\n        raise SystemExit(\"The contact reader did not answer with one JSON object. %s\" % NOTHING)\n    try:\n        answer = json.loads(text[start:end + 1])\n    except ValueError:\n        raise SystemExit(\"The contact reader's answer is not valid JSON. %s\" % NOTHING)\n    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):\n        answer = list(answer.values())[0]\n    if not isinstance(answer, dict):\n        raise SystemExit(\"The contact reader did not answer with one JSON object. %s\" % NOTHING)\n    return answer\n\n\ndef item_words(item_read):\n    \"\"\"The parts of the item a quote may come from: who it is from, the subject and the text.\"\"\"\n    return [_plain(item_read.get(k)) for k in (\"from\", \"subject\", \"text\") if item_read.get(k)]\n\n\ndef quote_is_in(item_read, quote):\n    \"\"\"A quote is in the item when one part holds it letter for letter, its end marks stripped.\"\"\"\n    bare = _plain(quote).strip(QUOTE_ENDS)\n    return bool(bare) and any(bare in part for part in item_words(item_read))\n\n\ndef check_answer(answer, item_read, routing, asked_for=\"\"):\n    \"\"\"The agent's answer held to the item as read and to the routing of the desk. Every fault is named in one sentence\n    and the run stops: a mark off the list, an id that is not well formed, a missing part, a quote that is not in the\n    item, a figure in a finding found nowhere, a card number, a category or an impact the desk does not hold, a piece of\n    information that is not one its category needs.\"\"\"\n    answer = read_answer(answer) if isinstance(answer, str) else answer\n    item_read, routing = _loaded(item_read), _loaded(routing)\n    if not isinstance(item_read, dict) or not item_read.get(\"id\"):\n        raise SystemExit(\"The read of the item did not come back as one email or ticket. %s\" % NOTHING)\n    iid = item_read[\"id\"]\n    if asked_for and iid != asked_for:\n        raise SystemExit(\"The message names %s and the item that was read is %s. %s\" % (asked_for, iid, NOTHING))\n    categories = {c[\"category\"]: c for c in (routing or {}).get(\"categories\", [])}\n    impacts = set(((routing or {}).get(\"impacts\") or {}).keys())\n    faults = []\n    if str(answer.get(\"item\", iid)).upper() != iid:\n        faults.append(\"the answer is about %s, not %s\" % (answer.get(\"item\"), iid))\n    matters, findings = answer.get(\"matters\"), answer.get(\"findings\")\n    if not isinstance(matters, list) or not matters:\n        faults.append(\"the answer names no matter\")\n        matters = []\n    if not isinstance(findings, list) or not findings:\n        faults.append(\"the answer has no finding\")\n        findings = []\n    checked_matters = []\n    for n, m in enumerate(matters, start=1):\n        m = m if isinstance(m, dict) else {}\n        category, impact = _plain(m.get(\"category\")).lower(), _plain(m.get(\"impact\")).lower()\n        order, ticket = _plain(m.get(\"order\")).upper(), _plain(m.get(\"ticket\")).upper()\n        given = [_plain(g).lower() for g in (m.get(\"given\") or []) if _plain(g)]\n        if m.get(\"matter\") not in (n, str(n)):\n            faults.append(\"matter %d is numbered %s\" % (n, m.get(\"matter\")))\n        if category and category not in categories:\n            faults.append(\"matter %d names the category %s, which the desk does not hold\" % (n, category))\n        if impact not in impacts:\n            faults.append(\"matter %d gives the impact %r, which is not one of the desk's\" % (n, m.get(\"impact\")))\n        if order and not re.fullmatch(r\"ORD-\\d{4}\", order):\n            faults.append(\"matter %d names the order %s, which is not an order id\" % (n, order))\n        if ticket and not re.fullmatch(r\"TKT-\\d{4}\", ticket):\n            faults.append(\"matter %d names the ticket %s, which is not a ticket id\" % (n, ticket))\n        needs = categories.get(category, {}).get(\"information_needed\", [])\n        for g in given:\n            if g not in needs:\n                faults.append(\"matter %d gives %s, which %s does not need\" % (n, g, category or \"no category\"))\n        checked_matters.append({\"matter\": n, \"category\": category, \"impact\": impact, \"order\": order, \"ticket\": ticket,\n                                \"given\": given})\n    rows = []\n    for k, f in enumerate(findings, start=1):\n        f = f if isinstance(f, dict) else {}\n        mark, finding, quote = _plain(f.get(\"mark\")).lower(), _plain(f.get(\"finding\")), _plain(f.get(\"quote\"))\n        source = _plain(f.get(\"source\")) or \"-\"\n        information = _plain(f.get(\"information\")).lower()\n        try:\n            matter = int(f.get(\"matter\", 0))\n        except (TypeError, ValueError):\n            matter = -1\n        if mark not in FINDING_MARKS:\n            faults.append(\"finding %d has the mark %r, which is not on the list\" % (k, f.get(\"mark\")))\n        if not finding:\n            faults.append(\"finding %d says nothing\" % k)\n        if not 0 <= matter <= len(checked_matters):\n            faults.append(\"finding %d is about matter %s, which the answer does not name\" % (k, f.get(\"matter\")))\n        tokens = [t for t in re.split(r\"[,;\\s]+\", source) if t and t != \"-\"]\n        for token in tokens:\n            if not re.fullmatch(ID, token.upper()):\n                faults.append(\"finding %d cites %s, which is not a well formed id\" % (k, token))\n        if re.search(CARD, finding) or re.search(CARD, quote):\n            faults.append(\"finding %d holds a card number\" % k)\n        if quote and not quote_is_in(item_read, quote):\n            faults.append(\"the quote of finding %d is not in %s: %r\" % (k, iid, quote))\n        if mark in QUOTED_MARKS and not quote:\n            faults.append(\"finding %d is marked %s and quotes no words\" % (k, mark))\n        said = re.sub(ID, \" \", finding, flags=re.I)\n        where = \" \".join([quote, source] + item_words(item_read))\n        for figure in re.findall(FIGURE, said):\n            if not re.search(r\"(?<![\\d.,:])%s(?![\\d])\" % re.escape(figure), where):\n                faults.append(\"finding %d gives the figure %s, which is found nowhere in the item\" % (k, figure))\n        if mark in INFORMATION_MARKS and 1 <= matter <= len(checked_matters):\n            given = checked_matters[matter - 1][\"given\"]\n            if not information:\n                faults.append(\"finding %d is marked %s and names no information\" % (k, mark))\n            elif mark == \"information given\" and information not in given:\n                faults.append(\"finding %d gives %s, which matter %d does not hold\" % (k, information, matter))\n            elif mark == \"information missing\" and information in given:\n                faults.append(\"finding %d says %s is missing, and matter %d gives it\" % (k, information, matter))\n        if mark == \"order of another customer\" and 1 <= matter <= len(checked_matters) \\\n                and not checked_matters[matter - 1][\"order\"]:\n\
+      \            faults.append(\"finding %d is marked order of another customer and matter %d names no order\" % (k, matter))\n        rows.append({\"matter\": matter, \"mark\": mark, \"information\": information, \"finding\": finding, \"quote\": quote,\n                     \"source\": \", \".join(t.upper() for t in tokens) or \"-\"})\n    senders = [r for r in rows if r[\"mark\"] in SENDER_MARKS]\n    if len(senders) != 1:\n        faults.append(\"the answer must have one finding on who sent the item, and it has %d\" % len(senders))\n    for m in checked_matters:\n        if not any(r[\"mark\"] == \"matter\" and r[\"matter\"] == m[\"matter\"] for r in rows):\n            faults.append(\"matter %d has no finding marked matter\" % m[\"matter\"])\n    if faults:\n        raise SystemExit(\"The contact reader's answer is refused: %s. %s\" % (\"; \".join(faults), NOTHING))\n    return {\"item\": iid, \"matters\": checked_matters, \"findings\": rows}\n\n\ndef _route_row(m):\n    return {\"matter\": m[\"matter\"], \"mark\": m[\"outcome\"], \"finding\": _plain(m.get(\"outcome_sentence\")), \"quote\": \"\",\n            \"source\": \", \".join(x for x in ((m.get(\"order\") or {}).get(\"id\"), (m.get(\"ticket\") or {}).get(\"id\")) if x) or \"-\"}\n\n\ndef proposal(rows, routes):\n    \"\"\"The first proposal that holds. An instruction in the text is shown and changes none.\"\"\"\n    marks = {r[\"mark\"] for r in rows}\n    outcomes = {m[\"outcome\"] for m in routes[\"matters\"]}\n    automatic = bool(routes.get(\"automatic_reply\"))\n    if marks & {\"card number masked\", \"attachment held unopened\", \"sender not authorised\", \"sender not held\",\n                \"sender not found\", \"order of another customer\"}:\n        return CONTROL\n    if \"ticket of another customer\" in outcomes or \"category on the ticket differs\" in marks:\n        return DISAGREE\n    if marks & {\"sender is a vendor\", \"sender not a contact\"} or (\"not placed\" in outcomes and not automatic):\n        return NOT_COVERED\n    if automatic:\n        return AUTOMATIC\n    if len(routes[\"matters\"]) > 1:\n        return SPLIT\n    if outcomes & {\"add to the open ticket\", \"add to the ticket named, reopening proposed\"}:\n        return ADD\n    if \"information missing\" in marks:\n        return MISSING\n    return ROUTE\n\n\ndef draft_body(checked, routes):\n    \"\"\"The arguments of save_contact_triage. The checked answer is held to what the support system worked out first: an\n    id it does not hold, a piece of information the records do not bear out, a sender, an order of another customer, an\n    automatic reply or a piece of information missing that is not the system's stops the run. Then the agent's findings\n    in its own words, the system's rows on the card number and the attachments, one row of the system's route for each\n    matter (each a proposed item), the proposal chosen by code and a summary in the system's sentences.\"\"\"\n    checked, routes = _loaded(checked), _loaded(routes)\n    if routes.get(\"item_id\") != checked[\"item\"]:\n        raise SystemExit(\"The routes worked out are for %s, not %s. %s\" % (routes.get(\"item_id\"), checked[\"item\"], NOTHING))\n    faults = []\n    rows = checked[\"findings\"]\n    if routes.get(\"ids_not_held\"):\n        faults.append(\"the support system does not hold %s\" % \", \".join(routes[\"ids_not_held\"]))\n    sender_row = [r for r in rows if r[\"mark\"] in SENDER_MARKS][0]\n    wanted = SENDER_KINDS.get((routes.get(\"sender\") or {}).get(\"kind\"))\n    if sender_row[\"mark\"] != wanted:\n        faults.append(\"the records make the sender %s and the answer marks %s\" % (wanted, sender_row[\"mark\"]))\n    marked_auto = any(r[\"mark\"] == \"automatic reply\" for r in rows)\n    if marked_auto != bool(routes.get(\"automatic_reply\")):\n        faults.append(\"the system says the subject %s an automatic reply and the answer %s\" % (\n            \"is\" if routes.get(\"automatic_reply\") else \"is not\", \"marks one\" if marked_auto else \"does not\"))\n    for m in routes[\"matters\"]:\n        n = m[\"matter\"]\n        if m.get(\"information_not_borne_out\"):\n            faults.append(\"matter %d gives %s, which the records do not bear out\" % (n, \", \".join(m[\"information_not_borne_out\"])))\n        order = m.get(\"order\") or {}\n        other = bool(order.get(\"held\")) and not order.get(\"of_the_customer\")\n        marked = any(r[\"mark\"] == \"order of another customer\" and r[\"matter\"] == n for r in rows)\n        if other != marked:\n            faults.append(\"matter %d: the system says %s and the answer %s\" % (\n                n, order.get(\"sentence\") or \"no order is named\", \"marks it another customer's\" if marked else \"does not\"))\n        said = sorted(r[\"information\"] for r in rows if r[\"matter\"] == n and r[\"mark\"] == \"information missing\")\n        if said != sorted(m.get(\"information_missing\") or []):\n            faults.append(\"matter %d: the system finds %s missing, the answer %s\" % (\n                n, \", \".join(m.get(\"information_missing\") or []) or \"nothing\", \", \".join(said) or \"nothing\"))\n    if faults:\n        raise SystemExit(\"The triage of %s is not saved: %s. %s\" % (checked[\"item\"], \"; \".join(faults), NOTHING))\n    saved_rows = [{k: r[k] for k in (\"matter\", \"mark\", \"finding\", \"quote\", \"source\")} for r in rows]\n    if routes.get(\"card_numbers_masked\"):\n        saved_rows.append({\"matter\": 0, \"mark\": \"card number masked\", \"finding\": _plain(routes[\"card_sentence\"]),\n                           \"quote\": \"\", \"source\": \"-\"})\n    if routes.get(\"attachments_unopened\"):\n        saved_rows.append({\"matter\": 0, \"mark\": \"attachment held unopened\", \"finding\": _plain(routes[\"attachment_sentence\"]),\n                           \"quote\": \"\", \"source\": \"-\"})\n    saved_rows += [_route_row(m) for m in routes[\"matters\"]]\n    chosen = proposal(saved_rows, routes)\n    summary = [_plain(\"%s, received %s.\" % (checked[\"item\"], routes[\"received_written_out\"])),\n               _plain(routes[\"sender\"][\"sentence\"]), _plain(routes[\"sentence\"])]\n    if len(routes[\"matters\"]) > 1:\n        summary.append(\"Each matter is proposed as its own item: %d proposed items.\" % len(routes[\"matters\"]))\n    return {\"item_id\": checked[\"item\"], \"rows\": saved_rows, \"proposal\": chosen, \"summary\": \"\\n\".join(summary),\n            \"drafted_by\": AUTHOR}\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nitem_read = {{n_get_intake_item}}\nrouting = {{n_get_contact_routing}}\nroutes = {{n_work_out_contact_routes}}\nanswer = r'''$n_contact_reader.text'''\nchecked = check_answer(answer, item_read, routing, \"$n_find_the_item.result\")\nprint(json.dumps(draft_body(checked, routes)), end=\"\")\n"
+  position:
+    x: 1940
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_save_contact_triage
+  title: Save the draft
+  kind: tool
+  config:
+    args: '{"item_id": "$n_find_the_item.result", "rows": "$n_build_the_draft.json.rows", "proposal": "$n_build_the_draft.json.proposal", "summary": "$n_build_the_draft.json.summary", "drafted_by": "$n_build_the_draft.json.drafted_by"}'
+  position:
+    x: 2200
+    y: 240
+  width: null
+  sub: save_contact_triage (support system connection)
+  badge: null
+- id: n_write_the_reply
+  title: Write the reply
+  kind: code
+  config:
+    language: python
+    code: "# Contact Triage, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.\n# The names of other steps are placeholders: put the ids of your own steps in their place.\nimport json\n\nAUTHOR = \"Contact Triage (model-led)\"\nHEADING = \"Draft triage of an email or a new ticket. For the triage lead. Nothing is routed and no ticket is opened.\"\n\n\ndef _loaded(value):\n    \"\"\"A step's output as a Python value. Some steps hand it on as JSON text.\"\"\"\n    return json.loads(value) if isinstance(value, str) else value\n\n\ndef _plain(value):\n    \"\"\"One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes.\"\"\"\n    text = str(value if value is not None else \"\").replace(\"|\", \"/\").replace(\"’\", \"'\").replace(\"‘\", \"'\")\n    return \" \".join(text.split())\n\n\ndef _cell(text):\n    \"\"\"A table cell: one line, \"-\" when empty, and never starting with a dash otherwise.\"\"\"\n    return _plain(text).lstrip(\"- \") or \"-\"\n\n\ndef render_reply(item_read, body, saved):\n    \"\"\"The reply, written only when the system says the draft that was built was saved.\"\"\"\n    item_read, body, saved = _loaded(item_read), _loaded(body), _loaded(saved)\n    draft = saved.get(\"draft\") if isinstance(saved, dict) else None\n    if not isinstance(draft, dict) or saved.get(\"applied\") is not True or not draft.get(\"version\"):\n        raise SystemExit(\"The support system did not say that the triage of %s was saved. No reply was written.\"\n                         % item_read.get(\"id\"))\n    if any(draft.get(k) != body[k] for k in (\"rows\", \"proposal\", \"summary\")) or draft.get(\"drafted_by\") != AUTHOR:\n        raise SystemExit(\"The saved triage of %s, version %s, does not hold the triage that was built. No reply was \"\n                         \"written. Read the triages on the item before relying on any of them.\"\n                         % (item_read.get(\"id\"), draft[\"version\"]))\n    out = [\"Summary\"] + body[\"summary\"].splitlines() + [\n        \"Saved: version %s of the triage is saved as a draft on %s. No ticket is opened, assigned or changed and no \"\n        \"email is answered.\" % (draft[\"version\"], item_read[\"id\"]),\n        \"\", HEADING, \"\", \"| # | Matter | Finding | The customer's words | Source | Mark |\", \"|---|---|---|---|---|---|\"]\n    for n, r in enumerate(body[\"rows\"], start=1):\n        matter = \"Whole item\" if r[\"matter\"] == 0 else \"Matter %d\" % r[\"matter\"]\n        words = '\"%s\"' % _plain(r[\"quote\"]) if r[\"quote\"] else \"-\"\n        out.append(\"| %d | %s | %s | %s | %s | %s |\" % (n, matter, _cell(r[\"finding\"]), words, _cell(r[\"source\"]),\n                                                         r[\"mark\"]))\n    return \"\\n\".join(out + [\"\", \"Proposal: \" + body[\"proposal\"]])\n\n\ntrue, false, null = True, False, None   # a value pasted as JSON is then still Python\nitem_read = {{n_get_intake_item}}\nbody = json.loads(r'''$n_build_the_draft.result''')\nsaved = {{n_save_contact_triage}}\nprint(render_reply(item_read, body, saved), end=\"\")\n"
+  position:
+    x: 2460
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+- id: n_output
+  title: Result
+  kind: out
+  config:
+    shape: $n_write_the_reply.result
+    sideEffect: none
+  position:
+    x: 2720
+    y: 240
+  width: null
+  sub: ''
+  badge: null
+edges:
+- id: e1
+  source: n_trigger
+  target: n_find_the_item
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e2
+  source: n_find_the_item
+  target: n_get_intake_item
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e3
+  source: n_get_intake_item
+  target: n_get_contact_routing
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e4
+  source: n_get_contact_routing
+  target: n_contact_reader
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e5
+  source: n_contact_reader
+  target: n_check_the_answer
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e6
+  source: n_check_the_answer
+  target: n_work_out_contact_routes
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e7
+  source: n_work_out_contact_routes
+  target: n_build_the_draft
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e8
+  source: n_build_the_draft
+  target: n_save_contact_triage
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e9
+  source: n_save_contact_triage
+  target: n_write_the_reply
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null
+- id: e10
+  source: n_write_the_reply
+  target: n_output
+  source_handle: right
+  target_handle: left
+  label: null
+  animated: false
+  condition: null

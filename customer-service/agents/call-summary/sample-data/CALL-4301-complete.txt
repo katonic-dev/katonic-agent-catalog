@@ -1,0 +1,17 @@
+Simulated call. Tarnwell Group, every customer, contact, order and figure here are simulated.
+
+Call: CALL-4301
+Customer and contact: CUS-601 Brightwell Plumbing Merchants, CNT-2601
+Started: 30 Nov 2026 at 09:02, 6 minutes 20 seconds
+Ticket linked: TKT-4118
+Events: identity checked at 0:45; account detail given at 1:30
+
+1  0:05  adviser  Thank you for calling Tarnwell customer service. How can I help?
+2  0:20  caller   Our delivery of ORD-4512 was two boxes short.
+3  0:40  adviser  I can look at that. Can you give me your account postcode and the order number?
+4  1:30  adviser  Thank you. ORD-4512 shows 12 boxes ordered and 10 on the delivery note.
+5  2:30  adviser  I will send the two missing boxes on the next delivery and update the ticket by 2 Dec 2026.
+6  3:20  caller   That is fine. Thank you.
+7  6:00  adviser  Your ticket is TKT-4118.
+
+A complete case. The reason, a short delivery (RSN-1), in the caller's words on line 2. ORD-4512 holds 12 boxes and the delivery note 10, as line 4 says. One commitment, on line 5, and the support system holds a follow-up recorded on TKT-4118 from this call for that line. The identity was checked at 0:45, before the first account detail at 1:30. No money or goods were promised and nothing is left open. Outcome OUT-2, follow-up promised. Proposal: for the adviser: note ready to check.
