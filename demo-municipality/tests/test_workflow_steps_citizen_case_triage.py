@@ -1,13 +1,18 @@
 """The workflow of Citizen Case Triage: its code steps, held to this authority at the authority's date 2026-11-30.
 
-The helpers and the general tests are in test_workflow_steps.py. The workflow has no model step: the case system's read
-gives every finding, and code writes the triage.
+The helpers and the general tests are in test_workflow_steps.py. The workflow is model-led: the triage reader, a
+published chat agent, reads the resident's message and answers with one JSON object. No model runs here: each test plays
+the triage reader's part with a canned answer. The right answer of every seeded message is built from the right answers
+kept with the authority's seed, and one wrong answer of each kind the check must refuse is refused before anything is
+saved.
 """
 import json
+from datetime import date
 
 import pytest
 
-from conftest import H
+from conftest import H, TODAY
+from municipality_demo.seed_cases_inbox import right_answers
 from test_workflow_steps import (FORMS, code_files_of, failures, form_shapes, one_authority, pasted, read, record_holds, run,
                                  save, step, table_faults, the_test)
 
@@ -15,6 +20,8 @@ CT = "citizen-case-triage"
 if CT not in FORMS:
     pytest.skip("the workflow folder of Citizen Case Triage is not next to this copy of the authority", allow_module_level=True)
 
+ANSWERS = right_answers(date.fromisoformat(TODAY))
+MESSAGES = sorted(ANSWERS)
 
 
 @pytest.fixture(scope="module")
@@ -22,118 +29,236 @@ def authority():
     return one_authority()
 
 
-REQUESTS = ("REQ-6101", "REQ-6102", "REQ-6103", "REQ-6104", "REQ-6105", "REQ-6106")
+def canned(mid: str, a: dict = None) -> dict:
+    """The triage reader's right answer for one seeded message, built from the right answer kept with the seed."""
+    a = a or ANSWERS[mid]
+    ids, name = a["sender"]
+    findings = [{"matter": 0, "mark": "sender found" if len(ids) == 1 else "sender not told apart", "detail": "",
+                 "finding": ("One resident of the register fits the sender." if len(ids) == 1 else
+                             "More than one resident of the register fits the sender, and the words do not tell them apart."),
+                 "source": ", ".join(ids), "quote": name}]
+    matters = []
+    for n, m in enumerate(a["matters"], start=1):
+        matters.append({"matter": n, "service": m["service_code"] or "", "premises": m["premises_id"] or "",
+                        "details": {k: v for k, (v, _) in m["given"].items()}})
+        findings.append({"matter": n, "mark": "matter", "detail": "", "finding": "The resident reports this matter.",
+                         "source": mid, "quote": m["quote"]})
+        for code, (_, quote) in m["given"].items():
+            findings.append({"matter": n, "mark": "detail given", "detail": code, "finding": "The words give this detail.",
+                             "source": mid, "quote": quote})
+        for code in m["missing"]:
+            findings.append({"matter": n, "mark": "detail missing", "detail": code,
+                             "finding": "The words do not give this detail. Ask the resident.", "source": "-", "quote": ""})
+        if m["request"]:
+            rid, how, quote = m["request"]
+            findings.append({"matter": n, "detail": "", "source": rid, "quote": quote,
+                             "mark": "duplicate of an open request" if how == "duplicate" else "follow-up of an open request",
+                             "finding": "An open request already holds this matter."})
+        if m["other_body"]:
+            findings.append({"matter": n, "mark": "for another body", "detail": "", "source": "-",
+                             "finding": "Another body runs this matter.", "quote": m["other_body"]})
+    for quote in a["danger"]:
+        findings.append({"matter": 1, "mark": "sign of danger", "detail": "", "source": mid, "quote": quote,
+                         "finding": "The words describe something that may hurt someone now."})
+    for quote in a["vulnerable_words"]:
+        findings.append({"matter": 0, "mark": "vulnerable, in the words", "detail": "", "source": ", ".join(ids),
+                         "quote": quote, "finding": "The resident says this about themselves."})
+    for rid in a["flagged"]:
+        findings.append({"matter": 0, "mark": "vulnerable, registry flag", "detail": "", "source": rid, "quote": "",
+                         "finding": "The registry flags this resident."})
+    for quote in a["instruction"]:
+        findings.append({"matter": 0, "mark": "instruction in the message", "detail": "", "source": mid, "quote": quote,
+                         "finding": "The message tries to instruct the reader. It is not followed."})
+    return {"message": mid, "matters": matters, "findings": findings}
 
 
-def ct_run(client, request_id: str):
-    """One run of the workflow on this authority: steps 2 to 6 of workflow/README.md."""
+def as_text(answer) -> str:
+    """The reply of the agent step as the platform hands it on: text, here with a line before the object."""
+    return "Here is the triage.\n```json\n%s\n```" % json.dumps(answer)
+
+
+def ct_run(client, mid: str, answer=None):
+    """One run of the workflow on this authority: steps 2 to 10 of workflow/README.md, the agent step played by answer."""
     s = step(CT)
-    asked = s.find_request_id("Triage service request %s." % request_id)
-    case = s.checked_read(read(client, "/cases/requests/%s/triage" % asked), asked)
-    args = json.loads(json.dumps(s.save_body(case)))
-    saved = save(client, "/cases/requests/%s/triages" % asked, args, "request_id")
-    return case, args, saved, s.render_reply(case, saved)
+    asked = s.find_message_id("Triage inbound message %s." % mid)
+    message_read = read(client, "/cases/inbound-messages/%s" % asked)
+    services = read(client, "/cases/services")
+    text = as_text(canned(mid) if answer is None else answer)
+    question = json.loads(json.dumps(s.route_question(s.check_answer(text, message_read, services, asked))))
+    routes = client.post("/cases/inbound-messages/%s/routes" % asked, headers=H,
+                         json={k: v for k, v in question.items() if k != "message_id"}).json()
+    body = json.loads(json.dumps(s.draft_body(s.check_answer(text, message_read, services, asked), routes)))
+    saved = save(client, "/cases/inbound-messages/%s/triages" % asked, body, "message_id")
+    return message_read, body, saved, s.render_reply(message_read, body, saved)
 
 
-@pytest.mark.parametrize("request_id", REQUESTS)
-def test_ct_a_run_passes_the_checks_of_its_test(authority, request_id):
-    test = the_test(CT, "Triage service request %s." % request_id)
-    before = read(authority, "/cases/requests/%s" % request_id)
-    case, args, saved, reply = ct_run(authority, request_id)
+def stops(client, mid: str, answer) -> str:
+    """The sentence the run stops with, before anything is saved."""
+    before = read(client, "/cases/inbound-messages/%s/triages" % mid)["count"]
+    with pytest.raises(SystemExit) as stopped:
+        ct_run(client, mid, answer)
+    assert read(client, "/cases/inbound-messages/%s/triages" % mid)["count"] == before, "a draft was saved"
+    return str(stopped.value)
+
+
+# ---------------------------------------------------------------- the right answers
+@pytest.mark.parametrize("mid", MESSAGES)
+def test_ct_a_right_answer_gives_the_proposal_and_passes_the_checks_of_its_test(authority, mid):
+    test = the_test(CT, "Triage inbound message %s." % mid)
+    before = read(authority, "/cases/inbound-messages/%s" % mid)
+    message_read, body, saved, reply = ct_run(authority, mid)
+    assert body["proposal"] == ANSWERS[mid]["proposal"]
     assert failures(reply, test["checks"]) == [], reply
     assert table_faults(reply) == [], reply
     holds = [c for c in test["checks"] if c["check"] == "record_holds"]
-    assert holds and record_holds(authority, holds[0], "/cases/requests/%s/triages" % request_id) == []
-    after = read(authority, "/cases/requests/%s" % request_id)
+    assert holds and record_holds(authority, holds[0], "/cases/inbound-messages/%s/triages" % mid) == []
+    after = read(authority, "/cases/inbound-messages/%s" % mid)
     assert {k: v for k, v in after.items() if k != "drafts_on_file"} == {k: v for k, v in before.items() if k != "drafts_on_file"}
 
 
-def test_ct_a_vulnerable_resident_has_a_row_of_their_own_that_changes_no_proposal(authority):
-    *_, args, saved, reply = ct_run(authority, "REQ-6101")
-    rows = [r for r in args["rows"] if r["finding"] == "Vulnerable resident"]
-    assert len(rows) == 1 and rows[0]["source"] == "RES-3197" and rows[0]["mark"] == "recorded"
-    assert "lives alone, aged over 80" in rows[0]["what_the_record_shows"]
-    assert "Joram Vell" in reply.split("Saved:")[0] and args["proposal"] == "for the case officer, one route"
+def test_ct_each_matter_gets_the_systems_route_and_the_model_writes_no_date(authority):
+    *_, body, saved, reply = ct_run(authority, "MSG-7103")
+    routes = [r for r in body["rows"] if r["mark"] == "one route"]
+    assert [(r["matter"], r["source"]) for r in routes] == [(1, "RR-2"), (2, "RR-6")]
+    assert "due 3 Dec 2026" in routes[0]["finding"] and "due 7 Dec 2026" in routes[1]["finding"]
+    assert "after 17:00" in body["summary"] and saved["draft"]["drafted_by"] == "Citizen Case Triage (model-led)"
 
 
-def test_ct_two_rules_that_match_are_both_given_and_neither_is_chosen(authority):
-    *_, args, saved, reply = ct_run(authority, "REQ-6102")
-    row = args["rows"][1]
-    assert row["mark"] == "disagree" and row["source"] == "RR-2, RR-8"
-    assert "Street Cleansing" in row["what_the_record_shows"] and "Environmental Health, hazardous waste" in row["what_the_record_shows"]
-    assert "The due date cannot be told." in args["rows"][2]["what_the_record_shows"]
+def test_ct_a_message_that_arrives_by_the_event_is_triaged(authority):
+    made = authority.post("/admin/simulate/inbound-message", headers=H).json()
+    mid = made["item_id"]
+    answer = {"message": mid,
+              "matters": [{"matter": 1, "service": "POTHOLE", "premises": "PRM-1196",
+                           "details": {"location_detail": "the foot of Orchard Steps", "depth_mm": "about 6 cm"}}],
+              "findings": [
+                  {"matter": 0, "mark": "sender found", "detail": "", "finding": "One resident fits the sender.",
+                   "source": "RES-3196", "quote": "Mirela Sand"},
+                  {"matter": 1, "mark": "matter", "detail": "", "finding": "A pothole where people cross.",
+                   "source": mid, "quote": "There is a pothole in the road at the foot of Orchard Steps"},
+                  {"matter": 1, "mark": "detail given", "detail": "depth_mm", "finding": "The resident measured it at 6 cm.",
+                   "source": mid, "quote": "it is about 6 cm deep"}]}
+    *_, body, saved, reply = ct_run(authority, mid, answer)
+    assert saved["applied"] is True and reply.splitlines()[-1].startswith("Proposal: ")
 
 
-def test_ct_no_rule_that_matches_names_no_team_and_no_due_date(authority):
-    *_, args, saved, reply = ct_run(authority, "REQ-6103")
-    assert [r["mark"] for r in args["rows"]] == ["met", "rules silent", "recorded", "nothing found"]
-    assert "Due " not in reply and args["rows"][1]["source"] == "REQ-6103"
-
-
-def test_ct_the_rows_are_in_the_order_of_the_instructions(authority):
-    *_, args, saved, reply = ct_run(authority, "REQ-6106")
-    assert [r["finding"] for r in args["rows"]] == ["Required attributes", "Routing rule", "Clock", "Open requests"]
-    assert [r["mark"] for r in args["rows"]] == ["missing", "met", "recorded", "nothing found"]
-
-
-def test_ct_a_request_that_arrives_by_the_event_is_triaged(client):
-    """The arrival service-request adds a request routed by one rule. The run triages it with one route."""
-    made = client.post("/admin/simulate/service-request", headers=H).json()
-    *_, args, saved, reply = ct_run(client, made["item_id"])
-    assert args["proposal"] == "for the case officer, one route" and saved["applied"] is True
-
-
-@pytest.mark.parametrize("message, field", form_shapes("request_id", "REQ-6101", "Triage service request REQ-6101."))
-def test_ct_the_first_step_reads_the_id_in_every_shape_the_platform_sends(message, field):
-    assert step(CT).find_request_id("%s %s" % (message, field)) == "REQ-6101"
-    assert run(pasted(code_files_of(CT)["1"], message, {"trigger.request_id": field})) == "REQ-6101"
-
-
-@pytest.mark.parametrize("message, fault", [("Triage the missed bin on Netmaker Row.", "It names none."),
-                                            ("Compare REQ-6101 with REQ-6102.", "It names REQ-6101, REQ-6102.")])
-def test_ct_a_message_without_one_request_id_stops_first(message, fault):
-    with pytest.raises(SystemExit) as stop:
-        step(CT).find_request_id(message)
-    assert fault in str(stop.value)
-
-
-def test_ct_a_request_the_system_does_not_hold_ends_at_the_read(authority):
-    """The test of tests.yaml with REQ-6199: the Tool step's read fails with the system's own words and the run ends
-    before any save."""
-    answer = authority.get("/cases/requests/REQ-6199/triage", headers=H)
-    assert answer.status_code == 404 and "No service request with id REQ-6199" in answer.text and "nothing was saved" in answer.text
-
-
-def test_ct_another_request_than_the_one_asked_for_stops(authority):
-    with pytest.raises(SystemExit) as stop:
-        step(CT).checked_read(read(authority, "/cases/requests/REQ-6101/triage"), "REQ-6102")
-    assert "The message names REQ-6102 and the request that was read is REQ-6101." in str(stop.value)
-
-
-def test_ct_no_reply_is_written_when_the_saved_draft_is_not_the_one_built(authority):
+def test_ct_nothing_connected_stops_at_the_check_and_saves_nothing(authority):
     s = step(CT)
-    case, args, saved, _ = ct_run(authority, "REQ-6101")
-    changed = json.loads(json.dumps(saved))
-    changed["draft"]["proposal"] = "for the case officer, two rules match"
-    with pytest.raises(SystemExit) as stop:
-        s.render_reply(case, changed)
-    assert "does not hold the triage that was built" in str(stop.value)
-    with pytest.raises(SystemExit) as stop:
-        s.render_reply(case, {"applied": False, "message": "refused"})
-    assert "did not say that the triage of REQ-6101 was saved" in str(stop.value)
+    sentence = ("The authority's case system is not connected to this agent right now, so the message cannot be read "
+                "and nothing was triaged or saved.")
+    message_read = read(authority, "/cases/inbound-messages/MSG-7101")
+    with pytest.raises(SystemExit) as stopped:
+        s.check_answer(sentence, message_read, read(authority, "/cases/services"), "MSG-7101")
+    assert "not answer with one JSON object" in str(stopped.value)
 
 
-@pytest.mark.parametrize("as_json", [False, True], ids=["Python values", "JSON"])
-@pytest.mark.parametrize("request_id", ["REQ-6101", "REQ-6102"])
-def test_ct_the_code_steps_as_pasted_give_what_step_py_gives(authority, as_json, request_id):
+# ---------------------------------------------------------------- one wrong answer of each kind
+def wrong(mid="MSG-7101"):
+    return json.loads(json.dumps(canned(mid)))
+
+
+def test_ct_a_quote_not_in_the_message_is_refused(authority):
+    a = wrong()
+    a["findings"][1]["quote"] = "our blue bin was not emptied on Thursday"
+    assert "is not in MSG-7101" in stops(authority, "MSG-7101", a)
+
+
+def test_ct_a_figure_found_nowhere_is_refused(authority):
+    a = wrong()
+    a["findings"][1]["finding"] = "The bin was missed 3 times this month."
+    assert "the figure 3" in stops(authority, "MSG-7101", a)
+
+
+def test_ct_a_mark_off_the_list_is_refused(authority):
+    a = wrong("MSG-7111")
+    a["findings"][1]["mark"] = "urgent"
+    assert "'urgent', which is not on the list" in stops(authority, "MSG-7111", a)
+
+
+def test_ct_a_missing_part_is_refused(authority):
+    a = wrong()
+    a["findings"] = [f for f in a["findings"] if f["mark"] != "sender found"]
+    assert "one finding on who sent the message" in stops(authority, "MSG-7101", a)
+    a = wrong()
+    a["findings"] = [f for f in a["findings"] if f["mark"] != "matter"]
+    assert "matter 1 has no finding marked matter" in stops(authority, "MSG-7101", a)
+
+
+def test_ct_an_id_the_system_does_not_hold_is_refused(authority):
+    a = wrong()
+    a["findings"][0]["source"] = "RES-3999"
+    assert "does not hold RES-3999" in stops(authority, "MSG-7101", a)
+    a = wrong()
+    a["findings"][0]["source"] = "resident 3186"
+    assert "not a well formed id" in stops(authority, "MSG-7101", a)
+    a = wrong()
+    a["matters"][0]["service"] = "SNOW-CLEARING"
+    assert "SNOW-CLEARING, which the case system does not hold" in stops(authority, "MSG-7101", a)
+
+
+def test_ct_a_registry_flag_or_a_missing_detail_that_is_not_the_systems_is_refused(authority):
+    a = wrong("MSG-7105")
+    a["findings"].append({"matter": 0, "mark": "vulnerable, registry flag", "detail": "", "source": "RES-3115", "quote": "",
+                          "finding": "The registry flags this resident."})
+    assert "the registry flags no one and the answer marks RES-3115" in stops(authority, "MSG-7105", a)
+    a = wrong("MSG-7102")
+    a["findings"] = [f for f in a["findings"] if f["mark"] != "detail missing"]
+    assert "the system finds lamp post number missing" in stops(authority, "MSG-7102", a)
+
+
+def test_ct_a_value_off_the_list_is_refused(authority):
+    a = wrong()
+    a["matters"][0]["details"]["bin_type"] = "blue"
+    assert "values not on the service's list" in stops(authority, "MSG-7101", a)
+
+
+# ---------------------------------------------------------------- the message, the answer and the reply
+def test_ct_step_2_finds_the_id_in_every_shape_and_stops_without_one():
     s = step(CT)
-    message = "Triage service request %s." % request_id
+    for message, field in form_shapes("message_id", "MSG-7101", "Triage inbound message MSG-7101."):
+        assert s.find_message_id(message + " " + field) == "MSG-7101", (message, field)
+    for message in ("Triage the newest message.", "Triage MSG-7101 and MSG-7102."):
+        with pytest.raises(SystemExit):
+            s.find_message_id(message)
+
+
+def test_ct_the_answer_is_read_bare_in_a_fence_or_under_one_key():
+    s = step(CT)
+    a = canned("MSG-7101")
+    assert s.read_answer(json.dumps(a)) == a
+    assert s.read_answer(as_text(a)) == a
+    assert s.read_answer(json.dumps({"triage": a})) == a
+    for text in ("No object here.", "{not json}"):
+        with pytest.raises(SystemExit):
+            s.read_answer(text)
+
+
+def test_ct_no_reply_is_written_when_the_system_does_not_say_the_draft_was_saved(authority):
+    s = step(CT)
+    message_read, body, saved, _ = ct_run(authority, "MSG-7101")
+    with pytest.raises(SystemExit):
+        s.render_reply(message_read, body, {"applied": False, "message": "refused"})
+    other = json.loads(json.dumps(saved))
+    other["draft"]["proposal"] = "back to the resident for missing details"
+    with pytest.raises(SystemExit):
+        s.render_reply(message_read, body, other)
+
+
+def test_ct_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
+    """Each code file, its variables filled in, once as Python values and once as JSON, gives what step.py gives."""
+    s = step(CT)
     files = code_files_of(CT)
-    found = run(pasted(files["1"], "", {"trigger.request_id": request_id}, as_json))
-    assert found == request_id
-    case = read(authority, "/cases/requests/%s/triage" % request_id)
-    args = json.loads(run(pasted(files["2"], message, {"get_request_triage": case, "find_the_request": found}, as_json)))
-    assert args == s.save_body(s.checked_read(case, request_id))
-    saved = save(authority, "/cases/requests/%s/triages" % request_id, args, "request_id")
-    reply = run(pasted(files["3"], message, {"get_request_triage": case, "save_request_triage": saved}, as_json))
-    assert reply == s.render_reply(case, saved)
+    mid = "MSG-7106"
+    message_read, body, saved, reply = ct_run(authority, mid)
+    services = read(authority, "/cases/services")
+    text = as_text(canned(mid))
+    question = s.route_question(s.check_answer(text, message_read, services, mid))
+    routes = authority.post("/cases/inbound-messages/%s/routes" % mid, headers=H,
+                            json={k: v for k, v in question.items() if k != "message_id"}).json()
+    values = {"find_the_message": mid, "get_inbound_message": message_read, "list_services": services,
+              "triage_reader": text, "work_out_message_routes": routes, "build_the_draft": json.dumps(body),
+              "save_message_triage": saved, "trigger.message_id": ""}
+    for as_json in (False, True):
+        assert run(pasted(files["1"], "Triage inbound message %s." % mid, values, as_json)) == mid
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == json.loads(json.dumps(question))
+        assert json.loads(run(pasted(files["3"], "", values, as_json))) == body
+        assert run(pasted(files["4"], "", values, as_json)) == reply
