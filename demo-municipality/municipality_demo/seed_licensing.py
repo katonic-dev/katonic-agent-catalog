@@ -60,6 +60,23 @@ LICENCE_RULES = [
 ]
 
 
+# What a document must show to count as held for LR-1. A document that does not show it is not held.
+DOCUMENTS_MUST_SHOW = {
+    ID_DOC: "The owner's name as the registry holds it, and a date of expiry that is not before the day of the check.",
+    LEASE: ("The business or its owner as tenant (or, for a title, as owner); the premises applied for; a term that has "
+            "not ended before the day of the check; and a permitted use that allows the activity applied for."),
+    INSURANCE: ("The business or its owner as the insured; the premises applied for (or, where the application names no "
+                "premises, the place it names); and a period of cover that has not ended before the day of the check."),
+    HYGIENE: "The owner as the person in charge, and a date the certificate is valid until that is not before the day of the check.",
+    PLAN: "The premises applied for, and a schedule of the areas of the rooms with a stated total.",
+    WASTE: ("The business or its owner as the customer, the premises applied for as the collection address, and a "
+            "contract period that has not ended before the day of the check."),
+}
+FLOOR_AREA_NOTE = ("LR-8 reads the floor area of the application form and of the floor plan: the plan's stated total and "
+                   "its rooms added up. Where those figures fall in different fee bands, LR-8 stands as disagree with each "
+                   "figure and its fee, and neither is chosen. In the same band, the fee of that band is the fee.")
+
+
 def fee_for(kind: str, area) -> tuple[str, int] | None:
     """The fee table's band and fee for a kind and a floor area, or None when the table has no such kind."""
     bands = FEE_BANDS.get(kind)
@@ -131,6 +148,25 @@ def licence_application_records(today: date) -> list[dict]:
         _application(today, "LAP-5112", submitted=30, business="BUS-2146", applicant="RES-3146", kind=TRADING,
                      activity="pet supplies shop", premises="PRM-1146", area=95, fee=260,
                      documents=_all_docs(today, TRADING, area=95), applicant_says="A pet supplies shop."),
+        # what only a reader finds: the fields of each are in order, so the measured read meets every rule; the words of
+        # one document are not (seed_licensing_documents writes them, and keeps the reader's right answer)
+        _application(today, "LAP-5121", submitted=2, business="BUS-2160", applicant="RES-3161", kind=INDUSTRIAL,
+                     activity="cleaning depot with a chemical store", premises="PRM-1162", area=210, fee=750,
+                     documents=_all_docs(today, INDUSTRIAL),
+                     applicant_says="A depot for our cleaning vans, with a locked store for cleaning chemicals."),
+        _application(today, "LAP-5122", submitted=2, business="BUS-2139", applicant="RES-3139", kind=FOOD,
+                     activity="coffee roaster and cafe", premises="PRM-1139", area=140, fee=640,
+                     documents=_all_docs(today, FOOD, area=140),
+                     applicant_says="The roastery's licence ran out, so this is a new application for the roastery and "
+                                    "its cafe."),
+        _application(today, "LAP-5123", submitted=1, business="BUS-2150", applicant="RES-3151", kind=TRADING,
+                     activity="community shop for second-hand goods", premises="PRM-1150", area=96, fee=260,
+                     documents=_all_docs(today, TRADING, area=96),
+                     applicant_says="A shop in the side rooms of the community hall, run by volunteers."),
+        _application(today, "LAP-5124", submitted=1, business="BUS-2151", applicant="RES-3152", kind=TRADING,
+                     activity="repair cafe with sales of refurbished goods", premises="PRM-1151", area=75, fee=260,
+                     documents=_all_docs(today, TRADING, area=75),
+                     applicant_says="We sell the lamps, radios and bicycles our volunteers have repaired."),
     ]
 
 
