@@ -29,7 +29,10 @@ platform:
 # its facts with the words they come from. The records and rules checker, whose
 # instructions are instructions.md, is handed those facts, chooses its own
 # look-ups and writes a finding for each rule. Code steps hold every fact and
-# quote to the documents' words and every id and figure to the records, ask the
+# quote to the documents' words and every id and figure to the records. The
+# faults of each answer go back to the agent that made them once, with its
+# first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps also ask the
 # licensing system to work out the dates, windows and fees, turn a mark the
 # figures contradict into a disagree row, choose the proposal and save the
 # draft. The licensing system also serves the registry's businesses and the

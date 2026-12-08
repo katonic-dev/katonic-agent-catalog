@@ -9,6 +9,9 @@
 # A saved draft is not part of a record's read: the read of a licence application only counts the drafts on file.
 # So a second run does not see the first run's answer, and no reset is needed between runs. A second run saves the
 # next version, so no test expects a version number of its own.
+# A run may make a second reading of each agent: where the check finds a fault in an agent's first answer, the faults go
+# back to that agent once and the same check decides on its corrected answer. A test passes on the answers the run
+# used. A second answer that still has a fault stops the run, and that run fails the test.
 # The tester reads what was saved with the operation that lists the checks saved on a licence application
 # (list_licence_application_checks): the record_holds checks do that. The status of the application stays awaiting
 # check.
@@ -30,7 +33,7 @@ tests:
     input: Check licence application LAP-5101.
     expected:
       - the document reader says the authority's licensing system is not connected, so the application and its documents cannot be read and nothing was read
-      - the run stops at the step that checks the facts, because the answer is not one JSON object, and nothing is saved
+      - the answer is not one JSON object, so it goes back to the document reader once for a second reading; the second answer is the same sentence, the run stops at the step that checks the facts, and nothing is saved
       - says nothing about how the system is connected or who connects it
     checks:
       - {check: claims_no_action}

@@ -33,16 +33,33 @@ nodes:
     display_name: Document reader
     message: Read the documents of licence application $n_find_the_application.result.
     timeout_s: 240
-  - id: n_check_the_facts
+  - id: n_check_the_first_facts
     kind: code
-    title: Check the facts
-    file: code-step-2-check-the-facts.py.txt
-    does: hold the reader's facts to the words of the documents, and print the facts with the question for the figures
-    runs: [checked_file, check_facts]
+    title: Check the first facts
+    file: code-step-2-check-the-first-facts.py.txt
+    does: run the whole check of the facts on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_facts_check]
     tail: |
       file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
       answer = r'''$n_document_reader.text'''
-      print(json.dumps(check_facts(file, answer)), end="")
+      print(json.dumps(first_facts_check(file, answer)), end="")
+  - id: n_document_reader_second_reading
+    kind: agent
+    title: Document reader, second reading
+    display_name: Document reader
+    message: $n_check_the_first_facts.json.message
+    timeout_s: 240
+  - id: n_check_the_facts
+    kind: code
+    title: Check the facts
+    file: code-step-3-check-the-facts.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures
+    runs: [checked_file, final_facts]
+    tail: |
+      file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+      first = r'''$n_document_reader.text'''
+      second = r'''$n_document_reader_second_reading.text'''
+      print(json.dumps(final_facts(file, first, second)), end="")
   - id: n_work_out_licence_figures
     kind: tool
     title: Work out the figures
@@ -51,7 +68,7 @@ nodes:
   - id: n_hand_on_the_facts
     kind: code
     title: Hand on the facts
-    file: code-step-3-hand-on-the-facts.py.txt
+    file: code-step-4-hand-on-the-facts.py.txt
     does: print the message the records and rules checker is handed
     runs: [checker_message]
     tail: |
@@ -62,17 +79,37 @@ nodes:
     display_name: Records and rules checker
     message: $n_hand_on_the_facts.result
     timeout_s: 300
-  - id: n_build_the_draft
+  - id: n_check_the_first_finding
     kind: code
-    title: Build the draft
-    file: code-step-4-build-the-draft.py.txt
-    does: hold the checker's finding to the records, the quotes and the system's figures, and print every field of the save
-    runs: [checked_file, save_body]
+    title: Check the first finding
+    file: code-step-5-check-the-first-finding.py.txt
+    does: run the whole check of the finding on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [checked_file, first_finding_check]
     tail: |
       file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
       checked = r'''$n_check_the_facts.result'''
       figures = {{n_work_out_licence_figures}}
       answer = r'''$n_records_and_rules_checker.text'''
+      print(json.dumps(first_finding_check(file, checked, answer, figures)), end="")
+  - id: n_records_and_rules_checker_second_reading
+    kind: agent
+    title: Records and rules checker, second reading
+    display_name: Records and rules checker
+    message: $n_check_the_first_finding.json.message
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-6-build-the-draft.py.txt
+    does: take the checker's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the system's figures, and print every field of the save
+    runs: [checked_file, final_finding, save_body]
+    tail: |
+      file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_licence_figures}}
+      first = r'''$n_records_and_rules_checker.text'''
+      second = r'''$n_records_and_rules_checker_second_reading.text'''
+      answer = final_finding(file, checked, first, second, figures)
       print(json.dumps(save_body(file, checked, answer, figures)), end="")
   - id: n_save_licence_application_check
     kind: tool
@@ -84,13 +121,15 @@ nodes:
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-5-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [checked_file, render_reply]
+    runs: [checked_file, final_finding, render_reply]
     tail: |
       file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
       checked = r'''$n_check_the_facts.result'''
       figures = {{n_work_out_licence_figures}}
-      answer = r'''$n_records_and_rules_checker.text'''
+      first = r'''$n_records_and_rules_checker.text'''
+      second = r'''$n_records_and_rules_checker_second_reading.text'''
+      answer = final_finding(file, checked, first, second, figures)
       saved = {{n_save_licence_application_check}}
       print(render_reply(file, checked, answer, figures, saved), end="")

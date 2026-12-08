@@ -8,10 +8,18 @@ words it quotes. Code holds both answers to what was read, and the licensing sys
 find_application_id(message)                       the one licence application id in the message
 checked_file(file, asked_for)                      holds the read of the application to the one asked for, or stops
 parse_answer(answer, what)                         a model agent's answer as a dict
+facts_faults(file, answer)                         the reader's facts held to the documents' words, and the faults
 check_facts(file, answer)                          holds the reader's facts to the documents' words; the checker's message
                                                    and the question for the figures
+first_facts_check(file, answer)                    the first check of the reader's answer, and the message of its second
+                                                   reading
+final_facts(file, first, second)                   the checked facts of the first answer where it passed, else the second's
 checker_message(checked)                           the message the records and rules checker is handed
+finding_faults(file, checked, answer, figures)     the checker's finding held to the records, and the faults
 check_finding(file, checked, answer, figures)      holds the checker's finding to the records, the quotes and the figures
+first_finding_check(file, checked, answer, figures)  the first check of the checker's answer, and the message of its
+                                                   second reading
+final_finding(file, checked, first, second, figures)  the checker's answer: the first where it passed, else the second
 proposal(rows)                                     the one proposal, by the first rule that holds
 save_body(file, checked, answer, figures)          the arguments of save_licence_application_check
 render_reply(file, checked, answer, figures, saved)  the reply
@@ -19,6 +27,10 @@ render_reply(file, checked, answer, figures, saved)  the reply
 file is what get_licence_application_file returns with the words of every document, checked what check_facts gives,
 figures what work_out_licence_figures returns and saved what save_licence_application_check returns. A function that
 cannot go on stops with one plain sentence (SystemExit), and the step after it does not run.
+
+The repair pass: each model agent's answer has a first check that stops nothing on a fault of that answer. It names the
+faults, and the graph hands them back to the agent that made them once, with its first answer. The same check then
+decides on the answer it gives. A first answer that passed is always the one used.
 """
 import json
 import re
@@ -64,6 +76,12 @@ FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "
                "november", "december")
 SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the documents or the records "
+          "again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
 FILE_KEYS = ("id", "status", "submitted_written_out", "business_id", "business_name", "applicant_resident_id",
              "applicant_name", "licence_kind", "activity", "premises_id", "premises_address", "premises_described",
              "floor_area_sqm", "fee_paid_usd", "documents")
@@ -198,12 +216,17 @@ def _form(file):
             "area": file["floor_area_sqm"], "fee": file["fee_paid_usd"], "says": file.get("applicant_says", "")}
 
 
-def check_facts(file, answer):
+def facts_faults(file, answer):
     """The reader's answer held to the documents' words: the application is the one read; every document is answered
     once with the facts of its kind; every quote is in its document; every value stands in its quote; a date is a date
     and an area a number; every note quotes its document. Gives the facts, the notes, the question for the system's
-    figures and the message for the records and rules checker. Any fault stops the run before anything is saved."""
-    file, answer = _loaded(file), parse_answer(answer, "The reading of the documents")
+    figures and the message for the records and rules checker, or None, and the list of faults, each a short sentence.
+    It stops nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the documents")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
     held = {d["document_id"]: d for d in file["documents"]}
     faults, docs, seen = [], [], set()
     if _bare(answer.get("application")).upper() != file["id"]:
@@ -281,8 +304,7 @@ def check_facts(file, answer):
         else:
             notes.append({"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
     if faults:
-        raise SystemExit("The reading of the documents of %s was refused, so nothing was saved: %s."
-                         % (file["id"], "; ".join(faults)))
+        return None, faults
     order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
     docs.sort(key=lambda d: order[d["document"]])
     ends = [{"document_id": d["document"], "expires_on": f["value"]} for d in docs for f in d["facts"]
@@ -298,7 +320,18 @@ def check_facts(file, answer):
                "read off its documents, each held to the document's words, are in this JSON object:\n%s"
                % (file["id"], json.dumps(given_to_checker, ensure_ascii=False)))
     return {"application_id": file["id"], "documents": docs, "notes": notes, "ask_documents": ends,
-            "ask_floor_areas": areas, "ask_rooms": rooms, "message": message}
+            "ask_floor_areas": areas, "ask_rooms": rooms, "message": message}, []
+
+
+def check_facts(file, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    file = _loaded(file)
+    checked, faults = facts_faults(file, answer)
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return checked
 
 
 def checker_message(checked):
@@ -395,17 +428,22 @@ def system_marks(file, figures):
     return out
 
 
-def check_finding(file, checked, answer, figures):
+def finding_faults(file, checked, answer, figures):
     """The checker's answer held to the records: the application is the one read; every rule LR-1 to LR-9 is answered
     once; every mark is one of the four; every source is a well formed id the system returned in this run; every quote
     is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
-    system's figures for the rule, and every figure in a question in the run's reads. Any of these faults stops the run.
-    A mark on a date or fee rule that the system's figures contradict is not a fault: the row is marked disagree and
-    says that the reading and the sum differ, for the officer. Gives the rows in order and the questions."""
+    system's figures for the rule, and every figure in a question in the run's reads. A mark on a date or fee rule that
+    the system's figures contradict is not a fault: the row is marked disagree and says that the reading and the sum
+    differ, for the officer. Gives the rows in order and the questions, or None, and the list of faults, each a short
+    sentence. It stops nothing on a fault of the answer: the caller decides. Figures for another application stop the
+    run: a second reading cannot mend them."""
     file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
-    answer = parse_answer(answer, "The check of the rules")
     if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
         raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The check of the rules")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
     held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
     records, sums = _records(file, checked, figures), system_marks(file, figures)
     faults, rows = [], {}
@@ -482,9 +520,77 @@ def check_finding(file, checked, answer, figures):
                 faults.append("a question for the applicant gives a figure found in no record of the run")
             questions.append(_sentence(q))
     if faults:
-        raise SystemExit("The check of the rules of %s was refused, so nothing was saved: %s."
-                         % (file["id"], "; ".join(dict.fromkeys(faults))))
-    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}
+        return None, list(dict.fromkeys(faults))
+    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}, []
+
+
+def check_finding(file, checked, answer, figures, again=False):
+    """The checker's answer held to the records, the quotes and the figures, strictly. Any fault stops the run before
+    anything is saved, with one sentence that names each fault. again says that the answer is the one of the second
+    reading."""
+    file = _loaded(file)
+    found, faults = finding_faults(file, checked, answer, figures)
+    if faults:
+        raise SystemExit("The check of the rules of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return found
+
+
+# ---------------------------------------------------------------- the second reading
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def reader_task(file):
+    """The message the document reader was handed, word for word, as its agent step gives it."""
+    return "Read the documents of licence application %s." % _loaded(file)["id"]
+
+
+def first_facts_check(file, answer):
+    """The first check of the document reader's answer: the whole check of the facts. A fault does not stop the run: it
+    is named and handed back to the document reader for a second reading. Gives whether it passed, the faults and that
+    message."""
+    _, faults = facts_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(file), answer, faults)}
+
+
+def final_facts(file, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run."""
+    checked, faults = facts_faults(file, first)
+    if not faults:
+        return checked
+    return check_facts(file, second, again=True)
+
+
+def first_finding_check(file, checked, answer, figures):
+    """The first check of the records and rules checker's answer: the whole check of the finding. A fault does not stop
+    the run: it is named and handed back to the checker for a second reading, with the message it was first handed."""
+    _, faults = finding_faults(file, checked, answer, figures)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(checker_message(checked), answer, faults)}
+
+
+def final_finding(file, checked, first, second, figures):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = finding_faults(file, checked, first, figures)
+    if not faults:
+        return parse_answer(first, "The check of the rules")
+    check_finding(file, checked, second, figures, again=True)
+    return parse_answer(second, "The check of the rules")
 
 
 def proposal(rows):

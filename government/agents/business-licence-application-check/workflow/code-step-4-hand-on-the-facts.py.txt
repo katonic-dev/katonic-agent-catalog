@@ -1,4 +1,4 @@
-# Business Licence Application Check, Code step 3: print the message the records and rules checker is handed. The same text as checker_message in step.py.
+# Business Licence Application Check, Code step 4: print the message the records and rules checker is handed. The same text as checker_message in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
