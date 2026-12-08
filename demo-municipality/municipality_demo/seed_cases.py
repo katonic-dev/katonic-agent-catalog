@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import (seed_cases_complaints, seed_cases_guide, seed_cases_information, seed_cases_ombudsman, seed_cases_release,
-               seed_registry)
+from . import (seed_cases_complaints, seed_cases_guide, seed_cases_inbox, seed_cases_information, seed_cases_ombudsman,
+               seed_cases_release, seed_registry)
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -414,6 +414,7 @@ def build_cases(today: date) -> dict:
         **seed_cases_release.build_release(today),  # the text of records marked for release
         **seed_cases_complaints.build_complaints(today),  # the complaints register, by year
         **seed_cases_ombudsman.build_ombudsman(today),  # the ombudsman's enquiries, with the complaint files
+        **seed_cases_inbox.build_inbox(today),  # the messages residents send in their own words, unsorted
     }
 
 
@@ -423,7 +424,7 @@ def counts(d: dict) -> dict:
             "service requests awaiting triage": sum(1 for r in reqs if (r.get("added_by_the_authority") or {}).get("stage")
                                                     == "awaiting triage"),
             "service guide sections": len(d.get("cs_guide_sections", {})),
-            **seed_cases_information.counts(d)}
+            **seed_cases_information.counts(d), **seed_cases_inbox.counts(d)}
 
 
 # ------------------------------------------------------------------ arrivals
@@ -482,4 +483,5 @@ def _ready_for_reply(store, n: int) -> tuple[str, str]:
                  f"{what} on {long_time(done)}. Draft the reply.")
 
 
-EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS}
+EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS,
+          **seed_cases_inbox.EVENTS}
