@@ -264,7 +264,7 @@ def _waste(a, doc, ctx) -> str:
         "Contractor: Northgate Waste Services, Unit 3, Northgate Trading Estate, Port Ilvane",
         f"Customer: {ctx['party']}",
         f"Collection address: {_address(ctx['premises'], a.get('premises_described'))}",
-        "Waste collected: general trade waste and empty chemical containers, collected every Tuesday",
+        "Waste collected: general trade waste and empty chemical containers, collected once a week",
         f"Contract period: {written(_start_of_term(end, 2))} to {written(end)}", "",
         "Signed for the contractor: Tove Arnell, Northgate Waste Services",
         f"Signed for the customer: {ctx['signs']}",
