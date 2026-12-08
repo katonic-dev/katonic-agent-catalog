@@ -1,0 +1,90 @@
+# Citizen Correspondence Reply, Code step 2: hold the read to the request asked for, and print the drafter's sentences for the checker. The same text as checked_read and draft_for_checker in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "No reply was drafted and nothing was saved."
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("id", "request", "resident", "history", "work_records", "contact_preference", "complaint", "service_guide",
+             "added_by_the_authority")
+WORKED_KEYS = ("received_written_out", "guide_sections_that_apply", "nothing_done_recorded", "next_step",
+               "records_without_reason", "complaint_stage", "complaint_stage_sentence", "case_closed", "accounts_differ",
+               "format_recorded", "format_line", "vulnerability", "vulnerability_sentence", "format_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def checked_read(case, asked_for=""):
+    """The read of the case for a reply, held to the request asked for and to the parts the checks use."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the case did not come back as one service request. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the case that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (case["id"], ", ".join(missing), NOTHING))
+    return case
+
+
+def parse_answer(answer, who="the drafter"):
+    """A model agent's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it,
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object, so nothing was saved." % who)
+    return answer
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def draft_for_checker(case, answer):
+    """The drafter's sentences as the checker is handed them: the request's id and each sentence with its number,
+    paragraph, part, text, sources and quotes, and nothing else of the drafter's answer. It stops when the answer is not
+    one JSON object, drafts nothing, is for another request or holds no sentence, so the checker is not called."""
+    case = _loaded(case)
+    draft, main = parse_answer(answer, "the drafter"), case["id"]
+    if _plain(draft.get("outcome")).lower() != "drafted":
+        raise SystemExit("The drafter drafted no reply to %s: %s Nothing was saved."
+                         % (main, _sentence(draft.get("note") or "it gave no reason")))
+    if _bare(draft.get("request")).upper() != main:
+        raise SystemExit("The draft is for %s, not %s. %s" % (_plain(draft.get("request")) or "no request", main, NOTHING))
+    sentences = draft.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        raise SystemExit("The draft of %s holds no sentence, so nothing was saved." % main)
+    keys = ("number", "paragraph", "part", "text", "sources", "quotes")
+    return {"request": main, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
+answer = r'''$n_reply_drafter.text'''
+print(json.dumps(draft_for_checker(case, answer)), end="")

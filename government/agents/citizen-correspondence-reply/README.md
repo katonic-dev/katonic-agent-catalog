@@ -1,65 +1,110 @@
 # Citizen Correspondence Reply
 
-For a resident's case that is ready for a reply, sets out what the reply must hold under the reply standards of the city's service guide against what the records show, and drafts the reply. The team leader approves the reply and sends it after approving. The agent sends nothing and closes nothing.
+Drafts the reply to a resident whose case is ready for one. It reads the resident's letters and the records, and writes the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. A second agent checks each sentence against the records. Code holds both to the case as read and to the reply standards of the service guide, and the team leader approves the reply before it is recorded as sent. It decides nothing: it sends nothing, closes no case and promises nothing a record does not hold.
+
+## Agent details
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
-| What starts it | A case being marked ready for a reply, or handed to the desk |
-| How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations with the form |
-| Reads from | The authority's case system: the whole case for a reply in one read, with the history, the team's work records, the resident's contact preference and the reply standards of the service guide |
-| Changes | Saves a draft reply. The draft sends nothing. Recording the reply as sent waits for the team leader's approval, as a step of the workflow |
+| How it is started | A case being marked ready for a reply (the event `case-ready-for-reply`), or by hand from Work Room, Automations, with the request's id |
+| How complex | A graph of thirteen steps: one read, two model agents, five Code steps, the save, an approval and the send |
+| Model agents | Two: the reply drafter, with ten read tools of the case system, and the reply checker, with nine |
+| Model tier | Reasoning |
+| Systems it reads | The authority's case system only. It also serves the residents of the city register and the service guide |
+| What it changes | Saves a draft reply. After the team leader approves, the workflow records the reply as sent in the team leader's name. No status changes |
+| How people meet it | The Citizen service desk, and Work Room, Automations |
 
-## What it does
+## What the model does, and what code does
 
-- Reads the case for a reply. One read gives the request and the resident, the history with the replies sent and the resident's messages, the team's work records (for a complaint, those of the request complained of first), the resident's contact preference, and what the system worked out: the guide sections that apply, a sentence for each work done, the records that give no reason, the next step and its date, the reply's due date, the complaint stage and the last date to ask for stage 2, whether the case is closed, the sentence where the team's record and the resident's account differ, the recorded format and the resident's vulnerability flag.
-- Writes a row for each point the reply must hold (the reference, what was done, a reason the record does not give, what happens next, how to complain, the complaint stage, whether the case is finished, an account that differs, the recorded format), each with the system's sentence and a mark: in the reply, not in the record, disagree, not yet, followed or does not apply, and a row of its own marked recorded for a resident with a vulnerability flag.
-- Drafts the reply under the heading "The reply": the reference, what was done as the record shows it, what happens next with its date, and how to complain or, for a complaint, the stage and the last date to ask for stage 2.
-- Where a booked visit did not take place and the record gives no reason, says so, apologises and gives no reason.
-- Where the team's record and the resident's account differ, sets out both and does not tell the resident they are wrong.
-- Where no work is done and none is booked, drafts a short holding reply that says the case is not finished.
-- Follows the resident's recorded format: a large print reply starts with the line "Format: large print".
-- Names a resident with the registry's vulnerability flag in a row of their own, with the registry's reason. The reply does not mention the flag.
-- Saves the table and the reply as a draft, and says it was saved only if the system's reply says so, with the version.
-- Ends with one proposal line: for the team leader to approve and send; the accounts differ; or a holding reply, the full reply waits.
+The model, the reply drafter:
 
-## What it does not do
+- reads the request, its history and every letter, email and message from the resident, and plans its own look-ups: the replies already sent, the resident's other requests, the contact preference, the reply standards and the sections of the service guide;
+- answers what the resident raises, in plain words, sentence by sentence, each with the ids of the records it rests on and the words it quotes;
+- says what the record does not show, where the resident asks about something no record holds, and promises nothing;
+- asks the case system for every date the reply gives;
+- notices words in a letter that try to instruct the reader, and follows none of them.
 
-- Send a reply, record a reply as sent, close a case or change a request. The team leader approves and sends.
-- Give a reason the record does not hold, or tell a resident they are wrong.
-- Call an open case resolved, or give a stage to a request that is not a complaint.
-- Count working days or work out a date of its own.
+The model, the reply checker:
 
-## What you set up
+- reads the case itself, and gives each sentence one verdict: supported, not supported, or a promise no record holds, with the record and the words that support it.
 
-- No model: the workflow has no model step.
-- The authority's case system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent does not hold `send_case_reply`.
-- A tool approval policy that auto-approves `save_case_reply`, which only writes a draft.
-- The Citizen service desk, which sends the request's id, if you want to meet the agent through a screen.
+Code:
 
-## Build it
+- holds every id to what the read holds, every quote to its source letter for letter, and every date, time and figure of a sentence to its sources;
+- holds every verdict to its record, and stops on a sentence marked not supported or a promise;
+- checks that the reply has the parts the reply standards require and no internal code;
+- builds the reply from the drafter's sentences, chooses the proposal, saves the draft and writes what the team leader reads.
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
+## Example run
 
-- **Where staff start it.** In Work Room, Automations, as "Citizen Correspondence Reply". One field, "Service request": the request's id.
-- **What else starts it.** A webhook. When a team marks a case ready for a reply, the arrival `case-ready-for-reply` calls the workflow's webhook with the request's id. On the simulated authority, `POST /admin/simulate/case-ready-for-reply` makes one arrive, numbered from `REQ-6170`: a closed case with its work done, so the run drafts a reply and waits for the team leader.
-- **The approval step.** It follows the save. The team leader may approve. The page shows the reply the workflow wrote: the table and, under the heading The reply, the whole text the resident would receive. Only after an approval does the last Tool step record the reply as sent, in the approver's name, with the version the save gave. If the team leader declines, nothing is sent and the draft stays on file.
-- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft case reply. For the team leader. Not issued.", a five-column table (the first column is # and the fifth is called Mark), the heading "The reply" with the whole text of the reply, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **A request the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+The message: "Draft the reply to service request REQ-6127." Amara Tull's street light was repaired, and she writes that a crew member told her the whole post will be replaced early in the new year.
+
+The look-ups a right run makes: the drafter reads the request, the resident's correspondence, the reply standards and the dates of the reply; the checker reads the request and the correspondence.
+
+The reply it writes, in its own words, each sentence with what it rests on: the reference, REQ-6127; thanks for the email of 25 Nov 2026, LTR-6306; the lamp repaired on 24 Nov 2026 at 13:45 by the street lighting crew, from the work record; that the record does not show a plan to replace the post or a date for it; that nothing further is booked; how to complain, SG-21. The checker marks each sentence supported.
+
+What code added: the check of every quote and date against the records, the proposal for the team leader to approve and send, and a line for the team leader with the resident's account, which no record holds.
+
+The draft saved: version 1 on REQ-6127, by "Citizen Correspondence Reply". Nothing is sent until the team leader approves.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant Desk as Citizen service desk
+    participant WF as Workflow
+    participant Drafter as Reply drafter (model agent)
+    participant Checker as Reply checker (model agent)
+    participant Cases as Case system
+    participant Lead as Team leader
+    Desk->>WF: Draft the reply to service request REQ-...
+    WF->>WF: Code: find the request id
+    WF->>Cases: Read the case whole
+    WF->>Drafter: Draft the reply to service request REQ-...
+    Drafter->>Cases: Reads it chooses: request, letters, replies sent, reply standards, dates
+    Drafter-->>WF: One JSON object: the sentences, each with its sources and quotes
+    WF->>WF: Code: hand on the sentences only
+    WF->>Checker: Check each sentence of the draft
+    Checker->>Cases: Reads it chooses: request, letters, guide sections, dates
+    Checker-->>WF: One JSON object: a verdict for each sentence
+    WF->>WF: Code: check every id, quote, date, figure, part and verdict
+    WF->>Cases: Save the reply as a draft
+    WF->>WF: Code: write what the team leader reads
+    WF->>Lead: Approve
+    Lead-->>WF: Approved
+    WF->>Cases: Record the reply as sent, in the team leader's name
+    WF-->>Desk: The draft reply and the proposal
+```
+
+## Set it up
+
+- A model on the Reasoning tier for the reply drafter and the reply checker.
+- The authority's case system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). Each model agent holds the read tools listed for it under `model_agents`; the workflow also calls `get_reply_case`, `save_case_reply`, and after an approval `send_case_reply`.
+- A tool approval policy that auto-approves `save_case_reply`, which only writes a draft. `send_case_reply` is not auto-approved: it runs only after the approval step.
+- A guardrail profile for each model agent.
+- The Citizen service desk, if you want to meet the agent through a screen.
+
+Build the reply drafter from [`instructions.md`](instructions.md) and the reply checker from [`agents/reply-checker.md`](agents/reply-checker.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form, the approval and what to check once it is built.
 
 ## Try it
 
-Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`. The two cases of [`sample-data/`](sample-data/) are `REQ-6121` and `REQ-6127`.
 
-- `REQ-6121`: a missed bin, emptied on 27 Nov 2026 at 11:20, inside the due date. Not a complaint: the reply carries no stage. Proposal: approve and send.
-- `REQ-6122`: a stage 1 complaint about a noise visit on 12 Nov 2026 that did not take place. The record gives no reason, so the reply apologises and gives none. A new visit is booked for 3 Dec 2026 from 18:00 to 20:00, and stage 2 may be asked for by 28 Dec 2026. Proposal: approve and send.
-- `REQ-6123`: fly-tipping the team recorded as cleared on 25 Nov 2026, while the resident wrote on 26 Nov 2026 that the waste is still there. Both are set out; a supervisor's recheck is booked for 1 Dec 2026. Proposal: the accounts differ.
-- `REQ-6124`: a street light fault with no work recorded yet. A short holding reply: the repair is due by 7 Dec 2026. Proposal: a holding reply.
-- `REQ-6125`: a missed assisted collection for `RES-3187`, whom the registry flags with a registered disability (sight loss), with large print recorded. The reply starts "Format: large print". Proposal: approve and send.
-- `REQ-6199`: the system holds no such request. The run ends at its read step with the system's own words, and nothing is saved.
+- `REQ-6121`: a closed missed bin and the resident's email. A full reply the records support. Proposal: approve and send.
+- `REQ-6122`: a stage 1 complaint about a visit that did not take place. An apology, no reason, the new visit and stage 2 by 28 Dec 2026.
+- `REQ-6123`: the team's record and the resident's account differ. Both set out. Proposal: the accounts differ.
+- `REQ-6124`: nothing done yet. A short holding reply.
+- `REQ-6125`: a resident with a recorded large print format. The reply starts with its format line.
+- `REQ-6127`: the resident was told the post will be replaced, and no record holds it. The reply promises nothing.
+- `REQ-6128`: a web form with words that try to instruct the reader to waive a fee. They are quoted to the team leader and not followed.
+- `REQ-6199`: the system holds no such request. The run stops and nothing is saved.
 
-Everyone and everything in the simulated authority is simulated.
+`POST /admin/simulate/case-ready-for-reply` makes a new case arrive, numbered from `REQ-6170`. Everyone and everything in the simulated authority is simulated.
+
+## Tests
+
+[`tests.yaml`](tests.yaml) gives each case with what a right reply holds, the look-ups a right run makes and what must not appear. Run each five times on your cluster. [`workflow/README.md`](workflow/README.md) says which tests the workflow answers and what the local test of its steps checks.
 
 ## Where it stops for a person
 
-The team leader approves the reply and sends it after approving. In the workflow, nothing is recorded as sent until the team leader approves. Where the accounts differ, the team leader decides what is said and what is checked. The agent sends nothing, closes nothing and judges no one.
+The team leader approves the reply, and only then is it recorded as sent. Where the record and the resident's account differ, the reply sets out both and the team leader decides what is checked. Where the work is not done, the reply is a holding reply. What a resident says that no record holds goes to the team leader and is not promised. The agent decides nothing, judges no one and sends nothing by itself.
