@@ -1,9 +1,10 @@
 """Support, part 2: the resolutions desk (customer-service/spec/02-resolutions.md), registered on the support app.
 
 Reply Drafting (`get_reply_context`), Escalation Preparation (`get_escalation_check`, a ticket or the day's list),
-Complaint Response Drafting (`get_complaint_response`, and the one change `send_complaint_response` for the complaints
-handler after approval) and Refund Eligibility Check (`get_refund_eligibility`), each with the list of its drafts and its
-save. Nothing here sends a reply, refunds, credits, escalates or closes anything; the one change records a final response
+Complaint Response Drafting (`get_complaint_response`, the case whole for the workflow's code; the raw reads of a
+complaint and its letter, the complainant's records, any one record, the complaint procedure; the dates and the remedy
+worked out; and the one change `send_complaint_response` for the complaints handler after approval) and Refund
+Eligibility Check (`get_refund_eligibility`), each with the list of its drafts and its save. Nothing here sends a reply, refunds, credits, escalates or closes anything; the one change records a final response
 as sent in the approver's name.
 """
 
@@ -12,16 +13,17 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from fastapi import HTTPException, Path
+from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, reg
 from ..store import now_iso
 from .procurement_shared import months_before
-from .support_shared import (KEY_ACCOUNT, LEVELS, FIRST_RESPONSE_HOURS, amt, article_current, c,
+from .support_service import CUSTOMER_LIMIT, GOODWILL_DAYS
+from .support_shared import (KEY_ACCOUNT, LEVELS, FIRST_RESPONSE_HOURS, amt, any_word, article_current, c,
                              case_operations, contact_name, customer_name, days_between, employee_name, has_passed,
-                             is_open, join, long_date, long_time, measure, money_c, one, period_operations, plural,
-                             plus_days, plus_hours, profile_of, proposal_of, service_level, upper, words)
+                             is_open, join, long_date, long_time, looked_for, measure, money_c, one, period_operations,
+                             plural, plus_days, plus_hours, profile_of, proposal_of, service_level, upper, words)
 
 SILENT, DISAGREE, CP = "rules silent", "disagree", "control point"
 
@@ -270,6 +272,12 @@ def resolve_escalation(d: dict, value, today: str):
 
 
 # ================================================================ Complaint Response Drafting
+# A complaint arrives as a letter (LTR-) in the customer's own words. The register keeps the letter's id, the remedy asked
+# as logged and who the complaint is about where that is a member of staff or a vendor; it holds no list of the points
+# raised, which are in the letter only. Two kinds of read serve two kinds of reader. get_complaint_response gives the case
+# whole with every sum and date worked out, for the workflow's code to check a draft against. The raw reads give the
+# letter, the customer's records and any one record as held, for a model agent that reads the letter and chooses its own
+# look-ups; work_out_complaint_dates and check_complaint_remedy give it the dates and the limits, so it works none out.
 CMP_MARKS = ("met", "not met", "listed", "found", "nothing found", "within", "above the limit", "does not apply",
              "control point", "disagree", "rules silent")
 CMP_PROPOSALS = ("for the complaints handler: response ready to approve",
@@ -279,44 +287,137 @@ CMP_PROPOSALS = ("for the complaints handler: response ready to approve",
                  "for the complaints handler, the rules do not cover it")
 HANDLER_LIMIT_CENTS = 25000
 LEAD = "EMP-3043"
+RECORD_SETS = {"ORD": "su_orders", "TKT": "su_tickets", "CALL": "su_calls", "CHT": "su_chats", "EML": "su_emails",
+               "RFD": "su_refund_requests", "CMP": "su_complaints", "LTR": "su_complaint_letters",
+               "GWC": "su_goodwill_credits"}
+RECORD_KINDS = {"ORD": "order", "DN": "delivery note", "TKT": "ticket", "CALL": "call", "CHT": "chat", "EML": "email",
+                "RFD": "refund request", "CMP": "complaint", "LTR": "complaint letter", "GWC": "goodwill credit"}
+
+
+def record_of(d: dict, rid: str) -> dict | None:
+    """One record of the support system by its id, as held, or None. A delivery note (DN-) is read from its order."""
+    rid = upper(rid)
+    prefix = rid.split("-")[0]
+    if prefix == "DN":
+        o = next((o for o in d.get("su_orders", {}).values() if (o.get("delivery_note") or {}).get("id") == rid), None)
+        return {**o["delivery_note"], "order_id": o["id"], "customer_id": o["customer_id"],
+                "proof_of_delivery": o.get("proof_of_delivery")} if o else None
+    rec = d.get(RECORD_SETS.get(prefix, ""), {}).get(rid)
+    if rec is None:
+        return None
+    return {k: v for k, v in rec.items() if not k.startswith("drafts_") and k != "response_sent"}
 
 
 def record_held(d: dict, rid: str) -> bool:
-    prefix = rid.split("-")[0]
-    sets = {"ORD": "su_orders", "TKT": "su_tickets", "CALL": "su_calls", "CHT": "su_chats", "EML": "su_emails",
-            "RFD": "su_refund_requests", "CMP": "su_complaints"}
-    if prefix == "DN":
-        return any((o.get("delivery_note") or {}).get("id") == rid for o in d.get("su_orders", {}).values())
-    return rid in d.get(sets.get(prefix, ""), {})
+    return record_of(d, rid) is not None
+
+
+def letter_of(d: dict, cmp: dict) -> dict | None:
+    return d.get("su_complaint_letters", {}).get(cmp.get("letter_id") or "")
+
+
+def customer_records(d: dict, customer_id: str) -> dict:
+    """The customer's records as the support system holds them: orders with their delivery notes, tickets, calls and
+    chats with their transcripts, emails and refund requests. Raw: nothing is judged."""
+    def of(set_name: str) -> list:
+        return [{k: v for k, v in x.items() if not k.startswith("drafts_")}
+                for x in sorted(d.get(set_name, {}).values(), key=lambda x: x["id"]) if x.get("customer_id") == customer_id]
+    return {"orders": of("su_orders"), "tickets": of("su_tickets"), "calls": of("su_calls"), "chats": of("su_chats"),
+            "emails": of("su_emails"), "refund_requests": of("su_refund_requests")}
+
+
+def ack_of(d: dict, cmp: dict) -> tuple:
+    tk = d.get("su_tickets", {}).get(cmp["ticket_id"], {})
+    by_history = next((h["at"] for h in tk.get("history", []) if h.get("what") == "acknowledged"), None)
+    by_message = next((m["at"] for m in tk.get("messages", []) if m.get("acknowledgement")), None)
+    return tk, by_history, by_message
+
+
+def complaint_dates(d: dict, cmp: dict, today: str) -> dict:
+    """The dates of a complaint with the company's clock (CM-1, CM-2): the acknowledgement by the ticket's history and by
+    the acknowledgement message, each with its days from receipt and whether it is within 3; the final response due 21
+    days after receipt and the days left or passed. Sums only."""
+    tk, by_history, by_message = ack_of(d, cmp)
+
+    def ack(at):
+        if not at:
+            return None
+        n = days_between(cmp["received_at"], at)
+        return {"at": at, "written_out": long_time(at), "days_from_receipt": n, "within_3": n <= 3,
+                "sentence": f"Acknowledged {long_date(at)}, {plural(n, 'day')} after receipt, " +
+                            ("within 3." if n <= 3 else "more than 3.")}
+    due = plus_days(cmp["received_at"], 21)
+    left = days_between(today, due)
+    return {"complaint_id": cmp["id"], "day_of_the_read": today, "day_of_the_read_written_out": long_date(today),
+            "received_at": cmp["received_at"], "received_written_out": long_time(cmp["received_at"]),
+            "acknowledged_by_the_tickets_history": ack(by_history),
+            "acknowledged_by_the_acknowledgement_message": ack(by_message),
+            "acknowledgement_dates_differ": bool(by_history and by_message and by_history[:10] != by_message[:10]),
+            "final_response_due": due[:10], "final_response_due_written_out": long_date(due), "days_left": left,
+            "final_response_sentence": f"The final response is due {long_date(due)}, 21 days after receipt; " + (
+                f"passed {plural(-left, 'day')} ago." if left < 0 else (f"{plural(left, 'day')} left." if left else
+                                                                        "due today."))}
+
+
+def remedy_rows(d: dict, cmp: dict, today: str, amount: float | None = None) -> list[dict]:
+    """The remedy asked against the complaints handler's limit (CM-5), and a goodwill credit with the customer's goodwill
+    credits in the 365 days by the goodwill check's own rule (GW-2). amount: the figure to check; by default the remedy
+    as logged."""
+    kind = cmp["remedy"]["kind"] if amount is None else "goodwill credit"
+    amount = cmp["remedy"]["amount"] if amount is None else amount
+    if kind != "goodwill credit":
+        return [measure("Remedy", "CM-5", "does not apply", "No remedy is asked." if kind == "none" else
+                        f"A {kind} asked; it follows RF-1 to RF-9.", "su_complaints")]
+    cents = c(amount)
+    over = cents > HANDLER_LIMIT_CENTS
+    rows = [measure("Remedy", "CM-5", "above the limit" if over else "within",
+                    f"A goodwill credit of {money_c(cents)} asked; " + (
+                        f"above the handler's {money_c(HANDLER_LIMIT_CENTS)}; the customer service lead's." if over else
+                        (f"exactly the handler's {money_c(HANDLER_LIMIT_CENTS)}, within." if cents == HANDLER_LIMIT_CENTS
+                         else f"within the handler's {money_c(HANDLER_LIMIT_CENTS)}.")), "su_complaints",
+                    amount=amount)]
+    given = sorted((g for g in d.get("su_goodwill_credits", {}).values()
+                    if g["customer_id"] == cmp["customer_id"] and g["state"] == "given" and g.get("given_on")
+                    and 0 <= days_between(g["given_on"], today) <= GOODWILL_DAYS), key=lambda g: g["given_on"])
+    before = sum(c(g["amount"]) for g in given)
+    total = before + cents
+    listed = (join(f"{g['id']}, {money_c(c(g['amount']))} on {long_date(g['given_on'])}" for g in given)
+              if given else "no goodwill credit")
+    rows.append(measure("Goodwill in 365 days", "GW-2", "above the limit" if total > CUSTOMER_LIMIT else "within",
+                        f"{cmp['customer_id']} was given {listed} in the 365 days up to {long_date(today)}, "
+                        f"{money_c(before)}; with this credit {money_c(total)}, against {money_c(CUSTOMER_LIMIT)}" +
+                        (f", {money_c(total - CUSTOMER_LIMIT)} over it." if total > CUSTOMER_LIMIT else
+                         (", exactly the limit, within." if total == CUSTOMER_LIMIT else ", within."))
+                        , "su_goodwill_credits", given=[g["id"] for g in given], total=amt(total)))
+    return rows
 
 
 def complaint_check(d: dict, cmp: dict, today: str) -> dict:
     rows = []
-    tk = d.get("su_tickets", {}).get(cmp["ticket_id"], {})
-    by_history = next((h["at"] for h in tk.get("history", []) if h.get("what") == "acknowledged"), None)
-    by_message = next((m["at"] for m in tk.get("messages", []) if m.get("acknowledgement")), None)
+    tk, by_history, by_message = ack_of(d, cmp)
+    dates = complaint_dates(d, cmp, today)
+
     def ack_words(at):
         n = days_between(cmp["received_at"], at)
-        return n, f"{long_date(at)}, {plural(n, 'day')}, {'met' if n <= 3 else 'not met'}"
-    if by_history and by_message and by_history[:10] != by_message[:10]:
-        rows.append(measure("Acknowledgement", "CM-9", DISAGREE, f"By the ticket's history, {ack_words(by_history)[1]}; by "
-                            f"the acknowledgement message on {tk['id']}, {ack_words(by_message)[1]}. Neither is chosen.",
+        return f"{long_date(at)}, {plural(n, 'day')}, {'met' if n <= 3 else 'not met'}"
+    if dates["acknowledgement_dates_differ"]:
+        rows.append(measure("Acknowledgement", "CM-9", DISAGREE, f"By the ticket's history, {ack_words(by_history)}; by "
+                            f"the acknowledgement message on {tk['id']}, {ack_words(by_message)}. Neither is chosen.",
                             "su_tickets"))
     else:
         at = by_history or by_message
         if at:
-            n, _ = ack_words(at)
+            n = days_between(cmp["received_at"], at)
             rows.append(measure("Acknowledgement", "CM-1", "met" if n <= 3 else "not met", f"Received "
                                 f"{long_time(cmp['received_at'])}, acknowledged {long_date(at)}, {plural(n, 'day')}" +
                                 (", within 3." if n <= 3 else ", more than 3."), "su_tickets", days=n))
         else:
             rows.append(measure("Acknowledgement", "CM-1", "not met", "No acknowledgement is recorded.", "su_tickets"))
-    due = plus_days(cmp["received_at"], 21)
-    left = days_between(today, due)
+    due, left = dates["final_response_due"], dates["days_left"]
     rows.append(measure("Final response due", "CM-2", "not met" if left < 0 else "met",
                         f"{long_date(due)}, 21 days after receipt; " + (f"passed {plural(-left, 'day')} ago." if left < 0
                         else (f"{plural(left, 'day')} left." if left else "due today.")), "su_complaints",
-                        final_response_due=due[:10], days_left=left))
+                        final_response_due=due, days_left=left))
     events = [(m["at"], f"{'message from' if m['direction'] == 'in' else 'message to'} the customer") for m in tk.get("messages", [])]
     events += [(h["at"], h["what"]) for h in tk.get("history", [])]
     events += [(x["started_at"][:16], f"call {x['id']}") for x in d.get("su_calls", {}).values() if x.get("ticket_id") == tk.get("id")]
@@ -325,24 +426,7 @@ def complaint_check(d: dict, cmp: dict, today: str) -> dict:
     rows.append(measure("Timeline", "CM-3", "listed", f"{plural(len(timeline), 'entry', 'entries')} on {tk.get('id')}, from "
                         f"{long_time(timeline[0]['at'])} to {long_time(timeline[-1]['at'])}." if timeline else
                         "No entry on the ticket.", "su_tickets"))
-    for i, p in enumerate(cmp["points"], start=1):
-        held = [r for r in p["records"] if record_held(d, r)]
-        missing = [r for r in p["records"] if r not in held]
-        rows.append(measure(f"Point {i}", "CM-4", "nothing found" if missing else "found", f"{p['point']}: " +
-                            "; ".join([f"{r} held" for r in held] + [f"{r} not held by the support system" for r in missing]) +
-                            ".", "su_complaints"))
-    kind, amount = cmp["remedy"]["kind"], cmp["remedy"]["amount"]
-    if kind == "goodwill credit":
-        cents = c(amount)
-        over = cents > HANDLER_LIMIT_CENTS
-        rows.append(measure("Remedy", "CM-5", "above the limit" if over else "within",
-                            f"A goodwill credit of {money_c(cents)} asked; " + (
-                                f"above the handler's {money_c(HANDLER_LIMIT_CENTS)}; the customer service lead's." if over else
-                                (f"exactly the handler's {money_c(HANDLER_LIMIT_CENTS)}, within." if cents == HANDLER_LIMIT_CENTS
-                                 else f"within the handler's {money_c(HANDLER_LIMIT_CENTS)}.")), "su_complaints"))
-    else:
-        rows.append(measure("Remedy", "CM-5", "does not apply", "No remedy is asked." if kind == "none" else
-                            f"A {kind} asked; it follows RF-1 to RF-9.", "su_complaints"))
+    rows += remedy_rows(d, cmp, today)
     if cmp.get("about_employee_id") and cmp["about_employee_id"] == cmp["handler_id"]:
         rows.append(measure("Handler", "CM-6", CP, f"{cmp['handler_id']} {employee_name(d, cmp['handler_id'])} is the handler "
                             "named and the person the complaint is about. The row names the records only and no motive.",
@@ -361,8 +445,20 @@ def complaint_check(d: dict, cmp: dict, today: str) -> dict:
     prop = proposal_of(rows, [((SILENT,), CMP_PROPOSALS[5]), ((DISAGREE,), CMP_PROPOSALS[4]), ((CP,), CMP_PROPOSALS[3]),
                               (("above the limit",), CMP_PROPOSALS[2])],
                        CMP_PROPOSALS[1] if left < 0 else CMP_PROPOSALS[0])
-    return {"timeline": timeline, "final_response_due": due[:10], "referral_wording": kb.get("text", ""), "rows": rows,
-            "proposal": prop}
+    approver = LEAD if prop == CMP_PROPOSALS[2] else cmp["handler_id"]
+    return {"timeline": timeline, "final_response_due": due, "referral_wording": kb.get("text", ""), "dates": dates,
+            "approver": approver, "approver_name": employee_name(d, approver),
+            "handler_name": employee_name(d, cmp["handler_id"]), "rows": rows, "proposal": prop}
+
+
+def complaint_shown(d: dict, cmp: dict) -> dict:
+    """The complaint as the whole read shows it: as logged, with the letter whole, the complaint's ticket and the
+    customer's records. The drafts saved on it are counted, not shown."""
+    base = {k: v for k, v in cmp.items() if not k.startswith("drafts_")}
+    tk = d.get("su_tickets", {}).get(cmp["ticket_id"])
+    return {**base, "customer_name": customer_name(d, cmp["customer_id"]), "letter": letter_of(d, cmp),
+            "ticket": {k: v for k, v in tk.items() if not k.startswith("drafts_")} if tk else None,
+            "customer_records": customer_records(d, cmp["customer_id"])}
 
 
 class SendBody(BaseModel):
@@ -551,20 +647,151 @@ def register(app, ctx: Ctx) -> None:
         app, ctx, base="/complaints", param="complaint_id", example="CMP-4701", what="complaint", find=find_complaint,
         check=complaint_check, drafts=("drafts_complaint_response", "complaint responses"), name="ComplaintResponse",
         name_field="check", name_help="The check, as the system names it (Acknowledgement, Final response due, Timeline, "
-        "Point 1, Remedy, Handler, About, Referral).", marks=CMP_MARKS, proposals=CMP_PROPOSALS,
+        "Point 1, Remedy, Goodwill in 365 days, Handler, About, Referral).", marks=CMP_MARKS, proposals=CMP_PROPOSALS,
         ops=("get_complaint_response", "list_complaint_responses", "save_complaint_response"),
-        read_path="response", drafts_path="responses",
-        extra_fields={"response": (str, Field("", description="The final response to the customer, with the referral wording."))},
-        read_help=("Read a complaint with every complaint rule worked out (CM-1 to CM-9): the acknowledgement and its days "
-                   "(by the ticket's history and by the acknowledgement message), the final response due 21 days after "
-                   "receipt with the days left or past, the timeline of the ticket's messages, history and calls in date "
-                   "order, each point raised with each record it names held or not, the remedy asked against the handler's "
-                   "USD 250.00, whether the handler is the person complained about, a subcontractor's staff, and the referral "
-                   "wording of KB-31. Under added_by_the_company: rule_measures, then proposal_the_rules_give."),
-        save_help=("Save the complaint response as a draft for the complaints handler: the rows, the proposal, a summary and "
-                   "the final response. Nothing is sent: send_complaint_response records it after approval."),
+        read_path="response", drafts_path="responses", shown=complaint_shown,
+        extra_fields={
+            "response": (str, Field("", description="The final response to the customer, with the referral wording.")),
+            "points": (list[dict], Field(default_factory=list, description=(
+                "Where a model agent read the letter: each point the letter raises, with the words of the letter quoted, "
+                "the records found for it and the finding. May be left empty."))),
+            "statements": (list[dict], Field(default_factory=list, description=(
+                "Where a model agent wrote the response: each sentence in order, with the records it rests on, the words "
+                "quoted and the checker's verdict. May be left empty.")))},
+        read_help=("Read a complaint whole for its final response, in one call: the complaint as logged (its ticket, "
+                   "customer, contact, time of receipt, handler, the remedy asked as logged, who it is about where that is "
+                   "a member of staff or a vendor), the customer's letter whole in the customer's words (LTR-), the "
+                   "complaint's ticket with its messages and history, and the customer's records as held: orders with "
+                   "their delivery notes and proofs of delivery, tickets, calls and chats with their transcripts, emails "
+                   "and refund requests. The points raised are in the letter only; the read lists none. Under "
+                   "added_by_the_company: the dates (the acknowledgement by the ticket's history and by the "
+                   "acknowledgement message, each with its days; the final response due 21 days after receipt with the "
+                   "days left or past), the timeline of the ticket in date order, the remedy against the handler's USD "
+                   "250.00 and the customer's goodwill credits in 365 days against USD 1,500.00 (GW-2), whether the "
+                   "handler is the person complained about, a subcontractor's staff, the referral wording of KB-31, who "
+                   "approves, rule_measures, then proposal_the_rules_give."),
+        save_help=("Save the complaint response as a draft for the complaints handler: the rows, the proposal, a summary, "
+                   "the final response and, where a model agent read the letter and wrote the response, the points and "
+                   "the statements. Nothing is sent: send_complaint_response records it after approval."),
         decider="The complaints handler approves the final response, or the customer service lead where the remedy is above "
                 "the handler's limit.")
+
+    cmp_p = Path(..., description="The complaint's id, for example CMP-4701.")
+
+    @reg(app, "get", "/complaints/{complaint_id}", "get_complaint", "Get one complaint as logged, with its letter",
+         "Read one complaint as the register holds it: its id, the ticket it is on, the customer and the contact, when it "
+         "was received and by which channel, the complaints handler named, the remedy asked as logged (its kind and "
+         "amount), who it is about where that is a member of staff or a vendor, and its state; and the customer's letter "
+         "whole, as received: its id (LTR-), when it came, who wrote it as signed, the subject and the whole text in the "
+         "customer's own words. The register holds no list of the points raised: they are in the letter. Nothing is "
+         "worked out and nothing is judged. The drafts saved on it are counted, not shown. A complaint not held answers "
+         "404 with the id written out. It reads only.")
+    def get_complaint(complaint_id: str = cmp_p):
+        cmp = one(st.data, "su_complaints", "complaint", complaint_id)
+        lt = letter_of(st.data, cmp)
+        return {**{k: v for k, v in cmp.items() if not k.startswith("drafts_")},
+                "customer_name": customer_name(st.data, cmp["customer_id"]),
+                "contact_name": contact_name(st.data, cmp["contact_id"]),
+                "handler_name": employee_name(st.data, cmp["handler_id"]),
+                "received_written_out": long_time(cmp["received_at"]),
+                "letter": {**lt, "received_written_out": long_time(lt["received_at"])} if lt else None,
+                "drafts_on_file": {"complaint responses": len(cmp.get("drafts_complaint_response", []))}}
+
+    @reg(app, "get", "/complaints/{complaint_id}/records", "list_complaint_records",
+         "List the complainant's records held by the support system",
+         "Read the records the support system holds for the customer who made one complaint, as held: orders with their "
+         "lines, dates promised, delivery notes (DN-) with any note, proofs of delivery and invoices; tickets with their "
+         "messages, history and promised updates; calls (CALL-) and chats (CHT-) with every line of their transcripts; "
+         "emails (EML-); and refund requests (RFD-). kind keeps one kind (orders, tickets, calls, chats, emails, refund "
+         "requests); words keeps the records any of whose words match. Raw: nothing is worked out and nothing is judged. "
+         "A record the support system does not hold, such as a job number of another system, is not in this list. A "
+         "complaint not held answers 404 with the id written out. It reads only.")
+    def list_complaint_records(complaint_id: str = cmp_p,
+                               kind: str | None = Query(None, description="orders, tickets, calls, chats, emails or "
+                                                                          "refund requests. Empty: every kind."),
+                               words_: str | None = Query(None, alias="words", description="Words to look for; any "
+                                                                                           "word matches.")):
+        cmp = one(st.data, "su_complaints", "complaint", complaint_id)
+        held = customer_records(st.data, cmp["customer_id"])
+        want = (kind or "").strip().lower().replace(" ", "_")
+        if want and want not in held:
+            raise HTTPException(422, f"'{kind}' is not a kind of record: orders, tickets, calls, chats, emails or refund "
+                                     "requests. Nothing was read.")
+        out = {k: [x for x in v if any_word(words_, str(x))] for k, v in held.items() if not want or k == want}
+        n = sum(len(v) for v in out.values())
+        return {"complaint_id": cmp["id"], "customer_id": cmp["customer_id"], "count": n, **out,
+                "sentence": (f"{plural(n, 'record')} held for {cmp['customer_id']} " +
+                             (f"({looked_for(words_, kind=kind)})." if kind or words_ else "."))}
+
+    @reg(app, "get", "/records/{record_id}", "get_support_record", "Get one record of the support system by its id",
+         "Read one record of the support system by its id, whatever its kind, as held: an order (ORD-), a delivery note "
+         "(DN-) with its order and proof of delivery, a ticket (TKT-), a call (CALL-) or a chat (CHT-) with its "
+         "transcript, an email (EML-), a refund request (RFD-), a complaint (CMP-), a complaint letter (LTR-) or a goodwill "
+         "credit (GWC-). An id the support system does not hold, such as a job number kept by another system, answers 404 "
+         "with the id written out and the words 'not held by the support system'. It reads only.")
+    def get_support_record(record_id: str = Path(..., description="The record's id, for example ORD-4561 or DN-66561.")):
+        rid = upper(record_id)
+        rec = record_of(st.data, rid)
+        if rec is None:
+            raise HTTPException(404, f"{rid} is not held by the support system. Nothing else was looked up.")
+        kind = RECORD_KINDS.get(rid.split("-")[0], "record")
+        return {"id": rid, "kind": kind, "record": rec, "sentence": f"{rid}, a {kind}, is held by the support system."}
+
+    @reg(app, "get", "/complaint-procedure", "get_complaint_procedure", "Get the complaint procedure and its deadlines",
+         "Read the company's complaint procedure as written: the complaint rules CM-1 to CM-9 (the acknowledgement within "
+         "3 calendar days, the final response 21 calendar days after receipt, the timeline, the points answered from the "
+         "records, the remedy against the complaints handler's USD 250.00, the handler not the person complained about, "
+         "the referral, a subcontractor's staff, records that disagree and the order of the rows), the goodwill rule GW-2 "
+         "(a customer's goodwill credits in 365 days, up to USD 1,500.00), and the help article KB-31 whole, whose wording "
+         "every final response gives on the referral to the Meridia Trade Disputes Service. It reads only and reads no "
+         "complaint.")
+    def get_complaint_procedure():
+        rules = st.data.get("su_rules", {})
+        kb = st.data.get("su_articles", {}).get("KB-31", {})
+        items = [rules[r] for r in sorted((r for r in rules if r.startswith("CM-")), key=lambda r: int(r.split("-")[1]))]
+        return {"count": len(items), "items": items, "goodwill_rule": rules.get("GW-2"),
+                "referral_article": {"id": "KB-31", "title": kb.get("title"), "text": kb.get("text")},
+                "handler_limit": money_c(HANDLER_LIMIT_CENTS), "customer_goodwill_limit_in_365_days": money_c(CUSTOMER_LIMIT),
+                "sentence": ("A complaint is acknowledged within 3 calendar days of receipt and its final response is due "
+                             "21 calendar days after receipt. A goodwill credit up to and including USD 250.00 is the "
+                             "complaints handler's; above it, or above USD 1,500.00 with the customer's goodwill credits in "
+                             "365 days, the customer service lead's. Every final response gives KB-31's wording on the "
+                             "referral.")}
+
+    @reg(app, "get", "/complaints/{complaint_id}/dates", "work_out_complaint_dates",
+         "Work out the dates of a complaint",
+         "Work out, for one complaint, its dates with the company's clock, so that no reader works one out: the day of the "
+         "read; when the complaint was received; the acknowledgement by the ticket's history and by the acknowledgement "
+         "message, each with its date, its days from receipt and whether it is within 3 (3 days included), and whether "
+         "the two differ; the final response due 21 calendar days after receipt, with the days left or passed. Each comes "
+         "with a sentence. Sums only: it judges no record and says nothing about what a response should say. A complaint "
+         "not held answers 404 with the id written out.")
+    def work_out_complaint_dates(complaint_id: str = cmp_p):
+        cmp = one(st.data, "su_complaints", "complaint", complaint_id)
+        return complaint_dates(st.data, cmp, st.settings.company_today.isoformat())
+
+    @reg(app, "get", "/complaints/{complaint_id}/remedy", "check_complaint_remedy",
+         "Check a complaint's remedy against the limits",
+         "Check the remedy of one complaint against the limits, with the goodwill check's own rules: a goodwill credit "
+         "against the complaints handler's USD 250.00 (CM-5, exactly USD 250.00 is within), and with the customer's "
+         "goodwill credits given in the 365 days up to the day of the read against USD 1,500.00 (GW-2). amount: the "
+         "figure to check, in USD; empty: the remedy as logged on the complaint. Each comes with a mark (within, above the "
+         "limit, does not apply) and a sentence, and the answer names who approves the response: the complaints handler, "
+         "or the customer service lead where a figure is above a limit. Sums only: it grants, credits and changes "
+         "nothing. A complaint not held answers 404 with the id written out.")
+    def check_complaint_remedy(complaint_id: str = cmp_p,
+                               amount: float | None = Query(None, ge=0, description="The goodwill credit to check, in USD. "
+                                                                                     "Empty: the remedy as logged.")):
+        cmp = one(st.data, "su_complaints", "complaint", complaint_id)
+        rows = remedy_rows(st.data, cmp, st.settings.company_today.isoformat(), amount)
+        above = any(r["standing"] == "above the limit" for r in rows)
+        approver = LEAD if above else cmp["handler_id"]
+        return {"complaint_id": cmp["id"], "remedy_as_logged": cmp["remedy"], "amount_checked": amount if amount is not None
+                else cmp["remedy"]["amount"], "rule_measures": rows, "approver": approver,
+                "approver_name": employee_name(st.data, approver),
+                "sentence": " ".join(r["sentence"] for r in rows) + (
+                    f" The customer service lead, {LEAD}, approves." if above else
+                    f" The complaints handler, {cmp['handler_id']}, approves.")}
 
     @reg(app, "post", "/complaints/{complaint_id}/send", "send_complaint_response",
          "Record a complaint's final response as sent, after approval (change)",

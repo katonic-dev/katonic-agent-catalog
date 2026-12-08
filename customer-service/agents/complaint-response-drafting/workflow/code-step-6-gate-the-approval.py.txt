@@ -1,0 +1,102 @@
+# Complaint Response Drafting, Code step 6: the approver and the version of the saved draft, only for a response ready to approve. The same text as approval_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Complaint Response Drafting"
+READY = "for the complaints handler: response ready to approve"
+OVERDUE = "for the complaints handler: overdue, response ready to approve"
+ABOVE = "for the customer service lead: the remedy is above the handler's limit"
+TO_APPROVE = (READY, OVERDUE, ABOVE)   # the three proposals a final response is approved under
+LEAD = "EMP-3043"   # the customer service lead, who approves a remedy above the handler's limit
+HEADING = "Draft complaint response. For the complaints handler. Not sent."
+COLUMNS = "| # | Check | What the records show | Rule | Mark |"
+RULE_LINE = "|---|---|---|---|---|"
+SENTENCE_COLUMNS = "| # | Sentence of the final response | Answers | Rests on | Words quoted | Checker |"
+SENTENCE_RULE_LINE = "|---|---|---|---|---|---|"
+RESPONSE_HEADING = "Final response"
+WAITS = "Saved: not yet. The draft waits for an administrator's approval."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def approver_of(case, proposal):
+    """Who approves the final response: the customer service lead where the remedy is above the handler's limit, and
+    otherwise the complaints handler named on the complaint."""
+    return LEAD if proposal == ABOVE else case["handler_id"]
+
+
+def saved_draft(case, saved, body):
+    """The draft the system says it saved, held to the body that was sent; None where the save waits for an approval."""
+    cid = case["id"]
+    if isinstance(saved, dict) and saved.get("applied") is True and isinstance(saved.get("draft"), dict) and saved["draft"].get("version"):
+        draft = saved["draft"]
+        keys = ("rows", "proposal", "response", "points", "statements")
+        if [draft.get(k) for k in keys] != [body[k] for k in keys] or draft.get("drafted_by") != AUTHOR:
+            raise SystemExit("The saved draft for complaint %s, version %s, does not hold the rows, the proposal, the points "
+                             "and the final response that were checked. No reply was written. Read the complaint responses "
+                             "saved on the complaint before relying on any of them." % (cid, draft["version"]))
+        return draft
+    if "approval" in json.dumps(saved).lower():
+        return None
+    raise SystemExit("The support system did not say that the response to complaint %s was saved. No reply was written. %s"
+                     % (cid, (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+
+
+def render_reply(case, body, saved):
+    """What the approver reads at the approval step, written only when the system says the draft that was built was
+    saved: the summary, the rows, each sentence with what it rests on and the checker's verdict, the final response whole
+    and the proposal."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    draft = saved_draft(case, saved, body)
+    line = WAITS if draft is None else ("Saved: version %s of the complaint response is saved as a draft, with the final "
+                                        "response. Nothing was sent." % draft["version"])
+    out = ["Summary"] + body["summary"].split("\n") + [line, "", HEADING, "", COLUMNS, RULE_LINE]
+    out += ["| %d | %s | %s | %s | %s |" % (n, r["check"], r["what_the_records_show"], r["rule"], r["mark"])
+            for n, r in enumerate(body["rows"], start=1)]
+    out += ["", SENTENCE_COLUMNS, SENTENCE_RULE_LINE]
+    for s in body["statements"]:
+        answers = "point %d" % s["point"] if s["part"] == "point" else s["part"]
+        quoted = "; ".join('"%s"' % q for q in s["quotes"]) or "-"
+        checker = s["verdict"] + ("" if s["checked_against"] == "-" else ", " + s["checked_against"])
+        out.append("| %d | %s | %s | %s | %s | %s |" % (s["number"], _plain(s["text"]), answers,
+                                                        ", ".join(s["sources"]) or "-", _plain(quoted), _plain(checker)))
+    out += ["", RESPONSE_HEADING, "", body["response"], "", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
+
+
+def approval_body(case, body, saved):
+    """The approver and the version, for the send after the approval. Only a saved draft whose proposal is one of the
+    three ready to approve goes on to the Approve step. Any other run stops here, and its stop text is the reply itself,
+    so the caller reads the same reply either way. The approver is the complaints handler named on the complaint, or the
+    customer service lead where the remedy is above the handler's limit: the one person the system records the response
+    as sent for."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    draft = saved_draft(case, saved, body)
+    if draft is None or body["proposal"] not in TO_APPROVE or not body["response"]:
+        raise SystemExit(render_reply(case, body, saved))
+    return {"sent_by": approver_of(case, body["proposal"]), "version": draft["version"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_complaint_response}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_complaint_response}}
+print(json.dumps(approval_body(case, body, saved)), end="")

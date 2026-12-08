@@ -3,16 +3,16 @@ name: Complaint Response Drafting
 pack: customer-service
 area: Resolutions
 summary: >
-  For a complaint, sets out the acknowledgement and the final response due,
-  the timeline of every contact on its ticket, the records behind each point
-  raised, the remedy asked against the complaints handler's limit, whether the
-  handler is the person complained about and the referral wording, as the
-  support system works them out, and drafts the final response. A handler who
-  is the person complained about is named as a control point in a row of its
-  own, accusing no one. The workflow stops for the complaints handler, or the
-  customer service lead where the remedy is above the handler's limit, who
-  approves or declines; only on approval is the response recorded as sent, in
-  the approver's name. It sends nothing.
+  For a complaint, reads the customer's letter and finds each point it raises,
+  quoting the customer's own words, with the records the support system holds
+  for each point and whether they support it. A second agent drafts the final
+  response sentence by sentence, each sentence with the records it rests on,
+  and a third checks each sentence against the letter and the records. Code
+  holds all three to the complaint as read, checks the remedy against the
+  complaints handler's limit and the deadlines as the system works them out,
+  and writes the frame of the response. The complaints handler, or the
+  customer service lead where the remedy is above the handler's limit,
+  approves, and only then is the response recorded as sent. It sends nothing.
 
 type: workflow
 form: event-triggered
@@ -22,27 +22,60 @@ meets_people_through: application
 application: Resolutions desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agents the graph hands the reading, the writing and the checking to
 
-# The desk, or the workflow, sends one message with the complaint's id and
-# reads the reply. One read gives the whole case: the complaint with its
-# customer, contact, ticket, time of receipt, handler, the points raised with
-# the records each names and the remedy asked; and under what the company
-# worked out one measure for each check with a standing and a sentence, the
-# timeline, the final response due, the referral wording of KB-31 and the
-# proposal the rules give. So the agent holds no operation of the register.
-# The agent holds only the read and the save. It never holds the operation
-# that records the response as sent: send_complaint_response is a step of the
-# workflow (workflow/README.md, step 11), after the approver's Approve step.
+# A model-led agent: the graph of workflow/ reads the complaint whole with one fixed read, then hands the reading of the
+# letter to one published chat agent, the complaint reader, whose instructions are instructions.md; the writing to a
+# second, the response drafter (agents/response-drafter.md); and the checking to a third, the response checker
+# (agents/response-checker.md). Each chooses its own look-ups with the read tools below. Code steps then hold every
+# quote, id, date and figure of the reading and the draft, and every verdict of the checker, to the complaint as read,
+# hold the remedy to the register and the handler's limit, write the frame of the response, choose the proposal the
+# system's rules give and save the draft. Every look-up is an operation of the support system, so the agents need no
+# other connection.
+# No agent holds the operation that records a response as sent. In the workflow, that step comes after the approval of
+# the complaints handler, or the customer service lead.
+model_agents:
+  - name: Complaint reader
+    instructions: instructions.md
+    tools:
+      - get_complaint
+      - list_complaint_records
+      - get_support_record
+      - get_complaint_procedure
+  - name: Response drafter
+    instructions: agents/response-drafter.md
+    tools:
+      - get_complaint
+      - list_complaint_records
+      - get_support_record
+      - get_complaint_procedure
+      - work_out_complaint_dates
+      - check_complaint_remedy
+  - name: Response checker
+    instructions: agents/response-checker.md
+    tools:
+      - get_complaint
+      - list_complaint_records
+      - get_support_record
+      - get_complaint_procedure
+      - work_out_complaint_dates
+      - check_complaint_remedy
+
 needs:
   - id: support-system
     kind: api
     required: true
-    label: The company's support system, to read a complaint with every complaint rule worked out, and to save the draft with its final response
+    label: The company's support system, to read a complaint whole with its letter, the customer's records and every complaint rule worked out, to look up any one record, the complaint procedure, the dates of a complaint and the check of its remedy against the limits, and to save a draft complaint response
     operations:
       - get_complaint_response
       - save_complaint_response
+      - get_complaint
+      - list_complaint_records
+      - get_support_record
+      - get_complaint_procedure
+      - work_out_complaint_dates
+      - check_complaint_remedy
   - id: ticketing-server
     kind: server
     required: false
@@ -52,16 +85,16 @@ needs:
 demo_company_systems: [support]
 
 stops_for_a_person:
-  - The complaints handler approves or declines the final response at the workflow's Approve step, and the response is recorded as sent only after that, in the handler's name. Where the remedy asked is above the handler's USD 250.00, the customer service lead approves. The agent sends nothing and records nothing.
-  - Where the ticket's history and the acknowledgement message give a different acknowledgement date, the agent gives the days each way and chooses neither. The complaints handler settles it.
-  - Where the complaint is about a subcontractor's staff, the agent marks it rules silent, and the customer service lead rules on it.
-  - A handler who is the person the complaint is about is named as a control point in a row of its own, with the records that hold it. The agent accuses no one and names no motive.
-  - The final response says nothing on whether the complaint is upheld; the person who approves it decides what it says.
+  - The complaints handler approves or declines the final response at the workflow's Approve step, and the response is recorded as sent only after that, in the handler's name. Where the remedy asked is above the handler's USD 250.00, the customer service lead approves. No agent sends or records anything.
+  - A point of the letter that no record supports is marked nothing found and answered as "we hold no record of it". A record the letter names and the system does not hold is shown to the approver and never named in the response.
+  - Where the ticket's history and the acknowledgement message give a different acknowledgement date, the system gives the days each way and chooses neither. The complaints handler settles it.
+  - Where the complaint is about a subcontractor's staff, the system marks it rules silent, and the customer service lead rules on it.
+  - A handler who is the person the complaint is about is named as a control point in a row of its own, with the records that hold it. No agent accuses anyone or names a motive.
+  - The final response says nothing on whether the complaint is upheld, and gives no refund or credit beyond the remedy as logged; the person who approves it decides what it says.
 
-# Saving a complaint response is a draft kept on the complaint with its
-# author, a time, a version number, the table and the final response. It sends
-# nothing. Recording the response as sent is a change for the complaints
-# handler (or the customer service lead): it is a step of the workflow, after
-# the Approve step, and it waits for that person.
+# Saving a complaint response is a draft kept on the complaint with its author, a time, a version number, the rows, the
+# points of the letter, the sentences with their checks and the final response. It sends nothing. Recording the response
+# as sent is a change for the complaints handler (or the customer service lead) and is not an operation of the agent:
+# see workflow.yaml.
 changes:
   - {tool: save_complaint_response, waits_for_approval: false}

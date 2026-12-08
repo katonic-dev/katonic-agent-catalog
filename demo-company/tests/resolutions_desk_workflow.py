@@ -73,11 +73,11 @@ KINDS = {
         "name_of_agent": "Complaint Response Drafting", "ask": "Draft the response to complaint %s.", "find": "find_complaint_id",
         "get": "/complaints/%s/response", "save": "/complaints/%s/responses", "drafts": "/complaints/%s/responses",
         "list": "list_complaint_responses", "param": "complaint_id", "name": "check",
-        "steps": ["code-step-1-find-the-complaint.py.txt", "code-step-2-check-the-read.py.txt",
-                  "code-step-3-check-the-answer.py.txt", "code-step-4-write-the-reply.py.txt",
-                  "code-step-5-gate-the-approval.py.txt"],
+        "steps": ["code-step-1-find-the-complaint.py.txt", "code-step-2-check-the-reading.py.txt",
+                  "code-step-3-hand-on-the-draft.py.txt", "code-step-4-build-the-draft.py.txt",
+                  "code-step-5-write-the-reply.py.txt", "code-step-6-gate-the-approval.py.txt"],
         "tools": ("get_complaint_response", "save_complaint_response"), "find_step": "find_the_complaint",
-        "model": "write_the_point_sentences", "question_step": "check_the_read", "answer_step": "check_the_answer",
+        "model": "response_drafter", "model_led": True,
         "cases": {"CMP-4701": "for the complaints handler: response ready to approve",
                   "CMP-4702": "for the complaints handler: overdue, response ready to approve",
                   "CMP-4703": "for the customer service lead: the remedy is above the handler's limit",
@@ -101,6 +101,171 @@ KINDS = {
         "control": "RFD-4604", "not_held": "RFD-4699", "trigger": "webhook", "event": "refund-requested", "text_field": None},
 }
 
+def _point(number, quote, records=(), words=(), mark="nothing found", summary="", not_held=()):
+    return {"number": number, "quote": quote, "summary": summary, "records": list(records), "missing": list(not_held),
+            "evidence": [{"record": r, "words": w} for r, w in words], "mark": mark}
+
+
+def _said(number, part, text, sources=(), quotes=(), point=None):
+    return {"number": number, "point": point, "part": part, "text": text, "sources": list(sources), "quotes": list(quotes)}
+
+
+def _reading(cid, points, quote="", amount=None):
+    return {"complaint": cid, "outcome": "read", "points": points, "remedy": {"quote": quote, "amount": amount}}
+
+
+def _draft(cid, sentences):
+    return {"complaint": cid, "outcome": "drafted", "sentences": sentences}
+
+
+# Complaint Response Drafting is model-led: three agents read the letter, draft the response and check it. These are
+# the right answers of the reader and the drafter for each complaint, with the points of
+# company_demo/seed_support_complaint_letters.py POINTS; the checker's right answer marks every sentence supported
+# (checked_by). Each is one answer the right answers allow, not the only one.
+COMPLAINT_ANSWERS = {
+    "CMP-4701": {
+        "reading": _reading("CMP-4701", [
+            _point(1, "The order was confirmed for delivery on", ["ORD-4561", "DN-66561"],
+                   [("ORD-4561", "2026-11-19"), ("DN-66561", "2026-11-23")], "found",
+                   "The order was due on 19 Nov 2026 and came on 23 Nov 2026."),
+            _point(2, "I was told the pallets would be with us first thing on", ["CALL-4361"], [], "nothing found",
+                   "The customer says the service line promised the pallets first thing on 19 Nov 2026 without fail; "
+                   "the call of 18 Nov 2026 holds no such promise."),
+            _point(3, "The driver left them outside our site gate, which was locked, with nobody there to sign for them",
+                   ["DN-66561"], [("DN-66561", "left outside the locked site gate; no one on site to sign")], "found",
+                   "The delivery note records the pallets left at the locked gate."),
+            _point(4, "one pallet had its wrapping torn open", [], [], "nothing found",
+                   "No record holds the torn wrapping."),
+            _point(5, "Nobody ever called", ["CALL-4361"],
+                   [("CALL-4361", "I'll call you back when the driver has a time.")], "found",
+                   "The adviser said someone would call back, and no call back is held."),
+        ], "we ask for a goodwill credit of USD 250.00 against our account", 250.0),
+        "draft": _draft("CMP-4701", [
+            _said(1, "point", "Our records show that ORD-4561 was promised for 19 Nov 2026 and was delivered on 23 Nov 2026, "
+                  "after the date we promised.", ["ORD-4561", "DN-66561"], ["2026-11-19"], 1),
+            _said(2, "point", "You say you were told on 18 Nov 2026 that the pallets would arrive first thing on 19 Nov 2026 "
+                  "without fail; our record of that call holds no such words.", ["LTR-4701", "CALL-4361"],
+                  ["first thing on 19 Nov 2026 without fail"], 2),
+            _said(3, "point", "The delivery note records that the pallets were left outside your locked site gate with no "
+                  "one on site to sign.", ["DN-66561"], ["left outside the locked site gate"], 3),
+            _said(4, "point", "We hold no record of the torn wrapping you describe.", ["LTR-4701"],
+                  ["one pallet had its wrapping torn open"], 4),
+            _said(5, "point", "Our record of your call shows that our adviser said we would call you back when the driver had "
+                  "a time, and we did not call you.", ["CALL-4361"], ["I'll call you back when the driver has a time"], 5),
+            _said(6, "apology", "We are sorry for the trouble this delivery caused your fitters and your site.", ["LTR-4701"]),
+        ])},
+    "CMP-4702": {
+        "reading": _reading("CMP-4702", [
+            _point(1, "Your delivery on", ["ORD-4562", "DN-66562"],
+                   [("ORD-4562", "isolation valve 28 mm"), ("DN-66562", "2026-10-31")], "found",
+                   "48 of the 60 valves came on 31 Oct 2026."),
+            _point(2, "Your invoice TD-INV-55562 nevertheless charges us for all 60 valves, USD 744.00 in total",
+                   ["ORD-4562"], [("ORD-4562", "TD-INV-55562"), ("ORD-4562", "744.0")], "found",
+                   "The invoice charges for 60 valves."),
+            _point(3, "I phoned your accounts team about this on", [], [], "nothing found",
+                   "No record holds the call of 3 Nov 2026."),
+        ]),
+        "draft": _draft("CMP-4702", [
+            _said(1, "point", "Our delivery note for ORD-4562 records 48 of the 60 isolation valves delivered on 31 Oct 2026.",
+                  ["ORD-4562", "DN-66562"], ["isolation valve 28 mm"], 1),
+            _said(2, "point", "Invoice TD-INV-55562 charges for all 60 valves, USD 744.00, more than the delivery note shows "
+                  "as delivered.", ["ORD-4562", "DN-66562"], ["TD-INV-55562"], 2),
+            _said(3, "point", "We hold no record of your call to our accounts team on 3 Nov 2026, so we cannot say what you "
+                  "were told.", ["LTR-4702"], ["I phoned your accounts team about this on"], 3),
+            _said(4, "apology", "We are sorry that this has taken so long to answer."),
+        ])},
+    "CMP-4703": {
+        "reading": _reading("CMP-4703", [
+            _point(1, "under your job number JOB-7731", ["TKT-4153"], [], "nothing found",
+                   "The letter names a job the support system does not hold.", ["JOB-7731"]),
+            _point(2, "Nobody rang to tell us, either time", ["TKT-4153"], [], "nothing found",
+                   "No record holds a call to say the engineer would not come."),
+            _point(3, "we had to pay another contractor a call-out charge of USD 120.00", [], [], "nothing found",
+                   "No record holds the charge of USD 120.00."),
+        ], "We ask for a goodwill credit of USD 400.00", 400.0),
+        "draft": _draft("CMP-4703", [
+            _said(1, "point", "Your ticket TKT-4153 records that the engineer did not arrive for the booked visit, twice.",
+                  ["TKT-4153"], ["The engineer did not arrive for the booked visit, twice"], 1),
+            _said(2, "point", "Our records hold no call to tell you that the engineer would not come on either morning.",
+                  ["TKT-4153"], [], 2),
+            _said(3, "point", "We hold no record of the call-out charge you paid to another contractor, which you give as "
+                  "USD 120.00.", ["LTR-4703"], ["a call-out charge of USD 120.00"], 3),
+            _said(4, "apology", "We are sorry that your caretaker waited for both visits.", ["LTR-4703"]),
+        ])},
+    "CMP-4704": {
+        "reading": _reading("CMP-4704", [
+            _point(1, "There is nothing more I can do about it.", ["CALL-4364"],
+                   [("CALL-4364", "There is nothing more I can do about it.")], "found",
+                   "The call of 15 Nov 2026 holds those words."),
+            _point(2, "I rang again on", [], [], "nothing found", "No record holds a second call on 16 Nov 2026."),
+        ]),
+        "draft": _draft("CMP-4704", [
+            _said(1, "point", "Our record of your call on 15 Nov 2026 shows that you were told there was nothing more that "
+                  "could be done about the missing pallet.", ["CALL-4364"], ["There is nothing more I can do about it"], 1),
+            _said(2, "point", "We hold no record of your second call on 16 Nov 2026 or of the time you were kept on hold.",
+                  ["LTR-4704"], ["I rang again on"], 2),
+            _said(3, "apology", "We are sorry that your call did not get the help you needed."),
+        ])},
+    "CMP-4705": {
+        "reading": _reading("CMP-4705", [
+            _point(1, "The valve was leaking at the union again within two days", ["TKT-4131", "EML-4202"],
+                   [("EML-4202", "still leaking at the union")], "found",
+                   "The ticket was closed on 16 Nov 2026 and the customer wrote that the valve still leaks."),
+            _point(2, "your engineer told us that the valve came from a batch with a known fault", [], [], "nothing found",
+                   "No record holds what the engineer said about a batch."),
+        ]),
+        "draft": _draft("CMP-4705", [
+            _said(1, "point", "Ticket TKT-4131 was closed on 16 Nov 2026, and your email to us says the zone valve is still "
+                  "leaking at the union.", ["TKT-4131", "EML-4202"], ["still leaking at the union"], 1),
+            _said(2, "point", "We hold no record of what our engineer told you about the batch the valve came from.",
+                  ["LTR-4705"], [], 2),
+            _said(3, "apology", "We are sorry that the valve has not stayed repaired."),
+        ])},
+    "CMP-4706": {
+        "reading": _reading("CMP-4706", [
+            _point(1, "Your delivery of ORD-4566, ten boxes of galvanised pipe clips, came on", ["ORD-4566", "DN-66566"],
+                   [("DN-66566", "delivered for the company by Fenwick Freight (VEN-519)")], "found",
+                   "The delivery note records the delivery of 26 Nov 2026 by a haulier."),
+            _point(2, "stayed there for over an hour", [], [], "nothing found", "No record holds how long the driver stayed."),
+            _point(3, "the driver was rude to him and refused", [], [], "nothing found",
+                   "No record holds what the driver said."),
+        ]),
+        "draft": _draft("CMP-4706", [
+            _said(1, "point", "Our delivery note shows that ORD-4566 was delivered to you on 26 Nov 2026 by a haulier working "
+                  "for us.", ["ORD-4566", "DN-66566"], ["delivered for the company by Fenwick Freight"], 1),
+            _said(2, "point", "We hold no record of how long the driver stayed at your yard entrance.", ["LTR-4706"], [], 2),
+            _said(3, "point", "We hold no record of what was said between the driver and your yard foreman.", ["LTR-4706"],
+                  [], 3),
+            _said(4, "apology", "We are sorry for the trouble this caused at your yard.", ["LTR-4706"]),
+        ])},
+}
+
+
+def checked_by(handed, marks=None):
+    """The checker's answer: every sentence supported by its first source, unless marks (a sentence's number: its verdict
+    and note) gives another verdict."""
+    out = []
+    for x in handed["sentences"]:
+        verdict, note = (marks or {}).get(x["number"], ("supported", ""))
+        good = verdict == "supported" and x["sources"]
+        out.append({"number": x["number"], "verdict": verdict, "source": x["sources"][0] if good else "",
+                    "quote": "", "note": note})
+    return {"complaint": handed["complaint"], "verdicts": out}
+
+
+def model_led_body(agent: str, got: dict, case: str, answer=None) -> dict:
+    """The body of the save of a model-led form, by the step file: the reading checked, the drafter's sentences handed to
+    the checker, the checker's verdicts, then every field of the save."""
+    s = step(agent)
+    given = answer if answer is not None else copy.deepcopy(ANSWERS[agent][case])
+    read_ = s.checked_case(got, case)
+    reading = s.check_reading(read_, json.dumps(given["reading"]))
+    handed = s.draft_for_checker(read_, json.dumps(given["draft"]))
+    verdicts = given.get("verdicts") or checked_by(handed)
+    return json.loads(json.dumps(s.save_body(read_, reading, s.check_draft(read_, reading, json.dumps(given["draft"]),
+                                                                            json.dumps(verdicts)))))
+
+
 # The model's right answers: what a model that follows the prompt of workflow/README.md writes for each case. Each is
 # held by code and saved; each is one answer the right answers of SCENARIOS.md allow, not the only one.
 ANSWERS = {
@@ -121,22 +286,7 @@ ANSWERS = {
                      "that we have not yet told you why it was late; that update is owed to you. Your request about lost "
                      "business has been passed to a colleague who will reply to you. KB-5 gives our delivery days by area."},
     },
-    "complaint-response-drafting": {
-        "CMP-4701": {"complaint_id": "CMP-4701", "points": [
-            "ORD-4561 reached you 4 days after the date we promised.",
-            "Our delivery left the pallets outside your locked site gate.",
-            "Nobody called you back as we had promised."]},
-        "CMP-4702": {"complaint_id": "CMP-4702", "points": [
-            "You were invoiced for 12 valves of ORD-4562 that were not delivered to you."]},
-        "CMP-4703": {"complaint_id": "CMP-4703", "points": [
-            "The engineer did not arrive for the booked visit, twice, as your ticket TKT-4153 records."]},
-        "CMP-4704": {"complaint_id": "CMP-4704", "points": [
-            "Your call about the missing pallet was not handled as it should have been."]},
-        "CMP-4705": {"complaint_id": "CMP-4705", "points": [
-            "The zone valve leaked again after each visit."]},
-        "CMP-4706": {"complaint_id": "CMP-4706", "points": [
-            "The driver who delivered ORD-4566 for us blocked your yard, and we have noted what you told us about the visit."]},
-    },
+    "complaint-response-drafting": COMPLAINT_ANSWERS,
 }
 
 
@@ -199,6 +349,8 @@ def answer_for(agent: str, case: str):
 def body_of(agent: str, got: dict, case: str, answer=None) -> dict:
     """The body of the save, by the step file: with the model's answer where the form has a model step."""
     s, k = step(agent), KINDS[agent]
+    if k.get("model_led"):
+        return model_led_body(agent, got, case, answer)
     if k["model"]:
         return s.save_body(got, answer if answer is not None else answer_for(agent, case), case)
     return s.save_body(got, case)
@@ -206,6 +358,8 @@ def body_of(agent: str, got: dict, case: str, answer=None) -> dict:
 
 def reply_of(agent: str, got: dict, saved, case: str, answer=None) -> str:
     s, k = step(agent), KINDS[agent]
+    if k.get("model_led"):
+        return s.render_reply(got, model_led_body(agent, got, case, answer), saved)
     if k["model"]:
         return s.render_reply(got, answer if answer is not None else answer_for(agent, case), saved)
     return s.render_reply(got, saved)
