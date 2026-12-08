@@ -3,54 +3,76 @@ name: Citizen Case Triage
 pack: government
 area: Citizen services
 summary: >
-  For a new service request or complaint, sets out the request against its
-  service definition, the routing rule that matches with its team and service
-  level, the day the clock counts from and the case system's due date, the
-  other open requests from the same resident or at the same premises, and the
-  resident's vulnerability flag from the registry. It proposes one route for
-  the case officer. It routes nothing, closes nothing and changes no status.
+  Reads a resident's message in their own words, by email, the contact form,
+  a letter or a voicemail, and sets out for the case officer who sent it, each
+  matter it raises with its service, the details the words give and lack, any
+  sign of danger or of a vulnerable resident, and any open request it repeats
+  or follows, each point with the words or the record it rests on. The case
+  system works out the route and the due date of each matter. It proposes one
+  next step. It routes nothing, opens no request and changes no record.
 
 type: workflow
 form: event-triggered
-started_by: A new service request or complaint arriving, or handed to the desk
+started_by: A resident's message arriving in the authority's inbox, or handed to the desk
 
 meets_people_through: application
 application: Citizen service desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The workflow of fixed steps in workflow/ is the agent: it has no model step.
-# The desk, or the workflow's trigger, sends one message with the request's id
-# and reads the reply. One read gives the whole case: the request
-# as received with its attributes and the service definition; and under what
-# the authority worked out the required attributes the request lacks, each
-# routing rule that matches with its team, service level, due date and reason,
-# the rules set aside, the system's routing sentence, the day the clock counts
-# from with its sentence, the due date, every other open request from the same
-# resident or at the same premises with its sentence, and the resident's
-# vulnerability flag with the registry's reason. So the agent holds no
-# operation of the registry and does not read the routing rules apart.
+# A model-led agent: the graph of workflow/ hands the reading of the message to
+# one published chat agent, the triage reader, whose instructions are
+# instructions.md. It chooses its own look-ups with the read tools below. Code
+# steps then hold every quote, mark and id of its answer to the message as
+# read, ask the case system to work out the route and the due date of each
+# matter, choose the proposal and save the draft. Every look-up is an operation
+# of the case system: it also serves the residents and premises of the city
+# register, so the agent needs no other connection.
+model_agents:
+  - name: Triage reader
+    instructions: instructions.md
+    tools:
+      - get_inbound_message
+      - list_services
+      - get_service_definition
+      - get_routing_rules
+      - list_service_requests
+      - search_case_residents
+      - get_case_resident
+      - search_case_premises
+      - get_case_premises
+      - work_out_message_routes
+
 needs:
   - id: case-system
     kind: api
     required: true
-    label: The authority's case system, to read a service request with its routing, due date and related open requests worked out, and to save a draft triage
+    label: The authority's case system, to read a resident's message as it arrived, the services and routing rules, the residents and premises of the register and the open requests, to work out the route of each matter, and to save a draft triage
     operations:
-      - get_request_triage
-      - save_request_triage
+      - get_inbound_message
+      - list_services
+      - get_service_definition
+      - get_routing_rules
+      - list_service_requests
+      - search_case_residents
+      - get_case_resident
+      - search_case_premises
+      - get_case_premises
+      - work_out_message_routes
+      - save_message_triage
 
 demo_municipality_systems: [cases]
 
 stops_for_a_person:
-  - The case officer routes the request. The agent routes nothing, closes nothing and changes no status, team or due date.
-  - Where two routing rules match and the rules give no order, the agent gives both with their teams and due dates and chooses neither. The case officer decides.
-  - Where no routing rule matches, the agent says so in the system's words and guesses no team. The team leader decides who takes the request.
-  - A resident with the registry's vulnerability flag is named in a row of their own with the registry's reason. It changes no proposal, and the agent judges no person.
+  - The case officer routes each matter. The agent routes nothing, opens or closes no request and changes no record.
+  - A sign of danger goes to the duty officer at once. The agent quotes the words and does nothing else about it.
+  - Where two residents fit the sender, the agent names both and chooses neither. The case officer asks the resident.
+  - A matter for another body, or one no routing rule covers, goes to the team leader, who decides who takes it.
+  - Words that say a resident may be vulnerable, and the registry's flag, are shown to the case officer. They change no proposal, and the agent judges no person.
 
 # Saving a triage is a draft kept with its author, a time and a version number.
-# It routes nothing and leaves the request, its status, team and due date as
-# they were.
+# The message stays unsorted, no request is opened and nothing is routed.
 changes:
-  - {tool: save_request_triage, waits_for_approval: false}
+  - {tool: save_message_triage, waits_for_approval: false}

@@ -1,0 +1,11 @@
+Simulated message. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Inbound message: MSG-7101
+Channel: email (an email to the authority's contact address)
+Received: 30 Nov 2026 at 08:52
+From: Nadia Velt <nadia.velt@mail.example>
+Subject: Recycling bin not emptied
+
+Hello, our recycling bin was not emptied on Thursday. It was out by the gate of 2 Kiln Steps from the night before, with the lid shut and nothing on top. The general waste bin beside it was emptied, so the crew did come down the street. The recycling bin is full now and we have more boxes waiting to go in. Could someone come back for it this week? Thank you, Nadia Velt
+
+A complete case. One matter, a missed bin, with both required details in the words: the bin type (recycling) and the collection day. The registry holds one Nadia Velt, RES-3186, at 2 Kiln Steps (PRM-1186), with no vulnerability flag. The case system routes it by RR-1, Waste Services, collections team, due 2 Dec 2026. Proposal: for the case officer, one route.
