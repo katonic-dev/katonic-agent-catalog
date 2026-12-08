@@ -86,6 +86,7 @@ PACKS = {
     "manufacturing": {"system": "manufacturer"},
     "education": {"system": "university"},
     "government": {"agent_specs": "demo-municipality/tools/workflows"},
+    "customer-service": {"agent_specs": "demo-company/tools/workflows"},
 }
 
 

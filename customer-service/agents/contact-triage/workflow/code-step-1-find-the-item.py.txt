@@ -1,0 +1,24 @@
+# Contact Triage, Code step 1: the one email or ticket id in the message. The same text as find_item_id in step.py.
+import re
+
+EMAIL_ID = r"\bEML-\d{4}\b"
+TICKET_ID = r"\bTKT-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_item_id(message):
+    """The one email or ticket the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, or the published form as JSON. An email id wins over a ticket id, since an email may
+    name a ticket. No id, or two different ids of the kind, stops the run."""
+    text = str(message or "")
+    emails = sorted({x.upper() for x in re.findall(EMAIL_ID, text, re.I)})
+    found = emails or sorted({x.upper() for x in re.findall(TICKET_ID, text, re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one email or one new ticket by its id, for example EML-4201 or TKT-4101. "
+                         "It names %s. %s" % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.
+message = r'''$trigger.message $trigger.item_id'''
+print(find_item_id(message), end="")

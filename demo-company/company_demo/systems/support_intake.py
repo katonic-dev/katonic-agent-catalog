@@ -391,6 +391,8 @@ def register(app, ctx: Ctx) -> None:
                        if out["priority"] else ", the impact not one of the four, so no priority") + ".")
         elif out["priority"] and outcome != "ticket of another customer" and cat is not None:
             said += f" Team {out['team']}, priority {out['priority']}, first response due {out['first_response_due_written_out']}."
+        if out["order"] and not out["order"]["of_the_customer"]:
+            said = out["order"]["sentence"] + " " + said
         out.update(outcome=outcome, outcome_sentence=said)
         return out
 

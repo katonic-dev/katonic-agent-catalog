@@ -1,0 +1,14 @@
+Simulated ticket. Tarnwell Group, every customer, contact, order and figure here are simulated.
+
+Ticket: TKT-4102 (new)
+Channel: web form
+Opened: 30 Nov 2026 at 08:05
+Customer and contact recorded: CUS-620, CNT-2627
+Subject: Damaged brackets on ORD-4503
+Category chosen: damaged or faulty goods
+Impact stated: one order
+Attachments: none
+
+Six of the wall brackets arrived bent and damaged.
+
+An incomplete case. One matter, damaged or faulty goods on ORD-4503, which is held for CUS-620. The category needs the order and a photo; the ticket names the order and holds no image, so a photo is missing and goes back to the customer as a request. The sender is CNT-2627, an authorised contact of CUS-620. The support system gives a new ticket for Returns and refunds, priority normal, first response due 1 Dec 2026 at 08:05. Proposal: back to the customer for missing information.

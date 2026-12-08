@@ -29,7 +29,7 @@ STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
 # A step's output in a Code step: {{n_<step>}} for a Tool step's whole output and "$n_<step>.result" for a Code step's
 # printed text. A bare $n_ of a Tool step gives only the text field of its output, so a Tool step is always written
 # with the braces.
-PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result|\.text)?")  # .text: an Agent step's reply
 TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 LONGEST_READ = 30000  # characters: a read is pasted into a Code step as a value, so it is kept short
 

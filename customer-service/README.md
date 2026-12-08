@@ -20,6 +20,7 @@ Every agent follows one rule: it prepares the work, and a named member of staff 
 | # | Agent | What it does | Type and form | How people meet it |
 |---|---|---|---|---|
 | | **Contacts** | | | |
+| | [Contact Triage](agents/contact-triage/) | Model-led: reads an email or a new ticket in the customer's own words for the triage lead, each matter its own proposed item with the system's route; replaces Email Triage and Ticket Triage | Workflow, event-triggered | Contacts desk |
 | 1 | [Email Triage](agents/email-triage/) | Names an arriving email's sender, the ticket it refers to, the team and priority the routing rules give, and any attachment or card number not to keep | Workflow, event-triggered | Contacts desk |
 | 2 | [Ticket Triage](agents/ticket-triage/) | Proposes a new ticket's category, priority, team and owner, lists the information missing, and names another customer's order or a possible duplicate | Workflow, event-triggered | Contacts desk |
 | 3 | [Customer Context](agents/customer-context/) | Gathers a customer's recent contacts, open tickets with their targets, orders, promised updates and authorised contacts into one view for the adviser | Workflow, event-triggered | Contacts desk |

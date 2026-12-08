@@ -1,0 +1,12 @@
+Simulated email. Tarnwell Group, every customer, contact, order and figure here are simulated.
+
+Email: EML-4231
+Mailbox: orders
+Received: 30 Nov 2026 at 09:20
+From: ingrid.pole@lowther-fire.example
+Subject: Cracked valves on ORD-4517
+Attachment: ORD-4517-cracked-valves.jpg
+
+Hello, ORD-4517 came in on 28 Nov 2026: 24 hose reel valves, 25 mm. When our stores team opened the cartons, 4 of the valves had cracked bodies, all from the same carton, which was crushed at one corner. The other 20 are fine and are already on the vans. I have attached a photo of the 4 cracked valves next to the carton label. Could you replace the 4 valves? Nothing else on the order needs to change. Thank you, Ingrid Pole, Purchasing Officer, Lowther Fire Systems
+
+A complete case. One matter, damaged or faulty goods, with both pieces of information the category needs: the order (ORD-4517, held for CUS-611 Lowther Fire Systems) and a photo (an image is attached). The sender is CNT-2617 Ingrid Pole, an authorised contact of CUS-611. The support system routes it as a new ticket for Returns and refunds, impact one order, priority normal, first response due 1 Dec 2026 at 09:20. The replacement the customer asks for is for the triage lead and the returns team; the agent promises nothing. Proposal: for the triage lead: route as proposed.
