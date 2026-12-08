@@ -1,0 +1,110 @@
+Simulated licence application. Port Ilvane Municipality, every business, resident, premises and figure here are simulated.
+
+Licence application: LAP-5102
+Business: BUS-2121 Cinder Lane Bakery
+Applicant: RES-3121 Petra Lusk
+Licence: food business licence, for the activity: bakery with a counter
+Premises: PRM-1121, 8 Cinder Lane, Kiln Quarter
+Floor area on the form: 90 square metres
+Fee paid: USD 420
+Submitted: 25 Nov 2026
+
+==== LAD-5102-1: Identity card
+
+MERIDIA
+NATIONAL IDENTITY CARD
+
+Name: Petra Lusk
+Personal number: 2121-5199
+Date of birth: 24 June 1987
+Place of issue: Port Ilvane
+Date of issue: 19 May 2019
+Date of expiry: 18 May 2029
+
+==== LAD-5102-2: Lease of the premises
+
+LEASE OF BUSINESS PREMISES
+
+Lease reference: L-5102-2025
+Date of this lease: 9 January 2025
+
+1. The parties
+Landlord: Kiln Quarter Property Company, 1 Furnace Row, Kiln Quarter.
+Tenant: Petra Lusk trading as Cinder Lane Bakery.
+
+2. The premises
+8 Cinder Lane, Kiln Quarter, Port Ilvane, as shown on the plan attached to this lease.
+Net internal floor area: 90 square metres.
+
+3. The term
+Six years, beginning on 9 January 2025 and ending on 8 January 2031.
+
+4. The rent
+USD 1,260 a month, paid in advance on the first day of each month.
+
+5. Permitted use
+The tenant may use the premises as a bakery with a counter, and for no other purpose without the landlord's written consent.
+
+6. The tenant's other duties
+The tenant keeps the inside of the premises in good repair, insures against public liability for the whole term, and does not assign or sublet the premises without the landlord's written consent.
+
+7. Ending the lease early
+Either party may end this lease on six months' written notice after its third year.
+
+Signed for the landlord: Caro Pendle, for Kiln Quarter Property Company
+Signed by the tenant: Petra Lusk
+
+==== LAD-5102-3: Public liability policy
+
+CERTIFICATE OF PUBLIC LIABILITY INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Policy number: PL-902738
+Insured: Petra Lusk trading as Cinder Lane Bakery
+Business: bakery with a counter
+Premises insured: 8 Cinder Lane, Kiln Quarter, Port Ilvane
+Period of cover: 19 June 2026 to 18 June 2027, both days included
+Limit of indemnity: USD 2,000,000 for any one claim
+
+This certificate is evidence of cover only. The policy wording governs the cover.
+
+==== LAD-5102-4: Food hygiene certificate, level 2
+
+CERTIFICATE
+Level 2 Award in Food Safety and Hygiene for Catering
+
+This is to certify that Petra Lusk has completed the course and passed the assessment.
+
+Certificate number: FH2-78162
+Place of work given by the candidate: 8 Cinder Lane, Kiln Quarter, Port Ilvane
+Date of issue: 5 January 2025
+Valid until: 4 January 2028
+
+Issued by Port Ilvane College of Food Studies
+
+==== LAD-5102-5: Floor plan of the premises
+
+FLOOR PLAN
+
+Title block
+Project: Cinder Lane Bakery
+Address: 8 Cinder Lane, Kiln Quarter, Port Ilvane
+Drawing: Ground floor plan, as existing
+Drawing number: FP-5102-01
+Scale: 1:50 at A3
+Drawn by: Saltmarsh Drawing Office
+Date: 4 November 2026
+
+Schedule of areas, net internal
+Serving area: 36.0 square metres
+Kitchen: 25.2 square metres
+Store: 12.6 square metres
+Staff room: 9.0 square metres
+Toilets: 7.2 square metres
+Total net internal area: 90.0 square metres
+
+All dimensions to be checked on site.
+
+====
+
+A complete case. A food business licence for a bakery with a counter at PRM-1121, 8 Cinder Lane, 90 square metres, fee paid USD 420. Every document the kind needs is held and in date on 30 Nov 2026. An unpaid fee due on the day of the check (OWE-1503) and a revocation one day before the window of 24 months (LIC-5240) do not count. Every rule is met. Proposal: for the licensing officer to decide, every rule met.

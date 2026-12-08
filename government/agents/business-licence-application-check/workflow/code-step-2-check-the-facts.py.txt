@@ -1,0 +1,247 @@
+# Business Licence Application Check, Code step 2: hold the reader's facts to the words of the documents, and print the facts with the question for the figures. The same text as checked_file and check_facts in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+ID_DOC = "proof of identity of the owner"
+LEASE = "lease or title"
+INSURANCE = "public liability insurance"
+HYGIENE = "food hygiene certificate of the person in charge"
+PLAN = "floor plan"
+WASTE = "waste disposal contract"
+FACTS = {  # (the facts every document of the kind gives, the facts it may give besides)
+    ID_DOC: (("name", "number", "expiry"), ()),
+    LEASE: (("landlord", "tenant", "premises", "use", "area", "expiry"), ("starts",)),
+    INSURANCE: (("insured", "policy", "premises", "expiry"), ("starts",)),
+    HYGIENE: (("name", "premises", "issued", "expiry"), ()),
+    PLAN: (("premises", "room", "total"), ()),
+    WASTE: (("customer", "premises", "expiry"), ("starts",)),
+}
+DATE_FACTS = ("expiry", "starts", "issued")
+NUMBER_FACTS = ("area", "room", "total")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "status", "submitted_written_out", "business_id", "business_name", "applicant_resident_id",
+             "applicant_name", "licence_kind", "activity", "premises_id", "premises_address", "premises_described",
+             "floor_area_sqm", "fee_paid_usd", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the licence application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def _form(file):
+    """The application form as the records and rules checker is given it."""
+    premises = ("%s, %s" % (file["premises_id"], file["premises_address"]) if file["premises_id"] else
+                "none named; the applicant means to trade at %s" % (file["premises_described"] or "no place given"))
+    return {"id": file["id"], "status": file["status"], "submitted": file["submitted_written_out"],
+            "business": "%s %s" % (file["business_id"], file["business_name"] or ""),
+            "applicant": "%s %s" % (file["applicant_resident_id"], file["applicant_name"] or ""),
+            "kind": file["licence_kind"], "activity": file["activity"], "premises": premises,
+            "area": file["floor_area_sqm"], "fee": file["fee_paid_usd"], "says": file.get("applicant_says", "")}
+
+
+def check_facts(file, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once with the facts of its kind; every quote is in its document; every value stands in its quote; a date is a date
+    and an area a number; every note quotes its document. Gives the facts, the notes, the question for the system's
+    figures and the message for the records and rules checker. Any fault stops the run before anything is saved."""
+    file, answer = _loaded(file), parse_answer(answer, "The reading of the documents")
+    held = {d["document_id"]: d for d in file["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", file["id"]))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        kind, text = held[did]["document"], held[did]["text"]
+        need, may = FACTS.get(kind, ((), ()))
+        facts, named = [], []
+        for fact in item.get("facts") if isinstance(item.get("facts"), list) else []:
+            fact = fact if isinstance(fact, dict) else {}
+            name, value, quote = _bare(fact.get("fact")).lower(), fact.get("value"), fact.get("quote") or ""
+            if name not in need + may:
+                faults.append("%s is not a fact of a %s (%s)" % (name or "a fact with no name", kind, did))
+                continue
+            if name != "room" and name in named:
+                faults.append("%s gives %s twice" % (did, name))
+                continue
+            named.append(name)
+            if value is None or _plain(value) == "":
+                if _bare(quote):
+                    faults.append("%s gives no %s but quotes words for it" % (did, name))
+                facts.append({"fact": name, "value": None, "quote": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for %s of %s is not in the document" % (name, did))
+                continue
+            if name in DATE_FACTS:
+                iso = read_date(value)
+                if iso is None:
+                    faults.append("%s of %s is not a date: %s" % (name, did, _plain(value)))
+                    continue
+                if iso not in figures_in(quote)[0]:
+                    faults.append("the %s given for %s is not the date its quote gives" % (name, did))
+                    continue
+                value = iso
+            elif name in NUMBER_FACTS:
+                number = _number(value)
+                if number is None or number not in figures_in(quote)[1]:
+                    faults.append("the %s given for %s is not a figure its quote gives" % (name, did))
+                    continue
+                value = number
+            elif _bare(value).lower() not in _plain(quote).lower():
+                faults.append("the %s given for %s is not in its quote" % (name, did))
+                continue
+            facts.append({"fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                          "quote": _bare(quote)})
+        lacking = [n for n in need if n not in named]
+        if lacking:
+            faults.append("%s gives no %s" % (did, ", ".join(lacking)))
+        docs.append({"document": did, "kind": kind, "facts": facts})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        did = _bare(note.get("document")).upper()
+        if did not in held:
+            faults.append("a note names %s, which is not a document of %s" % (did or "no document", file["id"]))
+        elif not _in(note.get("quote"), held[did]["text"]):
+            faults.append("the quote of a note on %s is not in the document" % did)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % did)
+        else:
+            notes.append({"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused, so nothing was saved: %s."
+                         % (file["id"], "; ".join(faults)))
+    order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+    ends = [{"document_id": d["document"], "expires_on": f["value"]} for d in docs for f in d["facts"]
+            if f["fact"] == "expiry" and f["value"]]
+    areas = ([{"by": "the application form", "floor_area_sqm": file["floor_area_sqm"]}]
+             if file["floor_area_sqm"] is not None else [])
+    areas += [{"by": "the stated total of %s" % d["document"], "floor_area_sqm": f["value"]} for d in docs
+              for f in d["facts"] if f["fact"] == "total" and f["value"] is not None]
+    rooms = [{"document_id": d["document"], "room": _bare(f["quote"].split(":")[0]), "area_sqm": f["value"]}
+             for d in docs for f in d["facts"] if f["fact"] == "room" and f["value"] is not None]
+    given_to_checker = {"application": _form(file), "documents": docs, "notes": notes}
+    message = ("Check licence application %s against the licence rules LR-1 to LR-9. The application form and the facts "
+               "read off its documents, each held to the document's words, are in this JSON object:\n%s"
+               % (file["id"], json.dumps(given_to_checker, ensure_ascii=False)))
+    return {"application_id": file["id"], "documents": docs, "notes": notes, "ask_documents": ends,
+            "ask_floor_areas": areas, "ask_rooms": rooms, "message": message}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+answer = r'''$n_document_reader.text'''
+print(json.dumps(check_facts(file, answer)), end="")
