@@ -266,6 +266,9 @@ def register(app, ctx: Ctx) -> None:
                                "request_complained_of_record": as_received(about) if about else None}
                               if complaint else None),
                 "service_guide": guide(),
+                "other_requests_of_the_resident": [as_received(o) for o in sorted(
+                    d().get("cs_requests", {}).values(), key=lambda o: o["id"])
+                    if req.get("resident_id") and o.get("resident_id") == req.get("resident_id") and o["id"] != req["id"]],
                 "added_by_the_authority": {
                     **stored,
                     "day_of_the_read": long_date(today()),
@@ -313,8 +316,8 @@ def register(app, ctx: Ctx) -> None:
          "and whole text), the team's work records (what was done, by which crew or officer, when, the outcome "
          "done, not done or booked, any booked visit with its window, any reason recorded, whether a photo is held; for a "
          "complaint, the records of the request complained of come first), the resident's contact preference, for a "
-         "complaint its stage and the request complained of (also whole, as received), and the whole service guide "
-         "SG-1 to SG-40. Under added_by_the_authority: the service guide sections that "
+         "complaint its stage and the request complained of (also whole, as received), the resident's other requests as "
+         "received, and the whole service guide SG-1 to SG-40. Under added_by_the_authority: the service guide sections that "
          "apply (SG-21 and SG-31 to SG-35 always, and the sections for the service); what_was_done, a sentence for each work "
          "done, saying whether it was done inside the due date (on the due date is inside); records_without_reason; the next "
          "step and its date (the earliest booked visit on or after the day of the read; for an open case with none booked, "
