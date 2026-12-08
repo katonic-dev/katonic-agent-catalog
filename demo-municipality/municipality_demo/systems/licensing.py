@@ -13,18 +13,20 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date
-from ..seed_licensing import FEE_BANDS, FOOD, KINDS, REQUIRED_DOCUMENTS, ZONES_ALLOWED, fee_for
+from ..seed_licensing import (DOCUMENTS_MUST_SHOW, FEE_BANDS, FLOOR_AREA_NOTE, FOOD, KINDS, REQUIRED_DOCUMENTS,
+                              ZONES_ALLOWED, fee_for)
+from ..seed_licensing_documents import documents_of
 from ..seed_licensing_inspections import reports_at
 from ..seed_licensing_renewals import licences_of_resident
 from ..seed_registry import (business_of, businesses_owned_by, money_owed_by, name_of, owed_measure, premises_of,
                              resident_of)
-from . import (licensing_drawings, licensing_due, licensing_enforcement, licensing_inspections, licensing_permits,
-               licensing_premises, licensing_renewals, licensing_visits)
+from . import (licensing_documents, licensing_drawings, licensing_due, licensing_enforcement, licensing_inspections,
+               licensing_permits, licensing_premises, licensing_renewals, licensing_visits)
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before, words
 
 KEY = "licensing"
@@ -39,6 +41,11 @@ PROPOSAL = Literal["for the licensing officer to decide, every rule met", "for t
 RULE_IDS = [f"LR-{n}" for n in range(1, 10)]
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The document the words are taken from, by id, for example LAD-5101-4.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from the document.")
+
+
 class CheckRow(ForgivingModel):
     rule: str = Field(..., min_length=1, description=(
         "The rule the row is about, its id and a few words, for example: LR-1 documents held and in date."))
@@ -50,6 +57,9 @@ class CheckRow(ForgivingModel):
     mark: MARK = Field(..., description=(
         "met when the rule is kept. not met when it is not. disagree when two records give different figures for the rule "
         "and neither is chosen. rules silent when the rules hold nothing for the licence kind or the premises."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the application's documents the row rests on, each with the document's id. Each must be "
+        "in that document, word for word."))
 
 
 class LicenceCheck(ForgivingModel):
@@ -60,6 +70,8 @@ class LicenceCheck(ForgivingModel):
         "not met); for the licensing officer to decide, a rule not met (another rule is not met); for the licensing officer "
         "to decide, every rule met. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the licensing officer. May be left empty.")
+    questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
+        "Optional. The questions the licensing officer may put to the applicant, where a document is missing or unclear."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -321,13 +333,15 @@ def build(ctx: Ctx):
          "Read the licence rules a business licence application is checked against, LR-1 to LR-9, each with its id, its title "
          "and its words; the three licence kinds the rules name (food business licence, general trading licence, light "
          "industrial licence); the documents each kind needs; the zones each kind is allowed in; and the fee table with its "
-         "bands. A document whose expiry date is the day of the check is in date; a debt due on the day of the check is not "
-         "past its due date; a revocation or an inspection on the same date 24 or 12 months before counts. It judges no "
-         "application: the check of an application does that.")
+         "bands. documents_must_show says what each document must show to count as held for LR-1, and floor_area_note "
+         "which floor areas LR-8 reads. A document whose expiry date is the day of the check is in date; a debt due on the "
+         "day of the check is not past its due date; a revocation or an inspection on the same date 24 or 12 months before "
+         "counts. It judges no application: the check of an application does that.")
     def get_licence_rules():
         items = list(d().get("lc_licence_rules", {}).values())
         return listing(items, licence_kinds=list(KINDS), documents_required=REQUIRED_DOCUMENTS, zones_allowed=ZONES_ALLOWED,
                        fee_table={k: [{"band": b, "fee_usd": f} for b, _, f in v] for k, v in FEE_BANDS.items()},
+                       documents_must_show=DOCUMENTS_MUST_SHOW, floor_area_note=FLOOR_AREA_NOTE,
                        sentence="The licence rules are LR-1 to LR-9, for three licence kinds.")
 
     @reg(app, "get", "/licence-applications", "list_licence_applications", "List or search business licence applications",
@@ -402,14 +416,27 @@ def build(ctx: Ctx):
          "the source and a mark (met, not met, disagree, rules silent), then the proposal (for the licensing officer to "
          "decide, every rule met; for the licensing officer to decide, a rule not met; back to the applicant for documents; "
          "for the licensing officer, the records disagree; for the licensing manager, the rules do not cover it) and an "
-         "optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
-         "kept. It changes nothing else: the application's status stays as it was and no licence is granted, refused or "
-         "conditioned. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no "
-         "row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "optional summary. A row may carry the words of the application's documents it rests on (quotes, each with the "
+         "document's id), and the check may carry questions for the applicant. This is a draft: stored with who wrote it, "
+         "a time and a version number, with earlier versions kept. It changes nothing else: the application's status stays "
+         "as it was and no licence is granted, refused or conditioned. Refused with 422, and nothing saved, when a mark or "
+         "the proposal is not one of the words above, no row is sent, or a quote is not in the document it names. An id "
+         "the system does not hold answers 404 and nothing is saved.")
     def save_licence_application_check(body: LicenceCheck, application_id: str = lap_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "check_drafts", {"application_id": a["id"], "rows": [r.model_dump() for r in body.rows],
-                                             "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        texts = {x["document_id"]: " ".join(x["text"].split()) for x in documents_of(d(), a)}
+        wrong = [f"{q.source} is not a document of {a['id']}" if q.source.strip().upper() not in texts else
+                 f"the words given for {q.source.strip().upper()} are not in it"
+                 for r in body.rows for q in r.quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        if wrong:
+            raise HTTPException(422, "The check was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        rows = [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows]
+        draft = {"application_id": a["id"], "rows": rows, "proposal": body.proposal, "summary": body.summary}
+        if body.questions_for_the_applicant:
+            draft["questions_for_the_applicant"] = body.questions_for_the_applicant
+        v = st.add_draft(a, "check_drafts", draft, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {a['id']} as a draft. The application itself is unchanged."}
 
@@ -421,4 +448,5 @@ def build(ctx: Ctx):
     licensing_drawings.register(app, ctx)
     licensing_due.register(app, ctx)
     licensing_premises.register(app, ctx)
+    licensing_documents.register(app, ctx)
     return app
