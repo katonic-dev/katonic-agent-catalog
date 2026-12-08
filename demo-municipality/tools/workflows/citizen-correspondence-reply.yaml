@@ -5,7 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# here the reply drafter, whose instructions are the folder's instructions.md, and the reply checker, whose
+# instructions are agents/reply-checker.md. A Code step reads an agent's reply as $n_<step>.text.
 
 name: Citizen Correspondence Reply
 connection: case system
@@ -25,41 +27,68 @@ nodes:
     kind: tool
     title: Read the case
     args: {request_id: $n_find_the_request.result}
-  - id: n_build_the_reply
+  - id: n_reply_drafter
+    kind: agent
+    title: Reply drafter
+    display_name: Reply drafter
+    message: Draft the reply to service request $n_find_the_request.result.
+    timeout_s: 240
+  - id: n_hand_on_the_draft
     kind: code
-    title: Build the reply
-    file: code-step-2-build-the-reply.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Hand on the draft
+    file: code-step-2-hand-on-the-draft.py.txt
+    does: hold the read to the request asked for, and print the drafter's sentences for the checker
+    runs: [checked_read, draft_for_checker]
     tail: |
-      case = {{n_get_reply_case}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_request.result"))), end="")
+      case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
+      answer = r'''$n_reply_drafter.text'''
+      print(json.dumps(draft_for_checker(case, answer)), end="")
+  - id: n_reply_checker
+    kind: agent
+    title: Reply checker
+    display_name: Reply checker
+    message: "Check each sentence of the draft reply to service request $n_find_the_request.result against the records. The draft: $n_hand_on_the_draft.result"
+    timeout_s: 240
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-3-build-the-draft.py.txt
+    does: hold the draft and the checker's verdicts to the read, and print every field of the save
+    runs: [checked_read, check_draft, save_body]
+    tail: |
+      case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
+      draft = r'''$n_reply_drafter.text'''
+      verdicts = r'''$n_reply_checker.text'''
+      print(json.dumps(save_body(case, check_draft(case, draft, verdicts))), end="")
   - id: n_save_case_reply
     kind: tool
     title: Save the draft
-    args: {request_id: $n_find_the_request.result, rows: $n_build_the_reply.json.rows, reply_text: $n_build_the_reply.json.reply_text,
-           reply_format: $n_build_the_reply.json.reply_format, proposal: $n_build_the_reply.json.proposal,
-           summary: $n_build_the_reply.json.summary, drafted_by: $n_build_the_reply.json.drafted_by}
+    args: {request_id: $n_find_the_request.result, rows: $n_build_the_draft.json.rows, reply_text: $n_build_the_draft.json.reply_text,
+           reply_format: $n_build_the_draft.json.reply_format, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, statements: $n_build_the_draft.json.statements,
+           drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
-    does: write the reply for the team leader once the system says the draft was saved
+    file: code-step-4-write-the-reply.py.txt
+    does: write what the team leader reads once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_reply_case}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_case_reply}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(case, body, saved), end="")
   - id: n_take_the_version
     kind: code
     title: Take the version
-    file: code-step-4-take-the-version.py.txt
+    file: code-step-5-take-the-version.py.txt
     does: the request and the version of the saved draft, for the send after an approval
     runs: [send_arguments]
     tail: |
       case = {{n_get_reply_case}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_case_reply}}
-      print(json.dumps(send_arguments(case, saved)), end="")
+      print(json.dumps(send_arguments(case, body, saved)), end="")
   - id: n_approve
     kind: approve
     title: Approve
