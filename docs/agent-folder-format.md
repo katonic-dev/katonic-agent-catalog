@@ -176,7 +176,8 @@ A workflow of fixed steps leaves the model only a small judgement, or none. That
 | Graph | The steps of the job: code holds the rules and the checks, the model agent holds the reading | `workflow.canvas.yaml`, a canvas with `code`, `tool`, `agent` and, where a change waits for a person, `approve` steps, imported through the builder's YAML editor |
 | Agent step | The step of the graph that hands the reading to the published model agent | A node of the kind `agent`: `agent_id`, `message`, `display_name`, `agent_type: chat` and an optional `timeout_s`. A later Code step reads its reply as `r'''$n_<the agent step>.text'''` |
 | Sums | Dates, working days, fees and bands | An operation of the system, called by a `tool` step of the graph and also given to the model agent |
-| Checking step | Before anything is saved, every value is held to what was read | The Code step right after the agent step |
+| Checking step | Before anything is saved, every value is held to what was read | The Code step right after the agent step, and again the Code step after the second reading |
+| Second reading | One repair pass: the faults the check found go back to the same model agent once, with its first answer, and the same check decides on the corrected answer | A second `agent` step with the same published agent and the same `display_name`, whose message is the first check's field `message` (`$n_<the first check>.json.message`) |
 | A person | Approves anything final | An `approve` step, then the held change as a `tool` step |
 | Sample data | A complete case and an incomplete one | The simulated organisation's cases, and the same documents as files in `sample-data/` |
 
@@ -220,6 +221,21 @@ The step spec of the generator gives the agent step as a node of the kind `agent
 
 The rules of `instructions.md` above still hold. Keys of the answer are single words, so the instructions show no name with an underscore.
 
+### The second reading
+
+A model that reads well can still miss a rule of the answer's shape: a quote joined with three dots, a finding with a code left out, a year the words do not give. The second reading gives it one chance to mend that, and leaves the check as strict as it was. The graph stays a straight line, with no Branch step: a later step cannot read a step that a branch skipped.
+
+```
+Agent X -> Code "Check the first ..." -> Agent "X, second reading" -> Code "Check the ..." -> the rest of the graph
+```
+
+- **The first check** runs the whole check on the first answer and stops nothing on a fault of the answer. It prints one JSON object: `passed`, the `faults` as plain sentences, and the `message` of the second reading. It still stops the run on what a second reading cannot mend: a read of the wrong case, a case that could not be read, or a finding of the answer that refuses the draft, such as a sentence the checker marks not supported.
+- **The message of the second reading.** Where the first answer passed: "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups." Where it failed: the agent's first message word for word, then "Your answer was refused for these faults:" with each fault on its own line, then "Your answer was:" with the first answer whole, then a request to answer again with the whole corrected object in the same shape, changing only what the faults name and reading the record again where a quote was refused. A chat agent keeps no memory between two calls, so the message carries all of it.
+- **The second check** takes the first answer where it passed, and then ignores the second reply. Otherwise it takes the second answer and runs the same check on it. A fault stops the run with one sentence that names each fault, and nothing is saved. It keeps the step id and the outputs the checking step had, so the steps after it read what they read before.
+- **Where there are two model agents**, each has its own second reading, and each agent's faults go back to the agent that made them.
+- **The instructions** of each model agent hold a short section for the second reading: answer again with the whole object, corrected, changing only what the faults name, and reading the record again where a quote was refused; reply with the one word unchanged where the message says no fault was found.
+- **The test of the workflow steps** plays both readings: a first answer that passed, with a second reply of unchanged or of anything else; a first answer with a fault and a corrected second answer, whose rows are the ones saved; a second answer that still has a fault, refused with nothing saved.
+
 ### What the checking step always does
 
 - Parses the answer: a bare object, an object in a code fence, or an object under one key.
@@ -227,10 +243,10 @@ The rules of `instructions.md` above still hold. Keys of the answer are single w
 - Holds every quote to its source letter for letter, end marks stripped, using the read of the case made earlier in the graph.
 - Holds every figure that appears in the model's own sentences to the quotes and records of that row. A figure found nowhere stops the run.
 - Holds every id to what the system holds, and stops on one it does not.
-- Stops the run with one sentence that names each fault. Nothing is saved after a refusal.
+- Names each fault in one sentence. The first check hands the faults to the second reading; the check after the second reading stops the run with them. Nothing is saved after a refusal.
 - Writes the rows of the draft: the model's finding in the model's words, the quotes, the source ids, the mark. The proposal is chosen by code from the rows and the system's answers, never by the model.
 
-The test of the workflow steps plays the model's part with a canned answer: one right answer for each case, and one wrong answer of each kind the check must refuse.
+The test of the workflow steps plays the model's part with a canned answer: one right answer for each case, one wrong answer of each kind the check must refuse, and both readings of the repair pass.
 
 ## tests.yaml
 
