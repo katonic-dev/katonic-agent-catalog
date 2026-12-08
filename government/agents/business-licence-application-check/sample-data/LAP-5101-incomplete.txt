@@ -1,0 +1,110 @@
+Simulated licence application. Port Ilvane Municipality, every business, resident, premises and figure here are simulated.
+
+Licence application: LAP-5101
+Business: BUS-2101 Harbourlight Kitchen
+Applicant: RES-3101 Corin Abbot
+Licence: food business licence, for the activity: restaurant
+Premises: PRM-1104, 14 Quay Street, Old Harbour
+Floor area on the form: 180 square metres
+Fee paid: USD 640
+Submitted: 24 Nov 2026
+
+==== LAD-5101-1: Identity card
+
+MERIDIA
+NATIONAL IDENTITY CARD
+
+Name: Corin Abbot
+Personal number: 2101-6819
+Date of birth: 30 October 1980
+Place of issue: Port Ilvane
+Date of issue: 19 May 2019
+Date of expiry: 18 May 2029
+
+==== LAD-5101-2: Lease of the premises
+
+LEASE OF BUSINESS PREMISES
+
+Lease reference: L-5101-2025
+Date of this lease: 9 January 2025
+
+1. The parties
+Landlord: Harbour Estates of Port Ilvane, 2 Custom House Quay, Old Harbour.
+Tenant: Harbourlight Kitchen, a company registered in Meridia.
+
+2. The premises
+14 Quay Street, Old Harbour, Port Ilvane, as shown on the plan attached to this lease.
+Net internal floor area: 180 square metres.
+
+3. The term
+Six years, beginning on 9 January 2025 and ending on 8 January 2031.
+
+4. The rent
+USD 2,520 a month, paid in advance on the first day of each month.
+
+5. Permitted use
+The tenant may use the premises as a restaurant, and for no other purpose without the landlord's written consent.
+
+6. The tenant's other duties
+The tenant keeps the inside of the premises in good repair, insures against public liability for the whole term, and does not assign or sublet the premises without the landlord's written consent.
+
+7. Ending the lease early
+Either party may end this lease on six months' written notice after its third year.
+
+Signed for the landlord: Marten Ive, for Harbour Estates of Port Ilvane
+Signed by the tenant: Corin Abbot, director
+
+==== LAD-5101-3: Public liability policy
+
+CERTIFICATE OF PUBLIC LIABILITY INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Policy number: PL-894819
+Insured: Harbourlight Kitchen, a company registered in Meridia
+Business: restaurant
+Premises insured: 14 Quay Street, Old Harbour, Port Ilvane
+Period of cover: 19 June 2026 to 18 June 2027, both days included
+Limit of indemnity: USD 2,000,000 for any one claim
+
+This certificate is evidence of cover only. The policy wording governs the cover.
+
+==== LAD-5101-4: Food hygiene certificate, level 2
+
+CERTIFICATE
+Level 2 Award in Food Safety and Hygiene for Catering
+
+This is to certify that Corin Abbot has completed the course and passed the assessment.
+
+Certificate number: FH2-78131
+Place of work given by the candidate: 14 Quay Street, Old Harbour, Port Ilvane
+Date of issue: 13 November 2023
+Valid until: 12 November 2026
+
+Issued by Port Ilvane College of Food Studies
+
+==== LAD-5101-5: Floor plan of the premises
+
+FLOOR PLAN
+
+Title block
+Project: Harbourlight Kitchen
+Address: 14 Quay Street, Old Harbour, Port Ilvane
+Drawing: Ground floor plan, as existing
+Drawing number: FP-5101-01
+Scale: 1:50 at A3
+Drawn by: Saltmarsh Drawing Office
+Date: 3 November 2026
+
+Schedule of areas, net internal
+Serving area: 72.0 square metres
+Kitchen: 50.4 square metres
+Store: 25.2 square metres
+Staff room: 18.0 square metres
+Toilets: 14.4 square metres
+Total net internal area: 180.0 square metres
+
+All dimensions to be checked on site.
+
+====
+
+An incomplete case. A food business licence for a restaurant at PRM-1104, 14 Quay Street, in the heritage area. The food hygiene certificate of the person in charge (LAD-5101-4) was valid until 12 November 2026, before the day of the check, 30 Nov 2026. LR-1 is not met and every other rule is met. Proposal: back to the applicant for documents.
