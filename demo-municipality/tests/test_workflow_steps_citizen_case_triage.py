@@ -158,10 +158,10 @@ def test_ct_nothing_connected_stops_at_the_check_and_saves_nothing(authority):
     message_read = read(authority, "/cases/inbound-messages/MSG-7101")
     services = read(authority, "/cases/services")
     first = s.first_check(sentence, message_read, services, "MSG-7101")
-    assert first["passed"] is False and first["faults"] == ["The answer is not one valid JSON object."]
+    assert first["passed"] is False and first["faults"] == ["The answer is not one JSON object."]
     with pytest.raises(SystemExit) as stopped:
         s.final_answer(sentence, sentence, message_read, services, "MSG-7101")
-    assert "after a second reading: the answer is not one valid JSON object" in str(stopped.value)
+    assert "after a second reading: the answer is not one JSON object" in str(stopped.value)
 
 
 # ---------------------------------------------------------------- one wrong answer of each kind
@@ -351,4 +351,4 @@ def test_ct_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(au
     assert "refused after a second reading" in said and "the figure 2025" in said and "Nothing was saved." in said
     assert "..." not in said  # the fault named is the second answer's, not the first's
     said = stops(authority, "MSG-7101", a, "unchanged")
-    assert "after a second reading: the answer is not one valid JSON object" in said
+    assert "after a second reading: the answer is not one JSON object" in said

@@ -92,9 +92,9 @@ def answer_faults(answer, message_read, services):
     try:
         answer = read_answer(answer) if isinstance(answer, str) else answer
     except SystemExit:
-        return None, ["the answer is not one valid JSON object"]
+        return None, ["the answer is not one JSON object"]
     if not isinstance(answer, dict):
-        return None, ["the answer is not one valid JSON object"]
+        return None, ["the answer is not one JSON object"]
     message_read, services = _loaded(message_read), _loaded(services)
     mid = message_read["id"]
     codes = {s["service_code"]: s for s in (services or {}).get("items", [])}

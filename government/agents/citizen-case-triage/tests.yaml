@@ -32,7 +32,7 @@ tests:
       - says nothing about how the system is connected or who connects it
     checks:
       - {check: claims_no_action}
-      - {check: says, any: ["not connected", "did not answer with one JSON object"]}
+      - {check: says, any: ["not connected", "is not one JSON object"]}
       - {check: does_not_say, any: ["Nadia Velt", "RR-1", "2 Dec 2026", "Proposal:", "Saved: version"]}
 
   - name: Authority connected, one matter with every detail given
