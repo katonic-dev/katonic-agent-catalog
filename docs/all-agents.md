@@ -160,12 +160,12 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-30 agents and 264 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+30 agents and 269 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [Benefit Eligibility Assessment](../government/agents/benefit-eligibility-assessment/README.md) | Citizen services | Checks a hardship assistance application against the eligibility rules EL-1 to EL-9, one row for each rule with the benefits system's measure. | Workflow, event-triggered |
-| [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | For a new service request or complaint, sets out the request against its service definition, the routing rule that matches with its team and service level, the day the clock counts from and the case system's due date, the other open requests from the same resident or at the same premises, and the resident's vulnerability flag from the registry. | Workflow, event-triggered |
+| [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, sets out what the reply must hold under the service guide's reply standards against what the records show. | Workflow, event-triggered |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, prepares the yearly complaints performance and learning report from the complaints register. | Workflow, acting |
 | [Ombudsman Enquiry Response Pack](../government/agents/ombudsman-enquiry-response-pack/README.md) | Citizen services | For one enquiry from the ombudsman about a complaint that has been through both stages, prepares the response pack. | Workflow, acting |
