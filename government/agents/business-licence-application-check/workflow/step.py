@@ -10,6 +10,7 @@ checked_file(file, asked_for)                      holds the read of the applica
 parse_answer(answer, what)                         a model agent's answer as a dict
 check_facts(file, answer)                          holds the reader's facts to the documents' words; the checker's message
                                                    and the question for the figures
+checker_message(checked)                           the message the records and rules checker is handed
 check_finding(file, checked, answer, figures)      holds the checker's finding to the records, the quotes and the figures
 proposal(rows)                                     the one proposal, by the first rule that holds
 save_body(file, checked, answer, figures)          the arguments of save_licence_application_check
@@ -27,7 +28,7 @@ APPLICATION_ID = r"\bLAP-\d{4}\b"
 RECORD_ID = re.compile(r"^(?:LAP-\d{4}|LAD-\d{4}-\d{1,2}|BUS-\d{4}|RES-\d{4}|PRM-\d{4}|OWE-\d{4}|LIC-\d{4}|INR-\d{4}"
                        r"|HC-\d{4}-[A-Z]|LR-[1-9])$")
 ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
-AUTHOR = "Business Licence Application Check (workflow form)"
+AUTHOR = "Business Licence Application Check (model-led)"
 NOTHING = "Nothing was prepared or saved."
 HEADING = "Draft licence application check. For the licensing officer. Not issued."
 ALL_MET = "for the licensing officer to decide, every rule met"
@@ -43,8 +44,12 @@ RULE_TITLES = {"LR-1": "Documents held and in date", "LR-2": "The zone allows th
                "LR-9": "The premises"}
 FOOD = "food business licence"
 KINDS = (FOOD, "general trading licence", "light industrial licence")
-ID_DOC, LEASE, INSURANCE = "proof of identity of the owner", "lease or title", "public liability insurance"
-HYGIENE, PLAN, WASTE = "food hygiene certificate of the person in charge", "floor plan", "waste disposal contract"
+ID_DOC = "proof of identity of the owner"
+LEASE = "lease or title"
+INSURANCE = "public liability insurance"
+HYGIENE = "food hygiene certificate of the person in charge"
+PLAN = "floor plan"
+WASTE = "waste disposal contract"
 FACTS = {  # (the facts every document of the kind gives, the facts it may give besides)
     ID_DOC: (("name", "number", "expiry"), ()),
     LEASE: (("landlord", "tenant", "premises", "use", "area", "expiry"), ("starts",)),
@@ -296,6 +301,14 @@ def check_facts(file, answer):
             "ask_floor_areas": areas, "ask_rooms": rooms, "message": message}
 
 
+def checker_message(checked):
+    """The message the records and rules checker is handed: the application form and the facts that were held."""
+    checked = _loaded(checked)
+    if not isinstance(checked, dict) or not checked.get("message"):
+        raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
+    return checked["message"]
+
+
 def _held_ids(file, figures):
     seen = figures.get("records_read") or {}
     ids = {file["id"], file["business_id"], file["applicant_resident_id"], file["premises_id"]}
@@ -490,14 +503,14 @@ def proposal(rows):
 def summary_lines(file, checked, found):
     """At most six lines; the Saved line is written after them once the system has said the draft was saved."""
     rows = found["rows"]
-    lines = ["%s: %s %s, applicant %s %s, %s for %s, submitted %s; %s." % (
+    lines = ["%s: %s %s, applicant %s %s, a %s for the activity: %s; submitted %s; %s." % (
         file["id"], file["business_id"], file["business_name"] or "", file["applicant_resident_id"],
         file["applicant_name"] or "", file["licence_kind"], file["activity"], file["submitted_written_out"], file["status"])]
     where = ("Premises named: %s, %s." % (file["premises_id"], file["premises_address"]) if file["premises_id"] else
              "No premises named; the applicant means to trade at %s." % (file["premises_described"] or "no place given"))
     area = ("the application form gives %s square metres" % file["floor_area_sqm"] if file["floor_area_sqm"] is not None
             else "the application form gives no floor area")
-    lines.append("%s The %s; the fee paid is USD %s." % (where, area, "{:,}".format(file["fee_paid_usd"])))
+    lines.append("%s %s; the fee paid is USD %s." % (where, area[0].upper() + area[1:], "{:,}".format(file["fee_paid_usd"])))
     open_rules = ["%s %s" % (r["rule"].split()[0], r["mark"]) for r in rows if r["mark"] != "met"]
     lines.append("Rules: " + "; ".join(open_rules) + "; every other rule met." if open_rules else
                  "Every rule is met by the reading and the system's figures.")
@@ -518,7 +531,8 @@ def summary_lines(file, checked, found):
 
 def save_body(file, checked, answer, figures):
     """The arguments of save_licence_application_check: the application's id, which the tool puts in the path, then each
-    field of the body by itself. A row's quotes and the questions are sent only where there are any."""
+    field of the body by itself. A row's quotes are sent only where there are any. The questions are always
+    sent, and the system keeps them only where there are any."""
     file, checked = _loaded(file), _loaded(checked)
     found = check_finding(file, checked, answer, figures)
     rows = []
@@ -529,9 +543,8 @@ def save_body(file, checked, answer, figures):
             row["quotes"] = r["quotes"]
         rows.append(row)
     body = {"application_id": file["id"], "rows": rows, "proposal": proposal(found["rows"]),
-            "summary": "\n".join(summary_lines(file, checked, found)), "drafted_by": AUTHOR}
-    if found["questions"]:
-        body["questions_for_the_applicant"] = found["questions"]
+            "summary": "\n".join(summary_lines(file, checked, found)), "drafted_by": AUTHOR,
+            "questions_for_the_applicant": found["questions"]}
     return body
 
 
@@ -544,8 +557,8 @@ def render_reply(file, checked, answer, figures, saved):
         raise SystemExit("The licensing system did not say that the check of %s was saved. No reply was written. %s"
                          % (file["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
     kept = {k: v for k, v in body.items() if k not in ("application_id", "drafted_by")}
-    if (any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR
-            or ("questions_for_the_applicant" not in body and draft.get("questions_for_the_applicant"))):
+    if any(draft.get(k, [] if k == "questions_for_the_applicant" else None) != v for k, v in kept.items()) \
+            or draft.get("drafted_by") != AUTHOR:
         raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written. "
                          "Read the checks on the application before relying on any of them." % (file["id"], draft["version"]))
     found = check_finding(file, checked, answer, figures)

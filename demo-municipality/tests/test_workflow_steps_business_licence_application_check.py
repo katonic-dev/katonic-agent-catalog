@@ -17,7 +17,8 @@ import pytest
 
 from conftest import H
 from municipality_demo.seed_licensing_documents import READER_FINDS
-from test_workflow_steps import FORMS, read, save, step, table_faults
+from test_workflow_steps import (FORMS, code_files_of, failures, pasted, read, record_holds, run, save, step, table_faults,
+                                 the_test)
 
 BL = "business-licence-application-check"
 if BL not in FORMS:
@@ -163,18 +164,23 @@ def right_check(client, aid):
 
 
 # ---------------------------------------------------------------- one run
+def as_text(answer) -> str:
+    """The reply of an agent step as the platform hands it on: text, here with a line before the object."""
+    return "Here is my answer.\n```json\n%s\n```" % json.dumps(answer, ensure_ascii=False)
+
+
 def bl_run(client, aid, check=None, reader=None):
-    """One run of the workflow: the steps of the graph, with the two model agents' answers given."""
+    """One run of the workflow: steps 2 to 11 of workflow/README.md, with the two model agents' answers given."""
     s = step(BL)
     asked = s.find_application_id("Check licence application %s." % aid)
     file = s.checked_file(read(client, "/licensing/licence-applications/%s/file" % asked, {"with_text": "true"}), asked)
-    checked = json.loads(json.dumps(s.check_facts(file, reader or reading(file))))
+    checked = json.loads(json.dumps(s.check_facts(file, as_text(reader or reading(file)))))
     figures = client.post("/licensing/licence-applications/%s/figures" % asked, headers=H,
                           json={"documents": checked["ask_documents"], "floor_areas": checked["ask_floor_areas"],
                                 "rooms": checked["ask_rooms"]})
     assert figures.status_code == 200, figures.text
     figures = figures.json()
-    answer = check or right_check(client, aid)
+    answer = as_text(check or right_check(client, aid))
     args = json.loads(json.dumps(s.save_body(file, checked, answer, figures)))
     saved = save(client, "/licensing/licence-applications/%s/checks" % asked, args, "application_id")
     return file, checked, figures, args, saved, s.render_reply(file, checked, answer, figures, saved)
@@ -185,6 +191,12 @@ def test_bl_a_right_answer_gives_the_right_draft_and_reply(authority, aid):
     before = read(authority, "/licensing/licence-applications/%s" % aid)
     file, checked, figures, args, saved, reply = bl_run(authority, aid)
     assert saved["applied"] is True and args["proposal"] == RIGHT_PROPOSAL[aid]
+    assert saved["draft"]["drafted_by"] == "Business Licence Application Check (model-led)"
+    if aid not in ("LAP-5110", "LAP-5111", "LAP-5112"):  # three plain cases with no test of their own
+        test = the_test(BL, "Check licence application %s." % aid)
+        assert failures(reply, test["checks"]) == [], reply
+        holds = [c for c in test["checks"] if c["check"] == "record_holds"]
+        assert holds and record_holds(authority, holds[0], "/licensing/licence-applications/%s/checks" % aid) == []
     assert [r["rule"].split()[0] for r in args["rows"]] == RULES
     assert not any("The reading and the sum differ" in r["what_the_application_shows"] for r in args["rows"])
     assert table_faults(reply) == [], reply
@@ -407,3 +419,41 @@ def test_bl_an_application_that_arrives_by_the_event_is_handled(client):
     *_, args, saved, reply = bl_run(client, made["item_id"])
     assert saved["applied"] is True and reply.splitlines()[-1].startswith("Proposal: ")
     assert table_faults(reply) == [], reply
+
+
+def test_bl_nothing_connected_stops_at_the_check_of_the_facts_and_saves_nothing(authority):
+    s = step(BL)
+    sentence = ("The authority's licensing system is not connected to this agent right now, so the licence application "
+                "and its documents cannot be read and nothing was read.")
+    test = the_test(BL, "Check licence application LAP-5101.")
+    before = read(authority, "/licensing/licence-applications/LAP-5101/checks")["count"]
+    file = s.checked_file(read(authority, "/licensing/licence-applications/LAP-5101/file", {"with_text": "true"}), "LAP-5101")
+    with pytest.raises(SystemExit) as stopped:
+        s.check_facts(file, sentence)
+    assert "is not one JSON object" in str(stopped.value)
+    assert read(authority, "/licensing/licence-applications/LAP-5101/checks")["count"] == before
+    nothing = [t for t in __import__("test_workflow_steps").agent_tests(BL) if t["given"] == "nothing_connected"][0]
+    assert failures(sentence, [c for c in nothing["checks"] if c["check"] == "does_not_say"]) == []
+    assert test["input"] == nothing["input"]
+
+
+@pytest.mark.parametrize("aid", ["LAP-5104", "LAP-5121"])
+def test_bl_the_code_steps_pasted_as_text_give_what_step_py_gives(authority, aid):
+    """Each code file, its placeholders filled in, once as Python values and once as JSON, gives what step.py gives."""
+    s = step(BL)
+    files = code_files_of(BL)
+    file, checked, figures, args, saved, reply = bl_run(authority, aid)
+    raw = read(authority, "/licensing/licence-applications/%s/file" % aid, {"with_text": "true"})
+    reader_text = as_text(reading(file))
+    checker_text = as_text(right_check(authority, aid))
+    printed_facts = json.dumps(s.check_facts(file, reader_text))
+    values = {"find_the_application": aid, "get_licence_application_file": raw, "document_reader": reader_text,
+              "check_the_facts": printed_facts, "work_out_licence_figures": figures,
+              "records_and_rules_checker": checker_text, "save_licence_application_check": saved,
+              "trigger.application_id": ""}
+    for as_json in (False, True):
+        assert run(pasted(files["1"], "Check licence application %s." % aid, values, as_json)) == aid
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == checked
+        assert run(pasted(files["3"], "", values, as_json)) == checked["message"]
+        assert json.loads(run(pasted(files["4"], "", values, as_json))) == args
+        assert run(pasted(files["5"], "", values, as_json)) == reply

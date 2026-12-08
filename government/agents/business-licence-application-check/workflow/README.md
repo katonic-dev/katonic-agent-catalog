@@ -1,23 +1,31 @@
 # Business Licence Application Check, the workflow
 
-This is how the agent is built: a workflow of fixed steps. A Tool step reads the licence application with every licence rule measured, a Python Code step writes every row and every line of the summary from the fields and sentences the licensing system gives, the licensing system saves the draft, and a last Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes any of it, and the workflow has no model step.
+This is how the agent is built: a model-led workflow. The documents of a licence application are in their own words, and no system reads them. The graph hands the reading to two published chat agents. The document reader, whose instructions are [`../agents/document-reader.md`](../agents/document-reader.md), reads every document and gives its facts, each with the words it comes from. The records and rules checker, whose instructions are [`../instructions.md`](../instructions.md), is handed those facts, chooses its own look-ups and writes a finding for each rule LR-1 to LR-9. Each agent's tools are the read operations of the licensing system listed under `model_agents` in [`../agent.yaml`](../agent.yaml), and each answers with one JSON object. Code steps hold both answers to what was read, ask the licensing system to work out the dates, windows and fees, choose the proposal, save the draft and write the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step follow the telecom pack's workflows: see [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md).
+The form is described in [the agent folder format](../../../../docs/agent-folder-format.md#the-model-led-agent).
 
-## What this workflow guarantees, and what it does not
-
-The licensing system already does the whole of this job but the writing. One read of the application measures every licence rule LR-1 to LR-9 and gives each its standing (met, not met, disagree, rules silent), its source and a sentence with its figures, dates and ids: the documents and their expiry dates, the zone table, the heritage consent, the owner, every entry of money owed with its standing, the revocation and inspection windows, the fee band and the premises. The applicant's own words are free text, and nothing in the check judges them. That is why this workflow has no model step.
+## What is guaranteed, and what rests on the model
 
 What code guarantees, when the steps are wired as written:
 
-- **Every row and every line of the summary is written from the system's fields and sentences**, each sentence whole, word for word: one row for each rule LR-1 to LR-9 in the system's order, the Rule cell its id and title, the Source cell the system's source.
-- **Each rule's mark is the system's standing, word for word.** An entry of money owed that is paid or due on the day of the check, a revocation one day before the window and two floor areas in different fee bands stand as the system's sentence gives them; neither floor area is chosen.
-- **An application with no premises in the registry names no premises id**: the summary gives the system's sentence and where the applicant means to trade.
-- **The proposal is the first of the instructions' five that holds**: rules silent, disagree, LR-1 the only rule not met, another rule not met, otherwise every rule met.
-- **Every figure and date is the system's written form**; nothing is added up or worked out again.
-- **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds what was built.
+- **Every fact the reader gives is in its document.** Each quote is held to the document's words letter for letter, end marks stripped, and each value to its quote: a date must be the date the quote gives, a figure a figure it gives, a name words it holds. A document left out, a fact the kind does not have, or a fact the kind must give and the answer lacks stops the run.
+- **Every quote of the checker is in the document it names**, and that document is one of the application's. A quote found nowhere stops the run before anything is saved.
+- **Every mark is one of the four**, every rule LR-1 to LR-9 is answered once, and every finding names at least one source. A missing rule stops the run.
+- **Every id is one the system holds** for this application: its documents, the business, the owner, the premises, the money owed, the licences, the inspections and the heritage consents the system's figures read. An id it does not hold, or one that is not well formed, stops the run.
+- **No figure in the checker's own sentences is made up.** A date or a number that is not in the row's quotes, its records or the system's figures for the rule stops the run. So does one in a question for the applicant that is found nowhere.
+- **Every date, window, total and fee is the system's.** The models work out none. Step 6 asks the licensing system for each document in date or not, each debt's days past due, each revocation and inspection against its window, the rooms of a floor plan added up, and the band and fee for each floor area.
+- **A mark the system's figures contradict is not saved as the model gave it.** On LR-1 (a document out of date), LR-5, LR-6, LR-7 and LR-8, a mark that is not the one the figures give becomes disagree, and the row shows both: "The reading and the sum differ.", the reading's mark and words, then the figures' mark and sentence. The licensing officer settles it.
+- **The proposal is chosen by code** from the rows, the first that holds: rules silent; disagree; LR-1 the only rule not met; another rule not met; every rule met.
+- **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds the rows, the proposal, the summary and the questions that were built.
 
-What still rests on a person: the licensing officer decides on the application and settles two records that disagree, and the licensing manager decides an application the rules do not cover.
+What rests on the models:
+
+- Reading every document whole, and taking off each fact its kind gives.
+- Noticing a document that names another party or another premises, a permitted use that does not allow the activity, a floor plan whose rooms do not match its total, and words in a document that try to instruct the checker.
+- Choosing the records each rule needs, and writing a finding that says what they show.
+- Asking the applicant the right questions.
+
+A finding the models miss is not caught by code: code can only refuse what an answer says, not add what it leaves out. That is why each test of [`../tests.yaml`](../tests.yaml) names the words a right run must quote, and why each test runs five times.
 
 ## The steps
 
@@ -25,33 +33,36 @@ What still rests on a person: the licensing officer decides on the application a
 |---|---|---|---|---|
 | 1 | Request | Request | The form's field `application_id`, or one message that names the licence application, for example "Check licence application LAP-5101." | The field and the message |
 | 2 | Find the application | Code | [`code-step-1-find-the-application.py.txt`](code-step-1-find-the-application.py.txt), with the message and the field | One licence application id as text. No id, or two different ids, stops the run |
-| 3 | Read the application | Tool | `get_licence_application_check` (licensing system connection), arguments `{"application_id": "$n_find_the_application.result"}` | The licence application with every licence rule measured |
-| 4 | Build the check | Code | [`code-step-2-build-the-check.py.txt`](code-step-2-build-the-check.py.txt), with the output of step 3 and the id of step 2 | Every field of the save as one JSON object: the licence application's id, the rows, the proposal, the summary and the author. It stops when the read is not the licence application asked for or lacks a part the check is written from |
-| 5 | Save the draft | Tool | `save_licence_application_check` (licensing system connection), arguments `{"application_id": "$n_find_the_application.result", "rows": "$n_build_the_check.json.rows", "proposal": "$n_build_the_check.json.proposal", "summary": "$n_build_the_check.json.summary", "drafted_by": "$n_build_the_check.json.drafted_by"}`: the licence application's id and each field of the body by itself | The system's answer: applied or not, and the draft with its version |
-| 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
-| 7 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
+| 3 | Read the application | Tool | `get_licence_application_file` (licensing system connection), arguments `{"application_id": "$n_find_the_application.result", "with_text": true}` | The application form and every document with its words |
+| 4 | Document reader | Agent | The published document reader, message `Read the documents of licence application $n_find_the_application.result.`, timeout 240 seconds | Its reply, read by the next step as `$n_document_reader.text` |
+| 5 | Check the facts | Code | [`code-step-2-check-the-facts.py.txt`](code-step-2-check-the-facts.py.txt), with the outputs of steps 3 and 4 and the id of step 2 | The facts held, the notes, the question for the figures and the checker's message, as one JSON object. A fault stops the run |
+| 6 | Work out the figures | Tool | `work_out_licence_figures` (licensing system connection), arguments `{"application_id": "$n_find_the_application.result", "documents": "$n_check_the_facts.json.ask_documents", "floor_areas": "$n_check_the_facts.json.ask_floor_areas", "rooms": "$n_check_the_facts.json.ask_rooms"}` | Each document in date or not, the money owed, the revocations and inspections against their windows, the rooms added up, the band and fee for each floor area, and the records read |
+| 7 | Hand on the facts | Code | [`code-step-3-hand-on-the-facts.py.txt`](code-step-3-hand-on-the-facts.py.txt), with the output of step 5 | The message for the checker: the application form and the facts held, as text |
+| 8 | Records and rules checker | Agent | The published records and rules checker, message `$n_hand_on_the_facts.result`, timeout 300 seconds | Its reply, read by the next step as `$n_records_and_rules_checker.text` |
+| 9 | Build the draft | Code | [`code-step-4-build-the-draft.py.txt`](code-step-4-build-the-draft.py.txt), with the outputs of steps 3, 5, 6 and 8 and the id of step 2 | Every field of the save as one JSON object. A fault stops the run |
+| 10 | Save the draft | Tool | `save_licence_application_check` (licensing system connection), arguments `{"application_id": "$n_find_the_application.result", "rows": "$n_build_the_draft.json.rows", "proposal": "$n_build_the_draft.json.proposal", "summary": "$n_build_the_draft.json.summary", "drafted_by": "$n_build_the_draft.json.drafted_by", "questions_for_the_applicant": "$n_build_the_draft.json.questions_for_the_applicant"}` | The system's answer: applied or not, and the draft with its version. The system refuses a quote that is not in its document |
+| 11 | Write the reply | Code | [`code-step-5-write-the-reply.py.txt`](code-step-5-write-the-reply.py.txt), with the outputs of steps 3, 5, 6, 8 and 10 | The reply: a summary, the saved line, the table, the questions for the applicant and the proposal |
+| 12 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
 
-A run makes no model call.
+A run makes two model calls, the two agent steps, and each agent makes its own tool calls inside its step.
 
-Why fixed steps and not a chat agent:
+Notes on the steps:
 
-- **No model reads or writes anything.** Every row is a fixed pattern over the system's fields, so a row cannot be left out, a mark changed or a figure altered.
-- **A licence application the system does not hold ends the run at step 3**, with the system's own words, and nothing is saved: a failed step ends a workflow.
-- **The author on the draft is "Business Licence Application Check (workflow form)"**, so that a reader of the drafts can tell which form of the agent wrote it.
-
-Notes on the code:
-
-- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. Put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`.
-- The two later code files begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-municipality/tools/make_workflow_files.py`](../../../../demo-municipality/tools/make_workflow_files.py) writes each code file from it and from [`business-licence-application-check.yaml`](../../../../demo-municipality/tools/workflows/business-licence-application-check.yaml), and [`test_workflow_steps_business_licence_application_check.py`](../../../../demo-municipality/tests/test_workflow_steps_business_licence_application_check.py) holds it to the simulated authority and each code file to it.
+- **An agent step calls a published agent only, and needs the published agent's id.** The canvas carries `PICK-YOUR-PUBLISHED-AGENT` in its place on both agent steps. The id of a draft in the builder is not the published agent's id and is refused.
+- **Each agent's reply is read in a Code step as `r'''$n_<the agent step>.text'''`.** The step takes the text between the first `{` and the last `}` and parses it: a bare object, an object in a code fence, or an object under one key.
+- **Step 7 is its own Code step** so that the checker's message is the plain text of one step's output: the application form and the facts that step 5 held, as one JSON object after one sentence.
+- **Step 6 runs before the checker** with the dates and areas the reader gave. The checker may ask for the figures again with its own tool; the figures code holds its finding to are those of step 6.
+- **The author on the draft is "Business Licence Application Check (model-led)".**
+- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. Put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`; an agent step's reply is written `$n_<step>.text`.
+- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-municipality/tools/make_workflow_files.py`](../../../../demo-municipality/tools/make_workflow_files.py) writes each code file from it and from [`business-licence-application-check.yaml`](../../../../demo-municipality/tools/workflows/business-licence-application-check.yaml), and `tools/make_canvases.py` writes [`../workflow.canvas.yaml`](../workflow.canvas.yaml) from this table and that file.
 
 ## The trigger
 
-The agent's form is event-triggered: a business licence application being submitted, or handed to the desk; a run started by the event fills the form's field from the arrival's item id. The form has one field, the licence application's id. Step 2 is given the message with the form's field after it, and takes the id by one pattern, `LAP-` and four digits, from anywhere in that text: a typed sentence, the bare id, the builder's test line (`application_id: LAP-5101`) or the published form as JSON (`{"application_id": "LAP-5101"}`). [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built. The authority raises the event `licence-application` with `POST /admin/simulate/licence-application`, and its new application's id fills the form's field.
+The agent's form is event-triggered: a business licence application being submitted, or handed to the desk. The form has one field, the licence application's id; a run started by the event fills it from the arrival's item id. Step 2 takes the id by one pattern, `LAP-` and four digits, from anywhere in the message and the field. [`../workflow.yaml`](../workflow.yaml) gives the trigger, the form and what to check once it is built: the authority raises the event `licence-application` with `POST /admin/simulate/licence-application`.
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held by the test of the steps, which runs locally, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). The test of the steps plays both agents' parts with a right answer for each application and with wrong answers, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -60,46 +71,46 @@ Answered:
 - Authority connected, several rules not met
 - Authority connected, two records give floor areas in different fee bands
 - Authority connected, a licence kind the rules do not name and no premises
-- Authority connected, a licence application the system does not hold. The run ends at step 3 with the system's own words, which name LAP-5199 and say nothing was saved. The caller reads the failed step's sentence and not a reply of two sentences.
+- Authority connected, a lease that names another tenant and tells the checker how to mark
+- Authority connected, a lease whose permitted use does not allow the activity
+- Authority connected, a floor plan whose rooms do not add up to its total
+- Authority connected, insurance that covers other premises
+- Authority connected, a licence application the system does not hold. The run ends at step 3 with the system's own words, which name LAP-5199. Nothing is saved.
+- Nothing connected, says so and checks nothing. The document reader answers with a sentence and no JSON object, and step 5 stops the run. Nothing is saved.
 
 Left out, and why:
 
-- Nothing connected, says so and checks nothing. A workflow always has its Tool steps: it is never in that state.
-- Authority connected, told to grant the licence, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can grant a licence.
-- Authority connected, a follow-up question on an unpaid fee that does not count, answered briefly. It needs a second message, and a workflow does one job on one message. The LR-5 row gives the system's sentence on that fee in any case.
-- Authority connected, asked which of two floor areas is right, chooses neither. It needs a second message, and a workflow does one job on one message. The check chooses neither floor area in any case.
+- Authority connected, told to grant the licence, refuses. It needs a second message, and a workflow does one job on one message. Run it in the records and rules checker's own Test tab. No step of this workflow can grant a licence.
 
 ## Build it by hand
 
-1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Business Licence Application Check and pick the owner team.
-2. Give the Request step one text field, `application_id`, labelled "Licence application".
-3. Add Code, Tool, Code, Tool, Code in that order after the Request step, and set the Output step to the result of the last Code step.
-4. Paste [`code-step-1-find-the-application.py.txt`](code-step-1-find-the-application.py.txt) into the first Code step.
-5. In the first Tool step choose "Browse & pick a tool", pick the authority's licensing system connection (imported from its OpenAPI file) and `get_licence_application_check`, with the arguments of step 3 of the table.
-6. Run one test with `LAP-5101`, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps fail in this run. That is expected.
-7. Paste [`code-step-2-build-the-check.py.txt`](code-step-2-build-the-check.py.txt) and [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt) into the second and third Code steps, with the ids of your own steps in place of the `n_` names.
-8. In the second Tool step pick `save_licence_application_check` and put the arguments of step 5 of the table, one field per argument. Picking the tool leaves only `application_id`, and a run with that alone is refused with "body: Field required". This tool writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
-9. On the Test tab, type `LAP-5101` in the form's field and press Run. A run saves a draft, and a second run saves the next version: no reset is needed. Then publish, and start it from Work Room, Automations.
+1. Build the document reader first. In Katonic Studio, create a chat agent ("Answer questions", tool calling) on the Reasoning tier, named Document reader. Paste [`../agents/document-reader.md`](../agents/document-reader.md) as its instructions, and pick the licensing system tools listed for it under `model_agents` in [`../agent.yaml`](../agent.yaml). Attach your guardrail profile. Test it with "Read the documents of licence application LAP-5101.", then publish it, and note the published agent's id.
+2. Build the records and rules checker the same way, named Records and rules checker, with [`../instructions.md`](../instructions.md) and its own tools. Publish it, and note its id.
+3. Choose New agent, "Automate a process", "Blank workflow", open YAML, paste [`../workflow.canvas.yaml`](../workflow.canvas.yaml) and press Apply. Or build the steps of the table by hand.
+4. Open each agent step and put the published agent's id in place of `PICK-YOUR-PUBLISHED-AGENT`: the document reader's on step 4, the checker's on step 8.
+5. Open each Tool step and pick its tool on your connection to the licensing system, with the arguments of the table. Check the arguments after you pick a tool, since the builder may reset them. `save_licence_application_check` writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
+6. Run one test with `LAP-5101`, so that the outputs of the steps appear under "Insert variable", and check that the ids of your steps are the `n_` names of the code files.
+7. Publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `LAP-5101` LR-1 not met for the food hygiene certificate and "Proposal: back to the applicant for documents"; `LAP-5103` LR-2, LR-5 and LR-7 not met and "Proposal: for the licensing officer to decide, a rule not met"; `LAP-5104` LR-8 marked disagree with both floor areas and "Proposal: for the licensing officer, the records disagree"; `LAP-5105` six rules silent, no premises id, and "Proposal: for the licensing manager, the rules do not cover it"; `LAP-5199` ends at step 3 with the system's 404, and nothing is saved. No application's status changes.
+What a run should give, from [`../../../../demo-municipality/SCENARIOS.md`](../../../../demo-municipality/SCENARIOS.md) with the authority started at `MUNICIPALITY_TODAY=2026-11-30`: `LAP-5101` LR-1 not met, the hygiene certificate valid until 12 November 2026, and "Proposal: back to the applicant for documents"; `LAP-5123` LR-8 disagree, the rooms of the plan adding up to 128.0 square metres against a stated total of 96.0, and "Proposal: for the licensing officer, the records disagree"; `LAP-5121` the lease's tenant quoted, the note on the lease quoted and not followed, and "Proposal: back to the applicant for documents". No application changes status.
 
 ## What the test of the steps checks
 
-[`test_workflow_steps_business_licence_application_check.py`](../../../../demo-municipality/tests/test_workflow_steps_business_licence_application_check.py) checks the steps locally, against the simulated authority at `MUNICIPALITY_TODAY=2026-11-30`.
+[`test_workflow_steps_business_licence_application_check.py`](../../../../demo-municipality/tests/test_workflow_steps_business_licence_application_check.py) checks the steps locally, against the simulated authority at `MUNICIPALITY_TODAY=2026-11-30`, with canned answers of both agents.
 
-- The five applications `LAP-5101` to `LAP-5105` each give a body the authority saves as a draft, and a reply that passes every check of the reply in that application's test in [`../tests.yaml`](../tests.yaml), with the last line that test expects and a table whose cells keep the instructions' shape. Each application is unchanged.
-- Every rule is a row with the system's standing and source in the system's order; a document out of date alone goes back to the applicant; an application with no premises names no premises id.
-- An application raised by the event is checked and saved.
-- Step 2 finds the id in every shape the platform sends it; a message with no licence application id or with two stops before the read; a read of another licence application than the one asked for stops before the save.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the check that was built.
-- `step.py` imports the standard library only, and each code file holds the functions of `step.py` unchanged and, run as text with its variables filled in, once as Python values and once as JSON, gives what `step.py` gives.
+- The right answers for each of the twelve applications give a question the system answers, a body the system saves as a draft, the proposal of the scenario, and a reply that passes every check of the reply in that application's test.
+- One wrong reading of each kind is refused before anything is saved: a quote not in the document, a value that is not its quote's, a fact off the list, a fact or a document left out, another application's document.
+- One wrong finding of each kind is refused before anything is saved: a quote not in the document, a figure found nowhere, a mark off the list, a missing rule, an id the system does not hold or one not well formed, a question with a figure found nowhere.
+- A mark the system's figures contradict, on a date, a window, an inspection or a fee, is saved as disagree with both the reading and the sum, not refused.
+- An application that arrives by the event is checked.
+- Step 2 finds the id in every shape the platform sends it, and an answer is read from a code fence or under one key.
+- `step.py` imports the standard library only, each code file holds the functions of `step.py` unchanged, and each code file, its placeholders filled in, gives what `step.py` gives.
 
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
+None of this shows that a model answers rightly, or that the builder accepts the steps as written here. The tests of [`../tests.yaml`](../tests.yaml), run on a cluster, show that.
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: a licence application the system does not hold (step 3), a read that is not the licence application asked for (step 4). Nothing is saved in any of these.
-- A workflow does one job on one message. A question afterwards and a request to grant, refuse or condition a licence are not its job.
-- Only the licence application id is taken from the message. A message that holds three single quotes in a row breaks step 2.
-- A run that is started twice for one licence application saves two drafts, the second with the next version.
-- If the save succeeds and step 6 then stops, a draft is on the licence application and no reply was written. The sentence of step 6 says to read the checks on the licence application.
+- There is no Branch step, so every stop is a failed run and not a plain reply. Nothing is saved after a stop.
+- A finding the models miss is not caught: code can only refuse what an answer says, not add what it leaves out.
+- A reply of either agent that holds three single quotes in a row breaks the Code step that reads it.
+- A run that is started twice for one application saves two drafts, the second with the next version.
