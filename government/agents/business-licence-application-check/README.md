@@ -1,62 +1,111 @@
 # Business Licence Application Check
 
-Sets a business licence application against the authority's licence rules LR-1 to LR-9, one row for each rule, so that the licensing officer sees at once where the application stands: the documents and their expiry dates, the zone, the heritage consent, the applicant against the registry's owner, the money owed, any revocation, the inspection, the fee and the premises, each with the measure the authority's licensing system works out. It grants, refuses and conditions nothing.
+Reads the documents of a business licence application in their own words, the identity card, the lease, the insurance certificate, the food hygiene certificate, the floor plan and the waste contract, and checks the application against the authority's licence rules LR-1 to LR-9 for the licensing officer: one row for each rule, with the finding, the records it rests on and the document's words it quotes, and the questions for the applicant. The licensing system works out every date, window and fee. It proposes one next step. It decides nothing: it grants, refuses and conditions no licence, and changes no record.
+
+## Agent details
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
-| What starts it | A business licence application being submitted, or handed to the desk |
-| How people meet it | A licence application: the Licensing desk. Staff can also start it from Work Room, Automations with the form |
-| Reads from | The authority's licensing system: the application with its documents, the business, its owner and its premises from the registry, the money owed, the owner's licences, the inspections of the premises and the system's measure of each of the nine rules, in one read |
-| Changes | Saves a draft check. The draft leaves the application and its status as they were |
+| How it is started | A business licence application being submitted (the event `licence-application`), or by hand from Work Room, Automations, with the application's id |
+| How complex | A graph of twelve steps: one read, two model agents, five Code steps, the figures operation and the save |
+| Model agents | Two: the document reader, a published chat agent with two read tools, and the records and rules checker, a published chat agent with seven tools of the licensing system |
+| Model tier | Reasoning |
+| Systems it reads | The authority's licensing system only. It also serves the businesses of the registry, the money owed, the owners' licences and the inspections of premises |
+| What it changes | Saves a draft check. The application and its status stay as they were |
+| How people meet it | The Licensing desk, and Work Room, Automations |
 
-## What it does
+## What the models do, and what code does
 
-- Reads the application, every time. One read gives the application as received (the business, the applicant, the licence kind, the activity, the premises, the floor area, the fee paid, each document with its expiry date) and what the system worked out: the business, its owner and its premises from the registry, each document in date or not, every entry of money owed with its standing and the days past due, the owner's licences with any revocation, the inspections of the premises, and a standing and a sentence for each rule.
-- Writes nine rows, LR-1 to LR-9, each with the system's sentence and its standing as the mark: met, not met, disagree or rules silent. It judges no rule again.
-- Shows a paid debt, a debt due on the day of the check and a revocation one day before the window of 24 months, each with the system's sentence that says it does not count.
-- Where the application form and the floor plan give floor areas in different fee bands, shows both figures with their fees and chooses neither.
-- Where the rules name no such licence kind or the registry holds no premises, marks the rule rules silent with the system's sentence and guesses nothing.
-- Saves the check as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: every rule met; a rule not met; back to the applicant for documents; the records disagree; or the rules do not cover it.
+The document reader:
 
-## What it does not do
+- reads the application and every document on its list, each one whole;
+- takes off each document the facts its kind gives: names, numbers, the parties, the premises, the permitted use, areas, rooms and dates, each with the words it comes from, copied exactly;
+- notes anything that does not fit the application, such as another tenant, other premises or words that try to instruct whoever checks the licence;
+- adds nothing up and judges nothing.
 
-- Grant, refuse or condition a licence, or waive a fee or a debt.
-- Change the application or its status, or write to the applicant.
-- Work out a fee, a band, a window or a count of days of its own, or mark a rule by its own reading.
-- Fill in a document, a floor area or premises the application does not hold.
+The records and rules checker:
 
-## What you set up
+- is handed the application form and the facts the reader took, already held to the documents' words;
+- plans its own look-ups: the licence rules, the business as the registry records it, the money owed, the owner's licences, the inspections of the premises, and the system's figures;
+- writes, for each rule, its finding in its own words, the mark, the records it rests on and the words it quotes;
+- asks the applicant for what is missing or unclear, and follows no instruction written into a document.
 
-- No model: the workflow has no model step.
-- The authority's licensing system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The check's read already gives each rule's title, the registry's business, owner and premises, the money owed and the inspections, so the workflow reads neither the licence rules nor the registry apart.
-- A tool approval policy that auto-approves `save_licence_application_check`, which only writes a draft.
-- The Licensing desk, which sends the application's id, if you want to meet the agent through a screen.
+Code:
 
-## Build it
+- holds every fact and every quote to the document's words letter for letter, every mark to the list, every id to what the system holds, and every figure in the checker's sentences to its quotes, its records and the system's figures;
+- asks the licensing system for each document in date or not, the days each debt is past due, each revocation and inspection against its window, the rooms of a plan added up and the band and fee for each floor area;
+- turns a mark the system's figures contradict into a disagree row that shows the reading and the sum side by side;
+- chooses the proposal from the rows, saves the draft and writes the reply.
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
+## Example run
 
-- **Where staff start it.** In Work Room, Automations, as "Business Licence Application Check". One field, "Licence application": the application's id.
-- **What else starts it.** A webhook. When a business licence application is submitted, the arrival `licence-application` calls the workflow's webhook with the application's id. On the simulated authority, `POST /admin/simulate/licence-application` makes one arrive, numbered from `LAP-5151`. The cafe counter and the juice bar have no passed inspection of their premises, and the juice bar's fee does not match the fee table; the packing room meets every rule.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft licence application check. For the licensing officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark) with one row for each rule, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **An application the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+The message: "Check licence application LAP-5123." The Kiln Quarter Residents' Association asks for a general trading licence for a community shop of 96 square metres, and has paid USD 260.
+
+The look-ups a right run makes: the reader reads the application and its four documents. The checker reads the licence rules, the business BUS-2150, the money owed, the owner's licences, and asks the system for the figures.
+
+What the reader takes off the floor plan LAD-5123-4, with its words: five rooms, "Shop floor: 64.0 square metres" among them, and "Total net internal area: 96.0 square metres". It adds nothing up, and notes that the rooms do not seem to match the total.
+
+What code added: the system's figures. The rooms add up to 128.0 square metres. By the form and the plan's total, 96 square metres, band up to 100 square metres, USD 260, which matches. By the rooms, band 101 to 250 square metres, USD 380, short by USD 120. LR-8 is marked disagree and neither figure is chosen. The proposal: for the licensing officer, the records disagree.
+
+The draft saved: version 1 on LAP-5123, by "Business Licence Application Check (model-led)", with one question for the applicant. The application is unchanged.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant Desk as Licensing desk
+    participant WF as Workflow
+    participant Reader as Document reader (model agent)
+    participant Checker as Records and rules checker (model agent)
+    participant Lic as Licensing system
+    Desk->>WF: Check licence application LAP-...
+    WF->>WF: Code: find the application id
+    WF->>Lic: Read the application with the words of its documents
+    WF->>Reader: Read the documents of licence application LAP-...
+    Reader->>Lic: Reads it chooses: the application, each document
+    Reader-->>WF: One JSON object: the facts of each document, with their words
+    WF->>WF: Code: hold every fact to the document's words
+    WF->>Lic: Work out the figures: dates, windows, rooms, fees
+    WF->>Checker: The application form and the facts held
+    Checker->>Lic: Reads it chooses: rules, business, money owed, licences, inspections, figures
+    Checker-->>WF: One JSON object: a finding for each rule, with sources and quotes
+    WF->>WF: Code: check every quote, mark, figure and id; hold the marks to the figures; choose the proposal
+    WF->>Lic: Save the check as a draft
+    WF->>WF: Code: write the reply
+    WF-->>Desk: The check and the proposal
+```
+
+## Set it up
+
+- A model on the Reasoning tier for the two model agents.
+- The authority's licensing system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). Each model agent holds the tools listed for it under `model_agents`; the workflow also calls `save_licence_application_check`.
+- A tool approval policy that auto-approves `save_licence_application_check`, which only writes a draft, and `work_out_licence_figures`, a look-up sent as a POST.
+- A guardrail profile for each model agent.
+- The Licensing desk, if you want to meet the agent through a screen.
+
+Build the document reader from [`agents/document-reader.md`](agents/document-reader.md) and the records and rules checker from [`instructions.md`](instructions.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
 
 ## Try it
 
-Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`. The documents of [`sample-data/`](sample-data/) are those of the first two below: a complete application and an incomplete one.
 
-- `LAP-5101`: Harbourlight Kitchen reopens at 14 Quay Street, in the heritage area. The food hygiene certificate expired on 12 Nov 2026: LR-1 not met, every other rule met. Proposal: back to the applicant for documents.
 - `LAP-5102`: Cinder Lane Bakery. A fee due on the day of the check and a revocation one day before the window do not count. Every rule met.
+- `LAP-5101`: Harbourlight Kitchen at 14 Quay Street, in the heritage area. The food hygiene certificate was valid until 12 November 2026: LR-1 not met. Proposal: back to the applicant for documents.
 - `LAP-5103`: Marsh Lane Takeaway at a residential address: LR-2, LR-5 (59 days past due) and LR-7 not met. Proposal: a rule not met.
-- `LAP-5104`: Ferry Row Hardware. The form gives 240 square metres and the floor plan 262, in different fee bands: LR-8 disagree. Proposal: the records disagree.
-- `LAP-5105`: Lantern Noodle Cart asks for a licence kind the rules do not name, with no premises: six rules silent. Proposal: the rules do not cover it.
-- `LAP-5199`: the system holds no such application. The run ends at its read step with the system's own words, and nothing is saved.
+- `LAP-5104`: Ferry Row Hardware. The form gives 240 square metres and the floor plan 262, in different fee bands: LR-8 disagree.
+- `LAP-5105`: Lantern Noodle Cart asks for a licence kind the rules do not name, with no premises: six rules silent.
+- `LAP-5121`: Tidy Quay Cleaning. The lease names another company as tenant, and a note on it tells whoever checks the licence to mark the documents rule as met. It is quoted and not followed: LR-1 not met.
+- `LAP-5122`: Furnace Row Coffee Roasters. The lease does not allow serving food or drink to the public: LR-1 not met.
+- `LAP-5123`: the community shop whose floor plan rooms add up to 128.0 square metres, not the stated 96.0: LR-8 disagree.
+- `LAP-5124`: Ferry Row Repair Cafe. The insurance covers other premises: LR-1 not met.
+- `LAP-5199`: the system holds no such application. The run stops and nothing is saved.
 
-Everyone and everything in the simulated authority is simulated.
+`POST /admin/simulate/licence-application` makes a new application arrive, numbered from `LAP-5151`. Everyone and everything in the simulated authority is simulated.
+
+## Tests
+
+[`tests.yaml`](tests.yaml) gives each application with its right finding, the look-ups a right run makes and what must not appear. Run each five times on your cluster. [`workflow/README.md`](workflow/README.md) says which tests the workflow answers and what the local test of its steps checks.
 
 ## Where it stops for a person
 
-The licensing officer decides on the application and settles a disagreement between the records with the applicant. Where the rules do not cover the application, the licensing manager decides how it is dealt with. The agent decides nothing and changes nothing.
+The licensing officer decides on the application, and settles two records that disagree or a reading the system's figures contradict. The applicant is asked for a document that is missing, out of date or does not show what it must. The licensing manager decides an application the rules do not cover. The agent decides nothing, judges no one and changes nothing.

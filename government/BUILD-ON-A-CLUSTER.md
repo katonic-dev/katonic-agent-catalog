@@ -38,7 +38,7 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 
 | Connection | Tools |
 |---|---|
-| `Port Ilvane demo authority: licensing` | 37 |
+| `Port Ilvane demo authority: licensing` | 44 |
 | `Port Ilvane demo authority: cases` | 44 |
 | `Port Ilvane demo authority: benefits` | 8 |
 | `Port Ilvane demo authority: grants` | 12 |
@@ -53,12 +53,13 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-30 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+31 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
 | `save_building_permit_review` | Building Permit Review |
 | `save_licence_application_check` | Business Licence Application Check |
+| `work_out_licence_figures` | Business Licence Application Check (the records and rules checker, and a step of the workflow) |
 | `save_inspection_follow_up` | Inspection Report Review |
 | `save_renewal_list` | Licence Renewal and Lapse Check |
 | `save_eligibility_assessment` | Benefit Eligibility Assessment |
@@ -113,7 +114,7 @@ After Service and Policy Q&A passes with the sections read as numbered records, 
 
 ## Step 5: the 29 workflows
 
-Two workflows are model-led. Citizen Case Triage hands the reading of the resident's message to a published chat agent, the triage reader. Citizen Correspondence Reply hands the writing of the reply to one, the reply drafter, and the checking of each sentence to a second, the reply checker. Build and publish each of these chat agents first, from the instructions and the tools listed under `model_agents` in the agent's `agent.yaml` (the reply checker's instructions are `agents/reply-checker.md`), on the Reasoning tier with the connection `cases`, and put each published agent's id in its agent step: the folder's `workflow/README.md` says how. The other 27 workflows have no chat agent behind them. Each workflow is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
+Three workflows are model-led. Citizen Case Triage hands the reading of the resident's message to a published chat agent, the triage reader, with the connection `cases`. Citizen Correspondence Reply hands the writing of the reply to one, the reply drafter, and the checking of each sentence to a second, the reply checker (its instructions are the folder's `agents/reply-checker.md`), both with the connection `cases`. Business Licence Application Check hands the documents of the application to two published chat agents, the document reader (its instructions are the folder's `agents/document-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `licensing`. Build and publish each model agent first, from its instructions and the tools listed for it under `model_agents` in the agent's `agent.yaml`, on the Reasoning tier, and put each published agent's id in its agent step: the folder's `workflow/README.md` says how. The other 26 workflows have no chat agent behind them. Each workflow is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
 
 | Workflow | Starts by | Form field | Message the form builds |
 |---|---|---|---|

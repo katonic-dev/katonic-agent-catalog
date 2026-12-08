@@ -5,7 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the document reader, whose instructions are the folder's agents/document-reader.md, and the records and rules
+# checker, whose instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Business Licence Application Check
 connection: licensing system
@@ -21,32 +23,74 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_licence_application_check
+  - id: n_get_licence_application_file
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_build_the_check
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_document_reader
+    kind: agent
+    title: Document reader
+    display_name: Document reader
+    message: Read the documents of licence application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_facts
     kind: code
-    title: Build the check
-    file: code-step-2-build-the-check.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the facts
+    file: code-step-2-check-the-facts.py.txt
+    does: hold the reader's facts to the words of the documents, and print the facts with the question for the figures
+    runs: [checked_file, check_facts]
     tail: |
-      case = {{n_get_licence_application_check}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")
+      file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+      answer = r'''$n_document_reader.text'''
+      print(json.dumps(check_facts(file, answer)), end="")
+  - id: n_work_out_licence_figures
+    kind: tool
+    title: Work out the figures
+    args: {application_id: $n_find_the_application.result, documents: $n_check_the_facts.json.ask_documents,
+           floor_areas: $n_check_the_facts.json.ask_floor_areas, rooms: $n_check_the_facts.json.ask_rooms}
+  - id: n_hand_on_the_facts
+    kind: code
+    title: Hand on the facts
+    file: code-step-3-hand-on-the-facts.py.txt
+    does: print the message the records and rules checker is handed
+    runs: [checker_message]
+    tail: |
+      print(checker_message(r'''$n_check_the_facts.result'''), end="")
+  - id: n_records_and_rules_checker
+    kind: agent
+    title: Records and rules checker
+    display_name: Records and rules checker
+    message: $n_hand_on_the_facts.result
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: hold the checker's finding to the records, the quotes and the system's figures, and print every field of the save
+    runs: [checked_file, save_body]
+    tail: |
+      file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_licence_figures}}
+      answer = r'''$n_records_and_rules_checker.text'''
+      print(json.dumps(save_body(file, checked, answer, figures)), end="")
   - id: n_save_licence_application_check
     kind: tool
     title: Save the draft
-    args: {application_id: $n_find_the_application.result, rows: $n_build_the_check.json.rows,
-           proposal: $n_build_the_check.json.proposal, summary: $n_build_the_check.json.summary,
-           drafted_by: $n_build_the_check.json.drafted_by}
+    args: {application_id: $n_find_the_application.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by,
+           questions_for_the_applicant: $n_build_the_draft.json.questions_for_the_applicant}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, render_reply]
     tail: |
-      case = {{n_get_licence_application_check}}
+      file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_licence_figures}}
+      answer = r'''$n_records_and_rules_checker.text'''
       saved = {{n_save_licence_application_check}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, checked, answer, figures, saved), end="")
