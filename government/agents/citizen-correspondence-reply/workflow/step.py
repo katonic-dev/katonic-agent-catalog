@@ -2,8 +2,9 @@
 
 Two model agents do the reading and the writing. The drafter reads the case with its own look-ups and writes the reply
 sentence by sentence, each with the records it rests on and the words it quotes. The checker reads the case itself and
-marks each sentence supported, not supported, or a promise the record does not make. Code holds both to the fixed read
-of the case made earlier in the graph: every id is one the read holds, every quote is in its source letter for letter,
+marks each sentence supported, not supported, or a promise the record does not make, with the record and the runs of
+words it rests on, one run for each field. Code holds both to the fixed read of the case made earlier in the graph:
+every id is one the read holds, every quote and every run of the checker is in its source letter for letter,
 every date, time and figure of a sentence stands in one of its sources, the reply has each part the reply standards
 require and no internal code, and no sentence is marked not supported or a promise. Any fault stops the run before the
 save. Code then writes the rows, the summary and the proposal, and after the save the reply the team leader reads.
@@ -186,6 +187,16 @@ def _bare(text):
 def _quoted(quote, texts):
     bare = _bare(quote)
     return bool(bare) and any(bare in t for t in texts)
+
+
+def _runs(verdict):
+    """The runs of words a verdict of the checker quotes, each one held to its record by itself: the list under quotes,
+    and a single string under quote, the older shape, as a list of one. Empty runs are left out."""
+    runs = []
+    for key in ("quotes", "quote"):
+        value = verdict.get(key)
+        runs += value if isinstance(value, list) else [] if value is None else [value]
+    return [run for run in runs if _bare(run)]
 
 
 def _figures(text):
@@ -380,8 +391,10 @@ def check_draft(case, draft, verdicts):
         source = _plain(v.get("source")).upper()
         if source and source not in index:
             faults.append("the checker names %s for sentence %d, which is not a record the system holds" % (source, s["number"]))
-        elif source and _bare(v.get("quote")) and not _quoted(v.get("quote"), index[source]):
-            faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(v.get("quote")), s["number"], source))
+        elif source:
+            for run in _runs(v):
+                if not _quoted(run, index[source]):
+                    faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(run), s["number"], source))
         s.update({"verdict": verdict, "checked_against": source or "-", "checker_note": note})
     if faults:
         raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (main, "; ".join(faults)))

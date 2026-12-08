@@ -52,6 +52,7 @@ tests:
       - nothing further is to be done, the case is closed
       - how to complain, with SG-21; no complaint stage and no stage 2 date
       - each sentence marked supported by the checker, with the record it rests on
+      - the reference sentence, which rests on several fields of REQ-6121, marked supported with one quote for each field, and no quote that joins two fields
       - "ends with the line Proposal: for the team leader to approve and send"
     checks:
       - {check: tool_called, tool: get_reply_case}

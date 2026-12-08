@@ -53,7 +53,7 @@ nodes:
     kind: code
     title: Build the draft
     file: code-step-3-build-the-draft.py.txt
-    does: hold the draft and the checker's verdicts to the read, and print every field of the save
+    does: hold the draft and the checker's verdicts, each quote of either, to the read, and print every field of the save
     runs: [checked_read, check_draft, save_body]
     tail: |
       case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
