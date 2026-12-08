@@ -26,7 +26,9 @@ platform:
 # one published chat agent, the triage reader, whose instructions are
 # instructions.md. It chooses its own look-ups with the read tools below. Code
 # steps then hold every quote, mark and id of its answer to the message as
-# read, ask the case system to work out the route and the due date of each
+# read; a fault goes back to the same triage reader once, with its first
+# answer, and its corrected answer meets the same check, or the run stops. Code
+# steps then ask the case system to work out the route and the due date of each
 # matter, choose the proposal and save the draft. Every look-up is an operation
 # of the case system: it also serves the residents and premises of the city
 # register, so the agent needs no other connection.

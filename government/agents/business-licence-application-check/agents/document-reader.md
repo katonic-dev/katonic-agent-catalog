@@ -43,3 +43,8 @@ This is the shape, shown for an application that is not one of the authority's:
 {"application": "LAP-5000", "documents": [{"document": "LAD-5000-3", "facts": [{"fact": "insured", "value": "Ana Vey trading as Vey Bakery", "quote": "Insured: Ana Vey trading as Vey Bakery"}, {"fact": "policy", "value": "PL-100200", "quote": "Policy number: PL-100200"}, {"fact": "premises", "value": "4 Mill Lane, Port Ilvane", "quote": "Premises insured: 4 Mill Lane, Port Ilvane"}, {"fact": "expiry", "value": "18 June 2027", "quote": "Period of cover: 19 June 2026 to 18 June 2027, both days included"}]}], "notes": [{"document": "LAD-5000-3", "quote": "Premises insured: 4 Mill Lane, Port Ilvane", "note": "The premises insured are 4 Mill Lane, and the application names 6 Mill Lane."}]}
 
 The example shows one document. Your answer gives every document of the application.
+
+## A second reading
+After your reading is checked, you may be handed a second message about the same application.
+- When it gives the task, a list of faults found in your earlier answer and that answer, answer again with the whole JSON object, corrected, in the same shape. Change only what the faults name, and keep every other fact as it was. Where a quote was refused, read the document again and copy the words exactly as the document gives them, as one unbroken run. Where a value was refused, give the value its quote holds. Where a document or a fact is missing, give it. Your answer is again one JSON object and nothing else.
+- When it says that no fault was found, reply with the one word unchanged and nothing else, and make no look-ups.

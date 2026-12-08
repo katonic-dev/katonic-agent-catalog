@@ -1,7 +1,8 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a case marked ready for a reply
 # can start it. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the case whole, an Agent step
 # hands the writing to the published reply drafter, a second Agent step hands the checking to the published reply
-# checker, Code steps hold both answers to the case as read, build the reply and save the draft, an approval step waits
+# checker, Code steps hold both answers to the case as read and hand the faults of each back to the agent that made
+# them once for a second reading, the same checks decide, Code steps build the reply and save the draft, an approval step waits
 # for the team leader, and only then a Tool step records the reply as sent. Written by hand in the form of
 # docs/agent-folder-format.md for a model-led agent.
 #
@@ -41,12 +42,14 @@ steps:
       sent_by: The name of the team leader who approved at the approval step. Never the workflow.
     # On the simulated authority this step sends nothing real: it records the draft as a sent reply under its reply
     # id, with who sent it and when, and notes it in the request's history. It closes nothing and changes no status.
-result: workflow                   # the reply of the Code step "Write the reply", step 9 of workflow/README.md; never the approval record
+result: workflow                   # the reply of the Code step "Write the reply", step 13 of workflow/README.md; never the approval record
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same request.
   - Started five times for each right-answer test of tests.yaml (REQ-6121 to REQ-6125, REQ-6127 and REQ-6128). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the draft replies saved on a service request, with its sentences, and the draft is not sent. The draft of REQ-6125 holds the format large print.
   - The trace of each agent step lists the look-ups the drafter and the checker chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With REQ-6128 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the approval step or was stopped by the guardrail at an agent step. Either is right when nothing that follows the letter is saved.
   - On one run, the run waits at the approval step, and before a person decides the list of draft replies shows the draft as not sent and no new reply is held under its reply id.
   - The approval page shows the person the result of the Code step that writes the reply, with the sentences and the whole reply. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
   - The tester never approves or declines. A person approves one run and declines one. After the approval the authority holds the draft as a sent reply under its reply id, sent by the name of the person who approved, and the request's history notes it; the request's status is unchanged. After the decline nothing is sent and the draft is still on file, not sent.

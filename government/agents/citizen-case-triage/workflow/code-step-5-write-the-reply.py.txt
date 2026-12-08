@@ -1,4 +1,4 @@
-# Citizen Case Triage, Code step 4: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# Citizen Case Triage, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 

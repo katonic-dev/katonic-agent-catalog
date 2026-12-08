@@ -36,17 +36,35 @@ nodes:
     display_name: Triage reader
     message: Triage inbound message $n_find_the_message.result.
     timeout_s: 180
-  - id: n_check_the_answer
+  - id: n_check_the_first_answer
     kind: code
-    title: Check the answer
-    file: code-step-2-check-the-answer.py.txt
-    does: hold the agent's answer to the message and the services, and print the route question
-    runs: [check_answer, route_question]
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
     tail: |
       message_read = {{n_get_inbound_message}}
       services = {{n_list_services}}
       answer = r'''$n_triage_reader.text'''
-      checked = check_answer(answer, message_read, services, "$n_find_the_message.result")
+      print(json.dumps(first_check(answer, message_read, services, "$n_find_the_message.result")), end="")
+  - id: n_triage_reader_second_reading
+    kind: agent
+    title: Triage reader, second reading
+    display_name: Triage reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 180
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the route question
+    runs: [final_answer, route_question]
+    tail: |
+      message_read = {{n_get_inbound_message}}
+      services = {{n_list_services}}
+      first = r'''$n_triage_reader.text'''
+      second = r'''$n_triage_reader_second_reading.text'''
+      checked = final_answer(first, second, message_read, services, "$n_find_the_message.result")
       print(json.dumps(route_question(checked)), end="")
   - id: n_work_out_message_routes
     kind: tool
@@ -57,15 +75,16 @@ nodes:
   - id: n_build_the_draft
     kind: code
     title: Build the draft
-    file: code-step-3-build-the-draft.py.txt
-    does: check the answer again, hold it to the routes the system worked out, and print every field of the save
-    runs: [check_answer, draft_body]
+    file: code-step-4-build-the-draft.py.txt
+    does: take the same checked answer again, hold it to the routes the system worked out, and print every field of the save
+    runs: [final_answer, draft_body]
     tail: |
       message_read = {{n_get_inbound_message}}
       services = {{n_list_services}}
       routes = {{n_work_out_message_routes}}
-      answer = r'''$n_triage_reader.text'''
-      checked = check_answer(answer, message_read, services, "$n_find_the_message.result")
+      first = r'''$n_triage_reader.text'''
+      second = r'''$n_triage_reader_second_reading.text'''
+      checked = final_answer(first, second, message_read, services, "$n_find_the_message.result")
       print(json.dumps(draft_body(checked, routes)), end="")
   - id: n_save_message_triage
     kind: tool
@@ -76,7 +95,7 @@ nodes:
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |

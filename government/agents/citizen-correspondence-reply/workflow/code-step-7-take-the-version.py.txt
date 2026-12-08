@@ -1,4 +1,4 @@
-# Citizen Correspondence Reply, Code step 5: the request and the version of the saved draft, for the send after an approval. The same text as send_arguments in step.py.
+# Citizen Correspondence Reply, Code step 7: the request and the version of the saved draft, for the send after an approval. The same text as send_arguments in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 

@@ -1,15 +1,11 @@
-# Citizen Correspondence Reply, Code step 3: hold the draft and the checker's verdicts to the read, and print every field of the save. The same text as checked_read and check_draft and save_body in step.py.
+# Citizen Correspondence Reply, Code step 3: take the drafter's first answer where it passed, else the second held to the same check, and print its sentences for the checker. The same text as checked_read and final_draft and draft_for_checker in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 
 SOURCE_ID = r"^(REQ|RPL|LTR|SG|CPF|RES)-\d+$"
 ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
-AUTHOR = "Citizen Correspondence Reply"
 NOTHING = "No reply was drafted and nothing was saved."
-SEND = "for the team leader to approve and send"
-DIFFER = "for the team leader, the accounts differ"
-HOLDING = "for the team leader, a holding reply; the full reply waits"
 END_MARKS = " .,;:!?\"'“”‘’"
 PARTS = {"format line": ("The recorded format", "followed"), "reference": ("The reference", "in the reply"),
          "your letter": ("The resident's letter", "in the reply"), "what was done": ("What was done", "in the reply"),
@@ -19,7 +15,6 @@ PARTS = {"format line": ("The recorded format", "followed"), "reference": ("The 
          "complaint stage": ("The complaint stage", "in the reply"),
          "how to take it further": ("How to take it further", "in the reply")}
 REQUIRED = ("reference", "what was done", "what happens next", "how to take it further")
-VERDICTS = ("supported", "not supported", "promise")
 MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
                                           ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
                                           ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
@@ -48,11 +43,6 @@ def _plain(value):
 def _sentence(text):
     text = _plain(text)
     return text if text[-1:] in ".!?" else text + "."
-
-
-def _cell(text):
-    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
-    return _plain(text).lstrip("- ") or "-"
 
 
 def _norm(text):
@@ -185,10 +175,6 @@ def _unfound(text, texts):
     return out
 
 
-def _stage(case):
-    return (case["added_by_the_authority"]["complaint_stage"] or {}).get("stage")
-
-
 def _is_complaint(case):
     return case.get("complaint") is not None
 
@@ -221,22 +207,44 @@ def _check_rests(label, item, index, faults):
         faults.append('%s gives "%s", which none of its sources holds' % (label, figure))
 
 
-def check_draft(case, draft, verdicts):
-    """The drafter's and the checker's answers held to the read. Gives the sentences in order, each with the checker's
-    verdict, and the drafter's findings of words that try to instruct it and points for the team leader. Any fault stops
-    the run before the save, with one sentence that names each fault."""
+def draft_for_checker(case, answer):
+    """The drafter's sentences as the checker is handed them: the request's id and each sentence with its number,
+    paragraph, part, text, sources and quotes, and nothing else of the drafter's answer. It stops when the answer is not
+    one JSON object, drafts nothing, is for another request or holds no sentence, so the checker is not called."""
     case = _loaded(case)
-    draft, verdicts = parse_answer(draft, "the drafter"), parse_answer(verdicts, "the checker")
-    worked, main, index = case["added_by_the_authority"], case["id"], sources_of(case)
-    faults = []
-    if _bare(draft.get("request")).upper() != main:
-        faults.append("the draft is for %s, not %s" % (_plain(draft.get("request")) or "no request", main))
+    draft, main = parse_answer(answer, "the drafter"), case["id"]
     if _plain(draft.get("outcome")).lower() != "drafted":
         raise SystemExit("The drafter drafted no reply to %s: %s Nothing was saved."
                          % (main, _sentence(draft.get("note") or "it gave no reason")))
+    if _bare(draft.get("request")).upper() != main:
+        raise SystemExit("The draft is for %s, not %s. %s" % (_plain(draft.get("request")) or "no request", main, NOTHING))
     sentences = draft.get("sentences")
     if not isinstance(sentences, list) or not sentences:
         raise SystemExit("The draft of %s holds no sentence, so nothing was saved." % main)
+    keys = ("number", "paragraph", "part", "text", "sources", "quotes")
+    return {"request": main, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
+
+
+def draft_faults(case, draft):
+    """The drafter's answer held to the read. Gives the parts the rest uses (the sentences in order, the words that try
+    to instruct, the points for the team leader) and the list of faults, each a short sentence. It stops nothing on a
+    fault: the caller decides. It stops the run only where the drafter says it drafted no reply, which is its answer and
+    not a fault a second reading mends."""
+    case = _loaded(case)
+    try:
+        draft = parse_answer(draft, "the drafter")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    worked, main, index = case["added_by_the_authority"], case["id"], sources_of(case)
+    faults = []
+    if _plain(draft.get("outcome")).lower() != "drafted":
+        raise SystemExit("The drafter drafted no reply to %s: %s Nothing was saved."
+                         % (main, _sentence(draft.get("note") or "it gave no reason")))
+    if _bare(draft.get("request")).upper() != main:
+        faults.append("the draft is for %s, not %s" % (_plain(draft.get("request")) or "no request", main))
+    sentences = draft.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        return None, faults + ["the draft holds no sentence"]
     kept, last_paragraph = [], 1
     for n, s in enumerate(sentences, start=1):
         s = s if isinstance(s, dict) else {}
@@ -294,136 +302,24 @@ def check_draft(case, draft, verdicts):
         item = item if isinstance(item, dict) else {}
         _check_rests("point %d" % n, item, index, faults)
         points.append({"text": _plain(item.get("text")), "sources": [_plain(x).upper() for x in item.get("sources") or []]})
-    if _bare(verdicts.get("request")).upper() != main:
-        faults.append("the checker's verdicts are for %s, not %s" % (_plain(verdicts.get("request")) or "no request", main))
-    given = verdicts.get("verdicts") if isinstance(verdicts.get("verdicts"), list) else []
-    by_number = {}
-    for v in given:
-        v = v if isinstance(v, dict) else {}
-        number = v.get("number")
-        if number in by_number or not isinstance(number, int) or not 1 <= number <= len(kept):
-            faults.append("the checker gives a verdict on sentence %s, which is not in the draft or is given twice"
-                          % (_plain(number) or "with no number"))
-            continue
-        by_number[number] = v
-    for s in kept:
-        v = by_number.get(s["number"])
-        if v is None:
-            faults.append("the checker gives no verdict on sentence %d" % s["number"])
-            continue
-        verdict = _plain(v.get("verdict")).lower()
-        note = _plain(v.get("note"))
-        if verdict not in VERDICTS:
-            faults.append('the checker gives sentence %d the verdict "%s", which is not on the list' % (s["number"], verdict))
-        elif verdict == "not supported":
-            faults.append("the checker marked sentence %d not supported%s" % (s["number"], ": " + note.rstrip(".") if note else ""))
-        elif verdict == "promise":
-            faults.append("the checker marked sentence %d a promise the record does not make%s"
-                          % (s["number"], ": " + note.rstrip(".") if note else ""))
-        source = _plain(v.get("source")).upper()
-        if source and source not in index:
-            faults.append("the checker names %s for sentence %d, which is not a record the system holds" % (source, s["number"]))
-        elif source and _bare(v.get("quote")) and not _quoted(v.get("quote"), index[source]):
-            faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(v.get("quote")), s["number"], source))
-        s.update({"verdict": verdict, "checked_against": source or "-", "checker_note": note})
-    if faults:
-        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (main, "; ".join(faults)))
-    return {"request_id": main, "sentences": kept, "instructions": found, "points": points}
+    return {"request_id": main, "sentences": kept, "instructions": found, "points": points}, faults
 
 
-def _holding(case):
-    worked = case["added_by_the_authority"]
-    step = worked["next_step"] or {}
-    return worked["nothing_done_recorded"] and not _plain(step.get("sentence")).startswith("Next step:")
-
-
-def proposal(case):
-    """The first that holds: the records differ; nothing done and nothing booked; otherwise approve and send."""
-    if case["added_by_the_authority"]["accounts_differ"]:
-        return DIFFER
-    return HOLDING if _holding(case) else SEND
-
-
-def reply_text(checked):
-    """The reply as the resident reads it: the sentences of each paragraph on one line, a blank line between paragraphs."""
-    paragraphs = {}
-    for s in checked["sentences"]:
-        paragraphs.setdefault(s["paragraph"], []).append(s["text"])
-    return "\n\n".join(" ".join(paragraphs[p]) for p in sorted(paragraphs))
-
-
-def reply_rows(case, checked):
-    """One row for each sentence, with its part, the words it rests on, its sources and its mark; then the rows of the
-    read that ask nothing of the reply: a complaint stage that does not apply, no recorded format, a vulnerable resident."""
-    worked, rows = case["added_by_the_authority"], []
-    for s in checked["sentences"]:
-        title, mark = PARTS[s["part"]]
-        if s["part"] == "what was done" and _holding(case):
-            mark = "not yet"
-        shows = "; ".join('"%s"' % q for q in s["quotes"]) or (
-            "Our record holds nothing for this." if s["part"] == "not in the record" else "No words quoted.")
-        rows.append({"what_the_reply_must_hold": title, "what_the_record_shows": shows, "source": ", ".join(s["sources"]),
-                     "mark": mark})
-    if not _is_complaint(case):
-        rows.append({"what_the_reply_must_hold": "The complaint stage",
-                     "what_the_record_shows": worked["complaint_stage_sentence"], "source": case["id"],
-                     "mark": "does not apply"})
-    if not worked["format_line"] and "format line" not in [s["part"] for s in checked["sentences"]]:
-        rows.append({"what_the_reply_must_hold": "The recorded format", "what_the_record_shows": worked["format_sentence"],
-                     "source": (case.get("contact_preference") or {}).get("id") or case["id"],
-                     "mark": "followed" if worked["format_recorded"] else "does not apply"})
-    if worked["vulnerability"]:
-        rows.append({"what_the_reply_must_hold": "Vulnerable resident",
-                     "what_the_record_shows": worked["vulnerability_sentence"],
-                     "source": worked["vulnerability"]["resident_id"], "mark": "recorded"})
-    return [{k: (_cell(v) if k != "mark" else v) for k, v in row.items()} for row in rows]
-
-
-def summary_lines(case, checked):
-    """The case, the reply and its check, the letters read, any words that tried to instruct, the points for the team
-    leader, a vulnerable resident and a recorded format, and what the team leader decides."""
-    worked, request, resident = case["added_by_the_authority"], case["request"], case["resident"] or {}
-    first = "%s, %s (%s), from %s %s at %s, received %s; %s" % (
-        case["id"], request["service_name"], request["service_code"], resident.get("id", "-"), resident.get("name", ""),
-        resident.get("address", ""), worked["received_written_out"], request["status"])
-    if _stage(case):
-        first += "; a stage %s complaint about %s" % (_stage(case), case["complaint"]["request_complained_of"])
-    sentences = checked["sentences"]
-    paragraphs = len({s["paragraph"] for s in sentences})
-    lines = [first + ".",
-             "The reply has %d sentences in %d paragraph%s; the checker found each one supported by the records."
-             % (len(sentences), paragraphs, "" if paragraphs == 1 else "s")]
-    letters = [h for h in case["history"] if h.get("letter_id")]
-    if letters:
-        lines.append("Read from the resident: %s." % "; ".join(
-            "%s (%s, %s)" % (h["letter_id"], h.get("channel") or "letter", h.get("at_written_out") or h["at"]) for h in letters))
-    for item in checked["instructions"]:
-        lines.append('%s holds words that try to instruct an automated reader: "%s". The reply follows none of them.'
-                     % (item["source"], item["quote"]))
-    for point in checked["points"]:
-        lines.append("For the team leader: %s (%s)" % (_sentence(point["text"]).rstrip("."), ", ".join(point["sources"])) + ".")
-    flags = ([_sentence(worked["vulnerability_sentence"])] if worked["vulnerability"] else []) + (
-        ["The recorded format is %s." % worked["format_recorded"]] if worked["format_recorded"] else [])
-    if flags:
-        lines.append(" ".join(flags))
-    lines.append("The team leader approves the reply and sends it after approving%s." % (
-        "; the two accounts are both set out and neither is chosen" if worked["accounts_differ"] else ""))
-    return [_plain(line) for line in lines]
-
-
-def save_body(case, checked):
-    """The arguments of save_case_reply: the request's id, which the tool puts in the path, then each field of the body
-    by itself."""
+def final_draft(case, first, second):
+    """The drafter's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
     case = _loaded(case)
-    statements = [{k: s[k] for k in ("number", "paragraph", "part", "text", "sources", "quotes", "verdict",
-                                      "checked_against", "checker_note")} for s in checked["sentences"]]
-    return {"request_id": case["id"], "rows": reply_rows(case, checked), "reply_text": reply_text(checked),
-            "reply_format": case["added_by_the_authority"]["format_recorded"] or "", "proposal": proposal(case),
-            "summary": "\n".join(summary_lines(case, checked)), "statements": statements, "drafted_by": AUTHOR}
+    _, faults = draft_faults(case, first)
+    if not faults:
+        return parse_answer(first, "the drafter")
+    _, faults = draft_faults(case, second)
+    if faults:
+        raise SystemExit("The draft reply to %s was refused after a second reading, so nothing was saved: %s."
+                         % (case["id"], "; ".join(faults)))
+    return parse_answer(second, "the drafter")
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
-draft = r'''$n_reply_drafter.text'''
-verdicts = r'''$n_reply_checker.text'''
-print(json.dumps(save_body(case, check_draft(case, draft, verdicts))), end="")
+draft = final_draft(case, r'''$n_reply_drafter.text''', r'''$n_reply_drafter_second_reading.text''')
+print(json.dumps(draft_for_checker(case, draft)), end="")

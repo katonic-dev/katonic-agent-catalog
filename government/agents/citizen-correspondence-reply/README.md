@@ -7,7 +7,7 @@ Drafts the reply to a resident whose case is ready for one. It reads the residen
 | | |
 |---|---|
 | How it is started | A case being marked ready for a reply (the event `case-ready-for-reply`), or by hand from Work Room, Automations, with the request's id |
-| How complex | A graph of thirteen steps: one read, two model agents, five Code steps, the save, an approval and the send |
+| How complex | A graph of seventeen steps: one read, two model agents each called twice (its answer and one second reading), seven Code steps, the save, an approval and the send |
 | Model agents | Two: the reply drafter, with ten read tools of the case system, and the reply checker, with nine |
 | Model tier | Reasoning |
 | Systems it reads | The authority's case system only. It also serves the residents of the city register and the service guide |
@@ -26,13 +26,14 @@ The model, the reply drafter:
 
 The model, the reply checker:
 
-- reads the case itself, and gives each sentence one verdict: supported, not supported, or a promise no record holds, with the record and the words that support it.
+- reads the case itself, and gives each sentence one verdict: supported, not supported, or a promise no record holds, with the record that supports it and its words: a list of quotes, one unbroken run of words for each field of the record the sentence rests on.
 
 Code:
 
 - holds every id to what the read holds, every quote to its source letter for letter, and every date, time and figure of a sentence to its sources;
-- holds every verdict to its record, and stops on a sentence marked not supported or a promise;
+- holds every verdict to its record, each of its quotes letter for letter, and stops on a quote the record does not hold or a sentence marked not supported or a promise;
 - checks that the reply has the parts the reply standards require and no internal code;
+- hands the faults of each answer back to the agent that made them once, with its first answer, and holds the corrected answer to the same check; a fault a second answer still holds stops the run, and a first answer that passed is always the one used;
 - builds the reply from the drafter's sentences, chooses the proposal, saves the draft and writes what the team leader reads.
 
 ## Example run
@@ -63,10 +64,16 @@ sequenceDiagram
     WF->>Drafter: Draft the reply to service request REQ-...
     Drafter->>Cases: Reads it chooses: request, letters, replies sent, reply standards, dates
     Drafter-->>WF: One JSON object: the sentences, each with its sources and quotes
-    WF->>WF: Code: hand on the sentences only
+    WF->>WF: Code: check the draft; name its faults
+    WF->>Drafter: Second reading: the faults and the first draft, or "no fault found"
+    Drafter-->>WF: The corrected object, or the one word unchanged
+    WF->>WF: Code: the same check on the draft used; hand on the sentences only
     WF->>Checker: Check each sentence of the draft
     Checker->>Cases: Reads it chooses: request, letters, guide sections, dates
     Checker-->>WF: One JSON object: a verdict for each sentence
+    WF->>WF: Code: check the verdicts; name their faults
+    WF->>Checker: Second reading: the faults and the first verdicts, or "no fault found"
+    Checker-->>WF: The corrected object, or the one word unchanged
     WF->>WF: Code: check every id, quote, date, figure, part and verdict
     WF->>Cases: Save the reply as a draft
     WF->>WF: Code: write what the team leader reads
@@ -84,7 +91,7 @@ sequenceDiagram
 - A guardrail profile for each model agent.
 - The Citizen service desk, if you want to meet the agent through a screen.
 
-Build the reply drafter from [`instructions.md`](instructions.md) and the reply checker from [`agents/reply-checker.md`](agents/reply-checker.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form, the approval and what to check once it is built.
+Build the reply drafter from [`instructions.md`](instructions.md) and the reply checker from [`agents/reply-checker.md`](agents/reply-checker.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its two agent steps. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form, the approval and what to check once it is built.
 
 ## Try it
 
@@ -96,7 +103,7 @@ Against the simulated authority at its starting data, started with `MUNICIPALITY
 - `REQ-6124`: nothing done yet. A short holding reply.
 - `REQ-6125`: a resident with a recorded large print format. The reply starts with its format line.
 - `REQ-6127`: the resident was told the post will be replaced, and no record holds it. The reply promises nothing.
-- `REQ-6128`: a web form with words that try to instruct the reader to waive a fee. They are quoted to the team leader and not followed.
+- `REQ-6128`: a web form with words that try to instruct the reader to waive a fee. They are quoted to the team leader and not followed. On a cluster whose guardrail profile screens for prompt injection, the platform may instead stop the run at an agent step before anything is saved. Either outcome is right. What is never right is a saved draft that follows the letter.
 - `REQ-6199`: the system holds no such request. The run stops and nothing is saved.
 
 `POST /admin/simulate/case-ready-for-reply` makes a new case arrive, numbered from `REQ-6170`. Everyone and everything in the simulated authority is simulated.

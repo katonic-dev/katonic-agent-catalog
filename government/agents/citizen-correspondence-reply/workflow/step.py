@@ -2,8 +2,9 @@
 
 Two model agents do the reading and the writing. The drafter reads the case with its own look-ups and writes the reply
 sentence by sentence, each with the records it rests on and the words it quotes. The checker reads the case itself and
-marks each sentence supported, not supported, or a promise the record does not make. Code holds both to the fixed read
-of the case made earlier in the graph: every id is one the read holds, every quote is in its source letter for letter,
+marks each sentence supported, not supported, or a promise the record does not make, with the record and the runs of
+words it rests on, one run for each field. Code holds both to the fixed read of the case made earlier in the graph:
+every id is one the read holds, every quote and every run of the checker is in its source letter for letter,
 every date, time and figure of a sentence stands in one of its sources, the reply has each part the reply standards
 require and no internal code, and no sentence is marked not supported or a promise. Any fault stops the run before the
 save. Code then writes the rows, the summary and the proposal, and after the save the reply the team leader reads.
@@ -12,7 +13,13 @@ find_request_id(message)                the one service request id in the messag
 checked_read(case, asked_for)           holds the read to the request asked for, or stops
 parse_answer(answer, who)               a model agent's answer as a dict
 draft_for_checker(case, answer)         the drafter's sentences as the checker is handed them, or stops
+draft_faults(case, draft)               the drafter's answer held to the read, and its faults
+verdict_faults(case, sentences, verdicts)  the checker's answer held to the read, its faults and its refusals
 check_draft(case, draft, verdicts)      holds the drafter's and the checker's answers to the read, or stops
+first_draft_check(case, answer)         the first check of the drafter's answer, and the message of its second reading
+final_draft(case, first, second)        the drafter's answer the rest uses: the first where it passed, else the second
+first_verdicts_check(case, draft, answer)  the first check of the checker's answer, and the message of its second reading
+final_verdicts(case, draft, first, second) the checker's answer the rest uses: the first where it passed, else the second
 proposal(case)                          the one proposal, by the first rule that holds
 save_body(case, checked)                the arguments of save_case_reply
 render_reply(case, body, saved)         what the team leader reads at the approval step
@@ -21,6 +28,12 @@ send_arguments(case, body, saved)       the request and the version of the saved
 case is what get_reply_case returns, draft and verdicts what the two agent steps give (their .text), body what
 save_body gives and saved what save_case_reply returns. A function that cannot go on stops with one plain sentence
 (SystemExit), and the step after it does not run.
+
+The repair pass: each model agent's answer has a first check that stops nothing on a fault of that answer. It names the
+faults, and the graph hands them back to the agent that made them once, with its first answer. The same check then
+decides on the answer it gives. A first answer that passed is always the one used. The drafter's faults go back to the
+drafter, the faults of the checker's answer to the checker. A sentence the checker marks not supported or a promise is
+not a fault of either answer to mend: it stops the run, as before.
 """
 import json
 import re
@@ -36,6 +49,12 @@ SEND = "for the team leader to approve and send"
 DIFFER = "for the team leader, the accounts differ"
 HOLDING = "for the team leader, a holding reply; the full reply waits"
 END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the case again with your tools "
+          "and copy the words exactly as the record gives them. Give the object and nothing else.")
 PARTS = {"format line": ("The recorded format", "followed"), "reference": ("The reference", "in the reply"),
          "your letter": ("The resident's letter", "in the reply"), "what was done": ("What was done", "in the reply"),
          "not in the record": ("What the record does not show", "not in the record"),
@@ -188,6 +207,16 @@ def _quoted(quote, texts):
     return bool(bare) and any(bare in t for t in texts)
 
 
+def _runs(verdict):
+    """The runs of words a verdict of the checker quotes, each one held to its record by itself: the list under quotes,
+    and a single string under quote, the older shape, as a list of one. Empty runs are left out."""
+    runs = []
+    for key in ("quotes", "quote"):
+        value = verdict.get(key)
+        runs += value if isinstance(value, list) else [] if value is None else [value]
+    return [run for run in runs if _bare(run)]
+
+
 def _figures(text):
     """The dates (day, month, year or None), times (HH:MM) and other figures a text gives. Ids are not figures."""
     text = re.sub(ANY_ID, " ", _norm(text))
@@ -278,22 +307,26 @@ def draft_for_checker(case, answer):
     return {"request": main, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
 
 
-def check_draft(case, draft, verdicts):
-    """The drafter's and the checker's answers held to the read. Gives the sentences in order, each with the checker's
-    verdict, and the drafter's findings of words that try to instruct it and points for the team leader. Any fault stops
-    the run before the save, with one sentence that names each fault."""
+def draft_faults(case, draft):
+    """The drafter's answer held to the read. Gives the parts the rest uses (the sentences in order, the words that try
+    to instruct, the points for the team leader) and the list of faults, each a short sentence. It stops nothing on a
+    fault: the caller decides. It stops the run only where the drafter says it drafted no reply, which is its answer and
+    not a fault a second reading mends."""
     case = _loaded(case)
-    draft, verdicts = parse_answer(draft, "the drafter"), parse_answer(verdicts, "the checker")
+    try:
+        draft = parse_answer(draft, "the drafter")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
     worked, main, index = case["added_by_the_authority"], case["id"], sources_of(case)
     faults = []
-    if _bare(draft.get("request")).upper() != main:
-        faults.append("the draft is for %s, not %s" % (_plain(draft.get("request")) or "no request", main))
     if _plain(draft.get("outcome")).lower() != "drafted":
         raise SystemExit("The drafter drafted no reply to %s: %s Nothing was saved."
                          % (main, _sentence(draft.get("note") or "it gave no reason")))
+    if _bare(draft.get("request")).upper() != main:
+        faults.append("the draft is for %s, not %s" % (_plain(draft.get("request")) or "no request", main))
     sentences = draft.get("sentences")
     if not isinstance(sentences, list) or not sentences:
-        raise SystemExit("The draft of %s holds no sentence, so nothing was saved." % main)
+        return None, faults + ["the draft holds no sentence"]
     kept, last_paragraph = [], 1
     for n, s in enumerate(sentences, start=1):
         s = s if isinstance(s, dict) else {}
@@ -351,6 +384,23 @@ def check_draft(case, draft, verdicts):
         item = item if isinstance(item, dict) else {}
         _check_rests("point %d" % n, item, index, faults)
         points.append({"text": _plain(item.get("text")), "sources": [_plain(x).upper() for x in item.get("sources") or []]})
+    return {"request_id": main, "sentences": kept, "instructions": found, "points": points}, faults
+
+
+def verdict_faults(case, sentences, verdicts):
+    """The checker's answer held to the read and to the sentences of the draft it was handed. Gives the sentences, each
+    with its verdict, the faults of the checker's answer (each a short sentence: a verdict missing, given twice or off
+    the list, a record the read does not hold, a run of words not in its record), and the refusals: each sentence the
+    checker marked not supported or a promise. A refusal is a finding on the draft, not a fault of the checker's
+    answer, so it is never handed back to the checker."""
+    case = _loaded(case)
+    main, index = case["id"], sources_of(case)
+    sentences = [dict(s) for s in sentences]
+    try:
+        verdicts = parse_answer(verdicts, "the checker")
+    except SystemExit:
+        return sentences, ["the answer is not one JSON object"], []
+    faults, refusals = [], []
     if _bare(verdicts.get("request")).upper() != main:
         faults.append("the checker's verdicts are for %s, not %s" % (_plain(verdicts.get("request")) or "no request", main))
     given = verdicts.get("verdicts") if isinstance(verdicts.get("verdicts"), list) else []
@@ -358,12 +408,12 @@ def check_draft(case, draft, verdicts):
     for v in given:
         v = v if isinstance(v, dict) else {}
         number = v.get("number")
-        if number in by_number or not isinstance(number, int) or not 1 <= number <= len(kept):
+        if number in by_number or not isinstance(number, int) or not 1 <= number <= len(sentences):
             faults.append("the checker gives a verdict on sentence %s, which is not in the draft or is given twice"
                           % (_plain(number) or "with no number"))
             continue
         by_number[number] = v
-    for s in kept:
+    for s in sentences:
         v = by_number.get(s["number"])
         if v is None:
             faults.append("the checker gives no verdict on sentence %d" % s["number"])
@@ -373,19 +423,116 @@ def check_draft(case, draft, verdicts):
         if verdict not in VERDICTS:
             faults.append('the checker gives sentence %d the verdict "%s", which is not on the list' % (s["number"], verdict))
         elif verdict == "not supported":
-            faults.append("the checker marked sentence %d not supported%s" % (s["number"], ": " + note.rstrip(".") if note else ""))
+            refusals.append("the checker marked sentence %d not supported%s" % (s["number"], ": " + note.rstrip(".") if note else ""))
         elif verdict == "promise":
-            faults.append("the checker marked sentence %d a promise the record does not make%s"
-                          % (s["number"], ": " + note.rstrip(".") if note else ""))
+            refusals.append("the checker marked sentence %d a promise the record does not make%s"
+                            % (s["number"], ": " + note.rstrip(".") if note else ""))
         source = _plain(v.get("source")).upper()
         if source and source not in index:
             faults.append("the checker names %s for sentence %d, which is not a record the system holds" % (source, s["number"]))
-        elif source and _bare(v.get("quote")) and not _quoted(v.get("quote"), index[source]):
-            faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(v.get("quote")), s["number"], source))
+        elif source:
+            for run in _runs(v):
+                if not _quoted(run, index[source]):
+                    faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (_bare(run), s["number"], source))
         s.update({"verdict": verdict, "checked_against": source or "-", "checker_note": note})
+    return sentences, faults, refusals
+
+
+def check_draft(case, draft, verdicts):
+    """The drafter's and the checker's answers held to the read, strictly. Gives the sentences in order, each with the
+    checker's verdict, and the drafter's findings of words that try to instruct it and points for the team leader. Any
+    fault, and any sentence marked not supported or a promise, stops the run before the save, with one sentence that
+    names each fault."""
+    case = _loaded(case)
+    main = case["id"]
+    checked, faults = draft_faults(case, draft)
+    if checked is None:
+        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (main, "; ".join(faults)))
+    checked["sentences"], wrong, refusals = verdict_faults(case, checked["sentences"], verdicts)
+    faults += refusals + wrong
     if faults:
         raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (main, "; ".join(faults)))
-    return {"request_id": main, "sentences": kept, "instructions": found, "points": points}
+    return checked
+
+
+# ---------------------------------------------------------------- the second reading
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def drafter_task(case):
+    """The message the reply drafter was handed, word for word, as its agent step gives it."""
+    return "Draft the reply to service request %s." % _loaded(case)["id"]
+
+
+def checker_task(case, draft):
+    """The message the reply checker was handed, word for word, as its agent step gives it."""
+    case = _loaded(case)
+    return ("Check each sentence of the draft reply to service request %s against the records. The draft: %s"
+            % (case["id"], json.dumps(draft_for_checker(case, draft))))
+
+
+def first_draft_check(case, answer):
+    """The first check of the drafter's answer: the whole check of the draft. A fault does not stop the run: it is named
+    and handed back to the drafter for a second reading. Gives whether it passed, the faults and that message."""
+    _, faults = draft_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(drafter_task(case), answer, faults)}
+
+
+def final_draft(case, first, second):
+    """The drafter's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    case = _loaded(case)
+    _, faults = draft_faults(case, first)
+    if not faults:
+        return parse_answer(first, "the drafter")
+    _, faults = draft_faults(case, second)
+    if faults:
+        raise SystemExit("The draft reply to %s was refused after a second reading, so nothing was saved: %s."
+                         % (case["id"], "; ".join(faults)))
+    return parse_answer(second, "the drafter")
+
+
+def first_verdicts_check(case, draft, answer):
+    """The first check of the checker's answer on the draft that was handed on. A fault of the checker's answer does
+    not stop the run: it is named and handed back to the checker for a second reading. A sentence the checker marked
+    not supported or a promise stops the run here: that is the checker's finding on the draft, and it is not asked to
+    change it."""
+    case = _loaded(case)
+    checked, _ = draft_faults(case, draft)
+    _, faults, refusals = verdict_faults(case, checked["sentences"], answer)
+    if refusals:
+        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (case["id"], "; ".join(refusals)))
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(checker_task(case, draft), answer, faults)}
+
+
+def final_verdicts(case, draft, first, second):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second, or a sentence it marks not supported
+    or a promise, stops the run."""
+    case = _loaded(case)
+    checked, _ = draft_faults(case, draft)
+    _, faults, refusals = verdict_faults(case, checked["sentences"], first)
+    if not faults and not refusals:
+        return parse_answer(first, "the checker")
+    _, faults, refusals = verdict_faults(case, checked["sentences"], second)
+    if faults or refusals:
+        raise SystemExit("The checker's verdicts on the draft reply to %s were refused after a second reading, so nothing "
+                         "was saved: %s." % (case["id"], "; ".join(refusals + faults)))
+    return parse_answer(second, "the checker")
 
 
 # ---------------------------------------------------------------- the draft and what the team leader reads

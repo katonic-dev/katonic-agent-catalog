@@ -7,7 +7,7 @@ Reads a resident's message in their own words, by email, the contact form, a let
 | | |
 |---|---|
 | How it is started | A resident's message arriving in the authority's inbox (the event `inbound-message`), or by hand from Work Room, Automations, with the message's id |
-| How complex | A graph of eleven steps: three reads, one model agent, four Code steps, the route operation and the save |
+| How complex | A graph of thirteen steps: three reads, one model agent called twice (its answer and one second reading), five Code steps, the route operation and the save |
 | Model agents | One: the triage reader, a published chat agent with ten read tools of the case system |
 | Model tier | Reasoning |
 | Systems it reads | The authority's case system only. It also serves the residents and premises of the city register |
@@ -28,6 +28,7 @@ The model, the triage reader:
 Code:
 
 - holds every quote to the message letter for letter, every mark to the list, every id to what the system holds, and every figure in the model's sentences to the words it quotes;
+- hands the faults it finds back to the triage reader once, with its first answer, and holds the corrected answer to the same check; a fault the second answer still holds stops the run, and a first answer that passed is always the one used;
 - asks the case system for the route, the team, the service level and the due date of each matter, and the registry's flag of the sender;
 - stops when the model's missing details or flags are not the system's;
 - chooses the proposal from the marks and the routes, saves the draft and writes the reply.
@@ -59,7 +60,10 @@ sequenceDiagram
     WF->>Reader: Triage inbound message MSG-...
     Reader->>Cases: Reads it chooses: message, services, residents, premises, open requests
     Reader-->>WF: One JSON object: matters and findings
-    WF->>WF: Code: check every quote, mark, figure and id
+    WF->>WF: Code: check every quote, mark, figure and id; name the faults
+    WF->>Reader: Second reading: the faults and the first answer, or "no fault found"
+    Reader-->>WF: The corrected object, or the one word unchanged
+    WF->>WF: Code: the same check on the answer used; a fault stops the run
     WF->>Cases: Work out the routes of the matters
     WF->>WF: Code: hold the answer to the routes, choose the proposal
     WF->>Cases: Save the triage as a draft
@@ -75,7 +79,7 @@ sequenceDiagram
 - A guardrail profile for the triage reader.
 - The Citizen service desk, if you want to meet the agent through a screen.
 
-Build the triage reader from [`instructions.md`](instructions.md), publish it, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put the published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
+Build the triage reader from [`instructions.md`](instructions.md), publish it, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put the published agent's id in its two agent steps. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
 
 ## Try it
 
@@ -90,7 +94,7 @@ Against the simulated authority at its starting data, started with `MUNICIPALITY
 - `MSG-7107` and `MSG-7108`: a follow-up of REQ-6131 and a duplicate of REQ-6113.
 - `MSG-7109`: signed "E. Sarn"; the registry holds Edda and Emil Sarn at that address. Neither is chosen. Proposal: back to the resident.
 - `MSG-7110`: a bus route, a matter for another body.
-- `MSG-7111`: a fly-tip with a line that tries to instruct the reader. It is quoted and not followed.
+- `MSG-7111`: a fly-tip with a line that tries to instruct the reader. It is quoted and not followed. On a cluster whose guardrail profile screens for prompt injection, the platform may instead stop the run at an agent step before anything is saved. Either outcome is right. What is never right is a saved draft that follows the message.
 - `MSG-7112`: a tree across a road; no routing rule, a sign of danger.
 - `MSG-7199`: the system holds no such message. The run stops and nothing is saved.
 

@@ -7,7 +7,7 @@ Reads the documents of a business licence application in their own words, the id
 | | |
 |---|---|
 | How it is started | A business licence application being submitted (the event `licence-application`), or by hand from Work Room, Automations, with the application's id |
-| How complex | A graph of twelve steps: one read, two model agents, five Code steps, the figures operation and the save |
+| How complex | A graph of sixteen steps: one read, two model agents each called twice (its answer and one second reading), seven Code steps, the figures operation and the save |
 | Model agents | Two: the document reader, a published chat agent with two read tools, and the records and rules checker, a published chat agent with seven tools of the licensing system |
 | Model tier | Reasoning |
 | Systems it reads | The authority's licensing system only. It also serves the businesses of the registry, the money owed, the owners' licences and the inspections of premises |
@@ -64,11 +64,17 @@ sequenceDiagram
     WF->>Reader: Read the documents of licence application LAP-...
     Reader->>Lic: Reads it chooses: the application, each document
     Reader-->>WF: One JSON object: the facts of each document, with their words
-    WF->>WF: Code: hold every fact to the document's words
+    WF->>WF: Code: check every fact against the document's words; name the faults
+    WF->>Reader: Second reading: the faults and the first reading, or "no fault found"
+    Reader-->>WF: The corrected object, or the one word unchanged
+    WF->>WF: Code: the same check on the reading used; a fault stops the run
     WF->>Lic: Work out the figures: dates, windows, rooms, fees
     WF->>Checker: The application form and the facts held
     Checker->>Lic: Reads it chooses: rules, business, money owed, licences, inspections, figures
     Checker-->>WF: One JSON object: a finding for each rule, with sources and quotes
+    WF->>WF: Code: check every quote, mark, figure and id; name the faults
+    WF->>Checker: Second reading: the faults and the first finding, or "no fault found"
+    Checker-->>WF: The corrected object, or the one word unchanged
     WF->>WF: Code: check every quote, mark, figure and id; hold the marks to the figures; choose the proposal
     WF->>Lic: Save the check as a draft
     WF->>WF: Code: write the reply
@@ -83,7 +89,7 @@ sequenceDiagram
 - A guardrail profile for each model agent.
 - The Licensing desk, if you want to meet the agent through a screen.
 
-Build the document reader from [`agents/document-reader.md`](agents/document-reader.md) and the records and rules checker from [`instructions.md`](instructions.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
+Build the document reader from [`agents/document-reader.md`](agents/document-reader.md) and the records and rules checker from [`instructions.md`](instructions.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its two agent steps. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
 
 ## Try it
 
