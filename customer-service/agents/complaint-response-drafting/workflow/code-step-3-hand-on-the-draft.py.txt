@@ -1,0 +1,159 @@
+# Complaint Response Drafting, Code step 3: print the drafter's sentences for the checker, and nothing else of its answer. The same text as checked_case and draft_for_checker in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was drafted or saved."
+MARKS = ("met", "not met", "listed", "found", "nothing found", "within", "above the limit", "does not apply",
+         "control point", "disagree", "rules silent")
+READY = "for the complaints handler: response ready to approve"
+OVERDUE = "for the complaints handler: overdue, response ready to approve"
+ABOVE = "for the customer service lead: the remedy is above the handler's limit"
+ORDER = ((("rules silent",), "for the complaints handler, the rules do not cover it"),
+         (("disagree",), "for the complaints handler, the records disagree"),
+         (("control point",), "for the complaints handler, a control point first"),
+         (("above the limit",), ABOVE))
+TO_APPROVE = (READY, OVERDUE, ABOVE)   # the three proposals a final response is approved under
+LEAD = "EMP-3043"   # the customer service lead, who approves a remedy above the handler's limit
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("id", "ticket_id", "customer_id", "received_at", "handler_id", "letter_id", "remedy", "letter", "ticket",
+             "customer_records", "added_by_the_company")
+WORKED_KEYS = ("rule_measures", "proposal_the_rules_give", "referral_wording", "final_response_due", "dates", "approver",
+               "standings_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def proposal_of(rows):
+    """The proposal the rules give for these rows: the first group in ORDER among the marks, then overdue where the final
+    response due date has passed, and otherwise ready to approve."""
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    due = [r for r in rows if isinstance(r, dict) and r.get("item") == "Final response due"]
+    return OVERDUE if due and due[0].get("standing") == "not met" else READY
+
+
+def approver_of(case, proposal):
+    """Who approves the final response: the customer service lead where the remedy is above the handler's limit, and
+    otherwise the complaints handler named on the complaint."""
+    return LEAD if proposal == ABOVE else case["handler_id"]
+
+
+def checked_case(case, asked_for=""):
+    """The read of the complaint, held to the complaint asked for and to the parts the checks use. The system's rows, its
+    proposal, its dates and the approver it names must hang together; code works out no date and no limit itself."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    cid = case["id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    worked = case.get("added_by_the_company") if isinstance(case.get("added_by_the_company"), dict) else {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (cid, ", ".join(missing), NOTHING))
+    faults = []
+    rows = worked["rule_measures"]
+    if not isinstance(rows, list) or not rows:
+        faults.append("the system gave no rows")
+        rows = []
+    for row in rows:
+        row = row if isinstance(row, dict) else {}
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    if worked["proposal_the_rules_give"] != proposal_of(rows):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (worked["proposal_the_rules_give"],
+                                                                                 proposal_of(rows)))
+    if worked["proposal_the_rules_give"] in TO_APPROVE and worked["approver"] != approver_of(case, worked["proposal_the_rules_give"]):
+        faults.append("the system names %s to approve, and the proposal is for %s" % (
+            worked["approver"], approver_of(case, worked["proposal_the_rules_give"])))
+    if (worked["dates"] or {}).get("final_response_due") != worked["final_response_due"]:
+        faults.append("the final response due of the dates is not the one of the complaint")
+    if "Meridia Trade Disputes Service" not in str(worked["referral_wording"]):
+        faults.append("the system gave no referral wording")
+    letter = case["letter"] if isinstance(case["letter"], dict) else {}
+    if letter.get("id") != case["letter_id"] or not _plain(letter.get("text")):
+        faults.append("the letter %s is not in the read" % case["letter_id"])
+    if faults:
+        raise SystemExit("The system's read of %s does not hang together: %s. %s" % (cid, "; ".join(faults), NOTHING))
+    return case
+
+
+def parse_answer(answer, who="the reader"):
+    """A model agent's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it,
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def draft_for_checker(case, draft):
+    """The drafter's sentences as the checker is handed them: the complaint's id and each sentence with its number, the
+    point it answers, its part, text, sources and quotes, and nothing else of the drafter's answer. It stops when the
+    answer is not one JSON object, drafts nothing, is for another complaint or holds no sentence, so the checker is not
+    called."""
+    case = _loaded(case)
+    answer, cid = parse_answer(draft, "the drafter"), case["id"]
+    if _plain(answer.get("outcome")).lower() != "drafted":
+        raise SystemExit("The drafter drafted no response to %s: %s %s"
+                         % (cid, _sentence(answer.get("note") or "it gave no reason"), NOTHING))
+    if _bare(answer.get("complaint")).upper() != cid:
+        raise SystemExit("The draft is for %s, not %s. %s" % (_plain(answer.get("complaint")) or "no complaint", cid, NOTHING))
+    sentences = answer.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        raise SystemExit("The draft of %s holds no sentence. %s" % (cid, NOTHING))
+    keys = ("number", "point", "part", "text", "sources", "quotes")
+    return {"complaint": cid, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = checked_case({{n_get_complaint_response}}, "$n_find_the_complaint.result")
+draft = r'''$n_response_drafter.text'''
+print(json.dumps(draft_for_checker(case, draft)), end="")

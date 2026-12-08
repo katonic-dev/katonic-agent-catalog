@@ -1,0 +1,87 @@
+# The steps of one model-led customer service workflow, for tools/make_workflow_files.py, which writes from them and from
+# the folder's workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+
+name: Call Summary
+connection: support system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_call
+    kind: code
+    title: Find the call
+    file: code-step-1-find-the-call.py.txt
+    does: the one call id in the message
+    runs: [find_call_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.call_id: read both.
+      message = r'''$trigger.message $trigger.call_id'''
+      print(find_call_id(message), end="")
+  - id: n_get_call_transcript
+    kind: tool
+    title: Read the transcript
+    args: {call_id: $n_find_the_call.result}
+  - id: n_list_call_codes
+    kind: tool
+    title: List the codes
+    args: {}
+  - id: n_call_reader
+    kind: agent
+    title: Call reader
+    display_name: Call reader
+    message: Summarise call $n_find_the_call.result.
+    timeout_s: 180
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-2-check-the-answer.py.txt
+    does: hold the agent's answer to the transcript and the codes, and print the check question
+    runs: [check_answer, check_question]
+    tail: |
+      call_read = {{n_get_call_transcript}}
+      codes = {{n_list_call_codes}}
+      answer = r'''$n_call_reader.text'''
+      checked = check_answer(answer, call_read, codes, "$n_find_the_call.result")
+      print(json.dumps(check_question(checked)), end="")
+  - id: n_work_out_call_checks
+    kind: tool
+    title: Work out the checks
+    args: {call_id: $n_find_the_call.result, records: $n_check_the_answer.json.records,
+           commitment_lines: $n_check_the_answer.json.commitment_lines, money_lines: $n_check_the_answer.json.money_lines,
+           cited_ids: $n_check_the_answer.json.cited_ids}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-3-build-the-draft.py.txt
+    does: check the answer again, hold it to the checks the system worked out and to the records, and print every field of the save
+    runs: [check_answer, draft_body]
+    tail: |
+      call_read = {{n_get_call_transcript}}
+      codes = {{n_list_call_codes}}
+      checks = {{n_work_out_call_checks}}
+      answer = r'''$n_call_reader.text'''
+      checked = check_answer(answer, call_read, codes, "$n_find_the_call.result")
+      print(json.dumps(draft_body(checked, call_read, checks)), end="")
+  - id: n_save_call_note
+    kind: tool
+    title: Save the draft
+    args: {call_id: $n_find_the_call.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, reason_code: $n_build_the_draft.json.reason_code,
+           outcome_code: $n_build_the_draft.json.outcome_code, note: $n_build_the_draft.json.note,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-4-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      call_read = {{n_get_call_transcript}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_call_note}}
+      print(render_reply(call_read, body, saved), end="")

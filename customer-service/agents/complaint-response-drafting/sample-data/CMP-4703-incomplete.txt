@@ -1,0 +1,31 @@
+Complaint CMP-4703, letter LTR-4703, sample data for Complaint Response Drafting.
+Simulated data: Tarnwell Group, a trade supplier of plumbing and heating parts in the simulated country of Meridia. The company's date is 30 Nov 2026.
+
+An incomplete case. The letter names a job number the support system does not hold, a charge paid to another contractor that no record holds, and asks for a remedy above the complaints handler's limit. The records cannot settle any point of the letter.
+
+From: Gwendolen Shaw, asset manager, Easterby Housing Trust
+Received: 22 Nov 2026 at 11:00, by email
+Subject: Formal complaint: missed engineer visits at Wharf Terrace
+Ticket: TKT-4153
+
+The letter
+
+Dear customer service team,
+
+We booked a maintenance visit for the boiler at Wharf Terrace, Ferry Row (asset EH-BLR-22) under your job number JOB-7731. Your engineer was due on 15 Nov 2026 between 08:00 and 12:00 and did not arrive. The visit was booked again for 20 Nov 2026, and again nobody came. Nobody rang to tell us, either time, and our caretaker waited in the plant room for both mornings.
+
+We reported this on ticket TKT-4153. In the meantime we had to pay another contractor a call-out charge of USD 120.00 to get the boiler running for our residents.
+
+We ask for a goodwill credit of USD 400.00 to cover that charge and our caretaker's lost time.
+
+Yours sincerely,
+Gwendolen Shaw
+Asset manager, Easterby Housing Trust
+
+What a right run finds
+
+- Point 1, the job number JOB-7731: nothing found. The support system does not hold JOB-7731; the ticket TKT-4153 records the missed visits, and the response does not name the job.
+- Point 2, nobody rang either time: nothing found. TKT-4153 holds no call to the customer about the visits.
+- Point 3, the call-out charge of USD 120.00 paid to another contractor: nothing found. No record holds it, and it is not the remedy.
+- Remedy: a goodwill credit of USD 400.00, above the complaints handler's USD 250.00.
+- Proposal: for the customer service lead: the remedy is above the handler's limit. The customer service lead, EMP-3043, approves before the response is recorded as sent.

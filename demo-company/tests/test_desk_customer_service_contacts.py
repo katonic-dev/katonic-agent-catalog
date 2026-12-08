@@ -6,6 +6,10 @@ test of the workflow forms gives as the model's part. The short replies are the 
 case carries its agent's test message, names no other id of its kind, so the workflow's first step finds the case's own
 id in what the desk sends, and each kind's instruction repeats the sections of the agent's instructions word for word.
 
+Call Summary was rebuilt as a model-led agent (customer-service/agents/call-summary), so the desk's After-call note kind,
+its cases and its canned replies are of the earlier form. They wait for the desk to be rebuilt for the model-led note:
+the tests below hold the three other kinds, and one test only checks that the waiting kind is still on the desk.
+
 The module is skipped when the desk folder is not next to this copy of the company.
 """
 import json
@@ -31,6 +35,9 @@ AGENT = {"Inbound email": "email-triage", "New ticket": "ticket-triage", "Custom
          "After-call note": "call-summary"}
 STAND_IN = "Saved: not saved. This reply comes from the stand-in, not from the company's support system. Nothing was changed."
 NOT_HELD = {"EML-4299", "TKT-4199", "CUS-699", "CALL-4399"}
+WAITING = {"After-call note"}   # the kind of the rebuilt Call Summary, which waits for the desk to be rebuilt
+HELD = {kind: agent for kind, agent in AGENT.items() if kind not in WAITING}
+HELD_CASES = [c for c in CASES if c["kind"] not in WAITING]
 
 
 def key_of(case):
@@ -51,12 +58,12 @@ def found_id(agent, text):
 def test_every_case_has_one_reply_and_the_queue_is_the_area_files():
     assert sorted(key_of(c) for c in CASES) == sorted(REPLIES)
     assert len(CASES) == 27 and {c["kind"] for c in CASES} == set(AGENT) == set(CONFIG["routing"]["kinds"])
-    queue = [c["reference"] for c in reversed(CASES)]
-    want = [case for agent in AGENT.values() for case in list(w.KINDS[agent]["cases"]) + [w.KINDS[agent]["not_held"]]]
+    queue = [c["reference"] for c in reversed(HELD_CASES)]
+    want = [case for agent in HELD.values() for case in list(w.KINDS[agent]["cases"]) + [w.KINDS[agent]["not_held"]]]
     assert queue == want, "the queue reads kind by kind in the order of the area file, written last to first"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["title"].split(":")[0])
+@pytest.mark.parametrize("case", HELD_CASES, ids=lambda c: c["title"].split(":")[0])
 def test_a_case_carries_its_agents_test_message_and_one_id_for_the_workflow(case):
     agent = AGENT[case["kind"]]
     message = message_of(case)
@@ -69,7 +76,7 @@ def test_a_case_carries_its_agents_test_message_and_one_id_for_the_workflow(case
     assert not re.search(r"\d{13}", json.dumps(case)), "a card number shows only its last four digits"
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda c: c["title"].split(":")[0])
+@pytest.mark.parametrize("case", HELD_CASES, ids=lambda c: c["title"].split(":")[0])
 def test_a_canned_reply_is_the_workflows_reply_with_the_stand_ins_saved_line(case):
     agent, k = AGENT[case["kind"]], w.KINDS[AGENT[case["kind"]]]
     client = TestClient(create_app(make_env()))
@@ -98,7 +105,7 @@ def test_a_canned_reply_is_the_workflows_reply_with_the_stand_ins_saved_line(cas
 
 
 def test_each_kinds_instruction_repeats_the_agents_sections_word_for_word():
-    for kind, agent in AGENT.items():
+    for kind, agent in HELD.items():
         text = (w.AGENTS / agent / "instructions.md").read_text(encoding="utf-8")
         parts = re.split(r"^## (.+)$", text, flags=re.M)
         sections = {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts), 2)}
@@ -110,7 +117,7 @@ def test_each_kinds_instruction_repeats_the_agents_sections_word_for_word():
 def test_a_proposal_marks_the_button_the_kind_offers_and_no_decision_changes_the_company():
     allowed = {k: v["decisions"] for k, v in CONFIG["routing"]["kinds"].items()}
     by_id = {d["id"]: d for d in CONFIG["decisions"]}
-    for kind, agent in AGENT.items():
+    for kind, agent in HELD.items():
         for proposal in w.KINDS[agent]["cases"].values():
             marked = [d for d in allowed[kind] if proposal in by_id[d].get("proposalPrefix", [])]
             assert len(marked) == (0 if proposal.endswith("the rules do not cover it") else 1), (kind, proposal)
@@ -125,7 +132,7 @@ def test_the_marks_are_coloured_by_meaning_and_each_chip_names_records_only():
     assert {m for m, t in tones.items() if t == "err"} == {"not met", "passed", "overdue"}
     assert set(CONFIG["draft"]["quietMarks"]) == {m for m, t in tones.items() if t == "plain"}
     assert tones["control point"] == "info" and tones["disagree"] == "person" and tones["rules silent"] == "warn"
-    for case in CASES:
+    for case in HELD_CASES:
         chip = case["controlPoint"] or case["settleFirst"]
         for word in ("fraud", "motive", "on purpose", "dishonest", "fault"):
             assert word not in chip.lower(), case["title"]
@@ -134,3 +141,11 @@ def test_the_marks_are_coloured_by_meaning_and_each_chip_names_records_only():
         assert bool(case["controlPoint"]) == (held and proposal.endswith("a control point first")), case["title"]
         assert ("Records disagree" in case["settleFirst"]) == proposal.endswith("the records disagree"), case["title"]
         assert ("Rules silent" in case["settleFirst"]) == proposal.endswith("the rules do not cover it"), case["title"]
+
+
+def test_the_after_call_note_kind_is_still_on_the_desk_and_waits_for_its_rebuild():
+    """The rebuilt Call Summary is tested in test_workflow_steps_call_summary.py. Its kind stays on the desk, of the earlier
+    form, until the desk is rebuilt; the desk's README says so."""
+    waiting = [c for c in CASES if c["kind"] in WAITING]
+    assert waiting and all(c["reference"].startswith("CALL-") for c in waiting)
+    assert "waits for the desk to be rebuilt" in (DESK / "README.md").read_text(encoding="utf-8")

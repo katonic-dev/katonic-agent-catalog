@@ -188,29 +188,54 @@ def emails(t: date) -> dict:
     ld = lambda n: long_date(d_ago(t, n))  # noqa: E731
     month = f"{['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month - 1]} {t.year}"
     e = [
+        # The texts are written in the customers' own words. Each holds the same routing words, priority words,
+        # attachments and card numbers as before, so the email rules EM-1 to EM-9 give the same rows.
         email(t, "EML-4201", "hester.lanyon@brightwell-plumbing.example", "orders", 0, "08:12",
               "Missing items on delivery ORD-4512",
-              f"Our delivery of ORD-4512 on {ld(3)} was two boxes short: we ordered 12 boxes of 15 mm couplings and "
-              "counted 10. The delivery note is attached.", ["delivery-note-DN-66512.pdf"], "CUS-601"),
+              f"Hello, our delivery of ORD-4512 on {ld(3)} was two boxes short. We ordered 12 boxes of the 15 mm "
+              "press-fit couplings and counted 10 when the pallet was broken down in our yard. The delivery note says "
+              "12, so the two boxes are missing somewhere between your warehouse and us. I have attached the signed note "
+              "with our count written on it. We have a bathroom refit starting at the Larch Street flats and the fitters "
+              "will run out of couplings by the end of the week, so please let us know when the two boxes can come. "
+              "Regards, Hester Lanyon, Buyer, Brightwell Plumbing Merchants", ["delivery-note-DN-66512.pdf"], "CUS-601"),
         email(t, "EML-4202", "nell.garside@gorsemoor-heating.example", "service", 0, "07:40",
               "Re: [TKT-4131] valve still leaking",
-              "The engineer's visit closed TKT-4131 but the zone valve at our Ferry Row unit is still leaking at the "
-              "union. Please send someone back.", [], "CUS-606"),
+              "Hello, the engineer's visit closed TKT-4131, but the zone valve in the plant room at our Ferry Row unit is "
+              "still leaking at the union. It is a slow drip into a tray we have put under it, and the tray needs "
+              "emptying twice a shift. The asset tag on the valve is GH-ZV-118 and the address is Unit 7, Ferry Row "
+              "Trade Park. The site is open from seven. Please send someone back to look at it again. Nell Garside, "
+              "Service Manager, Gorsemoor Heating Services", [], "CUS-606"),
         email(t, "EML-4203", "accounts.payable@jessopwray.example", "accounts", 0, "08:40", "Invoice query and payment",
-              "Please find our statement attached. We paid invoice TD-INV-55187 by card 5500 0000 0000 0004; please "
-              "confirm the payment has reached you.", ["statement.zip"], "CUS-609"),
+              "Dear Tarnwell accounts team, please find our statement for October attached. We paid invoice "
+              f"TD-INV-55187 in full by card 5500 0000 0000 0004 on {ld(9)}, but the payment does not show on the "
+              "statement you sent us, and the reminder we had says it is still open. Please confirm the payment has "
+              "reached you and send us an updated statement. The card holder is our office manager if anything else is "
+              "needed. Regards, Accounts Payable, Jessop and Wray Builders", ["statement.zip"], "CUS-609"),
         email(t, "EML-4204", "wilf.ackroyd@pickeringvale.example", "orders", 0, "09:05", "Re: [TKT-4114] delivery booking",
-              "Can the driver phone the site gate before the delivery? The road is narrow.", [], "CUS-615"),
+              "Hello, on the delivery for the Northgate site, can the driver phone the site gate about half an hour "
+              "before arriving? The access road is narrow and shared with the school, and a lorry cannot turn at the "
+              "top, so our gateman needs to open the lower yard first. The gate number is 0718 220 415. Thanks, Wilf "
+              "Ackroyd, Contracts Buyer, Pickering Vale Contractors", [], "CUS-615"),
         email(t, "EML-4205", "gwendolen.shaw@easterby-housing.example", "service", 0, "08:55",
               "Refund for a cancelled installation",
-              f"We were promised an installation visit on {ld(5)} and the engineer did not arrive. We ask for a "
-              "refund of the booking fee.", [], "CUS-604"),
+              "Good morning. I am writing about two separate things. First, we were promised an installation visit on "
+              f"{ld(5)} at Wharf Terrace, Ferry Row, to fit the new heating controls in the plant room, job number "
+              "EH-2231. Our caretaker waited on site from eight until two, the engineer did not arrive, and nobody phoned "
+              "to say so. We paid a booking fee of USD 120.00 when the visit was arranged and we ask for a refund of it. "
+              "Please agree a new date with us before anyone is sent. Second, and not connected: our order ORD-4518 for "
+              f"40 radiator brackets was due on {ld(1)}. It has not arrived and our fitters need the brackets for the "
+              "Netherby flats. Could you tell us when it will come? Kind regards, Gwendolen Shaw, Asset Manager, "
+              "Easterby Housing Trust", [], "CUS-604"),
         email(t, "EML-4206", "accounts@yarrow-lubricants.example", "accounts", 0, "07:15", f"Statement of account, {month}",
-              f"Please find the statement of your account with us for {month} in the body of this email: "
-              "three invoices open.", []),
+              f"Dear customer, please find below the statement of your account with us for {month}. Three invoices are "
+              "open: YL-30418 for USD 412.50, YL-30455 for USD 96.00 and YL-30502 for USD 1,180.00, a total of USD "
+              "1,688.50. Our terms are 30 days from the date of each. If any of these is already settled, please pass "
+              "over this line. Kind regards, Accounts Receivable, Yarrow Lubricants", []),
         email(t, "EML-4207", "rosalind.pym@brightwell-plumbing.example", "orders", 0, "06:30",
               "Automatic reply: Your delivery ORD-4513",
-              "I am away from the office and will answer when I am back. For anything else please call the branch.", [],
+              "Thank you for your message. I am away from the office and will answer when I am back. For anything about "
+              "orders please call the branch on 0714 300 602, and for accounts please write to the accounts clerk. "
+              "Rosalind Pym", [],
               "CUS-601"),
         # the context customers' emails
         email(t, "EML-4241", "beatrice.fane@hollybank-care.example", "service", 12, "10:20",
@@ -240,7 +265,10 @@ def tickets(t: date) -> dict:
                order_id="ORD-4508"),
         ticket(t, "TKT-4104", "CUS-616", "CNT-2623", "web form", (0, "09:30"), "web form", "Valves from ORD-4516",
                "The valves we received are cracked and leaking at the joint.", "invoice and account", "one order", "normal",
-               "new", order_id="ORD-4516", invoice_number="TD-INV-55240", attachments=["valve-joint.jpg"]),
+               "new", order_id="ORD-4516", invoice_number="TD-INV-55240", attachments=["valve-joint.jpg"],
+               # the one commitment of CALL-4306 recorded as a follow-up (seed_support_intake): line 7
+               promised=[promise(t, -2, "12:00", "EMP-3387", (0, "10:52"), "arrange the collection of the five cracked "
+                                 "valves", from_call="CALL-4306", line_no=7)]),
         ticket(t, "TKT-4105", "CUS-604", None, "phone", (0, "08:50"), "EMP-3386", "Radiator valve leaking onto the floor",
                "A tenant of the trust phoned: the radiator valve in the living room of the flat is leaking onto the floor.",
                "damaged or faulty goods", "a safety risk", "urgent", "new",

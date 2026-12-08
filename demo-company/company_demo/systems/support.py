@@ -8,6 +8,10 @@ This file makes the app and lets each part register its operations on it:
 - support_quality (group 3): the quality and knowledge desk, Conversation Review, Knowledge Gap and Feedback Theme, and the
   help centre articles Self-Service Answer reads.
 - support_service (group 4): the service desk's later agents, each with records of its own.
+- support_intake: the model-led contacts desk's intake, an email or a new ticket as it arrived, the sender, the routing
+  and the route a reader's matters give, and the drafts of Contact Triage.
+- support_call_notes: the model-led after-call notes, a call's transcript as recorded, the call codes, the checks of what
+  a reader found in a call, and the drafts of the widened Call Summary.
 The rules of every part are listed by one read here. Nothing in this system sends a reply, refunds, credits, assigns,
 merges, reopens or closes a ticket, or publishes an article, except the one change for a named person.
 """
@@ -17,14 +21,14 @@ from __future__ import annotations
 from fastapi import Query
 
 from ..common import Ctx, make_subapp, reg
-from . import support_contacts, support_quality, support_resolutions, support_service
+from . import support_call_notes, support_contacts, support_intake, support_quality, support_resolutions, support_service
 from .support_shared import any_word, found, looked_for, upper
 
 KEY = "support"
 TITLE = "Support"
 LINE = "Customer service: emails, tickets, calls, replies, escalations, complaints, refunds, quality and the help centre."
 
-PARTS = [support_contacts, support_resolutions, support_quality, support_service]
+PARTS = [support_contacts, support_resolutions, support_quality, support_service, support_intake, support_call_notes]
 
 
 def build(ctx: Ctx):

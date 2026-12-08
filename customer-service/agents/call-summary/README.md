@@ -1,73 +1,102 @@
 # Call Summary
 
-After a call, drafts the after-call note for the adviser who took it: the reason for the call, what was agreed and what is open, each statement with the transcript lines it rests on, beside the company support system's check of the call. The check gives the call's length, whether the caller's identity was checked before the first account detail, each order or ticket the call named, the ticket's order where the transcript names another, each commitment the adviser made against the follow-up recorded for it, a promise of money or goods, a part not recorded and a third party. A refund, credit or replacement promised with no record behind it is named as a control point in a row of its own, as the record that holds it, accusing no one. It records nothing on the ticket and scores no adviser.
+After a call, reads the transcript and drafts the after-call note for the adviser who took it: why the customer called, in the caller's words, each order and ticket the call named, read back from the records, each commitment the adviser made checked against the follow-up recorded for it, each promise of money or goods against the record behind it, what was left open, and the reason and outcome codes it proposes. Every quote is held to the transcript line it cites and every figure to the transcript and the records. The support system adds the identity check, a part not recorded and a third party. It proposes one next step. It decides nothing: it records nothing on the ticket, names and scores no adviser and reads no mood.
+
+## Agent details
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
-| What starts it | A call ended (the company's arrival `call-ended`), or the call handed to the desk |
-| How people meet it | After-call notes: the Contacts desk. Staff can also start it from Work Room, Automations |
-| Reads from | The company's support system: the call with its transcript line by line, its events and its linked ticket, the orders and tickets it names, the follow-ups recorded on the ticket, the refund requests, and the system's measure of each check, in one read |
-| Changes | Saves a draft after-call note on the call. The draft records nothing on the ticket |
-| Workflow form | [The job as fixed steps](workflow/README.md), for the workflow builder, with one model step that writes the note. |
+| How it is started | A call that ends (the event `call-ended`), or by hand from Work Room, Automations, with the call's id |
+| How complex | A graph of eleven steps: two reads, one model agent, four Code steps, the check operation and the save |
+| Model agents | One: the call reader, a published chat agent with six read tools of the support system |
+| Model tier | Reasoning |
+| Systems it reads | The company's support system only |
+| What it changes | Saves a draft after-call note. Nothing is recorded on the ticket and no record is changed |
+| How people meet it | The Contacts desk, and Work Room, Automations |
 
-## What it does
+## What the model does, and what code does
 
-- Reads the call, every time. One read gives the call (the customer, the contact, the adviser, the start and the end, the ticket linked, the wrap-up code, the transcript line by line with each line's time and speaker, the events) and what the system worked out: a standing and a sentence for each check, and the proposal its rules give.
-- Writes one row for each check, in the rules' order (CN-9), with the system's sentence and its standing as the mark: listed, met, not met, found, nothing found, does not apply, control point, disagree or rules silent. It judges no row again and works out no duration.
-- Writes the after-call note under its own heading: the reason, each thing agreed and each thing open, each statement with the transcript lines and times it rests on. A commitment with a follow-up recorded goes under agreed; one with none goes under open, as a follow-up to record.
-- Covers only what was recorded, and gives a part not recorded with the system's sentence.
-- Where the linked ticket and the transcript name different orders, gives both and chooses neither.
-- Where a third party speaks on the call, marks it rules silent.
-- Names a refund, credit or replacement committed to with no record behind it in the row of money or goods, marked control point, and names no motive.
-- Saves the check and the note as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: note ready to check; a follow-up to record first; a control point first; the records disagree; or the rules do not cover it.
+The model, the call reader:
 
-## What it does not do
+- reads the transcript and goes back for the orders and tickets the call names, and the ticket it is linked to;
+- finds the reason for the call and quotes the caller's words, with the line they are on;
+- finds each commitment the adviser made and each promise of money or goods, and asks the support system whether a follow-up is recorded for each and what record stands behind each promise;
+- notices what was left open, such as a second matter passed to another team;
+- proposes one reason code and one outcome code from the list, and writes the note.
 
-- Record a note or a follow-up on a ticket, promise or issue a refund, credit or replacement, or write to a customer.
-- Write in the note anything the transcript does not hold, or anything about a part not recorded.
-- Judge or score the adviser, say that anyone acted wrongly, or name a motive or a risk the records do not show.
-- Guarantee the same words on every run. The note is a draft for the adviser. Run the tests on your own model before you rely on it.
+Code:
 
-## What you set up
+- holds every quote to the transcript line it cites, every commitment and promise to a line the adviser spoke, every code to the list and every id to what the system holds;
+- holds every figure in the findings and the note to the transcript and to the records the system reads back, so a price, a quantity or a total the call and the records do not hold is refused;
+- refuses an answer that names an employee or reads the caller's mood;
+- stops when the model's follow-ups are not the system's;
+- adds the system's rows (the identity check, a part not recorded, a third party, an order on the ticket that differs, the record behind each promise), chooses the proposal, saves the draft and writes the reply.
 
-- The company's support system, connected as an MCP server or an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The read of a call already gives the transcript, the records named, the commitments and their follow-ups, so the agent reads nothing apart.
-- A model for the Reasoning tier, for the chat form the tests try and for the workflow's model step.
-- The Contacts desk, which sends the call's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+## Example run
 
-## Build it
+The message: "Summarise call CALL-4306." It is an eleven and a half minute call from Quenby Industrial Estates about cracked gate valves on ORD-4516.
 
-This agent is built once, as a workflow of fixed steps, and not as a chat agent with a workflow that wraps it. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the model's prompt, the tests it answers and how to build it by hand: Tool steps read and save, Code steps find the call, check the read, check the model's note against the transcript and write the reply, and one model step writes the note and nothing else. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. None of these steps has been run on a cluster yet.
+The look-ups a right run makes: read the transcript; list the codes; read ORD-4516 and TKT-4104; ask the system to check the records, the commitment lines 7, 8, 10 and 12 and the promise on line 8.
 
-1. The chat form is what the tests try in a chat. The instructions are in [`instructions.md`](instructions.md), word for word. The chat agent is on the Reasoning tier with the two tools above and no others.
-2. The draft save does not wait for approval. Before the first publish, add an "Auto-approve" row for `save_call_summary` in Studio, Tool approval policies.
-3. The reply must keep the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft after-call note. For the adviser. Not recorded.", a five-column table with its rule line under the header (the first column is # and the fifth is called Mark; the Check cell is never a dash) with one row for each check, the heading "After-call note" with the note under it, and a last line that starts "Proposal:".
-4. The eleven tests are in [`tests.yaml`](tests.yaml).
+The findings it writes, in its own words, each with its quote and line: the reason, "5 of the 16 valves are cracked and leaking at the joint" (line 2), code RSN-2; ORD-4516, 16 gate valves at USD 61.00 each, USD 976.00 in all, which the order bears out; the collection of the five cracked valves (line 7); five replacement valves on the next delivery round (line 8), money or goods promised; a call back by 2 Dec 2026 about holding the invoice (line 10); the yearly service of the boiler house at Quenby Court passed to the maintenance team (line 12), left open; outcome OUT-5.
 
-## The workflow
+What code added: the identity checked at 1:10, before the first account detail at 1:30; a follow-up recorded on TKT-4104 for line 7 and none for lines 8, 10 and 12; no refund or credit record behind the replacement on line 8. The proposal: for the adviser, a control point first. A note that said "a credit of USD 305.00" would have been refused, since neither the call nor the records hold that figure.
 
-[`workflow.yaml`](workflow.yaml) gives the trigger, the form and what a run is checked for on a cluster. None of this has been run on a cluster yet.
+The draft saved: version 1 on CALL-4306, by "Call Summary (model-led)". Nothing is recorded on TKT-4104.
 
-- **Where staff start it.** In Work Room, Automations, as "Call Summary".
-- **The form.** One field, "Call", the call's id.
-- **What a run does.** It takes the message "Summarise call" with the call's id. It is the same message the tests send, so what was tested is what runs. The workflow's result is the reply in the shape above.
-- **What else starts it.** The company's arrival `call-ended`, which adds a call from CALL-4370 upward, with no commitment: its note is ready to check.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant Desk as Contacts desk
+    participant WF as Workflow
+    participant Reader as Call reader (model agent)
+    participant Support as Support system
+    Desk->>WF: Summarise call CALL-...
+    WF->>WF: Code: find the call id
+    WF->>Support: Read the transcript as recorded
+    WF->>Support: List the reason and outcome codes
+    WF->>Reader: Summarise call CALL-...
+    Reader->>Support: Reads it chooses: transcript, codes, orders, tickets, the checks
+    Reader-->>WF: One JSON object: findings, codes and the note
+    WF->>WF: Code: check every quote, line, code and id, no adviser named, no mood read
+    WF->>Support: Work out the checks: identity, follow-ups, records behind each promise
+    WF->>WF: Code: hold the answer and every figure to the checks and the records, choose the proposal
+    WF->>Support: Save the note as a draft
+    WF->>WF: Code: write the reply
+    WF-->>Desk: The note, the codes and the proposal
+```
+
+## Set it up
+
+- A model on the Reasoning tier for the call reader.
+- The company's support system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). The call reader holds the six read tools listed under `model_agents`; the workflow also calls `save_call_note`.
+- A tool approval policy that auto-approves `save_call_note`, which only writes a draft.
+- A guardrail profile for the call reader.
+- The Contacts desk, if you want to meet the agent through a screen.
+
+Build the call reader from [`instructions.md`](instructions.md), publish it, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put the published agent's id in its agent step. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
 
 ## Try it
 
-Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`:
+Against the simulated company at its starting data, started with `COMPANY_TODAY=2026-11-30`. The two calls of [`sample-data/`](sample-data/) are the first two below.
 
-- `CALL-4301`: Brightwell Plumbing Merchants, two boxes short on ORD-4512; identity checked first; the commitment to send the boxes recorded as a follow-up on TKT-4118. Proposal: note ready to check.
-- `CALL-4302`: Pickering Vale Contractors, valve sets short; the adviser will call back, with no follow-up recorded. Proposal: a follow-up to record first.
-- `CALL-4303`: Marrowby Heating Installers; an account detail given before the identity check, and a refund of the delivery charge promised with no refund request. Proposal: a control point first.
-- `CALL-4304`: Saltrigg Property Services; the ticket names ORD-4526 and the transcript ORD-4527. Proposal: the records disagree.
-- `CALL-4305`: Kestle Valley Farms; the farm's facilities agent on the call, and 70 seconds not recorded. Proposal: the rules do not cover it.
-- `CALL-4399`: the system holds no such call. Two sentences, and nothing is saved.
+- `CALL-4301`: two boxes short on ORD-4512; the commitment has its follow-up recorded. Proposal: note ready to check.
+- `CALL-4306`: cracked gate valves; four commitments, three with no follow-up recorded, and replacement valves promised with no record behind them. Proposal: a control point first.
+- `CALL-4302`: a call back promised with no follow-up recorded. Proposal: a follow-up to record first.
+- `CALL-4303`: the identity checked after an account detail, and a delivery charge refund promised with no request. Proposal: a control point first.
+- `CALL-4304`: the ticket's order is not the order the call names. Proposal: the records disagree.
+- `CALL-4305`: a part not recorded and a third party on the line. Proposal: the rules do not cover it.
+- `CALL-4399`: the system holds no such call. The run stops and nothing is saved.
 
-Everyone and everything in the simulated company is simulated.
+`POST /admin/simulate/call-ended` makes a new call end, numbered from `CALL-4370`. Everyone and everything in the simulated company is simulated.
+
+## Tests
+
+[`tests.yaml`](tests.yaml) gives each call with its right finding, the look-ups a right run makes and what must not appear. Run each five times on your cluster. [`workflow/README.md`](workflow/README.md) says which tests the workflow answers and what the local test of its steps checks.
 
 ## Where it stops for a person
 
-The adviser who took the call checks the note and records it, and any follow-up, on the ticket, and settles which order a call was about. The refunds and credits officer decides any refund an adviser promised. The customer service lead rules on a call with a third party. The agent decides nothing, judges no one, scores no adviser and changes nothing.
+The adviser who took the call checks the note, settles the codes and records the note and any follow-up on the ticket. A promise of money or goods with no record behind it is a control point; the refunds and credits officer decides any refund. Where the ticket's order and the call's differ, the adviser settles it. A third party on the call goes to the customer service lead. The agent decides nothing, names and scores no adviser, reads no mood and changes nothing.
+
+The contacts desk ([`../../desks/contacts/`](../../desks/contacts/)) still shows the earlier form of this agent's note; it waits for the desk to be rebuilt for the model-led note.

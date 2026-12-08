@@ -1,0 +1,30 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and an email arriving at a service
+# mailbox can start it. It is the graph of workflow/ (see workflow/README.md): Tool steps read the item and the routing,
+# an Agent step hands the reading to the published contact reader, Code steps check its answer against the item as read,
+# a Tool step asks the support system for the route of each matter, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Contact Triage
+agent: contact-triage
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one email or new ticket in the customer's own words, sets out its sender, matters, information given and missing, orders and tickets named and any instruction in the text, with the route the support system works out for each matter, saves the triage as a draft and returns it for the triage lead at the contacts desk.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: email-received       # the company's arrival: POST /admin/simulate/email-received adds an email, EML-4270 onward
+  schedule: null
+  # The arrival's message carries the new email's id as its item id. That id fills the form's field. The arrival
+  # ticket-opened (TKT-4170 onward) starts it the same way, with a second subscription.
+form:
+  - {id: item_id, label: Email or new ticket, kind: text, required: true, example: EML-0000}
+message: "Triage contact {{item_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the company holds the draft the result says was saved, read with the operation that lists the triages saved on an item, and the item is unchanged. No ticket is opened or assigned.
+  - The trace of the agent step lists the look-ups the contact reader chose. Record them for each test, beside the look-ups the test names.
+  - Started with EML-4299. The run ends at the step that reads the item, with the system's own words, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same item.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/email-received on the company starts one run for the email that arrived (EML-4270 and up). Record what started, when, and the run it made.
+  - Record how the result reached the contacts desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

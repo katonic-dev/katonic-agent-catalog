@@ -4,6 +4,8 @@ The settings folder that turns the Katonic case desk into the contacts desk of a
 
 Tarnwell Group (a simulated company), its customers, contacts, emails, tickets, calls and staff are simulated.
 
+> **Two agents have been rebuilt as model-led agents.** Call Summary now reads the transcript with a model and saves a note of a new form, so the After-call note kind, its cases and its canned replies below are of the earlier form: the kind waits for the desk to be rebuilt for the model-led note. Contact Triage now does the work of Email Triage and Ticket Triage; the Inbound email and New ticket kinds still go to the two older agents until the desk is rebuilt.
+
 ## The four kinds of case
 
 | Kind | Agent | Opens with | What the agent does | Who decides |

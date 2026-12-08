@@ -1,19 +1,20 @@
 """The workflow forms of the contacts desk, held to this company's support system.
 
-Email Triage, Ticket Triage, Customer Context and Call Summary each hold a folder
-../customer-service/agents/<agent>/workflow/ with step.py: the logic of the Code steps, plain Python. These tests load each
-step.py by its path, read its inputs from this service at company date 2026-11-30 through the same operations the
-workflow's Tool steps call, and hold the step to three things: a right read (and, for Call Summary, a right note) leads to
-the draft and the reply SCENARIOS.md gives, which the service accepts; a read or a note that does not hang together is
-refused before anything is saved; and the text of each Code step is the text of step.py.
+Email Triage, Ticket Triage and Customer Context each hold a folder ../customer-service/agents/<agent>/workflow/ with
+step.py: the logic of the Code steps, plain Python. These tests load each step.py by its path, read its inputs from this
+service at company date 2026-11-30 through the same operations the workflow's Tool steps call, and hold the step to three
+things: a right read leads to the draft and the reply SCENARIOS.md gives, which the service accepts; a read that does not
+hang together is refused before anything is saved; and the text of each Code step is the text of step.py.
 
-Three of the forms have no model step: the system's read gives every finding, so nothing plays a model's part, and a
-wrong answer is a wrong read of the system, made by changing a copy of a real read. Call Summary has one model step, which
-writes the note. Here the test plays the model: a right note for each call, notes that are refused, and a note that is
-well formed and wrong, which passes. Some wrong reads are refused, and one that hangs together passes: each is the limit
-of its form.
+None of the three has a model step: the system's read gives every finding, so nothing plays a model's part, and a wrong
+answer is a wrong read of the system, made by changing a copy of a real read. Some wrong reads are refused, and one that
+hangs together passes: each is the limit of its form.
 
-The last section holds each workflow.yaml of the four folders to its folder, in the newer form (the agent, built_from
+Call Summary was rebuilt as a model-led agent and its steps are tested in test_workflow_steps_call_summary.py; Contact
+Triage, the model-led agent that replaces Email Triage and Ticket Triage, in test_workflow_steps_contact_triage.py. The
+branches on MODEL below are left from the old Call Summary and are not taken.
+
+The last section holds each workflow.yaml of the three folders to its folder, in the newer form (the agent, built_from
 workflow/ and the message), with the arrival the company really raises and no approval.
 
 The module is skipped when the agent folders are not next to this copy of the company.
@@ -36,7 +37,8 @@ from company_demo.app import create_app
 from conftest import H, make_env
 
 AGENTS = Path(__file__).resolve().parents[2] / "customer-service" / "agents"
-GROUP = ["email-triage", "ticket-triage", "customer-context", "call-summary"]
+# Call Summary was rebuilt as a model-led agent; its steps are tested in test_workflow_steps_call_summary.py.
+GROUP = ["email-triage", "ticket-triage", "customer-context"]
 FORMS = [a for a in GROUP if (AGENTS / a / "workflow" / "step.py").is_file()]
 if not FORMS:
     pytest.skip("the contacts desk workflow folders are not next to this copy of the company", allow_module_level=True)
@@ -49,39 +51,6 @@ P = "/support"
 
 # The contact on the line each context case is read with, as the area file gives it.
 CONTACT = {"CUS-607": "CNT-2631", "CUS-610": "", "CUS-612": "CNT-2641", "CUS-614": "", "CUS-619": "CNT-2650", "CUS-699": ""}
-
-# The model's part for Call Summary: a right note for each call, each statement resting on the lines it cites.
-NOTES = {
-    "CALL-4301": {"call_id": "CALL-4301",
-                  "reason": {"says": "The delivery of ORD-4512 was two boxes short: 12 boxes ordered and 10 on the delivery note.",
-                             "lines": [2, 4]},
-                  "agreed": [{"says": "The two missing boxes go on the next delivery, and the ticket TKT-4118 is updated by 2 Dec 2026.",
-                              "lines": [5, 7]}],
-                  "open": []},
-    "CALL-4302": {"call_id": "CALL-4302",
-                  "reason": {"says": "12 valve sets are short on ORD-4515; the delivery note gives 48 of 60.", "lines": [2, 3]},
-                  "agreed": [],
-                  "open": [{"says": "A call back to the customer once the warehouse has checked the stock; no follow-up is "
-                                    "recorded for it on TKT-4119.", "lines": [4, 5]}]},
-    "CALL-4303": {"call_id": "CALL-4303",
-                  "reason": {"says": "The caller asked why ORD-4520 carries a delivery charge, USD 35.00 on line 2.", "lines": [2, 3]},
-                  "agreed": [],
-                  "open": [{"says": "The delivery charge on ORD-4520 was said to be refunded; no follow-up is recorded for it on "
-                                    "TKT-4120.", "lines": [5, 6]}]},
-    "CALL-4304": {"call_id": "CALL-4304",
-                  "reason": {"says": "The gauges of ORD-4527 read high; the order holds eight gauges, 0 to 10 bar.", "lines": [2, 3]},
-                  "agreed": [],
-                  "open": [{"says": "What is to be done about the gauges of ORD-4527 that read high; the call does not say.",
-                            "lines": [2, 4]}]},
-    "CALL-4305": {"call_id": "CALL-4305",
-                  "reason": {"says": "The farm's heating needs its yearly maintenance visit, under the farm's maintenance contract.",
-                             "lines": [3, 4]},
-                  "agreed": [],
-                  "open": [{"says": "The visit is not yet booked; it can be booked for the week of 14 Dec 2026.", "lines": [5]}]},
-}
-ARRIVAL_NOTE = {"reason": {"says": "The caller asked when the next delivery is.", "lines": [2]}, "agreed": [],
-                "open": [{"says": "The next delivery is on the usual round; no date is given on the call.", "lines": [3]}]}
-
 
 # ---------------------------------------------------------------- helpers
 
@@ -228,22 +197,11 @@ KINDS = {
                   "CUS-614": "for the adviser, the records disagree",
                   "CUS-619": "for the adviser, the rules do not cover it"},
         "not_held": "CUS-699", "prefix": "CUS-", "digits": ("607", "610"), "event": "ticket-opened", "arrivals": None},
-    "call-summary": {
-        "ask": lambda c: "Summarise call %s." % c, "find": "find_call_id", "param": "call_id", "name": "check",
-        "get": "/calls/%s/summary", "save": "/calls/%s/summaries", "saved_id": "call_id", "list_op": "list_call_summaries",
-        "steps": ["code-step-1-find-the-call.py.txt", "code-step-2-check-the-read.py.txt", "code-step-3-check-the-answer.py.txt",
-                  "code-step-4-write-the-reply.py.txt"],
-        "tools": ("get_call_summary", "save_call_summary"), "find_step": "find_the_call",
-        "cases": {"CALL-4301": "for the adviser: note ready to check",
-                  "CALL-4302": "for the adviser: a follow-up to record first",
-                  "CALL-4303": "for the adviser, a control point first",
-                  "CALL-4304": "for the adviser, the records disagree",
-                  "CALL-4305": "for the adviser, the rules do not cover it"},
-        "not_held": "CALL-4399", "prefix": "CALL-", "digits": ("4301", "4302"), "event": "call-ended",
-        "arrivals": ["for the adviser: note ready to check"]},
 }
 RIGHT = [(agent, case) for agent in FORMS for case in KINDS[agent]["cases"]]
-MODEL = "call-summary"
+MODEL = "call-summary"  # not among FORMS any longer: the branches on it are not taken
+NOTES: dict = {}        # the old Call Summary's canned notes went with it
+ARRIVAL_NOTE: dict = {}
 
 
 def asked(agent, case):
@@ -529,16 +487,8 @@ def test_reads_that_break_a_rule_of_their_own_kind_stop_the_run(client):
     bad = copy.deepcopy(got)
     next(r for r in bad["added_by_the_company"]["rule_measures"] if r["item"] == "ORD-4541")["rule"] = "CX-2"
     assert "which is not its rule" in stops(context.save_body, bad, asked("customer-context", "CUS-607"))
-    call = step("call-summary")
-    got = read_case(client, "call-summary", "CALL-4301")
-    bad = copy.deepcopy(got)
-    bad["added_by_the_company"]["records_named"] = ["TKT-4118", "ORD-4512"]
-    assert "the rows are not one for each check" in stops(call.save_body, bad, NOTES["CALL-4301"], "CALL-4301")
-    bad = copy.deepcopy(got)
-    bad["added_by_the_company"]["commitments"][0]["text"] = "I will refund the order."
-    assert "is not that line of the transcript" in stops(call.save_body, bad, NOTES["CALL-4301"], "CALL-4301")
-    for c in ("EML-4203", "CUS-607", "CALL-4301"):
-        agent = {"EML": "email-triage", "CUS": "customer-context", "CAL": "call-summary"}[c[:3]]
+    for c in ("EML-4203", "CUS-607"):
+        agent = {"EML": "email-triage", "CUS": "customer-context"}[c[:3]]
         assert saved_listing(client, agent, c) == []
 
 
@@ -668,85 +618,6 @@ def test_the_ticket_arrival_names_no_customer_so_it_does_not_start_customer_cont
     read = get(client, "/customers/%s/context" % customer)
     saved = save(client, "customer-context", customer, s.save_body(read, json.dumps(found)))
     assert s.render_reply(read, saved).splitlines()[-1].startswith("Proposal: for the adviser")
-
-
-# ---------------------------------------------------------------- Call Summary: the model's part
-
-def wrong_notes() -> dict:
-    """Answers of the model that are refused, each with the words the stop must hold."""
-    def changed(case, **parts):
-        bad = copy.deepcopy(NOTES[case])
-        bad.update(parts)
-        return case, bad
-
-    good = NOTES["CALL-4301"]
-    return {
-        "not JSON": (("CALL-4301", "The call was about two missing boxes."), "is not one JSON object"),
-        "another call": (changed("CALL-4301", call_id="CALL-4302"), "the answer is for CALL-4302"),
-        "a part missing": ((("CALL-4301", {k: v for k, v in good.items() if k != "open"})), "and nothing else"),
-        "a part added": (changed("CALL-4301", verdict="fine"), "and nothing else"),
-        "a line not held": (changed("CALL-4301", reason={"says": "Two boxes short.", "lines": [12]}), "a line the transcript does not hold"),
-        "no line cited": (changed("CALL-4301", reason={"says": "Two boxes short.", "lines": []}), "cites no line"),
-        "a figure not in the lines": (changed("CALL-4301", reason={"says": "14 boxes were short on ORD-4512.", "lines": [2, 4]}),
-                                      "gives 14, which the lines it cites do not hold"),
-        "an id not in the call": (changed("CALL-4301", reason={"says": "The delivery of ORD-4508 was short.", "lines": [2]}),
-                                  "names ORD-4508"),
-        "a judgement of the adviser": (changed("CALL-4303", reason={"says": "The adviser should have checked the postcode first.",
-                                                                   "lines": [2, 4]}), 'says "should have"'),
-        "a claim the note was recorded": (changed("CALL-4301", agreed=[{"says": "The note is recorded on TKT-4118.", "lines": [7]}]),
-                                          'says "the note is recorded"'),
-        "a commitment not met put under agreed": (changed("CALL-4302", agreed=NOTES["CALL-4302"]["open"], open=[]),
-                                                  "the commitment of line 4 is not under what is open"),
-        "a commitment met left out": (changed("CALL-4301", agreed=[]), "the commitment of line 5 is not under what was agreed"),
-        "a reason from the adviser alone": (changed("CALL-4301", reason={"says": "Boxes were counted.", "lines": [4]}),
-                                            "the reason cites no line the caller said"),
-        "a line break": (changed("CALL-4301", reason={"says": "Two boxes\nshort.", "lines": [2]}), "holds a line break"),
-        "too long": (changed("CALL-4301", reason={"says": "Short. " * 60, "lines": [2]}), "longer than 300 letters"),
-        "six statements": (changed("CALL-4302", open=NOTES["CALL-4302"]["open"] * 6), "at most 5 statements"),
-    }
-
-
-def test_a_note_that_does_not_hold_to_the_call_is_refused_and_nothing_is_saved(client):
-    s = step(MODEL)
-    for name, ((case, note), words) in wrong_notes().items():
-        got = read_case(client, MODEL, case)
-        said = stops(s.save_body, got, note, case)
-        assert words in said, (name, said)
-        assert said.endswith("Nothing was saved."), name
-    for case in NOTES:
-        assert saved_listing(client, MODEL, case) == []
-
-
-def test_a_note_in_a_code_fence_or_under_text_is_read_and_the_question_gives_the_transcript(client):
-    s = step(MODEL)
-    got = read_case(client, MODEL, "CALL-4302")
-    plain = s.save_body(got, NOTES["CALL-4302"], "CALL-4302")
-    assert s.save_body(got, "```json\n%s\n```" % json.dumps(NOTES["CALL-4302"]), "CALL-4302") == plain
-    assert s.save_body(got, {"text": json.dumps(NOTES["CALL-4302"])}, "CALL-4302") == plain
-    question = json.loads(s.question(got, "CALL-4302"))
-    assert question["call_id"] == "CALL-4302" and [x["line"] for x in question["lines"]] == [1, 2, 3, 4, 5]
-    assert question["lines"][3] == {"line": 4, "at": "5:00", "speaker": "adviser",
-                                    "text": "I'll call you back once the warehouse has checked the stock."}
-    assert question["commitments"] == [{"line": 4, "follow_up_recorded": "no"}] and question["not_recorded"] == []
-    gap = json.loads(s.question(read_case(client, MODEL, "CALL-4305"), "CALL-4305"))
-    assert gap["not_recorded"] == ["Not recorded from 2:00 to 3:10, 1 minute 10 seconds; the note covers only what was recorded."]
-    assert "standing" not in s.question(got) and "proposal" not in s.question(got), "the model is given no mark and no proposal"
-    assert "Recording gap: Not recorded from 2:00 to 3:10" in s.save_body(read_case(client, MODEL, "CALL-4305"), NOTES["CALL-4305"])["note"]
-
-
-def test_code_cannot_tell_a_wrong_note_from_a_right_one(client):
-    """The limit of the model step, held here on purpose. A note for CALL-4301 that gives the reason as a question about an
-    invoice, citing the caller's line, names no id and no figure the lines lack and puts the commitment under agreed, so it
-    passes, and the draft says so. The transcript says the delivery was two boxes short."""
-    s = step(MODEL)
-    got = read_case(client, MODEL, "CALL-4301")
-    wrong = copy.deepcopy(NOTES["CALL-4301"])
-    wrong["reason"] = {"says": "The caller asked for a copy of an invoice.", "lines": [2]}
-    body = s.save_body(got, wrong, "CALL-4301")
-    assert body["note"].startswith("Reason: The caller asked for a copy of an invoice.")
-    saved = save(client, MODEL, "CALL-4301", body)
-    assert saved["applied"] is True
-    assert "two boxes short" in got["lines"][1]["text"]
 
 
 # ---------------------------------------------------------------- the workflow files of the four folders
