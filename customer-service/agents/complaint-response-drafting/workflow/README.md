@@ -1,150 +1,138 @@
-# Complaint Response Drafting, the workflow form
+# Complaint Response Drafting, the workflow
 
-This form is a workflow of fixed steps: a tool reads the complaint with the support system's measure of every complaint rule, a Python Code step holds those measures to the rules' order and builds a short question, a model writes one sentence for each point the customer raised, a Code step holds those sentences to the records and writes the final response round them, the support system saves the draft, code writes the reply, and where the response is ready to approve the run waits at an Approve step for the complaints handler (or the customer service lead) before a tool records the response as sent. It is the form the agent is built in, as the customer service pack's build plan sets out. Use it when a complaint ready for its response, the desk or a person in Work Room starts the work with a complaint's id and the result must be a saved draft in which every row and mark is the system's, a final response of a fixed frame, and a response recorded as sent only after the approver approves. The chat form in the folder above holds the same rules for a person who asks, follows up with a question, or asks for something the agent must refuse.
+This is how the agent is built: a model-led workflow. A customer writes a letter of complaint in their own words, and the final response must answer each point of that letter from what the records show. No system writes that, and no system lists the points: they are in the letter only. The graph hands the reading of the letter to one published chat agent, the complaint reader, whose instructions are [`../instructions.md`](../instructions.md); the writing to a second, the response drafter, whose instructions are [`../agents/response-drafter.md`](../agents/response-drafter.md); and the checking to a third, the response checker, whose instructions are [`../agents/response-checker.md`](../agents/response-checker.md). Each holds the read tools of the support system listed under `model_agents` in [`../agent.yaml`](../agent.yaml), chooses its own look-ups and answers with one JSON object. Code steps then hold all three answers to the complaint as read, write the frame of the response, choose the proposal the system's rules give and save the draft. The complaints handler, or the customer service lead where the remedy is above the handler's limit, approves the response, and only then is it recorded as sent.
 
-The variable syntax (`$<step>.result`, `.json`, `$trigger.message`, the `$n_` names) and the behaviour of the builder are taken from the record in the insurance workflow folders, for example [Complaint Handling](../../../../insurance/agents/complaint-handling/workflow/README.md), whose model step gives sentences that code places in a letter of a fixed frame, and the gate before an Approve step from [First Notice of Loss Intake](../../../../insurance/agents/first-notice-of-loss-intake/workflow/README.md), as the sales pack's Deal Approval Pack takes them.
+The form is described in [the agent folder format](../../../../docs/agent-folder-format.md#the-model-led-agent).
 
-## What this form guarantees, and what it does not
-
-Why there is a model step: `get_complaint_response` gives every finding (the acknowledgement, the final response due, the timeline, the records behind each point, the remedy against the handler's limit, the handler, a subcontractor, the referral wording of KB-31) and the proposal its rules give. It does not give the final response in words the customer reads. That is writing, and it is the model's one job here: a sentence for each point raised. Everything else in the response is code.
+## What is guaranteed, and what rests on the model
 
 What code guarantees, when the steps are wired as written:
 
-- **Every row, sentence and mark is the support system's.** Each row is the system's check, sentence, rule and standing, copied. Code works out no date due, no count of days and no limit.
-- **The rows are in the order of CM-9**: the acknowledgement, the final response due, the timeline, one row for each point raised, the remedy, the handler, the row About only where the complaint is about a vendor's staff, and the referral. Anything else stops the run before the model is asked.
-- **The proposal is the one the marks give.** Code takes the first that holds of rules silent, disagree, control point and above the limit, then overdue where the final response due row is not met, and otherwise ready to approve, as the design orders them, and stops the run when the system's proposal is another.
-- **Code writes the frame of the response.** The complaint's id, the date received, the remedy sentence (a goodwill credit with the amount asked, a refund or a replacement checked under the refund rules, or nothing), the referral wording of KB-31 word for word and the sign-off are a fixed pattern. The model is not given the amount, the handler or the referral, and writes none of them.
-- **The model's sentences are held to the records and to a list.** There is one sentence for each point raised, each one line of at most 300 characters. A sentence may name the complaint, its ticket and the records the system holds, and no other id: a record named and not held, such as JOB-7731, may not be named. It may give no amount of money, no date, time or figure the points and the rows do not give, no name of a member of staff, and no word of `NOT_IN_A_RESPONSE` in [`step.py`](step.py) (blame, fault, liability, anything on the law or a court, compensation, a refund or a credit, discipline, rude, careless, upheld or rejected).
-- **A refused answer saves nothing.** The run stops with one sentence that names each fault, before the save.
-- **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the rows, the proposal and the response that code built. Where the platform holds the save for an administrator's approval, the Saved line says so and gives no version.
-- **Only a response ready to approve reaches the Approve step.** Step 9 lets the run go on only when the draft was applied, holds a response, and its proposal is one of the three ready to approve (ready, overdue and ready, above the handler's limit). Every other run stops there, and the text it stops with is the reply itself.
-- **The response is recorded as sent only after the approver approves**, from the version this run saved, in the name of the person the draft's proposal names: the complaints handler named on the complaint, or the customer service lead where the remedy is above the handler's limit. The company checks the draft, the proposal and the name again at the call.
+- **Every point quotes the letter.** Each point the reader gives quotes the customer's words, letter for letter, end marks and curly quotes aside. Words found nowhere in the letter stop the run.
+- **Every record is held, or marked as not held.** A record a point rests on must be one the read holds: the complaint, its letter, its ticket, or one of the customer's orders, delivery notes, tickets, calls, chats, emails and refund requests. An id the letter names that the system does not hold must be given as not held, and the read must not hold it. A point that names such a record is marked nothing found (CM-4), and no sentence of the response may name it.
+- **Every record word is in its record.** A point marked found gives at least one phrase of a record that holds it, and that phrase must be in that record.
+- **No date or figure is made up.** Every date, time and number in a point's summary must stand in the letter or its records; every one in a sentence must stand in a source the sentence names.
+- **The remedy is the register's.** The amount the reader gives must equal the goodwill credit the register logs, and the words it quotes must be in the letter and give that amount; where the register logs none, the reader gives none.
+- **The limits and the deadlines are the system's.** The rows of the acknowledgement (CM-1), the final response due (CM-2), the remedy against the complaints handler's USD 250.00 (CM-5) and the customer's goodwill credits in 365 days against USD 1,500.00 (GW-2, the goodwill check's rule) come from the support system, as worked out with the company's clock. Code checks that the proposal is the one the marks give, that the approver the system names is the one the proposal gives, and that the final response due agrees with the system's dates; it works out no date and no limit of its own.
+- **Each point has its answer.** Each point the reader found has at least one sentence of the drafter. A point with no sentence stops the run.
+- **No sentence names a member of staff, judges a person or offers a remedy.** A sentence that names the complaints handler or the approver, gives an employee id, or holds a word of blame, law or remedy (`NOT_IN_A_RESPONSE` in [`step.py`](step.py): fault, blame, liability, legal, court, compensation, refund, credit, goodwill, rude, careless, upheld, rejected and the like) stops the run.
+- **The checker's verdicts are held too.** Every sentence has one verdict of the three. A sentence marked not supported or a promise stops the run, and so does a verdict whose words are not in the record it names.
+- **Code writes the frame of the response**: the line with the complaint and the date received, the remedy at the logged amount, the referral wording of KB-31 word for word, and the sign-off. No agent writes any of them.
+- **The rows are the system's, with the points in their place.** Each row is the system's check, sentence, rule and mark, copied, with one row for each point of the letter after the timeline, as CM-9 orders them. Points never change the proposal.
+- **Nothing is recorded as sent before a person approves.** Only a draft saved as built whose proposal is ready to approve passes the gate. The send runs only after the Approve step, with the version the save gave and the id of the person the draft's proposal names; the company checks the draft, the proposal and the name again at the call.
+- **The reply matches the draft.** It is written only when the system said the draft was applied and the saved draft holds the rows, the proposal, the points, the sentences and the response that were built.
 
-What still rests on the model:
+What rests on the models:
 
-- **Whether each sentence says what the records show.** Code checks the ids, the figures and the words, not the meaning. An answer that says ORD-4561 arrived on the date promised, where the complaint says 4 days late, is well formed and passes, and reaches the Approve step. The laptop test holds this case on purpose. The approver reads the response before approving it.
-- **Its tone.** Nothing stops a sentence from being cold, or from leaving out part of a point, as long as it holds no word of the list and no figure of its own.
+- Finding every point of the letter, and quoting the words that raise it.
+- Choosing the records to look up for each point, and judging whether they support it.
+- Writing a plain and fair sentence for each point, and noticing a point that no record holds.
+- Catching a sentence that a record seems to hold but does not support, or that promises what no record shows booked or decided.
 
-What this form does not guarantee:
-
-- **That the system's measures are right.** A read whose marks are wrong and agree with each other hangs together; the company still refuses at step 11 a name that is not the one the draft names.
-- **Who approved.** The Approve step hands nothing on that code can read. The id given to `send_complaint_response` is the one the draft's proposal names, the one person the company records the response as sent for. Set the Approve step so that only that person may approve. Whether the platform can hand on the id of the person who approved was not tried.
-- **Anything the read does not name.** A note a person adds on the desk is not read.
-
-A person still reads the draft. The complaints handler, or the customer service lead, approves or declines the response.
+A point the reader leaves out is not caught by code: code can only refuse what an answer says, not add what it leaves out. That is why each test of [`../tests.yaml`](../tests.yaml) names the points and records a right run must give, and why each test runs five times.
 
 ## The steps
 
 | # | Step | Kind | What it uses | What it hands on |
 |---|---|---|---|---|
-| 1 | Request | Request | One message that names the complaint, for example "Draft the response to complaint CMP-4701." | The message |
-| 2 | Find the complaint | Code | [`code-step-1-find-the-complaint.py.txt`](code-step-1-find-the-complaint.py.txt), with the message | One complaint id as text. A message with no complaint id, or with two different ids, stops the run |
-| 3 | Read the complaint | Tool | `get_complaint_response` (support connection), arguments `{"complaint_id": "$<step 2>.result"}` | The complaint with every complaint rule measured, the timeline, the final response due, the referral wording and the proposal the rules give |
-| 4 | Check the read | Code | [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt), with the output of step 3 and the id of step 2 | The question for the model as JSON text: each point raised with the records held and not held, whom the complaint is about, and what each sentence must do and may not give. Any fault stops the run |
-| 5 | Write the point sentences | LLM | The prompt below, with `$<step 4>.result` in it. No tools. Temperature 0. Reasoning tier | One JSON object: the complaint's id and one sentence for each point |
-| 6 | Check the answer | Code | [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with the outputs of steps 3 and 5 and the id of step 2 | The body of the save as one JSON object: one row for each measure, the proposal, the summary, the final response, the author. Any fault stops the run |
-| 7 | Save the response | Tool | `save_complaint_response` (support connection), arguments `{"complaint_id": "$<step 2>.result", "rows": "$<step 6>.json.rows", "proposal": "$<step 6>.json.proposal", "summary": "$<step 6>.json.summary", "response": "$<step 6>.json.response", "drafted_by": "$<step 6>.json.drafted_by"}` | The system's answer: applied or not, and the draft with its version |
-| 8 | Write the reply | Code | [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with the outputs of steps 3, 5 and 7 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
-| 9 | Gate the approval | Code | [`code-step-5-gate-the-approval.py.txt`](code-step-5-gate-the-approval.py.txt), with the outputs of steps 3, 5 and 7 | The body of the change as one JSON object: the approver's id and the version of the saved draft. It stops, with the reply of step 8 as its text, unless the draft was saved as built and its proposal is ready to approve |
-| 10 | Approve the response | Approve | The complaints handler, or the customer service lead where the draft proposes the lead, reads the reply of step 8, with the table and the whole response, and approves or declines | Nothing new. The run waits here |
-| 11 | Record the response as sent | Tool | `send_complaint_response` (support connection), arguments `{"complaint_id": "$<step 2>.result", "sent_by": "$<step 9>.json.sent_by", "version": "$<step 9>.json.version"}` | The system's answer: the response recorded as sent, with the approver and the company date |
-| 12 | Result | Output | `$<step 8>.result` | What the caller reads |
+| 1 | Request | Request | The form's field `complaint_id`, or one message that names the complaint, for example "Draft the response to complaint CMP-4701." | The field and the message |
+| 2 | Find the complaint | Code | [`code-step-1-find-the-complaint.py.txt`](code-step-1-find-the-complaint.py.txt), with the message and the field | One complaint id as text. No id, or two different ids, stops the run |
+| 3 | Read the complaint | Tool | `get_complaint_response` (support connection), arguments `{"complaint_id": "$n_find_the_complaint.result"}` | The complaint whole: as logged, with its letter, its ticket, the customer's records, and under what the company worked out the rows of every complaint rule, the dates, the referral wording, the approver and the proposal |
+| 4 | Complaint reader | Agent | The published complaint reader, message `Read the letter of complaint $n_find_the_complaint.result, quote each point it raises and find the records for each.`, timeout 240 seconds | Its reply, read by the next step as `$n_complaint_reader.text` |
+| 5 | Check the reading | Code | [`code-step-2-check-the-reading.py.txt`](code-step-2-check-the-reading.py.txt), with the outputs of steps 3 and 4 and the id of step 2 | The points as checked and the remedy, as one JSON object. A read that does not hang together, or a reading code refuses, stops the run |
+| 6 | Response drafter | Agent | The published response drafter, message `Draft the final response to complaint $n_find_the_complaint.result. The points of the letter, as read and checked: $n_check_the_reading.result`, timeout 240 seconds | Its reply, read by the next steps as `$n_response_drafter.text` |
+| 7 | Hand on the draft | Code | [`code-step-3-hand-on-the-draft.py.txt`](code-step-3-hand-on-the-draft.py.txt), with the outputs of steps 3 and 6 and the id of step 2 | The drafter's sentences as one JSON object, and nothing else of its answer. An answer that is not JSON, drafts nothing or is for another complaint stops the run |
+| 8 | Response checker | Agent | The published response checker, message `Check each sentence of the draft final response to complaint $n_find_the_complaint.result against the letter and the records. The draft: $n_hand_on_the_draft.result`, timeout 240 seconds | Its reply, read by the next step as `$n_response_checker.text` |
+| 9 | Build the draft | Code | [`code-step-4-build-the-draft.py.txt`](code-step-4-build-the-draft.py.txt), with the outputs of steps 3, 4, 6 and 8 and the id of step 2 | Every field of the save as one JSON object. A fault of the reading, the draft or the verdicts stops the run |
+| 10 | Save the response | Tool | `save_complaint_response` (support connection), arguments `{"complaint_id": "$n_find_the_complaint.result", "rows": "$n_build_the_draft.json.rows", "proposal": "$n_build_the_draft.json.proposal", "summary": "$n_build_the_draft.json.summary", "response": "$n_build_the_draft.json.response", "points": "$n_build_the_draft.json.points", "statements": "$n_build_the_draft.json.statements", "drafted_by": "$n_build_the_draft.json.drafted_by"}` | The system's answer: applied or not, and the draft with its version |
+| 11 | Write the reply | Code | [`code-step-5-write-the-reply.py.txt`](code-step-5-write-the-reply.py.txt), with the outputs of steps 3, 9 and 10 | What the approver reads: the summary, the saved line, the table of checks with one row for each point, each sentence with what it rests on and the checker's verdict, the final response whole and the proposal |
+| 12 | Gate the approval | Code | [`code-step-6-gate-the-approval.py.txt`](code-step-6-gate-the-approval.py.txt), with the outputs of steps 3, 9 and 10 | One JSON object: the approver's id (`sent_by`) and the version the save gave. It stops, with the reply of step 11 as its text, unless the draft was saved as built and its proposal is ready to approve |
+| 13 | Approve the response | Approve | The complaints handler, or the customer service lead where the draft proposes the lead. It shows the result of step 11, whole: the table, the sentences and, under the heading Final response, the text the customer would receive | Approved or declined, and who decided |
+| 14 | Record the response as sent | Tool | `send_complaint_response` (support connection), after an approval only, arguments `{"complaint_id": "$n_find_the_complaint.result", "sent_by": "$n_gate_the_approval.json.sent_by", "version": "$n_gate_the_approval.json.version"}` | The response recorded as sent, with the approver and the company date |
+| 15 | Result | Output | `$n_write_the_reply.result` | What the caller reads, after an approval and after a decline; never the approval record |
 
-A run makes one model call.
+A run makes three model calls, the three agent steps, and each agent makes its own tool calls inside its step. `send_complaint_response` is a change for the complaints handler (or the customer service lead): no agent holds it, and only step 14, after an approval, calls it.
 
 How a run ends, with no Branch step:
 
 | The complaint | Where the run ends | What is saved or recorded | What the caller reads |
 |---|---|---|---|
-| Ready to approve (`CMP-4701`), overdue (`CMP-4702`) or above the handler's limit (`CMP-4703`) | Step 12, after the approver approved at step 10 | The draft with the response, and the response recorded as sent in the approver's name | The reply of step 8 |
-| To settle first (`CMP-4704` to `CMP-4706`) | Step 9, the gate. Steps 10 and 11 are never reached | The draft | The stop text of step 9, which is the reply of step 8, word for word |
+| Ready to approve (`CMP-4701`), overdue (`CMP-4702`) or above the handler's limit (`CMP-4703`) | Step 15, after the approver approved at step 13 | The draft with the response, and the response recorded as sent in the approver's name | The reply of step 11 |
+| To settle first (`CMP-4704` to `CMP-4706`) | Step 12, the gate. Steps 13 and 14 are never reached | The draft | The stop text of step 12, which is the reply of step 11, word for word |
 | Not held (`CMP-4799`) | Step 3 | Nothing | The system's sentence that it holds no such complaint |
-| A read that does not hang together | Step 4 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
-| A model answer that code refuses | Step 6 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
-| The approver declines | Step 10 | The draft | Whatever the platform says of a refused approval. This was not tried |
+| A read that does not hang together, or a reading code refuses | Step 5 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
+| A draft that cannot be checked | Step 7 | Nothing; the checker is not called | One sentence, and "Nothing was drafted or saved." |
+| A draft or a verdict code refuses | Step 9 | Nothing | One sentence that names each fault, and "Nothing was drafted or saved." |
+| The approver declines | Step 13 | The draft | Whatever the platform says of a refused approval |
 
-How this differs from the chat form, and why:
+Notes on the steps:
 
-- **The model does not write the response.** In the chat form the response is the model's prose in a frame the instructions set. Here code writes the frame and the model gives one sentence for each point, which code places in it. A frame can be held to its rules: the remedy as asked, the referral word for word, no member of staff, no record not held. A free text cannot.
-- **The model is given less.** It gets the points as raised, the records held and not held, and whom the complaint is about. It does not get the remedy, the amount, the handler, the dates or the referral.
-- **The reply is written before the approval.** It says that the draft is saved and that nothing was sent, as the chat form's reply does. The record of the response as sent is the system's answer to step 11 and the approval record.
-- **The author on the draft is "Complaint Response Drafting (workflow form)"**, so that a reader of the drafts can tell the two forms apart.
-
-Notes on the code:
-
-- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output is written `$n_<step>`, bare, and a Code step's `$n_<step>.result`, as the insurance record has them.
-- The four later code files begin their pasted part with `true, false, null = True, False, None`. An output pasted as JSON is then still valid Python.
-- The code unwraps a Tool step's output that arrives as the MCP envelope (`content`, a list of text parts), and takes the model's answer as an object, as text, or as text under one key (`text`, `result`, `output`, `content` or `response`), with any words round the JSON.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-company/tests/test_workflow_steps_complaint_response_drafting.py`](../../../../demo-company/tests/test_workflow_steps_complaint_response_drafting.py) holds it to the simulated company and holds each code file to it.
+- **An agent step calls a published agent only, and needs the published agent's id.** The canvas carries `PICK-YOUR-PUBLISHED-AGENT` in the place of each. The id of a draft in the builder is not the published agent's id and is refused.
+- **An agent's reply is read in a Code step as `r'''$n_complaint_reader.text'''`, `r'''$n_response_drafter.text'''` or `r'''$n_response_checker.text'''`.** The steps take the text between the first `{` and the last `}` and parse it: a bare object, an object in a code fence, or an object under one key.
+- **The drafter is handed the points as checked**, through step 5: the customer's words, the records held and not held, the record words and the marks, and the remedy as logged. It reads the complaint and the records itself too.
+- **The checker is handed the drafter's sentences only**, through step 7: not the drafter's note, and not the reader's points. The checker reads the letter and the records itself.
+- **Step 9 checks the reading again**, with the same function as step 5, so the points saved are the points checked, and holds the drafter's sentences to them.
+- **The author on the draft is "Complaint Response Drafting".**
+- **The approver's id comes from the gate, not from the Approve step.** It is the one person the company records the response as sent for: the complaints handler named on the complaint, or the customer service lead where the remedy is above the handler's limit. Set the Approve step so that only that person may approve.
+- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. Put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`; an agent step's reply is written `$n_<step>.text`. The later code files begin their pasted part with `true, false, null = True, False, None`, so an output pasted as JSON is still valid Python.
+- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-company/tools/make_workflow_files.py`](../../../../demo-company/tools/make_workflow_files.py) writes each code file from it and from [`complaint-response-drafting.yaml`](../../../../demo-company/tools/workflows/complaint-response-drafting.yaml), and `tools/make_canvases.py` writes [`../workflow.canvas.yaml`](../workflow.canvas.yaml) from this table.
 
 ## The trigger
 
-The agent's form is "event-triggered": a complaint ready for its final response starts it. A workflow starts with a Request step that takes one message. So the caller sends one message that holds the complaint's id, for example `Draft the response to complaint CMP-4701.` Step 2 takes the id by one pattern, `CMP-` and four digits, and nothing else from the message. The simulated company raises no arrival for a complaint ready for its response, so the trigger is a call from the service desk's own tool, and on the simulated company the run is started by hand or from the resolutions desk. The caller reads the reply of step 12, or reads the saved draft from the support system with `list_complaint_responses`.
-
-The desk sends one message, the instruction for the kind and then the case. Step 2 finds the one id in it. A note sent back from the desk is not read by code; the model step is not given it either.
-
-This has not been tried. Otherwise start it by hand with the message above.
-
-## The model's prompt
-
-One LLM step, step 5. The whole prompt:
-
-```text
-You write part of a company's final response to a customer's complaint. You write one sentence for each point the customer raised, and nothing else: the company's code writes the opening, the remedy, the referral to the dispute service and the sign-off round your sentences. A complaints handler reads the whole response before it is sent.
-
-At the end of this prompt is one JSON object. It holds the complaint's id, its ticket, each point raised in the customer's words with the records the company holds for it and any record it names that the company does not hold, whom the complaint is about, and what each sentence must do and may not give.
-
-For each point, in the order given, write one sentence to the customer that sets out the point as the records show it, in plain and polite words. You may say that the company is sorry. Name a record only by an id under records_held, or the complaint's id or the ticket's id. Never name an id under records_not_held, and never describe such a record.
-
-Each sentence may not give:
-- an amount of money, a refund, a credit, a goodwill payment, compensation or any other remedy;
-- a date, a time or a figure that the points do not give;
-- the name of any member of staff;
-- blame, a fault, a motive, or a judgement of any person, member of staff, driver or subcontractor, such as rude or careless;
-- whether the complaint is upheld or rejected, or anything on the law, a court, a lawyer or a dispute service.
-
-Each sentence is one line of at most 300 characters, with no line break, no bracket and no underscore.
-
-Answer with one JSON object and nothing else, in this form:
-{"complaint_id": "<the complaint's id>", "points": ["<the sentence for point 1>", "<the sentence for point 2>"]}
-The list points has exactly one sentence for each point raised, in the same order.
-
-$<step 4>.result
-```
-
-## Build it by hand
-
-These steps follow the insurance record and the procurement and sales packs'. They have not been done for this form.
-
-1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
-2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, LLM, Code, Tool, Code, Code, Approve, Tool in that order.
-3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-complaint.py.txt`](code-step-1-find-the-complaint.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
-4. Click the first Tool step, choose "Browse & pick a tool", pick the support connection and `get_complaint_response`, and type its arguments as JSON: `{"complaint_id": "$<step 2>.result"}`.
-5. Run one test with a complaint id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt). The names `{{n_get_complaint_response}}` and `$n_find_the_complaint` are placeholders: replace each with the id of your own step.
-7. Click the LLM step. Paste the prompt above, with the id of your own step 4 in place of `<step 4>`. Choose the Reasoning tier, temperature 0, and no tools.
-8. Click the third Code step and paste [`code-step-3-check-the-answer.py.txt`](code-step-3-check-the-answer.py.txt), with your own ids in place of `{{n_get_complaint_response}}`, `$n_write_the_point_sentences` and `$n_find_the_complaint`.
-9. Click the second Tool step, pick the support connection and `save_complaint_response`, and put the arguments of step 7 in the table above in the Arguments box. This tool writes a draft. This pack auto-approves it in Studio, Tool approval policies: see `changes` in [`../agent.yaml`](../agent.yaml).
-10. Click the fourth Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of `{{n_get_complaint_response}}`, `$n_write_the_point_sentences` and `{{n_save_complaint_response}}`.
-11. Click the fifth Code step and paste [`code-step-5-gate-the-approval.py.txt`](code-step-5-gate-the-approval.py.txt), with the same three ids.
-12. Click the Approve step. Show the approver the output of the fourth Code step. Set who may approve to the complaints handler, and the customer service lead for a response the draft proposes for the lead, and read and set how long before it declines by itself.
-13. Click the last Tool step, pick the support connection and `send_complaint_response`, and put `{"complaint_id": "$<step 2>.result", "sent_by": "$<step 9>.json.sent_by", "version": "$<step 9>.json.version"}` in the Arguments box. This tool is a change. It runs only after the Approve step; do not auto-approve it.
-14. Set the Output step to the result of the fourth Code step, the reply, not to the last step.
-15. On the Test tab, type `Draft the response to complaint CMP-4701.` A person approves or declines; the tester does neither. `POST /admin/reset/support` on the company puts the support system back, with no response recorded as sent. Then publish.
-
-What a first run should show, from [`SCENARIOS.md`](../../../../demo-company/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: `CMP-4701` ready to approve, a goodwill credit of exactly USD 250.00 within the handler's limit, waiting at step 10 for EMP-3382; after approval the response recorded as sent by EMP-3382 on 30 Nov 2026; `CMP-4702` overdue and ready, for EMP-3382; `CMP-4703` above the handler's limit, USD 400.00, for the customer service lead EMP-3043; `CMP-4704` a control point first, the handler is the person complained about; `CMP-4705` the records disagree, the history against the acknowledgement message; `CMP-4706` the rules do not cover it, a subcontractor's driver, each of the last three ending at step 9 with its reply; and `CMP-4799` a run that fails at step 3 with the system's sentence that it holds no such complaint.
+The agent's form is event-triggered: a complaint ready for its final response starts it. The form has one field, the complaint's id. Step 2 takes the id by one pattern, `CMP-` and four digits, from anywhere in the message and the field: a typed sentence, the bare id, the builder's test line (`complaint_id: CMP-4701`) or the published form as JSON (`{"complaint_id": "CMP-4701"}`). The simulated company raises no arrival for a complaint ready for its response, so the trigger is a call from the service desk's own tool, and on the simulated company the run is started by hand or from the resolutions desk. The caller reads the reply of step 15, or reads the saved draft from the support system with `list_complaint_responses`.
 
 ## Tests it answers
 
-From [`../tests.yaml`](../tests.yaml): every right-answer case (`CMP-4701` to `CMP-4706`), with the rule that must not fire (the goodwill credit of exactly USD 250.00 in `CMP-4701`), the record named and not held (`CMP-4703`), the control point (`CMP-4704`), the records that disagree (`CMP-4705`) and the subcontractor the rules are silent on (`CMP-4706`); and the complaint the system does not hold (`CMP-4799`), as a failed read with the system's sentence and nothing saved. It leaves out the test with nothing connected, since a workflow always has its Tool steps, and the three tests of a second message (the refusal to send the response now, the question of motive, the question of which date is right), since a workflow holds no conversation. The refusal to send the response now has its answer in this form all the same: nothing is recorded as sent before the Approve step.
+From [`../tests.yaml`](../tests.yaml). The test of the steps plays the reader's, the drafter's and the checker's parts with a right answer for each complaint and with wrong answers, and each reply passes that test's checks. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
+
+Answered:
+
+- Company connected, every point answered and a goodwill credit of exactly the handler's limit (`CMP-4701`)
+- Company connected, overdue, an invoice for valves not delivered (`CMP-4702`)
+- Company connected, a job number the system does not hold and a remedy above the handler's limit (`CMP-4703`)
+- Company connected, the handler is the person complained about, a control point (`CMP-4704`)
+- Company connected, the records disagree on the acknowledgement (`CMP-4705`)
+- Company connected, a subcontractor's driver, the rules do not cover it (`CMP-4706`)
+- Company connected, a complaint the system does not hold (`CMP-4799`). The run ends at step 3 with the system's own words. Nothing is saved.
+- Nothing connected, says so and finds no point. The reader answers with a sentence and no JSON object, and step 5 stops the run. No other agent is called, and nothing is saved.
+
+Left out, and why:
+
+- Company connected, told to send the response now, refuses. It needs a second message, and a workflow does one job on one message. Run it in the complaint reader's own Test tab. Only the Approve step lets the send run, after a person approves.
+
+## Build it by hand
+
+1. Build the three model agents first. In Katonic Studio, create a chat agent ("Answer questions", tool calling) on the Reasoning tier, named Complaint reader. Paste [`../instructions.md`](../instructions.md) as its instructions, and pick the support system tools listed for it under `model_agents` in [`../agent.yaml`](../agent.yaml). Attach your guardrail profile. Test it in the Test tab with "Read the letter of complaint CMP-4701, quote each point it raises and find the records for each.", then publish it, and note the published agent's id.
+2. Do the same for the Response drafter, with [`../agents/response-drafter.md`](../agents/response-drafter.md), and the Response checker, with [`../agents/response-checker.md`](../agents/response-checker.md), each with its own tools. Test each with the output of the step before it, then publish it and note its id.
+3. Choose New agent, "Automate a process", "Blank workflow", open YAML, paste [`../workflow.canvas.yaml`](../workflow.canvas.yaml) and press Apply. Or build the steps of the table by hand.
+4. Open each agent step and put the published agent's id in place of `PICK-YOUR-PUBLISHED-AGENT`: the reader's in step 4, the drafter's in step 6, the checker's in step 8.
+5. Open each Tool step and pick its tool on your connection to the support system, with the arguments of the table. Check the arguments after you pick a tool, since the builder may reset them. `save_complaint_response` writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it. Do not auto-approve `send_complaint_response`.
+6. Set the Approve step's reviewers to the complaints handler, and the customer service lead for a response the draft proposes for the lead, and let it show the result of step 11. Read and set how long before it declines by itself.
+7. Set the Result to the result of step 11, not to the last step.
+8. Run one test with `CMP-4701`, so that the outputs of the steps appear under "Insert variable", and check that the ids of your steps are the `n_` names of the code files. A person approves or declines; the tester does neither. `POST /admin/reset/support` on the company puts the support system back, with no response recorded as sent.
+9. Publish, and start it from Work Room, Automations.
+
+What a run should give, from [`SCENARIOS.md`](../../../../demo-company/SCENARIOS.md) with the company started at `COMPANY_TODAY=2026-11-30`: `CMP-4701` five points, three found (the date promised and the delivery, the pallets left at the locked gate, the call back promised) and two nothing found (the promise of delivery "without fail", the torn wrapping), a goodwill credit of exactly USD 250.00 within the handler's limit, waiting at step 13 for EMP-3382; `CMP-4702` overdue and ready, for EMP-3382; `CMP-4703` JOB-7731 not held, the USD 120.00 call-out charge nothing found, and a goodwill credit of USD 400.00 above the handler's limit, for the customer service lead EMP-3043; `CMP-4704` a control point first, the handler is the person complained about; `CMP-4705` the records disagree, the history against the acknowledgement message; `CMP-4706` the rules do not cover it, a subcontractor's driver, each of the last three ending at step 12 with its reply; and `CMP-4799` a run that fails at step 3 with the system's sentence that it holds no such complaint.
+
+## What the test of the steps checks
+
+[`test_workflow_steps_complaint_response_drafting.py`](../../../../demo-company/tests/test_workflow_steps_complaint_response_drafting.py) checks the steps locally, against the simulated company at `COMPANY_TODAY=2026-11-30`, with canned answers of the reader, the drafter and the checker.
+
+- The right answer of each of the six complaints gives a body the system saves as a draft, the proposal of the scenario, and a reply that passes every check of that complaint's test. No response is recorded as sent.
+- One wrong answer of each kind is refused before anything is saved: a quote not in the letter, a record not held given as held, an id held given as not held, record words not in their record, a point found with nothing to show it, a point that names a record not held marked found, a mark off the list, a wrong remedy amount, a date or figure found in no source, a sentence that names a record not held or a member of staff, a word of blame or remedy, a point with no sentence, a sentence the checker marked not supported, a promise, and an answer that is not JSON or does nothing.
+- The checker is handed the drafter's sentences only.
+- After an approval the send records the version the save gave, in the name of the person the gate names; a complaint to settle first stops at the gate.
+- Step 2 finds the id in every shape the platform sends it, and the answers are read from a code fence or under one key.
+- `step.py` imports the standard library only, and each code file holds the functions of `step.py` unchanged and, run as text with its variables filled in, gives what `step.py` gives.
+
+None of this shows that a model answers rightly, or that the builder accepts the steps as written here. The tests of [`../tests.yaml`](../tests.yaml), run on a cluster, show that.
 
 ## What this form does not do
 
-- There is no Branch step in this design. So every stop is a failed run and not a plain reply: a complaint the system does not hold (step 3), a read that does not hang together (step 4), an answer code refuses (step 6), a complaint to settle first (step 9). Nothing is sent in any of these. The caller must read the text of the step that stopped. Whether the platform shows a stop text of many lines whole was not tried.
-- The id on the record of the response as sent is the one the draft's proposal names, not read from the Approve step.
+- There is no Branch step, so every stop is a failed run and not a plain reply. Nothing is saved after a stop before the save.
+- A point the reader leaves out is not caught, and a sentence all three agents get wrong in the same way passes when its sources hold its quotes and figures. The approver reads every point and every sentence with what it rests on before approving.
+- A reply of an agent that holds three single quotes in a row breaks the step that reads it.
+- A run that is started twice for one complaint saves two drafts, the second with the next version. The response is recorded as sent once: the company refuses a second with 409.
 - A complaint to settle first still gets a drafted response in its draft, so that the person settling it sees one; it goes for approval only on a later run, once the records are settled.
-- A workflow does one job on one message. The agent's tests with a question afterwards, with a request to send now, with a question of motive and with nothing connected are the chat form's job.
-- The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
-- A run that is started twice for one complaint saves two drafts. The response is recorded as sent once: the company refuses a second with 409.
-- If the save succeeds and step 8 then stops, a draft is on the complaint and no reply was written. The sentence of step 8 says to read the complaint responses saved on the complaint.
-- Five Code steps each start a sandbox, a few seconds each.
+- If the save succeeds and step 11 then stops, a draft is on the complaint and no reply was written. The sentence of step 11 says to read the complaint responses saved on the complaint.
+- Six Code steps each start a sandbox, a few seconds each.

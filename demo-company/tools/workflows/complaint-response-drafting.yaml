@@ -1,0 +1,119 @@
+# The steps of the model-led workflow of Complaint Response Drafting, for tools/make_workflow_files.py, which writes from
+# them and from the folder's workflow/step.py the Code step files. workflow/README.md gives the same steps as a table, in
+# words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of the
+# tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}}; a Code
+# step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as $n_<step>.json.<field>
+# in a Tool step's arguments. An agent step hands part of the job to a published chat agent: the complaint reader, whose
+# instructions are the folder's instructions.md, the response drafter (agents/response-drafter.md) and the response
+# checker (agents/response-checker.md). A Code step reads an agent's reply as $n_<step>.text.
+
+name: Complaint Response Drafting
+connection: support
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_complaint
+    kind: code
+    title: Find the complaint
+    file: code-step-1-find-the-complaint.py.txt
+    does: the one complaint id in the message
+    runs: [find_complaint_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.complaint_id: read both.
+      message = r'''$trigger.message $trigger.complaint_id'''
+      print(find_complaint_id(message), end="")
+  - id: n_get_complaint_response
+    kind: tool
+    title: Read the complaint
+    args: {complaint_id: $n_find_the_complaint.result}
+  - id: n_complaint_reader
+    kind: agent
+    title: Complaint reader
+    display_name: Complaint reader
+    message: Read the letter of complaint $n_find_the_complaint.result, quote each point it raises and find the records for each.
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-2-check-the-reading.py.txt
+    does: hold the read to the complaint asked for, hold the reader's points and remedy to the letter and the records, and print them
+    runs: [checked_case, check_reading]
+    tail: |
+      case = checked_case({{n_get_complaint_response}}, "$n_find_the_complaint.result")
+      reading = r'''$n_complaint_reader.text'''
+      print(json.dumps(check_reading(case, reading)), end="")
+  - id: n_response_drafter
+    kind: agent
+    title: Response drafter
+    display_name: Response drafter
+    message: "Draft the final response to complaint $n_find_the_complaint.result. The points of the letter, as read and checked: $n_check_the_reading.result"
+    timeout_s: 240
+  - id: n_hand_on_the_draft
+    kind: code
+    title: Hand on the draft
+    file: code-step-3-hand-on-the-draft.py.txt
+    does: print the drafter's sentences for the checker, and nothing else of its answer
+    runs: [checked_case, draft_for_checker]
+    tail: |
+      case = checked_case({{n_get_complaint_response}}, "$n_find_the_complaint.result")
+      draft = r'''$n_response_drafter.text'''
+      print(json.dumps(draft_for_checker(case, draft)), end="")
+  - id: n_response_checker
+    kind: agent
+    title: Response checker
+    display_name: Response checker
+    message: "Check each sentence of the draft final response to complaint $n_find_the_complaint.result against the letter and the records. The draft: $n_hand_on_the_draft.result"
+    timeout_s: 240
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: hold the reading, the draft and the checker's verdicts to the read, and print every field of the save
+    runs: [checked_case, check_reading, check_draft, save_body]
+    tail: |
+      case = checked_case({{n_get_complaint_response}}, "$n_find_the_complaint.result")
+      reading = check_reading(case, r'''$n_complaint_reader.text''')
+      draft = r'''$n_response_drafter.text'''
+      verdicts = r'''$n_response_checker.text'''
+      print(json.dumps(save_body(case, reading, check_draft(case, reading, draft, verdicts))), end="")
+  - id: n_save_complaint_response
+    kind: tool
+    title: Save the response
+    args: {complaint_id: $n_find_the_complaint.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           response: $n_build_the_draft.json.response, points: $n_build_the_draft.json.points,
+           statements: $n_build_the_draft.json.statements, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-5-write-the-reply.py.txt
+    does: write what the approver reads once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_complaint_response}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_complaint_response}}
+      print(render_reply(case, body, saved), end="")
+  - id: n_gate_the_approval
+    kind: code
+    title: Gate the approval
+    file: code-step-6-gate-the-approval.py.txt
+    does: the approver and the version of the saved draft, only for a response ready to approve
+    runs: [approval_body]
+    tail: |
+      case = {{n_get_complaint_response}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_complaint_response}}
+      print(json.dumps(approval_body(case, body, saved)), end="")
+  - id: n_approve_the_response
+    kind: approve
+    title: Approve the response
+    config:
+      set_by_hand: "Reviewers: the complaints handler named on the complaint, and the customer service lead for a response the draft proposes for the lead; timeout 24 hours; on timeout Decline (fail the run). The builder reads none of this text."
+      shows: $n_write_the_reply.result
+  - id: n_send_complaint_response
+    kind: tool
+    title: Record the response as sent
+    args: {complaint_id: $n_find_the_complaint.result, sent_by: $n_gate_the_approval.json.sent_by,
+           version: $n_gate_the_approval.json.version}
