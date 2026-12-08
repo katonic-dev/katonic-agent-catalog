@@ -1,0 +1,318 @@
+# Complaint Response Drafting, Code step 2: hold the read to the complaint asked for, hold the reader's points and remedy to the letter and the records, and print them. The same text as checked_case and check_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
+RECORD_ID = r"^[A-Z]{2,4}-\d+$"
+NOTHING = "Nothing was drafted or saved."
+MARKS = ("met", "not met", "listed", "found", "nothing found", "within", "above the limit", "does not apply",
+         "control point", "disagree", "rules silent")
+POINT_MARKS = ("found", "nothing found")
+READY = "for the complaints handler: response ready to approve"
+OVERDUE = "for the complaints handler: overdue, response ready to approve"
+ABOVE = "for the customer service lead: the remedy is above the handler's limit"
+ORDER = ((("rules silent",), "for the complaints handler, the rules do not cover it"),
+         (("disagree",), "for the complaints handler, the records disagree"),
+         (("control point",), "for the complaints handler, a control point first"),
+         (("above the limit",), ABOVE))
+TO_APPROVE = (READY, OVERDUE, ABOVE)   # the three proposals a final response is approved under
+LEAD = "EMP-3043"   # the customer service lead, who approves a remedy above the handler's limit
+END_MARKS = " .,;:!?\"'“”‘’"
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+TIME = re.compile(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+RECORD_LISTS = ("orders", "tickets", "calls", "chats", "emails", "refund_requests")
+READ_KEYS = ("id", "ticket_id", "customer_id", "received_at", "handler_id", "letter_id", "remedy", "letter", "ticket",
+             "customer_records", "added_by_the_company")
+WORKED_KEYS = ("rule_measures", "proposal_the_rules_give", "referral_wording", "final_response_due", "dates", "approver",
+               "standings_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text. On a cluster an MCP tool's output
+    comes as {"content": [{"type": "text", "text": "<the JSON answer>"}]}: the text is the value."""
+    if isinstance(value, str):
+        value = json.loads(value)
+    content = value.get("content") if isinstance(value, dict) and set(value) <= {"content", "isError", "structuredContent"} else None
+    if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "text" for c in content):
+        text = "".join(c.get("text", "") for c in content)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return {"error": text}
+    return value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def money(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def proposal_of(rows):
+    """The proposal the rules give for these rows: the first group in ORDER among the marks, then overdue where the final
+    response due date has passed, and otherwise ready to approve."""
+    marks = [r.get("standing") for r in rows if isinstance(r, dict)]
+    for group, proposal in ORDER:
+        if any(m in marks for m in group):
+            return proposal
+    due = [r for r in rows if isinstance(r, dict) and r.get("item") == "Final response due"]
+    return OVERDUE if due and due[0].get("standing") == "not met" else READY
+
+
+def approver_of(case, proposal):
+    """Who approves the final response: the customer service lead where the remedy is above the handler's limit, and
+    otherwise the complaints handler named on the complaint."""
+    return LEAD if proposal == ABOVE else case["handler_id"]
+
+
+def checked_case(case, asked_for=""):
+    """The read of the complaint, held to the complaint asked for and to the parts the checks use. The system's rows, its
+    proposal, its dates and the approver it names must hang together; code works out no date and no limit itself."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    cid = case["id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    worked = case.get("added_by_the_company") if isinstance(case.get("added_by_the_company"), dict) else {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (cid, ", ".join(missing), NOTHING))
+    faults = []
+    rows = worked["rule_measures"]
+    if not isinstance(rows, list) or not rows:
+        faults.append("the system gave no rows")
+        rows = []
+    for row in rows:
+        row = row if isinstance(row, dict) else {}
+        name = _plain(row.get("item")) or "(no name)"
+        if row.get("standing") not in MARKS:
+            faults.append('the row %s has the standing "%s", which is not a mark' % (name, row.get("standing")))
+        if not _plain(row.get("sentence")) or not _plain(row.get("rule")):
+            faults.append("the row %s has no sentence or no rule" % name)
+        if row.get("standing") == "control point" and "names the record" not in str(row.get("sentence")):
+            faults.append("the control point row %s does not say that it names the records only" % name)
+    if worked["proposal_the_rules_give"] != proposal_of(rows):
+        faults.append('the proposal "%s" is not the one the marks give, "%s"' % (worked["proposal_the_rules_give"],
+                                                                                 proposal_of(rows)))
+    if worked["proposal_the_rules_give"] in TO_APPROVE and worked["approver"] != approver_of(case, worked["proposal_the_rules_give"]):
+        faults.append("the system names %s to approve, and the proposal is for %s" % (
+            worked["approver"], approver_of(case, worked["proposal_the_rules_give"])))
+    if (worked["dates"] or {}).get("final_response_due") != worked["final_response_due"]:
+        faults.append("the final response due of the dates is not the one of the complaint")
+    if "Meridia Trade Disputes Service" not in str(worked["referral_wording"]):
+        faults.append("the system gave no referral wording")
+    letter = case["letter"] if isinstance(case["letter"], dict) else {}
+    if letter.get("id") != case["letter_id"] or not _plain(letter.get("text")):
+        faults.append("the letter %s is not in the read" % case["letter_id"])
+    if faults:
+        raise SystemExit("The system's read of %s does not hang together: %s. %s" % (cid, "; ".join(faults), NOTHING))
+    return case
+
+
+def parse_answer(answer, who="the reader"):
+    """A model agent's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it,
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif isinstance(node, bool) or node is None:
+        return
+    else:
+        yield str(node)
+
+
+def sources_of(case):
+    """The text of every record the read holds, by id: the complaint as logged, its letter, its ticket, and each of the
+    customer's records (orders, the delivery note of each order, tickets, calls, chats, emails, refund requests)."""
+    index = {}
+
+    def add(record_id, values):
+        index.setdefault(record_id, []).extend(_norm(v) for v in _strings(values))
+
+    add(case["id"], {k: v for k, v in case.items() if k in ("id", "ticket_id", "received_at", "channel", "remedy")})
+    add(case["letter"]["id"], case["letter"])
+    if isinstance(case.get("ticket"), dict):
+        add(case["ticket"]["id"], case["ticket"])
+    for kind in RECORD_LISTS:
+        for record in (case["customer_records"] or {}).get(kind) or []:
+            if record.get("id") not in index:
+                add(record["id"], record)
+            note = record.get("delivery_note") if kind == "orders" else None
+            if isinstance(note, dict) and note.get("id"):
+                add(note["id"], [note, record["id"], record.get("proof_of_delivery")])
+    return index
+
+
+def _quoted(quote, texts):
+    bare = _bare(quote)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _figures(text):
+    """The dates (day, month, year or None), times (HH:MM) and other figures a text gives. Ids are not figures."""
+    text = re.sub(ANY_ID, " ", _norm(text))
+    dates, times = set(), set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    for found in TIME.finditer(text):
+        times.add("%02d:%s" % (int(found.group(1)), found.group(2)))
+    text = TIME.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, times, numbers
+
+
+def _unfound(text, texts):
+    """The dates, times and figures of a text that none of the texts holds, as written in the text."""
+    dates, times, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_times = set().union(*(h[1] for h in held)) if held else set()
+    held_numbers = set().union(*(h[2] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += sorted(t for t in times if t not in held_times)
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
+
+
+def _ids(value):
+    return [_plain(x).upper() for x in (value if isinstance(value, list) else [value] if value else [])]
+
+
+def check_reading(case, reading):
+    """The complaint reader's answer held to the letter and the records. Each point quotes the letter word for word;
+    each record it rests on is one the read holds, and each id it names that the system does not hold is one the read
+    does not hold; the words it gives from a record are in that record; a point found rests on a record and quotes it;
+    a point that names a record not held is nothing found (CM-4); the remedy is the one the register logs. Gives the
+    points as checked and the remedy, or stops before anything is written."""
+    case = _loaded(case)
+    answer, cid, index = parse_answer(reading, "the reader"), case["id"], sources_of(case)
+    letter = [_norm(case["letter"]["text"])]
+    if _plain(answer.get("outcome")).lower() != "read":
+        raise SystemExit("The reader did not read the letter of %s: %s %s"
+                         % (cid, _sentence(answer.get("note") or "it gave no reason"), NOTHING))
+    faults = []
+    if _bare(answer.get("complaint")).upper() != cid:
+        faults.append("the reading is of %s, not %s" % (_plain(answer.get("complaint")) or "no complaint", cid))
+    points = answer.get("points")
+    if not isinstance(points, list) or not points:
+        raise SystemExit("The reader found no point in the letter of %s. %s" % (cid, NOTHING))
+    kept = []
+    for n, p in enumerate(points, start=1):
+        p = p if isinstance(p, dict) else {}
+        label = "point %d" % n
+        if p.get("number") != n:
+            faults.append("%s is numbered %s" % (label, _plain(p.get("number")) or "nothing"))
+        quote = _bare(p.get("quote"))
+        if not quote:
+            faults.append("%s quotes nothing from the letter" % label)
+        elif not _quoted(quote, letter):
+            faults.append('the words "%s" of %s are not in the letter %s' % (quote, label, case["letter_id"]))
+        records, not_held = _ids(p.get("records")), _ids(p.get("missing"))
+        for rid in records:
+            if not re.match(RECORD_ID, rid):
+                faults.append("%s names %s, which is not a record id" % (label, rid or "an empty record"))
+            elif rid not in index:
+                faults.append("%s rests on %s, which is not a record the read holds" % (label, rid))
+        for rid in not_held:
+            if rid in index:
+                faults.append("%s gives %s as not held, and the read holds it" % (label, rid))
+            elif rid not in re.findall(ANY_ID, letter[0]):
+                faults.append("%s gives %s as not held, and the letter does not name it" % (label, rid))
+        words = []
+        for item in p.get("evidence") or []:
+            item = item if isinstance(item, dict) else {}
+            rid, said = _plain(item.get("record")).upper(), _bare(item.get("words"))
+            if rid not in records:
+                faults.append("%s gives words from %s, which is not one of the records it rests on" % (label, rid or "no record"))
+            elif not _quoted(said, index[rid]):
+                faults.append('the words "%s" that %s gives from %s are not in %s' % (said, label, rid, rid))
+            else:
+                words.append({"record": rid, "words": said})
+        mark = _plain(p.get("mark")).lower()
+        if mark not in POINT_MARKS:
+            faults.append('%s has the mark "%s", which is not found or nothing found' % (label, _plain(p.get("mark"))))
+        elif mark == "found" and not words:
+            faults.append("%s is marked found and gives no words from a record that holds it" % label)
+        elif mark == "found" and not_held:
+            faults.append("%s names %s, which the system does not hold, and is marked found" % (label, ", ".join(not_held)))
+        summary = _plain(p.get("summary"))
+        for figure in _unfound(summary, letter + [t for rid in records if rid in index for t in index[rid]]):
+            faults.append('%s gives "%s" in its summary, which neither the letter nor its records hold' % (label, figure))
+        kept.append({"number": n, "quote": quote, "summary": summary, "records": records, "missing": not_held,
+                     "evidence": words, "mark": mark})
+    remedy = answer.get("remedy") if isinstance(answer.get("remedy"), dict) else {}
+    logged = case["remedy"] or {}
+    amount = remedy.get("amount")
+    if logged.get("kind") == "goodwill credit":
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool) or round(float(amount), 2) != round(float(logged["amount"]), 2):
+            faults.append("the reader gives the remedy as %s, and the register logs a goodwill credit of %s"
+                          % (_plain(amount) or "nothing", money(logged["amount"])))
+        if not _quoted(remedy.get("quote"), letter):
+            faults.append("the words of the remedy are not in the letter %s" % case["letter_id"])
+        elif float(logged["amount"]) not in _figures(remedy.get("quote"))[2]:
+            faults.append("the words of the remedy do not give %s" % money(logged["amount"]))
+    elif amount not in (None, 0, 0.0, ""):
+        faults.append("the reader gives a remedy of %s, and the register logs none" % _plain(amount))
+    if faults:
+        raise SystemExit("The reading of the letter of %s was refused: %s. %s" % (cid, "; ".join(faults), NOTHING))
+    return {"complaint": cid, "letter": case["letter_id"], "points": kept,
+            "remedy": {"kind": logged.get("kind") or "none", "amount": logged.get("amount"),
+                       "quote": _bare(remedy.get("quote")) if logged.get("kind") == "goodwill credit" else ""}}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = checked_case({{n_get_complaint_response}}, "$n_find_the_complaint.result")
+reading = r'''$n_complaint_reader.text'''
+print(json.dumps(check_reading(case, reading)), end="")
