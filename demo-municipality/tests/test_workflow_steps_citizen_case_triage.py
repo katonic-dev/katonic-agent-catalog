@@ -77,26 +77,36 @@ def as_text(answer) -> str:
     return "Here is the triage.\n```json\n%s\n```" % json.dumps(answer)
 
 
-def ct_run(client, mid: str, answer=None):
-    """One run of the workflow on this authority: steps 2 to 10 of workflow/README.md, the agent step played by answer."""
+UNCHANGED = "unchanged"
+
+
+def ct_run(client, mid: str, answer=None, second=None):
+    """One run of the workflow on this authority: steps 2 to 12 of workflow/README.md, the first agent step played by
+    answer and the second by second. With no second given, the second reply is the one the instructions ask for: the
+    one word unchanged where the first answer passed, else the first answer again, unmended."""
     s = step(CT)
     asked = s.find_message_id("Triage inbound message %s." % mid)
     message_read = read(client, "/cases/inbound-messages/%s" % asked)
     services = read(client, "/cases/services")
     text = as_text(canned(mid) if answer is None else answer)
-    question = json.loads(json.dumps(s.route_question(s.check_answer(text, message_read, services, asked))))
+    first = json.loads(json.dumps(s.first_check(text, message_read, services, asked)))
+    if second is None:
+        second = UNCHANGED if first["passed"] else text
+    elif not isinstance(second, str):
+        second = as_text(second)
+    question = json.loads(json.dumps(s.route_question(s.final_answer(text, second, message_read, services, asked))))
     routes = client.post("/cases/inbound-messages/%s/routes" % asked, headers=H,
                          json={k: v for k, v in question.items() if k != "message_id"}).json()
-    body = json.loads(json.dumps(s.draft_body(s.check_answer(text, message_read, services, asked), routes)))
+    body = json.loads(json.dumps(s.draft_body(s.final_answer(text, second, message_read, services, asked), routes)))
     saved = save(client, "/cases/inbound-messages/%s/triages" % asked, body, "message_id")
     return message_read, body, saved, s.render_reply(message_read, body, saved)
 
 
-def stops(client, mid: str, answer) -> str:
+def stops(client, mid: str, answer, second=None) -> str:
     """The sentence the run stops with, before anything is saved."""
     before = read(client, "/cases/inbound-messages/%s/triages" % mid)["count"]
     with pytest.raises(SystemExit) as stopped:
-        ct_run(client, mid, answer)
+        ct_run(client, mid, answer, second)
     assert read(client, "/cases/inbound-messages/%s/triages" % mid)["count"] == before, "a draft was saved"
     return str(stopped.value)
 
@@ -146,9 +156,12 @@ def test_ct_nothing_connected_stops_at_the_check_and_saves_nothing(authority):
     sentence = ("The authority's case system is not connected to this agent right now, so the message cannot be read "
                 "and nothing was triaged or saved.")
     message_read = read(authority, "/cases/inbound-messages/MSG-7101")
+    services = read(authority, "/cases/services")
+    first = s.first_check(sentence, message_read, services, "MSG-7101")
+    assert first["passed"] is False and first["faults"] == ["The answer is not one valid JSON object."]
     with pytest.raises(SystemExit) as stopped:
-        s.check_answer(sentence, message_read, read(authority, "/cases/services"), "MSG-7101")
-    assert "not answer with one JSON object" in str(stopped.value)
+        s.final_answer(sentence, sentence, message_read, services, "MSG-7101")
+    assert "after a second reading: the answer is not one valid JSON object" in str(stopped.value)
 
 
 # ---------------------------------------------------------------- one wrong answer of each kind
@@ -255,10 +268,87 @@ def test_ct_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     routes = authority.post("/cases/inbound-messages/%s/routes" % mid, headers=H,
                             json={k: v for k, v in question.items() if k != "message_id"}).json()
     values = {"find_the_message": mid, "get_inbound_message": message_read, "list_services": services,
-              "triage_reader": text, "work_out_message_routes": routes, "build_the_draft": json.dumps(body),
-              "save_message_triage": saved, "trigger.message_id": ""}
+              "triage_reader": text, "triage_reader_second_reading": UNCHANGED, "work_out_message_routes": routes,
+              "build_the_draft": json.dumps(body), "save_message_triage": saved, "trigger.message_id": ""}
     for as_json in (False, True):
         assert run(pasted(files["1"], "Triage inbound message %s." % mid, values, as_json)) == mid
-        assert json.loads(run(pasted(files["2"], "", values, as_json))) == json.loads(json.dumps(question))
-        assert json.loads(run(pasted(files["3"], "", values, as_json))) == body
-        assert run(pasted(files["4"], "", values, as_json)) == reply
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == s.first_check(text, message_read, services, mid)
+        assert json.loads(run(pasted(files["3"], "", values, as_json))) == json.loads(json.dumps(question))
+        assert json.loads(run(pasted(files["4"], "", values, as_json))) == body
+        assert run(pasted(files["5"], "", values, as_json)) == reply
+    # a first answer with a fault: step 6 hands it back, and steps 8 and 10 take the second answer
+    a = canned(mid)
+    a["findings"][1]["quote"] = a["findings"][1]["quote"] + " and more"
+    values.update(triage_reader=as_text(a), triage_reader_second_reading=text)
+    first = json.loads(run(pasted(files["2"], "", values, True)))
+    assert first["passed"] is False and "Your answer was refused for these faults:" in first["message"]
+    assert json.loads(run(pasted(files["3"], "", values, True))) == json.loads(json.dumps(question))
+
+
+# ---------------------------------------------------------------- the second reading
+def saved_rows(client, mid: str) -> list:
+    return read(client, "/cases/inbound-messages/%s/triages" % mid)["items"][-1]["rows"]
+
+
+def test_ct_a_first_answer_that_passed_asks_for_the_one_word_unchanged(authority):
+    s = step(CT)
+    mid = "MSG-7101"
+    message_read = read(authority, "/cases/inbound-messages/%s" % mid)
+    first = s.first_check(as_text(canned(mid)), message_read, read(authority, "/cases/services"), mid)
+    assert first == {"passed": True, "faults": [], "message": s.NO_FAULT}
+    assert "unchanged" in s.NO_FAULT and "no look-ups" in s.NO_FAULT
+
+
+def test_ct_a_first_answer_that_passed_is_used_whatever_the_second_reply_says(authority):
+    mid = "MSG-7103"
+    *_, plain, _, reply = ct_run(authority, mid)
+    for second in ("unchanged", "Unchanged.", "", "Here is a new answer: {not json", as_text({"message": mid, "matters": [],
+                                                                                              "findings": []})):
+        *_, body, _, again = ct_run(authority, mid, None, second)
+        assert body == plain and again.split("Saved:")[0] == reply.split("Saved:")[0]
+
+
+def a_fault_of_each_kind():
+    """A first answer with each fault the real runs showed, by the message it is about, and what the check names."""
+    def dots(a):
+        a["findings"][1]["quote"] = "our recycling bin ... 26 November"
+    def no_code(a):
+        [f for f in a["findings"] if f["mark"] == "detail missing"][0]["detail"] = ""
+    def year(a):
+        a["findings"][1]["finding"] = "The bin was not emptied on 26 November 2025."
+    def not_exact(a):
+        a["findings"][1]["quote"] = "our recycling bin was not collected on 26 November"
+    return [("MSG-7101", dots, "is not in MSG-7101"), ("MSG-7102", no_code, "is marked detail missing and names no detail"),
+            ("MSG-7101", year, "the figure 2025"), ("MSG-7101", not_exact, "is not in MSG-7101")]
+
+
+@pytest.mark.parametrize("mid,fault,named", a_fault_of_each_kind(), ids=["three dots", "no detail code", "a year", "not exact"])
+def test_ct_a_fault_mended_in_the_second_reading_is_saved_from_the_second_answer(authority, mid, fault, named):
+    s = step(CT)
+    a = wrong(mid)
+    fault(a)
+    message_read = read(authority, "/cases/inbound-messages/%s" % mid)
+    first = s.first_check(as_text(a), message_read, read(authority, "/cases/services"), mid)
+    assert first["passed"] is False and any(named in f for f in first["faults"]), first["faults"]
+    message = first["message"]
+    lines = message.splitlines()
+    assert lines[0] == "Triage inbound message %s." % mid and lines[2] == "Your answer was refused for these faults:"
+    assert lines[3].startswith("- ") and "Your answer was:" in lines
+    assert as_text(a) in message and message.endswith(s.REPAIR)
+    mended = wrong(mid)
+    mended["findings"][0]["finding"] = "One resident of the register fits the sender, read again."
+    *_, body, saved, reply = ct_run(authority, mid, a, mended)
+    assert saved["applied"] is True and body["proposal"] == ANSWERS[mid]["proposal"]
+    assert saved_rows(authority, mid)[0]["finding"] == "One resident of the register fits the sender, read again."
+
+
+def test_ct_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(authority):
+    a = wrong()
+    a["findings"][1]["quote"] = "our recycling bin ... 26 November"
+    b = wrong()
+    b["findings"][1]["finding"] = "The bin was not emptied on 26 November 2025."
+    said = stops(authority, "MSG-7101", a, b)
+    assert "refused after a second reading" in said and "the figure 2025" in said and "Nothing was saved." in said
+    assert "..." not in said  # the fault named is the second answer's, not the first's
+    said = stops(authority, "MSG-7101", a, "unchanged")
+    assert "after a second reading: the answer is not one valid JSON object" in said

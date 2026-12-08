@@ -1,7 +1,8 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a message arriving in the
 # authority's inbox can start it. It is the graph of workflow/ (see workflow/README.md): Tool steps read the message and
 # the services, an Agent step hands the reading to the published triage reader, Code steps check its answer against the
-# message as read, a Tool step asks the case system for the route and due date of each matter, and the draft is saved.
+# message as read, a second Agent step hands any faults back to it once for a second reading and the same check decides,
+# a Tool step asks the case system for the route and due date of each matter, and the draft is saved.
 # Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Citizen Case Triage
 agent: citizen-case-triage
@@ -17,11 +18,12 @@ form:
   - {id: message_id, label: Inbound message, kind: text, required: true, example: MSG-0000}
 message: "Triage inbound message {{message_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result: workflow              # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 checks_on_a_cluster:
   - Started five times for each right-answer test of tests.yaml (MSG-7101 to MSG-7112). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on an inbound message, and the message is still unsorted. No service request is opened.
   - The trace of the agent step lists the look-ups the triage reader chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
   - Started with MSG-7199. The run ends at the step that reads the message, with the system's own words, and nothing is saved.
   - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same message.
   - The workflow's result is the last Code step's text, word for word.
