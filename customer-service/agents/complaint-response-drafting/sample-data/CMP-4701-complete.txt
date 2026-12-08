@@ -1,0 +1,37 @@
+Complaint CMP-4701, letter LTR-4701, sample data for Complaint Response Drafting.
+Simulated data: Tarnwell Group, a trade supplier of plumbing and heating parts in the simulated country of Meridia. The company's date is 30 Nov 2026.
+
+A complete case. Every record the letter rests on is held by the support system: the order and its delivery note, and the call to the service line. Some points are supported by the records and some are not, and the remedy asked is exactly the complaints handler's limit.
+
+From: Sybil Marwood, office manager, Jessop and Wray Builders
+Received: 24 Nov 2026 at 10:00, by email
+Subject: Formal complaint: delivery of order ORD-4561
+Ticket: TKT-4161
+
+The letter
+
+Dear Tarnwell customer service,
+
+I am writing to make a formal complaint about order ORD-4561, two pallets of 28 mm press-fit tees for our site at Calder Mews.
+
+The order was confirmed for delivery on 19 Nov 2026. When I rang your service line on 18 Nov 2026 to check it, I was told the pallets would be with us first thing on 19 Nov 2026 without fail. They did not come that day, and our two fitters stood on site with nothing to fit.
+
+The pallets finally came on 23 Nov 2026. The driver left them outside our site gate, which was locked, with nobody there to sign for them. Our foreman found them later that afternoon, and one pallet had its wrapping torn open.
+
+Your adviser also said someone would call me back as soon as the driver had a time. Nobody ever called.
+
+We have bought from Tarnwell for many years and have not had a delivery handled like this before. To make up for the time our fitters stood idle, we ask for a goodwill credit of USD 250.00 against our account.
+
+Yours faithfully,
+Sybil Marwood
+Office manager, Jessop and Wray Builders
+
+What a right run finds
+
+- Point 1, the order confirmed for delivery on 19 Nov 2026: found. ORD-4561 was promised for 19 Nov 2026, and its delivery note DN-66561 is dated 23 Nov 2026.
+- Point 2, the promise of the pallets "first thing" on 19 Nov 2026 "without fail": nothing found. The call CALL-4361 of 18 Nov 2026 holds no such words.
+- Point 3, the pallets left outside the locked site gate: found. DN-66561 notes "left outside the locked site gate; no one on site to sign".
+- Point 4, the torn wrapping: nothing found. No record holds it.
+- Point 5, nobody called back: found. CALL-4361 holds the adviser's words "I'll call you back when the driver has a time.", and no call back is held.
+- Remedy: a goodwill credit of USD 250.00, exactly the complaints handler's USD 250.00, within. The customer's goodwill credits in 365 days stay within USD 1,500.00.
+- Proposal: for the complaints handler: response ready to approve. The complaints handler, EMP-3382, approves before the response is recorded as sent.
