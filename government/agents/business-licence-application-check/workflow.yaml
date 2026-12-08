@@ -1,9 +1,11 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a business licence application
 # that is submitted can start it. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the
 # application with the words of its documents, an Agent step hands the documents to the published document reader, a
-# Code step holds its facts to the words, a Tool step asks the licensing system for the dates, windows and fees, an
+# Code step holds its facts to the words, a second Agent step hands any faults back to the reader once and the same
+# check decides, a Tool step asks the licensing system for the dates, windows and fees, an
 # Agent step hands the facts to the published records and rules checker, a Code step holds its finding to the records
-# and the figures, and the draft is saved.
+# and the figures, a second Agent step hands any faults back to the checker once and the same check decides, and the
+# draft is saved.
 # Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Business Licence Application Check
 agent: business-licence-application-check
@@ -19,11 +21,12 @@ form:
   - {id: application_id, label: Licence application, kind: text, required: true, example: LAP-0000}
 message: "Check licence application {{application_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+result: workflow              # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 checks_on_a_cluster:
   - Started five times for each right-answer test of tests.yaml (LAP-5101 to LAP-5105 and LAP-5121 to LAP-5124). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on a licence application, and the status of the application is still awaiting check.
   - The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
   - Started with LAP-5199. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same application.
   - The workflow's result is the last Code step's text, word for word.

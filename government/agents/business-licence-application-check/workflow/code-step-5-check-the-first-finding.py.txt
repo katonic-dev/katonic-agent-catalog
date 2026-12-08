@@ -1,0 +1,346 @@
+# Business Licence Application Check, Code step 5: run the whole check of the finding on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading. The same text as checked_file and first_finding_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:LAP-\d{4}|LAD-\d{4}-\d{1,2}|BUS-\d{4}|RES-\d{4}|PRM-\d{4}|OWE-\d{4}|LIC-\d{4}|INR-\d{4}"
+                       r"|HC-\d{4}-[A-Z]|LR-[1-9])$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("met", "not met", "disagree", "rules silent")
+DIFFER = "The reading and the sum differ."
+RULE_TITLES = {"LR-1": "Documents held and in date", "LR-2": "The zone allows the activity", "LR-3": "Heritage consent",
+               "LR-4": "The applicant is the owner", "LR-5": "No money owed past due",
+               "LR-6": "No revocation in 24 months", "LR-7": "A passed inspection in 12 months", "LR-8": "The fee",
+               "LR-9": "The premises"}
+FOOD = "food business licence"
+KINDS = (FOOD, "general trading licence", "light industrial licence")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the documents or the records "
+          "again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("id", "status", "submitted_written_out", "business_id", "business_name", "applicant_resident_id",
+             "applicant_name", "licence_kind", "activity", "premises_id", "premises_address", "premises_described",
+             "floor_area_sqm", "fee_paid_usd", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the licence application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def checker_message(checked):
+    """The message the records and rules checker is handed: the application form and the facts that were held."""
+    checked = _loaded(checked)
+    if not isinstance(checked, dict) or not checked.get("message"):
+        raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
+    return checked["message"]
+
+
+def _held_ids(file, figures):
+    seen = figures.get("records_read") or {}
+    ids = {file["id"], file["business_id"], file["applicant_resident_id"], file["premises_id"]}
+    ids |= {d["document_id"] for d in file["documents"]} | set(RULE_TITLES)
+    for key in ("business_id", "owner_resident_id", "business_premises_id", "premises_named"):
+        ids.add(seen.get(key))
+    for key in ("licences", "inspections", "money_owed"):
+        ids |= set(seen.get(key) or [])
+    ids |= {c.get("reference") for c in seen.get("heritage_consents") or [] if isinstance(c, dict)}
+    return {x for x in ids if x}
+
+
+def _records(file, checked, figures):
+    """The text of each record the check may name, by id, so that a figure in a finding can be held to it."""
+    out = {}
+
+    def add(ident, value):
+        out.setdefault(ident, []).append(json.dumps(value, ensure_ascii=False))
+
+    form = {k: v for k, v in file.items() if k != "documents"}
+    add(file["id"], form)
+    add(file["id"], figures.get("fees"))
+    add(file["id"], figures.get("rooms"))
+    for d in checked["documents"]:
+        add(d["document"], d["facts"])
+    for d in figures.get("documents") or []:
+        add(d["document_id"], d)
+    for r in figures.get("rooms") or []:
+        add(r["document_id"], r)
+    for r in (figures.get("fees") or {}).get("readings") or []:
+        for ident in re.findall(r"LAD-\d{4}-\d{1,2}", r.get("by", "")):
+            add(ident, r)
+    for o in figures.get("money_owed") or []:
+        add(o["id"], o)
+    for c in (figures.get("records_read") or {}).get("heritage_consents") or []:
+        if isinstance(c, dict) and c.get("reference"):
+            add(c["reference"], c)
+    for part in ("revocations", "inspections"):
+        for x in (figures.get(part) or {}).get("items") or []:
+            add(x["id"], x)
+    return out
+
+
+def _rule_figures(rule, figures):
+    """The figures a rule turns on as a whole: the windows, the debts, the documents' dates, the fee table."""
+    part = {"LR-1": figures.get("documents"), "LR-5": figures.get("money_owed"), "LR-6": figures.get("revocations"),
+            "LR-7": figures.get("inspections"), "LR-8": figures.get("fees")}.get(rule)
+    return [json.dumps([figures.get("day_of_the_check"), figures.get("day_of_the_check_iso"), part], ensure_ascii=False)]
+
+
+def system_marks(file, figures):
+    """What the system's figures say of the rules that turn on a date or a fee, with the system's sentences. A rule whose
+    standing is not settled by a figure alone is left out."""
+    kind = file["licence_kind"]
+    out = {}
+    late = [d for d in figures.get("documents") or [] if d.get("in_date") is False]
+    if kind in KINDS and late:
+        out["LR-1"] = ("not met", " ".join(d["sentence"] for d in late))
+    past = [o for o in figures.get("money_owed") or [] if o.get("past_due")]
+    out["LR-5"] = (("not met", " ".join(o["sentence"] for o in past)) if past else
+                   ("met", "No money owed by the business or its owner is past its due date."))
+    inside = [x for x in (figures.get("revocations") or {}).get("items") or [] if x.get("inside_the_window")]
+    out["LR-6"] = (("not met", " ".join(x["sentence"] for x in inside)) if inside else
+                   ("met", "No licence of the owner was revoked inside the window of 24 months."))
+    if kind == FOOD and file["premises_id"]:
+        passed = [x for x in (figures.get("inspections") or {}).get("items") or []
+                  if x.get("inside_the_window") and x.get("outcome") == "passed"]
+        out["LR-7"] = (("met", passed[0]["sentence"]) if passed else
+                       ("not met", "No passed inspection of %s falls inside the window of 12 months." % file["premises_id"]))
+    elif kind in KINDS and kind != FOOD:
+        out["LR-7"] = ("met", "LR-7 asks for an inspection only for a food business licence.")
+    elif kind not in KINDS:
+        out["LR-7"] = ("rules silent", "The rules name no licence kind called %s." % kind)
+    fees = figures.get("fees") or {}
+    readings = fees.get("readings") or []
+    if not fees.get("in_the_fee_table"):
+        out["LR-8"] = ("rules silent", fees.get("sentence") or "The fee table names no such licence kind.")
+    elif readings:
+        said = " ".join(r["sentence"] for r in readings)
+        if len({r["fee_usd"] for r in readings}) > 1:
+            out["LR-8"] = ("disagree", said)
+        else:
+            out["LR-8"] = ("met" if readings[0]["fee_usd"] == fees.get("fee_paid_usd") else "not met", said)
+    return out
+
+
+def finding_faults(file, checked, answer, figures):
+    """The checker's answer held to the records: the application is the one read; every rule LR-1 to LR-9 is answered
+    once; every mark is one of the four; every source is a well formed id the system returned in this run; every quote
+    is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
+    system's figures for the rule, and every figure in a question in the run's reads. A mark on a date or fee rule that
+    the system's figures contradict is not a fault: the row is marked disagree and says that the reading and the sum
+    differ, for the officer. Gives the rows in order and the questions, or None, and the list of faults, each a short
+    sentence. It stops nothing on a fault of the answer: the caller decides. Figures for another application stop the
+    run: a second reading cannot mend them."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The check of the rules")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
+    records, sums = _records(file, checked, figures), system_marks(file, figures)
+    faults, rows = [], {}
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the check is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("rules")
+    if not isinstance(given, list):
+        faults.append("the check must give the rules as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        rule = _bare(item.get("rule")).upper()
+        if rule not in RULE_TITLES:
+            faults.append("%s is not a licence rule" % (rule or "a row with no rule"))
+            continue
+        if rule in rows:
+            faults.append("%s is answered twice" % rule)
+            continue
+        mark = _bare(item.get("mark")).lower().replace("_", " ")
+        finding = _plain(item.get("finding"))
+        here = []
+        if mark not in MARKS:
+            here.append("the mark of %s is %s, which is not one of the four" % (rule, _plain(item.get("mark")) or "empty"))
+        if not finding:
+            here.append("%s has no finding" % rule)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % rule)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (rule, s))
+            elif s not in held:
+                here.append("%s names %s, which the system does not hold for this application" % (rule, s))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            did = _bare(q.get("document")).upper()
+            if did not in texts:
+                here.append("%s quotes %s, which is not a document of %s" % (rule, did or "no document", file["id"]))
+            elif not _in(q.get("words"), texts[did]):
+                here.append("a quote of %s is not in %s" % (rule, did))
+            else:
+                quotes.append({"source": did, "words": _bare(q["words"])})
+        if not here:
+            known = [q["words"] for q in quotes] + _rule_figures(rule, figures)
+            for s in sources:
+                known += records.get(s, [])
+            dates, numbers = figures_in(" ".join(known))
+            said_dates, said_numbers = figures_in(finding)
+            stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+            if stray:
+                here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
+        if here:
+            faults += here
+            rows[rule] = None
+            continue
+        row = {"rule": "%s %s" % (rule, RULE_TITLES[rule]), "finding": _sentence(finding), "sources": sources,
+               "quotes": quotes, "mark": mark}
+        if rule in sums and sums[rule][0] != mark:
+            row["finding"] = "%s The reading marks %s %s: %s The system's figures give %s: %s" % (
+                DIFFER, rule, mark, _sentence(finding), sums[rule][0], _sentence(sums[rule][1]))
+            row["mark"], row["differs"] = "disagree", True
+        rows[rule] = row
+    faults += ["%s is missing" % r for r in RULE_TITLES if r not in rows]
+    questions = []
+    if isinstance(answer.get("questions"), list):
+        everything = figures_in(" ".join(sum(records.values(), [])) + json.dumps(figures) + " ".join(texts.values()))
+        for q in answer["questions"]:
+            q = _plain(q)
+            if not q:
+                continue
+            d, n = figures_in(q)
+            if d - everything[0] or n - everything[1]:
+                faults.append("a question for the applicant gives a figure found in no record of the run")
+            questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"rows": [rows[r] for r in RULE_TITLES], "questions": questions}, []
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_finding_check(file, checked, answer, figures):
+    """The first check of the records and rules checker's answer: the whole check of the finding. A fault does not stop
+    the run: it is named and handed back to the checker for a second reading, with the message it was first handed."""
+    _, faults = finding_faults(file, checked, answer, figures)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(checker_message(checked), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_licence_application_file}}, "$n_find_the_application.result")
+checked = r'''$n_check_the_facts.result'''
+figures = {{n_work_out_licence_figures}}
+answer = r'''$n_records_and_rules_checker.text'''
+print(json.dumps(first_finding_check(file, checked, answer, figures)), end="")

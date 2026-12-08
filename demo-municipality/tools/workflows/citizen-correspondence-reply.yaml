@@ -33,32 +33,65 @@ nodes:
     display_name: Reply drafter
     message: Draft the reply to service request $n_find_the_request.result.
     timeout_s: 240
-  - id: n_hand_on_the_draft
+  - id: n_check_the_first_draft
     kind: code
-    title: Hand on the draft
-    file: code-step-2-hand-on-the-draft.py.txt
-    does: hold the read to the request asked for, and print the drafter's sentences for the checker
-    runs: [checked_read, draft_for_checker]
+    title: Check the first draft
+    file: code-step-2-check-the-first-draft.py.txt
+    does: run the whole check of the draft on the drafter's first answer, and print whether it passed, its faults and the message of the drafter's second reading
+    runs: [checked_read, first_draft_check]
     tail: |
       case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
       answer = r'''$n_reply_drafter.text'''
-      print(json.dumps(draft_for_checker(case, answer)), end="")
+      print(json.dumps(first_draft_check(case, answer)), end="")
+  - id: n_reply_drafter_second_reading
+    kind: agent
+    title: Reply drafter, second reading
+    display_name: Reply drafter
+    message: $n_check_the_first_draft.json.message
+    timeout_s: 240
+  - id: n_hand_on_the_draft
+    kind: code
+    title: Hand on the draft
+    file: code-step-3-hand-on-the-draft.py.txt
+    does: take the drafter's first answer where it passed, else the second held to the same check, and print its sentences for the checker
+    runs: [checked_read, final_draft, draft_for_checker]
+    tail: |
+      case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
+      draft = final_draft(case, r'''$n_reply_drafter.text''', r'''$n_reply_drafter_second_reading.text''')
+      print(json.dumps(draft_for_checker(case, draft)), end="")
   - id: n_reply_checker
     kind: agent
     title: Reply checker
     display_name: Reply checker
     message: "Check each sentence of the draft reply to service request $n_find_the_request.result against the records. The draft: $n_hand_on_the_draft.result"
     timeout_s: 240
+  - id: n_check_the_first_verdicts
+    kind: code
+    title: Check the first verdicts
+    file: code-step-4-check-the-first-verdicts.py.txt
+    does: run the whole check of the verdicts on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [checked_read, final_draft, first_verdicts_check]
+    tail: |
+      case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
+      draft = final_draft(case, r'''$n_reply_drafter.text''', r'''$n_reply_drafter_second_reading.text''')
+      answer = r'''$n_reply_checker.text'''
+      print(json.dumps(first_verdicts_check(case, draft, answer)), end="")
+  - id: n_reply_checker_second_reading
+    kind: agent
+    title: Reply checker, second reading
+    display_name: Reply checker
+    message: $n_check_the_first_verdicts.json.message
+    timeout_s: 240
   - id: n_build_the_draft
     kind: code
     title: Build the draft
-    file: code-step-3-build-the-draft.py.txt
-    does: hold the draft and the checker's verdicts to the read, and print every field of the save
-    runs: [checked_read, check_draft, save_body]
+    file: code-step-5-build-the-draft.py.txt
+    does: take the answers each check passed, hold the draft and the verdicts, each quote of either, to the read again, and print every field of the save
+    runs: [checked_read, final_draft, final_verdicts, check_draft, save_body]
     tail: |
       case = checked_read({{n_get_reply_case}}, "$n_find_the_request.result")
-      draft = r'''$n_reply_drafter.text'''
-      verdicts = r'''$n_reply_checker.text'''
+      draft = final_draft(case, r'''$n_reply_drafter.text''', r'''$n_reply_drafter_second_reading.text''')
+      verdicts = final_verdicts(case, draft, r'''$n_reply_checker.text''', r'''$n_reply_checker_second_reading.text''')
       print(json.dumps(save_body(case, check_draft(case, draft, verdicts))), end="")
   - id: n_save_case_reply
     kind: tool
@@ -70,7 +103,7 @@ nodes:
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-6-write-the-reply.py.txt
     does: write what the team leader reads once the system says the draft was saved
     runs: [render_reply]
     tail: |
@@ -81,7 +114,7 @@ nodes:
   - id: n_take_the_version
     kind: code
     title: Take the version
-    file: code-step-5-take-the-version.py.txt
+    file: code-step-7-take-the-version.py.txt
     does: the request and the version of the saved draft, for the send after an approval
     runs: [send_arguments]
     tail: |

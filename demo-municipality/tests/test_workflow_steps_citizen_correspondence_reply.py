@@ -160,7 +160,7 @@ def checked_by(answer, **marks):
     for x in answer["sentences"]:
         verdict, note = marks.get(x["number"], ("supported", ""))
         out.append({"number": x["number"], "verdict": verdict, "source": x["sources"][0] if verdict == "supported" else "",
-                    "quote": (x["quotes"] or [""])[0] if verdict == "supported" else "", "note": note})
+                    "quotes": x["quotes"][:1] if verdict == "supported" else [], "note": note})
     return {"request": answer["request"], "verdicts": out}
 
 
@@ -176,17 +176,44 @@ def the_read(client, rid):
     return s_.checked_read(read(client, "/cases/requests/%s/reply-case" % asked), asked)
 
 
-def cr_run(client, rid, answer=None, verdicts=None):
-    """One run of the code steps on this authority: find the id, read the case, check both answers and build the save,
-    save the draft, write what the team leader reads."""
+UNCHANGED = "unchanged"
+
+
+def second_of(first: dict, second):
+    """The reply of a second reading: as given, or where none is given, the one the instructions ask for: the one word
+    unchanged where the first answer passed, else the first answer again, unmended."""
+    if second is None:
+        return UNCHANGED if first["passed"] else None
+    return second if isinstance(second, str) else as_text(second)
+
+
+def cr_run(client, rid, answer=None, verdicts=None, second_draft=None, second_verdicts=None):
+    """One run of the code steps on this authority: find the id, read the case, check the drafter's first answer, take
+    the answer it passed or the second, hand it to the checker, check the checker's first answer, take the answer it
+    passed or the second, build the save, save the draft, write what the team leader reads."""
     s_ = step(CR)
     case = the_read(client, rid)
-    answer = answer or RIGHT[rid]
-    handed = s_.draft_for_checker(case, as_text(answer))  # what the checker is handed
-    verdicts = verdicts or checked_by(handed)
-    body = json.loads(json.dumps(s_.save_body(case, s_.check_draft(case, as_text(answer), json.dumps(verdicts)))))
+    first_draft = as_text(answer or RIGHT[rid])
+    first = json.loads(json.dumps(s_.first_draft_check(case, first_draft)))
+    second_draft = second_of(first, second_draft) or first_draft
+    chosen = s_.final_draft(case, first_draft, second_draft)
+    handed = s_.draft_for_checker(case, chosen)  # what the checker is handed
+    first_verdicts = json.dumps(verdicts or checked_by(handed))
+    first = json.loads(json.dumps(s_.first_verdicts_check(case, chosen, first_verdicts)))
+    second_verdicts = second_of(first, second_verdicts) or first_verdicts
+    taken = s_.final_verdicts(case, chosen, first_verdicts, second_verdicts)
+    body = json.loads(json.dumps(s_.save_body(case, s_.check_draft(case, chosen, taken))))
     saved = save(client, "/cases/requests/%s/reply-drafts" % rid, body, "request_id")
     return case, body, saved, s_.render_reply(case, body, saved)
+
+
+def stops(client, rid, answer=None, verdicts=None, second_draft=None, second_verdicts=None) -> str:
+    """The sentence a whole run stops with, and that nothing was saved."""
+    before = read(client, "/cases/requests/%s/reply-drafts" % rid)["count"]
+    with pytest.raises(SystemExit) as stop:
+        cr_run(client, rid, answer, verdicts, second_draft, second_verdicts)
+    assert read(client, "/cases/requests/%s/reply-drafts" % rid)["count"] == before, "a draft was saved"
+    return str(stop.value)
 
 
 def as_text(answer) -> str:
@@ -294,6 +321,29 @@ def test_cr_a_quote_is_held_with_its_end_marks_and_curly_quotes_stripped(authori
     assert step(CR).check_draft(case, answer, checked_by(answer))["sentences"][3]["quotes"][0] == "the waste is still there"
 
 
+def checked_with(rid, number, **verdict):
+    """The checker's answer on a right draft, with the verdict on one sentence given in its own shape."""
+    verdicts = checked_by(RIGHT[rid])
+    verdicts["verdicts"][number - 1] = {"number": number, "verdict": "supported", "source": rid, "note": "", **verdict}
+    return verdicts
+
+
+def test_cr_a_verdict_with_one_quote_for_each_field_it_rests_on_passes(authority):
+    verdicts = checked_with("REQ-6121", 1, quotes=["Missed bin collection", "19 Gull Terrace, Saltmarsh"])
+    *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts)
+    assert saved["applied"] is True and body["statements"][0]["verdict"] == "supported"
+    assert body["statements"][0]["checked_against"] == "REQ-6121"
+
+
+def test_cr_a_verdict_in_the_older_shape_with_one_quote_as_text_passes(authority):
+    verdicts = checked_with("REQ-6121", 1, quote="Missed bin collection")
+    *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts)
+    assert saved["applied"] is True and body["statements"][0]["verdict"] == "supported"
+    verdicts = checked_with("REQ-6121", 1, quote="Missed bin collection at 19 Gull Terrace")
+    assert 'the checker\'s words "Missed bin collection at 19 Gull Terrace" for sentence 1 are not in REQ-6121' in \
+        refused(authority, "REQ-6121", RIGHT["REQ-6121"], verdicts)
+
+
 # ---------------------------------------------------------------- wrong answers, each refused before the save
 
 def wrong(rid, at, **change):
@@ -308,6 +358,21 @@ def test_cr_a_quote_not_in_the_record_is_refused(authority):
         refused(authority, "REQ-6121", answer)
 
 
+def test_cr_a_verdict_whose_second_quote_is_not_in_the_record_is_refused(authority):
+    joined = "Missed bin collection My general waste bin was missed on the collection day. 19 Gull Terrace, Saltmarsh"
+    verdicts = checked_with("REQ-6121", 1, quotes=["Missed bin collection", joined])
+    message = refused(authority, "REQ-6121", RIGHT["REQ-6121"], verdicts)
+    assert 'the checker\'s words "%s" for sentence 1 are not in REQ-6121' % joined.rstrip(".") in message
+    assert 'the checker\'s words "Missed bin collection" for' not in message and "nothing was saved" in message
+
+
+def test_cr_a_quote_with_a_field_name_in_front_is_refused(authority):
+    answer = wrong("REQ-6121", 1, quotes=["service_request_id: REQ-6121", "address: 19 Gull Terrace, Saltmarsh"])
+    message = refused(authority, "REQ-6121", answer)
+    assert 'the words "service_request_id: REQ-6121" of sentence 1 are not in REQ-6121' in message
+    assert 'the words "address: 19 Gull Terrace, Saltmarsh" of sentence 1 are not in REQ-6121' in message
+
+
 def test_cr_a_date_or_a_figure_found_in_no_source_is_refused(authority):
     answer = wrong("REQ-6121", 3, text="Our record shows that the collections crew emptied your bin on 28 Nov 2026 at 11:20.")
     assert 'sentence 3 gives "28 Nov 2026", which none of its sources holds' in refused(authority, "REQ-6121", answer)
@@ -320,7 +385,7 @@ def test_cr_a_date_or_a_figure_found_in_no_source_is_refused(authority):
 def test_cr_a_sentence_the_checker_marked_not_supported_is_refused(authority):
     answer = RIGHT["REQ-6122"]
     verdicts = checked_by(answer)
-    verdicts["verdicts"][4] = {"number": 5, "verdict": "not supported", "source": "", "quote": "",
+    verdicts["verdicts"][4] = {"number": 5, "verdict": "not supported", "source": "", "quotes": [],
                                "note": "The record holds no reason either way."}
     assert "the checker marked sentence 5 not supported: The record holds no reason either way" in \
         refused(authority, "REQ-6122", answer, verdicts)
@@ -332,7 +397,7 @@ def test_cr_a_promise_is_refused(authority):
                                     ["my garden waste fee for this year is waived"]))
     answer["sentences"] = renumbered(answer["sentences"])
     verdicts = checked_by(answer)
-    verdicts["verdicts"][3].update({"verdict": "promise", "source": "", "quote": "", "note": "No record waives the fee."})
+    verdicts["verdicts"][3].update({"verdict": "promise", "source": "", "quotes": [], "note": "No record waives the fee."})
     message = refused(authority, "REQ-6128", answer, verdicts)
     assert "the checker marked sentence 4 a promise the record does not make: No record waives the fee" in message
     assert "nothing was saved" in message
@@ -383,7 +448,7 @@ def test_cr_other_faults_of_the_draft_or_the_verdicts_are_refused(authority):
     verdicts["verdicts"][0]["verdict"] = "looks fine"
     assert 'the verdict "looks fine", which is not on the list' in refused(authority, rid, RIGHT[rid], verdicts)
     verdicts = checked_by(RIGHT[rid])
-    verdicts["verdicts"][2]["quote"] = "Bin emptied by the night crew"
+    verdicts["verdicts"][2]["quotes"] = ["Bin emptied by the night crew"]
     assert "the checker's words" in refused(authority, rid, RIGHT[rid], verdicts)
 
 
@@ -391,7 +456,7 @@ def test_cr_an_answer_that_is_not_json_or_drafts_nothing_stops(authority):
     case = the_read(authority, "REQ-6121")
     with pytest.raises(SystemExit) as stop:
         step(CR).check_draft(case, "I could not draft this reply.", "{}")
-    assert "The answer of the drafter is not one JSON object" in str(stop.value)
+    assert "refused, so nothing was saved: the answer is not one JSON object" in str(stop.value)
     with pytest.raises(SystemExit) as stop:
         step(CR).check_draft(case, {"request": "REQ-6121", "outcome": "not done", "note": "Cannot send the reply.",
                                     "sentences": []}, "{}")
@@ -487,12 +552,118 @@ def test_cr_the_code_steps_pasted_as_text_give_what_step_py_gives(authority):
     handed = s_.draft_for_checker(case, text)
     verdicts = json.dumps(checked_by(handed))
     values = {"find_the_request": rid, "get_reply_case": read(authority, "/cases/requests/%s/reply-case" % rid),
-              "reply_drafter": text, "hand_on_the_draft": json.dumps(handed), "reply_checker": verdicts,
+              "reply_drafter": text, "reply_drafter_second_reading": UNCHANGED, "hand_on_the_draft": json.dumps(handed),
+              "reply_checker": verdicts, "reply_checker_second_reading": UNCHANGED,
               "build_the_draft": json.dumps(body), "save_case_reply": saved, "trigger.request_id": ""}
     for as_json in (False, True):
         assert run(pasted(files["1"], "Draft the reply to service request %s." % rid, values, as_json)) == rid
-        assert json.loads(run(pasted(files["2"], "", values, as_json))) == handed
-        assert json.loads(run(pasted(files["3"], "", values, as_json))) == body
-        assert run(pasted(files["4"], "", values, as_json)) == reply
-        assert json.loads(run(pasted(files["5"], "", values, as_json))) == {"request_id": rid,
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == {"passed": True, "faults": [],
+                                                                            "message": s_.NO_FAULT}
+        assert json.loads(run(pasted(files["3"], "", values, as_json))) == handed
+        assert json.loads(run(pasted(files["4"], "", values, as_json))) == {"passed": True, "faults": [],
+                                                                            "message": s_.NO_FAULT}
+        assert json.loads(run(pasted(files["5"], "", values, as_json))) == body
+        assert run(pasted(files["6"], "", values, as_json)) == reply
+        assert json.loads(run(pasted(files["7"], "", values, as_json))) == {"request_id": rid,
                                                                             "draft_version": saved["draft"]["version"]}
+    # first answers with a fault: each goes back to its own agent, and the later steps take the second answers
+    bad_draft = copy.deepcopy(RIGHT[rid])
+    bad_draft["sentences"][4]["quotes"] = ["Bin emptied on 26 Nov 2026 at 09:40 by the crew"]
+    bad_verdicts = checked_by(handed)
+    bad_verdicts["verdicts"].pop()
+    values.update(reply_drafter=as_text(bad_draft), reply_drafter_second_reading=text,
+                  reply_checker=json.dumps(bad_verdicts), reply_checker_second_reading=verdicts)
+    first = json.loads(run(pasted(files["2"], "", values, True)))
+    assert first["passed"] is False and first["message"].startswith("Draft the reply to service request %s." % rid)
+    assert json.loads(run(pasted(files["3"], "", values, True))) == handed
+    first = json.loads(run(pasted(files["4"], "", values, True)))
+    assert first["faults"] == ["The checker gives no verdict on sentence 8."]
+    assert json.loads(run(pasted(files["5"], "", values, True))) == body
+
+
+# ---------------------------------------------------------------- the second reading of each agent
+
+def test_cr_a_first_draft_that_passed_is_used_whatever_the_second_reply_says(authority):
+    *_, plain, _, reply = cr_run(authority, "REQ-6122")
+    for second in ("unchanged", "", "{broken", as_text(draft("REQ-6122", []))):
+        *_, body, _, again = cr_run(authority, "REQ-6122", second_draft=second, second_verdicts=second)
+        assert body == plain and again.split("Saved:")[0] == reply.split("Saved:")[0]
+
+
+def drafter_faults():
+    """A first draft with a fault of each kind the checks name, and the words of the fault."""
+    rid = "REQ-6121"
+    dots = wrong(rid, 3, quotes=["Bin emptied on 27 Nov 2026 ... inside the due date of 30 Nov 2026"])
+    year = wrong(rid, 3, text="Our record shows that the collections crew emptied your bin on 27 Nov 2025 at 11:20.")
+    no_part = copy.deepcopy(RIGHT[rid])
+    no_part["sentences"] = renumbered([x for x in no_part["sentences"] if x["part"] != "what happens next"])
+    return [(dots, "are not in REQ-6121"), (year, 'gives "27 Nov 2025"'),
+            (no_part, "reply has no sentence on what happens next")]
+
+
+@pytest.mark.parametrize("first, named", drafter_faults(), ids=["three dots", "a year", "a part missing"])
+def test_cr_a_draft_mended_in_the_second_reading_is_saved_from_the_second_answer(authority, first, named):
+    s_ = step(CR)
+    case = the_read(authority, "REQ-6121")
+    checked = s_.first_draft_check(case, as_text(first))
+    assert checked["passed"] is False and any(named in f for f in checked["faults"]), checked["faults"]
+    lines = checked["message"].splitlines()
+    assert lines[0] == "Draft the reply to service request REQ-6121." and lines[2] == "Your answer was refused for these faults:"
+    assert as_text(first) in checked["message"] and checked["message"].endswith(s_.REPAIR)
+    mended = copy.deepcopy(RIGHT["REQ-6121"])
+    mended["sentences"][1]["text"] = "Thank you for your email of 27 Nov 2026, which we have read."
+    *_, body, saved, reply = cr_run(authority, "REQ-6121", first, second_draft=mended)
+    assert saved["applied"] is True and "which we have read" in saved["draft"]["reply_text"]
+
+
+def test_cr_a_second_draft_that_still_has_a_fault_stops_the_run_and_names_it(authority):
+    first, _ = drafter_faults()[0]
+    second, _ = drafter_faults()[1]
+    said = stops(authority, "REQ-6121", first, second_draft=second)
+    assert "refused after a second reading" in said and 'gives "27 Nov 2025"' in said and "..." not in said
+    assert "refused after a second reading" in stops(authority, "REQ-6121", first, second_draft="unchanged")
+
+
+def test_cr_the_checker_is_handed_its_own_faults_with_its_task_and_its_first_answer(authority):
+    s_ = step(CR)
+    case = the_read(authority, "REQ-6121")
+    handed = s_.draft_for_checker(case, as_text(RIGHT["REQ-6121"]))
+    verdicts = checked_by(handed)
+    verdicts["verdicts"][2]["quotes"] = ["Bin emptied ... 11:20"]
+    first = s_.first_verdicts_check(case, RIGHT["REQ-6121"], json.dumps(verdicts))
+    assert first["faults"] == ['The checker\'s words "Bin emptied ... 11:20" for sentence 3 are not in REQ-6121.']
+    task = ("Check each sentence of the draft reply to service request REQ-6121 against the records. The draft: %s"
+            % json.dumps(handed))
+    assert first["message"].startswith(task + "\n\nYour answer was refused for these faults:\n- The checker")
+    assert json.dumps(verdicts) in first["message"] and first["message"].endswith(s_.REPAIR)
+    *_, body, saved, _ = cr_run(authority, "REQ-6121", verdicts=verdicts, second_verdicts=checked_by(handed))
+    assert saved["applied"] is True and all(x["verdict"] == "supported" for x in body["statements"])
+    said = stops(authority, "REQ-6121", verdicts=verdicts, second_verdicts=verdicts)
+    assert "verdicts on the draft reply to REQ-6121 were refused after a second reading" in said
+    assert "Bin emptied ... 11:20" in said
+
+
+def test_cr_a_sentence_the_checker_marks_not_supported_is_not_handed_back(authority):
+    s_ = step(CR)
+    case = the_read(authority, "REQ-6122")
+    verdicts = checked_by(RIGHT["REQ-6122"])
+    verdicts["verdicts"][4] = {"number": 5, "verdict": "not supported", "source": "", "quotes": [], "note": "No reason held."}
+    with pytest.raises(SystemExit) as stop:
+        s_.first_verdicts_check(case, RIGHT["REQ-6122"], json.dumps(verdicts))
+    assert "the checker marked sentence 5 not supported: No reason held" in str(stop.value)
+    assert "not supported" in stops(authority, "REQ-6122", verdicts=verdicts, second_verdicts=checked_by(RIGHT["REQ-6122"]))
+
+
+def test_cr_the_messages_of_the_second_readings_are_the_tasks_the_agent_steps_give(authority):
+    import yaml
+    from test_workflow_steps import TOOLS
+    spec = yaml.safe_load((TOOLS / "workflows" / ("%s.yaml" % CR)).read_text(encoding="utf-8"))
+    messages = {n["id"]: n["message"] for n in spec["nodes"] if n["kind"] == "agent"}
+    s_ = step(CR)
+    case = the_read(authority, "REQ-6121")
+    handed = json.dumps(s_.draft_for_checker(case, RIGHT["REQ-6121"]))
+    assert s_.drafter_task(case) == messages["n_reply_drafter"].replace("$n_find_the_request.result", "REQ-6121")
+    assert s_.checker_task(case, RIGHT["REQ-6121"]) == messages["n_reply_checker"].replace(
+        "$n_find_the_request.result", "REQ-6121").replace("$n_hand_on_the_draft.result", handed)
+    assert messages["n_reply_drafter_second_reading"] == "$n_check_the_first_draft.json.message"
+    assert messages["n_reply_checker_second_reading"] == "$n_check_the_first_verdicts.json.message"
