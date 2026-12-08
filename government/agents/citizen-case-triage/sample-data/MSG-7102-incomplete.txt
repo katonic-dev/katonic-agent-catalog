@@ -1,0 +1,11 @@
+Simulated message. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Inbound message: MSG-7102
+Channel: web form (the free text box of the authority's contact form)
+Received: 29 Nov 2026 at 21:15, a weekend day
+From: Oskar Fenn, 19 Gull Terrace, 0712 448 019
+Subject: none
+
+The street light outside my house at 19 Gull Terrace has been out since last weekend. It is the one between my gate and the bus stop. It has been dark on that stretch every evening this week. I went out with a torch to find the number on the post, but the plate has been painted over and I could not read it. Please send someone to fix the light.
+
+An incomplete case. One matter, a street light that is out. The service asks for the lamp post number, and the words say the resident could not read it: a required detail missing, which goes back to the resident as a question. The registry holds one Oskar Fenn, RES-3191, at PRM-1192. The case system routes it by RR-3, Highways, street lighting, counted from 30 Nov 2026 because the form came in on a weekend day, due 7 Dec 2026. Proposal: back to the resident for missing details.

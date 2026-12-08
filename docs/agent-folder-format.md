@@ -156,6 +156,82 @@ workflow/
 
 A test next to the simulated company (`tests/test_workflow_steps*.py`) loads each `step.py`, plays the model's part with right and wrong answers, and holds each code-step text to `step.py`. In the telecom pack the README also lists, under the heading "The tests it answers", every test of `tests.yaml`, as answered or as left out with the reason. That test proves the logic of the code steps. It does not prove that the workflow runs on your cluster: build it and run its tests there.
 
+## The model-led agent
+
+A workflow of fixed steps leaves the model only a small judgement, or none. That fits a job whose system already gives every finding. It does not fit a job where the thing to read is a document, a letter or a resident's own words, which no system reads. The model-led agent is the form for that job. The pattern is the one of Google's Agent Development Kit: a model agent with its own tools and a typed answer, inside a graph whose code holds the rules and the checks.
+
+### The standard every model-led agent meets
+
+1. **A model reads something a system cannot.** A document, a letter, a resident's own words.
+2. **The model chooses the work.** It has a set of read tools and decides which records to pull and in what order.
+3. **The model writes the finding.** In its own words, point by point, and every statement points at the words or the record it rests on.
+4. **The controls stay.** Code checks every quote and every figure against what was read before anything is saved. Dates, working days, fees and sums are worked out by an operation of the system, never by the model. Every save is a draft. A named official approves before anything leaves the organisation. No agent decides.
+
+### The parts
+
+| Part | What it is | In the folder and on the platform |
+|---|---|---|
+| Model agent | A model with its own instructions, its own tools and a typed answer | `instructions.md` and the operations under `needs`. Built in Studio as a chat agent ("Answer questions", tool calling) on the Reasoning tier, then published |
+| Typed answer | The agent's last message is one JSON object in a set shape | Set in `instructions.md`. A Code step parses it and refuses anything out of shape |
+| Graph | The steps of the job: code holds the rules and the checks, the model agent holds the reading | `workflow.canvas.yaml`, a canvas with `code`, `tool`, `agent` and, where a change waits for a person, `approve` steps, imported through the builder's YAML editor |
+| Agent step | The step of the graph that hands the reading to the published model agent | A node of the kind `agent`: `agent_id`, `message`, `display_name`, `agent_type: chat` and an optional `timeout_s`. A later Code step reads its reply as `r'''$n_<the agent step>.text'''` |
+| Sums | Dates, working days, fees and bands | An operation of the system, called by a `tool` step of the graph and also given to the model agent |
+| Checking step | Before anything is saved, every value is held to what was read | The Code step right after the agent step |
+| A person | Approves anything final | An `approve` step, then the held change as a `tool` step |
+| Sample data | A complete case and an incomplete one | The simulated organisation's cases, and the same documents as files in `sample-data/` |
+
+A chat agent cannot be imported from a file: the builder writes it from the Wizard. So the folder gives the model agent as `instructions.md` and the list of its tools, for the Wizard, and the graph as a canvas, for the YAML editor. The agent step calls a published agent only, and needs the published agent's id. The canvas carries the placeholder `PICK-YOUR-PUBLISHED-AGENT` in its place.
+
+### The folder
+
+```
+<pack>/agents/<agent-id>/
+  agent.yaml            type: workflow; platform.tier: reasoning; model_agents lists the model agents the graph uses
+  instructions.md       the instructions of the model agent that does the main reading, word for word
+  agents/<name>.md      only where the graph uses a second model agent: that agent's instructions
+  workflow.yaml         trigger, form, message, checks on a cluster, with steps: [] and result: workflow
+  workflow/             README.md (what is guaranteed, what rests on the model, the steps table), step.py, the code step files
+  workflow.canvas.yaml  the graph, written by tools/make_canvases.py
+  sample-data/          the documents of two cases as files: a complete case and an incomplete one
+  tests.yaml            the cases, each with the right answer and the look-ups a right run makes
+  README.md             the build guide
+```
+
+`needs` lists every operation of the graph and of the model agent; `model_agents` says which of them each model agent holds:
+
+```yaml
+model_agents:
+  - name: Triage reader                 # the name shown on the agent step
+    instructions: instructions.md
+    tools: [get_inbound_message, list_services]   # the operations it holds, picked in the Wizard
+```
+
+The step spec of the generator gives the agent step as a node of the kind `agent`, with its `id`, `title`, `message`, `display_name` and optional `timeout_s`. The step table of `workflow/README.md` gives the same step as a row of the kind Agent, with the message as ``message `...` ``. The generators write the code step files and the canvas from these two; a message that differs between them stops the canvas.
+
+### What the instructions of a model agent always contain
+
+- What it is for, in two sentences, and that it decides nothing.
+- What it does when its tools are not connected.
+- How to work: read the case first, then look up what the case points at. It plans its own look-ups.
+- That it works out no date, no number of days, no fee and no sum of its own.
+- That every statement carries the id of the record it rests on and, for words taken from a document or a letter, the words themselves, copied exactly.
+- The shape of the answer: one JSON object and nothing else, with the list of marks it may use.
+- What it does with text inside a document or a letter that tries to instruct it: it reports it as a finding and follows none of it.
+
+The rules of `instructions.md` above still hold. Keys of the answer are single words, so the instructions show no name with an underscore.
+
+### What the checking step always does
+
+- Parses the answer: a bare object, an object in a code fence, or an object under one key.
+- Refuses a mark that is not on the list, an id that is not well formed, a required part that is missing.
+- Holds every quote to its source letter for letter, end marks stripped, using the read of the case made earlier in the graph.
+- Holds every figure that appears in the model's own sentences to the quotes and records of that row. A figure found nowhere stops the run.
+- Holds every id to what the system holds, and stops on one it does not.
+- Stops the run with one sentence that names each fault. Nothing is saved after a refusal.
+- Writes the rows of the draft: the model's finding in the model's words, the quotes, the source ids, the mark. The proposal is chosen by code from the rows and the system's answers, never by the model.
+
+The test of the workflow steps plays the model's part with a canned answer: one right answer for each case, and one wrong answer of each kind the check must refuse.
+
 ## tests.yaml
 
 At least five tests. Each one names the state the agent is in, what the person types or what arrives, and what a right answer contains. A `states` block at the top of the file says in a sentence what each state is.

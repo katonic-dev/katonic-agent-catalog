@@ -63,7 +63,12 @@ def test_the_canvas_is_a_workflow_of_the_folder(pack, agent):
     assert len(ids) == len(set(ids)), "two steps share a name"
     kinds = [n["kind"] for n in nodes]
     assert kinds.count("in") == 1 and kinds.count("out") == 1, "a canvas has one Request step and one Result step"
-    assert set(kinds) <= {"in", "code", "tool", "llm", "approve", "loop", "http", "compare_last", "out"}
+    assert set(kinds) <= {"in", "code", "tool", "llm", "agent", "approve", "loop", "http", "compare_last", "out"}
+    for node in [n for n in nodes if n["kind"] == "agent"]:  # a step that hands part of the job to a published agent
+        config = node["config"]
+        assert config["agent_id"] == tool.AGENT_ID and config["agent_type"] == "chat", f"{node['id']}: not a chat agent step"
+        assert config["message"] and config["display_name"], f"{node['id']}: no message or no name"
+        assert any(f"${node['id']}.text" in n["config"].get("code", "") for n in nodes if n["kind"] == "code"),             f"no Code step reads the reply of {node['id']} as ${node['id']}.text"
 
     edges = canvas["edges"]
     assert len({e["id"] for e in edges}) == len(edges), "two edges share an id"
