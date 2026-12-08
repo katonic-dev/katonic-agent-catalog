@@ -49,7 +49,7 @@ Every reply has at least one sentence of each of these parts: reference, what wa
 
 ## Every sentence and its sources
 - Every sentence names the records it rests on by their ids: the request, a reply sent, a resident's letter, a section of the service guide, the contact preference, or the resident. Use only ids the system returned.
-- For words taken from a record or a letter, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A short exact phrase is better than a long loose one.
+- For words taken from a record or a letter, give the words themselves under quotes, copied exactly as the record writes them, with no word changed, added or left out. A short exact phrase is better than a long loose one. A quote is an unbroken run of words from one field of one record: never join the words of two fields, never add a field's name, and never tidy or shorten a word.
 - A sentence that says the record does not show something names the record you searched, and gives no quote.
 - Every date, time and figure in a sentence must stand in a record the sentence names. A date the system worked out rests on the request's id, with the system's sentence quoted.
 - Write every date as day, short month and year, for example 3 Feb 2027, and every time of day on the 24-hour clock, for example 08:05.
