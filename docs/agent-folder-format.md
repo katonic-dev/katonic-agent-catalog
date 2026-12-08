@@ -158,7 +158,7 @@ A test next to the simulated company (`tests/test_workflow_steps*.py`) loads eac
 
 ## The model-led agent
 
-A workflow of fixed steps leaves the model only a small judgement, or none. That fits a job whose system already gives every finding. It does not fit a job where the thing to read is a document, a letter or a resident's own words, which no system reads. The model-led agent is the form for that job. The pattern is the one of Google's Agent Development Kit: a model agent with its own tools and a typed answer, inside a graph whose code holds the rules and the checks.
+A workflow of fixed steps leaves the model only a small judgement, or none. That fits a job whose system already gives every finding. It does not fit a job where the thing to read is a document, a letter or a resident's own words, which no system reads. The model-led agent is the form for that job. The pattern: a model agent with its own tools and a typed answer, inside a graph whose code holds the rules and the checks.
 
 ### The standard every model-led agent meets
 
