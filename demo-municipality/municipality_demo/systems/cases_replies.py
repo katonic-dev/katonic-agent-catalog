@@ -4,10 +4,17 @@ the team leader. Registered on the cases app by cases.build.
 
 A sent reply is a record RPL-6201 and up. A saved draft reply is kept apart on its request, never in the request's read,
 and takes the next free id from RPL-6221 upward; when the team leader sends it, it becomes a sent reply under that id.
+
+Two kinds of read serve two kinds of reader. get_reply_case gives a case whole with the sentences the system works out;
+a workflow's code checks a reply against it. The raw reads (the request, its correspondence, a sent reply, the contact
+preference, the service guide, the reply standards) give the records as they are, for a model agent that chooses its own
+look-ups and writes the reply; work_out_reply_dates gives that agent the dates and the counts of working days, so it
+works none out itself. A resident's letter is an entry of its request's history with its own id (LTR-).
 """
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
@@ -25,6 +32,42 @@ PROPOSAL = Literal["for the team leader to approve and send", "for the team lead
                    "for the team leader, a holding reply; the full reply waits"]
 NO_DRAFT = "No draft reply is saved for this request. Nothing was sent."
 FORMAT_LINES = {"large print": "Format: large print", "easy read": "Format: easy read"}
+# The parts a sentence of a reply written by a model agent may be, and the checker's verdict on it.
+PART = Literal["format line", "reference", "your letter", "what was done", "not in the record", "accounts differ",
+               "apology", "what happens next", "not finished", "complaint stage", "how to take it further"]
+VERDICT = Literal["supported", "not supported", "promise"]
+SOURCE_ID = r"^(REQ|RPL|LTR|SG|CPF|RES)-\d+$"
+HOW_TO_TAKE_IT_FURTHER = [("a request that is not a complaint", "SG-21"), ("a complaint at stage 1", "SG-22"),
+                          ("a complaint at stage 2", "SG-23")]
+CORRESPONDENCE = ("resident's letter", "resident's message", "reply sent")
+
+
+class ReplyStatement(ForgivingModel):
+    number: int = Field(..., ge=1, description="The sentence's number in the reply, 1 for the first.")
+    paragraph: int = Field(1, ge=1, description="The paragraph of the reply the sentence is in, 1 for the first.")
+    part: PART = Field(..., description=(
+        "What the sentence does in the reply: format line, reference, your letter, what was done, not in the record, "
+        "accounts differ, apology, what happens next, not finished, complaint stage, how to take it further."))
+    text: str = Field(..., min_length=1, description="The sentence as it stands in the reply.")
+    sources: list[str] = Field(..., min_length=1, description=(
+        "The ids of the records the sentence rests on: the request (REQ-), a reply sent (RPL-), a resident's letter "
+        "(LTR-), a guide section (SG-), a contact preference (CPF-) or the resident (RES-)."))
+    quotes: list[str] = Field(default_factory=list, description="The words of those records the sentence rests on, copied "
+                                                                "exactly. Empty where the sentence says the record holds "
+                                                                "nothing.")
+    verdict: VERDICT = Field(..., description="The checker's verdict on the sentence: supported, not supported, or promise "
+                                              "(a promise the record does not make).")
+    checked_against: str = Field("-", description="The id of the record the checker found the sentence in. A hyphen when "
+                                                  "there is none.")
+    checker_note: str = Field("", description="The checker's note on the sentence. May be left empty.")
+
+    @field_validator("sources")
+    @classmethod
+    def _ids(cls, value: list[str]) -> list[str]:
+        bad = [v for v in value if not re.match(SOURCE_ID, v.strip().upper())]
+        if bad:
+            raise ValueError(f"not a record id: {', '.join(bad)}")
+        return [v.strip().upper() for v in value]
 
 
 class ReplyRow(ForgivingModel):
@@ -53,6 +96,9 @@ class CaseReply(ForgivingModel):
         "resident's account differ); for the team leader, a holding reply; the full reply waits (the work is not done). "
         "Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the team leader. May be left empty.")
+    statements: list[ReplyStatement] = Field(default_factory=list, description=(
+        "Where a model agent wrote the reply: each sentence of the reply in order, with the records it rests on, the "
+        "words quoted and the checker's verdict. May be left empty."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -113,6 +159,16 @@ def register(app, ctx: Ctx) -> None:
                 item["sent_by"] = rep.get("sent_by")
             out.append(item)
         return out
+
+    def as_received(req: dict) -> dict:
+        """A request as received, with its history and work records and without the saved drafts."""
+        return {k: v for k, v in req.items() if k not in ("triage_drafts", "reply_drafts")}
+
+    def guide() -> list[dict]:
+        return sorted(d().get("cs_guide_sections", {}).values(), key=lambda s: int(s["id"].split("-")[1]))
+
+    def section(section_id: str) -> dict:
+        return d().get("cs_guide_sections", {})[section_id]
 
     def preference_of(resident_id: str | None) -> dict | None:
         return next((p for p in d().get("cs_contact_preferences", {}).values() if p.get("resident_id") == resident_id), None)
@@ -206,7 +262,13 @@ def register(app, ctx: Ctx) -> None:
                                                                   "received_written_out": long_time(about["requested_datetime"]),
                                                                   "status": about["status"],
                                                                   "noise_source": (about.get("attributes") or {}).get("noise_source")}
-                                                                 if about else None)} if complaint else None),
+                                                                 if about else None),
+                               "request_complained_of_record": as_received(about) if about else None}
+                              if complaint else None),
+                "service_guide": guide(),
+                "other_requests_of_the_resident": [as_received(o) for o in sorted(
+                    d().get("cs_requests", {}).values(), key=lambda o: o["id"])
+                    if req.get("resident_id") and o.get("resident_id") == req.get("resident_id") and o["id"] != req["id"]],
                 "added_by_the_authority": {
                     **stored,
                     "day_of_the_read": long_date(today()),
@@ -250,10 +312,12 @@ def register(app, ctx: Ctx) -> None:
          "Get one case whole for a reply to the resident",
          "Read one case ready for a reply, in one call. The request as received (Open311 fields), the resident, the history "
          "in order with each time written out (status notes; replies sent, with their text, format and sender; the resident's "
-         "messages with any media_url), the team's work records (what was done, by which crew or officer, when, the outcome "
+         "messages with any media_url; the resident's letters and emails, each with its id LTR-, channel, sender, subject "
+         "and whole text), the team's work records (what was done, by which crew or officer, when, the outcome "
          "done, not done or booked, any booked visit with its window, any reason recorded, whether a photo is held; for a "
-         "complaint, the records of the request complained of come first), the resident's contact preference, and for a "
-         "complaint its stage and the request complained of. Under added_by_the_authority: the service guide sections that "
+         "complaint, the records of the request complained of come first), the resident's contact preference, for a "
+         "complaint its stage and the request complained of (also whole, as received), the resident's other requests as "
+         "received, and the whole service guide SG-1 to SG-40. Under added_by_the_authority: the service guide sections that "
          "apply (SG-21 and SG-31 to SG-35 always, and the sections for the service); what_was_done, a sentence for each work "
          "done, saying whether it was done inside the due date (on the due date is inside); records_without_reason; the next "
          "step and its date (the earliest booked visit on or after the day of the read; for an open case with none booked, "
@@ -264,6 +328,78 @@ def register(app, ctx: Ctx) -> None:
          "not part of this read. An id the system does not hold answers 404 with the id written out.")
     def get_reply_case(request_id: str = req_p):
         return reply_case(req_or_404(request_id))
+
+    @reg(app, "get", "/requests/{request_id}/correspondence", "list_case_correspondence",
+         "List the letters, emails and replies on a request",
+         "Read the correspondence of one service request as it was received and sent, oldest first: each letter, email or "
+         "web form message from the resident in the resident's own words, with its id (LTR-), the channel, when it was "
+         "received, the sender as written, the subject and the whole text; each short message from the resident with any "
+         "media_url; and each reply sent with its id (RPL-), its kind (acknowledgement or reply), format, whole text, who "
+         "sent it and when. Each time is also written out. Nothing is worked out and nothing is judged: a letter is given "
+         "as the resident wrote it, whatever it asks for. Saved draft replies are not part of this read. For a complaint, "
+         "the correspondence of the request complained of is read with that request's own id. An id the system does not "
+         "hold answers 404 with the id written out. It reads only.")
+    def list_case_correspondence(request_id: str = req_p):
+        r = req_or_404(request_id)
+        replies = d().get("cs_replies", {})
+        items = []
+        for h in sorted(r.get("history", []), key=lambda x: x["at"]):
+            if h.get("kind") not in CORRESPONDENCE:
+                continue
+            item = {"id": h.get("letter_id") or h.get("reply_id"), "kind": h["kind"], "at": h["at"],
+                    "at_written_out": long_time(h["at"])}
+            if h["kind"] == "reply sent":
+                rep = replies.get(h.get("reply_id") or "", {})
+                item.update({"reply_kind": rep.get("kind"), "format": rep.get("format"), "text": rep.get("text"),
+                             "sent_by": rep.get("sent_by")})
+            else:
+                item.update({"channel": h.get("channel") or "web form", "from": h.get("from"), "subject": h.get("subject"),
+                             "text": h.get("text"), "media_url": h.get("media_url")})
+            items.append(item)
+        letters = sum(1 for i in items if i["kind"] != "reply sent")
+        return listing(items, request_id=r["id"], sentence=(
+            f"{r['id']} holds {letters} message{'' if letters == 1 else 's'} from the resident and "
+            f"{len(items) - letters} repl{'y' if len(items) - letters == 1 else 'ies'} sent." if items else
+            f"No letter, message or reply is held on {r['id']}."))
+
+    @reg(app, "get", "/reply-standards", "get_reply_standards", "Get the reply standards of the service guide",
+         "Read the standards every reply from the city keeps, as the service guide writes them: SG-31 (what every reply "
+         "contains), SG-32 (how we write), SG-33 (replies in the format the resident needs), SG-34 (updates on open "
+         "requests) and SG-35 (when our record and the resident's account differ), each with its id, title and whole "
+         "text; and the section that says how to take a matter further, by case: SG-21 for a request that is not a "
+         "complaint, SG-22 for a complaint at stage 1, SG-23 for a complaint at stage 2, each whole. It reads only and "
+         "reads no case.")
+    def get_reply_standards():
+        items = [section(s) for s in REPLY_STANDARDS]
+        return listing(items, how_to_take_it_further=[{"applies_to": who, "section": section(s)}
+                                                      for who, s in HOW_TO_TAKE_IT_FURTHER],
+                       sentence=("The reply standards are SG-31 to SG-35. How to take a matter further is in SG-21 for a "
+                                 "request that is not a complaint, SG-22 for a complaint at stage 1 and SG-23 for a "
+                                 "complaint at stage 2."))
+
+    @reg(app, "get", "/requests/{request_id}/reply-dates", "work_out_reply_dates",
+         "Work out the dates a reply to a request gives",
+         "Work out, for one service request, the dates and counts of working days a reply gives, with the authority's "
+         "clock, so that no reader works one out: the day of the reply (the authority's day); the reply's due date, from "
+         "the request's own due date or the routing; for each work done, the day and time it was recorded and whether it "
+         "was inside the due date (on the due date is inside); the next step and its date (the earliest booked visit on or "
+         "after the day of the reply; for an open case with none booked, the due date); and for a complaint at stage 1 "
+         "the last date to ask for stage 2, the 20th working day counted from the day of the reply (SG-22), or for a "
+         "complaint at stage 2 the 12 months the resident has to go to the review office (SG-23). Each comes with a "
+         "sentence. Sums only: it judges no record and says nothing about what the reply should say. An id the system "
+         "does not hold answers 404 with the id written out.")
+    def work_out_reply_dates(request_id: str = req_p):
+        c = reply_case(req_or_404(request_id))
+        a = c["added_by_the_authority"]
+        done = [w for w in c["work_records"] if w["outcome"] == "done"]
+        return {"request_id": c["id"], "day_of_the_reply": today(), "day_of_the_reply_written_out": a["day_of_the_read"],
+                "reply_due": a["reply_due"], "reply_due_written_out": a["reply_due_written_out"],
+                "reply_due_sentence": a["reply_due_sentence"],
+                "work_done": [{"request_id": w["request_id"], "entry": w["entry"], "recorded_at": w["recorded_at"],
+                               "recorded_written_out": w["recorded_written_out"], "sentence": s}
+                              for w, s in zip(done, a["what_was_done"])],
+                "next_step": a["next_step"], "next_step_sentence": a["next_step_sentence"],
+                "complaint_stage": a["complaint_stage"], "complaint_stage_sentence": a["complaint_stage_sentence"]}
 
     @reg(app, "get", "/requests/{request_id}/reply-drafts", "list_case_reply_drafts",
          "List the draft replies saved on a request",
@@ -284,11 +420,13 @@ def register(app, ctx: Ctx) -> None:
          "Save the draft reply of one case: the rows (what the reply must hold, what the record shows, source, mark: in the "
          "reply, not in the record, disagree, not yet, followed, does not apply), the reply text, the format where one is "
          "recorded, the proposal (for the team leader to approve and send; for the team leader, the accounts differ; for the "
-         "team leader, a holding reply; the full reply waits) and an optional summary. This is a draft: stored on the request "
-         "with who wrote it, a time, a version number and a reply id taken from RPL-6221 upward, earlier versions kept. It "
-         "sends nothing, closes nothing and changes no status. Refused with 422, and nothing saved, when a mark or the "
-         "proposal is not one of the words above, no row is sent or the reply text is empty. An id the system does not hold "
-         "answers 404 and nothing is saved.")
+         "team leader, a holding reply; the full reply waits) and an optional summary. Where a model agent wrote the "
+         "reply, also the statements: each sentence of the reply in order with its part, the ids of the records it rests "
+         "on, the words quoted, and the checker's verdict (supported, not supported, promise). This is a draft: stored on "
+         "the request with who wrote it, a time, a version number and a reply id taken from RPL-6221 upward, earlier "
+         "versions kept. It sends nothing, closes nothing and changes no status. Refused with 422, and nothing saved, when "
+         "a mark, a part, a verdict or the proposal is not one of the words above, a source is not a record id, no row is "
+         "sent or the reply text is empty. An id the system does not hold answers 404 and nothing is saved.")
     def save_case_reply(body: CaseReply, request_id: str = req_p):
         r = req_or_404(request_id)
         taken = set(d().get("cs_replies", {})) | {v["reply_id"] for q in d().get("cs_requests", {}).values()
@@ -298,7 +436,8 @@ def register(app, ctx: Ctx) -> None:
             v = st.add_draft(r, "reply_drafts", {"reply_id": reply_id, "request_id": r["id"],
                                                  "rows": [x.model_dump() for x in body.rows], "reply_text": body.reply_text,
                                                  "reply_format": body.reply_format, "proposal": body.proposal,
-                                                 "summary": body.summary}, body.drafted_by)
+                                                 "summary": body.summary,
+                                                 "statements": [x.model_dump() for x in body.statements]}, body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": (f"Draft reply {reply_id}, version {v['version']}, is saved on {r['id']}. Nothing was sent and "
                             "the request is unchanged.")}

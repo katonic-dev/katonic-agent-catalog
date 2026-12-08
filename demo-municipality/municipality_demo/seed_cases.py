@@ -16,8 +16,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from . import (seed_cases_complaints, seed_cases_guide, seed_cases_information, seed_cases_ombudsman, seed_cases_release,
-               seed_registry)
+from . import (seed_cases_complaints, seed_cases_guide, seed_cases_inbox, seed_cases_information, seed_cases_ombudsman,
+               seed_cases_release, seed_registry)
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -248,7 +248,8 @@ def _work(entry, recorded, what, by, outcome, *, reason=None, booked_from=None, 
 def request_records(today: date) -> list[dict]:
     a = lambda n, hm="09:00": at(today, n, hm)  # noqa: E731
     r = lambda *args, **kw: _request(today, *args, **kw)  # noqa: E731
-    return [
+    from . import seed_cases_replies
+    return seed_cases_replies.with_letters(today, [  # the residents' letters, and REQ-6127 and REQ-6128
         # Agent 1, Citizen Case Triage: new requests awaiting triage
         r("REQ-6101", "MISSED-BIN", a(0, "08:40"), "RES-3197", "PRM-1197",
           {"collection_day": d_ago(today, 3), "bin_type": "general"},
@@ -348,7 +349,7 @@ def request_records(today: date) -> list[dict]:
                       booked_from=a(18, "18:00"), booked_to=a(18, "20:00")),
                 _work(3, a(14, "14:40"), "a new visit booked", "the noise team", "booked",
                       booked_from=a(-3, "18:00"), booked_to=a(-3, "20:00"))]),
-    ]
+    ], _request, _note, _work)
 
 
 def reply_records(today: date) -> list[dict]:
@@ -413,6 +414,7 @@ def build_cases(today: date) -> dict:
         **seed_cases_release.build_release(today),  # the text of records marked for release
         **seed_cases_complaints.build_complaints(today),  # the complaints register, by year
         **seed_cases_ombudsman.build_ombudsman(today),  # the ombudsman's enquiries, with the complaint files
+        **seed_cases_inbox.build_inbox(today),  # the messages residents send in their own words, unsorted
     }
 
 
@@ -422,7 +424,7 @@ def counts(d: dict) -> dict:
             "service requests awaiting triage": sum(1 for r in reqs if (r.get("added_by_the_authority") or {}).get("stage")
                                                     == "awaiting triage"),
             "service guide sections": len(d.get("cs_guide_sections", {})),
-            **seed_cases_information.counts(d)}
+            **seed_cases_information.counts(d), **seed_cases_inbox.counts(d)}
 
 
 # ------------------------------------------------------------------ arrivals
@@ -481,4 +483,5 @@ def _ready_for_reply(store, n: int) -> tuple[str, str]:
                  f"{what} on {long_time(done)}. Draft the reply.")
 
 
-EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS}
+EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS,
+          **seed_cases_inbox.EVENTS}

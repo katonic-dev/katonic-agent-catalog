@@ -3,12 +3,14 @@ name: Business Licence Application Check
 pack: government
 area: Licensing
 summary: >
-  Sets a business licence application against the authority's licence rules
-  LR-1 to LR-9, one row for each rule: the documents and their expiry dates,
-  the zone, the heritage consent, the applicant against the registry's owner,
-  the money owed, any revocation, the inspection, the fee and the premises,
-  each from the measure the licensing system works out. It prepares the check
-  for the licensing officer. It grants, refuses and conditions nothing.
+  Reads the documents of a business licence application in their own words and
+  checks the application against the authority's licence rules LR-1 to LR-9,
+  one row for each rule with the finding and the records and words it rests on.
+  The documents are the identity card, the lease, the insurance, the hygiene
+  certificate, the floor plan and the waste contract. It asks the applicant for
+  what is missing. The licensing system works out every date, window and fee.
+  It prepares the check for the licensing officer. It grants, refuses and
+  conditions nothing.
 
 type: workflow
 form: event-triggered
@@ -19,39 +21,60 @@ application: Licensing desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the
-# application's id and reads the reply. One read gives the whole case: the
-# application as received with its documents, and under what the authority
-# worked out the business, its owner and its premises from the registry with
-# the zone, the heritage flag and the heritage consents, each document in date
-# or not, the money owed by the business or its owner with the days past due,
-# the owner's licences with any revocation, the inspections of the premises,
-# and one measure for each rule with a standing and a sentence. So the agent
-# holds no operation of the registry, does not read the licence rules apart and
-# does not read the application as received apart: the check's read already
-# carries them.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The document reader, whose instructions are
+# agents/document-reader.md, reads every document of the application and gives
+# its facts with the words they come from. The records and rules checker, whose
+# instructions are instructions.md, is handed those facts, chooses its own
+# look-ups and writes a finding for each rule. Code steps hold every fact and
+# quote to the documents' words and every id and figure to the records, ask the
+# licensing system to work out the dates, windows and fees, turn a mark the
+# figures contradict into a disagree row, choose the proposal and save the
+# draft. The licensing system also serves the registry's businesses and the
+# money owed, so the agent needs no other connection.
+model_agents:
+  - name: Document reader
+    instructions: agents/document-reader.md
+    tools:
+      - get_licence_application_file
+      - get_application_document
+  - name: Records and rules checker
+    instructions: instructions.md
+    tools:
+      - get_licence_rules
+      - get_application_document
+      - get_business_record
+      - list_money_owed_records
+      - list_person_licences
+      - list_premises_inspections
+      - work_out_licence_figures
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read a licence application with every licence rule measured, and to save a draft check
+    label: The authority's licensing system, to read a licence application with the words of its documents, the licence rules, the business as the registry records it, the money owed, the owner's licences and the inspections of the premises, to work out the dates, windows and fees, and to save a draft check
     operations:
-      - get_licence_application_check
+      - get_licence_application_file
+      - get_application_document
+      - get_licence_rules
+      - get_business_record
+      - list_money_owed_records
+      - list_person_licences
+      - list_premises_inspections
+      - work_out_licence_figures
       - save_licence_application_check
-  - id: document-text-server
-    kind: server
-    required: false
-    label: Optional. An MCP server from the Catalog that turns a document into text
-    met_by: [Markitdown]
 
 demo_municipality_systems: [licensing]
 
 stops_for_a_person:
   - The licensing officer decides on the application. The agent grants, refuses and conditions no licence.
-  - Where two records give different figures for a rule, such as the floor area on the application form and on the floor plan, the agent shows both and chooses neither. The licensing officer settles it with the applicant.
-  - Where the rules hold nothing for the licence kind or the premises, the agent says so with the system's sentence and the licensing manager decides how the application is dealt with.
+  - Where two records give different figures for a rule, such as the floor area on the application form and the rooms of the floor plan, the agent shows both and chooses neither. The licensing officer settles it with the applicant.
+  - Where the reading marks a rule one way and the system's figures give another, the row shows both and is marked disagree. The licensing officer settles it.
+  - A document that names another party, another premises or a use that does not allow the activity is shown with its words, and the applicant is asked for what is missing. The agent judges no person.
+  - Where the rules hold nothing for the licence kind or the premises, the agent says so and the licensing manager decides how the application is dealt with.
 
 # Saving a check is a draft kept with its author, a time and a version number.
 # It leaves the application and its status as they were.

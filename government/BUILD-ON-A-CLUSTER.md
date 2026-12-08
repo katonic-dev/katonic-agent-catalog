@@ -38,8 +38,8 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 
 | Connection | Tools |
 |---|---|
-| `Port Ilvane demo authority: licensing` | 37 |
-| `Port Ilvane demo authority: cases` | 32 |
+| `Port Ilvane demo authority: licensing` | 44 |
+| `Port Ilvane demo authority: cases` | 44 |
 | `Port Ilvane demo authority: benefits` | 8 |
 | `Port Ilvane demo authority: grants` | 12 |
 | `Port Ilvane demo authority: procurement` | 17 |
@@ -53,16 +53,18 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-29 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+31 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
 | `save_building_permit_review` | Building Permit Review |
 | `save_licence_application_check` | Business Licence Application Check |
+| `work_out_licence_figures` | Business Licence Application Check (the records and rules checker, and a step of the workflow) |
 | `save_inspection_follow_up` | Inspection Report Review |
 | `save_renewal_list` | Licence Renewal and Lapse Check |
 | `save_eligibility_assessment` | Benefit Eligibility Assessment |
-| `save_request_triage` | Citizen Case Triage |
+| `save_message_triage` | Citizen Case Triage |
+| `work_out_message_routes` | Citizen Case Triage (the triage reader, and a step of the workflow) |
 | `save_case_reply` | Citizen Correspondence Reply |
 | `save_grant_screening` | Grant Application Screening |
 | `save_information_request_review` | Information Request Review |
@@ -110,9 +112,9 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
 
-## Step 5: the 29 workflows of fixed steps
+## Step 5: the 29 workflows
 
-No workflow has a chat agent behind it. Each is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
+Three workflows are model-led. Citizen Case Triage hands the reading of the resident's message to a published chat agent, the triage reader, with the connection `cases`. Citizen Correspondence Reply hands the writing of the reply to one, the reply drafter, and the checking of each sentence to a second, the reply checker (its instructions are the folder's `agents/reply-checker.md`), both with the connection `cases`. Business Licence Application Check hands the documents of the application to two published chat agents, the document reader (its instructions are the folder's `agents/document-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `licensing`. Build and publish each model agent first, from its instructions and the tools listed for it under `model_agents` in the agent's `agent.yaml`, on the Reasoning tier, and put each published agent's id in its agent step: the folder's `workflow/README.md` says how. The other 26 workflows have no chat agent behind them. Each workflow is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
 
 | Workflow | Starts by | Form field | Message the form builds |
 |---|---|---|---|
@@ -121,8 +123,8 @@ No workflow has a chat agent behind it. Each is built once from its `workflow/` 
 | Inspection Report Review | a clock (Every working day at 07:00, once for each inspection report the licensing system lists as filed on the working day before (its list of reports read with no date gives them, and its sentence names that day). Each start carries the report's id as the value of the form's field. On 30 Nov 2026 the list is of 27 Nov 2026, and the runs are INR-5401, INR-5402 and INR-5403), or by hand | Inspection report | `Review inspection report {{report_id}}.` |
 | Licence Renewal and Lapse Check | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check), or by hand | Month (leave empty for the month of the day of the check) (may be empty) | `Check the licences due for renewal in {{month}}.` |
 | Benefit Eligibility Assessment | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
-| Citizen Case Triage | the arrival `service-request`, or by hand | Service request | `Triage service request {{request_id}}.` |
-| Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` Then the team leader's approval, then the send step. |
+| Citizen Case Triage | the arrival `inbound-message`, or by hand | Inbound message | `Triage inbound message {{message_id}}.` |
+| Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` The reply drafter and the reply checker are handed the request's id, then the team leader's approval, then the send step. |
 | Grant Application Screening | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101, GAP-8102, GAP-8103, GAP-8104 and GAP-8105. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
 | Information Request Review | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
 | Supplier Due Diligence | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |

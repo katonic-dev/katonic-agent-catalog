@@ -14,6 +14,7 @@ ALL_OPS = {
     "list_services", "get_service_definition", "get_routing_rules", "list_service_requests", "get_service_request",
     "get_request_triage", "list_request_triages", "save_request_triage",
     "get_reply_case", "list_case_reply_drafts", "save_case_reply", "send_case_reply", "get_reply", "get_contact_preference",
+    "list_case_correspondence", "get_reply_standards", "work_out_reply_dates",
     "search_service_guide", "get_guide_section",
     # group 3: information requests (cases_information)
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
@@ -23,10 +24,14 @@ ALL_OPS = {
     # the complaints register (cases_complaints)
     "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft",
     # the ombudsman's enquiries (cases_ombudsman)
-    "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft"}
+    "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft",
+    # the inbox (cases_inbox)
+    "list_inbound_messages", "get_inbound_message", "work_out_message_routes", "list_message_triages",
+    "save_message_triage", "search_case_residents", "get_case_resident", "search_case_premises", "get_case_premises"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
-          "save_complaints_report_draft", "save_ombudsman_pack_draft"}
+          "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage"}
 CHANGES = {"send_case_reply"}
+READS = {"work_out_message_routes"}
 
 
 def get(client, path, status=200):
@@ -80,10 +85,10 @@ def test_the_plain_read_answers_with_the_id_and_holds_nothing_worked_out(client)
 
 def test_the_list_and_a_search_that_matches_any_word(client):
     every = get(client, "/requests")
-    assert every["count"] == 17 and all("triage_drafts" not in r for r in every["items"])
+    assert every["count"] == 19 and all("triage_drafts" not in r for r in every["items"])
     assert [r["id"] for r in get(client, "/requests?q=pothole zebra")["items"]] == ["REQ-6105", "REQ-6112"]
     assert [r["id"] for r in get(client, "/requests?address_id=PRM-1181")["items"]] == ["REQ-6105", "REQ-6112"]
-    assert get(client, "/requests?status=closed")["count"] == 4
+    assert get(client, "/requests?status=closed")["count"] == 6
     none = get(client, "/requests?q=zebra")
     assert none["count"] == 0 and none["sentence"] == ("Looked for: any of the words zebra. The case system holds no service "
                                                        "request that matches.")
@@ -207,8 +212,9 @@ def test_the_system_has_its_operations_and_only_drafts_and_one_change_write(clie
     doc = client.get("/cases/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | CHANGES | READS
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS) and ops["send_case_reply"][1].endswith("(change)")
+    assert all(ops[n][1].endswith("(reads only)") for n in READS)
 
 
 def test_reset_puts_the_case_records_back_and_leaves_another_system_alone(client, store):
@@ -252,7 +258,7 @@ def test_a_case_ready_for_a_reply_arrives_from_three_rotating_templates(client, 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert counts["service requests awaiting triage"] == 6 and counts["service requests open"] == 13
-    assert counts["service guide sections"] == 40
+    assert counts["service guide sections"] == 40 and counts["inbound messages unsorted"] == 12
 
 
 def test_no_sentence_the_triage_returns_holds_a_field_name(client, store):

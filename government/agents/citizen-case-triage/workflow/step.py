@@ -1,40 +1,49 @@
 """Citizen Case Triage, the code steps of the workflow. Plain Python, standard library only.
 
-The authority's case system already does the whole of this job but the writing. One read of a service request for
-triage gives each attribute measured with the required ones missing, every routing rule that matches with its team,
-service level and due date, the rules set aside, the day the clock counts from, the other open requests from the same
-resident or at the same premises with the system's mark for each, and the resident's vulnerability flag, each with the
-system's own sentence. So code writes every row of the triage and every line of the summary from those fields and
-sentences, and the workflow has no model step.
+A resident's message arrives in their own words. No system reads it: the triage reader, a published model agent with
+read tools of the case system, finds who sent it, the matters it raises, the details each gives and lacks, any sign of
+danger or of a vulnerable resident, and any open request it repeats or follows. Its answer is one JSON object. These
+functions are the controls around it: they check the answer against the message as read before anything is saved, put
+the route question to the case system, which works out every rule, team and due date, choose the proposal, and write the
+reply.
 
-find_request_id(message)         the one service request id in the message
-checked_read(case, asked_for)    holds the read to the request asked for, or stops
-triage_rows(case)                the rows of the table, in the order the instructions set
-proposal(case)                   the one proposal, by the first rule of the instructions that holds
-save_body(case)                  the arguments of save_request_triage: the id, rows, proposal, summary, author
-render_reply(case, saved)        the reply, in the shape the agent's instructions set
+find_message_id(message)                              the one inbound message id in the message
+read_answer(text)                                     the agent's reply as one JSON object, or stop
+check_answer(answer, message_read, services, asked)   holds every part of the answer to the message and the services
+route_question(checked)                               the arguments of the route operation, from the checked answer
+draft_body(checked, routes)                           the arguments of the save: rows, proposal, summary, author
+render_reply(message_read, body, saved)               the reply, once the system says the draft was saved
 
-case is what get_request_triage returns and saved what save_request_triage returns. A function that cannot go on stops
-with one plain sentence (SystemExit), and the step after it does not run.
+message_read is what get_inbound_message returns, services what list_services returns, routes what
+work_out_message_routes returns and saved what save_message_triage returns. A function that cannot go on stops with
+one plain sentence (SystemExit), and the step after it does not run.
 """
 import json
 import re
 import sys
 
-REQUEST_ID = r"\bREQ-\d{4}\b"
-AUTHOR = "Citizen Case Triage (workflow form)"
-NOTHING = "Nothing was prepared or saved."
-HEADING = "Draft case triage. For the case officer. Not issued."
-ONE_ROUTE = "for the case officer, one route"
-TWO_RULES = "for the case officer, two rules match"
+MESSAGE_ID = r"\bMSG-\d{4}\b"
+ID = r"\b(?:MSG|RES|PRM|REQ|BUS)-\d{4}\b|\bRR-\d\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+AUTHOR = "Citizen Case Triage (model-led)"
+NOTHING = "Nothing was saved."
+HEADING = "Draft triage of an inbound message. For the case officer. Not routed."
+SENDER_MARKS = ("sender found", "sender not told apart", "sender not found")
+FINDING_MARKS = SENDER_MARKS + ("matter", "detail given", "detail missing", "sign of danger", "vulnerable, in the words",
+                                "vulnerable, registry flag", "duplicate of an open request",
+                                "follow-up of an open request", "for another body", "instruction in the message",
+                                "nothing found")
+QUOTED_MARKS = ("matter", "detail given", "sign of danger", "vulnerable, in the words", "for another body",
+                "instruction in the message", "duplicate of an open request", "follow-up of an open request")
+DANGER = "for the duty officer now, a sign of danger"
+ANOTHER_BODY = "for the team leader, a matter for another body"
 NO_RULE = "for the team leader, no rule matches"
+TWO_RULES = "for the case officer, two rules match"
 DUPLICATE = "for the case officer, a duplicate of an open request"
+FOLLOW_UP = "for the case officer, a follow-up of an open request"
 MISSING = "back to the resident for missing details"
-READ_KEYS = ("id", "service_code", "service_name", "status", "address_id", "resident_id", "added_by_the_authority")
-WORKED_KEYS = ("stage", "received_written_out", "address", "attributes_measured", "required_attributes_missing",
-               "attributes_sentence", "routing_rules_matched", "routing_sentence", "due_date", "due_sentence",
-               "clock_sentence", "open_requests_same_resident_or_premises", "open_requests_sentence",
-               "duplicates_of_open_requests", "vulnerability", "vulnerability_sentence", "resident")
+ONE_ROUTE = "for the case officer, one route"
+QUOTE_ENDS = " .,;:!?\"'"
 
 
 def _loaded(value):
@@ -43,13 +52,9 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
-
-
-def _sentence(text):
-    text = _plain(text)
-    return text if text[-1:] in ".!?" else text + "."
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
 
 
 def _cell(text):
@@ -57,146 +62,266 @@ def _cell(text):
     return _plain(text).lstrip("- ") or "-"
 
 
-def find_request_id(message):
-    """The one service request id the message names, by one pattern from anywhere in it: a typed sentence, the bare
-    id, the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
-    found = sorted({x.upper() for x in re.findall(REQUEST_ID, str(message or ""), re.I)})
+def _ids(text):
+    return [x.upper() for x in re.findall(ID, str(text or ""), re.I)]
+
+
+def find_message_id(message):
+    """The one inbound message id the message names, by one pattern from anywhere in it: a typed sentence, the bare id,
+    the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(MESSAGE_ID, str(message or ""), re.I)})
     if len(found) != 1:
-        raise SystemExit("The message must name one service request by its id, for example REQ-6101. It names %s. %s"
+        raise SystemExit("The message must name one inbound message by its id, for example MSG-7101. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
     return found[0]
 
 
-def checked_read(case, asked_for=""):
-    """The read of the request for triage, held to the request asked for and to the parts the triage is written from."""
-    case = _loaded(case)
-    if not isinstance(case, dict) or not case.get("id"):
-        raise SystemExit("The read of the service request did not come back as one request. %s" % NOTHING)
-    if asked_for and case["id"] != asked_for:
-        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, case["id"], NOTHING))
-    worked = case.get("added_by_the_authority") or {}
-    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
-    if missing:
-        raise SystemExit("The read of %s lacks %s, which the triage is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
-    return case
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The triage reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The triage reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The triage reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
 
 
-def _row(finding, shows, source, mark):
-    return {"finding": _plain(finding), "what_the_record_shows": _cell(shows), "source": _cell(source), "mark": mark}
+def message_words(message_read):
+    """The parts of the message a quote may come from: the sender as written, the subject and the text."""
+    sender = message_read.get("sender_as_written") or {}
+    parts = [sender.get("name"), sender.get("address"), sender.get("phone"), sender.get("email"),
+             message_read.get("subject"), message_read.get("text")]
+    return [_plain(x) for x in parts if x]
 
 
-def triage_rows(case):
-    """Every row of the table, from the system's fields and sentences, in the order of the instructions."""
-    worked = case["added_by_the_authority"]
+def quote_is_in(message_read, quote):
+    """A quote is in the message when one part holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in part for part in message_words(message_read))
+
+
+def check_answer(answer, message_read, services, asked_for=""):
+    """The agent's answer held to the message as read and to the services the case system holds. Every fault is named
+    in one sentence and the run stops: a mark off the list, an id that is not well formed, a missing part, a quote that
+    is not in the message, a figure in a finding found nowhere, a service the system does not hold."""
+    answer = read_answer(answer) if isinstance(answer, str) else answer
+    message_read, services = _loaded(message_read), _loaded(services)
+    if not isinstance(message_read, dict) or not message_read.get("id"):
+        raise SystemExit("The read of the inbound message did not come back as one message. %s" % NOTHING)
+    mid = message_read["id"]
+    if asked_for and mid != asked_for:
+        raise SystemExit("The message names %s and the message that was read is %s. %s" % (asked_for, mid, NOTHING))
+    codes = {s["service_code"]: s for s in (services or {}).get("items", [])}
+    faults = []
+    if str(answer.get("message", mid)).upper() != mid:
+        faults.append("the answer is about %s, not %s" % (answer.get("message"), mid))
+    matters, findings = answer.get("matters"), answer.get("findings")
+    if not isinstance(matters, list) or not matters:
+        faults.append("the answer names no matter")
+        matters = []
+    if not isinstance(findings, list) or not findings:
+        faults.append("the answer has no finding")
+        findings = []
+    checked_matters = []
+    for n, m in enumerate(matters, start=1):
+        m = m if isinstance(m, dict) else {}
+        service = _plain(m.get("service")).upper()
+        premises = _plain(m.get("premises")).upper()
+        details = m.get("details") if isinstance(m.get("details"), dict) else {}
+        if m.get("matter") not in (n, str(n)):
+            faults.append("matter %d is numbered %s" % (n, m.get("matter")))
+        if service and service not in codes:
+            faults.append("matter %d names the service %s, which the case system does not hold" % (n, service))
+        if premises and not re.fullmatch(r"PRM-\d{4}", premises):
+            faults.append("matter %d names the premises %s, which is not a premises id" % (n, premises))
+        allowed = {a["code"] for a in codes.get(service, {}).get("attributes", [])}
+        for code in details:
+            if code not in allowed:
+                faults.append("matter %d gives the detail %s, which is not a detail of %s" % (n, code, service or "no service"))
+        checked_matters.append({"matter": n, "service": service, "premises": premises, "details": details})
     rows = []
-    # 1. Required attributes.
-    given = ["%s %s" % (a["description"], _plain(a["value"])) for a in worked["attributes_measured"] if a.get("given")]
-    shows = "; ".join([_plain(worked["attributes_sentence"]).rstrip(".")] + given) + "."
-    rows.append(_row("Required attributes", shows, case["id"], "missing" if worked["required_attributes_missing"] else "met"))
-    # 2. Routing rule.
-    rules = worked["routing_rules_matched"]
-    parts = [_sentence(worked["routing_sentence"])]
-    parts += ["The reason for %s: %s" % (r["rule"], _sentence(r.get("why", ""))) for r in rules]
-    parts.append(_sentence(worked["due_sentence"]))
-    mark = "rules silent" if not rules else "disagree" if len(rules) > 1 else "met"
-    rows.append(_row("Routing rule", " ".join(parts), ", ".join(r["rule"] for r in rules) or case["id"], mark))
-    # 3. Clock.
-    due = ("Due %s." % worked["due_written_out"]) if worked["due_date"] else "The due date cannot be told."
-    rows.append(_row("Clock", "%s %s" % (_sentence(worked["clock_sentence"]), due), case["id"], "recorded"))
-    # 4. Other open requests.
-    others = worked["open_requests_same_resident_or_premises"]
-    for other in others:
-        rows.append(_row("Open request %s" % other["id"], other["sentence"], other["id"], "worth a look"))
-    if not others:
-        rows.append(_row("Open requests", worked["open_requests_sentence"], case["id"], "nothing found"))
-    # 5. A resident with the registry's vulnerability flag.
-    if worked["vulnerability"]:
-        rows.append(_row("Vulnerable resident", worked["vulnerability_sentence"], worked["vulnerability"]["resident_id"], "recorded"))
-    return rows
+    for k, f in enumerate(findings, start=1):
+        f = f if isinstance(f, dict) else {}
+        mark, finding, quote = _plain(f.get("mark")).lower(), _plain(f.get("finding")), _plain(f.get("quote"))
+        source = _plain(f.get("source")) or "-"
+        try:
+            matter = int(f.get("matter", 0))
+        except (TypeError, ValueError):
+            matter = -1
+        detail = _plain(f.get("detail"))
+        if mark not in FINDING_MARKS:
+            faults.append("finding %d has the mark %r, which is not on the list" % (k, f.get("mark")))
+        if not finding:
+            faults.append("finding %d says nothing" % k)
+        if not 0 <= matter <= len(checked_matters):
+            faults.append("finding %d is about matter %s, which the answer does not name" % (k, f.get("matter")))
+        tokens = [t for t in re.split(r"[,;\s]+", source) if t and t != "-"]
+        for token in tokens:
+            if not re.fullmatch(ID, token.upper()):
+                faults.append("finding %d cites %s, which is not a well formed id" % (k, token))
+        if quote and not quote_is_in(message_read, quote):
+            faults.append("the quote of finding %d is not in %s: %r" % (k, mid, quote))
+        if mark in QUOTED_MARKS and not quote:
+            faults.append("finding %d is marked %s and quotes no words" % (k, mark))
+        said = re.sub(ID, " ", finding, flags=re.I)
+        where = " ".join([quote, source] + message_words(message_read))
+        for figure in re.findall(FIGURE, said):
+            if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(figure), where):
+                faults.append("finding %d gives the figure %s, which is found nowhere in the message" % (k, figure))
+        if mark in ("detail given", "detail missing") and 1 <= matter <= len(checked_matters):
+            details = checked_matters[matter - 1]["details"]
+            if not detail:
+                faults.append("finding %d is marked %s and names no detail" % (k, mark))
+            elif mark == "detail given" and detail not in details:
+                faults.append("finding %d gives the detail %s, which matter %d does not hold" % (k, detail, matter))
+            elif mark == "detail missing" and detail in details:
+                faults.append("finding %d says %s is missing, and matter %d gives it" % (k, detail, matter))
+        rows.append({"matter": matter, "mark": mark, "detail": detail, "finding": finding, "quote": quote,
+                     "source": ", ".join(t.upper() for t in tokens) or "-"})
+    senders = [r for r in rows if r["mark"] in SENDER_MARKS]
+    if len(senders) != 1:
+        faults.append("the answer must have one finding on who sent the message, and it has %d" % len(senders))
+    else:
+        people = [i for i in _ids(senders[0]["source"]) if i.startswith("RES-")]
+        wanted = {"sender found": len(people) == 1, "sender not told apart": len(people) >= 2,
+                  "sender not found": not people}
+        if not wanted[senders[0]["mark"]]:
+            faults.append("the finding marked %s cites %d resident(s)" % (senders[0]["mark"], len(people)))
+    for m in checked_matters:
+        if not any(r["mark"] == "matter" and r["matter"] == m["matter"] for r in rows):
+            faults.append("matter %d has no finding marked matter" % m["matter"])
+    if faults:
+        raise SystemExit("The triage reader's answer is refused: %s. %s" % ("; ".join(faults), NOTHING))
+    return {"message": mid, "matters": checked_matters, "findings": rows}
 
 
-def proposal(case):
-    """The first of the instructions' five proposals that holds. A vulnerable resident changes none."""
-    worked = case["added_by_the_authority"]
-    rules = worked["routing_rules_matched"]
-    if not rules:
+def route_question(checked):
+    """The arguments of work_out_message_routes, from the checked answer: the sender, each matter with its service,
+    premises, details and the open request it repeats or follows, and every other id the answer cites."""
+    checked = _loaded(checked)
+    rows = checked["findings"]
+    sender = [r for r in rows if r["mark"] in SENDER_MARKS][0]
+    people = [i for i in _ids(sender["source"]) if i.startswith("RES-")]
+    matters = []
+    for m in checked["matters"]:
+        related = [i for r in rows if r["matter"] == m["matter"] and r["mark"] in ("duplicate of an open request",
+                                                                                     "follow-up of an open request")
+                   for i in _ids(r["source"]) if i.startswith("REQ-")]
+        matters.append({"service_code": m["service"] or None, "premises_id": m["premises"] or None,
+                        "details": m["details"], "related_request_id": related[0] if related else None})
+    cited = []
+    for r in rows:
+        for i in _ids(r["source"]):
+            if not i.startswith("MSG-") and i not in cited:
+                cited.append(i)
+    return {"message_id": checked["message"],
+            "resident_id": people[0] if sender["mark"] == "sender found" else None,
+            "sender_candidates": people if sender["mark"] == "sender not told apart" else [],
+            "matters": matters, "cited_ids": cited}
+
+
+def _route_row(m):
+    rules = [r["rule"] for r in m.get("routes") or []]
+    finding = " ".join(_plain(x) for x in (m.get("routing_sentence"), m.get("due_sentence")) if x)
+    return {"matter": m["matter"], "mark": m["outcome"], "finding": finding, "quote": "",
+            "source": ", ".join(rules) or "-"}
+
+
+def proposal(rows, routes):
+    """The first proposal that holds. A vulnerable resident is always shown and changes none."""
+    marks = {r["mark"] for r in rows}
+    outcomes = {m["outcome"] for m in routes["matters"]}
+    if "sign of danger" in marks:
+        return DANGER
+    if "for another body" in marks:
+        return ANOTHER_BODY
+    if "no rule matches" in outcomes:
         return NO_RULE
-    if len(rules) > 1:
+    if "two rules match" in outcomes:
         return TWO_RULES
-    if worked["duplicates_of_open_requests"]:
+    if "duplicate of an open request" in marks:
         return DUPLICATE
-    if worked["required_attributes_missing"]:
+    if "follow-up of an open request" in marks:
+        return FOLLOW_UP
+    if "detail missing" in marks or "sender not told apart" in marks or "route cannot be told" in outcomes:
         return MISSING
     return ONE_ROUTE
 
 
-def summary_lines(case):
-    """At most five lines; the Saved line is the last and is written once the system has said the draft was saved."""
-    worked = case["added_by_the_authority"]
-    resident, address = worked["resident"], worked["address"]
-    lines = ["%s, %s (%s), from %s %s at %s, %s, received %s; %s and %s." % (
-        case["id"], case["service_name"], case["service_code"], resident["id"], resident["name"], address["id"],
-        address["address"], worked["received_written_out"], case["status"], worked["stage"])]
-    rules = worked["routing_rules_matched"]
-    shows = [_sentence(worked["routing_sentence"])]
-    if len(rules) == 1:
-        shows.append(_sentence(worked["due_sentence"]))
-    elif len(rules) > 1:
-        shows.append(_sentence("; ".join("%s, %s, due %s" % (r["rule"], r["agency_responsible"], r["due_written_out"]) for r in rules))
-                     + " Neither is chosen.")
-    else:
-        shows.append(_sentence(worked["due_sentence"]))
-    if worked["required_attributes_missing"]:
-        shows.append(_sentence(worked["attributes_sentence"]))
-    others = worked["open_requests_same_resident_or_premises"]
-    if others:
-        shows.append("Open from the same resident or at the same premises: %s." % "; ".join(
-            "%s, %s" % (o["id"], o["mark_worked_out"]) for o in others))
-    lines.append(" ".join(shows))
-    if worked["vulnerability"]:
-        lines.append(_sentence(worked["vulnerability_sentence"]))
-    decides = {ONE_ROUTE: "The case officer routes the request.",
-               TWO_RULES: "The case officer decides which of the two rules takes the request.",
-               NO_RULE: "The team leader decides who takes the request.",
-               DUPLICATE: "The case officer routes the request and decides whether it is the same matter as %s." % ", ".join(
-                   worked["duplicates_of_open_requests"]),
-               MISSING: "The case officer asks the resident for the details missing."}
-    lines.append(decides[proposal(case)])
-    return [_plain(line) for line in lines]
+def draft_body(checked, routes):
+    """The arguments of save_message_triage. The checked answer is held to what the case system worked out first: an id
+    it does not hold, a value off a service's list, a request named that is not open, a count of missing details or a
+    registry flag that is not the system's stops the run. Then the agent's findings in its own words, one row of the
+    system's route for each matter, the proposal chosen by code and a summary in the system's sentences."""
+    checked, routes = _loaded(checked), _loaded(routes)
+    if routes.get("message_id") != checked["message"]:
+        raise SystemExit("The routes worked out are for %s, not %s. %s" % (routes.get("message_id"), checked["message"],
+                                                                            NOTHING))
+    faults = []
+    if routes.get("ids_not_held"):
+        faults.append("the case system does not hold %s" % ", ".join(routes["ids_not_held"]))
+    rows = checked["findings"]
+    for m in routes["matters"]:
+        n = m["matter"]
+        if m.get("values_not_on_the_list"):
+            faults.append("matter %d gives values not on the service's list: %s" % (n, "; ".join(m["values_not_on_the_list"])))
+        if m.get("details_not_of_the_service"):
+            faults.append("matter %d gives details not of the service: %s" % (n, "; ".join(m["details_not_of_the_service"])))
+        related = m.get("related_request")
+        if related and not related.get("open"):
+            faults.append("matter %d names %s, which is %s and not open" % (n, related["id"], related.get("status")))
+        said = [r for r in rows if r["matter"] == n and r["mark"] == "detail missing"]
+        if len(said) != len(m.get("required_details_missing") or []):
+            faults.append("matter %d: the system finds %s missing, the answer %d" % (
+                n, ", ".join(m.get("required_details_missing") or []) or "nothing", len(said)))
+    flagged = {p["resident_id"] for p in routes.get("sender") or [] if p.get("vulnerability_flag")}
+    marked = {i for r in rows if r["mark"] == "vulnerable, registry flag" for i in _ids(r["source"]) if i.startswith("RES-")}
+    if flagged != marked:
+        faults.append("the registry flags %s and the answer marks %s" % (", ".join(sorted(flagged)) or "no one",
+                                                                          ", ".join(sorted(marked)) or "no one"))
+    if faults:
+        raise SystemExit("The triage of %s is not saved: %s. %s" % (checked["message"], "; ".join(faults), NOTHING))
+    saved_rows = [{k: r[k] for k in ("matter", "mark", "finding", "quote", "source")} for r in rows]
+    saved_rows += [_route_row(m) for m in routes["matters"]]
+    chosen = proposal(saved_rows, routes)
+    summary = [_plain("%s: %s" % (checked["message"], routes["clock_sentence"]))]
+    summary += [_plain(p["sentence"]) for p in routes.get("sender") or []]
+    summary.append(_plain(routes["sentence"]))
+    return {"message_id": checked["message"], "rows": saved_rows, "proposal": chosen, "summary": "\n".join(summary),
+            "drafted_by": AUTHOR}
 
 
-def save_body(case):
-    """The arguments of save_request_triage: the request's id, which the tool puts in the path, then each field of the
-    body by itself."""
-    case = _loaded(case)
-    return {"request_id": case["id"], "rows": triage_rows(case), "proposal": proposal(case),
-            "summary": "\n".join(summary_lines(case)), "drafted_by": AUTHOR}
-
-
-def render_reply(case, saved):
-    """The reply in the shape the instructions set, written only when the system says the draft that was built was saved."""
-    case, saved = _loaded(case), _loaded(saved)
-    body = save_body(case)
+def render_reply(message_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    message_read, body, saved = _loaded(message_read), _loaded(body), _loaded(saved)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
-        raise SystemExit("The case system did not say that the triage of %s was saved. No reply was written. %s"
-                         % (case["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
-    kept = {k: v for k, v in body.items() if k not in ("request_id", "drafted_by")}
-    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
-        raise SystemExit("The saved triage of %s, version %s, does not hold the triage that was built. No reply was written. "
-                         "Read the triages on the request before relying on any of them." % (case["id"], draft["version"]))
-    out = ["Summary"] + summary_lines(case) + [
-        "Saved: version %s of the triage is saved as a draft. The request is unchanged." % draft["version"],
-        "", HEADING, "", "| # | Finding | What the record shows | Source | Mark |", "|---|---|---|---|---|"]
-    out += ["| %d | %s | %s | %s | %s |" % (n, r["finding"], r["what_the_record_shows"], r["source"], r["mark"])
-            for n, r in enumerate(body["rows"], start=1)]
+        raise SystemExit("The case system did not say that the triage of %s was saved. No reply was written."
+                         % message_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved triage of %s, version %s, does not hold the triage that was built. No reply was "
+                         "written. Read the triages on the message before relying on any of them."
+                         % (message_read.get("id"), draft["version"]))
+    out =["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the triage is saved as a draft on %s. The message is unchanged and nothing is routed."
+        % (draft["version"], message_read["id"]),
+        "", HEADING, "", "| # | Matter | Finding | The resident's words | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        matter = "Whole message" if r["matter"] == 0 else "Matter %d" % r["matter"]
+        words = '"%s"' % _plain(r["quote"]) if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, matter, _cell(r["finding"]), words, _cell(r["source"]),
+                                                         r["mark"]))
     return "\n".join(out + ["", "Proposal: " + body["proposal"]])
 
 
 if __name__ == "__main__":
-    # py step.py case.json                              prints the arguments of the save
-    # py step.py "a message that names REQ-6101"        prints the request id
-    if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
-        print(json.dumps(save_body(checked_read(json.load(open(sys.argv[1], encoding="utf-8")))), indent=1))
-    else:
-        print(find_request_id(" ".join(sys.argv[1:])))
+    # py step.py "a message that names MSG-7101"        prints the message id
+    print(find_message_id(" ".join(sys.argv[1:])))

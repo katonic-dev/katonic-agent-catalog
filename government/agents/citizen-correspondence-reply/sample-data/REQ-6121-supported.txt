@@ -1,0 +1,16 @@
+Simulated case. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Service request: REQ-6121, Missed bin collection, closed
+Resident: RES-3191 Oskar Fenn, 19 Gull Terrace, Saltmarsh
+Received: 26 Nov 2026 at 08:30
+Work record: Bin emptied on 27 Nov 2026 at 11:20 by the collections crew, inside the due date of 30 Nov 2026
+
+Letter: LTR-6301
+Channel: email
+Received: 27 Nov 2026 at 19:05
+From: Oskar Fenn <oskar.fenn@mail.port-ilvane.invalid>
+Subject: Bin collection, 19 Gull Terrace
+
+Hello. Thank you for sending the crew back to empty my bin. It was out at the kerb well before seven on collection day, the same as always, and the lorry went straight past it. This is the second time this autumn, as my recycling was missed in October as well. Is something wrong with the round on Gull Terrace? I would like to know why it keeps happening, and that it will not happen again. Oskar Fenn
+
+A case where the records support a full reply. The work record shows the bin emptied, the resident's other request REQ-6114 shows the October miss, and the case is closed with no next step booked. The record gives no reason for the miss, so the reply says so and apologises, and it promises nothing about the round. Each sentence rests on REQ-6121, REQ-6114, LTR-6301 or a section of the service guide (SG-21, SG-32). Proposal: for the team leader to approve and send.

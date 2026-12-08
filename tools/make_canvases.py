@@ -8,6 +8,13 @@ written from three things that are already in the agent's folder, so it cannot d
 - the code-step files of workflow/ (the text of each Code step) and the model's prompt in workflow/README.md,
 - the form of workflow.yaml (the fields the Request step asks for).
 
+A step of the kind Agent hands part of the job to a published chat agent, the model agent whose instructions are the
+folder's instructions.md. Its row in the table gives the message it is handed, as "message `...`", and may give a
+timeout as "timeout N seconds". Where a pack names a folder of step specs (agent_specs) and the agent has a spec there,
+the spec's agent node of the same title gives the message, the name shown on the step and the timeout, and a table that
+gives another message is a fault. The canvas carries a placeholder for the agent's id: the id of the published agent,
+picked on your own cluster. A later step reads the agent's reply as $<the agent step>.text.
+
     py tools/make_canvases.py <pack> [agent ...]          write the canvas of every workflow agent of the pack, or of those named
     py tools/make_canvases.py <pack> --check [agent ...]  write nothing; exit 1 if a canvas on file is not what this writes
 
@@ -61,7 +68,10 @@ DEFAULT = {
     "spec": None,                 # a folder of <agent>.yaml step specs that give each step's id, tool, connection and
                                   # arguments exactly, where the README's table gives them in words
     "header": None,
+    "agent_specs": None,          # a folder of <agent>.yaml step specs whose agent nodes give each Agent step's message,
+                                  # its display name and its timeout; read only for the Agent steps
 }
+AGENT_ID = "PICK-YOUR-PUBLISHED-AGENT"   # the id of the published chat agent, set on your own cluster
 PACKS = {
     "telecom": {"system": "operator", "hand_written": {"trouble-ticket-enrichment"}, "stop_at_approve": True,
                 "first_field_only": True, "field_beside_message": True, "bodies": True, "strict": False,
@@ -75,6 +85,7 @@ PACKS = {
     "banking": {"system": "bank", "spec": "demo-bank/tools/workflows"},
     "manufacturing": {"system": "manufacturer"},
     "education": {"system": "university"},
+    "government": {"agent_specs": "demo-municipality/tools/workflows"},
 }
 
 
@@ -294,12 +305,12 @@ def build(pack, agent, bodies):
         for row in rows:  # first a name that begins the step's own title ("Read the report" for "Read the report for its facts")
             for names in (as_tool, as_step):
                 for name in list(names):
-                    if row["free"] and row["kind"] in ("tool", "code", "llm") \
+                    if row["free"] and row["kind"] in ("tool", "code", "llm", "agent") \
                             and (slug(row["title"]) + "_").startswith(name + "_") and (names is as_tool) == (row["kind"] == "tool"):
                         ids[row["n"]] = name
                         names.remove(name)
                         row["free"] = False
-        for sort, names in (({"tool"}, as_tool), ({"llm"}, as_step), ({"code"}, as_step)):
+        for sort, names in (({"tool"}, as_tool), ({"llm", "agent"}, as_step), ({"code"}, as_step)):
             for row in rows:
                 if row["kind"] in sort and row["free"] and names:
                     ids[row["n"]] = names.pop(0)
@@ -321,6 +332,39 @@ def build(pack, agent, bodies):
         if found and int(found.group(1)) in ids:
             return "$%s.result" % ids[int(found.group(1))]
         return result_of(output[0]) if output else ""
+
+    specs_of_agents = None
+    if conf["agent_specs"]:
+        spec_path = REPO / conf["agent_specs"] / f"{agent}.yaml"
+        if spec_path.is_file():
+            specs_of_agents = {n["title"]: n for n in yaml.safe_load(spec_path.read_text(encoding="utf-8"))["nodes"]
+                               if n.get("kind") == "agent"}
+
+    def agent_node(row):
+        """The config of an Agent step: the message it is handed, the name shown on the step, the timeout and a
+        placeholder for the published agent's id. None, with a note, when the table and the spec do not give them."""
+        said = re.search(r"message `([^`]+)`", row["uses"])
+        message = refs(said.group(1)) if said else None
+        timeout = re.search(r"timeout (\d+) seconds", row["uses"])
+        seconds, name = (int(timeout.group(1)) if timeout else None), row["title"]
+        if specs_of_agents is not None:
+            spec_node = specs_of_agents.get(row["title"])
+            if spec_node is None:
+                notes.append(f"step {row['n']} ({row['title']}): the spec has no agent node of that title")
+                return None
+            if message is not None and message != spec_node["message"]:
+                notes.append(f"step {row['n']} ({row['title']}): the table and the spec give different messages")
+                return None
+            message = spec_node["message"]
+            seconds = spec_node.get("timeout_s") or seconds
+            name = spec_node.get("display_name") or name
+        if not message:
+            notes.append(f"step {row['n']} ({row['title']}): the table gives the Agent step no message")
+            return None
+        config = {"agent_id": AGENT_ID, "message": message, "display_name": name, "agent_type": "chat"}
+        if seconds:
+            config["timeout_s"] = int(seconds)
+        return config
 
     the_prompts, nodes, done_args = prompts(readme), [], {}
     output = [r for r in rows if r["kind"] == "output"]
@@ -345,6 +389,12 @@ def build(pack, agent, bodies):
             tier = re.search(r"\b([A-Za-z]+) tier\b", row["uses"])
             node.update(kind="llm", config={"tier": tier.group(1).lower() if tier and not conf["stop_at_approve"] else "reasoning",
                                             "temperature": 0, "prompt": refs(the_prompts.pop(0)) if the_prompts else ""})
+        elif row["kind"] == "agent":
+            given = agent_node(row)
+            if given is None:
+                continue
+            node.update(kind="agent", config=given)
+            node["sub"] = given["display_name"]
         elif row["kind"] == "tool":
             found = re.search(r"arguments `(\{.*?\})`", row["uses"])
             whole = re.search(r"arguments `(\$<step \d+>\.json)` as the whole arguments", row["uses"])
