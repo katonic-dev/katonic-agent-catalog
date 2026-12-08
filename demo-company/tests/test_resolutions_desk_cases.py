@@ -85,7 +85,10 @@ def test_every_full_reply_is_the_workflows_own_and_every_chip_names_the_companys
     assert reply_for(held["title"]).startswith("The support system holds no ") and k["not_held"] in reply_for(held["title"])
 
 
-@pytest.mark.parametrize("kind", list(AGENT_OF))
+# Complaint Response Drafting is model-led: its instructions.md is the complaint reader's, which answers with JSON for the
+# workflow's code, not with a reply for a person. The desk's Complaint instruction still holds the chat form's sections and
+# is not held to the reader's; the desk's full replies above are the workflow's own all the same.
+@pytest.mark.parametrize("kind", [k for k in AGENT_OF if k != "Complaint"])
 def test_each_instruction_repeats_its_agents_sections_word_for_word(kind):
     text = (w.AGENTS / AGENT_OF[kind] / "instructions.md").read_text(encoding="utf-8")
     parts = {c.partition("\n")[0].strip(): c.partition("\n")[2].strip("\n") for c in text.split("\n## ")[1:]}
