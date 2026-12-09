@@ -10,12 +10,17 @@ from conftest import H, TODAY
 TODAY_D = date.fromisoformat(TODAY)
 CRITERIA = [f"GC-{n}" for n in range(1, 10)]
 CASES = ["GAP-8101", "GAP-8102", "GAP-8103", "GAP-8104", "GAP-8105", "GAP-8199"]
+TRAPS = ["GAP-8121", "GAP-8122", "GAP-8123", "GAP-8124", "GAP-8125"]
 SCEN = Path(__file__).resolve().parent.parent / "scenarios"
 ALL_OPS = {"get_fund_criteria", "list_grant_rounds", "get_grant_round", "list_grant_applications", "get_grant_application",
            "get_grant_application_screening", "list_grant_screenings", "save_grant_screening", "list_grant_reports",
            # the monitoring part (grants_monitoring)
-           "get_progress_report_review", "list_progress_report_reviews", "save_progress_report_review"}
+           "get_progress_report_review", "list_progress_report_reviews", "save_progress_report_review",
+           # the documents and the raw reads (grants_documents)
+           "get_grant_application_file", "get_grant_application_document", "get_grant_applicant_record",
+           "list_applicant_grants", "list_grant_money_owed", "list_grant_interest_declarations", "work_out_grant_figures"}
 DRAFTS = {"save_grant_screening", "save_progress_report_review"}
+SUMS = {"work_out_grant_figures"}  # a POST that works out figures from a body and saves nothing
 
 
 def get(client, path, status=200):
@@ -73,12 +78,12 @@ def test_the_plain_read_answers_with_the_id_and_holds_nothing_worked_out(client)
 def test_the_clock_list_gives_the_rounds_that_closed_on_the_working_day_before(client):
     clock = get(client, "/applications?closed_on=working day before")
     assert clock["closed_on"] == "2026-11-27" and clock["rounds_closed_that_day"] == ["GRD-84"]
-    assert [a["id"] for a in clock["items"]] == ["GAP-8101", "GAP-8102", "GAP-8103", "GAP-8104", "GAP-8105"]
+    assert [a["id"] for a in clock["items"]] == ["GAP-8101", "GAP-8102", "GAP-8103", "GAP-8104", "GAP-8105"] + TRAPS
     assert clock["sentence"].endswith("A withdrawn application is not listed.")
     none = get(client, "/applications?closed_on=2026-11-26")
     assert none["count"] == 0 and none["sentence"] == "No round closed on 26 Nov 2026. There is nothing to screen."
     assert "GAP-8106" in [a["id"] for a in get(client, "/applications?round_id=GRD-84")["items"]]
-    assert [a["id"] for a in get(client, "/applications?q=allotment zebra")["items"]] == ["GAP-8104", "GAP-8113", "GAP-8070"]
+    assert [a["id"] for a in get(client, "/applications?q=allotment zebra")["items"]] == ["GAP-8104", "GAP-8125", "GAP-8113", "GAP-8070"]
     assert get(client, "/applications?closed_on=someday", 422)["applied"] is False
 
 
@@ -204,8 +209,9 @@ def test_the_system_has_its_operations_and_only_the_draft_writes(client):
     doc = client.get("/grants/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | SUMS
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert all(ops[n][1].endswith("(reads only)") for n in SUMS)
 
 
 def test_reset_puts_the_grants_records_back(client, store):
@@ -216,7 +222,7 @@ def test_reset_puts_the_grants_records_back(client, store):
 
 
 def test_the_count_on_the_landing_page(client):
-    assert client.get("/admin/state", headers=H).json()["counts"]["grant applications submitted in closed rounds"] == 5
+    assert client.get("/admin/state", headers=H).json()["counts"]["grant applications submitted in closed rounds"] == 10
 
 
 def test_no_sentence_holds_a_field_name(client, store):
