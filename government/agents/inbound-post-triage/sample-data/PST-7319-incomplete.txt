@@ -1,0 +1,11 @@
+Simulated post item. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Post item: PST-7319
+Arrived by: letter (scanned by the post room and typed in word for word)
+Received: 30 Nov 2026 at 09:45
+From, as written: Fen Okafor, 2 Marsh Road
+Reference, as written: none
+
+Dear Sir or Madam, I enclose the papers you asked me for, for my application. I am sorry they took a while. Please tell me if anything else is needed. Fen Okafor, 2 Marsh Road
+
+An incomplete case. Evidence for an application (PK-1), with no reference. Fen Okafor has two open applications at 2 Marsh Road, the housing register application HRA-4304 and the licence application LAP-5112, and the words "for my application" do not say which. Neither is chosen: both are named as not told apart. Proposal: for the post room supervisor, no one open case is told.

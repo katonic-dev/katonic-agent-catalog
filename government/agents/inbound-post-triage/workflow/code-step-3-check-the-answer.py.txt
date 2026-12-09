@@ -1,0 +1,228 @@
+# Inbound Post Triage, Code step 3: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:PST|HAA|HRA|LAP|BPA|PCN|REQ|FOI|ENF|RES|BUS|PRM)-\d{4}\b|\b(?:UR|PK)-\d{1,2}\b"
+CASE_ID = r"(?:HAA|HRA|LAP|BPA|PCN|REQ|FOI|ENF)-\d{4}"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+NOTHING = "Nothing was saved."
+KINDS = ("evidence for an application", "appeal or request for review", "objection or representation",
+         "reply to a question from an officer", "complaint", "request for information", "change of circumstances",
+         "letter from a solicitor or representative", "court or tribunal paper", "payment or cheque",
+         "post for another body", "advertising", "new request for a service")
+DATE_KINDS = ("hearing", "loss of home or heating", "deadline", "other")
+MATCHES = ("reference", "name and address", "both", "address")
+MARKS = ("kind of paper", "case matched", "reference does not match", "not told apart", "no case found", "date given",
+         "urgent, in the words", "vulnerable, in the words", "vulnerable, registry flag", "enclosure", "for another body",
+         "instruction in the item")
+QUOTED_MARKS = ("kind of paper", "case matched", "reference does not match", "not told apart", "date given",
+                "urgent, in the words", "vulnerable, in the words", "enclosure", "for another body",
+                "instruction in the item")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _ids(text):
+    return [x.upper() for x in re.findall(ID, str(text or ""), re.I)]
+
+
+def _flat_ref(text):
+    return "".join(ch for ch in str(text or "").upper() if ch.isalnum())
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The post reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The post reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The post reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def item_words(item_read):
+    """The parts of the item a quote may come from: the sender as written, the reference as written, the subject and
+    the text."""
+    sender = item_read.get("sender_as_written") or {}
+    parts = [sender.get("name"), sender.get("address"), sender.get("email"), item_read.get("reference_as_written"),
+             item_read.get("subject"), item_read.get("text")]
+    return [_plain(x) for x in parts if x]
+
+
+def quote_is_in(item_read, quote):
+    """A quote is in the item when one part holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in part for part in item_words(item_read))
+
+
+def checked_item(item_read, asked_for=""):
+    """The read of the item, held to the item asked for. A read that is not one item, or is another item, stops the run:
+    a second reading cannot mend it."""
+    item_read = _loaded(item_read)
+    if not isinstance(item_read, dict) or not item_read.get("id"):
+        raise SystemExit("The read of the post item did not come back as one item. %s" % NOTHING)
+    if asked_for and item_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the item that was read is %s. %s" % (asked_for, item_read["id"],
+                                                                                      NOTHING))
+    return item_read
+
+
+def answer_faults(answer, item_read):
+    """The agent's answer held to the item as read and to the lists of the post room. Gives the checked answer and the
+    list of faults, each a short sentence: an answer that is not one JSON object, a kind or a mark off the list, an id
+    that is not well formed, a missing part, a quote that is not in the item, a figure in a finding found nowhere. It
+    stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    item_read = _loaded(item_read)
+    pid = item_read["id"]
+    faults = []
+    if str(answer.get("item", pid)).upper() != pid:
+        faults.append("the answer is about %s, not %s" % (answer.get("item"), pid))
+    kind = _plain(answer.get("kind")).lower()
+    if kind not in KINDS:
+        faults.append("the kind %r is not one of the kinds of paper" % answer.get("kind"))
+    cases = answer.get("cases") if isinstance(answer.get("cases"), list) else []
+    if not isinstance(answer.get("cases"), list):
+        faults.append("the answer gives no list of cases")
+    case_ids = []
+    for c in cases:
+        cid = _plain(c).upper()
+        if not re.fullmatch(CASE_ID, cid):
+            faults.append("the case %s is not a well formed case id" % c)
+        elif cid not in case_ids:
+            case_ids.append(cid)
+    dates = answer.get("dates") if isinstance(answer.get("dates"), list) else []
+    checked_dates = []
+    for n, x in enumerate(dates, start=1):
+        x = x if isinstance(x, dict) else {}
+        words, what = _plain(x.get("words")), _plain(x.get("what")).lower()
+        if what not in DATE_KINDS:
+            faults.append("date %d is for %r, which is not one of the kinds of date" % (n, x.get("what")))
+        if not quote_is_in(item_read, words):
+            faults.append("the words of date %d are not in %s: %r" % (n, pid, words))
+        checked_dates.append({"words": words.strip(QUOTE_ENDS), "what": what})
+    findings = answer.get("findings")
+    if not isinstance(findings, list) or not findings:
+        faults.append("the answer has no finding")
+        findings = []
+    rows = []
+    for k, f in enumerate(findings, start=1):
+        f = f if isinstance(f, dict) else {}
+        mark, finding, quote = _plain(f.get("mark")).lower(), _plain(f.get("finding")), _plain(f.get("quote"))
+        source, match = _plain(f.get("source")) or "-", _plain(f.get("match")).lower()
+        if mark not in MARKS:
+            faults.append("finding %d has the mark %r, which is not on the list" % (k, f.get("mark")))
+        if not finding:
+            faults.append("finding %d says nothing" % k)
+        tokens = [t for t in re.split(r"[,;\s]+", source) if t and t != "-"]
+        for token in tokens:
+            if not re.fullmatch(ID, token.upper()):
+                faults.append("finding %d cites %s, which is not a well formed id" % (k, token))
+        if quote and not quote_is_in(item_read, quote):
+            faults.append("the quote of finding %d is not in %s: %r" % (k, pid, quote))
+        if mark in QUOTED_MARKS and not quote:
+            faults.append("finding %d is marked %s and quotes no words" % (k, mark))
+        said = re.sub(ID, " ", finding, flags=re.I)
+        where = " ".join([quote, source] + item_words(item_read))
+        for figure in re.findall(FIGURE, said):
+            if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(figure), where):
+                faults.append("finding %d gives the figure %s, which is found nowhere in the item" % (k, figure))
+        cited = [t.upper() for t in tokens]
+        if mark == "case matched":
+            in_cases = [t for t in cited if re.fullmatch(CASE_ID, t)]
+            if len(in_cases) != 1:
+                faults.append("finding %d is marked case matched and cites %d cases, not one" % (k, len(in_cases)))
+            elif in_cases[0] not in case_ids:
+                faults.append("finding %d matches %s, which is not in the answer's cases" % (k, in_cases[0]))
+            if match not in MATCHES:
+                faults.append("finding %d is marked case matched and says it was matched by %r, which is not one of: %s"
+                              % (k, f.get("match"), ", ".join(MATCHES)))
+            elif match in ("reference", "both") and in_cases and _flat_ref(in_cases[0]) not in _flat_ref(quote):
+                faults.append("finding %d says %s was matched by the reference, and its quote does not hold %s"
+                              % (k, in_cases[0], in_cases[0]))
+        if mark == "not told apart" and len(cited) < 2:
+            faults.append("finding %d is marked not told apart and cites %d id(s), not two or more" % (k, len(cited)))
+        if mark == "vulnerable, registry flag" and not [t for t in cited if t.startswith("RES-")]:
+            faults.append("finding %d is marked vulnerable, registry flag and cites no resident" % k)
+        rows.append({"mark": mark, "finding": finding, "quote": quote, "source": ", ".join(cited) or "-",
+                     "match": match if mark == "case matched" else ""})
+    marks = [r["mark"] for r in rows]
+    if marks.count("kind of paper") != 1:
+        faults.append("the answer must have one finding marked kind of paper, and it has %d" % marks.count("kind of paper"))
+    for cid in case_ids:
+        if not [r for r in rows if r["mark"] == "case matched" and cid in _ids(r["source"])]:
+            faults.append("the case %s has no finding marked case matched" % cid)
+    if case_ids and "no case found" in marks:
+        faults.append("the answer names a case and has a finding marked no case found")
+    if not case_ids and "no case found" not in marks and "not told apart" not in marks:
+        faults.append("the answer names no case, and has no finding marked no case found or not told apart")
+    for n, x in enumerate(checked_dates, start=1):
+        if x["words"] and not [r for r in rows if r["mark"] == "date given" and x["words"] in r["quote"]]:
+            faults.append("date %d, %r, has no finding marked date given that quotes it" % (n, x["words"]))
+    return {"item": pid, "kind": kind, "cases": case_ids, "dates": checked_dates, "findings": rows}, faults
+
+
+def check_answer(answer, item_read, asked_for="", again=False):
+    """The agent's answer held to the item as read, strictly. Every fault is named in one sentence and the run stops.
+    again says that the answer is the one of the second reading."""
+    item_read = checked_item(item_read, asked_for)
+    checked, faults = answer_faults(answer, item_read)
+    if faults:
+        raise SystemExit("The post reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, item_read, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    item_read = checked_item(item_read, asked_for)
+    checked, faults = answer_faults(first, item_read)
+    if not faults:
+        return checked
+    return check_answer(second, item_read, asked_for, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_post_figures, from the checked answer: the kind, the cases, each date with what it is
+    for, and every resident the answer cites."""
+    checked = _loaded(checked)
+    residents = []
+    for r in checked["findings"]:
+        for i in _ids(r["source"]):
+            if i.startswith("RES-") and i not in residents:
+                residents.append(i)
+    return {"item_id": checked["item"], "kind": checked["kind"], "case_ids": checked["cases"],
+            "dates": [{"words": x["words"], "what": x["what"]} for x in checked["dates"]], "resident_ids": residents}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+item_read = {{n_get_post_item}}
+first = r'''$n_post_reader.text'''
+second = r'''$n_post_reader_second_reading.text'''
+checked = final_answer(first, second, item_read, "$n_find_the_item.result")
+print(json.dumps(figures_question(checked)), end="")

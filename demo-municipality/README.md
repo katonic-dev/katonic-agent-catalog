@@ -85,6 +85,16 @@ Where a public standard has words for the records, the systems use them: Open311
 - The right answers of the twelve messages are kept with the seed (`seed_cases_inbox.right_answers`) and served by no operation.
 - Arrival: `inbound-message` (MSG-7170 onwards, three rotating templates).
 
+### Cases: the post
+
+- `get_post_item` gives an item the post room scanned or a shared mailbox received as it arrived, with the reference the sender quotes as written, and nothing more: no kind, no case, no urgency. Reading it is the reader's work.
+- `search_authority_cases` searches the cases of every system (benefits, housing, licensing, parking and the case system's own) by reference, by name and by address, open and closed, and gives each case's id, system, kind, party's name and address and status, and no more. `get_authority_case` reads one case's header. They read the same seed the other systems serve.
+- `get_post_kinds` gives the kinds of paper PK-1 to PK-13 with the team of each, and `get_post_urgency_rules` the urgency rules UR-1 to UR-3. `get_case_business` reads a business of the register.
+- `work_out_post_figures` takes the kind, the cases and the dates a reader found, and gives each date read and written out, the working days from the day of the check, the urgency rule it meets, the team of the kind and of each case, whether each case is open, and the registry flag of each resident named. It reads only.
+- The save is a draft; it refuses a quote not in the item and an id the authority does not hold. Nothing is filed.
+- The right answers of the nineteen items are kept with the seed (`seed_cases_post.right_answers`) and served by no operation.
+- Arrival: `post-item` (PST-7370 onwards, three rotating templates).
+
 ### Benefits
 
 - `get_assistance_assessment` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_assistance_application` gives the application as received.
@@ -208,6 +218,7 @@ These routes need the key.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/post-item` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "post-item", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
