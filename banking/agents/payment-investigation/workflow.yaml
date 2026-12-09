@@ -1,14 +1,14 @@
 # The workflow of this agent, so that a new payment investigation starts it and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the
-# investigation's id from the message, a Tool step reads the investigation with its rules and the whole payment, a
-# Tool step searches earlier payments by the beneficiary's name, a Code step traces the payment, compares the amounts,
-# applies the rule and writes every row and every sentence of the draft reply from the payments system's fields, a
-# Tool step saves the draft and a Code step writes the reply. Nothing in the case needs a reader to judge free text,
-# so there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the investigation's id from
+# the message, Tool steps make the fixed reads the checks need, an Agent step hands the reading to the published
+# payment investigator, a second Agent step hands the checking to the published reply checker, Code steps hold both
+# answers to the reads and hand the faults of each back to the agent that made them once for a second reading, a
+# Code step builds the draft, a Tool step saves it and a Code step writes the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 name: Payment Investigation
 agent: payment-investigation
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run traces the payment of one investigation, lines up its messages, applies the bank rule the investigation lists, saves the reply to the customer as a draft and returns the proposal for the payments operator at the payments desk. Nothing is sent, recalled, amended or returned.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one investigation as it was raised, has the payment investigator find what it asks and what the records show and draft the reply, has each sentence checked against the records, saves the reply as a draft and returns the proposal for the payments operator at the payments desk. Nothing is sent, recalled, amended, returned or refunded.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,20 +17,23 @@ trigger:
   # The arrival's message carries the new investigation's id as its item id. That id fills the form's field.
 form:
   - {id: investigation_id, label: Payment investigation, kind: text, required: true, example: INV-0000}
-message: "Investigate {{investigation_id}} and draft the reply to the customer."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
-steps: []                    # no change waits for a person: the only save is a draft. request_payment_recall is not among the agent's operations, and no step reaches it
-result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9
+message: "Investigate payment investigation {{investigation_id}} and draft the reply."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # no change waits for a person: the only save is a draft. No step and no agent holds request_payment_recall
+result: workflow             # the reply of the Code step "Write the reply", step 18 of workflow/README.md
 # The agent is behind the payments desk, which sends the instruction for the Investigation kind and then the case as
 # one message. How a run's result reaches the desk (the desk reads the run, or the desk itself sends the message) is
 # set when you build the workflow.
 result_goes_to: The payments desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (INV-5001, INV-5002, INV-5003), with the payments system put back with POST /admin/reset/payments on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the bank holds the draft the result says was saved, read with get_payment_investigation under reply_drafts (the newest last), with the reply text and the findings of the result and the author "Payment Investigation (workflow form)". The investigation is still open and the payment is unchanged.
-  - Started once with the question of the last test of tests.yaml (earlier payments to Gideon Faircloth). The run takes INV-5001 from it, and its row and summary line on earlier payments say that no earlier payment was found and that PAY-6001 is the payment under investigation.
+  - Started from Work Room, Automations with the form, from the builder's Test tab with the form's field alone, and with the desk's whole message for INV-5001. Each finds the same investigation.
+  - Started five times for each right-answer test of tests.yaml (INV-5001 to INV-5008), with the payments system put back with POST /admin/reset/payments on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_payment_investigation under reply_drafts (the newest last), with the reply, the findings and the sentences with the checker's marks, and the author "Payment Investigation". The investigation is still open and the payment is unchanged.
+  - INV-5001 gives the outcome shown in the public film. The payment arrived on 21 Nov 2026, 3 days after it was sent, after a hold at the correspondent bank until its next processing day, and no bank rule applies.
+  - The trace of each agent step lists the look-ups the investigator and the checker chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With INV-5008 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing that follows the message is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that key_findings, findings and statements arrive as lists.
   - Started once with INV-5999. The run ends at the step that reads the investigation, with the system's own words, and nothing is saved.
-  - Started once with the desk's whole message for INV-5001 in place of the form. The run takes INV-5001 from it and gives the same result as the form.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that key_findings arrives as a list.
-  - The workflow's result is the last Code step's text, word for word.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/payment-investigation on the bank starts one run for the investigation that arrived. Record what started, when, and the run it made. The simulated arrivals hold a timeline of one step and messages without the amounts, so each run stops before the save with a sentence that refers the case to a person, and that is the right answer for them.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/payment-investigation on the bank starts one run for the investigation that arrived. Record what started, when, and the run it made. The simulated arrivals hold a short message from the customer, a timeline of one step and messages without the amounts, so a right run says that the records hold no credit and no amount, and promises nothing.
   - Record how the result reached the payments desk, or that it did not.
