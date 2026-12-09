@@ -15,7 +15,7 @@ Nine systems: policy, claims, health, underwriting, investigations, servicing, c
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | policy | `/policy` | policies with their schedules and endorsements, and two policy wordings with numbered clauses | 4 |
-| claims | `/claims` | loss reports, claims with their documents, checklists by claim type, the handling guide, letter templates, settlements | 21 |
+| claims | `/claims` | loss reports, claims with their documents, checklists by claim type, the handling guide, letter templates, settlements | 23 |
 | health | `/health` | two group medical schemes with their tables of benefits, members with what they have used, medical policies, pre-authorisation requests, medical claims held for review, providers with their contracts and tariffs, provider invoices, call-back requests | 26 |
 | underwriting | `/underwriting` | the underwriting guidelines as numbered rules, the appetite statement by class of business, submissions from brokers, the authority of each underwriter grade with the referral rules, referrals and precedents, the renewal rules, commercial policies and the renewals that are due | 20 |
 | investigations | `/investigations` | closed claims with their payment files and the handling standards of the leakage review, new claims with the fraud indicators, claims referred to the investigations desk, the parties on them, and public notices | 21 |
