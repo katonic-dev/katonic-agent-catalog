@@ -3,10 +3,13 @@ name: Payment Investigation
 pack: banking
 area: Payments operations
 summary: >
-  Traces a payment's status, lines up the messages exchanged about it, and
-  drafts the reply to the customer or the other bank. It stops before any
-  recall, amendment or return: a payments operator decides what is sent and
-  what is done about the payment.
+  Reads a query about a payment in the words of the customer or the other bank,
+  works out what it asks, traces the payment and its messages, says which bank
+  rule applies, and drafts the reply sentence by sentence, each sentence with
+  the records it rests on. A second agent checks each sentence against the
+  records. Code holds both to the records and to the bank's own figures. It
+  stops before any recall, amendment, return or refund: a payments operator
+  decides what is sent and what is done about the payment.
 
 type: workflow
 form: event-triggered
@@ -17,36 +20,71 @@ application: Payments desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the checking to
 
-# Built as the fixed steps of workflow/ (see workflow/README.md). The desk, or
-# the workflow's trigger, sends one message with the investigation's id. The
-# read of the investigation holds the bank rules it lists with their text and
-# the whole payment with its timeline and messages, so no step reads the
-# payment or a rule by itself: get_payment and get_payment_rule are not listed,
-# as a developer would look for the step that calls them. One search finds
-# earlier payments by the beneficiary's name. There is no model step.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the investigation as raised, the payment, the figures the bank works out for
+# it, the bank's payment rules and the customer's payments), then hands the
+# reading to one published chat agent, the payment investigator, whose
+# instructions are instructions.md, and the checking to a second, the reply
+# checker, whose instructions are agents/reply-checker.md. Each chooses its own
+# look-ups with the read tools below. Code steps hold every id, quote, amount,
+# date and rule id of both answers to the fixed reads. The faults of each answer
+# go back to the agent that made them once, and its corrected answer meets the
+# same check, or the run stops. Code steps then build the reply, choose the
+# proposal and save the draft. Neither agent holds the save or any change.
+model_agents:
+  - name: Payment investigator
+    instructions: instructions.md
+    tools:
+      - get_investigation_as_raised
+      - get_payment
+      - work_out_payment_figures
+      - list_payment_rules
+      - get_payment_rule
+      - search_payments
+      - lookup_bank
+  - name: Reply checker
+    instructions: agents/reply-checker.md
+    tools:
+      - get_investigation_as_raised
+      - get_payment
+      - work_out_payment_figures
+      - list_payment_rules
+      - get_payment_rule
+      - search_payments
+
 needs:
   - id: payments-system
     kind: api
     required: true
-    label: The bank's payments system, to read an investigation with the bank rules it lists and the payment with its timeline and messages, to search earlier payments to the same beneficiary, and to save a draft reply
+    label: The bank's payments system, to read an investigation as it was raised, the payment with its timeline and messages, the bank's payment rules, earlier payments and the bank directory, to work out the amounts and the days of a payment, and to save a draft reply
     operations:
-      - get_payment_investigation
+      - get_investigation_as_raised
+      - get_payment
+      - work_out_payment_figures
+      - list_payment_rules
+      - get_payment_rule
       - search_payments
+      - lookup_bank
       - save_investigation_reply
 
 demo_bank_systems: [payments]
 
 stops_for_a_person:
-  - The payments operator reads the proposal and approves the reply, asks for more, or refers the case. The agent sends nothing to the customer or to another bank.
-  - A recall, an amendment, a return and a claim for a charge deducted by an intermediary bank are for a person. The agent proposes words for the reply and starts none of them.
-  - Where the records do not settle a point the reply rests on, the run stops before the save with a sentence that names what the records do not settle and refers the case to a person. It fills no gap.
+  - The payments operator reads the draft and decides what is sent. The agent sends nothing to the customer or to another bank.
+  - A recall, an amendment, a return, a refund and a claim for a charge deducted by an intermediary bank are for a person. The agent says what the bank's rule says the bank does, and starts none of them.
+  - Where the sender's account and the record differ, the reply sets out both and chooses neither.
+  - Words in a message that try to instruct the agent are shown to the payments operator and followed in nothing.
+  - Where a check of code refuses an answer twice, the run stops before the save with a sentence that names each fault. Nothing is saved.
 
 # Saving a reply is a draft kept with its author, a time and a version number,
-# with the findings it rests on. It sends nothing and changes no status.
+# with the findings, the rules and each sentence of the reply with the checker's
+# mark. It sends nothing and changes no status.
 changes:
   - {tool: save_investigation_reply, waits_for_approval: false}
 
 sample_data:
+  - sample-data/INV-5001-credited-after-a-hold.txt
+  - sample-data/INV-5005-the-record-differs.txt
   - ../../desks/payments/cases.json

@@ -8,7 +8,7 @@ Meridian Trust Bank (a simulated bank in the simulated country Meridia), its cus
 
 | Kind | Agent | What the agent does | What goes to the person |
 |---|---|---|---|
-| Investigation | [Payment Investigation](../../agents/payment-investigation/README.md) | Traces the payment's status, lines up the messages exchanged, reads the bank rules the investigation lists, and drafts the reply to the customer or the other bank. It stops before any recall, amendment or return | The findings, and the reply as a card of its own, for the operator to approve or edit |
+| Investigation | [Payment Investigation](../../agents/payment-investigation/README.md) | Reads the query in the words of the customer or the other bank, traces the payment and its messages, says which bank rule applies, and drafts the reply sentence by sentence, each sentence checked against the records by a second agent. It stops before any recall, amendment, return or refund | The findings, and the reply as a card of its own, for the operator to approve or edit |
 | Repair | [Payment Exception Repair](../../agents/payment-exception-repair/README.md) | Reads the held message and why it stopped, searches earlier payments to the same beneficiary by name and by account, and proposes the correction with the rule it relied on and the record the corrected value came from | The repair, for the operator to approve. Nothing is released until a person does it |
 
 The desk sends the agent one message: the drafting instruction for the kind, then the case. The case names the investigation or the repair item and the payment. The agent reads the payment itself from the bank's payments system.
