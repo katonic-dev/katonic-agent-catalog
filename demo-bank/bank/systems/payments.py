@@ -425,14 +425,16 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/customer-payments/{customer_id}", "list_customer_payments", "List one customer's payments in full",
          "List every payment of one customer in full, newest first: amount, currency, created date, status, purpose "
-         "code, reference and the beneficiary (name, IBAN, BIC, bank name and address), with the repair item a held "
-         "payment is in. No timeline and no messages: read one payment with get_payment for those. Reads only.")
+         "code, reference, the beneficiary (name, IBAN, BIC, bank name and address), the repair item a held payment is "
+         "in, and the status timeline with its entry ids (TL-6050-3 is the third step of PAY-6050). No messages: read "
+         "one payment with get_payment for those. Reads only.")
     def list_customer_payments(customer_id: str = Path(..., description="Customer id, for example CUS-1011.")):
         if customer_id not in d()["customers"]:
             raise not_found("customer", customer_id, "Customer ids look like CUS-1011.")
         keys = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "created", "status",
                 "purpose_code", "reference", "beneficiary", "repair_id")
-        rows = [{k: p[k] for k in keys} for p in d()["payments"].values() if p["customer_id"] == customer_id]
+        rows = [{**{k: p[k] for k in keys}, "timeline": with_entry_ids(p)["timeline"]}
+                for p in d()["payments"].values() if p["customer_id"] == customer_id]
         rows.sort(key=lambda r: (r["created"], r["payment_id"]), reverse=True)
         return listing(rows)
 

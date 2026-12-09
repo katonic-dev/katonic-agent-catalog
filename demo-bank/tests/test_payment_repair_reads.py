@@ -70,7 +70,7 @@ def test_a_customers_payments_are_listed_in_full(client):
     assert earlier["beneficiary"]["address"] == "Rope Walk 7, Ambrel, Tessaly" and earlier["beneficiary"]["bic"] == "TESLXTT1"
     held = next(r for r in rows if r["payment_id"] == "PAY-6105")
     assert held["status"] == "held" and held["repair_id"] == "REP-7005"
-    assert "timeline" not in held and "messages" not in held
+    assert "messages" not in held and [s["entry_id"] for s in earlier["timeline"]] == ["TL-6052-1", "TL-6052-2", "TL-6052-3"]
     get(client, "/payments/customer-payments/CUS-9999", status=404)
 
 
