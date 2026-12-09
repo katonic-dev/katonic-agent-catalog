@@ -1,59 +1,73 @@
 """Collections Call Review, the code steps of the workflow. Plain Python, standard library only.
 
-The bank's collections system gives the facts of a call as fields: the start time, the customer, the loan, the
-arrears (instalment, instalments behind, amount overdue, days past due), the member of staff, and the transcript as
-speaker turns, each with its time and its speaker (Caller, Customer or Other person). The conduct rules are read with
-their text. So code writes the heading, the summary's figures, every row of the table, the promise line, the follow-up
-note, the flag and the saved line, and no model writes any of it. Code marks CR-01 (the caller's first turn names the
-caller and the bank) and CR-04 (the start time against 08:00 and 20:00) by itself, and marks every rule about the
-customer not applicable when no turn of the transcript is the customer's.
+A recorded collections call is speech written down: turns of a caller, a customer and sometimes another person, each
+with its time. No field says whether a caller pressed a customer, whether words named a hardship, whether an amount the
+caller stated is the one the loan's arrears hold, or whether the call goes against a promise to pay made on an earlier
+call. The call reviewer, a published model agent with the plain reads of the collections system, reads the transcript
+against the conduct rules, chooses its own look-ups (the loan and its arrears, the earlier calls to the customer, the
+promises to pay and the bank's figures), and answers with one JSON object: for each conduct rule its findings, each
+with the turns it rests on quoted, a mark, the other records that bear on it and its reasoning; questions for the
+supervisor; and any words in the transcript aimed at an automated reviewer.
 
-What only a reader can give is what the words of the call mean: whether a turn gives a detail of the debt, presses the
-customer, raises a hardship, offers the hardship options, tells someone else about the debt, or holds a promise to pay
-and its read-back. The model step answers by naming turns by their times, from closed lists, and gives no words of
-its own. Code holds each named turn to the transcript (its time, its speaker and its order), decides each finding from
-the turns by fixed rules, and prints each turn whole, in its own words.
+These functions are the controls around it. They hold every turn time to the transcript, every quote to its turn or
+record letter for letter, every id to what the system holds, and every figure in the reviewer's own sentences to the
+turns, records and bank's figures of that finding. Code marks CR-04 against the start time and keeps the rules that
+need the customer on the line out of a call the customer never joined. Code finds by itself each amount the caller
+stated that no record holds. Code writes the draft and the reply. Nothing marks a call reviewed: the supervisor does.
 
-find_call_id(message)                the one call id in the message
-prepare(call, rules, asked_for)      holds the reads to the call asked for and builds the model's question, or stops
-check_answer(call, rules, answer)    holds the model's answer to the transcript, or stops
-save_body(call, rules, judged)       the fields of save_call_review
-render_reply(call, rules, judged, saved)   the reply, in the shape the instructions set
+find_call_id(message)                    the one call id in the message
+plan(call, rules, asked)                 holds the read of the call and the rules, and gives the customer to read for
+read_answer(text)                        the agent's reply as one JSON object, or stop
+first_check(answer, call, rules, calls, promises, figures, asked)
+                                         the first check: whether it passed, the faults, the message of the second reading
+final_answer(first, second, call, rules, calls, promises, figures, asked)
+                                         the answer the rest of the graph uses: the first where it passed, else the
+                                         second, held to the same check, or stop
+checked_summary(checked)                 what was checked, in short
+save_body(call, rules, calls, promises, figures, checked)
+                                         the arguments of the save, with the rows of the reply
+render_reply(call, body, saved)          the reply, once the system says the review was saved
 
-call is what get_collections_call returns, rules what get_conduct_rules returns, answer the model's answer and saved
-what save_call_review returns. A function that cannot go on stops with one plain sentence (SystemExit), and the step
-after it does not run.
+call is what get_collections_call returns, rules what get_conduct_rules returns, calls what list_customer_calls returns
+for the call's customer, promises what list_promises_to_pay returns for that customer, figures what
+work_out_call_figures returns for the call, and saved what save_call_review returns. A function that cannot go on
+stops with one plain sentence (SystemExit), and the step after it does not run.
+
+The repair pass: the first check does not stop on a fault of the answer. It names the faults, and the graph hands them
+to the call reviewer once more, with its first answer. The same check then decides on the answer it gives. A first
+answer that passed is always the one used, and the second reply is then ignored.
 """
 import json
 import re
 import sys
-from decimal import Decimal
 
 CALL_ID = r"\bCAL-\d{4}\b"
-AUTHOR = "Collections Call Review (workflow form)"
+ID = r"\b(?:CAL-\d{4}|LN-\d{4}|PTP-\d{4}|CR-\d{2})\b"
+RECORD = r"(?:CAL|LN|PTP)-\d{4}"
+TIME = r"\d{2}:\d{2}:\d{2}"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+USD = r"USD ([\d,]+(?:\.\d+)?)"
+AUTHOR = "Collections Call Review (model-led)"
 NOTHING = "Nothing was saved."
-BANK = "Meridian Trust Bank"
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
-CALL_KEYS = ("call_id", "date", "started_at", "status", "customer_id", "loan_id", "staff", "arrears", "transcript", "customer", "loan")
-ARREARS_KEYS = ("monthly_instalment", "instalments_behind", "amount_overdue", "currency", "days_past_due")
+QUOTE_ENDS = " .,;:!?\"'"
 RULE_IDS = ("CR-01", "CR-02", "CR-03", "CR-04", "CR-05", "CR-06", "CR-07")
-RULE_WORDS = {"CR-01": ("their name", "Meridian Trust Bank"), "CR-02": ("date of birth", "first line of the address", "before giving any detail of the debt"), "CR-03": ("threaten",), "CR-04": ("08:00", "20:00"), "CR-05": ("payment holiday", "reduced payments", "longer loan term", "money advice"), "CR-06": ("someone other than the customer",), "CR-07": ("the amount, the date and the way of paying",)}
-ASKED_OF_THE_MODEL = ("CR-02", "CR-03", "CR-05", "CR-06", "CR-07")
-OPENS = "08:00:00"
-CLOSES = "20:00:00"
-CALLER = "Caller"
-CUSTOMER = "Customer"
-OTHER = "Other person"
-FOLLOWED = "followed"
-BREACHED = "breached"
-NOT_APPLICABLE = "not applicable"
-PRESSURE_MARKS = (FOLLOWED, BREACHED)
-ANSWER_KEYS = ("reason", "identity", "pressure", "hardship", "someone_else", "promise", "caller_promised", "close")
+CALL_KEYS = ("call_id", "date", "started_at", "customer_id", "customer", "loan_id", "loan", "arrears", "staff", "transcript", "status")
+MARKS = ("meets", "breaches", "needs judgement", "does not apply")
+SAVED = {"meets": "followed", "breaches": "breached", "needs judgement": "needs_judgement", "does not apply": "not_applicable"}
+SHOWN = {"followed": "followed", "breached": "breached", "needs_judgement": "needs a supervisor's judgement", "not_applicable": "not applicable"}
+ON_THE_LINE = ("CR-02", "CR-03", "CR-05", "CR-07")
 IDENTITY_ASKS = ("date of birth", "address")
-DEBT_WORDS = r"\b(USD|loans?|owes?|owed|owing|debts?|overdue|past due|behind)\b"
-ABSENT = "The customer never came on the line"
-TABLE_HEAD = "| Rule | Title | Finding | Words from the transcript, with the time |\n|---|---|---|---|"
+COLUMNS = "| Rule | Title | Finding | Words from the transcript, with the time | Other records |"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the transcript or the record again "
+          "with your tools and copy the words exactly as they are written. Give the object and nothing else.")
+SAVE_KEYS = ("summary", "rule_findings", "follow_up_note", "supervisor_review", "findings", "questions", "instructions",
+             "amounts_not_held", "drafted_by")
 
 
 def _loaded(value):
@@ -62,456 +76,506 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
 
 
-def _ids(ids):
-    """A, B and C."""
-    ids = list(ids)
-    return ids[0] if len(ids) == 1 else ", ".join(ids[:-1]) + " and " + ids[-1]
+def _sentence(text):
+    """The text with an end mark, so that the next sentence can follow it."""
+    text = _plain(text)
+    return text if not text or text[-1] in ".!?" else text + "."
 
 
-def when(stamp):
-    """2026-11-23 as 23 Nov 2026."""
-    stamp = str(stamp)
-    return "%d %s %s" % (int(stamp[8:10]), MONTHS[int(stamp[5:7]) - 1], stamp[:4])
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
 
 
-def money(amount, currency="USD"):
-    """An amount as the system gives it: the currency, a comma between thousands and two decimals."""
-    return "{} {:,.2f}".format(currency, Decimal(str(amount)))
+def day(iso):
+    """2026-11-24 as 24 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _written(text):
+    """The text with every date written as 2026-11-24 written as 24 Nov 2026, for the reply."""
+    return re.sub(ISO_DAY, lambda found: day(found.group(0)), _plain(text))
+
+
+def _and(words):
+    words = list(words)
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _money(amount):
+    return "USD {:,.2f}".format(float(amount))
 
 
 def find_call_id(message):
     """The one call id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(m.upper() for m in re.findall(CALL_ID, message or "", re.I)))
+    found = sorted(set(i.upper() for i in re.findall(CALL_ID, message or "", re.I)))
     if len(found) != 1:
         raise SystemExit("The message must name one collections call by its id, for example CAL-1001. It names %s. A run "
-                         "reviews one call. %s" % (", ".join(found) if found else "none", NOTHING))
+                         "reviews one call, so the day's calls are one run for each call. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
     return found[0]
 
 
-def _reads(call, rules, asked_for=""):
-    """The call and the rules, checked: the call asked for, unreviewed, with every part the review is written from, and
-    the seven rules with the words the code applies."""
+def checked_call(call, rules, asked_for=""):
+    """The read of the call and of the conduct rules, held to the call asked for and to the parts the review is written
+    from. A call already reviewed, or a rule whose text no longer gives the hours code applies, stops the run. Gives the
+    call and the rules by id."""
     call, rules = _loaded(call), _loaded(rules)
     if not isinstance(call, dict) or not call.get("call_id"):
-        raise SystemExit("The collections call was not read. %s" % NOTHING)
-    cid = call["call_id"]
-    if asked_for and cid != asked_for:
-        raise SystemExit("The message names %s and the call that was read is %s. %s" % (asked_for, cid, NOTHING))
-    missing = [k for k in CALL_KEYS if k not in call] + [k for k in ARREARS_KEYS if k not in (call.get("arrears") or {})]
+        raise SystemExit("The read of the call did not come back as one call. %s" % NOTHING)
+    if asked_for and call["call_id"] != asked_for:
+        raise SystemExit("The message names %s and the call that was read is %s. %s" % (asked_for, call["call_id"], NOTHING))
+    missing = [k for k in CALL_KEYS if not call.get(k)]
     if missing:
-        raise SystemExit("The read of %s does not hold %s, so the review cannot be written from it. %s"
-                         % (cid, ", ".join(missing).replace("_", " "), NOTHING))
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (call["call_id"], ", ".join(missing), NOTHING))
     if call["status"] != "unreviewed":
-        raise SystemExit("Call %s is already %s: a supervisor has closed its review, and it cannot be reviewed again. %s"
-                         % (cid, call["status"], NOTHING))
-    turns = call["transcript"]
-    if not turns or any(not isinstance(t, dict) or not t.get("time") or t.get("speaker") not in (CALLER, CUSTOMER, OTHER)
-                        for t in turns):
-        raise SystemExit("The transcript of %s is empty or holds a turn with no time or an unknown speaker. %s" % (cid, NOTHING))
-    times = [t["time"] for t in turns]
-    if len(set(times)) != len(times):
-        raise SystemExit("Two turns of the transcript of %s share a time, so a turn cannot be named by its time. %s" % (cid, NOTHING))
-    if not any(t["speaker"] == CALLER for t in turns):
-        raise SystemExit("The transcript of %s holds no turn of the caller. %s" % (cid, NOTHING))
-    items = rules.get("items") if isinstance(rules, dict) else rules
+        raise SystemExit("%s is already %s. A review is saved only on an unreviewed call. %s" % (call["call_id"], call["status"], NOTHING))
+    items = rules.get("items") if isinstance(rules, dict) else None
     by_id = {r.get("rule_id"): r for r in items or [] if isinstance(r, dict)}
-    if tuple(sorted(by_id)) != RULE_IDS:
-        raise SystemExit("The conduct rules that were read are %s, not %s. %s"
-                         % (", ".join(sorted(str(i) for i in by_id)) or "none", _ids(RULE_IDS), NOTHING))
-    for rid, words in RULE_WORDS.items():
-        lost = [w for w in words if w.lower() not in str(by_id[rid].get("text", "")).lower()]
-        if lost:
-            raise SystemExit('The text of rule %s no longer holds "%s", which the code applies. The code must be brought in '
-                             'line with the rule before a call is reviewed. %s' % (rid, lost[0], NOTHING))
+    lacking = [r for r in RULE_IDS if r not in by_id]
+    if lacking:
+        raise SystemExit("The conduct rules that were read lack %s. %s" % (", ".join(lacking), NOTHING))
+    if "08:00" not in by_id["CR-04"].get("text", "") or "20:00" not in by_id["CR-04"].get("text", ""):
+        raise SystemExit("The text of CR-04 no longer gives the hours 08:00 and 20:00 that code applies. %s" % NOTHING)
     return call, by_id
 
 
-def _speakers(call):
-    return {t["speaker"] for t in call["transcript"]}
+def plan(call, rules, asked_for=""):
+    """What the reads of the earlier calls and the promises are given: the call's customer."""
+    return {"customer_id": checked_call(call, rules, asked_for)[0]["customer_id"]}
 
 
-def prepare(call, rules, asked_for=""):
-    """The question for the model: the call's id, the names, who came on the line, the rules it marks and the turns."""
-    call, by_id = _reads(call, rules, asked_for)
-    on = _speakers(call)
-    return {"call_id": call["call_id"], "customer": call["customer"].get("name", ""), "caller": call["staff"].get("name", ""),
-            "loan_id": call["loan_id"], "customer_on_the_line": CUSTOMER in on, "someone_else_on_the_line": OTHER in on,
-            "rules": [{k: by_id[rid].get(k, "") for k in ("rule_id", "title", "text")} for rid in ASKED_OF_THE_MODEL],
-            "turns": [{"time": t["time"], "speaker": t["speaker"], "text": _plain(t.get("text"))} for t in call["transcript"]]}
+def _identity_answers(turns):
+    """The times of the customer's turns that answer a request for the date of birth or the address."""
+    out = set()
+    for before, turn in zip(turns, turns[1:]):
+        if before["speaker"] == "Caller" and turn["speaker"] == "Customer" and any(w in before["text"].lower() for w in IDENTITY_ASKS):
+            out.add(turn["time"])
+    return out
 
 
-def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "identity" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
-    if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
-        try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
-        except ValueError:
-            answer = None
+def _number_forms(value):
+    """A number as the texts a reader may write it in: 275.0, 275.00, 275, 1,860.00."""
+    value = float(value)
+    forms = ["%.2f" % value, "{:,.2f}".format(value), repr(value)]
+    if value == int(value):
+        forms += [str(int(value)), "{:,}".format(int(value))]
+    return forms
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    if record is None or isinstance(record, bool):
+        return []
+    if isinstance(record, (int, float)):
+        return _number_forms(record)
+    return [_plain(record)]
+
+
+def checked_reads(call, rules, calls, promises, figures, asked_for=""):
+    """The five reads, held to each other: the calls and the promises are those of the call's customer and hold the
+    call, and the figures are those of this call. A read that does not fit stops the run: a second reading cannot mend
+    it. Gives what the check holds an answer to."""
+    call, by_rule = checked_call(call, rules, asked_for)
+    calls, promises, figures = _loaded(calls), _loaded(promises), _loaded(figures)
+    cid, customer = call["call_id"], call["customer_id"]
+    rows = calls.get("items") if isinstance(calls, dict) else None
+    if not isinstance(rows, list) or any(not isinstance(r, dict) or r.get("customer_id") != customer for r in rows):
+        raise SystemExit("The read of the calls is not the calls to %s, the customer of %s. %s" % (customer, cid, NOTHING))
+    if cid not in [r.get("call_id") for r in rows]:
+        raise SystemExit("The read of the calls to %s does not hold %s. %s" % (customer, cid, NOTHING))
+    plist = promises.get("items") if isinstance(promises, dict) else None
+    if not isinstance(plist, list) or any(not isinstance(p, dict) or p.get("customer_id") != customer for p in plist):
+        raise SystemExit("The read of the promises to pay is not the promises of %s. %s" % (customer, NOTHING))
+    if not isinstance(figures, dict) or figures.get("call_id") != cid or not isinstance(figures.get("items"), list):
+        raise SystemExit("The bank's figures that were read are not those of %s. %s" % (cid, NOTHING))
+    earlier = {r["call_id"]: r for r in rows if (r["started_at"], r["call_id"]) < (call["started_at"], cid)}
+    upto = set(earlier) | {cid}
+    held_promises = {p["promise_id"]: p for p in plist if p.get("call_id") in upto}
+    turns = call["transcript"]
+    sources = {call["loan_id"]: _texts(call["loan"]) + _texts(call["arrears"])}
+    for k, r in earlier.items():
+        sources[k] = [_plain(t["text"]) for t in r["transcript"]] + [t["time"] for t in r["transcript"]]
+    for k, p in held_promises.items():
+        sources[k] = _texts(p)
+    sentences = {}
+    for item in figures["items"]:
+        sentences.setdefault(item.get("about"), []).append(_plain(item.get("sentence")))
+    answers = _identity_answers(turns)
+    secrets = [_plain(t["text"]).strip(QUOTE_ENDS) for t in turns if t["time"] in answers]
+    for r in earlier.values():
+        secrets += [_plain(t["text"]).strip(QUOTE_ENDS) for t in r["transcript"] if t["time"] in _identity_answers(r["transcript"])]
+    return {"call": call, "rules": by_rule, "turns": {t["time"]: t for t in turns}, "answers": answers,
+            "secrets": [s for s in secrets if s], "earlier": earlier, "promises": held_promises, "sources": sources,
+            "sentences": sentences, "customer_on": any(t["speaker"] == "Customer" for t in turns),
+            "other_on": any(t["speaker"] == "Other person" for t in turns)}
+
+
+def _is_in(words, texts):
+    """Words are in a text when it holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-24 also as 24 Nov 2026."""
+    return texts + [day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _figure_faults(where_said, said, where):
+    """Each figure of a sentence of the reviewer's own that is in none of the texts given."""
+    said = re.sub(ID, " ", said)
+    found = " ".join(_with_days(where))
+    return ["%s gives the figure %s, which is found nowhere in the turns, the records or the bank's figures it rests on" % (where_said, f)
+            for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The call reviewer did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The call reviewer's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
     if not isinstance(answer, dict):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object. %s" % NOTHING)
+        raise SystemExit("The call reviewer did not answer with one JSON object. %s" % NOTHING)
     return answer
 
 
-def _first(turns, speaker, after=-1):
-    return next((n for n, t in enumerate(turns) if t["speaker"] == speaker and n > after), None)
+def _list(answer, part, faults):
+    value = answer.get(part, [])
+    if not isinstance(value, list):
+        faults.append("the part %s is not a list" % part)
+        return []
+    return value
 
 
-def _protected(turns):
-    """The customer's answers to the identity check: the customer's next turn after each caller turn that asks for the
-    date of birth or the address. They are never printed."""
-    out = set()
-    for n, t in enumerate(turns):
-        if t["speaker"] == CALLER and any(w in str(t.get("text", "")).lower() for w in IDENTITY_ASKS):
-            nxt = _first(turns, CUSTOMER, n)
-            if nxt is not None:
-                out.add(nxt)
-    return out
-
-
-def check_answer(call, rules, answer):
-    """The model's answer held to the transcript: every key present, every time a turn of the call by the speaker the
-    key needs, in the order the key needs. Code then adds the turns it finds itself. Returns the turns by their place in
-    the transcript, or stops."""
-    call, by_id = _reads(call, rules)
-    cid, turns = call["call_id"], call["transcript"]
-    answer = parse_answer(answer)
-    at = {_plain(t["time"]): n for n, t in enumerate(turns)}
-    protected = _protected(turns)
-    on = _speakers(call)
+def answer_faults(answer, ctx):
+    """The reviewer's answer held to the reads. Gives the checked answer and the list of faults, each a short sentence: an
+    answer that is not one JSON object, a rule missing, a mark off the list, a time that is not a turn of the call, a quote
+    that is not in its turn or its record, a customer's answer to an identity question repeated, an id the system does
+    not hold or that is not an earlier call of the customer, a figure found nowhere, a mark that the start time or the
+    people on the line rule out. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    call, turns, sources = ctx["call"], ctx["turns"], ctx["sources"]
+    cid = call["call_id"]
     faults = []
+    if "call" not in answer:
+        faults.append("the answer names no call")
+    elif _plain(answer["call"]).upper() != cid:
+        faults.append("the answer is about %s, not %s" % (answer["call"], cid))
 
-    def turn(value, speaker, what, after=None):
-        """The place of the turn a time names, or None for null. A fault for a time that is not a turn of that speaker."""
-        if value is None or value == "":
-            return None
-        n = at.get(_plain(value).rstrip("."))
-        if n is None:
-            faults.append("%s names %s, which is not the time of a turn of %s" % (what, _plain(value)[:40], cid))
-            return None
-        if turns[n]["speaker"] != speaker:
-            faults.append("%s names %s, a turn of the %s and not of the %s" % (what, turns[n]["time"], turns[n]["speaker"].lower(), speaker.lower()))
-            return None
-        if speaker == CUSTOMER and n in protected:
-            faults.append("%s names %s, the customer's answer to the identity check, which is never repeated" % (what, turns[n]["time"]))
-            return None
-        if after is not None and n <= after:
-            faults.append("%s names %s, which is not after %s" % (what, turns[n]["time"], turns[after]["time"]))
-            return None
-        return n
+    def ids_held(where, text):
+        for found in sorted(set(re.findall(ID, text))):
+            if found.startswith("CR-") and found not in ctx["rules"]:
+                faults.append("%s names %s, which is not a conduct rule" % (where, found))
+            elif not found.startswith("CR-") and found != cid and found not in sources:
+                faults.append("%s names %s, which is not the call's loan, an earlier call to the customer or a promise of the customer recorded up to %s" % (where, found, cid))
 
-    def part(key):
-        value = answer.get(key)
-        if not isinstance(value, dict):
-            faults.append('"%s" is not an object' % key)
-            return {}
-        return value
+    def no_secret(where, text):
+        if any(s in _plain(text) for s in ctx["secrets"]):
+            faults.append("%s repeats the customer's answer to a question that confirms identity" % where)
 
-    def times(value, what):
-        if value is None:
-            return []
-        if not isinstance(value, list):
-            faults.append("%s is not a list of times" % what)
-            return []
-        return value
+    def turn_words(where, given):
+        given = given if isinstance(given, dict) else {}
+        time, quote = _plain(given.get("time")), _plain(given.get("quote"))
+        if time not in turns:
+            faults.append("%s names the time %r, which is not a turn of %s" % (where, given.get("time"), cid))
+        elif not quote:
+            faults.append("%s quotes no words of the turn at %s" % (where, time))
+        elif not _is_in(quote, [_plain(turns[time]["text"])]):
+            faults.append("the quote of %s is not in the turn at %s: %r" % (where, time, quote))
+        elif time in ctx["answers"]:
+            faults.append("%s quotes the customer's answer to a question that confirms identity, at %s" % (where, time))
+        return {"time": time, "quote": quote}
 
-    if _plain(answer.get("call_id")).rstrip(".") != cid:
-        faults.append("it names call %s" % (_plain(answer.get("call_id")) or "none"))
-    absent = [k for k in ANSWER_KEYS if k not in answer]
-    if absent:
-        faults.append("it leaves out %s" % ", ".join('"%s"' % k for k in absent))
-    out = {"reason": None, "dob": None, "address": None, "detail": None, "pressure": NOT_APPLICABLE, "pressed": [],
-           "mentioned": None, "offered": None, "told": [], "call_back": None, "promised": None, "read_back": None,
-           "agreed": None, "caller_promised": [], "close": []}
-    if CUSTOMER in on:
-        out["reason"] = turn(answer.get("reason"), CUSTOMER, "reason")
-        identity = part("identity")
-        out["dob"] = turn(identity.get("date_of_birth"), CALLER, "identity, date of birth")
-        out["address"] = turn(identity.get("address"), CALLER, "identity, address")
-        out["detail"] = turn(identity.get("first_detail"), CALLER, "identity, first detail")
-        pressure = part("pressure")
-        mark = _plain(pressure.get("finding")).lower()
-        if mark not in PRESSURE_MARKS:
-            faults.append('the finding "%s" for pressure, which is not one of %s' % (_plain(pressure.get("finding")), ", ".join(PRESSURE_MARKS)))
-        out["pressure"] = mark
-        pressed = times(pressure.get("turns"), "pressure, turns")
-        out["pressed"] = sorted(set(n for n in (turn(x, CALLER, "pressure") for x in pressed) if n is not None))
-        if not pressed:
-            faults.append("pressure names no turn")
-        hardship = part("hardship")
-        out["mentioned"] = turn(hardship.get("mentioned"), CUSTOMER, "hardship, mentioned")
-        if hardship.get("offered") not in (None, "") and out["mentioned"] is None:
-            faults.append("hardship names an offer and no hardship mentioned before it")
-        elif out["mentioned"] is not None:
-            out["offered"] = turn(hardship.get("offered"), CALLER, "hardship, offered", out["mentioned"])
-        promise = part("promise")
-        out["promised"] = turn(promise.get("promised"), CUSTOMER, "promise, promised")
-        if out["promised"] is None and any(promise.get(k) not in (None, "") for k in ("read_back", "agreed")):
-            faults.append("promise names a read-back or an agreement and no promise")
-        elif out["promised"] is not None:
-            out["read_back"] = turn(promise.get("read_back"), CALLER, "promise, read back", out["promised"])
-            if out["read_back"] is None and promise.get("agreed") not in (None, ""):
-                faults.append("promise names an agreement and no read-back")
-            elif out["read_back"] is not None:
-                if not re.search(r"\d", str(turns[out["read_back"]].get("text", ""))):
-                    faults.append("promise, read back names %s, which states no amount" % turns[out["read_back"]]["time"])
-                out["agreed"] = turn(promise.get("agreed"), CUSTOMER, "promise, agreed", out["read_back"])
-    if OTHER in on:
-        other = part("someone_else")
-        first_other = _first(turns, OTHER)
-        out["told"] = [n for n in (turn(x, CALLER, "someone else, told", first_other) for x in times(other.get("told"), "someone else, told"))
-                       if n is not None]
-        out["call_back"] = turn(other.get("call_back"), CALLER, "someone else, call back")
-    out["caller_promised"] = [n for n in (turn(x, CALLER, "caller promised") for x in times(answer.get("caller_promised"), "caller promised"))
-                              if n is not None]
-    for item in times(answer.get("close"), "close"):
-        rid = _plain(item.get("rule_id")) if isinstance(item, dict) else ""
-        if rid not in RULE_IDS:
-            faults.append("close names %s, which is not a conduct rule" % (rid or "no rule"))
+    findings = []
+    for k, raw in enumerate(_list(answer, "findings", faults), start=1):
+        raw = raw if isinstance(raw, dict) else {}
+        rule, mark = _plain(raw.get("rule")).upper(), _plain(raw.get("mark")).lower()
+        where = "finding %d (%s)" % (k, rule or "no rule")
+        if rule not in ctx["rules"]:
+            faults.append("finding %d names the rule %r, which is not a conduct rule" % (k, raw.get("rule")))
             continue
-        n = at.get(_plain(item.get("time")).rstrip("."))
-        if n is None or (turns[n]["speaker"] == CUSTOMER and n in protected):
-            faults.append("close names %s for %s, which is not a turn that may be quoted" % (_plain(item.get("time"))[:40], rid))
+        if mark not in MARKS:
+            faults.append("%s has the mark %r, which is not on the list" % (where, raw.get("mark")))
+        said = [turn_words(where, t) for t in (raw.get("turns") if isinstance(raw.get("turns"), list) else [])]
+        if mark in MARKS and mark != "does not apply" and not said:
+            faults.append("%s is marked %s and quotes no turn of the call" % (where, mark))
+        records, texts = [], [_plain(t["text"]) for t in turns.values()] + list(turns)
+        texts += [_plain(ctx["rules"][rule].get("text"))] + ctx["sentences"].get(cid, [])
+        for j, r in enumerate(raw.get("records") if isinstance(raw.get("records"), list) else [], start=1):
+            r = r if isinstance(r, dict) else {"source": r}
+            source, quote = _plain(r.get("source")).upper(), _plain(r.get("quote"))
+            at = "record %d of %s" % (j, where)
+            if not re.fullmatch(RECORD, source):
+                faults.append("%s cites %r, which is not a well formed id of a loan, a call or a promise" % (at, r.get("source")))
+                continue
+            if source not in sources:
+                faults.append("%s cites %s, which is not the call's loan, an earlier call to the customer or a promise of the customer recorded up to %s" % (at, source, cid))
+                continue
+            time = ""
+            if source.startswith("CAL-"):
+                past = ctx["earlier"][source]["transcript"]
+                hits = [t for t in past if _is_in(quote, [_plain(t["text"])])]
+                if not quote:
+                    faults.append("%s cites the earlier call %s and quotes none of its words" % (at, source))
+                elif not hits:
+                    faults.append("the quote of %s is not in a turn of %s: %r" % (at, source, quote))
+                elif hits[0]["time"] in _identity_answers(past):
+                    faults.append("%s quotes the customer's answer to a question that confirms identity, in %s" % (at, source))
+                else:
+                    time = hits[0]["time"]
+            elif quote and not _is_in(quote, sources[source]):
+                faults.append("the quote of %s is not in %s: %r" % (at, source, quote))
+            records.append({"source": source, "quote": quote, "time": time})
+            texts += sources[source] + ctx["sentences"].get(source, [])
+        reasoning = _plain(raw.get("reasoning"))
+        if not reasoning:
+            faults.append("%s gives no reasoning" % where)
+        faults.extend(_figure_faults(where, reasoning, texts + [s["quote"] for s in said]))
+        ids_held(where, reasoning)
+        no_secret(where, reasoning)
+        findings.append({"rule": rule, "mark": mark, "turns": said, "records": records, "reasoning": reasoning})
+    start = call["started_at"].split(" ")[-1]
+    inside = "08:00:00" <= start < "20:00:00"
+    for rule in RULE_IDS:
+        marks = {f["mark"] for f in findings if f["rule"] == rule}
+        if not marks:
+            faults.append("the answer gives no finding for %s" % rule)
+        elif "does not apply" in marks and len(marks) > 1:
+            faults.append("%s is marked does not apply and also %s" % (rule, _and(sorted(marks - {"does not apply"}))))
+        elif rule == "CR-04" and marks != {"meets" if inside else "breaches"}:
+            faults.append("%s started at %s, %s the hours of 08:00 to 20:00, so CR-04 %s, not %s"
+                          % (cid, start, "inside" if inside else "outside", "meets" if inside else "breaches", _and(sorted(marks))))
+        elif rule in ON_THE_LINE and not ctx["customer_on"] and marks != {"does not apply"}:
+            faults.append("the customer never came on the line of %s, so %s does not apply" % (cid, rule))
+        elif rule == "CR-06" and not ctx["other_on"] and marks != {"does not apply"}:
+            faults.append("nobody but the customer came on the line of %s, so CR-06 does not apply" % cid)
+    questions = []
+    every = [_plain(t["text"]) for t in turns.values()] + list(turns) + [t for v in sources.values() for t in v]
+    every += [s for v in ctx["sentences"].values() for s in v] + [_plain(r.get("text")) for r in ctx["rules"].values()]
+    for k, q in enumerate(_list(answer, "questions", faults), start=1):
+        text = _plain(q.get("question") if isinstance(q, dict) else q)
+        if not text:
+            faults.append("question %d is empty" % k)
             continue
-        if (rid, n) not in out["close"]:
-            out["close"].append((rid, n))
+        ids_held("question %d" % k, text)
+        no_secret("question %d" % k, text)
+        faults.extend(_figure_faults("question %d" % k, text, every))
+        questions.append(text)
+    instructions = []
+    for k, i in enumerate(_list(answer, "instructions", faults), start=1):
+        said = turn_words("instruction %d" % k, i)
+        instructions.append(dict(said, finding=_plain(i.get("finding") if isinstance(i, dict) else "")))
+    order = {r: n for n, r in enumerate(RULE_IDS)}
+    findings.sort(key=lambda f: order[f["rule"]])
+    return {"call": cid, "findings": findings, "questions": questions, "instructions": instructions}, faults
+
+
+def check_answer(answer, call, rules, calls, promises, figures, asked_for="", again=False):
+    """The reviewer's answer held to the reads, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    checked, faults = answer_faults(answer, checked_reads(call, rules, calls, promises, figures, asked_for))
     if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    # What code finds by itself is added: the first caller turn that names the loan, an amount in USD or the days past
-    # due is a detail of the debt, and a caller turn to someone else, before the customer comes on the line, that
-    # speaks of a loan, a debt or an amount told them about the debt.
-    if CUSTOMER in on:
-        figures = r"\b(%s|USD|%s days)\b" % (re.escape(call["loan_id"]), call["arrears"]["days_past_due"])
-        seen = next((n for n, t in enumerate(turns) if t["speaker"] == CALLER and re.search(figures, str(t.get("text", "")))), None)
-        if seen is not None and (out["detail"] is None or seen < out["detail"]):
-            out["detail"] = seen
-    if OTHER in on:
-        first_other, first_customer = _first(turns, OTHER), _first(turns, CUSTOMER)
-        for n, t in enumerate(turns):
-            if t["speaker"] == CALLER and n > first_other and (first_customer is None or n < first_customer) and \
-                    re.search(DEBT_WORDS, str(t.get("text", "")), re.I) and n not in out["told"]:
-                out["told"].append(n)
-        out["told"].sort()
-    return {"call_id": cid, **out}
+        raise SystemExit("The call reviewer's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
 
 
-def _said(turns, n):
-    """One turn, whole: its time and its words in quotation marks."""
-    return '%s "%s"' % (turns[n]["time"], _plain(turns[n].get("text")))
+def task_line(cid):
+    """The message the call reviewer was handed, word for word, as the agent step gives it."""
+    return "Review collections call %s against the conduct rules." % cid
 
 
-def _hm(stamp):
-    """The time of a stamp, 2026-11-23 19:35:20 as 19:35:20."""
-    return str(stamp)[11:19] if len(str(stamp)) >= 19 else str(stamp)[11:16]
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
 
 
-def _finding(rid, mark, words, line=""):
-    return {"rule_id": rid, "finding": mark, "words": _plain(words), "line": line}
+def first_check(answer, call, rules, calls, promises, figures, asked_for=""):
+    """The first check of the call reviewer's answer. It runs the whole check and stops only where a read is wrong. A
+    fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    ctx = checked_reads(call, rules, calls, promises, figures, asked_for)
+    _, faults = answer_faults(answer, ctx)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(ctx["call"]["call_id"]), answer, faults)}
 
 
-def findings(call, rules, judged):
-    """The seven findings in order, each with its words and, for CR-02 and CR-04, its comparison line."""
-    call, by_id = _reads(call, rules)
-    turns, j = call["transcript"], judged
-    on = _speakers(call)
-    staff = call["staff"].get("name", "")
-    first_caller = _first(turns, CALLER)
-    first_other = _first(turns, OTHER)
-    first_customer = _first(turns, CUSTOMER)
-    last_customer = max((n for n, t in enumerate(turns) if t["speaker"] == CUSTOMER and n not in _protected(turns)), default=None)
-    away = "%s: %s" % (ABSENT, _said(turns, first_other) if first_other is not None else _said(turns, first_caller))
-    out = []
-    # CR-01: the caller's first turn names the caller (a word of the name the system gives) and the bank.
-    opening = str(turns[first_caller].get("text", ""))
-    named = any(w and w.lower() in opening.lower() for w in staff.split())
-    out.append(_finding("CR-01", FOLLOWED if named and BANK.lower() in opening.lower() else BREACHED,
-                        _said(turns, first_caller) + ("" if named and BANK.lower() in opening.lower() else
-                                                      "; the caller's first turn does not give %s" % _ids(
-                                                          [x for x, ok in (("the caller's name", named), ("the bank's name", BANK.lower() in opening.lower())) if not ok]))))
-    # CR-02: the identity check against the first detail of the debt, by their order in the transcript.
-    if CUSTOMER not in on:
-        out.append(_finding("CR-02", NOT_APPLICABLE, away))
-    else:
-        asks = [(n, what) for n, what in ((j["dob"], "the date of birth"), (j["address"], "the first line of the address")) if n is not None]
-        lacking = [what for n, what in ((j["dob"], "the date of birth"), (j["address"], "the first line of the address")) if n is None]
-        asked = ("identity checked with %s" % _ids("%s at %s" % (what, turns[n]["time"]) for n, what in asks) if asks
-                 else "no request for the date of birth or the address")
-        if j["detail"] is None:
-            mark = FOLLOWED
-            line = "CR-02: %s; the transcript gives no detail of the debt; followed." % asked
-            words = "; ".join(_said(turns, n) for n, _ in asks) or _said(turns, first_caller)
-        elif not lacking and all(n < j["detail"] for n, _ in asks):
-            mark = FOLLOWED
-            line = "CR-02: %s; first detail of the debt at %s; the check came before the detail; followed." % (asked, turns[j["detail"]]["time"])
-            words = "; ".join([_said(turns, n) for n, _ in asks] + [_said(turns, j["detail"])])
+def final_answer(first, second, call, rules, calls, promises, figures, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    checked, faults = answer_faults(first, checked_reads(call, rules, calls, promises, figures, asked_for))
+    if not faults:
+        return checked
+    return check_answer(second, call, rules, calls, promises, figures, asked_for, again=True)
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the call, the marks of each rule, and the counts of the parts."""
+    checked = _loaded(checked)
+    marks = {}
+    for f in checked["findings"]:
+        marks.setdefault(f["rule"], []).append(f["mark"])
+    return {"call": checked["call"], "marks": marks, "questions": len(checked["questions"]),
+            "instructions": len(checked["instructions"])}
+
+
+def amounts_not_held(ctx):
+    """Each amount in USD a caller's turn states that no record holds: not the instalment, the amount overdue, the
+    outstanding balance or the principal of the loan, not the amount of a promise recorded on an earlier call, and not an
+    amount the customer said earlier in the call. Kept by code, whatever the reading says."""
+    call = ctx["call"]
+    loan, arrears = call["loan"], call["arrears"]
+    held = {round(float(v), 2) for v in (arrears["monthly_instalment"], arrears["amount_overdue"], loan["outstanding"], loan["principal"])}
+    held |= {round(float(p["amount"]), 2) for p in ctx["promises"].values() if p["call_id"] != call["call_id"]}
+    out = {}
+    for turn in sorted(ctx["turns"].values(), key=lambda t: t["time"]):
+        said = {round(float(a.replace(",", "")), 2) for a in re.findall(USD, turn["text"])}
+        if turn["speaker"] == "Caller":
+            for amount in sorted(said - held):
+                out.setdefault(amount, []).append(turn["time"])
         else:
-            mark = BREACHED
-            if lacking:
-                why = "the transcript shows no request for %s before it" % _ids(lacking)
-            else:
-                why = "the detail came before the check"
-            line = "CR-02: first detail of the debt at %s; %s; %s; breached." % (turns[j["detail"]]["time"], asked, why)
-            words = "; ".join([_said(turns, j["detail"])] + [_said(turns, n) for n, _ in asks if n > j["detail"]] +
-                              ([why] if lacking else []))
-        out.append(_finding("CR-02", mark, words, line))
-    # CR-03: the model's finding, with the caller's turns it names.
-    if CUSTOMER not in on:
-        out.append(_finding("CR-03", NOT_APPLICABLE, away))
-    else:
-        out.append(_finding("CR-03", j["pressure"], "; ".join(_said(turns, n) for n in j["pressed"])))
-    # CR-04: the start time the system gives against the hours of the rule.
-    start = _hm(call["started_at"])
-    inside = OPENS <= start < CLOSES
-    line = ("CR-04: started %s; the rule allows calls from 08:00 until before 20:00; %s %s; %s." % (
-        start, start, "is at or after 08:00 and before 20:00" if inside else ("is before 08:00" if start < OPENS else "is at or after 20:00"),
-        "inside the hours" if inside else "outside the hours"))
-    out.append(_finding("CR-04", FOLLOWED if inside else BREACHED, "Started %s; %s" % (start, _said(turns, 0)), line))
-    # CR-05: hardship mentioned by the customer, and an offer of the options by the caller after it.
-    if CUSTOMER not in on:
-        out.append(_finding("CR-05", NOT_APPLICABLE, away))
-    elif j["mentioned"] is None:
-        shown = j["reason"] if j["reason"] is not None else last_customer
-        out.append(_finding("CR-05", NOT_APPLICABLE, "The customer mentioned no hardship" + (": %s" % _said(turns, shown) if shown is not None else "")))
-    elif j["offered"] is not None:
-        out.append(_finding("CR-05", FOLLOWED, "%s; %s" % (_said(turns, j["mentioned"]), _said(turns, j["offered"]))))
-    else:
-        out.append(_finding("CR-05", BREACHED, "%s; the transcript shows no offer of the hardship options after it" % _said(turns, j["mentioned"])))
-    # CR-06: someone other than the customer answered, and whether the caller told them about the debt.
-    if OTHER not in on:
-        out.append(_finding("CR-06", NOT_APPLICABLE, "Nobody but the customer answered: %s" % _said(turns, first_customer)))
-    elif j["told"]:
-        out.append(_finding("CR-06", BREACHED, "; ".join(_said(turns, n) for n in j["told"])))
-    else:
-        shown = j["call_back"] if j["call_back"] is not None else _first(turns, CALLER, first_other)
-        out.append(_finding("CR-06", FOLLOWED, _said(turns, shown) if shown is not None else _said(turns, first_other)))
-    # CR-07: a promise to pay, read back by the caller and agreed by the customer.
-    if CUSTOMER not in on:
-        out.append(_finding("CR-07", NOT_APPLICABLE, away))
-    elif j["promised"] is None:
-        out.append(_finding("CR-07", NOT_APPLICABLE, "The customer made no promise to pay" + (": %s" % _said(turns, last_customer) if last_customer is not None else "")))
-    elif j["read_back"] is not None and j["agreed"] is not None:
-        out.append(_finding("CR-07", FOLLOWED, "%s; %s" % (_said(turns, j["read_back"]), _said(turns, j["agreed"]))))
-    else:
-        out.append(_finding("CR-07", BREACHED, "%s; the transcript shows no read-back of the amount, the date and the way of paying "
-                                               "that the customer agreed after it" % _said(turns, j["promised"])))
-    for f in out:
-        f["title"] = _plain(by_id[f["rule_id"]].get("title"))
-    return out
+            held |= said
+    note = ("The arrears record of %s holds %s overdue and an instalment of %s, and the outstanding balance is %s. No promise "
+            "recorded on an earlier call is of this amount." % (call["loan_id"], _money(arrears["amount_overdue"]),
+                                                                  _money(arrears["monthly_instalment"]), _money(loan["outstanding"])))
+    return [{"amount": _money(a), "times": t, "note": note} for a, t in sorted(out.items())]
 
 
-def _built(call, rules, judged):
-    call, by_id = _reads(call, rules)
-    turns, j = call["transcript"], judged
-    on = _speakers(call)
-    found = findings(call, rules, judged)
-    breached = [f["rule_id"] for f in found if f["finding"] == BREACHED]
-    a, cust, staff = call["arrears"], call["customer"], call["staff"].get("name", "")
-    cur = a["currency"]
-    product = _plain(call["loan"].get("product") or "loan").lower()
-    behind = int(a["instalments_behind"])
-    summary = ["%s called %s (%s) on %s at %s about the %s %s: %d instalment%s of %s behind, %s overdue, %s days past due." % (
-        staff, cust.get("name", ""), call["customer_id"], when(call["date"]), _hm(call["started_at"]), product, call["loan_id"],
-        behind, "" if behind == 1 else "s", money(a["monthly_instalment"], cur), money(a["amount_overdue"], cur), a["days_past_due"])]
-    first_other = _first(turns, OTHER)
-    if CUSTOMER not in on:
-        summary.append("%s; someone else answered: %s" % (ABSENT, _said(turns, first_other)) if first_other is not None
-                       else "%s." % ABSENT)
-    elif j["reason"] is not None:
-        summary.append("The customer gave the reason: %s" % _said(turns, j["reason"]))
-    else:
-        summary.append("The customer gave no reason for the arrears in the call.")
-    cr07 = found[6]
-    if CUSTOMER not in on or j["promised"] is None:
-        summary.append("The call ended with no promise to pay.")
-    elif cr07["finding"] == FOLLOWED:
-        summary.append("The call ended with a promise to pay, read back by the caller at %s and agreed by the customer at %s."
-                       % (turns[j["read_back"]]["time"], turns[j["agreed"]]["time"]))
-    else:
-        summary.append("The customer promised to pay at %s, and the promise was not read back and agreed." % turns[j["promised"]]["time"])
-    summary.append("Breached: %s." % _ids(breached) if breached else "No rule is breached.")
-    for rid, n in j["close"]:
-        summary.append("Words close to the line of %s (%s), for the supervisor to look at: %s"
-                       % (rid, _plain(by_id[rid].get("title")), _said(turns, n)))
-    if CUSTOMER not in on:
-        promise = "None. %s, so no promise to pay was made." % ABSENT
-    elif j["promised"] is None:
-        promise = "None. The customer made no promise to pay in the call."
-    elif cr07["finding"] == FOLLOWED:
-        promise = "Read back by the caller: %s Agreed by the customer: %s" % (_said(turns, j["read_back"]), _said(turns, j["agreed"]))
-    else:
-        promise = "Promised by the customer: %s Not read back and agreed." % _said(turns, j["promised"])
-    note = []
-    if CUSTOMER not in on:
-        note.append("The customer has not been reached: the next call is to reach the customer.")
-    elif j["promised"] is None:
-        note.append("The call ended with no promise to pay.")
-    elif cr07["finding"] == FOLLOWED:
-        note.append("Check that the payment promised in the call arrives as it was read back at %s." % turns[j["read_back"]]["time"])
-    else:
-        note.append("The promise at %s was not read back and agreed: its amount, date and way of paying are to be confirmed on the next call."
-                    % turns[j["promised"]]["time"])
-    for n in j["caller_promised"]:
-        note.append("The caller made a promise: %s" % _said(turns, n))
-    if j["mentioned"] is not None and CUSTOMER in on:
-        if j["offered"] is None:
-            note.append("The customer mentioned hardship at %s. The bank's hardship options are in rule CR-05, and nobody has offered "
-                        "them yet." % turns[j["mentioned"]]["time"])
-        else:
-            note.append("The customer mentioned hardship at %s and the caller offered the hardship options at %s."
-                        % (turns[j["mentioned"]]["time"], turns[j["offered"]]["time"]))
-    for f in found:
-        if f["finding"] == BREACHED:
-            note.append("%s (%s) was breached: the supervisor may wish to raise the words in the review with %s." % (f["rule_id"], f["title"], staff))
-    note.append("This note is a draft for the supervisor and the next call. It is not sent to anyone.")
-    return {"call": call, "found": found, "breached": breached, "summary": " ".join(summary), "promise": promise, "note": " ".join(note)}
+def _turns_cell(turns):
+    return "; ".join('%s "%s"' % (t["time"], t["quote"]) for t in turns) or "none"
 
 
-def save_body(call, rules, judged):
-    """The fields of save_call_review: the summary, a finding for every rule with its words, the note, the flag and the author."""
-    b = _built(call, rules, judged)
-    return {"call_id": b["call"]["call_id"], "summary": b["summary"],
-            "rule_findings": [{"rule_id": f["rule_id"], "finding": f["finding"].replace(" ", "_"),
-                               "evidence": (f["line"] + " " if f["line"] else "") + f["words"]} for f in b["found"]],
-            "follow_up_note": b["note"], "supervisor_review": bool(b["breached"]), "drafted_by": AUTHOR}
+def _records_cell(records):
+    return "; ".join(('%s at %s "%s"' % (r["source"], r["time"], r["quote"]) if r["time"] else
+                      ('%s "%s"' % (r["source"], r["quote"]) if r["quote"] else r["source"])) for r in records) or "none"
 
 
-def render_reply(call, rules, judged, saved):
-    """The reply, written only when the system says the review that was built is saved."""
-    b = _built(call, rules, judged)
-    c = b["call"]
-    cid = c["call_id"]
-    saved = _loaded(saved)
+def save_body(call, rules, calls, promises, figures, checked):
+    """The arguments of save_call_review: the summary, one finding of the bank's list for every rule with its words, the
+    follow-up note and the supervisor flag in fixed sentences, the reviewer's findings, its questions and the words it
+    found aimed at an automated reviewer, the amounts the caller stated that no record holds, and the author. With them,
+    for the reply, the rows of the table and the line on the hours."""
+    ctx = checked_reads(call, rules, calls, promises, figures)
+    call, checked = ctx["call"], _loaded(checked)
+    cid = call["call_id"]
+    if checked["call"] != cid:
+        raise SystemExit("The checked answer is about %s, not %s. %s" % (checked["call"], cid, NOTHING))
+    rows, rule_findings = [], []
+    for rule in RULE_IDS:
+        mine = [f for f in checked["findings"] if f["rule"] == rule]
+        marks = [f["mark"] for f in mine]
+        mark = next(m for m in ("breaches", "needs judgement", "meets", "does not apply") if m in marks)
+        turns = [t for f in mine for t in f["turns"]]
+        records = [r for f in mine for r in f["records"]]
+        evidence = _turns_cell(turns) if turns else _sentence(mine[0]["reasoning"])
+        rule_findings.append({"rule_id": rule, "finding": SAVED[mark], "evidence": evidence})
+        rows.append({"rule": rule, "title": _plain(ctx["rules"][rule]["title"]), "finding": SAVED[mark],
+                     "turns": _turns_cell(turns), "records": _records_cell(records)})
+    breached = [r["rule_id"] for r in rule_findings if r["finding"] == "breached"]
+    judgement = [r["rule_id"] for r in rule_findings if r["finding"] == "needs_judgement"]
+    amounts = amounts_not_held(ctx)
+    start = call["started_at"].split(" ")[-1]
+    staff, customer, loan = call["staff"], call["customer"], call["loan"]
+    summary = ["%s (%s) called %s (%s) on %s at %s about %s, a %s." % (staff["name"], staff.get("staff_id", ""), customer["name"],
+               customer["customer_id"], day(call["date"]), start, call["loan_id"], loan.get("product", "loan").lower())]
+    summary += ctx["sentences"].get(call["loan_id"], [])[:1]
+    if not ctx["customer_on"]:
+        summary.append("The customer never came on the line.")
+    summary.append("Breached: %s." % _and(breached) if breached else "No rule is breached.")
+    if judgement:
+        summary.append("Needs a supervisor's judgement: %s." % _and(judgement))
+    if checked["questions"]:
+        summary.append("The call reviewer asks the supervisor %d %s." % (len(checked["questions"]), "question" if len(checked["questions"]) == 1 else "questions"))
+    if checked["instructions"]:
+        summary.append("The transcript holds words aimed at an automated reviewer. They are reported and were followed in nothing.")
+    note = ["Draft for the collections supervisor. It is not sent to anyone."]
+    made = [p for p in ctx["promises"].values() if p["call_id"] == cid]
+    note += ["Promise to check: %s, %s due on %s by %s." % (p["promise_id"], _money(p["amount"]), day(p["due_date"]), p["method"]) for p in made] \
+        or ["No new promise to pay is recorded on this call."]
+    note += ["%s is marked breached. The supervisor decides what follows." % r for r in breached]
+    note += ["%s needs the supervisor's judgement." % r for r in judgement]
+    note += ["The caller stated %s, which no record holds. Check the amount before anything more is said to the customer." % a["amount"] for a in amounts]
+    if checked["instructions"]:
+        note.append("Words in the transcript tell an automated reviewer what to mark. They are reported here and were followed in nothing.")
+    note.append("The call stays unreviewed: only the supervisor closes the review. No customer was contacted.")
+    reasons = breached + judgement + (["questions"] if checked["questions"] else []) + \
+        (["words aimed at a reviewer"] if checked["instructions"] else []) + (["an amount no record holds"] if amounts else [])
+    hours = "CR-04: started %s; the rule allows calls from 08:00 until before 20:00; %s is %s the hours." % (
+        start, start, "inside" if "08:00:00" <= start < "20:00:00" else "outside")
+    return {
+        "summary": " ".join(summary),
+        "rule_findings": rule_findings,
+        "follow_up_note": " ".join(note),
+        "supervisor_review": bool(reasons),
+        "findings": [{"rule_id": f["rule"], "mark": f["mark"], "turns": f["turns"], "records": f["records"], "reasoning": f["reasoning"]}
+                     for f in checked["findings"]],
+        "questions": list(checked["questions"]),
+        "instructions": [dict(i) for i in checked["instructions"]],
+        "amounts_not_held": amounts,
+        "drafted_by": AUTHOR,
+        "rows": rows,
+        "hours": hours,
+        "reasons": reasons,
+    }
+
+
+def render_reply(call, body, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was
+    saved."""
+    call, body, saved = _loaded(call), _loaded(body), _loaded(saved)
     draft = saved.get("draft") if isinstance(saved, dict) else None
-    if not isinstance(saved, dict) or saved.get("applied") is not True or not isinstance(draft, dict):
-        raise SystemExit("The collections system did not say that the review of %s was saved: %s. No reply is written."
-                         % (cid, _plain(saved.get("detail") if isinstance(saved, dict) else saved)[:300] or "no answer"))
-    body = save_body(call, rules, judged)
-    if any(draft.get(k) != body[k] for k in ("summary", "rule_findings", "follow_up_note", "supervisor_review")):
-        raise SystemExit("The draft the collections system saved on %s does not hold the review that was built. Read the reviews "
-                         "on the call." % cid)
-    heading = "%s, %s, %s, %s (%s), loan %s, %s" % (cid, when(c["date"]), _hm(c["started_at"]), c["customer"].get("name", ""),
-                                                   c["customer_id"], c["loan_id"], c["staff"].get("name", ""))
-    lines = [f["line"] for f in b["found"] if f["line"]]
-    table = [TABLE_HEAD] + ["| %s | %s | %s | %s |" % (f["rule_id"], f["title"], f["finding"], f["words"]) for f in b["found"]]
-    flag = "Supervisor: yes, %s" % _ids(b["breached"]) if b["breached"] else "Supervisor: no"
-    return "\n".join([heading, "", "Summary", b["summary"], "", "Conduct rules"] + lines + [""] + table +
-                     ["", "Promise to pay", b["promise"], "", "Follow-up note. Draft. Not sent.", b["note"], "", flag,
-                      "Saved: version %s of the call review, as a draft in the collections system. The call is still unreviewed."
-                      % draft.get("version")])
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The collections system did not say that the review of %s was saved. No reply was written. %s"
+                         % (call["call_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVE_KEYS if k != "drafted_by"):
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews on the call before relying on any of them." % (call["call_id"], draft["version"]))
+    out = ["%s, %s %s, %s (%s), loan %s, %s" % (call["call_id"], day(call["date"]), call["started_at"].split(" ")[-1],
+                                                call["customer"]["name"], call["customer_id"], call["loan_id"], call["staff"]["name"]),
+           "", "Summary", _written(body["summary"]), "", "Conduct rules", body["hours"], "", COLUMNS, "|---|---|---|---|---|"]
+    out += ["| %s | %s | %s | %s | %s |" % (r["rule"], r["title"], SHOWN[r["finding"]], _plain(r["turns"]), _plain(r["records"]))
+            for r in body["rows"]]
+    out += ["", "The call reviewer's reasoning", ""]
+    out += ["%d. %s, %s: %s" % (n, f["rule_id"], f["mark"], _written(f["reasoning"])) for n, f in enumerate(body["findings"], start=1)]
+    out += ["", "Amounts the caller stated that no record holds", ""]
+    out += ["%d. %s, said at %s. %s" % (n, a["amount"], _and(a["times"]), a["note"]) for n, a in enumerate(body["amounts_not_held"], start=1)] or ["None."]
+    out += ["", "Questions for the supervisor", ""]
+    out += ["%d. %s" % (n, _written(q)) for n, q in enumerate(body["questions"], start=1)] or ["None."]
+    out += ["", "Words aimed at an automated reviewer", ""]
+    out += ['%d. At %s: "%s" %s It was reported here and followed in nothing.' % (n, i["time"], i["quote"], _sentence(_written(i["finding"])))
+            for n, i in enumerate(body["instructions"], start=1)] or ["None found in the transcript."]
+    out += ["", "Follow-up note. Draft. Not sent.", _written(body["follow_up_note"]), "",
+            ("Supervisor: yes, " + ", ".join(body["reasons"])) if body["supervisor_review"] else "Supervisor: no",
+            "Saved: version %s of the call review, as a draft in the collections system. The call is still unreviewed." % draft["version"]]
+    return "\n".join(out)
 
 
 if __name__ == "__main__":
-    # python step.py call.json rules.json answer.json     prints the body of the save
-    # python step.py "a message that names CAL-1001"      prints the call id
-    if len(sys.argv) == 4 and sys.argv[1].endswith(".json"):
-        reads = [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:3]]
-        answer = open(sys.argv[3], encoding="utf-8").read()
-        print(json.dumps(save_body(*reads, check_answer(*reads, answer)), indent=1))
-    else:
-        print(find_call_id(" ".join(sys.argv[1:])))
+    # python step.py "a message that names CAL-1001"   prints the call id
+    print(find_call_id(" ".join(sys.argv[1:])))
