@@ -26,7 +26,8 @@ EXPECTED = {
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
                    "save_complaint_response", "send_complaint_response", "get_complaint_as_received", "list_customer_records",
                    "get_customer_record", "work_out_complaint_dates", "check_complaint_redress"},
-    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
+    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed",
+                    "read_collections_call", "get_call_arrears", "list_customer_calls", "list_promises_to_pay", "work_out_call_figures"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
               "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack",
               "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest",
@@ -100,8 +101,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 145
+    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
+    assert len(seen) == len(set(seen)) == 150
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -196,7 +197,7 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 3
-    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 6
+    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10 and counts["open_control_tests"] == 6
     assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 25
 
 
@@ -630,7 +631,7 @@ def test_conduct_rules_and_call_list(client):
     text = " ".join(r["title"] + " " + r["text"] for r in rules["items"])
     assert "08:00 and 20:00" in text and "hardship options" in text and "promise to pay" in text
     rows = get(client, "/collections/calls")["items"]
-    assert len(rows) == 5 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
+    assert len(rows) == 10 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
     one = (TODAY_D.replace(day=TODAY_D.day - 1)).isoformat()
     assert {r["call_id"] for r in get(client, f"/collections/calls?date={one}")["items"]} == {"CAL-1001", "CAL-1002", "CAL-1005"}
     assert get(client, "/collections/calls?status=reviewed")["count"] == 0
@@ -724,7 +725,7 @@ def test_marking_a_call_reviewed_is_a_change_and_refuses_twice(client):
     again = client.post("/collections/calls/CAL-1001/reviewed", json={"reviewed_by": "B"}, headers=H)
     assert again.status_code == 409 and "already reviewed" in again.json()["detail"]
     assert client.post("/collections/calls/CAL-1001/review", json=call_review(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 4
+    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 9
     assert get(client, "/collections/calls?status=reviewed")["count"] == 1
 
 
@@ -983,7 +984,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(TODAY_D)
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 10 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5
+    assert counts["open_onboarding_applications"] == 10 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10
     assert get(client, "/onboarding/applications/ONB-1001")["status"] == "received"
     assert get(client, "/audit/control-tests/CTL-1002")["evidence_packs"] == []
 
