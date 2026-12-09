@@ -98,7 +98,7 @@ def test_the_sources_hold_no_time_word_and_no_em_dash():
     for word in ("yesterday", "tomorrow", "days ago", "last week", "monday", "tuesday", "wednesday", "thursday", "friday",
                  "saturday", "sunday"):
         assert not re.search(rf"{word}", blob), word
-    assert "—" not in blob
+    assert chr(0x2014) not in blob
 
 
 # ------------------------------------------------------------------ the search
