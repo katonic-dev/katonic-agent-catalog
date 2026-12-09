@@ -23,7 +23,8 @@ EXPECTED = {
                    "get_onboarding_requirements", "save_onboarding_file", "decide_onboarding_application", "list_kyc_reviews",
                    "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review"},
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
-                   "save_complaint_response", "send_complaint_response"},
+                   "save_complaint_response", "send_complaint_response", "get_complaint_as_received", "list_customer_records",
+                   "get_customer_record", "work_out_complaint_dates", "check_complaint_redress"},
     "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
               "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack"},
@@ -94,8 +95,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 12 and counts["complaints"] == 6 and counts["collections"] == 5 and counts["audit"] == 11
-    assert len(seen) == len(set(seen)) == 114
+    assert counts["onboarding"] == 12 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 11
+    assert len(seen) == len(set(seen)) == 119
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -190,7 +191,7 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_onboarding_applications"] == 6 and counts["open_kyc_reviews"] == 3
-    assert counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 4
+    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 4
     assert counts["open_fraud_cases"] == 4 and counts["news_articles"] == 25
 
 
@@ -442,8 +443,8 @@ def test_complaints_procedure_and_list(client):
     assert p["what_a_response_must_contain"] and p["redress"]["when_it_applies"] and "Ombudsman" in p["escalation"]
     assert len(p["categories"]) == 7 and "30 days" in p["credit_decisions"]
     rows = get(client, "/complaints/complaints")["items"]
-    assert [r["complaint_id"] for r in rows][0] == "CMP-0901" and len(rows) == 6
-    assert get(client, "/complaints/complaints?status=open")["count"] == 5 and get(client, "/complaints/complaints?status=closed")["count"] == 1
+    assert [r["complaint_id"] for r in rows][0] == "CMP-0901" and len(rows) == 11
+    assert get(client, "/complaints/complaints?status=open")["count"] == 10 and get(client, "/complaints/complaints?status=closed")["count"] == 1
     assert client.get("/complaints/complaints/CMP-9999", headers=H).status_code == 404
 
 
@@ -605,7 +606,7 @@ def test_sending_a_response_is_a_change_that_credits_redress_and_refuses_twice(c
     assert again.status_code == 409 and "already answered" in again.json()["detail"] and again.json()["applied"] is False
     assert client.post("/complaints/complaints/CMP-1001/response-draft", json=response(), headers=H).status_code == 409
     assert client.post("/complaints/complaints/CMP-1001/classification", json=classification(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_complaints"] == 4
+    assert get(client, "/admin/state")["counts"]["open_complaints"] == 9
 
 
 # ---------------------------------------------------------------- collections
@@ -973,11 +974,11 @@ def test_reset_restores_the_new_data(client, store):
     post(client, "/audit/control-tests/CTL-1002/evidence-pack", {"exceptions": [{"description": "x"}]})
     for kind in ("onboarding-application", "kyc-review", "complaint", "collections-call"):
         post(client, f"/admin/simulate/{kind}", {})
-    assert len(store.data["complaints"]) == 7
+    assert len(store.data["complaints"]) == 12
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(TODAY_D)
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 6 and counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5
+    assert counts["open_onboarding_applications"] == 6 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5
     assert get(client, "/onboarding/applications/ONB-1001")["status"] == "received"
     assert get(client, "/audit/control-tests/CTL-1002")["evidence_packs"] == []
 
@@ -1005,7 +1006,7 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
         saved["data"].pop(k)
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
-    assert again.get("/complaints/complaints", headers=H).json()["count"] == 6
+    assert again.get("/complaints/complaints", headers=H).json()["count"] == 11
     assert again.get("/audit/control-tests", headers=H).json()["count"] == 4
 
 
