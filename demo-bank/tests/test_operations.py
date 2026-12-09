@@ -21,7 +21,8 @@ DASH = chr(0x2014)
 EXPECTED = {
     "onboarding": {"list_onboarding_applications", "get_onboarding_application", "list_onboarding_documents", "get_onboarding_document",
                    "get_onboarding_requirements", "save_onboarding_file", "decide_onboarding_application", "list_kyc_reviews",
-                   "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review"},
+                   "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review",
+                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates"},
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
                    "save_complaint_response", "send_complaint_response"},
     "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
@@ -94,8 +95,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 12 and counts["complaints"] == 6 and counts["collections"] == 5 and counts["audit"] == 11
-    assert len(seen) == len(set(seen)) == 114
+    assert counts["onboarding"] == 15 and counts["complaints"] == 6 and counts["collections"] == 5 and counts["audit"] == 11
+    assert len(seen) == len(set(seen)) == 117
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -141,7 +142,7 @@ def test_landing_page_lists_the_four_new_systems(client):
 def test_documents_are_text_of_a_sensible_length_without_dashes(store):
     d = store.data
     docs = [x for coll in d["onb_documents"].values() for x in coll.values()] + [x for coll in d["kyc_documents"].values() for x in coll.values()]
-    assert len(docs) == 21
+    assert len(docs) == 30
     for x in docs:
         assert x["format"] == "extracted text" and 150 <= words(x["text"]) <= 400, (x["document_id"], words(x["text"]))
     for cid in ("CMP-1001", "CMP-1002", "CMP-1003", "CMP-1004", "CMP-1005"):
@@ -189,7 +190,7 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 6 and counts["open_kyc_reviews"] == 3
+    assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 3
     assert counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 4
     assert counts["open_fraud_cases"] == 4 and counts["news_articles"] == 25
 
@@ -206,8 +207,8 @@ def line(text, label):
 
 
 def test_onboarding_list_and_requirements(client):
-    assert get(client, "/onboarding/applications")["count"] == 6
-    assert get(client, "/onboarding/applications?kind=individual")["count"] == 3
+    assert get(client, "/onboarding/applications")["count"] == 10
+    assert get(client, "/onboarding/applications?kind=individual")["count"] == 7
     assert get(client, "/onboarding/applications?kind=business")["count"] == 3
     assert get(client, "/onboarding/applications?status=approved")["count"] == 0
     assert client.get("/onboarding/applications?kind=other", headers=H).status_code == 422
@@ -338,7 +339,7 @@ def test_onboarding_decision_is_a_change_and_refuses_twice(client, store):
     assert client.post("/onboarding/applications/ONB-1002/decision", json={"decision": "ask_applicant", "decided_by": "A"}, headers=H).status_code == 409
     post(client, "/onboarding/applications/ONB-1002/decision", {"decision": "decline", "decided_by": "A"})
     assert client.post("/onboarding/applications/ONB-1002/decision", json={"decision": "approve", "decided_by": "A"}, headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_onboarding_applications"] == 4
+    assert get(client, "/admin/state")["counts"]["open_onboarding_applications"] == 8
 
 
 # ---------------------------------------------------------------- periodic reviews
@@ -977,7 +978,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(TODAY_D)
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 6 and counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5
+    assert counts["open_onboarding_applications"] == 10 and counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5
     assert get(client, "/onboarding/applications/ONB-1001")["status"] == "received"
     assert get(client, "/audit/control-tests/CTL-1002")["evidence_packs"] == []
 
