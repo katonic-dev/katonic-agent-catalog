@@ -182,6 +182,32 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, insur
             assert op in listed, f"{op} writes something and is not listed under changes"
 
 
+# ---- Model-led folders: an agent.yaml with model_agents, each a published chat agent that the graph calls.
+
+MODEL_LED_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_LED_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_reads_the_folder_needs(path, insurer_ops):
+    """Each model agent's instructions exist; it holds only operations the folder needs, and none that writes; and its
+    instructions name no operation by its name, carry no placeholder and no secrecy wording."""
+    agent = load(path)
+    needed = set(named_operations(agent))
+    names = [m.get("name") for m in agent["model_agents"]]
+    assert all(names) and len(names) == len(set(names)), names
+    for member in agent["model_agents"]:
+        file = path.parent / member["instructions"]
+        assert file.is_file(), f"{member['name']}: {member['instructions']} does not exist"
+        tools = member.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{member['name']} holds no tool, or one twice"
+        assert set(tools) <= needed, f"{member['name']} holds {sorted(set(tools) - needed)}, which needs does not list"
+        assert not [t for t in tools if insurer_ops[t]["writes"]], f"{member['name']} holds an operation that writes"
+        text = file.read_text(encoding="utf-8")
+        assert not [op for op in needed if re.search(rf"\b{re.escape(op)}\b", text)], f"{member['instructions']} names an operation"
+        assert not re.search(r"\{\{|\$n_|\$trigger|<<", text), f"{member['instructions']} carries a placeholder"
+        assert not leak_problems(text), leak_problems(text)
+
+
 # ---- Team folders: an agent.yaml with a manager: block and specialists:.
 
 TEAM_FILES = [p for p in AGENT_FILES if {"manager", "specialists"} & set(load(p) or {})]
