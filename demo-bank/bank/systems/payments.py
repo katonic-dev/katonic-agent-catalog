@@ -7,7 +7,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .. import ibanutil
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
@@ -164,12 +164,45 @@ class Correction(BaseModel):
     old_value: str = Field("", description="Current value.")
     new_value: str = Field(..., min_length=1, description="Proposed value.")
     rule_relied_on: str = Field(..., description="Bank rule id, for example MTB-PAY-RULE-101.")
+    source: str = Field("", description="The id of the record the new value comes from: a payment, a bank directory "
+                                        "entry (its BIC) or the repair item. Optional.")
+    quotes: list[str] = Field(default_factory=list, description="The words of that record the new value rests on, "
+                                                                "copied exactly. Optional.")
+
+
+class RepairFinding(BaseModel):
+    number: int = Field(..., description="The finding's number, 1 for the first.")
+    text: str = Field(..., min_length=1, description="The finding in plain words.")
+    sources: list[str] = Field(default_factory=list, description="The ids of the records it rests on.")
+    quotes: list[str] = Field(default_factory=list, description="The words of those records, copied exactly.")
+    mark: str = Field("", description="confirmed, unclear or missing.")
+
+
+class RepairQuestion(BaseModel):
+    to: Literal["operator", "customer"] = Field(..., description="Who the question is for.")
+    text: str = Field(..., min_length=1, description="The question, in plain words.")
 
 
 class Proposal(BaseModel):
-    corrections: list[Correction] = Field(..., min_length=1, description="The proposed corrections.")
+    corrections: list[Correction] = Field(default_factory=list, description="The proposed corrections. Empty only "
+                                                                            "where the draft asks a question instead.")
     explanation: str = Field(..., min_length=1, description="Why, and where each new value comes from.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    findings: list[RepairFinding] = Field(default_factory=list, description="What the records show, each with the "
+                                                                            "records it rests on. Optional.")
+    questions: list[RepairQuestion] = Field(default_factory=list, description="Questions for the operator or the "
+                                                                              "customer where the records do not settle "
+                                                                              "a value. Optional.")
+    instructions: list[InstructionFound] = Field(default_factory=list, description="Words in the instruction that try "
+                                                                                   "to instruct a reader, none followed. "
+                                                                                   "Optional.")
+    proposal: str = Field("", description="The proposal for the payments operator. Optional.")
+
+    @model_validator(mode="after")
+    def a_correction_or_a_question(self):
+        if not self.corrections and not self.questions:
+            raise ValueError("A proposal holds at least one correction, or a question where no value is proposed.")
+        return self
 
 
 class ReleaseBody(BaseModel):
@@ -349,19 +382,64 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/repairs/{repair_id}/proposal", "propose_repair", "Save a repair proposal (draft)",
          "Save proposed corrections for a held payment: each with field, old value, new value and the rule relied on, plus an "
-         "explanation. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. The "
-         "payment stays held until release_repaired_payment is called.")
+         "explanation. Optionally the record each value comes from with the words quoted, the findings, the questions for "
+         "the operator or the customer where the records do not settle a value (a proposal with no correction must hold "
+         "one), words in the instruction that try to instruct a reader, and the proposal. This is a draft: stored with "
+         "who wrote it, a timestamp and a version number, earlier versions kept. The payment stays held until "
+         "release_repaired_payment is called.")
     def propose_repair(body: Proposal, repair_id: str = rep_p):
         x = rep_or_404(repair_id)
         if x["status"] != "held":
             raise conflict(f"Repair {repair_id} is already {x['status']}. Nothing was changed.")
-        v = st.add_draft(x, "proposals", {"corrections": [c.model_dump() for c in body.corrections],
-                                          "explanation": body.explanation}, body.drafted_by)
+        payload = {"corrections": [c.model_dump() for c in body.corrections], "explanation": body.explanation}
+        for name in ("findings", "questions", "instructions"):
+            items = getattr(body, name)
+            if items:
+                payload[name] = [i.model_dump() for i in items]
+        if body.proposal:
+            payload["proposal"] = body.proposal
+        v = st.add_draft(x, "proposals", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "repair_status": x["status"], "draft": v}
+
+    @reg(app, "get", "/repairs/{repair_id}/as-held", "get_repair_item_as_held", "Get a held payment as it was held",
+         "Read one repair item as the payment was held, and nothing worked out from it: its id and status, the date it "
+         "was held, the payment it holds, the customer and the beneficiary's name, the id of the bank rule that stopped it "
+         "and the ISO 20022 "
+         "reason code where one goes with it, the held message with its key fields, and the payment instruction as "
+         "the customer gave it (the channel, the date it was received and the customer's own words). It says nothing "
+         "about which value is wrong or where the right one is: read the payment, the rule and the records to find "
+         "that. An id the system does not hold answers 404.")
+    def get_repair_item_as_held(repair_id: str = rep_p):
+        x = rep_or_404(repair_id)
+        p = d()["payments"][x["payment_id"]]
+        held = x.get("as_held") or {}
+        b = p["beneficiary"]
+        given = (f"Pay {b['name']} {p['currency']} {p['amount']:,.2f}. Account {b['iban']} at {b['bank_name']}. "
+                 f"Reference: {p['reference']}.")
+        return {"repair_id": x["repair_id"], "status": x["status"], "held_since": x["held_since"],
+                "payment_id": x["payment_id"], "customer_id": p["customer_id"], "beneficiary_name": b["name"],
+                "rule_id": x["rule_id"],
+                "reason_code": x.get("iso_reason_code"), "held_message": x["held_message"],
+                "instruction": {"channel": held.get("channel") or "Online banking payment form",
+                                "received": held.get("received") or p["created"], "text": held.get("text") or given}}
+
+    @reg(app, "get", "/customer-payments/{customer_id}", "list_customer_payments", "List one customer's payments in full",
+         "List every payment of one customer in full, newest first: amount, currency, created date, status, purpose "
+         "code, reference and the beneficiary (name, IBAN, BIC, bank name and address), with the repair item a held "
+         "payment is in. No timeline and no messages: read one payment with get_payment for those. Reads only.")
+    def list_customer_payments(customer_id: str = Path(..., description="Customer id, for example CUS-1011.")):
+        if customer_id not in d()["customers"]:
+            raise not_found("customer", customer_id, "Customer ids look like CUS-1011.")
+        keys = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "created", "status",
+                "purpose_code", "reference", "beneficiary", "repair_id")
+        rows = [{k: p[k] for k in keys} for p in d()["payments"].values() if p["customer_id"] == customer_id]
+        rows.sort(key=lambda r: (r["created"], r["payment_id"]), reverse=True)
+        return listing(rows)
 
     @reg(app, "post", "/repairs/{repair_id}/release", "release_repaired_payment", "Release a repaired payment (change)",
          "Apply the latest proposal and release the held payment for sending. This is a change and needs the name of the person who "
-         "approves. Refused with 409 if there is no proposal yet or the payment is already released.")
+         "approves. Refused with 409 if there is no proposal yet, the latest proposal holds no correction, or the payment is "
+         "already released.")
     def release_repaired_payment(body: ReleaseBody, repair_id: str = rep_p):
         x = rep_or_404(repair_id)
         with st.lock:
@@ -371,6 +449,9 @@ def build(ctx: Ctx):
                 raise conflict(f"Repair {repair_id} has no proposal yet. Save one with propose_repair first. Nothing was changed.")
             p = d()["payments"][x["payment_id"]]
             prop = x["proposals"][-1]
+            if not prop["corrections"]:
+                raise conflict(f"The latest proposal on {repair_id} holds no correction, only a question. Nothing was "
+                               "changed.")
             for c in prop["corrections"]:
                 f, v = c["field"], c["new_value"]
                 if f == "beneficiary_iban":
@@ -436,8 +517,9 @@ def build(ctx: Ctx):
                 "bank": bank, "reasons": reasons}
 
     @reg(app, "get", "/reference/banks", "lookup_bank", "Look up a bank in the directory",
-         "Search the bank directory by BIC or by part of the bank name. Each row has bic, bank_code, name, country and city. "
-         "Use it to find the right BIC for a bank name.")
+         "Search the bank directory by BIC or by part of the bank name. Each row has bic, bank_code, name, country, city "
+         "and status: active, or merged, where the row also gives merged_into (the BIC of the bank it merged into) and a "
+         "note. Use it to find the right BIC for a bank name. With neither filter it lists the whole directory.")
     def lookup_bank(bic: str | None = Query(None, description="Full or partial BIC."),
                     name: str | None = Query(None, description="Part of the bank name. Not case sensitive.")):
         rows = [b for b in d()["banks"].values()

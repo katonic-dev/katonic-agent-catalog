@@ -85,7 +85,7 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                 assert op["summary"].strip() and len(op["description"]) > 40, oid
                 for p in op.get("parameters", []):
                     assert p.get("description"), (oid, p["name"])
-    assert counts == {"core": 8, "cards": 7, "screening": 9, "aml": 9, "payments": 16, "lending": 13, "fraud": 6, "recon": 9,
+    assert counts == {"core": 8, "cards": 7, "screening": 9, "aml": 9, "payments": 18, "lending": 13, "fraud": 6, "recon": 9,
                       "news": 3}
     for forbidden in ("file_report", "submit_report", "file_sar"):
         assert forbidden not in seen
@@ -142,7 +142,7 @@ def test_ids_and_counts(store):
 
 def test_iban_check_digits_exactly_where_scenarios_say(store):
     bad = [p["payment_id"] for p in store.data["payments"].values() if not ibanutil.is_valid(p["beneficiary"]["iban"])]
-    assert bad == ["PAY-6101"]
+    assert bad == ["PAY-6101", "PAY-6105", "PAY-6106"]
     good = store.data["payments"]["PAY-6050"]["beneficiary"]["iban"]
     wrong = store.data["payments"]["PAY-6101"]["beneficiary"]["iban"]
     assert ibanutil.is_valid(good) and good != wrong and sorted(good) == sorted(wrong)
