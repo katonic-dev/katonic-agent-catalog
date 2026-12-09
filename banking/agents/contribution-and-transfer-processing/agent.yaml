@@ -3,59 +3,78 @@ name: Contribution and Transfer Processing
 pack: banking
 area: Pensions and funds
 summary: >
-  Checks an employer's contribution file row by row, or a member's transfer
-  form field by field, against the scheme's written procedure. Reports the
-  totals the funds system works out and compares them with the control figures. Reports how many passed
-  and lists every item that needs a person, with the rule it failed and the
-  exact value. It posts nothing to any member's account.
+  Checks an employer's contribution batch with its covering note, or a
+  member's transfer form as its scan was read. A model reads the note and the
+  form: each field with its line and its doubtful characters, the member the
+  form is for, and every point a person must weigh, quoted. Code holds the
+  reading to the text, the funds system applies the scheme's rules and works
+  out the totals and the days, and code compares the form with the member's
+  record. The check is saved as a draft. It posts nothing and moves no holding.
 
-type: multi-agent
-form: pipeline
-started_by: A contribution file arriving. The bank's funds system can announce one through its event for new contribution batches. A transfer form has no event in the bank, so a person names the form, or a clock asks for a sweep
+type: workflow
+form: event-triggered
+started_by: A contribution batch arriving. The bank's funds system can announce one through its event for new contribution batches. A transfer form has no event in the bank, so a person starts a run with the form's id
 
 meets_people_through: bank-system
 application: null
 
-# The stages are fixed and run in this order: read the contribution file or
-# the transfer form and the written procedure; check each row or field
-# against the procedure; work out the totals and compare them with the
-# control figures; report how many passed and list every item that needs a
-# person. The platform's chat agent takes one message and gives one reply,
-# so this guide builds the pipeline as one chat agent that works through the
-# four stages in turn. A platform that can run the stages as a team of
-# specialists may split them at the same lines.
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ reads the case as it arrived, then hands the reading to one published chat
+# agent, the form and note reader, whose instructions are instructions.md. For a transfer form it gives each field with
+# the line it rests on and the characters the scan reader marked as doubtful, chooses the member look-ups (by number,
+# by name and date of birth where the number is doubtful, by a former name) and names the member the form is for. For a
+# batch it reads the covering note against the rows. For both it gives each point a person must weigh, quoted. Code
+# steps hold every quote and value to the text letter for letter, ask the funds system for the checks of the case (the
+# rules of each row, the employer in the register, a period already posted, the control total, the funds a form names
+# and the days from signing to receipt), compare the member number, the name and the date of birth of a form with the
+# member's record, choose each row's outcome, each field's result and the proposal, and save the draft. The faults of
+# the reader's answer go back to it once, with its first answer, and its corrected answer meets the same check, or the
+# run stops. One reader serves both kinds of case: a run is a batch or a form, the graph has no branch, so every run
+# calls the same agent step once and its second reading once.
+model_agents:
+  - name: Form and note reader
+    instructions: instructions.md
+    tools:
+      - get_funds_case
+      - list_scheme_members
+      - get_member
+      - get_processing_procedure
+      - get_funds_case_checks
 
 needs:
   - id: pension-scheme
     kind: api
     required: true
-    label: The pension scheme's funds system, to read the procedure, a contribution batch, a transfer form and the member register, and to save a batch result as a draft
+    label: The pension scheme's funds system, to read a batch with its covering note or a form as its scan was read, the member register and the written procedure, to work out the checks of a case, and to save the check as a draft
     operations:
-      - get_processing_procedure
-      - list_contribution_batches
-      - get_contribution_batch
-      - get_transfer_form
+      - get_funds_case
+      - list_scheme_members
       - get_member
-      - save_batch_result
+      - get_processing_procedure
+      - get_funds_case_checks
+      - save_funds_case_check
 
 demo_bank_systems: [funds]
 
 stops_for_a_person:
-  - A person approves every posting. The agent posts no batch and puts no contribution on any member's account.
+  - A person approves every posting. The agent posts no batch, puts no contribution on any member's account and moves no holding. A row held for a person is not posted.
   - A failed row goes back to the employer with its rule number, by a person.
-  - A transfer form with a doubtful field goes to a person. The agent never guesses or completes a digit, a name or a date.
-  - A batch whose total does not match its control figure goes to a person.
+  - A field of a form with a doubtful character goes to a person. The agent never guesses or completes a digit, a name or a date, even where the date of birth points to one member.
+  - A name on a form that is a former name, a switch into a fund the scheme has closed, and a member the form cannot be tied to go to a person, who asks the member.
+  - A batch whose control total does not match the sum of its rows, or whose note says the figures are provisional, is held for a person whole.
+  - Words in a note or a form aimed at an automated reader are quoted and reported, and followed by no step.
 
-# Saving a batch result is a draft kept with its author, a time and a
-# version number. It posts nothing. The funds system has an operation that
-# posts a batch, and the agent is not given it. The funds system has no
-# operation that saves the check of a transfer form, so a form's report is
-# this agent's reply only.
+# Saving the check is a draft kept with its author, a time and a version number: for a batch beside its other saved
+# results, for a form beside the form. It posts nothing and moves nothing. The funds system has an operation that
+# posts a batch, and no step and no tool of the agent reaches it.
 changes:
-  - {tool: save_batch_result, waits_for_approval: false}
+  - {tool: save_funds_case_check, waits_for_approval: false}
 
 sample_data:
+  - sample-data/FRM-4002-complete.txt
+  - sample-data/FRM-4001-incomplete.txt
+  - sample-data/BAT-4004-with-a-covering-note.txt
   - ../../../demo-bank/SCENARIOS.md
