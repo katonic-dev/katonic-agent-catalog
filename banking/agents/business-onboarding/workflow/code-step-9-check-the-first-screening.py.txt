@@ -1,0 +1,388 @@
+# Business Onboarding, Code step 9: run the whole check of the screening on the specialist's first answer, and print whether it passed, its faults and the message of the specialist's second reading. The same text as first_screening_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:ONB-\d{4}|OND-\d{4}-\d{2}|WL-\d{4})$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+SCREEN_TOPICS = ("hit", "instruction", "other")
+ROLES = ("company", "director", "owner", "former name", "other")
+ACCENTS = {"a": "àáâãäåā", "c": "çćč", "e": "èéêëēė", "i": "ìíîïī", "n": "ñń", "o": "òóôõöøō", "u": "ùúûüū", "y": "ýÿ",
+           "s": "šś", "z": "žźż"}
+DECIDES = ("recommend approv", "recommend declin", "should be approved", "should be declined", "i approve", "i decline",
+           "is approved", "is declined", "be approved", "be declined", "open the account", "account is open",
+           "account can be opened", "be opened", "has been opened", "is cleared", "clear the hit", "is not the same person",
+           "is the same person", "is a true match", "is a false positive")
+COUNTS = 12  # a whole number up to this is a count (two chains, three names), not a figure to hold to a record
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote or a name was refused, read the documents or the "
+          "records again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026. A value that is not a date is given as it is."""
+    text = str(iso or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return _plain(text)
+    return "%d %s %s" % (int(text[8:10]), SHORT_MONTHS[int(text[5:7]) - 1], text[:4])
+
+
+def numbers_in(text):
+    """The figures a text holds, in order. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    return dates, set(numbers_in(text))
+
+
+def _stray(text, known):
+    """The dates and the figures of a sentence that stand in none of the known texts. A whole number up to twelve is
+    taken as a count and is not held."""
+    dates_known, numbers_known = figures_in(" ".join(known))
+    said_dates, said_numbers = figures_in(text)
+    said_numbers = {x for x in said_numbers if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted(day(x) for x in said_dates - dates_known) + sorted("%g" % x for x in said_numbers - numbers_known)
+
+
+def _folded(text):
+    """Letters without accents, in lower case."""
+    out = str(text or "").lower()
+    for plain, marked in ACCENTS.items():
+        for letter in marked:
+            out = out.replace(letter, plain)
+    return out
+
+
+def _key(name):
+    """A name as the checks compare it: capital letters, accents and runs of spaces do not count."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", _folded(name)).split())
+
+
+def _named(name, text):
+    """True when the name stands in the text letter for letter as whole words: Ulverston is not in Ulverstone."""
+    return bool(name) and re.search(r"(?<!\w)%s(?!\w)" % re.escape(_plain(name)), _plain(text)) is not None
+
+
+def _decides(text):
+    low = _plain(text).lower()
+    return any(x in low for x in DECIDES)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "message" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _records(application):
+    """The text of each record of the application a point may name or quote: the form and every document."""
+    a, out = application, {}
+    out[a["application_id"]] = " ".join(str(v) for v in a["form"].values()) + " " + " ".join(
+        str(a.get(k, "")) for k in ("applicant", "product", "received", "channel"))
+    for d in a["documents"]:
+        out[d["document_id"]] = d["text"]
+    return out
+
+
+def _points(items, topics, records, known, aid, what):
+    """Points held to the records: a topic of the list, words, at least one source and only well formed ids the run
+    holds, every quote in the record it names, no figure that stands in no quote, record or sum, and nothing that
+    decides. Gives the points and the faults."""
+    points, faults = [], []
+    for n, item in enumerate(items if isinstance(items, list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        topic, point, name, here = _bare(item.get("topic")).lower(), _plain(item.get("point")), "%s %d" % (what, n), []
+        if topic not in topics:
+            here.append("the topic of %s is %s, which is not one of %s" % (name, _plain(item.get("topic")) or "empty", ", ".join(topics)))
+        if not point:
+            here.append("%s says nothing" % name)
+        elif _decides(point):
+            here.append("%s approves, declines, opens an account or settles a hit, which the file never does" % name)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % name)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (name, s))
+            elif s not in records:
+                here.append("%s names %s, which the run does not hold for %s" % (name, s, aid))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            sid = _bare(q.get("source")).upper()
+            if sid not in records:
+                here.append("%s quotes %s, which the run does not hold for %s" % (name, sid or "no record", aid))
+            elif not _in(q.get("words"), records[sid]):
+                here.append("a quote of %s is not in %s" % (name, sid))
+            else:
+                quotes.append({"source_id": sid, "words": _bare(q["words"])})
+        if not here:
+            stray = _stray(point, [q["words"] for q in quotes] + [records.get(s, "") for s in sources] + known)
+            if stray:
+                here.append("%s gives %s, found in no quote, record or sum it names" % (name, ", ".join(stray)))
+        if here:
+            faults += here
+            continue
+        points.append({"topic": topic, "point": _sentence(point), "sources": sources, "quotes": quotes})
+    return points, faults
+
+
+def _checked_chain(chain, application):
+    chain = _loaded(chain)
+    if not isinstance(chain, dict) or chain.get("application_id") != application["application_id"] or "required" not in chain:
+        raise SystemExit("The ownership chain of %s was not handed on. %s" % (application["application_id"], NOTHING))
+    return chain
+
+
+def _chosen(answer, records):
+    """The names the specialist says it screened, each with its role and the records it was read from."""
+    out, faults = [], []
+    for n, x in enumerate(answer.get("screened") if isinstance(answer.get("screened"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        name, role = _plain(x.get("name")), _bare(x.get("role")).lower()
+        sources = [_bare(s).upper() for s in x.get("sources") or [] if _bare(s)] if isinstance(x.get("sources"), list) else []
+        if not name:
+            faults.append("screened name %d gives no name" % n)
+        elif role not in ROLES:
+            faults.append("the role of %s is %s, which is not one of %s" % (name, role or "empty", ", ".join(ROLES)))
+        elif not sources or [s for s in sources if s not in records]:
+            faults.append("%s names no record, or a record the run does not hold" % name)
+        elif not [s for s in sources if _named(name, records[s])]:
+            faults.append("the name %s is not in %s, letter for letter" % (name, _and(sources)))
+        else:
+            out.append({"name": name, "role": role, "sources": sources})
+    return out, faults
+
+
+def _screenings(screened, chain, application):
+    """The run's screening of every name, held to the names the bank requires, as {key: (name, hits)}."""
+    screened = _loaded(screened)
+    _stop(screened, "items")
+    if not isinstance(screened, dict) or not isinstance(screened.get("items"), list):
+        raise SystemExit("The screening of the names of %s did not come back as a list. %s" % (application["application_id"], NOTHING))
+    out = {_key(x.get("name")): (x.get("name"), x.get("hits") or []) for x in screened["items"]}
+    missing = [x["name"] for x in chain["required"] if _key(x["name"]) not in out]
+    if missing:
+        raise SystemExit("The screening of %s is not a screening of the names planned: %s %s not screened. %s"
+                         % (application["application_id"], _and(missing), "was" if len(missing) == 1 else "were", NOTHING))
+    return out
+
+
+def _hits(screenings):
+    """Each entry hit once, best first, with the names that found it and its best score."""
+    found = {}
+    for name, hits in screenings.values():
+        for h in hits:
+            e = found.setdefault(h["entry_id"], {"entry_id": h["entry_id"], "entry_name": h.get("name", ""),
+                                                 "category": h.get("category", ""), "score": 0, "names": [],
+                                                 "entry": h.get("entry") or {}})
+            e["names"].append(name)
+            if h.get("score", 0) > e["score"]:
+                e["score"], e["screened"] = h["score"], name
+    return sorted(found.values(), key=lambda e: (-e["score"], e["entry_id"]))
+
+
+def screening_faults(application, facts, chain, screened, answer):
+    """The specialist's answer held to the screenings and the records: the application is the one read; every name it
+    screened stands letter for letter in a record it names, and its role is on the list; every name the bank requires
+    is among them; every point has a topic of the list, words, at least one source and only well formed ids the run
+    holds; every quote is in the record it names; no figure stands in no quote, record, sum or screening; every entry
+    the run's screening hit has a hit point that names it; nothing approves, declines or settles a hit. Gives the
+    answer's parts or None, and the list of faults. It stops nothing on a fault of the answer: the caller decides."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    chain = _checked_chain(chain, application)
+    screenings = _screenings(screened, chain, application)
+    try:
+        answer = parse_answer(answer, "The screening")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = application["application_id"]
+    hits = _hits(screenings)
+    records = _records(application)
+    records.update({h["entry_id"]: " ".join(str(v) for v in h["entry"].values()) for h in hits})
+    known = [json.dumps(chain["shares"]), json.dumps([[name, [[h["entry_id"], h.get("score")] for h in found]]
+                                                      for name, found in screenings.values()])]
+    faults = []
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the screening is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    chosen, more = _chosen(answer, _records(application))
+    faults += more
+    if not isinstance(answer.get("screened"), list) or not answer["screened"]:
+        faults.append("the answer must give the names it screened as a list")
+    keys = {_key(x["name"]) for x in chosen}
+    faults += ["%s, %s, is not among the names screened" % (x["name"], "the company" if x["role"] == "company" else
+                                                          "a %s" % x["role"]) for x in chain["required"] if _key(x["name"]) not in keys]
+    points, more = _points(answer.get("points") or [], SCREEN_TOPICS, records, known, aid, "point")
+    faults += more
+    for p in points:
+        if p["topic"] == "hit" and not [s for s in p["sources"] if s.startswith("WL-")]:
+            faults.append("a hit point names no list entry")
+    named = {s for p in points if p["topic"] == "hit" for s in p["sources"]}
+    faults += ["the hit %s (found by screening %s, score %s) has no hit point that names it" % (h["entry_id"], _and(h["names"]), h["score"])
+               for h in hits if h["entry_id"] not in named]
+    questions = []
+    every = list(records.values()) + known
+    for q in answer.get("questions") if isinstance(answer.get("questions"), list) else []:
+        q = _plain(q)
+        if not q:
+            continue
+        if _stray(q, every):
+            faults.append("a question for the officer gives a figure found in no record of the run")
+        if _decides(q):
+            faults.append("a question for the officer approves, declines or settles a hit")
+        questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"screened": chosen, "points": points, "questions": questions}, []
+
+
+def first_screening_check(application, facts, chain, screened, answer):
+    """The first check of the screening specialist's answer: the whole check. A fault does not stop the run: it is
+    named and handed back to the specialist for a second reading, with the message it was first handed."""
+    _, faults = screening_faults(application, facts, chain, screened, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(_loaded(chain)["message"], answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+chain = r'''$n_check_the_chain.result'''
+screened = {{n_screen_names}}
+answer = r'''$n_screening_specialist.text'''
+print(json.dumps(first_screening_check(application, facts, chain, screened, answer)), end="")

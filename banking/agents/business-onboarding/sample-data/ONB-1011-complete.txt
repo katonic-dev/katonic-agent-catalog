@@ -1,0 +1,135 @@
+Simulated account opening application. Meridian Trust Bank, every company, person, document and figure here are simulated.
+
+Application: ONB-1011
+Applicant: Saltmarsh Rope Works Ltd
+Kind: business
+Product: Business Current Account
+Channel: branch
+Received: 2026-11-21
+
+Form:
+Company name: Saltmarsh Rope Works Ltd
+Registration number: XM-REG-913104
+Registered address: Rope Walk Yard 4, Tallowby, Meridia
+Country: Meridia
+Activity: rope and rigging
+Directors: Petra Holloway
+Owners declared: Petra Holloway, person, 40, Meridia; Kestrel Bay Holdings Ltd, company, 30, Meridia; Marram Point Holdings Ltd, company, 30, Meridia
+Authorised signatory: Petra Holloway
+Expected annual turnover usd: 640000
+
+==== OND-1011-01: Company registry extract
+
+MERIDIA COMPANIES REGISTRY (simulated)
+Extract from the register of companies
+
+Company name  Saltmarsh Rope Works Ltd
+Registration number  XM-REG-913104
+Status  Active
+Incorporated on  3 September 2018
+Registered office  Rope Walk Yard 4, Tallowby, Meridia
+Main activity  rope and rigging
+Share capital  10,000 ordinary shares of USD 1 each, fully paid
+
+Directors and officers
+Petra Holloway, director, appointed 3 September 2018
+
+Shareholders
+Petra Holloway (person, Meridia), 40 percent of the shares
+Kestrel Bay Holdings Ltd (company, Meridia), 30 percent of the shares
+Marram Point Holdings Ltd (company, Meridia), 30 percent of the shares
+
+This extract shows the register on 13 November 2026, the day it was issued. The register records the direct shareholders of a company. It does not record who owns a shareholder that is itself a company.
+Registry notes. Every return that is due has been filed. No charge, insolvency notice or strike-off notice is recorded.
+
+Scan notes. Two pages, complete. The extract was printed from the registry's site and carries its electronic stamp. Every line could be read.
+
+==== OND-1011-02: Articles of association (extract)
+
+ARTICLES OF ASSOCIATION
+of Saltmarsh Rope Works Ltd
+Registration number XM-REG-913104
+Adopted by the members on 3 September 2018
+
+1. Name. The name of the company is Saltmarsh Rope Works Ltd.
+2. Kind. The company is a private company limited by shares. Its shares may not be offered to the public.
+3. Objects. The company may carry on any lawful trade, open accounts with any bank and borrow money for its business.
+4. Shares. The share capital is 10,000 ordinary shares of USD 1 each. Each share carries one vote.
+5. Directors. The business of the company is managed by its directors. A director is appointed or removed by a decision of the holders of more than half of the shares.
+6. Bank accounts. Any one director may open and operate bank accounts for the company.
+7. Transfers. A share may be transferred only with the written consent of the directors.
+8. Register. The company keeps a register of its shareholders at its registered office.
+
+Certified a true copy of the articles in force by the company secretary.
+
+Scan notes. Four pages, complete. The certified copy was scanned at the account opening desk and every line could be read.
+
+==== OND-1011-03: Ownership declaration
+
+OWNERSHIP DECLARATION
+Meridian Trust Bank (simulated), business accounts
+
+Company: Saltmarsh Rope Works Ltd
+
+I, Petra Holloway, director of the company, declare that the shares of the company are held directly as follows.
+
+Petra Holloway (person, Meridia) holds 40 percent of the shares.
+Kestrel Bay Holdings Ltd (company, Meridia) holds 30 percent of the shares.
+Marram Point Holdings Ltd (company, Meridia) holds 30 percent of the shares.
+
+There are no other holders.
+
+I have named every holder of 25 percent or more that I know of, and the percentages above add up to 100. I will tell the bank within 30 days if any holding changes.
+Signed by Petra Holloway on 20 November 2026, with an officer of the bank present who checked the signer's identity card.
+
+Scan notes. One page, complete. The signature is present on the scan. It was not compared with any specimen.
+
+==== OND-1011-04: Company registry extract of Kestrel Bay Holdings Ltd
+
+MERIDIA COMPANIES REGISTRY (simulated)
+Extract from the register of companies
+
+Company name  Kestrel Bay Holdings Ltd
+Registration number  XM-REG-907711
+Status  Active
+Incorporated on  9 February 2016
+Registered office  Harbour Chambers 2, Port Ilvane, Meridia
+Main activity  holding shares in other companies
+Share capital  10,000 ordinary shares of USD 1 each, fully paid
+
+Directors and officers
+Rhona Calder, director, appointed 9 February 2016
+
+Shareholders
+Idris Fenlow (person, Meridia), 50 percent of the shares
+Rhona Calder (person, Meridia), 50 percent of the shares
+
+This extract shows the register on 11 November 2026, the day it was issued. The register records the direct shareholders of a company. It does not record who owns a shareholder that is itself a company.
+Registry notes. Every return that is due has been filed. No charge, insolvency notice or strike-off notice is recorded.
+
+Scan notes. Two pages, complete. The extract was printed from the registry's site and carries its electronic stamp. Every line could be read.
+
+==== OND-1011-05: Company registry extract of Marram Point Holdings Ltd
+
+MERIDIA COMPANIES REGISTRY (simulated)
+Extract from the register of companies
+
+Company name  Marram Point Holdings Ltd
+Registration number  XM-REG-908254
+Status  Active
+Incorporated on  30 June 2017
+Registered office  Dune House, Marlow Reach, Meridia
+Main activity  holding shares in other companies
+Share capital  10,000 ordinary shares of USD 1 each, fully paid
+
+Directors and officers
+Saul Pickering, director, appointed 30 June 2017
+
+Shareholders
+Idris Fenlow (person, Meridia), 60 percent of the shares
+Saul Pickering (person, Meridia), 40 percent of the shares
+
+This extract shows the register on 9 November 2026, the day it was issued. The register records the direct shareholders of a company. It does not record who owns a shareholder that is itself a company.
+Registry notes. Every return that is due has been filed. No charge, insolvency notice or strike-off notice is recorded.
+
+Scan notes. Two pages, complete. The extract was printed from the registry's site and carries its electronic stamp. Every line could be read.

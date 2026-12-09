@@ -2,12 +2,14 @@
 
 Members who are also customers take their name, date of birth, address and employer from the core system data, so the records agree.
 SCENARIOS.md has the right answers: MEM-5001 holds three funds, BAT-4001 is clean, BAT-4002 has three faults, FRM-4001 has an account number that cannot be read.
+The covering notes, the cases only a reader can answer (BAT-4004 to BAT-4007, FRM-4003 to FRM-4005) and their right answers are in seed_funds_text.py.
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
 
+from . import seed_funds_text as text
 from .seed_base import d_ago
 
 SCHEME = "Meridian Trust Pension Scheme"
@@ -156,8 +158,16 @@ def build_forms(today: date) -> dict:
 
 def build_funds(today: date, customers: dict, accounts: dict, txns: dict) -> dict:
     members, holdings = build_members(today, customers, accounts, txns)
+    batches, forms = build_batches(today, members), build_forms(today)
+    # The words a reader reads and the cases only a reader can answer: seed_funds_text.py.
+    text.add_members(today, members, holdings, SCHEME)
+    earlier = f"{(today.replace(day=1) - timedelta(days=1)).replace(day=1) - timedelta(days=1):%Y-%m}"
+    text.add_batches(today, batches, period_of(today), earlier)
+    text.add_forms(today, forms)
     return {"pension_funds": build_funds_table(today), "pension_members": members, "pension_holdings": holdings,
-            "pension_batches": build_batches(today, members), "pension_forms": build_forms(today), "pension_procedure": PROCEDURE}
+            "pension_batches": batches, "pension_forms": forms, "pension_procedure": PROCEDURE,
+            "pension_batch_notes": text.build_notes(today, batches), "pension_closed_funds": text.build_closed_funds(today),
+            "pension_form_checks": {}}
 
 
 # ------------------------------------------------------------------ simulated batches (rotating templates)
