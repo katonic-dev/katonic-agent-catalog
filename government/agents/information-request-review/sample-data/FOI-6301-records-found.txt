@@ -1,0 +1,10 @@
+Simulated request. Port Ilvane Municipality, every resident, record and figure here are simulated.
+
+Information request: FOI-6301
+Channel: email
+Received: 18 Nov 2026 at 10:20
+From: a reporter at a local newspaper
+
+I am writing a piece on the cost of the Quay Street resurfacing for the Port Ilvane Courier. Please send me every invoice the city has paid to Northgate Civil Works for that job. I would also like the unit rates the company charges under its contract with the city, for example the rate for each square metre of new surface. A summary table of the invoices is fine if it is easier than copies. Lena Morrow, Port Ilvane Courier
+
+Records found. Two records answer it: DOC-6401, the invoices paid under CON-9302, with no exemption found, and DOC-6402, the schedule of rates, where EX-2 may apply because "the same rates are offered in BID-9201 of TND-9101", a tender under evaluation. DOC-6501, the invoices for the Quay Street market stalls, shares the request's words and is set aside. The case system works out the due date, 16 Dec 2026, the extended date the information officer may choose, 13 Jan 2027, and 18.0 hours in total, exactly on the limit, which is within it. Proposal: for the information officer, partial release.
