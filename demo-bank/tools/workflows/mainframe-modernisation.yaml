@@ -1,0 +1,210 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments and in an agent step's message. An agent step hands part of the job
+# to a published chat agent: the rule reader, whose instructions are the folder's instructions.md, the test writer
+# (agents/test-writer.md) and the converter (agents/converter.md). A Code step reads its reply as $n_<step>.text.
+#
+# Every read, the two runs of the code and the save are on the bank's legacy connection. Two Tool steps call
+# run_conversion_tests, each with its own code, so their ids name which code each runs and tool: names the operation.
+
+name: Mainframe Modernisation
+connection: legacy
+result: $n_write_the_reply.result
+nodes:
+  - id: n_list_legacy_programs
+    kind: tool
+    title: List the programs
+    args: {}
+  - id: n_find_the_program
+    kind: code
+    title: Find the program
+    file: code-step-1-find-the-program.py.txt
+    does: the one program of the old system the message names
+    runs: [find_program]
+    tail: |
+      listing = {{n_list_legacy_programs}}
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.program_name'''
+      print(find_program(message, listing), end="")
+  - id: n_read_legacy_program
+    kind: tool
+    title: Read the program
+    args: {program_name: $n_find_the_program.result}
+  - id: n_get_legacy_job_runs
+    kind: tool
+    title: Read the job runs
+    args: {program_name: $n_find_the_program.result}
+  - id: n_rule_reader
+    kind: agent
+    title: Rule reader
+    display_name: Rule reader
+    message: Read the legacy program $n_find_the_program.result and write down its rules.
+    timeout_s: 300
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [first_reading_check]
+    tail: |
+      read = {{n_read_legacy_program}}
+      answer = r'''$n_rule_reader.text'''
+      print(json.dumps(first_reading_check(read, "$n_find_the_program.result", answer)), end="")
+  - id: n_rule_reader_second_reading
+    kind: agent
+    title: Rule reader, second reading
+    display_name: Rule reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 300
+  - id: n_check_the_rules
+    kind: code
+    title: Check the rules
+    file: code-step-3-check-the-rules.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the rules, the flags and the test writer's message
+    runs: [final_reading]
+    tail: |
+      read = {{n_read_legacy_program}}
+      first = r'''$n_rule_reader.text'''
+      second = r'''$n_rule_reader_second_reading.text'''
+      print(json.dumps(final_reading(read, "$n_find_the_program.result", first, second)), end="")
+  - id: n_test_writer
+    kind: agent
+    title: Test writer
+    display_name: Test writer
+    message: $n_check_the_rules.json.message
+    timeout_s: 300
+  - id: n_check_the_first_tests
+    kind: code
+    title: Check the first tests
+    file: code-step-4-check-the-first-tests.py.txt
+    does: run the whole check of the tests on the writer's first answer, and print whether it passed, its faults and the message of the writer's second reading
+    runs: [first_tests_check]
+    tail: |
+      read = {{n_read_legacy_program}}
+      reading = r'''$n_check_the_rules.result'''
+      runs = {{n_get_legacy_job_runs}}
+      answer = r'''$n_test_writer.text'''
+      print(json.dumps(first_tests_check(read, reading, runs, answer)), end="")
+  - id: n_test_writer_second_reading
+    kind: agent
+    title: Test writer, second reading
+    display_name: Test writer
+    message: $n_check_the_first_tests.json.message
+    timeout_s: 300
+  - id: n_check_the_tests
+    kind: code
+    title: Check the tests
+    file: code-step-5-check-the-tests.py.txt
+    does: take the writer's first answer where it passed, else the second held to the same check, and print the tests and the converter's message
+    runs: [final_tests]
+    tail: |
+      read = {{n_read_legacy_program}}
+      reading = r'''$n_check_the_rules.result'''
+      runs = {{n_get_legacy_job_runs}}
+      first = r'''$n_test_writer.text'''
+      second = r'''$n_test_writer_second_reading.text'''
+      print(json.dumps(final_tests(read, reading, runs, first, second)), end="")
+  - id: n_converter
+    kind: agent
+    title: Converter
+    display_name: Converter
+    message: $n_check_the_tests.json.message
+    timeout_s: 420
+  - id: n_take_the_first_code
+    kind: code
+    title: Take the first code
+    file: code-step-6-take-the-first-code.py.txt
+    does: print the code of the converter's first answer and the checked tests, for the system's run
+    runs: [code_to_run]
+    tail: |
+      tests = r'''$n_check_the_tests.result'''
+      answer = r'''$n_converter.text'''
+      print(json.dumps(code_to_run(tests, answer)), end="")
+  - id: n_run_the_first_tests
+    kind: tool
+    title: Run the first tests
+    tool: run_conversion_tests
+    args: {program_name: $n_find_the_program.result, code: $n_take_the_first_code.json.code,
+           tests: $n_take_the_first_code.json.tests, with_job_runs: true}
+  - id: n_check_the_first_conversion
+    kind: code
+    title: Check the first conversion
+    file: code-step-7-check-the-first-conversion.py.txt
+    does: run the whole check of the conversion on the converter's first answer with the system's run of its code, and print whether it passed, its faults and the message of the converter's second reading
+    runs: [first_conversion_check]
+    tail: |
+      read = {{n_read_legacy_program}}
+      reading = r'''$n_check_the_rules.result'''
+      tests = r'''$n_check_the_tests.result'''
+      ran = {{n_run_the_first_tests}}
+      answer = r'''$n_converter.text'''
+      print(json.dumps(first_conversion_check(read, reading, tests, answer, ran)), end="")
+  - id: n_converter_second_reading
+    kind: agent
+    title: Converter, second reading
+    display_name: Converter
+    message: $n_check_the_first_conversion.json.message
+    timeout_s: 420
+  - id: n_take_the_code
+    kind: code
+    title: Take the code
+    file: code-step-8-take-the-code.py.txt
+    does: print the code of the converter's first answer where it passed, else of the second, with the checked tests, for the system's second run
+    runs: [chosen_code]
+    tail: |
+      tests = r'''$n_check_the_tests.result'''
+      check = r'''$n_check_the_first_conversion.result'''
+      first = r'''$n_converter.text'''
+      second = r'''$n_converter_second_reading.text'''
+      print(json.dumps(chosen_code(tests, check, first, second)), end="")
+  - id: n_run_the_tests
+    kind: tool
+    title: Run the tests
+    tool: run_conversion_tests
+    args: {program_name: $n_find_the_program.result, code: $n_take_the_code.json.code,
+           tests: $n_take_the_code.json.tests, with_job_runs: true}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-9-build-the-draft.py.txt
+    does: take the converter's first answer where it passed, else the second held to the same check with the system's run of its code, choose the stage and print every field of the save
+    runs: [save_body]
+    tail: |
+      read = {{n_read_legacy_program}}
+      reading = r'''$n_check_the_rules.result'''
+      tests = r'''$n_check_the_tests.result'''
+      check = r'''$n_check_the_first_conversion.result'''
+      first = r'''$n_converter.text'''
+      second = r'''$n_converter_second_reading.text'''
+      ran = {{n_run_the_tests}}
+      print(json.dumps(save_body(read, reading, tests, check, first, second, ran)), end="")
+  - id: n_save_converted_program
+    kind: tool
+    title: Save the draft
+    args: {program_name: $n_build_the_draft.json.program_name, target_language: $n_build_the_draft.json.target_language,
+           converted_source: $n_build_the_draft.json.converted_source, stage: $n_build_the_draft.json.stage,
+           points_to_check: $n_build_the_draft.json.points_to_check, rules: $n_build_the_draft.json.rules,
+           flags: $n_build_the_draft.json.flags, tests: $n_build_the_draft.json.tests,
+           functions: $n_build_the_draft.json.functions, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-10-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      read = {{n_read_legacy_program}}
+      reading = r'''$n_check_the_rules.result'''
+      tests = r'''$n_check_the_tests.result'''
+      check = r'''$n_check_the_first_conversion.result'''
+      first = r'''$n_converter.text'''
+      second = r'''$n_converter_second_reading.text'''
+      ran = {{n_run_the_tests}}
+      saved = {{n_save_converted_program}}
+      print(render_reply(read, reading, tests, check, first, second, ran, saved), end="")

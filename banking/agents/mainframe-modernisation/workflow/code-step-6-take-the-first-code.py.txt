@@ -1,0 +1,49 @@
+# Mainframe Modernisation, Code step 6: print the code of the converter's first answer and the checked tests, for the system's run. The same text as code_to_run in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NO_CODE = "# The converter gave no code."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _run_cases(tests):
+    return [{"test": t["test"], "inputs": t["inputs"], "expected": t["expected"]} for t in tests["tests"]]
+
+
+def code_to_run(tests, answer):
+    """The code of a converter's answer and the checked tests, for the system's run. An answer with no code gives a
+    line the runner refuses, and the check after the run names that fault."""
+    tests = _loaded(tests)
+    try:
+        code = parse_answer(answer).get("code")
+    except SystemExit:
+        code = None
+    return {"code": code if isinstance(code, str) and code.strip() else NO_CODE, "tests": _run_cases(tests)}
+
+
+tests = r'''$n_check_the_tests.result'''
+answer = r'''$n_converter.text'''
+print(json.dumps(code_to_run(tests, answer)), end="")
