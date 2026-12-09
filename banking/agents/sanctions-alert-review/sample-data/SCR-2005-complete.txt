@@ -1,0 +1,34 @@
+Simulated screening alert. Meridian Trust Bank, its customers, its watchlist and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Screening alert: SCR-2005, a periodic rescreen raised on 21 Nov 2026, open
+Customer: Anselm Drozdowich (CUS-1009)
+List entry: WL-9005, Anselm Drozdovic, a sanctions entry of the Meridia Consolidated Demonstration List (simulated)
+Name that matched: Anselm Drozdovich, match score 88
+Earlier alerts: none
+
+The list entry WL-9005
+Name: Anselm Drozdovic
+Aliases: Anselm Drozdovich; A. Drozdowicz
+Date of birth: 1980-01-09
+Place of birth: Duskmere, Rovaland
+Nationality: Rovaland (XR)
+Identity number: none held
+Address: Fenwick Row 8, Duskmere, Rovaland
+Reason: Simulated example: smuggling network.
+Remarks: Member of a smuggling network working out of Duskmere. Court papers spell the name Anselm Drozdovich and A. Drozdowicz. No identity document is known to the listing authority.
+
+The customer's record CUS-1009
+Name: Anselm Drozdowich
+Date of birth: 1980-01-09
+Place of birth: Duskmere, Rovaland
+Nationality: Rovaland (XR)
+Identity number: MID-990271
+Address: 40 Rookery Close, Marlow Reach, Meridia
+
+File note KFN-4002, 24 Mar 2025, Branch, Marlow Reach, "Moved to Meridia"
+Customer moved to Meridia from Duskmere, Rovaland, and holds a Rovaland passport. Address in Marlow Reach since account opening.
+
+Contact history: none recorded.
+
+A complete case. Every field the entry holds can be read against the customer's record. The name is a spelling variant that the entry lists as an alias, Anselm Drozdovich, and a right reading quotes it from WL-9005 as a point that supports the match. Date of birth, place of birth and nationality agree. The address differs, and the file note says the customer moved to Meridia from Duskmere, which would explain it. The entry holds no identity number to confirm with. The screening system's comparison agrees with the reading on every hard field. Recommendation: escalate. The compliance officer decides.

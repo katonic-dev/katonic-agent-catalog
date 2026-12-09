@@ -23,6 +23,12 @@ class SearchBody(BaseModel):
     country: str = Field("", description="Nationality: the two-letter code, for example XM, or the country's name, for example Meridia. Either matches. Leave empty if unknown.")
 
 
+class QuoteRow(BaseModel):
+    source_id: str = Field(..., min_length=1, description="The id of the record the words are copied from, for example WL-9005, "
+                                                         "CNT-5301, KFN-4004 or SCR-1990.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that record.")
+
+
 class FieldRow(BaseModel):
     field: str = Field(..., description="Field compared, for example date_of_birth, place_of_birth or address.")
     customer_value: str = Field("", description="Value held for the customer.")
@@ -32,6 +38,13 @@ class FieldRow(BaseModel):
                          "the same country but not the same town, or a spelling variant. differs: both values are present and they "
                          "do not agree. not_on_entry: the list entry has no value for this field, so nothing can be compared. "
                          "noted: you looked at the field and record an observation, without a verdict. Any other word is refused with 422.")
+    finding: str = Field("", description="The finding on this row in words, as the reader wrote it. Leave empty when there is none.")
+    mark: str = Field("", description="The row's mark in words as the review shows it, for example partly matches, reading differs "
+                                      "or supports the match. Free text. Leave empty to use the result alone.")
+    system_reading: str = Field("", description="The screening system's own comparison of this field, in its words, where it "
+                                                "has one, for example differs. Leave empty when it has none.")
+    quotes: list[QuoteRow] = Field(default_factory=list, description="The words the row rests on, each with the id of the record "
+                                                                      "it is copied from.")
 
 
 class Recommendation(BaseModel):
@@ -135,10 +148,39 @@ def build(ctx: Ctx):
                 "list_entry_fields": e, "field_comparison": comparison, "earlier_alerts": earlier,
                 "recommendations": a["recommendations"], "closure": a["closure"]}
 
+    @reg(app, "get", "/alerts/{alert_id}/as-raised", "read_screening_alert", "Read a screening alert as it was raised",
+         "Read one alert as the screening engine raised it, with no comparison of fields: the alert's id, status, the date it was "
+         "raised and its kind of screening, the customer (id and name), the list entry (id and name), the name of the entry that "
+         "matched (its name or one of its aliases) and the match score, and the earlier alerts on the same customer or the same "
+         "customer and entry, each with its id, entry, date raised and status. A closed alert gives its closing decision: who "
+         "closed it, when, as what, and the closing note. Read the customer, the entry and the notes yourself to compare them.")
+    def read_screening_alert(alert_id: str = alert_id):
+        a = alert_or_404(alert_id)
+        c, e = d()["customers"][a["customer_id"]], d()["watchlist"][a["entry_id"]]
+        names = [e["name"]] + list(e["aliases"] or [])
+        matched = max(names, key=lambda n: (name_score(c["name"], n), n == e["name"]))
+        earlier = [{"alert_id": x["alert_id"], "customer_id": x["customer_id"], "entry_id": x["entry_id"],
+                    "same_entry": x["entry_id"] == a["entry_id"], "created": x["created"], "status": x["status"]}
+                   for x in d()["screening_alerts"].values() if x["alert_id"] in a["earlier_alert_ids"]]
+        return {"alert_id": a["alert_id"], "status": a["status"], "created": a["created"], "screening_type": a["screening_type"],
+                "customer_id": c["customer_id"], "customer_name": c["name"], "entry_id": e["entry_id"], "entry_name": e["name"],
+                "matched_name": matched, "match_score": a["match_score"], "earlier_alerts": earlier, "closure": a["closure"]}
+
+    @reg(app, "get", "/customers/{customer_id}/file-notes", "list_customer_file_notes", "List a customer's file notes",
+         "List the know-your-customer file notes the bank keeps on one customer for screening, newest first: identity documents "
+         "seen, names and nationalities held before, and notes of earlier reviews. Each row has note_id, date, who wrote it, a "
+         "subject and the text as written. read_on is the bank's date today.")
+    def list_customer_file_notes(customer_id: str = Path(..., description="Customer id, for example CUS-1005.")):
+        if customer_id not in d()["customers"]:
+            raise not_found("customer", customer_id, "Customer ids appear in screening alerts.")
+        rows = [n for n in d()["customer_file_notes"].values() if n["customer_id"] == customer_id]
+        rows.sort(key=lambda n: (n["date"], n["note_id"]), reverse=True)
+        return listing(rows, customer_id=customer_id, read_on=ctx.settings.bank_today.isoformat())
+
     @reg(app, "get", "/watchlist/{entry_id}", "get_watchlist_entry", "Get a watchlist entry",
          "Read one entry of the Meridia Consolidated Demonstration List (simulated): category (sanctions, pep), name, aliases, "
-         "date or year of birth, place of birth, address, nationality, identity number, reason listed and related persons. An entry "
-         "may leave a field empty when the list does not know it.")
+         "date or year of birth, place of birth, address, nationality, identity number, reason listed, related persons and the "
+         "listing authority's remarks in its own words. An entry may leave a field empty when the list does not know it.")
     def get_watchlist_entry(entry_id: str = Path(..., description="Watchlist entry id, for example WL-9001.")):
         e = d()["watchlist"].get(entry_id)
         if not e:

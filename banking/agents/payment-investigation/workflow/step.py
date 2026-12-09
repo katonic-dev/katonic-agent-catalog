@@ -1,49 +1,81 @@
 """Payment Investigation, the code steps of the workflow. Plain Python, standard library only.
 
-The bank's payments system holds the whole case in one read: the investigation (its type, the customer's claim, the
-bank rules it lists with their text and the note that says why they apply) and the payment it concerns, with its
-status timeline and every message exchanged about it. A search of the payments by the beneficiary's name gives the
-earlier payments to the same beneficiary. Code traces the payment, lines up the messages, compares the amounts, applies
-the rule the investigation lists, and writes every row of the table, every line of the summary and every sentence of
-the draft reply from the system's fields. Nothing in the case is free text that needs a reader to judge it, so the
-workflow has no model step.
+Two model agents do the reading and the writing. The payment investigator reads the message as it arrived (a customer
+or another bank, in their own words), works out each matter it raises, chooses its own look-ups and writes the
+findings, the bank rules that apply and the draft reply sentence by sentence, each with the records it rests on and the
+words it quotes. The reply checker reads the case itself and marks each sentence supported, not supported, or a promise
+the records and the rules do not make. Code holds both to the fixed reads made earlier in the graph: the investigation
+as raised, the payment with its timeline and messages, the figures the bank worked out for it, the bank's payment rules
+and the customer's payments. Every id is one those reads hold, every quote is in its source letter for letter, every
+amount, date and number of days stands in one of its sources, every rule id exists, the reply has the parts a reply
+needs and no internal code or account number, and no sentence is marked not supported or a promise. Any fault stops
+the run before the save. Code then writes the summary, the tables and the proposal, and after the save the reply the
+payments operator reads.
 
-find_investigation_id(message)        the one investigation id in the message
-checked_read(case, asked_for)         holds the read to the investigation asked for, or stops
-search_by(case)                       what the search of the payments is given: the beneficiary's name
-assembled(case, by_name)              the rows, the summary lines, the draft reply and the findings
-save_body(worked)                     the body of save_investigation_reply
-render_reply(worked, saved)           the reply, in the shape the agent's instructions set
+find_investigation_id(message)          the one investigation id in the message
+checked_raised(raised, asked_for)       holds the read of the investigation to the one asked for, or stops
+look_up(raised, asked_for)              the payment and the customer the fixed reads are given
+case_of(raised, payment, figures, rules, payments, asked_for)   the fixed reads as one case, held together, or stops
+parse_answer(answer, who)               a model agent's answer as a dict
+answer_faults(case, answer)             the investigator's answer held to the case, and its faults
+draft_for_checker(case, answer)         the sentences of the draft as the checker is handed them, or stops
+verdict_faults(case, sentences, verdicts)  the checker's answer held to the case, its faults and its refusals
+check_all(case, answer, verdicts)       holds both answers to the case, or stops
+first_answer_check(case, answer)        the first check of the investigator's answer, and the message of its second reading
+final_answer(case, first, second)       the investigator's answer the rest uses: the first where it passed, else the second
+first_verdicts_check(case, draft, answer)  the first check of the checker's answer, and the message of its second reading
+final_verdicts(case, draft, first, second) the checker's answer the rest uses: the first where it passed, else the second
+save_body(case, checked)                the arguments of save_investigation_reply
+render_reply(case, body, saved)         what the payments operator reads
 
-case is what get_payment_investigation returns, by_name what search_payments returns and saved what
+raised is what get_investigation_as_raised returns, payment what get_payment returns, figures what
+work_out_payment_figures returns, rules what list_payment_rules returns, payments what search_payments returns for the
+customer, answer and verdicts what the two agent steps give (their .text), body what save_body gives and saved what
 save_investigation_reply returns. A function that cannot go on stops with one plain sentence (SystemExit), and the step
 after it does not run.
+
+The repair pass: each model agent's answer has a first check that stops nothing on a fault of that answer. It names the
+faults, and the graph hands them back to the agent that made them once, with its first answer. The same check then
+decides on the answer it gives. A first answer that passed is always the one used. A sentence the checker marks not
+supported or a promise is not a fault to mend: it stops the run.
 """
 import json
 import re
 import sys
 
 INVESTIGATION_ID = r"\bINV-\d{4}\b"
-AUTHOR = "Payment Investigation (workflow form)"
-BANK = "Meridian Trust Bank"
-NOTHING = "Nothing was saved."
-REFER = "The case is for a person to settle: refer it to a person. Nothing was saved."
-NO_RULE = "No rule needed"
-MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-NOT_RECEIVED = "beneficiary_not_received"
-SHORT = "amount_short"
-RETURNED = "payment_returned"
-CHARGES_RULE = "MTB-PAY-RULE-105"
-RETURN_RULE = "MTB-PAY-RULE-106"
-RULE_OF = {NOT_RECEIVED: "", SHORT: CHARGES_RULE, RETURNED: RETURN_RULE}
-RULE_SAYS = {CHARGES_RULE: "claims it back", RETURN_RULE: "corrected beneficiary details"}
-TYPE_WORDS = {NOT_RECEIVED: "beneficiary not received", SHORT: "amount short", RETURNED: "payment returned"}
-RETURN_REASONS = {"AC04": ("closed", "the beneficiary's account is closed"), "AC01": ("incorrect", "the beneficiary's account number is incorrect")}
-MESSAGE_WORDS = {"pacs.008": "Credit transfer", "pacs.002": "Status report", "pacs.004": "Payment return",
-                 "camt.056": "Recall request", "camt.029": "Answer to a recall request"}
-CASE_KEYS = ("investigation_id", "payment_id", "customer_id", "status", "type", "raised", "claim", "rule_ids", "rule_note", "rules", "payment")
-PAYMENT_KEYS = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "created", "status", "beneficiary", "charges_bearer", "timeline", "messages")
+SOURCE_ID = r"^(INV-\d{4}|PAY-\d{4}|TL-\d{4}-\d+|MSG-\d{4}-\d+|MTB-PAY-RULE-\d{3})$"
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]{2,4})*-\d+(?:-\d+)?\b"
+MESSAGE_TYPE = r"\b(?:pacs|camt|pain)\.\d{3}\b"
 ACCOUNT_IDS = r"\bACC-\d{4}-\d{2}\b|\b[A-Z]{2}\d{2}[A-Z]{4}\d{8,}\b"
+AUTHOR = "Payment Investigation"
+BANK = "Meridian Trust Bank"
+NOTHING = "No reply was drafted and nothing was saved."
+HEADING = "Draft proposal. For the payments operator. Not issued."
+NOT_SENT = "Draft reply. Not sent."
+NO_RULE = "No bank rule applies."
+PARTS = ("reference", "your message", "what we found", "the rule", "not in the record", "records differ",
+         "what happens next", "what we need from you")
+REQUIRED = ("reference", "what we found")
+VERDICTS = ("supported", "not supported", "promise")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
+          "and copy the words exactly as the record gives them. Give the object and nothing else.")
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+RAISED_KEYS = ("investigation_id", "status", "payment_id", "customer_id", "received", "channel", "from", "text")
+PAYMENT_KEYS = ("payment_id", "customer_id", "amount", "currency", "created", "status", "beneficiary", "charges_bearer",
+                "timeline", "messages")
 
 
 def _loaded(value):
@@ -56,23 +88,24 @@ def _plain(value):
     return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
 def when(iso):
-    """2026-11-21 as 21 Nov 2026, for the summary and the table."""
-    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1][:3], iso[:4])
-
-
-def long_date(iso):
-    """2026-11-21 as 21 November 2026, for the draft reply."""
-    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
-
-
-def _days(a, b):
-    """The number of days from one date to a later one, both as YYYY-MM-DD."""
-    def number(iso):
-        y, m, d = int(iso[:4]), int(iso[5:7]), int(iso[8:10])
-        y, m = (y - 1, m + 12) if m < 3 else (y, m)
-        return 365 * y + y // 4 - y // 100 + y // 400 + (153 * (m - 3) + 2) // 5 + d
-    return number(b) - number(a)
+    """2026-11-21 as 21 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), SHORT_MONTHS[int(iso[5:7]) - 1], iso[:4])
 
 
 def money(currency, amount):
@@ -80,400 +113,579 @@ def money(currency, amount):
     return "%s %s" % (currency, format(float(amount), ",.2f"))
 
 
-def _ids(ids):
-    """PAY-6050, or PAY-6050 and PAY-6101, or none."""
-    ids = list(ids)
-    if not ids:
-        return "none"
-    return ids[0] if len(ids) == 1 else ", ".join(ids[:-1]) + " and " + ids[-1]
-
-
-def _amount_field(value):
-    """A message's amount field, 24962.50 USD, as (USD, 24962.5). Anything else is None."""
-    found = re.fullmatch(r"\s*(\d+(?:\.\d+)?) ([A-Z]{3})\s*", str(value or ""))
-    return (found.group(2), float(found.group(1))) if found else None
-
-
-def _amount_in_note(note):
-    """An amount written in a timeline note, USD 3,200.00, as (USD, 3200.0). No amount is None."""
-    found = re.search(r"\b([A-Z]{3}) (\d{1,3}(?:,\d{3})*\.\d{2})\b", str(note or ""))
-    return (found.group(1), float(found.group(2).replace(",", ""))) if found else None
-
-
 def find_investigation_id(message):
-    """The one investigation id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(re.findall(INVESTIGATION_ID, message or "")))
+    """The one investigation id the message names, by one pattern from anywhere in it: a typed sentence, the bare id,
+    the builder's test line of the form, the published form as JSON or the desk's whole message. No id, or two
+    different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(INVESTIGATION_ID, str(message or ""), re.I)})
     if len(found) != 1:
         raise SystemExit("The message must name one investigation by its id, for example INV-5001. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
     return found[0]
 
 
-def checked_read(case, asked_for=""):
-    """The read of the investigation, held to the investigation asked for, to an open investigation, and to a payment
-    that is the one it names."""
-    case = _loaded(case)
-    if not isinstance(case, dict) or not case.get("investigation_id"):
+def checked_raised(raised, asked_for=""):
+    """The read of the investigation as it arrived, held to the investigation asked for, to the parts the checks use
+    and to an open investigation."""
+    raised = _loaded(raised)
+    if not isinstance(raised, dict) or not raised.get("investigation_id"):
         raise SystemExit("The read of the investigation did not come back as one investigation. %s" % NOTHING)
-    iid = case["investigation_id"]
+    iid = raised["investigation_id"]
     if asked_for and iid != asked_for:
         raise SystemExit("The message names %s and the investigation that was read is %s. %s" % (asked_for, iid, NOTHING))
-    missing = [k for k in CASE_KEYS if k not in case] + [k for k in PAYMENT_KEYS if k not in (case.get("payment") or {})]
+    missing = [k for k in RAISED_KEYS if k not in raised]
     if missing:
-        raise SystemExit("The read of %s lacks %s, which the proposal is written from. %s" % (iid, ", ".join(missing), NOTHING))
-    payment = case["payment"]
-    if case["status"] != "open":
-        raise SystemExit("%s is %s: only an open investigation is answered. %s" % (iid, case["status"], NOTHING))
-    if payment["payment_id"] != case["payment_id"]:
-        raise SystemExit("%s names %s and the payment read with it is %s. %s" % (iid, case["payment_id"], payment["payment_id"], NOTHING))
-    if not _plain(payment["beneficiary"].get("name")):
-        raise SystemExit("%s names no beneficiary to search by. %s" % (payment["payment_id"], REFER))
-    return case
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (iid, ", ".join(missing), NOTHING))
+    if raised["status"] != "open":
+        raise SystemExit("%s is %s: only an open investigation is answered. %s" % (iid, raised["status"], NOTHING))
+    if not _plain(raised["text"]):
+        raise SystemExit("%s holds no message to read. %s" % (iid, NOTHING))
+    return raised
 
 
-def search_by(case):
-    """What the search of the payments is given: the beneficiary's name as the payment gives it."""
-    case = checked_read(case)
-    return {"investigation_id": case["investigation_id"], "payment_id": case["payment_id"],
-            "beneficiary_name": case["payment"]["beneficiary"]["name"]}
+def look_up(raised, asked_for=""):
+    """What the fixed reads of the payment and of the customer's payments are given."""
+    raised = checked_raised(raised, asked_for)
+    return {"investigation_id": raised["investigation_id"], "payment_id": raised["payment_id"],
+            "customer_id": raised["customer_id"]}
 
 
-def _row(finding, evidence, shows, rule, mark, note):
-    return {"finding": _plain(finding), "evidence": _plain(evidence), "what_the_records_show": shows,
-            "rule": rule, "mark": mark, "note": _plain(note)}
+def case_of(raised, payment, figures, rules, payments, asked_for=""):
+    """The fixed reads of the graph as one case: the investigation as raised, the payment it names, the figures the
+    bank worked out for that payment, the bank's payment rules and the customer's payments. Reads that do not belong
+    together stop the run."""
+    raised = checked_raised(raised, asked_for)
+    payment, figures, rules, payments = (_loaded(x) for x in (payment, figures, rules, payments))
+    iid, pid = raised["investigation_id"], raised["payment_id"]
+    if not isinstance(payment, dict) or payment.get("payment_id") != pid:
+        raise SystemExit("%s names %s, and the payment read is %s. %s"
+                         % (iid, pid, (payment or {}).get("payment_id") if isinstance(payment, dict) else "none", NOTHING))
+    missing = [k for k in PAYMENT_KEYS if k not in payment]
+    if missing or any(not t.get("entry_id") for t in payment["timeline"]):
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s"
+                         % (pid, ", ".join(missing) or "the ids of its timeline steps", NOTHING))
+    if not isinstance(figures, dict) or figures.get("payment_id") != pid or not isinstance(figures.get("sentences"), list):
+        raise SystemExit("The figures read are not the figures of %s. %s" % (pid, NOTHING))
+    if not isinstance(rules, dict) or not isinstance(rules.get("items"), list) or not rules["items"]:
+        raise SystemExit("The read of the bank's payment rules did not come back as a list. %s" % NOTHING)
+    if not isinstance(payments, dict) or not isinstance(payments.get("items"), list):
+        raise SystemExit("The read of the customer's payments did not come back as a list. %s" % NOTHING)
+    own = [p for p in payments["items"] if p.get("customer_id") == raised["customer_id"]]
+    return {"investigation": raised, "payment": payment, "figures": figures, "rules": rules["items"], "payments": own}
 
 
-def _message_ref(m):
-    return "%s (%s)" % (m["message_id"], m["type"])
+def parse_answer(answer, who="the investigator"):
+    """A model agent's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it,
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object, so nothing was saved." % who)
+    return answer
 
 
-def _key_fields(fields):
-    """A message's key fields in words: an amount with its currency first, a date as a date."""
+# ---------------------------------------------------------------- the records of the case, by id
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif isinstance(node, bool) or node is None:
+        return
+    else:
+        yield str(node)
+
+
+def sources_of(case):
+    """The text of every record the case holds, by id: the investigation as raised, the payment with the figures the
+    bank worked out for it, each step of its timeline, each message, each bank rule and each other payment of the
+    customer."""
+    index = {}
+
+    def add(record_id, values):
+        index.setdefault(record_id, []).extend(_norm(v) for v in _strings(values))
+
+    raised, payment = case["investigation"], case["payment"]
+    add(raised["investigation_id"], raised)
+    add(payment["payment_id"], [{k: v for k, v in payment.items() if k not in ("timeline", "messages", "recall")},
+                                case["figures"]])
+    for t in payment["timeline"]:
+        add(t["entry_id"], t)
+    for m in payment["messages"]:
+        add(m["message_id"], m)
+    for r in case["rules"]:
+        add(r["rule_id"], [r.get("title"), r.get("text")])
+    for p in case["payments"]:
+        if p["payment_id"] not in index:
+            add(p["payment_id"], p)
+    return index
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def _quoted(quote, texts):
+    bare = _bare(quote)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids and message types are not figures."""
+    text = re.sub(MESSAGE_TYPE, " ", re.sub(ANY_ID, " ", _norm(text)))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
+
+
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
     out = []
-    for key, value in (fields or {}).items():
-        amount = _amount_field(value)
-        if amount:
-            value = money(*amount)
-        elif re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(value)):
-            value = when(value)
-        out.append("%s %s" % (key.replace("_", " "), _plain(value)))
-    return "; ".join(out)
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
 
 
-def _messages(payment):
-    """The messages in date order, then by id."""
-    return sorted(payment["messages"], key=lambda m: (m.get("date") or "", m.get("message_id") or ""))
+def _check_rests(label, item, index, faults, extra=()):
+    """A matter, a finding, a rule or a sentence: its sources are ids the case holds, its quotes are in those sources,
+    and every amount, date and number of its text stands in one of them."""
+    sources = list(item.get("sources") or []) if isinstance(item.get("sources"), list) else []
+    sources += [x for x in extra if x not in sources]
+    if not sources:
+        faults.append("%s names no record it rests on" % label)
+        return []
+    texts, kept = [], []
+    for source in sources:
+        sid = _plain(source).upper()
+        if not re.match(SOURCE_ID, sid):
+            faults.append("%s names %s, which is not a record id" % (label, _plain(source) or "an empty source"))
+        elif sid not in index:
+            faults.append("%s names %s, which is not a record the system holds for this case" % (label, sid))
+        else:
+            texts += index[sid]
+            kept.append(sid)
+    if not texts:
+        return kept
+    quotes = item.get("quotes") or []
+    quotes = quotes if isinstance(quotes, list) else [quotes]
+    for quote in quotes:
+        if _bare(quote) and not _quoted(quote, texts):
+            faults.append('the words "%s" of %s are not in %s' % (_bare(quote), label, ", ".join(kept)))
+    for figure in _unfound(item.get("text"), texts):
+        faults.append('%s gives "%s", which none of its sources holds' % (label, figure))
+    return kept
 
 
-def _steps(payment, status):
-    return [t for t in payment["timeline"] if t.get("status") == status]
+def _quotes(item):
+    quotes = item.get("quotes") or []
+    return [_bare(q) for q in (quotes if isinstance(quotes, list) else [quotes]) if _bare(q)]
 
 
-def _between(payment):
-    """The steps of the timeline after the payment was sent and before it was credited or returned: where it was held
-    or passed through, each with its note."""
-    return [t for t in payment["timeline"] if t.get("status") == "in_transit" and _plain(t.get("note"))]
+def _numbered(items):
+    return [i if isinstance(i, dict) else {} for i in (items if isinstance(items, list) else [])]
 
 
-def _checked_rule(case):
-    """The rule the investigation lists, held to the type of the investigation: none for a payment not received, the
-    rule on charges for an amount short, the rule on returned payments for a return. Its text must still say what the
-    reply says the bank does."""
-    iid, kind = case["investigation_id"], case["type"]
-    if kind not in RULE_OF:
-        raise SystemExit("%s is of the type %s, and no step of this workflow answers an investigation of that type. %s"
-                         % (iid, kind, REFER))
-    want = RULE_OF[kind]
-    listed = list(case["rule_ids"] or [])
-    if listed != ([want] if want else []):
-        raise SystemExit("%s lists the bank rules %s, and an investigation of the type %s is answered under %s. %s"
-                         % (iid, _ids(listed), TYPE_WORDS[kind], want or "no rule", REFER))
-    if not want:
-        return None
-    rules = [r for r in case["rules"] if r.get("rule_id") == want]
-    if len(rules) != 1 or RULE_SAYS[want] not in _plain(rules[0].get("text")).lower():
-        raise SystemExit("The text of %s, as the investigation gives it, does not say that the bank %s. %s"
-                         % (want, RULE_SAYS[want], REFER))
-    return rules[0]
+# ---------------------------------------------------------------- the checks
+
+def _stop_on_outcome(case, answer):
+    """The investigator's own answer that it drafted nothing is its answer, not a fault a second reading mends."""
+    iid = case["investigation"]["investigation_id"]
+    outcome = _plain(answer.get("outcome")).lower()
+    if outcome != "drafted":
+        raise SystemExit("The investigator drafted no reply to %s: %s Nothing was saved."
+                         % (iid, _sentence(answer.get("note") or "it gave no reason")))
 
 
-def _earlier(case, by_name):
-    """The search by the beneficiary's name, read for earlier payments of this customer to the same name: the row, the
-    summary line, and nothing else. The payment under investigation is not an earlier payment."""
-    listing = _loaded(by_name)
-    payment = case["payment"]
-    pid, name = payment["payment_id"], payment["beneficiary"]["name"]
-    if not isinstance(listing, dict) or not isinstance(listing.get("items"), list):
-        raise SystemExit("The search by the beneficiary's name did not come back as a list. %s" % NOTHING)
-    rows = listing["items"]
-    found = [r["payment_id"] for r in rows]
-    earlier = [r for r in rows if r["payment_id"] != pid and r.get("customer_id") == payment["customer_id"]
-               and _plain(r.get("beneficiary_name")).casefold() == _plain(name).casefold() and r.get("created", "") <= payment["created"]]
-    others = [r["payment_id"] for r in rows if r["payment_id"] != pid and r not in earlier]
-    whole = listing.get("total_matches", len(rows)) <= len(rows)
-    if earlier:
-        words = "Earlier payments of %s to %s: %s." % (payment["customer_id"], name, "; ".join(
-            "%s, %s, %s, %s" % (r["payment_id"], money(r["currency"], r["amount"]), when(r["created"]), r["status"]) for r in earlier))
+def answer_faults(case, answer):
+    """The investigator's answer held to the case. Gives the parts the rest uses (the matters, the findings, the rules,
+    the words that try to instruct and the sentences of the reply) and the list of faults, each a short sentence. It
+    stops nothing on a fault: the caller decides. It stops the run only where the investigator says it drafted no
+    reply."""
+    try:
+        answer = parse_answer(answer, "the investigator")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    _stop_on_outcome(case, answer)
+    raised, payment = case["investigation"], case["payment"]
+    iid, index = raised["investigation_id"], sources_of(case)
+    rule_ids = {r["rule_id"]: r for r in case["rules"]}
+    faults = []
+    if _bare(answer.get("investigation")).upper() != iid:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("investigation")) or "no investigation", iid))
+
+    matters = []
+    for n, m in enumerate(_numbered(answer.get("matters")), start=1):
+        label = "matter %d" % n
+        if not _plain(m.get("text")):
+            faults.append("%s is empty" % label)
+        if not _bare(m.get("quote")):
+            faults.append("%s quotes none of the words of the message" % label)
+        elif not _quoted(m.get("quote"), index[iid]):
+            faults.append('the words "%s" of %s are not in the message of %s' % (_bare(m.get("quote")), label, iid))
+        for figure in _unfound(m.get("text"), index[iid]):
+            faults.append('%s gives "%s", which the message does not hold' % (label, figure))
+        matters.append({"number": n, "text": _plain(m.get("text")), "quote": _bare(m.get("quote"))})
+    if not matters:
+        faults.append("the answer names no matter the message raises")
+
+    findings = []
+    for n, f in enumerate(_numbered(answer.get("findings")), start=1):
+        label = "finding %d" % n
+        if not _plain(f.get("text")):
+            faults.append("%s is empty" % label)
+        kept = _check_rests(label, f, index, faults)
+        findings.append({"number": n, "text": _plain(f.get("text")), "sources": kept, "quotes": _quotes(f)})
+    if not findings:
+        faults.append("the answer holds no finding")
+
+    rules = []
+    given = answer.get("rules")
+    if not isinstance(given, list):
+        faults.append("the answer does not say which bank rules apply: give a list, empty where none applies")
+        given = []
+    for n, r in enumerate(_numbered(given), start=1):
+        label = "rule %d" % n
+        rid = _plain(r.get("rule")).upper()
+        if rid not in rule_ids:
+            faults.append("%s names %s, which is not a rule of the bank" % (label, rid or "no rule"))
+            continue
+        if not _plain(r.get("why")):
+            faults.append("%s, %s, says nothing on why it applies" % (label, rid))
+        kept = _check_rests(label, {"text": r.get("why"), "sources": r.get("sources"), "quotes": r.get("quotes")},
+                            index, faults, extra=[rid])
+        rules.append({"rule": rid, "title": _plain(rule_ids[rid].get("title")), "why": _plain(r.get("why")),
+                      "sources": kept, "quotes": _quotes(r)})
+
+    found = []
+    for item in _numbered(answer.get("instructions")):
+        source = _plain(item.get("source")).upper()
+        if source != iid:
+            faults.append("words that try to instruct are given from %s, which is not the message of %s"
+                          % (source or "no record", iid))
+        elif not _quoted(item.get("quote"), index[iid]):
+            faults.append('the words "%s" given as an instruction are not in the message of %s' % (_bare(item.get("quote")), iid))
+        else:
+            found.append({"source": source, "quote": _bare(item.get("quote"))})
+
+    sentences = answer.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        return None, faults + ["the reply holds no sentence"]
+    kept_sentences, last_paragraph = [], 1
+    for n, s in enumerate(_numbered(sentences), start=1):
+        label = "sentence %d" % n
+        if s.get("number") != n:
+            faults.append("%s is numbered %s" % (label, _plain(s.get("number")) or "nothing"))
+        paragraph = s.get("paragraph")
+        if not isinstance(paragraph, int) or isinstance(paragraph, bool) or paragraph < last_paragraph:
+            faults.append("%s is in paragraph %s, out of order" % (label, _plain(paragraph) or "none"))
+            paragraph = last_paragraph
+        last_paragraph = paragraph
+        part = _plain(s.get("part")).lower()
+        if part not in PARTS:
+            faults.append('%s has the part "%s", which is not on the list' % (label, _plain(s.get("part"))))
+        text = _plain(s.get("text"))
+        if not text:
+            faults.append("%s is empty" % label)
+        kept = _check_rests(label, s, index, faults)
+        if part == "the rule" and not set(kept) & {r["rule"] for r in rules}:
+            faults.append("%s gives a bank rule and names none of the rules the answer says apply" % label)
+        kept_sentences.append({"number": n, "paragraph": paragraph, "part": part, "text": text, "sources": kept,
+                               "quotes": _quotes(s)})
+
+    reply = " ".join(s["text"] for s in kept_sentences)
+    allowed = {iid, raised["payment_id"]} | set(re.findall(ANY_ID, raised["text"])) | \
+        set(re.findall(ANY_ID, _plain(payment.get("reference"))))
+    codes = sorted(set(re.findall(ANY_ID, reply)) - allowed)
+    if codes:
+        faults.append("the reply names %s, an internal code a reply does not carry" % ", ".join(codes))
+    if re.search(ACCOUNT_IDS, reply):
+        faults.append("the reply holds an account id or an account number")
+    parts = [s["part"] for s in kept_sentences]
+    for part in list(REQUIRED) + (["the rule"] if rules else []):
+        if part not in parts:
+            faults.append("the reply has no sentence on %s, which a reply needs" % ("the bank rule that applies"
+                                                                                    if part == "the rule" else part))
+    if "the rule" in parts and not rules:
+        faults.append("the reply gives a bank rule, and the answer says no bank rule applies")
+    return {"investigation_id": iid, "matters": matters, "findings": findings, "rules": rules, "instructions": found,
+            "sentences": kept_sentences}, faults
+
+
+def draft_for_checker(case, answer):
+    """The investigator's sentences as the checker is handed them: the investigation's id and each sentence with its
+    number, paragraph, part, text, sources and quotes, and nothing else of the investigator's answer. It stops when the
+    answer is not one JSON object, drafts nothing, is for another investigation or holds no sentence."""
+    iid = case["investigation"]["investigation_id"]
+    answer = parse_answer(answer, "the investigator")
+    _stop_on_outcome(case, answer)
+    if _bare(answer.get("investigation")).upper() != iid:
+        raise SystemExit("The draft is for %s, not %s. %s" % (_plain(answer.get("investigation")) or "no investigation", iid, NOTHING))
+    sentences = answer.get("sentences")
+    if not isinstance(sentences, list) or not sentences:
+        raise SystemExit("The draft reply to %s holds no sentence, so nothing was saved." % iid)
+    keys = ("number", "paragraph", "part", "text", "sources", "quotes")
+    return {"investigation": iid, "sentences": [{k: s.get(k) for k in keys} if isinstance(s, dict) else {} for s in sentences]}
+
+
+def verdict_faults(case, sentences, verdicts):
+    """The checker's answer held to the case and to the sentences it was handed. Gives the sentences, each with its
+    verdict, the faults of the checker's answer and the refusals: each sentence marked not supported or a promise. A
+    refusal is a finding on the draft, not a fault of the checker's answer, so it is never handed back."""
+    iid, index = case["investigation"]["investigation_id"], sources_of(case)
+    sentences = [dict(s) for s in sentences]
+    try:
+        verdicts = parse_answer(verdicts, "the checker")
+    except SystemExit:
+        return sentences, ["the answer is not one JSON object"], []
+    faults, refusals = [], []
+    if _bare(verdicts.get("investigation")).upper() != iid:
+        faults.append("the checker's verdicts are for %s, not %s" % (_plain(verdicts.get("investigation")) or "no investigation", iid))
+    by_number = {}
+    for v in _numbered(verdicts.get("verdicts")):
+        number = v.get("number")
+        if number in by_number or not isinstance(number, int) or not 1 <= number <= len(sentences):
+            faults.append("the checker gives a verdict on sentence %s, which is not in the draft or is given twice"
+                          % (_plain(number) or "with no number"))
+            continue
+        by_number[number] = v
+    for s in sentences:
+        v = by_number.get(s["number"])
+        if v is None:
+            faults.append("the checker gives no verdict on sentence %d" % s["number"])
+            continue
+        verdict, note = _plain(v.get("verdict")).lower(), _plain(v.get("note"))
+        if verdict not in VERDICTS:
+            faults.append('the checker gives sentence %d the verdict "%s", which is not on the list' % (s["number"], verdict))
+        elif verdict == "not supported":
+            refusals.append("the checker marked sentence %d not supported%s" % (s["number"], ": " + note.rstrip(".") if note else ""))
+        elif verdict == "promise":
+            refusals.append("the checker marked sentence %d a promise the records and the rules do not make%s"
+                            % (s["number"], ": " + note.rstrip(".") if note else ""))
+        source = _plain(v.get("source")).upper()
+        if verdict == "supported" and not source:
+            faults.append("the checker marks sentence %d supported and names no record" % s["number"])
+        elif source and source not in index:
+            faults.append("the checker names %s for sentence %d, which is not a record the system holds" % (source, s["number"]))
+        elif source:
+            for run in _quotes(v):
+                if not _quoted(run, index[source]):
+                    faults.append('the checker\'s words "%s" for sentence %d are not in %s' % (run, s["number"], source))
+        s.update({"verdict": verdict, "checked_against": source or "-", "checker_note": note})
+    return sentences, faults, refusals
+
+
+def check_all(case, answer, verdicts):
+    """Both answers held to the case, strictly. Any fault, and any sentence marked not supported or a promise, stops the
+    run before the save, with one sentence that names each fault."""
+    iid = case["investigation"]["investigation_id"]
+    checked, faults = answer_faults(case, answer)
+    if checked is None:
+        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (iid, "; ".join(faults)))
+    checked["sentences"], wrong, refusals = verdict_faults(case, checked["sentences"], verdicts)
+    faults += refusals + wrong
+    if faults:
+        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s." % (iid, "; ".join(faults)))
+    return checked
+
+
+# ---------------------------------------------------------------- the second reading
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def investigator_task(case):
+    """The message the payment investigator was handed, word for word, as its agent step gives it."""
+    return "Investigate payment investigation %s and draft the reply." % case["investigation"]["investigation_id"]
+
+
+def checker_task(case, answer):
+    """The message the reply checker was handed, word for word, as its agent step gives it."""
+    return ("Check each sentence of the draft reply to payment investigation %s against the records. The draft: %s"
+            % (case["investigation"]["investigation_id"], json.dumps(draft_for_checker(case, answer))))
+
+
+def first_answer_check(case, answer):
+    """The first check of the investigator's answer: the whole check. A fault does not stop the run: it is named and
+    handed back to the investigator for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(investigator_task(case), answer, faults)}
+
+
+def final_answer(case, first, second):
+    """The investigator's answer the rest of the graph uses: the first where it has no fault, and the second reply is
+    then ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = answer_faults(case, first)
+    if not faults:
+        return parse_answer(first, "the investigator")
+    _, faults = answer_faults(case, second)
+    if faults:
+        raise SystemExit("The draft reply to %s was refused after a second reading, so nothing was saved: %s."
+                         % (case["investigation"]["investigation_id"], "; ".join(faults)))
+    return parse_answer(second, "the investigator")
+
+
+def first_verdicts_check(case, draft, answer):
+    """The first check of the checker's answer on the draft that was handed on. A fault of the checker's answer goes
+    back to the checker. A sentence it marked not supported or a promise stops the run here."""
+    checked, _ = answer_faults(case, draft)
+    _, faults, refusals = verdict_faults(case, checked["sentences"], answer)
+    if refusals:
+        raise SystemExit("The draft reply to %s was refused, so nothing was saved: %s."
+                         % (case["investigation"]["investigation_id"], "; ".join(refusals)))
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(checker_task(case, draft), answer, faults)}
+
+
+def final_verdicts(case, draft, first, second):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, else the second, held to the
+    same check. A fault of the second, or a sentence it marks not supported or a promise, stops the run."""
+    checked, _ = answer_faults(case, draft)
+    _, faults, refusals = verdict_faults(case, checked["sentences"], first)
+    if not faults and not refusals:
+        return parse_answer(first, "the checker")
+    _, faults, refusals = verdict_faults(case, checked["sentences"], second)
+    if faults or refusals:
+        raise SystemExit("The checker's verdicts on the draft reply to %s were refused after a second reading, so nothing "
+                         "was saved: %s." % (case["investigation"]["investigation_id"], "; ".join(refusals + faults)))
+    return parse_answer(second, "the checker")
+
+
+# ---------------------------------------------------------------- the draft and what the payments operator reads
+
+def _to_a_bank(case):
+    return (case["investigation"]["from"] or {}).get("kind") == "bank"
+
+
+def proposal(case):
+    """The one proposal: the operator approves the reply to whoever raised the investigation, or does not."""
+    sender = case["investigation"]["from"] or {}
+    return "approve the reply to %s" % (sender.get("name") or "the other bank" if _to_a_bank(case) else "the customer")
+
+
+def reply_text(case, checked):
+    """The reply as its reader reads it: a greeting, the sentences of each paragraph on one line with a blank line
+    between paragraphs, and the bank's closing lines."""
+    paragraphs = {}
+    for s in checked["sentences"]:
+        paragraphs.setdefault(s["paragraph"], []).append(s["text"])
+    sender = case["investigation"]["from"] or {}
+    greeting = "Dear colleagues at %s," % sender.get("name") if _to_a_bank(case) else "Dear customer,"
+    team = "Payment investigations" if _to_a_bank(case) else "Payments"
+    return "\n\n".join([greeting] + [" ".join(paragraphs[p]) for p in sorted(paragraphs)] + [
+        "If you have any further question about this payment, please reply to this message.",
+        "Kind regards,\n%s, %s" % (team, BANK)])
+
+
+def summary_lines(case, checked):
+    """The case, what is asked, the bank rules, any words that try to instruct, and the check of the reply."""
+    raised, payment = case["investigation"], case["payment"]
+    sender, bene = raised["from"] or {}, payment["beneficiary"] or {}
+    who = "%s (%s)" % (sender.get("name"), sender.get("customer_id") or sender.get("bic") or "-")
+    lines = ["%s, received %s by %s from %s, about %s: %s sent %s by %s to %s at %s, charges %s, status %s."
+             % (raised["investigation_id"], when(raised["received"]), raised["channel"].lower(), who, payment["payment_id"],
+                money(payment["currency"], payment["amount"]), when(payment["created"]), payment["customer_id"],
+                bene.get("name"), bene.get("bank_name"), payment["charges_bearer"], payment["status"])]
+    for m in checked["matters"]:
+        lines.append('What is asked, %d: %s ("%s").' % (m["number"], _sentence(m["text"]).rstrip("."), m["quote"]))
+    if checked["rules"]:
+        for r in checked["rules"]:
+            lines.append("Bank rule: %s, %s. %s" % (r["rule"], r["title"], _sentence(r["why"])))
     else:
-        words = "No earlier payment to %s was found." % name
-    if pid in found:
-        words += " %s, the payment under investigation, is in the search and is not an earlier payment." % pid
-    if others:
-        words += " %s %s not a payment of %s to that name before %s, and is not counted." % (
-            _ids(others), "is" if len(others) == 1 else "are each", payment["customer_id"], when(payment["created"]))
-    shows = 'A search by the name "%s" finds %s' % (name, _ids(found))
-    if not whole:
-        shows += ", %d of %s matches" % (len(rows), listing.get("total_matches"))
-    row = _row("Earlier payments to the same beneficiary", "; ".join(found) or "search_payments", shows, NO_RULE,
-               "confirmed" if whole else "unclear",
-               words if whole else words + " The search did not return every match, so earlier payments may be missing.")
-    return row, words
+        lines.append("Bank rules: %s The investigator found none that the records show applies." % NO_RULE)
+    for item in checked["instructions"]:
+        lines.append('%s holds words that try to instruct an automated reader: "%s". The reply follows none of them.'
+                     % (item["source"], item["quote"]))
+    lines.append("The reply has %d sentences; the reply checker found each one supported by the records and the rules."
+                 % len(checked["sentences"]))
+    lines.append("The payments operator reads the draft and decides what is sent. Nothing was sent, and the "
+                 "investigation stays open.")
+    return [_plain(line) for line in lines]
 
 
-def _trace(case):
-    """The rows that every investigation has: where the payment is now, its timeline, and each message."""
-    payment = case["payment"]
-    pid = payment["payment_id"]
-    timeline = payment["timeline"]
-    if not timeline:
-        raise SystemExit("%s has no status timeline, so the records do not say where it is. %s" % (pid, REFER))
-    last = timeline[-1]
-    rows = [_row("Where the payment is now", pid, "Status %s; last step %s on %s: %s" % (payment["status"], last.get("status"),
-                                                                                        when(last["date"]), _plain(last.get("note"))),
-                 NO_RULE, "confirmed", "As the payment's status and the last step of its timeline give it."),
-            _row("Status timeline", pid, "<br>".join("%s %s: %s" % (when(t["date"]), t.get("status"), _plain(t.get("note")))
-                                                     for t in timeline),
-                 NO_RULE, "confirmed", "Each step as the payment's timeline gives it, with its note.")]
-    for m in _messages(payment):
-        words = MESSAGE_WORDS.get(m["type"], "Message")
-        shows = "%s, %s: %s" % (when(m["date"]), m.get("direction"), _plain(m.get("summary")))
-        if m.get("key_fields"):
-            shows += " %s." % _key_fields(m["key_fields"])
-        rows.append(_row("%s %s" % (words, m.get("direction")), _message_ref(m), _plain(shows), NO_RULE, "confirmed",
-                         "As the message on the payment gives it."))
-    return rows
+def save_body(case, checked):
+    """The arguments of save_investigation_reply: the investigation's id, which the tool puts in the path, then each
+    field of the body by itself."""
+    findings = [{k: f[k] for k in ("number", "text", "sources", "quotes")} for f in checked["findings"]]
+    statements = [{k: s[k] for k in ("number", "paragraph", "part", "text", "sources", "quotes", "verdict",
+                                      "checked_against", "checker_note")} for s in checked["sentences"]]
+    key = ["%d. %s (%s)" % (f["number"], _sentence(f["text"]).rstrip("."), ", ".join(f["sources"])) for f in findings]
+    return {"investigation_id": case["investigation"]["investigation_id"], "reply_text": reply_text(case, checked),
+            "key_findings": key, "findings": findings,
+            "rules": [{k: r[k] for k in ("rule", "why", "sources", "quotes")} for r in checked["rules"]],
+            "statements": statements, "instructions": checked["instructions"],
+            "summary": "\n".join(summary_lines(case, checked)), "proposal": proposal(case), "drafted_by": AUTHOR}
 
 
-def _greeting(payment):
-    bene = payment["beneficiary"]
-    return ["Dear customer,", "", "Thank you for asking about your payment of %s to %s, sent on %s%s."
-            % (money(payment["currency"], payment["amount"]), bene["name"], long_date(payment["created"]),
-               " with all charges paid by you" if payment["charges_bearer"] == "OUR" else "")]
-
-
-def _held_lines(payment):
-    """Each note of the timeline between sending and the end, as a sentence of the reply."""
-    return ["On %s our record of the payment says: %s" % (long_date(t["date"]), _plain(t["note"])) for t in _between(payment)]
-
-
-def _not_received(case, rows):
-    payment = case["payment"]
-    pid = payment["payment_id"]
-    credited = _steps(payment, "credited")
-    reports = [m for m in _messages(payment) if m["type"] == "pacs.002" and (m.get("key_fields") or {}).get("status") == "ACSC"]
-    if payment["status"] != "credited" or not credited:
-        raise SystemExit("%s is %s and its timeline gives no date it was credited, so the records do not settle whether "
-                         "or when it arrived. Checked: the status, the timeline and the messages of %s. %s"
-                         % (pid, payment["status"], pid, REFER))
-    day = credited[-1]["date"]
-    if not reports:
-        raise SystemExit("No status report on %s says the settlement completed (ACSC), so the records do not confirm that "
-                         "it arrived on %s. %s" % (pid, when(day), REFER))
-    report = reports[-1]
-    said = (report.get("key_fields") or {}).get("credited_on")
-    if said and said != day:
-        raise SystemExit("The timeline of %s says it was credited on %s and the status report %s says %s, so the records "
-                         "do not settle the date. %s" % (pid, when(day), report["message_id"], when(said), REFER))
-    settled = [m for m in payment["messages"] if (m.get("key_fields") or {}).get("settled_amount")]
-    if not settled and not _amount_in_note(credited[-1].get("note")):
-        rows[0]["note"] += " No record gives the amount settled or credited."
-    gap = _days(payment["created"], day)
-    rows.append(_row("When it was credited", "%s; %s" % (pid, _message_ref(report)),
-                     "Credited %s, status %s" % (when(day), report["key_fields"]["status"]), NO_RULE, "confirmed",
-                     "Sent %s and credited %s, %d days after it was sent. The timeline and the status report %s agree."
-                     % (when(payment["created"]), when(day), gap, report["message_id"])))
-    held = "; ".join("%s: %s" % (when(t["date"]), _plain(t["note"]).rstrip(".")) for t in _between(payment))
-    shows = "The records show %s was credited on %s (%s, %s, status %s)%s." % (
-        pid, when(day), report["message_id"], report["type"], report["key_fields"]["status"],
-        ", after this step of the timeline, %s" % held if held else "")
-    reply = _greeting(payment) + ["", "The payment has arrived. It was credited to the beneficiary's account at %s on %s."
-                                  % (payment["beneficiary"]["bank_name"], long_date(day))]
-    reply += sum([["", line] for line in _held_lines(payment)], [])
-    return {"shows": shows, "reply": reply, "supply": ""}
-
-
-def _short(case, rows, rule):
-    payment = case["payment"]
-    pid, cur = payment["payment_id"], payment["currency"]
-    if payment["charges_bearer"] != "OUR":
-        raise SystemExit("%s was sent with charges %s, and %s applies to charges OUR. %s" % (pid, payment["charges_bearer"], rule["rule_id"], REFER))
-    onward = [m for m in _messages(payment) if (m.get("key_fields") or {}).get("deducted_charge")]
-    if len(onward) != 1:
-        raise SystemExit("%d messages on %s give a deducted charge, so the records do not settle what was deducted. %s"
-                         % (len(onward), pid, REFER))
-    m = onward[0]
-    fields = m["key_fields"]
-    instructed, settled, charge = (_amount_field(fields.get(k)) for k in ("instructed_amount", "settled_amount", "deducted_charge"))
-    if not instructed or not settled or not charge or {instructed[0], settled[0], charge[0]} != {cur}:
-        raise SystemExit("The message %s does not give the amount instructed, the amount settled and the charge in %s, so "
-                         "the records do not settle the shortfall. %s" % (_message_ref(m), cur, REFER))
-    if round(instructed[1] - payment["amount"], 2) or round(instructed[1] - settled[1] - charge[1], 2):
-        raise SystemExit("The message %s gives %s instructed, %s settled and a charge of %s, and %s was for %s: the amounts "
-                         "do not add up. %s" % (_message_ref(m), money(cur, instructed[1]), money(cur, settled[1]),
-                                                money(cur, charge[1]), pid, money(cur, payment["amount"]), REFER))
-    credited = _steps(payment, "credited")
-    if payment["status"] != "credited" or not credited:
-        raise SystemExit("%s is %s and its timeline gives no date it was credited. %s" % (pid, payment["status"], REFER))
-    in_note = _amount_in_note(credited[-1].get("note"))
-    if in_note and in_note != (cur, settled[1]):
-        raise SystemExit("The timeline of %s says %s was credited and the message %s says %s settled. %s"
-                         % (pid, money(*in_note), m["message_id"], money(cur, settled[1]), REFER))
-    sent = [x for x in _messages(payment) if x.get("direction") == "outbound" and x["type"] == "pacs.008"]
-    rid, title = rule["rule_id"], _plain(rule.get("title"))
-    rows.append(_row("Charges instructed", "%s; %s" % (pid, _message_ref(sent[0])) if sent else pid,
-                     "OUR: the sender pays all charges", rid, "confirmed",
-                     "%s: the beneficiary must receive the full amount." % rid))
-    credit = "<br>Credited %s on %s" % (money(*in_note), when(credited[-1]["date"])) if in_note else ""
-    rows.append(_row("Amount that arrived", "%s; %s" % (pid, _message_ref(m)),
-                     "Instructed %s<br>Settled %s%s<br>Difference %s" % (money(cur, payment["amount"]), money(cur, settled[1]),
-                                                                       credit, money(cur, payment["amount"] - settled[1])),
-                     rid, "confirmed", "%s less %s is %s, the charge the message gives."
-                     % (money(cur, payment["amount"]), money(cur, settled[1]), money(cur, charge[1]))))
-    rows.append(_row("Charge deducted", _message_ref(m), "%s deducted by an intermediary bank on %s, with charges OUR"
-                     % (money(cur, charge[1]), when(m["date"])), rid, "to correct",
-                     "Under %s the beneficiary must receive the full amount when the charges are OUR. The bank claims %s "
-                     "back from the intermediary bank. No claim has been made: a person makes it." % (rid, money(cur, charge[1]))))
-    shows = ("The records show %s settled of %s instructed: an intermediary bank deducted %s in %s although the charges "
-             "were OUR." % (money(cur, settled[1]), money(cur, payment["amount"]), money(cur, charge[1]), _message_ref(m)))
-    reply = _greeting(payment) + ["", "%s arrived. On %s an intermediary bank deducted a charge of %s from the payment."
-                                  % (money(cur, settled[1]), long_date(m["date"]), money(cur, charge[1]))]
-    reply += sum([["", line] for line in _held_lines(payment)], [])
-    reply += ["", "As you paid all charges, the beneficiary should have received the full amount. Under our rule on %s, we "
-                  "will claim the %s back from the intermediary bank to recover the shortfall. This has not been done yet."
-              % (title[:1].lower() + title[1:], money(cur, charge[1]))]
-    supply = "To put right: the charge of %s deducted by an intermediary bank, which the bank claims back under %s." % (money(cur, charge[1]), rid)
-    return {"shows": shows, "reply": reply, "supply": supply}
-
-
-def _returned(case, rows, rule):
-    payment = case["payment"]
-    pid, cur = payment["payment_id"], payment["currency"]
-    returns = [m for m in _messages(payment) if m["type"] == "pacs.004"]
-    if payment["status"] != "returned" or len(returns) != 1:
-        raise SystemExit("%s is %s with %d return messages, so the records do not settle why it came back. %s"
-                         % (pid, payment["status"], len(returns), REFER))
-    m = returns[0]
-    fields = m.get("key_fields") or {}
-    code = fields.get("return_reason")
-    if code not in RETURN_REASONS or RETURN_REASONS[code][0] not in _plain(m.get("summary")).lower():
-        raise SystemExit("The return %s gives the reason %s, and this workflow answers only the reasons %s. %s"
-                         % (_message_ref(m), code or "none", _ids(sorted(RETURN_REASONS)), REFER))
-    returned = _amount_field(fields.get("returned_amount"))
-    back = _steps(payment, "credited_back")
-    in_note = _amount_in_note(back[-1].get("note")) if back else None
-    if not returned or not back or not in_note or returned != (cur, payment["amount"]) or in_note != returned:
-        raise SystemExit("The records of %s do not give the full %s as returned and credited back on a date, so the reply "
-                         "cannot say that it was credited back in full. %s" % (pid, money(cur, payment["amount"]), REFER))
-    rid, title = rule["rule_id"], _plain(rule.get("title"))
-    account, day = payment["debit_account_id"], back[-1]["date"]
-    reason = RETURN_REASONS[code][1]
-    rows.append(_row("Why it came back", _message_ref(m), "Returned %s, reason %s: %s" % (when(m["date"]), code, reason),
-                     rid, "confirmed", "%s: the customer is told the reason." % rid))
-    rows.append(_row("Amount credited back", "%s; %s" % (pid, _message_ref(m)),
-                     "Instructed %s<br>Returned %s<br>Credited back %s to %s on %s<br>Difference %s"
-                     % (money(cur, payment["amount"]), money(*returned), money(*in_note), account, when(day),
-                        money(cur, payment["amount"] - in_note[1])),
-                     rid, "confirmed", "%s: the full returned amount is credited to the sender's account %s, the payment's "
-                                       "debit account." % (rid, account)))
-    rows.append(_row("Corrected beneficiary details", rid, "None held. A new payment needs corrected beneficiary details "
-                                                           "from the customer", rid, "missing",
-                     "The records hold no corrected details for %s. The reply asks the customer for them. No new payment "
-                     "is made until a person has them." % payment["beneficiary"]["name"]))
-    shows = ("The records show the beneficiary bank returned %s on %s with reason %s, %s, in %s, and %s was credited back "
-             "to %s on %s." % (pid, when(m["date"]), code, reason, _message_ref(m), money(*in_note), account, when(day)))
-    reply = _greeting(payment) + ["", "%s returned the payment on %s because %s." % (payment["beneficiary"]["bank_name"], long_date(m["date"]), reason),
-                                  "", "The full amount of %s was credited back to your account on %s." % (money(*in_note), long_date(day)),
-                                  "", "Under our rule on %s, a new payment needs corrected beneficiary details. If you still want "
-                                      "to pay %s, please send us the correct account details, and a new payment can then be made."
-                                  % (title[:1].lower() + title[1:], payment["beneficiary"]["name"])]
-    supply = "To supply: corrected beneficiary details from the customer, before a new payment (%s)." % rid
-    return {"shows": shows, "reply": reply, "supply": supply}
-
-
-def assembled(case, by_name):
-    """Everything the save and the reply are written from: the rows, the summary lines, the draft reply and the findings,
-    each from the system's fields. Where the records do not settle a point the reply rests on, the run stops."""
-    case = checked_read(case)
-    payment = case["payment"]
-    pid, iid, bene = payment["payment_id"], case["investigation_id"], payment["beneficiary"]
-    rule = _checked_rule(case)
-    rows = _trace(case)
-    if case["type"] == NOT_RECEIVED:
-        part = _not_received(case, rows)
-    elif case["type"] == SHORT:
-        part = _short(case, rows, rule)
-    else:
-        part = _returned(case, rows, rule)
-    earlier_row, earlier_words = _earlier(case, by_name)
-    rows.append(earlier_row)
-    for n, r in enumerate(rows, start=1):
-        r["number"] = n
-    if rule:
-        rules = "Bank rules: the system lists %s, %s. %s" % (rule["rule_id"], _plain(rule.get("title")), _plain(case["rule_note"]))
-    else:
-        rules = 'Bank rules: the system lists none for %s, so no bank rule applies and every row says "%s".' % (iid, NO_RULE)
-    lines = ["Payment %s: %s sent %s by %s from %s to %s at %s, charges %s. Investigation %s (%s, raised %s): %s"
-             % (pid, money(payment["currency"], payment["amount"]), when(payment["created"]), payment["customer_id"],
-                payment["debit_account_id"], bene["name"], bene.get("bank_name"), payment["charges_bearer"], iid,
-                TYPE_WORDS[case["type"]], when(case["raised"]), _plain(case["claim"])),
-             part["shows"], rules, earlier_words]
-    if part["supply"]:
-        lines.append(part["supply"])
-    reply = part["reply"] + ["", "If you have any further question about this payment, please reply to this message.", "",
-                             "Kind regards,", "Payments, %s" % BANK]
-    text = "\n".join(reply)
-    if re.search(ACCOUNT_IDS, text):
-        raise SystemExit("The draft reply for %s holds an account id or an account number. %s" % (iid, NOTHING))
-    findings = ["%d. %s: %s (%s; %s; %s)" % (r["number"], r["finding"], r["what_the_records_show"].replace("<br>", "; "),
-                                            r["evidence"], r["rule"], r["mark"]) for r in rows]
-    return {"investigation_id": iid, "payment_id": pid, "rows": rows, "summary": [_plain(x) for x in lines],
-            "reply_text": text, "key_findings": findings, "proposal": "approve the reply to the customer"}
-
-
-def save_body(worked):
-    """The fields of save_investigation_reply, each given to the Tool step as its own argument."""
-    worked = _loaded(worked)
-    return {"investigation_id": worked["investigation_id"], "reply_text": worked["reply_text"],
-            "key_findings": worked["key_findings"], "drafted_by": AUTHOR}
-
-
-def render_reply(worked, saved):
-    """The reply in the shape the instructions set, written only when the system says the draft that was built was
-    saved."""
-    worked, saved = _loaded(worked), _loaded(saved)
+def render_reply(case, body, saved):
+    """What the payments operator reads, written only when the system says the draft that was built was saved: the
+    summary, the findings with what they rest on, each sentence of the reply with the checker's mark, the reply whole
+    and the proposal."""
+    body, saved = _loaded(body), _loaded(saved)
+    iid = case["investigation"]["investigation_id"]
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The payments system did not say that the draft reply for %s was saved. No reply was written. %s"
-                         % (worked["investigation_id"], (saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""))
-    if draft.get("reply_text") != worked["reply_text"] or draft.get("key_findings") != worked["key_findings"] \
-            or draft.get("drafted_by") != AUTHOR:
+                         % (iid, (saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("investigation_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items() if v) or draft.get("drafted_by") != AUTHOR:
         raise SystemExit("The saved draft for %s, version %s, does not hold the reply that was built. No reply was written. "
-                         "Read the reply drafts on the investigation before relying on any of them."
-                         % (worked["investigation_id"], draft["version"]))
-    out = ["Summary"] + worked["summary"] + [
-        "Saved: version %s of the draft reply is saved on %s. Nothing was sent to the customer, and the investigation stays open."
-        % (draft["version"], worked["investigation_id"]),
-        "", "Draft proposal. For the payments operator. Not issued.", "",
-        "| # | Finding | Evidence | What the records show | Rule | Mark | Note |", "|---|---|---|---|---|---|---|"]
-    out += ["| %d | %s | %s | %s | %s | %s | %s |" % (r["number"], r["finding"], r["evidence"], r["what_the_records_show"],
-                                                    r["rule"], r["mark"], r["note"]) for r in worked["rows"]]
-    return "\n".join(out + ["", "Draft reply. Not sent.", "", worked["reply_text"], "", "Proposal: " + worked["proposal"]])
+                         "Read the reply drafts on the investigation before relying on any of them." % (iid, draft["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [
+        "Saved: version %s of the draft reply is saved on %s. Nothing was sent, and the investigation stays open."
+        % (draft["version"], iid), "", HEADING, "", "Findings", "",
+        "| # | Finding | Rests on | Words quoted |", "|---|---|---|---|"]
+    for f in body["findings"]:
+        out.append("| %d | %s | %s | %s |" % (f["number"], _cell(f["text"]), _cell(", ".join(f["sources"])),
+                                              _cell("; ".join('"%s"' % q for q in f["quotes"]))))
+    if body["rules"]:
+        out += ["", "Bank rules: " + "; ".join("%s, %s" % (r["rule"], _sentence(r["why"]).rstrip(".")) for r in body["rules"]) + "."]
+    else:
+        out += ["", "Bank rules: " + NO_RULE]
+    out += ["", "The reply, sentence by sentence", "", "| # | Sentence of the reply | Part | Rests on | Checker |",
+            "|---|---|---|---|---|"]
+    for s in body["statements"]:
+        checker = s["verdict"] + ("" if s["checked_against"] == "-" else ", " + s["checked_against"])
+        out.append("| %d | %s | %s | %s | %s |" % (s["number"], _cell(s["text"]), s["part"], _cell(", ".join(s["sources"])),
+                                                   _cell(checker)))
+    out += ["", NOT_SENT, "", body["reply_text"], "", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
 
 
 if __name__ == "__main__":
-    # python step.py case.json                          prints what the search is given
-    # python step.py "a message that names INV-5001"    prints the investigation id
-    if len(sys.argv) == 2 and sys.argv[1].endswith(".json"):
-        print(json.dumps(search_by(json.load(open(sys.argv[1], encoding="utf-8"))), indent=1))
-    else:
-        print(find_investigation_id(" ".join(sys.argv[1:])))
+    # py step.py "a message that names INV-5001"    prints the investigation id
+    print(find_investigation_id(" ".join(sys.argv[1:])))

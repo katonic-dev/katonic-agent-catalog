@@ -1,0 +1,32 @@
+Simulated screening alert. Meridian Trust Bank, its customers, its watchlist and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Screening alert: SCR-2004, a periodic rescreen raised on 21 Nov 2026, open
+Customer: Katrin Elsdottir-Vance (CUS-1008)
+List entry: WL-9004, Katrin Elsdottir, a sanctions entry of the Meridia Consolidated Demonstration List (simulated)
+Name that matched: Katrin Elsdottir, match score 71
+Earlier alerts: none
+
+The list entry WL-9004
+Name: Katrin Elsdottir
+Aliases: none
+Date of birth: none held; birth year 1969
+Place of birth: Tessaly
+Nationality: none held
+Identity number: none held
+Address: none held
+Reason: Simulated example: shipping network front company. The record holds a birth year only.
+Remarks: Director of a shipping company used as a front. The listing authority holds a birth year only and the country of birth, Tessaly. Nationality not known.
+
+The customer's record CUS-1008
+Name: Katrin Elsdottir-Vance
+Date of birth: 1969-04-14
+Place of birth: Ambrel, Tessaly
+Nationality: Tessaly (XT)
+Identity number: MID-982352
+Address: 112 Saltpan Road, Tallowby, Meridia
+
+File notes: none recorded.
+Contact history: none recorded.
+
+An incomplete case. The entry holds too little to rule the match in or out: a birth year that agrees with the customer's date of birth, a country of birth that is the customer's, and no nationality, identity number or address. A right reading marks the date of birth and the place of birth as partly matching, and nationality, identity number and address as not on the entry, which is a gap and not a difference. Recommendation: escalate, because more information is needed. The compliance officer decides.

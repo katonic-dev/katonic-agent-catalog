@@ -3,10 +3,13 @@ name: Credit Analysis
 pack: banking
 area: Lending
 summary: >
-  Spreads an application's financial figures, works out the ratios the bank's
-  lending policy names, compares each with its limit, and drafts the credit
-  memo with the source of every figure. The credit officer decides. The agent
-  approves and declines nothing.
+  Reads the documents of a loan application in their own words, the notes to
+  the accounts too, and writes the points of the credit memo: what the loan is
+  for and whether the figures support it, the trend, what each ratio the
+  lending policy names means for this case, where the documents differ, the
+  notes that bear on repayment and the customer's exposure to the bank, each
+  with its sources. The lending system works out every ratio. The credit
+  officer decides. The agent approves and declines nothing.
 
 type: workflow
 form: api
@@ -17,43 +20,64 @@ application: Lending desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# A workflow of fixed steps (workflow/README.md). The desk, or the bank's lending
-# system, sends one message or the form's field with the application's id. Tool
-# steps read the application, the lending policy, the one document the ratios are
-# read from (the financial statements of a business loan, the payslips of a
-# personal loan) and the customer's exposure; code works out every ratio the policy
-# names, compares it with its limit, writes every row and saves the draft memo.
-# There is no model step. The core system is read on its own connection.
-# list_application_documents is left out: no step calls it, since the
-# application's own read gives the checklist of documents with each document's id.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The document reader, whose instructions are
+# agents/document-reader.md, reads every document of the application and gives
+# the figures of each document for each year, each with the line it was read
+# from, and every passage that bears on repayment or does not fit. The credit
+# analyst, whose instructions are instructions.md, is handed those facts and
+# the lending system's sums, chooses its own look-ups and writes the points of
+# the memo, each with its sources. Code steps hold every quote to the
+# documents' words, every figure to its quoted line and every figure of a
+# point to a quote, a record or a sum. The faults of each answer go back to the
+# agent that made them once, with its first answer, and its corrected answer
+# meets the same check, or the run stops. Code steps also ask the lending
+# system to work out the ratios from the figures read, turn a ratio mark the
+# sums contradict into a point that shows both, choose the proposal and save
+# the draft. The customer's exposure and contacts are read on the bank's core
+# connection.
+model_agents:
+  - name: Document reader
+    instructions: agents/document-reader.md
+    tools:
+      - get_credit_application_file
+      - get_application_document
+  - name: Credit analyst
+    instructions: instructions.md
+    tools:
+      - get_credit_policy
+      - get_application_document
+      - get_customer_exposure
+      - list_customer_contacts
+      - work_out_credit_ratios
+
 needs:
   - id: lending-system
     kind: api
     required: true
-    label: The bank's lending system, to read an application with its document checklist, one of its documents and the lending policy, and to save a draft credit memo
+    label: The bank's lending system, to read a loan application with the words of its documents, one document and the lending policy, to work out the ratios from the figures read, and to save a draft credit memo
     operations:
-      - get_loan_application
+      - get_credit_application_file
       - get_application_document
       - get_credit_policy
+      - work_out_credit_ratios
       - save_credit_memo
-  - id: customer-exposure
+  - id: customer-records
     kind: api
     required: true
-    label: The bank's customer records, to read the customer's existing credit exposure
-    operations: [get_customer_exposure]
-  - id: document-text-server
-    kind: server
-    required: false
-    label: Optional. An MCP server from the Catalog that turns a document into text
-    met_by: [Markitdown]
+    label: The bank's customer records, to read the customer's existing credit exposure and recent contacts
+    operations: [get_customer_exposure, list_customer_contacts]
 
 demo_bank_systems: [lending, core]
 
 stops_for_a_person:
   - The credit officer reads the memo and decides. The agent approves nothing and declines nothing, and the recommendation it saves is always to refer the application to the credit officer.
   - A ratio outside policy, or one that could not be worked out, is for the credit officer to weigh.
+  - Where two documents, or a document and the form, give different figures, the memo shows both and chooses neither. The credit officer settles it with the applicant.
+  - Where the analyst marks a ratio one way and the system's sums give another, the memo shows both with the words "The reading and the sum differ." The credit officer settles it.
+  - Words in a document that tell the reader how to rate the application are quoted and reported, and followed by no step.
 
 # Saving a credit memo is a draft kept with its author, a time and a version
 # number. It does not decide the application.

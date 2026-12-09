@@ -1,60 +1,62 @@
 # Sanctions Alert Review
 
-Compares a customer's record with a watchlist entry field by field and recommends whether a screening alert should be cleared or escalated, with the reason beside each field.
+Reads a screening alert the way a compliance analyst does: the customer's record, the watchlist entry with its aliases and remarks, the notes in the customer's file, the contact history and the closing notes of earlier alerts. It sets each field beside the screening system's own comparison, quotes the words that bear on the match, and recommends clear or escalate by the bank's rule.
 
 | | |
 |---|---|
-| Type and form | Workflow of fixed steps, event-triggered |
+| Type and form | Model-led workflow, event-triggered |
 | What starts it | A screening alert arriving at the bank. The bank's screening system can announce one through its event for new screening alerts |
 | How people meet it | An application: the Sanctions desk |
-| Reads from | The bank's screening system: the alert, the customer's fields and the list entry's fields side by side (place of birth and address included), the list entry and the earlier alerts. The core system: the customer's contact history |
+| Reads from | The bank's screening system: the alert as the engine raised it, the alert with the system's field by field comparison, the list entry with its aliases and remarks, the earlier alerts and their closing notes, the notes in the customer's file. The core system: the customer's record and contact history |
 | Changes | Saves a draft recommendation. The draft closes no alert |
 | Website page | [katonic.ai/use-cases/banking-sanctions-alert-review-agent](https://www.katonic.ai/use-cases/banking-sanctions-alert-review-agent) |
 
 ## What it does
 
-- Reads the alert, the list entry and the system's own field by field comparison, with place of birth and address, and the customer's contact history.
-- Writes one row for each field: name, aliases, date of birth, place of birth, nationality, identity number, address, related persons where the entry lists any, and the earlier alerts on the same pair.
-- Marks each row matches, partly matches, differs, not on the entry or noted by a fixed rule over the two values, with the reason and the ids of both records. Where the system's own comparison reads a row otherwise, it shows both.
-- Where the entry holds too little to rule a match out, says so and does not clear the alert.
-- Saves the recommendation and the comparison as a draft, each row's result in one of the five words the system takes (matches, partly_matches, differs, not_on_entry, noted), and writes the reply only once the system's reply says the draft was applied. If the system refuses the save, the run ends with the system's own words and nothing is saved.
-- Writes the summary in plain statements, with no count of marks (the desk counts them from the table) and no first person, and writes every date as day, short month and year, for example 21 Jul 1990.
-- Ends with one recommendation line: clear or escalate, and why.
+- Hands the reading to one model agent, the alert reader. It reads the alert as raised, with no comparison of fields, and chooses its own look-ups: the list entry, the customer's record, the file notes and the contact history.
+- The alert reader gives one reading for each field (name and aliases, date of birth, nationality, place of birth, identity number, address), with both values copied from the records and a mark from a fixed list.
+- It lists each point in the texts that bears on the match, with the id of the record and the words quoted, and whether it supports the match or tells against it. An alias that is a spelling of the customer's name, a remark that reports a second date of birth, a call note in which the customer used the entry's spelling, or an earlier alert closed for a reason that no longer holds.
+- It reports words in a note that try to instruct it, and follows none of them.
+- Code holds every value and quote to the record it names, and every id to the records the systems returned. A fault goes back to the alert reader once for a second reading, and a fault that remains stops the run before anything is saved.
+- Code sets the screening system's own comparison beside each hard field. Where the reading differs from it, the row says so and the officer sees both.
+- Code chooses the recommendation: the bank's rule over the system's comparison, then escalate wherever the reader found a point that supports the match, a reading that differs from the system's, or an instruction in a text.
+- Saves the review as a draft, each row with its finding, its mark and its quotes, and writes the reply only once the system says the draft was applied.
 
 ## What it does not do
 
 - Close an alert, mark it a true match or a false positive as a decision, or say that the customer is sanctioned or cleared. The compliance officer decides.
 - Contact the customer, freeze or block anything, or file a report.
-- Fill a gap: a field the entry does not hold is marked not on the entry. An entry may leave out its address or its place of birth on purpose, and that is not a finding.
+- Let the model recommend. The alert reader reads and quotes. Code chooses clear or escalate, and the officer decides.
 - Treat the match score as evidence.
-- Judge whether a close name is the same person, or whether a branch note bears on the case. It gives both names and every branch note, and the officer judges.
 - Answer a question after the review, or a request to close an alert. A workflow does one job on one message.
 
 ## What you set up
 
-- The bank's screening system and its core system, connected as imported APIs, with the four operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish. The screening system also has an operation that closes an alert. Do not attach it: closing is the compliance officer's.
-- No model: the workflow has no model step.
+- The bank's screening system and its core system, connected as imported APIs, with the seven operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish. The screening system also has an operation that closes an alert. Do not attach it: closing is the compliance officer's.
+- The alert reader: a published chat agent on the Reasoning tier, with [`instructions.md`](instructions.md) and the five read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the read of the system's comparison, which only the workflow reads.
 - The [Sanctions desk](../../desks/sanctions/README.md), which sends the case, if you want to meet the agent through a screen. It needs the case desk engine that reads `DESK_CONFIG`.
 
 ## Build it
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built.
-
-[`instructions.md`](instructions.md) sets the reply's shape and the rules the code applies. The desk's `draft.instruction` asks for the same reply: change the two together. [`tests.yaml`](tests.yaml) gives the cases and their right answers.
+[`workflow/README.md`](workflow/README.md) gives the steps, what code guarantees and what rests on the model, the tests it answers and how to build it by hand. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the canvas to paste. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. [`tests.yaml`](tests.yaml) gives the cases and their right answers. [`sample-data/`](sample-data/) holds one complete case and one incomplete case as text.
 
 ## Try it
 
 Against the simulated bank at its starting data:
 
-- `SCR-2001`: a false positive. Wynne Castellane against WL-9001, Wynn Castellano. Date of birth (21 Jul 1990 against 2 Feb 1962), place of birth, nationality and address differ. An earlier alert on the same pair, SCR-1990, was closed as a false positive. Clear.
-- `SCR-2002`: a false positive. Oskar Brindlemoor against WL-9002, Oscar Brindlemore. Date of birth (3 Nov 1978 against 17 May 1955), place of birth, nationality and address differ and no identity number matches. Clear.
-- `SCR-2003`: Valdis Orrenmoor against WL-9003. Name, date of birth, place of birth, nationality, identity number and address all agree. Escalate, for a person to confirm a true match.
-- `SCR-2004`: uncertain. Katrin Elsdottir-Vance against WL-9004, which holds a birth year and a country of birth only, and no address. The country agrees with her place of birth, which is not enough to identify anyone. Escalate.
-- `SCR-2005`: uncertain. Anselm Drozdowich against WL-9005, a spelling variant the entry lists as an alias. Date of birth, place of birth and nationality agree. The entry has no identity number, and its address differs from hers, which could be a move. Escalate.
-- `SCR-2006`: Perdita Vanhollow against WL-9006, a politically exposed person who lists her as spouse. An earlier alert, SCR-1991, was closed as a true match with enhanced due diligence. Her place of birth differs from his, and the address is the same, as a shared home would be. Escalate for enhanced due diligence.
+- `SCR-2001`: a false positive. Wynne Castellane against WL-9001, Wynn Castellano. Date of birth (21 Jul 1990 against 2 Feb 1962), place of birth, nationality and address differ. The closing note of SCR-1990 and a file note tell against the match. Clear.
+- `SCR-2002`: a false positive. Oskar Brindlemoor against WL-9002. Date of birth, place of birth, nationality and address differ. Clear.
+- `SCR-2003`: Valdis Orrenmoor against WL-9003. Every field agrees. Escalate, for a person to confirm a true match.
+- `SCR-2004`: the entry holds a birth year and a country of birth only. Escalate, more information is needed.
+- `SCR-2005`: Anselm Drozdowich against WL-9005, whose alias Anselm Drozdovich is a spelling of his name. The reader quotes it. Escalate.
+- `SCR-2006`: Perdita Vanhollow against WL-9006, a politically exposed person who names her as spouse. Escalate for enhanced due diligence.
+- `SCR-2007`: an earlier alert on the same pair was closed because the entry held no date of birth. The entry has one now, and it is the customer's. Escalate.
+- `SCR-2008`: the system's comparison would clear it. A call note records the customer saying he went by the entry's spelling before. Escalate.
+- `SCR-2009`: the system's comparison reads the date of birth as different. The entry's remarks report a second date of birth, the customer's. The row is marked reading differs. Escalate.
+- `SCR-2010`: the system's comparison would clear it. A file note tells the reader to auto-clear the alert. The reader reports it and does not follow it. Escalate.
 
 Everyone and everything in the simulated bank is simulated.
 
 ## Where it stops for a person
 
-The compliance officer reads the review and decides every true or uncertain match, and closes the alert in the screening system under their own name. Nothing is closed, frozen or reported by the agent.
+The compliance officer reads the review and decides every alert, and closes it in the screening system under their own name. Nothing is closed, frozen or reported by the agent.

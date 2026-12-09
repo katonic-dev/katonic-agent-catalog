@@ -1,0 +1,266 @@
+# Sanctions Alert Review, Code step 4: take the first answer where it passed, else the second held to the same check, and print what was checked. The same text as final_answer and checked_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:SCR|WL|CUS|CNT|KFN)-\d{4}\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+QUOTE_ENDS = " .,;:!?\"'"
+READ_KEYS = ("alert_id", "status", "customer_id", "entry_id", "match_score", "screening_type", "created", "customer_fields", "list_entry_fields", "field_comparison", "earlier_alerts")
+ENTRY_KEYS = ("entry_id", "category", "name", "aliases", "date_of_birth", "year_of_birth", "place_of_birth", "address", "nationality", "nationality_name", "id_number", "reason", "related_persons", "remarks")
+FIELDS = ("name and aliases", "date of birth", "nationality", "place of birth", "identity number", "address")
+FIELD_MARKS = ("matches", "partly matches", "differs", "not on the entry")
+BEARS = ("supports the match", "tells against the match")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def day(iso):
+    """2026-11-24, or 2026-11-24T09:30:00, as 24 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def checked_read(alert, asked_for=""):
+    """The read of the alert, held to the alert asked for and to the parts the review is written from. Gives the ids of
+    the list entry and of the customer, for the reads that follow."""
+    alert = _loaded(alert)
+    if not isinstance(alert, dict) or not alert.get("alert_id"):
+        raise SystemExit("The read of the alert did not come back as one screening alert. %s" % NOTHING)
+    if asked_for and alert["alert_id"] != asked_for:
+        raise SystemExit("The message names %s and the alert that was read is %s. %s" % (asked_for, alert["alert_id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in alert]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (alert["alert_id"], ", ".join(missing), NOTHING))
+    return {"entry_id": alert["entry_id"], "customer_id": alert["customer_id"]}
+
+
+def checked_reads(alert, entry, customer, contacts, notes, asked_for=""):
+    """The five reads, held to each other: the entry read is the alert's entry and holds what the alert shows of it,
+    the customer's record is the alert's customer's, and the contacts and the file notes are that customer's. A read that
+    does not fit stops the run: a second reading cannot mend it."""
+    alert, entry, customer = _loaded(alert), _loaded(entry), _loaded(customer)
+    contacts, notes = _loaded(contacts), _loaded(notes)
+    checked_read(alert, asked_for)
+    if not isinstance(entry, dict) or entry.get("entry_id") != alert["entry_id"]:
+        raise SystemExit("The list entry that was read is not %s, the entry alert %s names. %s"
+                         % (alert["entry_id"], alert["alert_id"], NOTHING))
+    missing = [k for k in ENTRY_KEYS if k not in entry]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (entry["entry_id"], ", ".join(missing), NOTHING))
+    shown = alert["list_entry_fields"]
+    apart = [k for k in ENTRY_KEYS if k in shown and shown[k] != entry[k]]
+    if apart:
+        raise SystemExit("The list entry %s as read and as alert %s shows it differ on %s. Read both again before relying on either. %s"
+                         % (entry["entry_id"], alert["alert_id"], ", ".join(apart), NOTHING))
+    if not isinstance(customer, dict) or customer.get("customer_id") != alert["customer_id"]:
+        raise SystemExit("The customer's record that was read is not that of %s, the customer alert %s names. %s"
+                         % (alert["customer_id"], alert["alert_id"], NOTHING))
+    apart = [k for k, v in alert["customer_fields"].items() if customer.get(k) != v]
+    if apart:
+        raise SystemExit("The customer %s as read and as alert %s shows them differ on %s. %s"
+                         % (alert["customer_id"], alert["alert_id"], ", ".join(apart), NOTHING))
+    for name, read in (("contact history", contacts), ("file notes", notes)):
+        if not isinstance(read, dict) or read.get("customer_id") != alert["customer_id"] or "items" not in read:
+            raise SystemExit("The %s that was read is not that of %s, the customer alert %s names. %s"
+                             % (name, alert["customer_id"], alert["alert_id"], NOTHING))
+    return alert, entry, customer, contacts, notes
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    return [] if record is None or isinstance(record, bool) else [_plain(record)]
+
+
+def records(alert, entry, customer, contacts, notes):
+    """Each record a statement may rest on, by its id, as the texts it holds: the alert as the system raised it (with no
+    draft of an earlier run), each earlier alert with its closing note, the entry, the customer's record, each contact
+    and each file note."""
+    out = {alert["alert_id"]: _texts({k: v for k, v in alert.items() if k not in ("recommendations", "field_comparison", "earlier_alerts")})}
+    for x in alert["earlier_alerts"]:
+        out[x["alert_id"]] = _texts(x)
+    out[entry["entry_id"]] = _texts(entry)
+    out[customer["customer_id"]] = _texts(customer)
+    for c in contacts["items"]:
+        out[c["contact_id"]] = _texts(c)
+    for n in notes["items"]:
+        out[n["note_id"]] = _texts(n)
+    return out
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-24 also as 24 Nov 2026."""
+    return texts + [day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _figure_faults(where_said, said, where):
+    """Each figure of a sentence of the model's own that is in none of the texts given."""
+    said = re.sub(ID, " ", said)
+    found = " ".join(_with_days(where))
+    return ["%s gives the figure %s, which is found nowhere in the records it rests on" % (where_said, f)
+            for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The alert reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The alert reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The alert reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def answer_faults(answer, alert, entry, customer, contacts, notes):
+    """The agent's answer held to the records as read. Gives the checked answer and the list of faults, each a short
+    sentence: an answer that is not one JSON object, a field missing or given twice, a mark off the list, an id that is
+    not well formed or not held, a value or a quote that is not in the record it names, a figure found nowhere. It stops
+    nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    held = records(alert, entry, customer, contacts, notes)
+    aid, cid, eid = alert["alert_id"], alert["customer_id"], entry["entry_id"]
+    faults = []
+    if str(answer.get("alert", aid)).upper() != aid:
+        faults.append("the answer is about %s, not %s" % (answer.get("alert"), aid))
+    given = answer.get("fields") if isinstance(answer.get("fields"), list) else []
+    fields = {}
+    for k, f in enumerate(given, start=1):
+        f = f if isinstance(f, dict) else {}
+        name = _plain(f.get("field")).lower()
+        if name not in FIELDS:
+            faults.append("field %d is %r, which is not one of the six fields" % (k, f.get("field")))
+            continue
+        if name in fields:
+            faults.append("the field %s is given twice" % name)
+            continue
+        mark, finding = _plain(f.get("mark")).lower(), _plain(f.get("finding"))
+        mine, theirs = _plain(f.get("customer")), _plain(f.get("entry"))
+        if mark not in FIELD_MARKS:
+            faults.append("the field %s has the mark %r, which is not on the list" % (name, f.get("mark")))
+        if not finding:
+            faults.append("the field %s says nothing" % name)
+        if mine and not _is_in(mine, held[cid]):
+            faults.append("the value %r given for the customer's %s is not in %s" % (mine, name, cid))
+        if theirs and not _is_in(theirs, held[eid]):
+            faults.append("the value %r given for the entry's %s is not in %s" % (theirs, name, eid))
+        if mark in FIELD_MARKS and mark != "not on the entry" and not (mine and theirs):
+            faults.append("the field %s is marked %s and does not quote a value from both records" % (name, mark))
+        faults += _figure_faults("the finding on the %s" % name, finding, [mine, theirs] + held[cid] + held[eid])
+        fields[name] = {"field": name, "mark": mark, "customer": mine, "entry": theirs, "finding": finding}
+    for name in FIELDS:
+        if name not in fields and not any(name in x for x in faults):
+            faults.append("the answer gives no reading of the %s" % name)
+
+    def cited(kind, k, item):
+        source = _plain(item.get("source")).upper()
+        quote, finding = _plain(item.get("quote")), _plain(item.get("finding"))
+        if not re.fullmatch(ID, source):
+            faults.append("%s %d cites %r, which is not a well formed id" % (kind, k, item.get("source")))
+        elif source not in held:
+            faults.append("%s %d cites %s, which the systems did not return for %s" % (kind, k, source, aid))
+        elif not quote:
+            faults.append("%s %d quotes no words" % (kind, k))
+        elif not _is_in(quote, held[source]):
+            faults.append("the quote of %s %d is not in %s: %r" % (kind, k, source, quote))
+        if not finding:
+            faults.append("%s %d says nothing" % (kind, k))
+        elif source in held:
+            faults.extend(_figure_faults("%s %d" % (kind, k), finding, [quote] + held[source]))
+        return source, quote, finding
+
+    points = []
+    for k, p in enumerate(answer.get("points") if isinstance(answer.get("points"), list) else [], start=1):
+        p = p if isinstance(p, dict) else {}
+        bears = _plain(p.get("bears")).lower()
+        if bears not in BEARS:
+            faults.append("point %d bears %r, which is not on the list" % (k, p.get("bears")))
+        source, quote, finding = cited("point", k, p)
+        points.append({"bears": bears, "source": source, "quote": quote, "finding": finding})
+    instructions = []
+    for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        source, quote, finding = cited("instruction", k, i if isinstance(i, dict) else {})
+        instructions.append({"source": source, "quote": quote, "finding": finding})
+    for part in ("points", "instructions", "questions"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("the part %s is not a list" % part)
+    questions = [_plain(q) for q in answer.get("questions") or [] if isinstance(answer.get("questions"), list)]
+    if any(not q for q in questions):
+        faults.append("a question is empty")
+    checked = {"alert": aid, "fields": [fields[n] for n in FIELDS if n in fields], "points": points,
+               "instructions": instructions, "questions": [q for q in questions if q]}
+    return checked, faults
+
+
+def check_answer(answer, alert, entry, customer, contacts, notes, asked_for="", again=False):
+    """The agent's answer held to the records, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    alert, entry, customer, contacts, notes = checked_reads(alert, entry, customer, contacts, notes, asked_for)
+    checked, faults = answer_faults(answer, alert, entry, customer, contacts, notes)
+    if faults:
+        raise SystemExit("The alert reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, alert, entry, customer, contacts, notes, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    alert, entry, customer, contacts, notes = checked_reads(alert, entry, customer, contacts, notes, asked_for)
+    checked, faults = answer_faults(first, alert, entry, customer, contacts, notes)
+    if not faults:
+        return checked
+    return check_answer(second, alert, entry, customer, contacts, notes, asked_for, again=True)
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the alert, the marks of the fields, and the counts of the parts."""
+    checked = _loaded(checked)
+    return {"alert": checked["alert"], "marks": {f["field"]: f["mark"] for f in checked["fields"]},
+            "points": len(checked["points"]), "instructions": len(checked["instructions"]),
+            "questions": len(checked["questions"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+alert = {{n_get_screening_alert}}
+entry = {{n_get_watchlist_entry}}
+customer = {{n_get_customer}}
+contacts = {{n_list_customer_contacts}}
+notes = {{n_list_customer_file_notes}}
+first = r'''$n_alert_reader.text'''
+second = r'''$n_alert_reader_second_reading.text'''
+checked = final_answer(first, second, alert, entry, customer, contacts, notes, "$n_find_the_alert.result")
+print(json.dumps(checked_summary(checked)), end="")

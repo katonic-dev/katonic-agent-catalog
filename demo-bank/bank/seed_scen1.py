@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from .seed_base import COUNTRIES, TxnBuilder, d_ago
 from .seed_lend import installment
+from .seed_screening_text import NEW_ALERTS, REMARKS, earlier_alerts, new_entries
 
 # Monthly instalment of every loan. The values for LN-9003, LN-9005, LN-9101, LN-9102 and LN-9103 are the ones the account
 # statements and the collections calls show. LN-9002 is the debt service of LAP-8003: (18,000 interest + 60,000 principal) / 12.
@@ -184,13 +185,14 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
     wl = {}
 
     def entry(eid, category, name, dob=None, yob=None, nat=None, idn="", aliases=(), reason="", related=(),
-              place_of_birth="", address=""):
+              place_of_birth="", address="", remarks=None):
         wl[eid] = {"entry_id": eid, "list_name": LIST_NAME, "category": category, "name": name,
                    "aliases": list(aliases), "date_of_birth": dob, "year_of_birth": yob,
                    "place_of_birth": place_of_birth, "address": address,
                    "nationality": nat, "nationality_name": COUNTRIES.get(nat or "", None),
                    "id_number": idn, "listed_on": d_ago(today, 900 + len(wl) * 31),
-                   "reason": reason, "related_persons": list(related)}
+                   "reason": reason, "related_persons": list(related),
+                   "remarks": REMARKS.get(eid, "") if remarks is None else remarks}
 
     entry("WL-9001", "sanctions", "Wynn Castellano", "1962-02-02", 1962, "XB", "BRV-559120",
           reason="Simulated example: trade in restricted goods.",
@@ -223,6 +225,8 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
     for eid, cat, name, dob, nat, place, addr in fillers:
         entry(eid, cat, name, dob, int(dob[:4]), nat, f"LST-{eid[-4:]}", reason="Simulated example entry.",
               place_of_birth=place, address=addr)
+    for e in new_entries(today):  # the entries of the alerts only a reader can answer
+        entry(**e)
 
     alerts = {}
 
@@ -254,6 +258,9 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
     alert("SCR-2004", "CUS-1008", "WL-9004", 71, ["name (partly)", "year_of_birth"], 3)
     alert("SCR-2005", "CUS-1009", "WL-9005", 88, ["name (variant spelling)", "date_of_birth", "nationality"], 3)
     alert("SCR-2006", "CUS-1010", "WL-9006", 84, ["surname", "related person (spouse)"], 1, ["SCR-1991"])
+    alerts.update(earlier_alerts(today))
+    for args in NEW_ALERTS:
+        alert(*args)
     return wl, alerts
 
 

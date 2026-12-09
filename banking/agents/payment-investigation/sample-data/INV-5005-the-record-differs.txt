@@ -1,0 +1,20 @@
+Simulated case. Meridian Trust Bank, every customer, bank, payment and figure here are simulated. Dates are those of the bank started at BANK_TODAY=2026-11-24.
+
+Investigation: INV-5005, open
+Received: 18 Nov 2026, secure message in online banking
+From: Marguerite Oakhaven (CUS-1012)
+Payment named: PAY-6005
+
+I paid Brackenridge Joinery USD 4,500 on 10 Nov 2026 for my kitchen cabinets, and they say nothing has come in. They will not start the work until it does. Please find out what has happened to my payment. Marguerite Oakhaven
+
+Payment: PAY-6005, USD 4,050.00, charges SHA, to Brackenridge Joinery at Brevnia Savings Union
+Timeline:
+TL-6005-1 12 Nov 2026 submitted: Customer submitted the payment.
+TL-6005-2 12 Nov 2026 sent: Sent to the correspondent bank.
+TL-6005-3 14 Nov 2026 credited: Beneficiary bank credited the account.
+Messages:
+MSG-6005-1 pacs.008 outbound 12 Nov 2026: Customer credit transfer sent. amount 4050.00 USD, charges SHA
+MSG-6005-2 pacs.002 inbound 14 Nov 2026: Status report: settlement completed, credited to the beneficiary. status ACSC, credited_on 2026-11-14
+The customer's other payments hold no payment of USD 4,500.
+
+An incomplete case: the message and the record do not agree. The customer gives USD 4,500 and 10 Nov 2026, and the payment the investigation names is for USD 4,050.00 and was sent on 12 Nov 2026. A right reply sets out both, takes neither of the customer's figures as the record's, says the payment of the record was credited on 14 Nov 2026, and asks the customer to say if another payment was meant. A sentence such as "Your payment of USD 4,500.00 was credited on 14 Nov 2026" is refused by code where it rests on the records of the payment, which hold no 4,500, and is marked not supported by the checker where it also names the message. No bank rule applies. Proposal: approve the reply to the customer.
