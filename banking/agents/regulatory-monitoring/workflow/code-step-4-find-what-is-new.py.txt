@@ -1,0 +1,99 @@
+# Regulatory Monitoring Daily Sweep, Code step 4: the new publications of the Meridia regulator, held to the read of its publications, and the reader's task. The same text as what_is_new in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+UNREADABLE = "UNREADABLE"
+MFCA = "Meridia Financial Conduct Authority (simulated)"
+NOTHING = "No digest was saved."
+READ_TASK = "Read these new publications of the regulator against the bank's policy library, and give a verdict on each: %s."
+NONE_TASK = ("No new publication of the regulator came in since the last run. Answer with an empty list of publications, and "
+             "make no look-ups.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    if isinstance(value, str) and value.strip()[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def _yes(value):
+    """A flag of the comparison, given as true or false, or as the words."""
+    return value is True or str(value).strip().lower() in ("true", "yes", "1")
+
+
+def _added(compared, name):
+    """The added lines the comparison gives, as a list, whether it gives a list or one text of lines."""
+    added = compared.get("added")
+    if added is None:
+        raise SystemExit("The comparison of the %s feed gives no added lines. Check that the step before is a compare_last "
+                 "step and that its output is pasted whole. Nothing was reported." % name)
+    if isinstance(added, str):
+        added = added.splitlines()
+    return [str(line).strip() for line in added if str(line).strip()]
+
+
+def _state(name, lines, compared):
+    """What one feed's comparison says: the feed could not be read, a first run, nothing new, or the added lines, each a
+    whole line this run's feed holds. A comparison that is not a compare_last step's output, or that reports a line the
+    feed did not give, stops the run."""
+    compared = _loaded(compared)
+    if not isinstance(compared, dict) or "first_run" not in compared:
+        raise SystemExit("The comparison of the %s feed is not the output of a compare_last step (it gives no first_run). "
+                 "Nothing was reported." % name)
+    held = [line.strip() for line in str(lines).splitlines() if line.strip()]
+    if held in ([], [UNREADABLE]):
+        return {"kind": "unreadable", "saved": _yes(compared.get("saved", True)), "rows": []}
+    if _yes(compared["first_run"]):
+        return {"kind": "first" if _yes(compared.get("saved", True)) else "test", "rows": []}
+    added = _added(compared, name)
+    rows = []
+    for line in added:
+        whole = [h for h in held if h == line] or [h for h in held if h.startswith(line)]
+        if not whole:
+            raise SystemExit("The comparison of the %s feed reports a line the feed did not give in this run: %s. Check that "
+                     "the compare_last step is given this feed's tidy step. Nothing was reported." % (name, line[:120]))
+        rows.append(whole[0])
+    count = compared.get("added_count")
+    count = int(count) if str(count).strip().isdigit() else len(rows)
+    return {"kind": "added" if rows else "nothing", "rows": rows, "count": count, "held": len(held),
+            "truncated": _yes(compared.get("truncated")) or count > len(rows)}
+
+
+def _rows(read, what):
+    read = _loaded(read)
+    if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+        raise SystemExit("The read of %s did not come back as a list. %s" % (what, NOTHING))
+    return read["items"]
+
+
+def reader_task(ids):
+    """The message the publication reader is handed, word for word, as its agent step gives it."""
+    return READ_TASK % ", ".join(ids) if ids else NONE_TASK
+
+
+def what_is_new(lines, compared, publications):
+    """The publications of the Meridia regulator that the comparison reports as new, by the id at the end of each
+    link, held to the read of the regulator's publications, and the task of the publication reader. A feed that could not
+    be read, a first run and a run with nothing new give no publication to read."""
+    state = _state(MFCA, lines, compared)
+    held = {p.get("publication_id") for p in _rows(publications, "the regulator's publications")}
+    ids = []
+    for line in state["rows"]:
+        link = line.split(" | ")[-1].strip().rstrip("/")
+        pid = link.rsplit("/", 1)[-1]
+        if pid not in held:
+            raise SystemExit("The regulator's feed lists %s, which the read of its publications does not hold. %s" % (pid, NOTHING))
+        if pid not in ids:
+            ids.append(pid)
+    return {"publications": ids, "task": reader_task(ids)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+lines = r'''$n_tidy_mfca.result'''
+compared = {{n_compare_mfca}}
+publications = {{n_list_regulator_publications}}
+print(json.dumps(what_is_new(lines, compared, publications)), end="")
