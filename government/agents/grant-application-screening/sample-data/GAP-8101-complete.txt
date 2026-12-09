@@ -1,0 +1,82 @@
+Simulated grant application. Port Ilvane Municipality, every organisation, resident, premises and figure here are simulated.
+
+Grant application: GAP-8101
+Round: GRD-84
+Applicant: BUS-2111 Saltmarsh Community Trust
+Project: Marsh Road community garden
+Sites: PRM-1161, land behind 6 Marsh Road, Saltmarsh
+Planned dates on the form: 1 Mar 2027 to 29 Nov 2027
+Project cost: USD 30,000.00
+Amount applied for: USD 24,000.00
+Match funding on the form: the trust's own funds, USD 6,000.00
+Submitted: 24 Nov 2026 at 11:30
+
+==== GAD-8101-1: Project proposal
+
+PROJECT PROPOSAL
+
+Project: Marsh Road community garden
+Applicant: Saltmarsh Community Trust
+Fund: Port Ilvane Community and Environment Fund, round GRD-84
+
+What we will do: A community garden with raised beds and a water supply on the land behind 6 Marsh Road, run by volunteers.
+The garden is for the residents of Saltmarsh, and most of all for the families of Marsh Road who have no garden of their own.
+The project takes place at land behind 6 Marsh Road, Saltmarsh, Port Ilvane.
+The project starts on 1 March 2027 and ends on 29 November 2027.
+Volunteers of Saltmarsh Community Trust run the project, with help from the people it is for.
+We will tell the fund how the project went in a report at its end.
+
+==== GAD-8101-2: Budget
+
+PROJECT BUDGET
+
+Project: Marsh Road community garden
+Applicant: Saltmarsh Community Trust
+
+Costs
+Landscaping: USD 14,500.00
+Raised beds and tools: USD 6,200.00
+Water supply: USD 4,300.00
+Volunteer coordinator: USD 5,000.00
+Total project cost: USD 30,000.00
+
+Of this, the fund is asked for USD 24,000.00 and the match funding gives USD 6,000.00.
+
+==== GAD-8101-3: Match funding letter
+
+LETTER CONFIRMING MATCH FUNDING
+
+From: the treasurer of Saltmarsh Community Trust
+To: Port Ilvane Municipality, grants team
+Date: 18 November 2026
+Project: Marsh Road community garden
+
+I confirm that Saltmarsh Community Trust will put USD 6,000.00 from the trust's own funds towards the project.
+The money is held in the bank account of Saltmarsh Community Trust and is set aside for the project.
+It is not subject to any condition.
+
+Signed: the treasurer, for Saltmarsh Community Trust
+
+==== GAD-8101-4: Governing document
+
+CONSTITUTION
+
+Name: Saltmarsh Community Trust
+Legal form: registered charity
+Objects: To create and care for green spaces in Saltmarsh for the benefit of its residents.
+Adopted: 23 January 2023
+
+The members elect a committee each year. The committee appoints a chair, a secretary and a treasurer.
+No income or property of Saltmarsh Community Trust is paid to its members, except to repay costs they have met for it.
+
+==== GAD-8101-5: Accounts summary
+
+SUMMARY OF THE LATEST ACCOUNTS
+
+Name: Saltmarsh Community Trust
+Year ended: 31 March 2026
+Income: USD 46,000.00
+Expenditure: USD 41,400.00
+Reserves at the year end: USD 12,000.00
+
+The accounts were examined by an independent examiner, who reported no matter of concern.
