@@ -28,12 +28,14 @@ needs:
   - id: customer-records
     kind: api
     required: true
-    label: The bank's customer records, to find a customer, read their accounts, transactions and contacts, and save a draft note
+    label: The bank's customer records, to find a customer, read their accounts, transactions and contacts, work out the sums of the fees on an account, check the passages a reply cites, and save a draft note
     operations:
       - search_customers
       - list_customer_accounts
       - list_account_transactions
       - list_customer_contacts
+      - work_out_account_fees
+      - check_cited_passages
       - add_contact_note
   - id: document-store-server
     kind: server
@@ -50,7 +52,10 @@ stops_for_a_person:
 
 # Adding a contact note is a draft note on the customer's contact history,
 # kept with its author, a time and a version number. It sends nothing and
-# changes nothing else.
+# changes nothing else. The bank refuses the note when a passage it cites is
+# not in its source letter for letter, an id is not one of the customer's
+# records, or a fee sum differs from what the bank works out. The fee sums and
+# the check of cited passages only read, so they are not listed here.
 changes:
   - {tool: add_contact_note, waits_for_approval: false}
 

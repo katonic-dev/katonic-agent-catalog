@@ -16,8 +16,8 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 |---|---|---|---|---|
 | | **Financial crime** | | | |
 | 1 | [Sanctions Alert Review](agents/sanctions-alert-review/README.md) | Reads the alert, the list entry and the notes around them, quotes what bears on the match, and recommends clear or escalate by the bank's rule | Model-led workflow, event-triggered | Sanctions desk |
-| 2 | [AML Investigation](agents/aml-investigation/README.md) | Builds the case file for a transaction-monitoring alert and drafts the narrative | Autonomous | Investigations desk |
-| 3 | [Adverse Media Screening](agents/adverse-media-screening/README.md) | Searches the sources the bank names and summarises what it finds, each point with its link | Autonomous | Returns its summary to whoever asked |
+| 2 | [AML Investigation](agents/aml-investigation/README.md) | Builds the case file for a transaction-monitoring alert and drafts the narrative. The system does the sums and the save checks every amount and quoted note | Autonomous | Investigations desk |
+| 3 | [Adverse Media Screening](agents/adverse-media-screening/README.md) | Searches the sources the bank names and summarises what it finds. The save checks every quote and refuses a match that rests on the name alone | Autonomous | Returns its summary to whoever asked |
 | 4 | [Fraud Case Summary](agents/fraud-case-summary/README.md) | Reads a fraud case, the notes and the payments, chooses follow-up reads where they conflict, and drafts the case account, each point with its record. Code chooses the recommendation by the bank's rule | Model-led workflow, event-triggered | Fraud desk |
 | | **Onboarding and know your customer** | | | |
 | 5 | [Customer Onboarding](agents/customer-onboarding/README.md) | Reads an applicant's identity document and proof of address as documents, screens every name the applicant has used, says whether occupation and source of funds fit the product, and prepares the account opening file | Model-led workflow, event-triggered | Onboarding and review desk |
@@ -29,7 +29,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 10 | [Loan Document Verification](agents/loan-document-verification/README.md) | Reads every document of an approved loan against the approved terms and writes each difference with its clause and its words. The lending system does the sums | Model-led workflow, API | Lending desk |
 | 11 | [Collections Call Review](agents/collections-call-review/README.md) | Reads a collections call against the conduct rules, the arrears, earlier calls and earlier promises, and writes each finding with its turns and records | Model-led workflow, scheduled | Sent to the supervisor |
 | | **Customer service** | | | |
-| 12 | [Banking Support](agents/banking-support/README.md) | Drafts the reply to a customer's question from the bank's documents and the customer's own records | Conversational, acting | Chat |
+| 12 | [Banking Support](agents/banking-support/README.md) | Drafts the reply to a customer's question from the bank's documents and the customer's own records. Fee sums come from the bank and every cited passage is checked | Conversational, acting | Chat |
 | 13 | [Card Servicing](agents/card-servicing/README.md) | For a member of staff on a call: card status, recent transactions and open disputes, and the block, replacement or dispute request prepared | Conversational, acting | Card servicing screen |
 | 14 | [Complaint Handling](agents/complaint-handling/README.md) | Reads a complaint as it was received, checks each matter against the customer's records, and drafts the response sentence by sentence, each with its source. A third agent checks every sentence | Model-led workflow, event-triggered | Complaints desk |
 | | **Payments operations** | | | |
@@ -45,15 +45,15 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 21 | [Management Reporting](agents/management-reporting/README.md) | Answers questions on the finance warehouse in plain language, shows the query it ran, and drafts the commentary | Conversational, answering | Chat |
 | 22 | [Client Meeting Brief](agents/client-meeting-brief/README.md) | Reads the meeting, the client's records and the press, chooses which articles to read and whether to search under another name, and writes the news and the care points, each with its sentence. The system gives the figures | Model-led workflow, scheduled | Sent to the relationship manager |
 | | **Technology** | | | |
-| 23 | [Incident Response](agents/incident-response/README.md) | Gathers the dashboards, metrics and recent changes for an incident and drafts the first assessment | Multi-agent, manager | Posted on the incident ticket |
-| 24 | [Legacy System Explainer](agents/legacy-system-explainer/README.md) | Explains the tables, keys and stored procedures of an old system and drafts the documentation nobody wrote | Conversational, answering | Chat |
-| 28 | [Post-Incident Review](agents/post-incident-review/README.md) | Investigates a closed incident across the connected systems and drafts the root cause and the review | Autonomous | Deployed app |
-| 29 | [Mainframe Modernisation](agents/mainframe-modernisation/README.md) | Converts a batch of legacy code in stages for an engineer to review | Multi-agent, pipeline | Deployed app |
+| 23 | [Incident Response](agents/incident-response/README.md) | Gathers the dashboards, metrics and recent changes for an incident and drafts the first assessment. The save checks every id, figure and quote | Multi-agent, manager | Posted on the incident ticket |
+| 24 | [Legacy System Explainer](agents/legacy-system-explainer/README.md) | Explains the tables, keys and stored procedures of an old system and drafts the documentation nobody wrote. Every quoted line is checked against the source | Conversational, answering | Chat |
+| 28 | [Post-Incident Review](agents/post-incident-review/README.md) | Investigates a closed incident across the connected systems and drafts the root cause and the review. Durations come from the system and the save checks times and quotes | Autonomous | Deployed app |
+| 29 | [Mainframe Modernisation](agents/mainframe-modernisation/README.md) | A rule reader, a test writer and a converter turn one legacy program into Python, and the legacy system runs the code against the tests and the recorded job runs | Model-led workflow, pipeline | Deployed app |
 | | **Pensions and funds** | | | |
 | 25 | [Member Fund Assistant](agents/member-fund-assistant/README.md) | Answers a member's questions about funds and their own holdings, with every figure taken from the fund fact sheets | Conversational, answering | Chat |
 | 26 | [Contribution and Transfer Processing](agents/contribution-and-transfer-processing/README.md) | Code applies the batch rules. A reader reads a transfer form or a batch's covering note, chooses the member look-ups and says what needs a person | Model-led workflow, event-triggered | Batch report, failed forms to a person |
 | | **Capital markets** | | | |
-| 30 | [Equity Research Report](agents/equity-research-report/README.md) | Reads filings and market data and drafts an equity research report for an analyst | Autonomous | Research desk |
+| 30 | [Equity Research Report](agents/equity-research-report/README.md) | Reads filings and market data and drafts an equity research report for an analyst. Ratios come from the research system and the save checks every figure and quote | Autonomous | Research desk |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 
