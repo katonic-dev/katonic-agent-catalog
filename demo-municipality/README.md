@@ -85,6 +85,14 @@ Where a public standard has words for the records, the systems use them: Open311
 - The right answers of the twelve messages are kept with the seed (`seed_cases_inbox.right_answers`) and served by no operation.
 - Arrival: `inbound-message` (MSG-7170 onwards, three rotating templates).
 
+### Cases: review files
+
+- `get_review_file` gives a file's cover and the list of its pages with no text; `get_review_page` and `read_review_pages` give the text as filed. None of them marks a page or says whether it belongs on the file.
+- `work_out_review_figures` takes the events a reader found, each with its page and the date as the page writes it, and gives each date read, the events in date order, the day the request counts as received, the due date 20 working days after, the working days left, the gaps the records team logged, the registry's flag and every id not held. It reads only.
+- The save is a draft; it refuses a page the file does not hold and a quote that is not on a page the row cites. Nothing is decided.
+- The right answers of the six files are kept with the seed (`seed_cases_review.right_answers`) and served by no operation.
+- Arrival: `review-file-ready` (RVF-9470 onwards, three rotating templates).
+
 ### Benefits
 
 - `get_assistance_assessment` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_assistance_application` gives the application as received.
@@ -208,6 +216,7 @@ These routes need the key.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.

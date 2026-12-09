@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-582 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+583 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 30 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 31 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -160,11 +160,12 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-30 agents and 281 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+31 agents and 291 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [Benefit Eligibility Assessment](../government/agents/benefit-eligibility-assessment/README.md) | Citizen services | Reads the evidence of a hardship assistance application in its own words, payslips, bank statements, the tenancy agreement, the identity card and a guardian's letter, and checks the application against the eligibility rules EL-1 to EL-9, one row for each rule with the finding and the records and words it rests on. | Workflow, event-triggered |
+| [Case File Summary](../government/agents/case-file-summary/README.md) | Citizen services | Reads the whole file of a request for review, fifteen to twenty-five pages from many hands, and writes the summary the reviewing officer starts from. | Workflow, event-triggered |
 | [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, reads the resident's letters and the records and drafts the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. | Workflow, event-triggered |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, prepares the yearly complaints performance and learning report from the complaints register. | Workflow, acting |
