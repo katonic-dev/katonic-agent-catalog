@@ -1,0 +1,91 @@
+Simulated loan application. Meridian Trust Bank, every customer, loan, document and figure here are simulated.
+
+Loan application: LAP-8007
+Applicant: CUS-1022 Copperfield Import Traders Ltd
+Loan: small business loan of USD 150,000 over 60 months, at an indicative 9.75 percent
+Indicative monthly instalment: 3,168.64
+Purpose on the form: Repay the company's loan from Aldoria Commerce Bank
+Policy: MTB-POL-031
+Received: 2026-11-19
+
+==== DOC-8701: Company registration certificate (extract)
+
+Copperfield Import Traders Ltd. Registration number XM-REG-007154. Registered in Meridia. Status: active.
+
+==== DOC-8702: Financial statements, two years
+
+COPPERFIELD IMPORT TRADERS LTD. Financial statements, two years, USD
+
+INCOME STATEMENT                  Year -1  Latest year
+Revenue                         2,050,000    2,210,000
+Cost of sales                   1,780,000    1,920,000
+Gross profit                      270,000      290,000
+Other income                            0            0
+Operating expenses                190,000      205,000
+EBITDA                             80,000       85,000
+Depreciation                       10,000       10,000
+EBIT                               70,000       75,000
+Interest expense                        0            0
+Profit before tax                  70,000       75,000
+Tax (25 percent)                   17,500       18,750
+Net income                         52,500       56,250
+Dividends paid                     20,000       26,250
+
+BALANCE SHEET (year end)          Year -1  Latest year
+Cash                               70,000       90,000
+Trade receivables                 240,000      260,000
+Inventory                         290,000      310,000
+Total current assets              600,000      660,000
+Non-current assets (net)           55,000       60,000
+Total assets                      655,000      720,000
+Trade payables                    450,000      480,000
+Current portion of long-term debt             0            0
+Accruals                           35,000       40,000
+Total current liabilities         485,000      520,000
+Long-term debt                          0            0
+Total liabilities                 485,000      520,000
+Total equity                      170,000      200,000
+
+NOTES TO THE ACCOUNTS
+1. Basis of preparation. The accounts are prepared on a going concern basis. The accounts of Year -2 were prepared by a former accountant and are not included.
+2. Borrowings. The company has no borrowings from any bank or other lender.
+3. Suppliers. Most goods are bought from makers in Aldoria and Kharnovia and shipped through a freight agent.
+
+==== DOC-8703: Business bank statements, six months (monthly totals)
+
+ACCOUNT ACC-1022-01, monthly totals
+Month    Credits        Debits
+Month -6  178,200.00    176,900.00
+Month -5  190,400.00    185,300.00
+Month -4  171,900.00    174,800.00
+Month -3  188,300.00    183,900.00
+Month -2  183,600.00    181,700.00
+Month -1  192,100.00    186,400.00
+
+==== DOC-8704: Latest tax return
+
+TAX RETURN, latest year
+Taxpayer: Copperfield Import Traders Ltd
+Turnover: 2,210,000
+Profit before tax in the accounts: 75,000
+Adjustments: none
+Taxable profit 75,000. Tax due 18,750. Paid in full.
+
+==== DOC-8705: Declaration of ultimate owners
+
+DECLARATION OF ULTIMATE OWNERS
+Company: Copperfield Import Traders Ltd
+Owners: Bartholomew Copperfield 70 percent, Orrin Vale 30 percent.
+Directors: Bartholomew Copperfield and Orrin Vale.
+No other owner holds 5 percent or more.
+
+==== DOC-8706: Identity documents of the directors (extract)
+
+Director 1: Bartholomew Copperfield, ID extract on file, valid. Director 2: Orrin Vale, ID extract on file, valid.
+
+==== DOC-8707: Statement of the loan's purpose, from the applicant
+
+STATEMENT OF PURPOSE
+From: Copperfield Import Traders Ltd
+We ask for USD 150,000 to repay in full the loan the company owes Aldoria Commerce Bank, which carries a higher rate.
+Signed by Bartholomew Copperfield, director.
