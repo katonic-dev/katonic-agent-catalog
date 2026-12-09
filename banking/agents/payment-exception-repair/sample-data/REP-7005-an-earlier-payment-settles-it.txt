@@ -1,0 +1,19 @@
+Simulated case. Meridian Trust Bank, every customer, bank, payment and figure here are simulated. Dates are those of the bank started at BANK_TODAY=2026-11-24.
+
+Repair item: REP-7005, held since 23 Nov 2026
+Payment held: PAY-6105, USD 5,640.00, from Lanternfish Logistics Ltd (CUS-1019), account ACC-1019-01
+Beneficiary as held: Quillon Harbour Chandlery, Tessaly Mutual Bank (TESLXTT1), IBAN XT43TESL61000880005412
+Rule that stopped it: MTB-PAY-RULE-101, reason code AC01
+Held message: MSG-6105-1, pacs.008, outbound (held)
+
+The instruction as the customer gave it (online banking payment form, received 23 Nov 2026):
+Quillon Harbour Chandlery, invoice QHC-2290, fuel filters and hoses for the vans. USD 5,640.00 to account XT43TESL61000880005412, Tessaly Mutual Bank. Fleet office, Lanternfish Logistics Ltd
+
+The rule: A payment whose beneficiary IBAN fails the mod-97 check must not be sent. It is held for repair. The IBAN may be corrected only from a verified earlier payment to the same beneficiary (same name and same bank), or from a written confirmation by the customer. A guessed correction is not allowed.
+
+Payments to the name Quillon Harbour Chandlery:
+PAY-6105 CUS-1019 held, 23 Nov 2026, IBAN XT43TESL61000880005412 (the held payment)
+PAY-6053 CUS-1013 credited, sent 29 Oct 2026, IBAN XT06TESL61000880009931, reference Mooring lines
+PAY-6052 CUS-1019 credited, sent 17 Oct 2026, IBAN XT43TESL61000880004512, reference Invoice QHC-2141 van tyres
+
+A complete case: the records settle the value. The held IBAN fails the check digits: the digits 45 were typed as 54. PAY-6052 is the same customer's credited payment to the same name at the same bank, and its IBAN XT43TESL61000880004512 passes the check. PAY-6053 is another customer's payment to another account and is not a source; the held PAY-6105 is not a source either. A right proposal replaces XT43TESL61000880005412 with XT43TESL61000880004512 on PAY-6105, rule MTB-PAY-RULE-101, source PAY-6052. A proposal that takes the IBAN of PAY-6053 is refused by code. Proposal: approve the repair. The payment stays held until a person releases it.
