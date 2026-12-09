@@ -10,8 +10,8 @@ written from three things that are already in the agent's folder, so it cannot d
 
 A step of the kind Agent hands part of the job to a published chat agent, the model agent whose instructions are the
 folder's instructions.md. Its row in the table gives the message it is handed, as "message `...`", and may give a
-timeout as "timeout N seconds". Where a pack names a folder of step specs (agent_specs) and the agent has a spec there,
-the spec's agent node of the same title gives the message, the name shown on the step and the timeout, and a table that
+timeout as "timeout N seconds". Where a pack names a folder of step specs (agent_specs, or spec, which gives every
+step) and the agent has a spec there, the spec's agent node of the same title gives the message, the name shown on the step and the timeout, and a table that
 gives another message is a fault. The canvas carries a placeholder for the agent's id: the id of the published agent,
 picked on your own cluster. A later step reads the agent's reply as $<the agent step>.text.
 
@@ -334,8 +334,8 @@ def build(pack, agent, bodies):
         return result_of(output[0]) if output else ""
 
     specs_of_agents = None
-    if conf["agent_specs"]:
-        spec_path = REPO / conf["agent_specs"] / f"{agent}.yaml"
+    if conf["agent_specs"] or conf["spec"]:  # a pack's spec of every step gives its agent nodes too
+        spec_path = REPO / (conf["agent_specs"] or conf["spec"]) / f"{agent}.yaml"
         if spec_path.is_file():
             specs_of_agents = {n["title"]: n for n in yaml.safe_load(spec_path.read_text(encoding="utf-8"))["nodes"]
                                if n.get("kind") == "agent"}
