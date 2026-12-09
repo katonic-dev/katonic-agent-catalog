@@ -1,0 +1,47 @@
+# Collections Call Review, Code step 2: check the read of the call and the rules, and print the customer to read for. The same text as plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+RULE_IDS = ("CR-01", "CR-02", "CR-03", "CR-04", "CR-05", "CR-06", "CR-07")
+CALL_KEYS = ("call_id", "date", "started_at", "customer_id", "customer", "loan_id", "loan", "arrears", "staff", "transcript", "status")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_call(call, rules, asked_for=""):
+    """The read of the call and of the conduct rules, held to the call asked for and to the parts the review is written
+    from. A call already reviewed, or a rule whose text no longer gives the hours code applies, stops the run. Gives the
+    call and the rules by id."""
+    call, rules = _loaded(call), _loaded(rules)
+    if not isinstance(call, dict) or not call.get("call_id"):
+        raise SystemExit("The read of the call did not come back as one call. %s" % NOTHING)
+    if asked_for and call["call_id"] != asked_for:
+        raise SystemExit("The message names %s and the call that was read is %s. %s" % (asked_for, call["call_id"], NOTHING))
+    missing = [k for k in CALL_KEYS if not call.get(k)]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (call["call_id"], ", ".join(missing), NOTHING))
+    if call["status"] != "unreviewed":
+        raise SystemExit("%s is already %s. A review is saved only on an unreviewed call. %s" % (call["call_id"], call["status"], NOTHING))
+    items = rules.get("items") if isinstance(rules, dict) else None
+    by_id = {r.get("rule_id"): r for r in items or [] if isinstance(r, dict)}
+    lacking = [r for r in RULE_IDS if r not in by_id]
+    if lacking:
+        raise SystemExit("The conduct rules that were read lack %s. %s" % (", ".join(lacking), NOTHING))
+    if "08:00" not in by_id["CR-04"].get("text", "") or "20:00" not in by_id["CR-04"].get("text", ""):
+        raise SystemExit("The text of CR-04 no longer gives the hours 08:00 and 20:00 that code applies. %s" % NOTHING)
+    return call, by_id
+
+
+def plan(call, rules, asked_for=""):
+    """What the reads of the earlier calls and the promises are given: the call's customer."""
+    return {"customer_id": checked_call(call, rules, asked_for)[0]["customer_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+call = {{n_get_collections_call}}
+rules = {{n_get_conduct_rules}}
+print(json.dumps(plan(call, rules, "$n_find_the_call.result")), end="")

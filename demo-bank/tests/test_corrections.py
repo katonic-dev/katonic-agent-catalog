@@ -239,7 +239,7 @@ def test_every_individual_customer_and_every_list_entry_has_both_fields(store):
         assert c["place_of_birth"].count(",") == 1 and c["address"], c["customer_id"]
     assert not any("place_of_birth" in c for c in d["customers"].values() if c["type"] == "business")
     entries = list(d["watchlist"].values())
-    assert len(entries) == 19
+    assert len(entries) == 20
     for e in entries:
         assert "place_of_birth" in e and "address" in e, e["entry_id"]
     assert sum(1 for e in entries if not e["address"]) >= 3 and sum(1 for e in entries if not e["place_of_birth"]) >= 1
@@ -614,7 +614,7 @@ def test_readme_describes_the_platform_steps_and_the_new_operations():
     assert "`demo-bank/main.py`" in section and "`<the app's address>/cards/openapi.json`" in section
     assert "What was proven" not in section and "registering a system's mcp address" in section.lower()
     assert "BANK_API_KEY" in section and "`/health`" in section and "X-API-Key" in section
-    assert "186 operations" in text and "148 operations" not in text and "`monitoring-alert`" in text
+    assert "198 operations" in text and "148 operations" not in text and "`monitoring-alert`" in text
     assert re.search(r"\| aml \|[^\n]*\| 9 \|", text) and re.search(r"\| recon \|[^\n]*\| 11 \|", text)
     assert "save_alert_investigation" in text and "search_ledger_entries" in text
 
