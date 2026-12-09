@@ -1,6 +1,6 @@
-# AI agents for government: 30 examples with tests
+# AI agents for government: 31 examples with tests
 
-Thirty AI agent examples for a city authority or government agency: building permit review, licence (license) applications, benefit eligibility, citizen case triage, grant screening, information requests, tender evaluation, council papers and more.
+Thirty-one AI agent examples for a city authority or government agency: building permit review, licence (license) applications, benefit eligibility, citizen case triage, grant screening, information requests, tender evaluation, council papers and more.
 
 A starter pack: a city authority or a government department can build them on the Katonic platform, and the three desks people use them through. They are specified against one simulated authority, Port Ilvane Municipality: the city authority of the harbour city of the simulated country Meridia. It licenses businesses, controls building, inspects premises, answers residents, pays hardship assistance, runs a grant fund, buys works, goods and services, prepares its committee papers, consults the public, hears parking appeals, keeps a housing register, sets its budget and keeps its records.
 
@@ -39,6 +39,7 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 13 | [Service and Policy Q&A](agents/service-and-policy-qa/) | Answers a question about the authority's services from the numbered sections of the service guide, with the section cited, and says when the guide is silent or disagrees | Conversational, answering | Chat |
 | 14 | [Council Complaints Annual Report](agents/council-complaints-annual-report/) | Prepares the yearly complaints report of a year, counts only: answers in time against the target, outcomes, by service, the ombudsman and changes made | Workflow, acting | Work Room, Automations |
 | 15 | [Ombudsman Enquiry Response Pack](agents/ombudsman-enquiry-response-pack/) | Prepares the response pack for an ombudsman's enquiry: the chronology of the complaint, each stage against the complaint rules' time, and the documents asked for, held or not | Workflow, acting | Work Room, Automations |
+| 31 | [Case File Summary](agents/case-file-summary/) | Reads the whole file of a request for review and writes the summary the reviewing officer starts from: the ask and the decision, the events in date order, each point with what the file shows, pages that disagree or look misfiled, what is not held, signs of a vulnerable resident or of danger, each line tied to its page, with the deadline and the gaps the system works out | Workflow, event-triggered, model-led | Work Room, Automations |
 | | **Grants and procurement** | | | |
 | 16 | [Grant Application Screening](agents/grant-application-screening/) | Reads the proposal, the budget and the other documents of a grant application in their own words and screens it criterion by criterion, with the sums and dates the system works out and the earlier grant reports owed | Workflow, scheduled, model-led | Grants and procurement desk |
 | 17 | [Tender Evaluation Support](agents/tender-evaluation-support/) | Sets out the bids of a tender against the published criteria, with the weighted scores the system works out, missing documents, abnormally low prices and the evaluators' spread | Workflow, API | Grants and procurement desk |
