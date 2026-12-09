@@ -55,6 +55,7 @@ def test_new_openapi_documents_are_valid_and_plain(client):
 
 def test_operation_ids_per_new_system_and_total(client):
     expected = {"fraud": {"list_fraud_cases", "get_fraud_case", "get_fraud_rule", "list_fraud_case_card_payments",
+                          "read_fraud_case", "list_customer_fraud_cases", "list_customer_devices", "work_out_fraud_case_figures",
                           "save_fraud_case_summary", "decide_fraud_case"},
                 "recon": {"list_reconciliation_breaks", "get_reconciliation_break", "get_reconciliation_rule",
                           "propose_break_resolution", "post_break_resolution", "get_ledger_entry", "get_statement_entry",
@@ -71,7 +72,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 85
+    assert len(seen) == len(set(seen)) == 89
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -109,7 +110,7 @@ def test_new_data_links_to_existing_records(store):
         for eid in ids:
             e = d["recon_ledger"].get(eid) or d["recon_statement"][eid]
             assert e["account_id"] == b["account_id"]
-    assert store.counts()["open_fraud_cases"] == 4 and store.counts()["open_reconciliation_breaks"] == 10
+    assert store.counts()["open_fraud_cases"] == 9 and store.counts()["open_reconciliation_breaks"] == 10
     assert store.counts()["news_articles"] == 25 and store.counts()["regulator_publications"] == 6
 
 
@@ -173,9 +174,9 @@ def test_fraud_case_4_subscription_belongs_with_disputes(client):
 
 
 def test_fraud_list_and_rule(client):
-    assert get(client, "/fraud/cases")["count"] == 6
+    assert get(client, "/fraud/cases")["count"] == 11
     ids = {x["case_id"] for x in get(client, "/fraud/cases?status=open")["items"]}
-    assert ids == {"FRD-3001", "FRD-3002", "FRD-3003", "FRD-3004"}
+    assert ids == {"FRD-3001", "FRD-3002", "FRD-3003", "FRD-3004", "FRD-3005", "FRD-3006", "FRD-3007", "FRD-3008", "FRD-3009"}
     assert {x["case_id"] for x in get(client, "/fraud/cases?status=decided")["items"]} == {"FRD-2901", "FRD-2902"}
     assert get(client, "/fraud/rules/FRD-RULE-002")["text"]
     assert client.get("/fraud/rules/FRD-RULE-999", headers=H).status_code == 404
@@ -219,8 +220,8 @@ def test_fraud_decisions_change_things_and_refuse_a_second_time(client, store):
 
     post(client, "/fraud/cases/FRD-3004/decision", {"decision": "release", "decided_by": "A. Reviewer", "note": "A dispute."})
     assert store.data["cards"]["CRD-2006"]["status"] == "active"
-    assert get(client, "/fraud/cases?status=open")["count"] == 0
-    assert get(client, "/admin/state")["counts"]["open_fraud_cases"] == 0
+    assert get(client, "/fraud/cases?status=open")["count"] == 5
+    assert get(client, "/admin/state")["counts"]["open_fraud_cases"] == 5
 
 
 # ---------------------------------------------------------------- recon scenarios
@@ -604,7 +605,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(date.fromisoformat(TODAY))
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_fraud_cases"] == 4 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 10
+    assert counts["open_fraud_cases"] == 9 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 10
     assert len(feed_items(client)[2]) == 6
 
 
@@ -621,4 +622,4 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
         saved["data"].pop(k)
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
-    assert again.get("/fraud/cases", headers=H).json()["count"] == 6 and again.get("/regulator/feed.xml").status_code == 200
+    assert again.get("/fraud/cases", headers=H).json()["count"] == 11 and again.get("/regulator/feed.xml").status_code == 200

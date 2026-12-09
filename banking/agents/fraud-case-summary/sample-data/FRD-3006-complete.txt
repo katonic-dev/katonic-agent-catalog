@@ -1,0 +1,33 @@
+Simulated fraud case. Meridian Trust Bank, its customers, its cards and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Fraud case: FRD-3006, opened on 23 Nov 2026 after a customer report, priority high, open
+Rule: FRD-RULE-004, Customer reports a card charge as fraud
+Customer: Wynne Castellane (CUS-1005)
+Card: CRD-2005, ending 3382
+
+The flagged payment
+CTX-2005-T03: 23 Nov 2026, 14:09, USD 1,284.00, Brightwell Electronics Online, Hartsfell, Quenmark (XQ), online, card not present
+
+How it was made
+Channel: online card payment. Card present: no. Merchant country: Quenmark (XQ). Connection from: Quenmark (XQ). Device seen before: no. 3-D Secure: not used.
+
+The card's latest other payments
+CTX-2005-T01: 21 Nov 2026, 19:20, USD 64.50, Velmora Night Market, Velmora, Aldoria (XA), chip, card present
+CTX-2005-T02: 23 Nov 2026, 14:02, USD 38.90, Quayside Bakery, Velmora, Aldoria (XA), chip, card present
+Before those, chip payments in Meridia, card present, the latest CTX-2005-017 on 19 Nov 2026 at Marlow Reach Grocers.
+
+The notes on the case
+FN-3006-1 (Fraud monitoring, 23 Nov 2026): The customer's travel notice, recorded by the contact centre on 18 Nov 2026, says she is in Velmora, Aldoria, from 20 Nov 2026 to 28 Nov 2026.
+FN-3006-2 (Contact centre, 23 Nov 2026): Customer phoned at 16:45 from Velmora. She says she bought bread at Quayside Bakery at about 14:00 with her card. She says she did not buy anything from Brightwell Electronics Online and has never heard of it. The card is with her.
+
+The devices on the profile
+DEV-9E215: Meridia Pay app on a phone, first seen 1 Aug 2025, last sign-in 23 Nov 2026, 16:40, from Aldoria (XA), fingerprint.
+
+The fraud system's figures
+The one payment named, CTX-2005-T03, is USD 1,284.00.
+The card's nearest other payment before CTX-2005-T03 is CTX-2005-T02, USD 38.90 at Quayside Bakery, Velmora (XA), card present, 7 minutes earlier.
+
+Contact history: none recorded. Earlier fraud cases: none.
+
+A complete case. The records settle the reading. The travel notice places her in Velmora, Aldoria, and the card was used there in person 7 minutes before the online payment in Quenmark, on a device not seen before and with no 3-D Secure. The travel notice does not tell toward a genuine payment: the flagged payment was not made where she is. A right reading marks her statement in FN-3006-2 toward fraud and the travel notice and the bakery payment unclear. Recommendation: refund, which refunds the card payment and blocks the card. The fraud analyst decides.

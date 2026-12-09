@@ -4,7 +4,7 @@ from datetime import datetime
 from decimal import Decimal
 
 CASE_ID = r"(?<!earlier fraud case, )(?<!earlier fraud case )\bFRD-\d{4}\b"
-NOTHING = "Nothing was prepared or saved."
+NOTHING = "Nothing was saved."
 
 
 def find_case_id(message):
@@ -17,6 +17,7 @@ def find_case_id(message):
     return found[0]
 
 
-# The run's message and the form's field case_id both reach this step: read both.
+# The message and the form's field case_id reach the step in the two placeholders below: read both. A desk's
+# message runs over many lines, so no placeholder is written in a comment.
 message = r'''$trigger.message $trigger.case_id'''
 print(find_case_id(message), end="")
