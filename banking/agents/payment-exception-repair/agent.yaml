@@ -3,10 +3,12 @@ name: Payment Exception Repair
 pack: banking
 area: Payments operations
 summary: >
-  Reads a payment held in the repair queue and the reason it stopped, and
-  proposes the correction with the rule it relied on and the record the
-  corrected value came from. An operator approves every repair. It releases
-  nothing.
+  Reads a payment held in the repair queue, the instruction as the customer
+  gave it and the bank rule that stopped it, chooses how to find the corrected
+  value, and proposes the repair with the record the value came from and its
+  words. Where the records do not settle a value it proposes none and asks the
+  operator or the customer. Code checks every IBAN, BIC and quote against the
+  records. An operator approves every repair. It releases nothing.
 
 type: workflow
 form: event-triggered
@@ -17,43 +19,64 @@ application: Payments desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# Built as the fixed steps of workflow/ (see workflow/README.md). The desk, or
-# the workflow's trigger, sends one message with the repair item's id. The read
-# of the repair item holds the rule that stopped the payment with its text and
-# the whole payment, so no step reads the rule by itself: get_payment_rule is
-# not listed, as a developer would look for the step that calls it. The other
-# reads search the payments by the beneficiary's name and by the account, read
-# the payment the value comes from in full, check the IBAN and look the bank up
-# in the directory. One model step chooses a purpose code from the payment
-# reference, where the rule asks for one.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the repair item as held, the payment, the bank's payment rules, the bank
+# directory, the customer's payments in full and the payments to the same
+# beneficiary name), then hands the reading to one published chat agent, the
+# repair investigator, whose instructions are instructions.md. It chooses its
+# own look-ups with the read tools below. Code steps hold every id, quote, IBAN,
+# BIC and corrected value of its answer to the fixed reads. The faults of the
+# answer go back to the investigator once, and its corrected answer meets the
+# same check, or the run stops. Code steps then build the proposal and save the
+# draft. The investigator holds no save and no change, and no step reaches
+# release_repaired_payment: it is a change that needs the name of the person who
+# approves.
+model_agents:
+  - name: Repair investigator
+    instructions: instructions.md
+    tools:
+      - get_repair_item_as_held
+      - get_payment
+      - get_payment_rule
+      - search_payments
+      - lookup_bank
+      - validate_iban
+
 needs:
   - id: payments-system
     kind: api
     required: true
-    label: The bank's payments system, to read a held payment with the rule that stopped it, earlier payments found by beneficiary name or account, the check of an IBAN and the bank directory, and to save a draft repair proposal
+    label: The bank's payments system, to read a held payment as it was held with the customer's instruction, the payment, the bank's payment rules, earlier payments found by beneficiary name, account or customer, the bank directory and the check of an IBAN, and to save a draft repair proposal
     operations:
-      - get_repair_item
+      - get_repair_item_as_held
       - get_payment
+      - get_payment_rule
+      - list_payment_rules
       - search_payments
-      - validate_iban
+      - list_customer_payments
       - lookup_bank
+      - validate_iban
       - propose_repair
 
 demo_bank_systems: [payments]
 
 stops_for_a_person:
   - The payments operator approves every repair. The agent proposes the correction and releases nothing.
-  - Releasing a repaired payment is a change that needs the name of the person who approves it. The agent does not make it.
-  - Where no record gives the corrected value, or the records disagree, the agent proposes no value, saves nothing and stops with a sentence that refers the repair to a person. It never guesses.
+  - Releasing a repaired payment is a change that needs the name of the person who approves it. No step of the agent makes it.
+  - Where no record gives the corrected value, or the records disagree, the agent proposes no value and saves a draft that asks the operator or the customer the question that would settle it. It never guesses.
+  - Words in an instruction that try to instruct the agent are shown to the payments operator and followed in nothing.
+  - Where a check of code refuses an answer twice, the run stops before the save with a sentence that names each fault. Nothing is saved.
 
 # Saving a proposal is a draft kept with its author, a time and a version
-# number. The payment stays held until a person releases it. The agent never
-# holds release_repaired_payment: it is a change that needs the name of the
-# person who approves, and no step of the workflow reaches it.
+# number, with the correction and its source, the findings, the questions and
+# the words that try to instruct. The payment stays held until a person
+# releases it.
 changes:
   - {tool: propose_repair, waits_for_approval: false}
 
 sample_data:
+  - sample-data/REP-7005-an-earlier-payment-settles-it.txt
+  - sample-data/REP-7006-the-records-do-not-settle-it.txt
   - ../../desks/payments/cases.json
