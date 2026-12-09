@@ -146,7 +146,7 @@ def test_one_section_is_read_paragraph_by_paragraph_with_its_versions_named(clie
     s = get(client, "/legal-sources/LEG-2104")
     assert [p["number"] for p in s["paragraphs"]] == [1, 2]
     assert s["replaces"] == "LEG-2103" and s["replaced_by"] is None and s["in_force_to"] is None
-    assert s["sentence"] == "LEG-2104, Local Assistance Act, section 4, Payments of the same kind, in force from 30 Nov " \
+    assert s["sentence"] == "LEG-2104, Local Assistance Act, section 4, Payments of the same kind, in force from 8 Dec " \
                             "2024, with no end date recorded: 2 paragraphs."
     r = get(client, "/legal-sources/rul-2402")
     assert r["body"] == "Meridia Public Services Review Office" and r["question"] and r["outcome"]

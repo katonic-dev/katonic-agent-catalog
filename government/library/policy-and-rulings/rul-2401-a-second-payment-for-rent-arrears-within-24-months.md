@@ -19,6 +19,6 @@ Port Ilvane Municipality (simulated). Ruling, on hardship assistance.
 
 **Later treatment.**
 
-- Overtaken by a change of legislation on 30 Nov 2024 by LEG-2104. Section 4 of the Local Assistance Act was amended from 30 Nov 2024: the period is now the 12 months before the application date.
+- Overtaken by a change of legislation on 8 Dec 2024 by LEG-2104. Section 4 of the Local Assistance Act was amended from 8 Dec 2024: the period is now the 12 months before the application date.
 
 The dates are those of the simulated authority on 30 Nov 2026.

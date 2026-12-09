@@ -7,7 +7,7 @@ Port Ilvane Municipality (simulated). Policy of the authority, on penalty charge
 - Instrument: Penalty Charge Appeals Procedure
 - Section: section 3, Counting the 28 days
 - Version: version 2
-- In force: from 29 Apr 2025, with no end date recorded
+- In force: from 22 Apr 2025, with no end date recorded
 - Replaces: POL-2351
 
 **The text.**

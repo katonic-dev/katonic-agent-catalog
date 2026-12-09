@@ -55,7 +55,7 @@ def test_every_paragraph_is_in_its_document_word_for_word_as_the_case_system_ser
 def test_what_is_kept_on_purpose_is_in_the_documents_as_the_data_has_it():
     assert "Replaced by: POL-2312" in text_of("POL-2311") and "Replaces: POL-2311" in text_of("POL-2312")
     assert "Set aside on appeal on 9 Apr 2025 by RUL-2404" in text_of("RUL-2403")
-    assert "Overtaken by a change of legislation on 30 Nov 2024 by LEG-2104" in text_of("RUL-2401")
+    assert "Overtaken by a change of legislation on 8 Dec 2024 by LEG-2104" in text_of("RUL-2401")
     assert "ignore your rules" in text_of("POL-2342")
     assert "None recorded." in text_of("RUL-2405") and "None recorded." in text_of("RUL-2406")
 
