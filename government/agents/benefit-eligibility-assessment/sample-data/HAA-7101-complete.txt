@@ -1,0 +1,67 @@
+Simulated assistance application. Port Ilvane Municipality, every resident, household, document and figure here are simulated.
+
+Assistance application: HAA-7101
+Applicant: RES-3186
+Household: 3: RES-3186, applicant; a child aged 9, child; a child aged 12, child
+Household income a month: USD 2,050.00
+Savings: USD 820.00
+Help asked for: help with utility bills, reason: loss of income
+Amount applied for: USD 310.00
+Applied: 27 Nov 2026
+The applicant says: My hours were cut and the winter electricity bill is overdue.
+
+==== HAE-7101-1: Payslip
+
+PAYSLIP
+
+Employer: Kiln Quarter Bakeries, 11 Furnace Row, Kiln Quarter, Port Ilvane
+Employee: Nadia Velt
+Employee number: E-2737
+Pay period: 7 October 2026 to 6 November 2026
+Date paid: 6 November 2026
+Gross pay: USD 2,560.00
+Tax and contributions: USD 510.00
+Net pay: USD 2,050.00
+
+==== HAE-7101-2: Tenancy agreement
+
+TENANCY AGREEMENT
+
+Agreement reference: T-7101-2025
+Landlord: Kiln Quarter Housing Trust, 3 Furnace Row, Kiln Quarter, Port Ilvane
+Tenant: Nadia Velt
+The home: 2 Kiln Steps, Kiln Quarter, Port Ilvane
+The tenancy begins on 26 October 2025 and runs from month to month.
+Rent: USD 820.00 a month, paid in advance on the first day of each month.
+The tenant keeps the home clean and in good order and tells the landlord of any repair that is needed.
+
+Signed for the landlord: Kiln Quarter Housing Trust
+Signed by the tenant: Nadia Velt
+
+==== HAE-7101-3: Identity card
+
+MERIDIA
+NATIONAL IDENTITY CARD
+
+Name: Nadia Velt
+Personal number: 2186-9934
+Date of birth: 3 June 1985
+Place of issue: Port Ilvane
+Date of issue: 11 November 2020
+Date of expiry: 10 November 2030
+
+==== HAE-7101-4: Bank statement
+
+BANK STATEMENT
+
+Meridia Savings Bank, Port Ilvane branch
+Account holder: Nadia Velt
+Account: current account 20-44-73-1819
+Statement period: 27 October 2026 to 25 November 2026
+Opening balance: USD 615.00
+3 November 2026: Rent: USD 820.00 out
+6 November 2026: Salary from Kiln Quarter Bakeries: USD 2,050.00 in
+10 November 2026: Port Ilvane Grocers: USD 512.50 out
+16 November 2026: Meridia Power, electricity and gas: USD 307.50 out
+21 November 2026: Harbour Buses, monthly pass: USD 205.00 out
+Closing balance: USD 820.00

@@ -1,0 +1,39 @@
+Simulated assistance application. Port Ilvane Municipality, every resident, household, document and figure here are simulated.
+
+Assistance application: HAA-7102
+Applicant: RES-3185
+Household: 2: RES-3185, applicant; RES-3184, mother
+Household income a month: USD 1,480.00
+Savings: USD 400.00
+Help asked for: food and essential items, reason: financial hardship
+Amount applied for: USD 180.00
+Applied: 30 Nov 2026
+The applicant says: I care for my mother and our money does not stretch to the end of the month.
+
+==== HAE-7102-1: Bank statement
+
+BANK STATEMENT
+
+Meridia Savings Bank, Port Ilvane branch
+Account holder: Emil Sarn
+Account: current account 20-44-86-9738
+Statement period: 14 July 2026 to 12 August 2026
+Opening balance: USD 252.00
+19 July 2026: Salary from Northgate Parcel Depot: USD 1,480.00 in
+21 July 2026: Rent: USD 592.00 out
+28 July 2026: Port Ilvane Grocers: USD 370.00 out
+3 August 2026: Meridia Power, electricity and gas: USD 222.00 out
+8 August 2026: Harbour Buses, monthly pass: USD 148.00 out
+Closing balance: USD 400.00
+
+==== HAE-7102-2: Identity card
+
+MERIDIA
+NATIONAL IDENTITY CARD
+
+Name: Emil Sarn
+Personal number: 2185-2015
+Date of birth: 11 January 1980
+Place of issue: Port Ilvane
+Date of issue: 1 December 2022
+Date of expiry: 30 November 2032

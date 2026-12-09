@@ -3,14 +3,15 @@ name: Benefit Eligibility Assessment
 pack: government
 area: Citizen services
 summary: >
-  Checks a hardship assistance application against the eligibility rules EL-1
-  to EL-9, one row for each rule with the benefits system's measure: months in
-  the city, income against the threshold, savings, earlier payments of the
-  same kind, the cap for the kind, the age of the evidence, a guardian and the
-  decision date. It keeps the amount applied for apart from any amount
-  awarded, names a vulnerable household member in a row of their own, and
-  turns missing evidence into numbered questions for the applicant. It
-  prepares the assessment for the benefits officer and awards nothing.
+  Reads the evidence of a hardship assistance application in its own words,
+  payslips, bank statements, the tenancy agreement, the identity card and a
+  guardian's letter, and checks the application against the eligibility rules
+  EL-1 to EL-9, one row for each rule with the finding and the records and
+  words it rests on. The benefits system works out every month, sum, age and
+  date. It keeps the amount applied for apart from any amount awarded, names a
+  vulnerable household member in a row of its own, and turns missing evidence
+  into numbered questions for the applicant. It prepares the assessment for
+  the benefits officer and awards nothing.
 
 type: workflow
 form: event-triggered
@@ -21,26 +22,49 @@ application: Citizen service desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the
-# application's id and reads the reply. One read gives the whole case: the
-# application as received with the household, income, savings, kind, reason,
-# amount applied for, amount awarded, evidence and guardian; and under what the
-# authority worked out the applicant from the registry with the date since
-# which they live in the city and their age, each household member with any
-# vulnerability flag, the assistance already paid to the household, each
-# evidence's age, the amount awarded as none until the benefits officer
-# decides, one measure for each rule with a standing and a sentence, the
-# evidence needed and the decision due date. So the agent holds no operation
-# of the registry and does not read the rules or the payments apart.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The evidence reader, whose instructions are
+# agents/evidence-reader.md, reads every document of the application and gives
+# its facts with the words they come from. The records and rules checker, whose
+# instructions are instructions.md, is handed those facts, chooses its own
+# look-ups and writes a finding for each rule. Code steps hold every fact and
+# quote to the documents' words and every id and figure to the records. The
+# faults of each answer go back to the agent that made them once, with its
+# first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps also ask the benefits system to work out the months, sums,
+# ages and dates, turn a mark the figures contradict into a disagree row, write
+# the row on the amount and the row of each vulnerable household member,
+# choose the proposal and save the draft. The benefits system also serves the
+# registry's residents, so the agent needs no other connection.
+model_agents:
+  - name: Evidence reader
+    instructions: agents/evidence-reader.md
+    tools:
+      - get_assistance_application_file
+      - get_evidence_document
+  - name: Records and rules checker
+    instructions: instructions.md
+    tools:
+      - get_eligibility_rules
+      - get_evidence_document
+      - get_resident_record
+      - list_assistance_payments
+      - work_out_assistance_figures
+
 needs:
   - id: benefits-system
     kind: api
     required: true
-    label: The authority's benefits system, to read a hardship assistance application with every eligibility rule measured, and to save a draft assessment
+    label: The authority's benefits system, to read a hardship assistance application with the words of its evidence, the eligibility rules, the residents as the registry records them and the assistance already paid, to work out the months, sums, ages and dates, and to save a draft assessment
     operations:
-      - get_assistance_assessment
+      - get_assistance_application_file
+      - get_evidence_document
+      - get_eligibility_rules
+      - get_resident_record
+      - list_assistance_payments
+      - work_out_assistance_figures
       - save_eligibility_assessment
 
 demo_municipality_systems: [benefits]
@@ -48,8 +72,11 @@ demo_municipality_systems: [benefits]
 stops_for_a_person:
   - The benefits officer decides the application and any amount. The agent awards, refuses and pays nothing, and changes neither the application nor the amount awarded.
   - Where the registry and the application give different dates of residence, the agent shows both and chooses neither. The benefits officer settles it.
-  - Where the rules give no cap for the kind of help asked for, the agent says so in the system's words and guesses no cap. The team leader decides how the application is dealt with.
+  - Where the rules give no cap for the kind of help asked for, the agent says so and guesses no cap. The team leader decides how the application is dealt with.
   - A household member with the registry's vulnerability flag is named in a row of their own with the registry's reason. It changes no mark and no proposal, and the agent judges no person.
+  - Where the evidence shows income, savings or a member of the home that the application does not declare, the agent shows both accounts and chooses neither. The benefits officer settles it with the applicant.
+  - Where the reading marks a rule one way and the system's figures give another, the row shows both and is marked disagree. The benefits officer settles it.
+  - A document in another person's name, or words in a document that tell the assessor what to do, are shown with their words, and the applicant is asked for what is missing. The agent follows no such words and judges no person.
 
 # Saving an assessment is a draft kept with its author, a time and a version
 # number. It awards nothing and leaves the application, its status and the
