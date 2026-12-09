@@ -1,5 +1,5 @@
-# Pre-authorisation Preparation, Code step 2: check the request that was read, and print what the model is given.
-# The same text as prepare in step.py.
+# Pre-authorisation Preparation, Code step 2: stop before the criteria reader is asked when the read is not the request
+# asked for, is already decided or is not whole, and print what the system gives in short. The same text as what_was_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 from datetime import date
@@ -14,45 +14,9 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def _words(value):
-    """Text with every run of spaces and line breaks as one space, for comparing a quote with its source."""
-    return " ".join(str(value if value is not None else "").split())
-
-
 def long_date(iso):
     day = date.fromisoformat(iso)
     return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
-
-
-def stopped_by(read):
-    """The system's sentence that stops the work before any criterion is read, or nothing. The first that fits: cover
-    not in force on the planned date, a plan that does not need pre-authorisation for the procedure, no medical policy."""
-    cover, position = read["cover_on_planned_date"], read["plan_position"]
-    if not cover["in_force"]:
-        return cover["reason"]
-    if position["position"] != "needs_pre_authorisation":
-        return position["sentence"]
-    if not read.get("medical_policy"):
-        return read.get("medical_policy_note") or "The record gives no medical policy to read."
-    return ""
-
-
-def criteria_of(read):
-    """The criteria of the medical policy the record gives, by number. Empty where the work stopped before them."""
-    if stopped_by(read):
-        return {}
-    return {str(c["number"]): _words(c["text"]) for c in read["medical_policy"]["criteria"]}
-
-
-def sources(read):
-    """What a criterion may be judged from, by id: the provider's documents, and the row of the member's own plan as the
-    system's sentences give it (for a criterion that says the system gives the fact)."""
-    found = {d["document_id"]: {"title": d.get("title", ""), "text": d.get("text", "")} for d in read["documents"]}
-    row = read.get("plan_benefit")
-    if row:
-        found[row["benefit_id"]] = {"title": "The row of the member's plan, as the health system gives it",
-                                    "text": "%s %s" % (row.get("limit_sentence", ""), row.get("usage_sentence", ""))}
-    return found
 
 
 def checked_read(read, asked_for=""):
@@ -72,7 +36,7 @@ def checked_read(read, asked_for=""):
     cover, position, documents, policy = read.get("cover_on_planned_date"), read.get("plan_position"), read.get("documents"), read.get("medical_policy")
     whole = isinstance(read.get("member"), dict) and read.get("planned_date") and isinstance(cover, dict) and isinstance(cover.get("in_force"), bool) \
         and cover.get("reason") and isinstance(position, dict) and position.get("position") in POSITIONS and position.get("sentence") \
-        and isinstance(documents, list) and all(isinstance(x, dict) and x.get("document_id") for x in documents) \
+        and isinstance(documents, list) and bool(documents) and all(isinstance(x, dict) and x.get("document_id") for x in documents) \
         and len({x["document_id"] for x in documents}) == len(documents) \
         and (isinstance(read.get("plan_benefit"), dict) or position["position"] == "plan_is_silent")
     if whole and policy is not None:
@@ -87,20 +51,14 @@ def checked_read(read, asked_for=""):
     return read
 
 
-def prepare(read, asked_for=""):
-    """Check the read, then build what the model is given: the criteria of the medical policy and the documents. Where
-    the work stopped before the criteria, the model is given nothing to judge and its answer is not used."""
+def what_was_read(read, asked_for=""):
+    """Check the read before the criteria reader is asked, and say in short what the system gives: the request, the
+    medical policy that applies or none, and the documents."""
     read = checked_read(read, asked_for)
-    criteria = criteria_of(read)
-    question = {"request_id": read["pre_authorisation_id"], "procedure": read.get("procedure", ""),
-                "medical_policy": read["medical_policy"]["medical_policy_id"] if criteria else "",
-                "criteria": [{"number": number, "text": text} for number, text in criteria.items()],
-                "documents": [{"document_id": key, "title": s["title"], "text": s["text"]} for key, s in sources(read).items()] if criteria else []}
-    if not criteria:
-        question["note"] = "No medical policy is read for this request. There is nothing to judge: answer with an empty list of criteria."
-    return question
+    return {"request": read["pre_authorisation_id"], "medical_policy": (read.get("medical_policy") or {}).get("medical_policy_id", ""),
+            "documents": [d["document_id"] for d in read["documents"]]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 read = {{n_get_pre_authorisation_request}}
-print(json.dumps(prepare(read, "$n_find_the_request.result")), end="")
+print(json.dumps(what_was_read(read, "$n_find_the_request.result")), end="")
