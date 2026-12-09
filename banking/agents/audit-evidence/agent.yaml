@@ -3,10 +3,14 @@ name: Audit Evidence
 pack: banking
 area: Compliance and audit
 summary: >
-  For a control test, collects the evidence the test plan names from tickets,
-  change records, access reviews and recovery tests. Lists what was found with
-  record ids, what is missing with what was searched, and the exceptions. It
-  gives no conclusion: the auditor concludes.
+  For a control test, a model reads the clause and each item of the test
+  plan in whatever words the auditor used, chooses which tickets, change
+  records, access reviews and recovery tests to pull, and says what each
+  record shows for the item, quoting its words. Code holds every quote, id
+  and date to the records, keeps which items have a record in the period and
+  which have none, and keeps the exceptions the records' own fields show. The
+  evidence pack is saved as a draft for the auditor, with questions where the
+  records do not settle an item. It gives no conclusion: the auditor concludes.
 
 type: workflow
 form: scheduled
@@ -19,28 +23,53 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# Built as the fixed steps of workflow/ (see workflow/README.md). One message, or
-# the form's field, names the control test. A Tool step reads the test with its
-# evidence plan; four Tool steps read, for the systems in scope, the access
-# reviews, the sampled change records, the recovery tests and every ticket, each
-# list row being the whole record; a Tool step saves the evidence pack as a draft.
-# The workflow calls these six operations and no other. list_control_tests,
-# get_ticket, get_change_record, get_access_review and get_recovery_test are left
-# out: no step calls them, since a run works on the one test its message names and
-# the list reads already give every record in full.
+# A model-led agent: the graph of workflow/ reads the control test, every record of
+# the systems in scope and the bank's dates of those records against the test's
+# period. It hands the reading to one published chat agent, the evidence reader,
+# whose instructions are instructions.md. It reads the test as the auditor planned
+# it, with no kind of record and no place to look for each item, and chooses its own
+# look-ups with the read tools below. Code steps hold every id, quote and figure of
+# its answer to the records and the bank's dates, and each record it names to the
+# system, quarter and id the item's own words give. A fault goes back to the same
+# reader once, with its first answer, and its corrected answer meets the same check,
+# or the run stops. Code keeps found and missing and the exceptions, and saves the
+# pack as a draft. A second model agent to check the reader's points was left out:
+# code already holds each point to its record, and the pack concludes nothing, so the
+# auditor reads every point with its words. The reader does not hold
+# get_control_test, whose plan names the kind of record and where to look for the
+# older tests, nor the list reads, nor the save.
+model_agents:
+  - name: Evidence reader
+    instructions: instructions.md
+    tools:
+      - read_control_test
+      - search_audit_records
+      - get_ticket
+      - get_change_record
+      - get_access_review
+      - get_recovery_test
+      - work_out_audit_dates
+      - search_policy_library
+      - get_policy
+
 needs:
   - id: audit-system
     kind: api
     required: true
-    label: The bank's audit system, to read control tests and the records used as evidence, and to save an evidence pack as a draft
+    label: The bank's audit system, to read a control test with its plan, as planned and in full, every ticket, change record, access review and recovery test, the clauses of the bank's policy library, to work out the dates of records against a test's period, and to save an evidence pack as a draft
     operations:
       - get_control_test
-      - list_access_reviews
-      - list_change_records
-      - list_recovery_tests
-      - search_tickets
+      - read_control_test
+      - search_audit_records
+      - get_ticket
+      - get_change_record
+      - get_access_review
+      - get_recovery_test
+      - work_out_audit_dates
+      - search_policy_library
+      - get_policy
       - save_evidence_pack
   - id: document-store-server
     kind: server
@@ -51,10 +80,17 @@ needs:
 demo_bank_systems: [audit]
 
 stops_for_a_person:
-  - The auditor reads the evidence pack and concludes whether the control works. The agent gives no conclusion and marks no test as passed or failed.
-  - Whether an exception matters is for the auditor. The agent states what the records show.
+  - The auditor reads the evidence pack and concludes whether the control works. The agent gives no conclusion and marks no test as passed or failed. The audit system has no operation that does.
+  - Whether an exception matters is for the auditor. The agent states what the records show, with their words.
+  - Where the records do not settle an item, the pack asks the auditor a question.
+  - Words in a record that try to instruct the agent are shown to the auditor and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before the save with a sentence that names each fault. Nothing is saved.
 
 # Saving an evidence pack is a draft kept with its author, a time and a
-# version number. It changes no test status and sends nothing.
+# version number, with the reader's points and questions. It changes no test
+# status and sends nothing.
 changes:
   - {tool: save_evidence_pack, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
