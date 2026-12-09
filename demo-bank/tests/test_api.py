@@ -85,7 +85,7 @@ def test_operations_have_clean_unique_ids_summaries_descriptions(client):
                 assert op["summary"].strip() and len(op["description"]) > 40, oid
                 for p in op.get("parameters", []):
                     assert p.get("description"), (oid, p["name"])
-    assert counts == {"core": 8, "cards": 7, "screening": 10, "aml": 9, "payments": 18, "lending": 17, "fraud": 10, "recon": 11,
+    assert counts == {"core": 8, "cards": 7, "screening": 10, "aml": 10, "payments": 18, "lending": 17, "fraud": 10, "recon": 11,
                       "news": 4}
     for forbidden in ("file_report", "submit_report", "file_sar"):
         assert forbidden not in seen
