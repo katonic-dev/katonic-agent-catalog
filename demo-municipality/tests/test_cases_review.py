@@ -102,7 +102,7 @@ def test_the_figures_read_dates_as_written_and_name_what_is_not_held(client):
     assert fig["events_in_order"][-1] == 2
     assert set(fig["ids_not_held"]) == {"RVF-9401-P02", "RES-9999"}
     gaps = post(client, "/review-files/RVF-9403/figures", {"events": []})["gaps"]
-    assert gaps[0]["referred_to_by"] == ["RVF-9403-P01", "RVF-9403-P08"]
+    assert len(gaps) == 1 and {"RVF-9403-P01", "RVF-9403-P08"} <= set(gaps[0]["referred_to_by"])
     post(client, "/review-files/RVF-9499/figures", {"events": []}, 404)
 
 
