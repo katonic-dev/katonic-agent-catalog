@@ -1,0 +1,117 @@
+# Payment Investigation, Code step 7: write what the payments operator reads once the system says the draft was saved. The same text as case_of and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Payment Investigation"
+NOTHING = "No reply was drafted and nothing was saved."
+HEADING = "Draft proposal. For the payments operator. Not issued."
+NOT_SENT = "Draft reply. Not sent."
+NO_RULE = "No bank rule applies."
+RAISED_KEYS = ("investigation_id", "status", "payment_id", "customer_id", "received", "channel", "from", "text")
+PAYMENT_KEYS = ("payment_id", "customer_id", "amount", "currency", "created", "status", "beneficiary", "charges_bearer",
+                "timeline", "messages")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def checked_raised(raised, asked_for=""):
+    """The read of the investigation as it arrived, held to the investigation asked for, to the parts the checks use
+    and to an open investigation."""
+    raised = _loaded(raised)
+    if not isinstance(raised, dict) or not raised.get("investigation_id"):
+        raise SystemExit("The read of the investigation did not come back as one investigation. %s" % NOTHING)
+    iid = raised["investigation_id"]
+    if asked_for and iid != asked_for:
+        raise SystemExit("The message names %s and the investigation that was read is %s. %s" % (asked_for, iid, NOTHING))
+    missing = [k for k in RAISED_KEYS if k not in raised]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (iid, ", ".join(missing), NOTHING))
+    if raised["status"] != "open":
+        raise SystemExit("%s is %s: only an open investigation is answered. %s" % (iid, raised["status"], NOTHING))
+    if not _plain(raised["text"]):
+        raise SystemExit("%s holds no message to read. %s" % (iid, NOTHING))
+    return raised
+
+
+def case_of(raised, payment, figures, rules, payments, asked_for=""):
+    """The fixed reads of the graph as one case: the investigation as raised, the payment it names, the figures the
+    bank worked out for that payment, the bank's payment rules and the customer's payments. Reads that do not belong
+    together stop the run."""
+    raised = checked_raised(raised, asked_for)
+    payment, figures, rules, payments = (_loaded(x) for x in (payment, figures, rules, payments))
+    iid, pid = raised["investigation_id"], raised["payment_id"]
+    if not isinstance(payment, dict) or payment.get("payment_id") != pid:
+        raise SystemExit("%s names %s, and the payment read is %s. %s"
+                         % (iid, pid, (payment or {}).get("payment_id") if isinstance(payment, dict) else "none", NOTHING))
+    missing = [k for k in PAYMENT_KEYS if k not in payment]
+    if missing or any(not t.get("entry_id") for t in payment["timeline"]):
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s"
+                         % (pid, ", ".join(missing) or "the ids of its timeline steps", NOTHING))
+    if not isinstance(figures, dict) or figures.get("payment_id") != pid or not isinstance(figures.get("sentences"), list):
+        raise SystemExit("The figures read are not the figures of %s. %s" % (pid, NOTHING))
+    if not isinstance(rules, dict) or not isinstance(rules.get("items"), list) or not rules["items"]:
+        raise SystemExit("The read of the bank's payment rules did not come back as a list. %s" % NOTHING)
+    if not isinstance(payments, dict) or not isinstance(payments.get("items"), list):
+        raise SystemExit("The read of the customer's payments did not come back as a list. %s" % NOTHING)
+    own = [p for p in payments["items"] if p.get("customer_id") == raised["customer_id"]]
+    return {"investigation": raised, "payment": payment, "figures": figures, "rules": rules["items"], "payments": own}
+
+
+def render_reply(case, body, saved):
+    """What the payments operator reads, written only when the system says the draft that was built was saved: the
+    summary, the findings with what they rest on, each sentence of the reply with the checker's mark, the reply whole
+    and the proposal."""
+    body, saved = _loaded(body), _loaded(saved)
+    iid = case["investigation"]["investigation_id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The payments system did not say that the draft reply for %s was saved. No reply was written. %s"
+                         % (iid, (saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("investigation_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items() if v) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved draft for %s, version %s, does not hold the reply that was built. No reply was written. "
+                         "Read the reply drafts on the investigation before relying on any of them." % (iid, draft["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [
+        "Saved: version %s of the draft reply is saved on %s. Nothing was sent, and the investigation stays open."
+        % (draft["version"], iid), "", HEADING, "", "Findings", "",
+        "| # | Finding | Rests on | Words quoted |", "|---|---|---|---|"]
+    for f in body["findings"]:
+        out.append("| %d | %s | %s | %s |" % (f["number"], _cell(f["text"]), _cell(", ".join(f["sources"])),
+                                              _cell("; ".join('"%s"' % q for q in f["quotes"]))))
+    if body["rules"]:
+        out += ["", "Bank rules: " + "; ".join("%s, %s" % (r["rule"], _sentence(r["why"]).rstrip(".")) for r in body["rules"]) + "."]
+    else:
+        out += ["", "Bank rules: " + NO_RULE]
+    out += ["", "The reply, sentence by sentence", "", "| # | Sentence of the reply | Part | Rests on | Checker |",
+            "|---|---|---|---|---|"]
+    for s in body["statements"]:
+        checker = s["verdict"] + ("" if s["checked_against"] == "-" else ", " + s["checked_against"])
+        out.append("| %d | %s | %s | %s | %s |" % (s["number"], _cell(s["text"]), s["part"], _cell(", ".join(s["sources"])),
+                                                   _cell(checker)))
+    out += ["", NOT_SENT, "", body["reply_text"], "", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_investigation_reply}}
+print(render_reply(case, body, saved), end="")
