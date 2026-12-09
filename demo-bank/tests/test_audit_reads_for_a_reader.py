@@ -107,7 +107,7 @@ def test_the_new_records_say_in_their_text_what_no_field_shows(client):
     leaver = get(client, "/audit/tickets/TKT-3022")
     assert "removed" in leaver["title"] and leaver["description"].count("Not done") == 1 and leaver["status"] == "closed"
     for text in (rel["description"], rehearsal["description"], fw["description"], review["notes"], leaver["description"]):
-        assert "—" not in text and "last night" not in text and "yesterday" not in text and not any(w in text for w in WEEKDAYS)
+        assert "\u2014" not in text and "last night" not in text and "yesterday" not in text and not any(w in text for w in WEEKDAYS)
 
 
 def test_the_right_answers_quote_words_their_records_hold(client):
