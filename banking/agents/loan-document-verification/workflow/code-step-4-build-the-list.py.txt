@@ -1,21 +1,16 @@
-# Loan Document Verification, Code step 4: check the model's answer against the documents and the figures, and print every field of the save. The same text as save_body in step.py.
+# Loan Document Verification, Code step 4: write every row from the checked facts and the system's sums, choose the proposal and print every field of the save. The same text as checked_file and save_body in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-AUTHOR = "Loan Document Verification (workflow form)"
+AUTHOR = "Loan Document Verification (model-led)"
 NOTHING = "Nothing was saved."
-SLOTS = 3
-CONTRACT = "facility_agreement"
-MARKS = ("in order", "differs", "missing")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
-TERM_KEYS = ("loan_id", "approval_reference", "borrower", "facility", "amount", "currency", "term_months", "rate", "repayment",
-             "arrangement_fee_pct", "early_repayment_fee_pct", "covenants", "security", "governing_law")
-NUMBER = r"(?<![\w.-])\d[\d,]*(?:\.\d+)?(?![\w-])"
-CURRENCY = r"\b[A-Z]{3}\b"
-NOT_STATED = "not stated"
-NOT_APPROVED = "Not in the approved terms"
+MARK = {"matches": "in order", "differs": "differs", "silent": "missing"}
+FILE_KEYS = ("loan_id", "approved_terms", "documents")
+TERM_KEYS = ("borrower", "facility", "amount", "currency", "term_months", "rate", "repayment", "arrangement_fee_pct",
+             "early_repayment_fee_pct", "covenants", "security", "governing_law", "approval_reference")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 CENT = Decimal("0.01")
 
 
@@ -29,15 +24,14 @@ def _plain(value):
     return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
-def _bare(value):
-    """A copied text compared without an end mark: a full stop copied or dropped is not a difference."""
-    return _plain(value).rstrip(".;,:")
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
 
 
 def _and(items):
-    """a, b and c."""
     items = list(items)
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def _dec(value):
@@ -49,320 +43,237 @@ def two(value):
     return format(_dec(value).quantize(CENT, rounding=ROUND_HALF_UP), ",.2f")
 
 
+def day(iso):
+    """2027-01-15 as 15 Jan 2027. A value that is not a date is given as it is."""
+    text = str(iso or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return _plain(text)
+    return "%d %s %s" % (int(text[8:10]), SHORT_MONTHS[int(text[5:7]) - 1], text[:4])
+
+
+def _words(name):
+    """A name as its words, in lower case, without marks: Rupert Vane and RUPERT VANE are one name."""
+    return re.sub(r"[^a-z0-9 ]", " ", str(name or "").lower()).split()
+
+
+def _same_name(a, b):
+    return bool(_words(a)) and _words(a) == _words(b)
+
+
 def _stop(read, what):
     """A read that is the system's refusal ends the run with the system's own words."""
     if isinstance(read, dict) and read.get("detail") and not read.get(what):
-        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+        words = _plain(read["detail"])
+        raise SystemExit(words if NOTHING in words else "%s %s" % (words, NOTHING))
 
 
-def checked_terms(terms, asked_for=""):
-    """The read of the approved terms, held to the loan asked for and to every part the rows are written from."""
-    terms = _loaded(terms)
-    _stop(terms, "loan_id")
-    if not isinstance(terms, dict) or not terms.get("loan_id"):
-        raise SystemExit("The read of the approved terms did not come back as one loan. %s" % NOTHING)
-    lid = terms["loan_id"]
+def checked_file(file, asked_for=""):
+    """The read of the approved loan with the words of its documents, held to the loan asked for."""
+    file = _loaded(file)
+    _stop(file, "loan_id")
+    if not isinstance(file, dict) or not file.get("loan_id"):
+        raise SystemExit("The read of the approved loan did not come back as one loan. %s" % NOTHING)
+    lid = file["loan_id"]
     if asked_for and lid != asked_for:
-        raise SystemExit("The message names %s and the approved terms that were read are those of %s. %s" % (asked_for, lid, NOTHING))
-    missing = [k for k in TERM_KEYS if k not in terms]
-    rate = terms.get("rate") if isinstance(terms.get("rate"), dict) else {}
-    missing += ["rate %s" % k for k in ("base", "margin_pct") if k not in rate]
-    if not isinstance(terms.get("covenants"), list) or any(not isinstance(c, dict) or not {"name", "threshold", "test"} <= set(c)
-                                                            for c in terms.get("covenants") or []):
-        missing.append("covenants with a name, a threshold and a test")
+        raise SystemExit("The message names %s and the loan that was read is %s. %s" % (asked_for, lid, NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    terms = file.get("approved_terms") if isinstance(file.get("approved_terms"), dict) else {}
+    missing += ["the approved %s" % k.replace("_", " ") for k in TERM_KEYS if k not in terms]
     if missing:
-        raise SystemExit("The approved terms of %s lack %s, which the rows are written from. %s" % (lid, ", ".join(missing), NOTHING))
-    return terms
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (lid, ", ".join(missing), NOTHING))
+    if not file["documents"]:
+        raise SystemExit("%s holds no document, so there is nothing to check. A person reads it. %s" % (lid, NOTHING))
+    if any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (lid, NOTHING))
+    return file
 
 
-def _listed(listed, terms):
-    """The loan's list of documents, held to the loan: exactly one facility agreement."""
-    listed = _loaded(listed)
-    _stop(listed, "items")
-    lid = terms["loan_id"]
-    if not isinstance(listed, dict) or not isinstance(listed.get("items"), list):
-        raise SystemExit("The list of the documents of %s did not come back as a list. %s" % (lid, NOTHING))
-    if listed.get("loan_id", lid) != lid:
-        raise SystemExit("The list of documents read is that of %s, not of %s. %s" % (listed.get("loan_id"), lid, NOTHING))
-    rows = listed["items"]
-    contracts = [r for r in rows if r.get("doc_type") == CONTRACT]
-    if len(contracts) != 1:
-        raise SystemExit("The list of the documents of %s holds %d facility agreements, and the check reads one. A person "
-                         "reads the loan. %s" % (lid, len(contracts), NOTHING))
-    if len(rows) > SLOTS:
-        raise SystemExit("%s has %d documents and this workflow reads %d. A person reads the loan. %s" % (lid, len(rows), SLOTS, NOTHING))
-    return contracts + [r for r in rows if r.get("doc_type") != CONTRACT]
+def source(document, clause):
+    if clause in ("opening", "closing"):
+        return "%s %s words" % (document, clause)
+    return "%s clause %s" % (document, clause) if clause else document
 
 
-def _clauses(text):
-    """The sentences of a document, each with the clause it stands in: "3" for a line that starts "3. ", "6(a)" for the
-    part after "(a)" in clause 6, and "" for a line with no number."""
-    out = []
-    for line in str(text or "").splitlines():
-        line = _plain(line)
-        if not line:
-            continue
-        found = re.match(r"^(\d+)\.\s+(.*)$", line)
-        number, body = (found.group(1), found.group(2)) if found else ("", line)
-        parts = re.split(r"(?:^|(?<=[.:;]))\s*\(([a-z])\)\s+", body)
-        labelled = [(number, parts[0])] + [(number + "(%s)" % parts[i], parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
-        for clause, part in labelled:
-            for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])", part):
-                if _plain(sentence):
-                    out.append({"clause": clause, "text": _plain(sentence)})
-    return out
-
-
-def _documents(terms, listed, documents):
-    """Each document of the list, read once, by its id, held to the loan. The facility agreement comes first."""
-    terms = checked_terms(terms)
-    rows = _listed(listed, terms)
-    lid = terms["loan_id"]
-    reads = {}
-    for doc in _loaded(documents) or []:
-        doc = _loaded(doc)
-        _stop(doc, "document_id")
-        if not isinstance(doc, dict) or not doc.get("document_id"):
-            raise SystemExit("A read of a document of %s did not come back as one document. %s" % (lid, NOTHING))
-        reads.setdefault(doc["document_id"], doc)
-    out = []
-    for r in rows:
-        doc = reads.get(r["document_id"])
-        if doc is None:
-            raise SystemExit("The document %s of %s was not read. %s" % (r["document_id"], lid, NOTHING))
-        if doc.get("loan_id", lid) != lid or doc.get("doc_type") != r.get("doc_type"):
-            raise SystemExit("The read of %s is a %s of %s, and the list gives a %s of %s. %s"
-                             % (r["document_id"], doc.get("doc_type"), doc.get("loan_id"), r.get("doc_type"), lid, NOTHING))
-        sentences = _clauses(doc.get("text"))
-        if not sentences:
-            raise SystemExit("The read of %s holds no text. %s" % (r["document_id"], NOTHING))
-        out.append({"document_id": r["document_id"], "doc_type": r["doc_type"], "title": _plain(r.get("title")),
-                    "sentences": sentences})
-    return out
-
-
-def _terms(terms):
-    """One entry for each approved term, in the order of the approved terms: its id for the model, its item in plain
-    words, the approved value as written in the row, and the figure code compares, where the term has one."""
-    terms = checked_terms(terms)
-    rate = terms["rate"]
-    out = [("Amount", "%s %s" % (terms["currency"], two(terms["amount"])), terms["amount"], "amount"),
-           ("Term", "%d months" % int(terms["term_months"]), terms["term_months"], "months"),
-           ("Interest rate and margin", "%s plus %s percent" % (_plain(rate["base"]), two(rate["margin_pct"])), rate["margin_pct"], "points"),
-           ("Repayment", _plain(terms["repayment"]), None, ""),
-           ("Arrangement fee", "%s percent" % two(terms["arrangement_fee_pct"]), terms["arrangement_fee_pct"], "points"),
-           ("Early repayment fee", "%s percent" % two(terms["early_repayment_fee_pct"]),
-            terms["early_repayment_fee_pct"], "points")]
+def items(terms):
+    """One entry for each approved term, in the order of the approved terms: its key (the term as the verifier names
+    it), its item in plain words, the approved value as written in the row, the kind of value code compares, and the
+    value compared."""
+    rate, cur = terms["rate"], terms["currency"]
+    out = [("borrower", "Borrower", _plain(terms["borrower"]), "name", terms["borrower"]),
+           ("amount", "Amount", "%s %s" % (cur, two(terms["amount"])), "amount", terms["amount"]),
+           ("term", "Term", "%d months" % int(terms["term_months"]), "months", terms["term_months"])]
+    if "fixed_pct" in rate:
+        out.append(("rate", "Interest rate", "fixed rate of %s percent a year" % two(rate["fixed_pct"]), "rate", rate["fixed_pct"]))
+    else:
+        out.append(("rate", "Interest rate", "%s plus %s percent" % (_plain(rate["base"]), two(rate["margin_pct"])), "rate",
+                    rate["margin_pct"]))
+    out += [("repayment", "Repayment", _plain(terms["repayment"]), "words", None),
+            ("arrangement fee", "Arrangement fee", "%s percent" % two(terms["arrangement_fee_pct"]), "points",
+             terms["arrangement_fee_pct"]),
+            ("early repayment fee", "Early repayment fee", "%s percent" % two(terms["early_repayment_fee_pct"]), "points",
+             terms["early_repayment_fee_pct"])]
     for c in terms["covenants"]:
-        out.append(("Covenant: %s" % _plain(c["name"]), "%s %s, tested %s" % (_plain(c["name"]), two(c["threshold"]), _plain(c["test"])),
-                    c["threshold"], "ratio"))
-    out += [("Security", _plain(terms["security"]), None, ""), ("Governing law", _plain(terms["governing_law"]), None, "")]
-    return [{"id": "T%d" % n, "item": item, "approved": approved, "figure": figure, "unit": unit}
-            for n, (item, approved, figure, unit) in enumerate(out, start=1)]
+        out.append(("covenant: %s" % _plain(c["name"]).lower(), "Covenant: %s" % _plain(c["name"]),
+                    "%s %s, tested %s" % (_plain(c["name"]), two(c["threshold"]), _plain(c["test"])), "ratio", c["threshold"]))
+    out.append(("security", "Security", _plain(terms["security"]), "words", None))
+    for g in terms.get("guarantors") or []:
+        out.append(("guarantor: %s" % _plain(g).lower(), "Guarantor: %s" % _plain(g), _plain(g), "name", g))
+    out.append(("governing law", "Governing law", _plain(terms["governing_law"]), "words", None))
+    for key in ("first_repayment_date", "final_repayment_date"):
+        if terms.get(key):
+            words = key.replace("_", " ")
+            out.append((words, words[:1].upper() + words[1:], day(terms[key]), "date", terms[key]))
+    return [{"key": k, "item": i, "approved": a, "kind": kind, "compared": c} for k, i, a, kind, c in out]
 
 
-def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "terms" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
-    if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
-        try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
-        except ValueError:
-            answer = None
-    if not isinstance(answer, dict) or not isinstance(answer.get("terms"), list):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list of terms. %s" % NOTHING)
-    return answer
+def _checked_facts(facts, file):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("loan_id") != file["loan_id"] or "dates" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (file["loan_id"], NOTHING))
+    return facts
 
 
-def _sentence(sentences, copied):
-    """The one sentence of the list that the model copied, letter for letter but for an end mark, or None."""
-    found = [s for s in sentences if _bare(s["text"]) == _bare(copied)]
-    return found[0] if found else None
+def _checked_sums(sums, file, facts):
+    sums = _loaded(sums)
+    _stop(sums, "schedules")
+    if not isinstance(sums, dict) or sums.get("loan_id") != file["loan_id"] \
+            or not isinstance(sums.get("schedules"), list) or not isinstance(sums.get("dates"), list):
+        raise SystemExit("The lending system's sums are not for %s. %s" % (file["loan_id"], NOTHING))
+    asked = {(x["document_id"], x["row"]) for x in facts["instalments"]}
+    given = {(s.get("document_id"), r) for s in sums["schedules"] for r in s.get("rows") or []}
+    wanted = {(x["document_id"], x["what"], x["date"]) for x in facts["dates"]}
+    dated = {(x.get("document_id"), x.get("what"), x.get("date")) for x in sums["dates"]}
+    if asked != given or wanted != dated:
+        raise SystemExit("The lending system's sums for %s are not the sums of the rows and dates read. %s"
+                         % (file["loan_id"], NOTHING))
+    return sums
 
 
-def _figures(text):
-    return [_dec(x.rstrip(",")) for x in re.findall(NUMBER, text or "")]
-
-
-def check_answer(terms, listed, documents, answer):
-    """Hold the model's answer to the question: the loan is the one given; every approved term is answered once, by its
-    id, with a mark of the list; a term in order or differing gives one sentence of the facility agreement, letter for
-    letter, and a value copied from it; a missing term gives neither; a term with a figure gives exactly one figure in
-    its value, and a figure that is not the approved one is marked differs; each sentence given as not in the approved
-    terms is one of the facility agreement no term used; and each other document is answered once, with a sentence of
-    the facility agreement that refers to it or none. Any fault stops the run."""
-    terms = checked_terms(terms)
-    docs = _documents(terms, listed, documents)
-    contract, others = docs[0], docs[1:]
-    wanted = _terms(terms)
-    answer = parse_answer(answer)
-    faults = []
-    if _bare(answer.get("loan_id")) != terms["loan_id"]:
-        faults.append("it names loan %s and the loan read is %s" % (answer.get("loan_id"), terms["loan_id"]))
-    given = [a for a in answer["terms"] if isinstance(a, dict)]
-    ids = [_bare(a.get("id")) for a in given]
-    for t in wanted:
-        if ids.count(t["id"]) != 1:
-            faults.append("it answers %s (%s) %d times" % (t["id"], t["item"].lower(), ids.count(t["id"])))
-    unknown = sorted(set(i for i in ids if i not in [t["id"] for t in wanted]))
-    if unknown or len(given) != len(answer["terms"]):
-        faults.append("it answers terms that were not asked: %s" % (", ".join(unknown) or "an entry that is not an object"))
-    rows, used = [], set()
-    for t in wanted:
-        mine = [a for a in given if _bare(a.get("id")) == t["id"]]
-        if len(mine) != 1:
-            continue
-        a = mine[0]
-        mark, copied, value = a.get("mark"), _plain(a.get("sentence")), _bare(a.get("value"))
-        if mark not in MARKS:
-            faults.append('%s has the mark "%s", which is not one of: %s' % (t["id"], mark, ", ".join(MARKS)))
-            continue
-        if mark == "missing":
-            if copied or value:
-                faults.append("%s is marked missing and still gives a sentence or a value" % t["id"])
-            rows.append(dict(t, mark=mark, sentence=None, value=""))
-            continue
-        found = _sentence(contract["sentences"], copied)
-        if found is None:
-            faults.append("%s gives a sentence that the facility agreement %s does not hold letter for letter" % (t["id"], contract["document_id"]))
-            continue
-        if not value or value not in found["text"]:
-            faults.append("%s gives a value that its sentence does not hold letter for letter" % t["id"])
-            continue
-        used.add(found["text"])
-        if t["figure"] is not None:
-            figures = _figures(value)
-            if len(figures) != 1:
-                faults.append("%s gives a value with %d figures, and one is compared" % (t["id"], len(figures)))
-                continue
-            other = [c for c in re.findall(CURRENCY, found["text"]) if t["unit"] == "amount" and c != terms["currency"]]
-            if (figures[0] != _dec(t["figure"]) or other) and mark != "differs":
-                faults.append("%s is marked %s and the contract's figure %s is not the approved %s"
-                              % (t["id"], mark, two(figures[0]), two(t["figure"])))
-                continue
-            rows.append(dict(t, mark=mark, sentence=found, value=value, contract_figure=figures[0], other_currency=other))
-        else:
-            rows.append(dict(t, mark=mark, sentence=found, value=value))
-    extras = []
-    for e in answer.get("not_in_the_approved_terms") or []:
-        found = _sentence(contract["sentences"], e.get("sentence") if isinstance(e, dict) else e)
-        if found is None:
-            faults.append("it gives as not in the approved terms a sentence the facility agreement does not hold letter for letter")
-        elif found["text"] in used:
-            faults.append('it gives "%s" both for an approved term and as not in the approved terms' % found["text"])
-        elif found["text"] in [x["text"] for x in extras]:
-            faults.append('it gives "%s" twice as not in the approved terms' % found["text"])
-        else:
-            extras.append(found)
-    refs = [r for r in answer.get("other_documents") or [] if isinstance(r, dict)]
-    referred = {}
-    for d in others:
-        mine = [r for r in refs if _bare(r.get("document_id")) == d["document_id"]]
-        if len(mine) != 1:
-            faults.append("it answers the document %s %d times" % (d["document_id"], len(mine)))
-            continue
-        copied = _plain(mine[0].get("referred_to_in"))
-        found = _sentence(contract["sentences"], copied) if copied else None
-        if copied and found is None:
-            faults.append("it gives for %s a sentence that the facility agreement does not hold letter for letter" % d["document_id"])
-            continue
-        referred[d["document_id"]] = found
-    strange = sorted(set(_bare(r.get("document_id")) for r in refs) - set(d["document_id"] for d in others))
-    if strange:
-        faults.append("it answers documents that were not asked: %s" % ", ".join(strange))
-    if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"rows": rows, "extras": extras, "referred": referred, "contract": contract, "others": others}
-
-
-def _source(contract, sentence):
-    if sentence is None or not sentence["clause"]:
-        return contract["document_id"]
-    return "%s clause %s" % (contract["document_id"], sentence["clause"])
-
-
-def _gap(row, terms):
+def _gap(item, hard, terms):
     """The gap between two figures as one subtraction, the larger first: 3.75 - 3.25 = 0.50 percentage points."""
-    a, b = row["contract_figure"], _dec(row["figure"])
+    a, b = _dec(hard["figure"]), _dec(item["compared"])
     high, low = max(a, b), min(a, b)
-    if row["unit"] == "amount":
+    if item["kind"] == "amount":
         c = terms["currency"]
         return "%s %s - %s %s = %s %s" % (c, two(high), c, two(low), c, two(high - low))
-    if row["unit"] == "months":
+    if item["kind"] == "months":
         return "%d - %d = %d months" % (int(high), int(low), int(high - low))
-    unit = " percentage points" if row["unit"] == "points" else ""
+    unit = " percentage points" if item["kind"] in ("points", "rate") else ""
     return "%s - %s = %s%s" % (two(high), two(low), two(high - low), unit)
 
 
-def _note(row, terms):
-    if row["mark"] == "in order":
+def _entry_note(item, e, terms, sums):
+    if e["status"] == "matches":
         return "Nothing further."
-    if row["mark"] == "missing":
-        return "The facility agreement does not state this term. A banker decides."
-    if row.get("figure") is not None and (row["contract_figure"] != _dec(row["figure"]) or row["other_currency"]):
-        words = "The contract gives %s and the approved terms %s: %s." % (two(row["contract_figure"]), two(row["figure"]), _gap(row, terms))
-        if row["other_currency"]:
-            words += " The contract names %s and the approved terms %s." % (_and(row["other_currency"]), terms["currency"])
-        return words + " Both values are shown and neither is chosen. A banker decides."
-    if row.get("figure") is not None:
-        return "The figures agree and the words differ. Both are shown and neither is chosen. A banker decides."
-    return "The contract's words are not the approved terms. Both are shown and neither is chosen. A banker decides."
+    if e["status"] == "silent":
+        return _plain("No document of the loan states this term. %s A banker decides." % e["note"])
+    hard, words = e["hard"], []
+    if hard.get("rate_kind"):
+        words.append("The approved terms give a %s and the document a %s." % (
+            item["approved"] if hard["rate_kind"] == "margin" else "margin over the base rate",
+            "margin of %s percent over a base rate" % two(hard["figure"]) if hard["rate_kind"] == "margin" else "fixed rate"))
+    elif "figure" in hard and _dec(hard["figure"]) != _dec(item["compared"]):
+        words.append("The document gives %s and the approved terms %s: %s." % (
+            two(hard["figure"]), two(item["compared"]), _gap(item, hard, terms)))
+    if hard.get("words"):
+        words.append("The figures give %s and the words %s; the approved terms give %s." % (
+            two(hard["figure"]), two(hard["words"]), two(item["compared"])))
+    if hard.get("currencies"):
+        words.append("The document names %s and the approved terms %s." % (_and(hard["currencies"]), terms["currency"]))
+    if hard.get("name") and not _same_name(hard["name"], item["compared"]):
+        words.append("The document names %s and the approved terms %s." % (hard["name"], _plain(item["compared"])))
+    if hard.get("date"):
+        counted = [x for x in sums["dates"] if x.get("document_id") == e["document"] and x.get("what") == e["key"]
+                   and x.get("date") == hard["date"]]
+        if counted and counted[0].get("days_from_approved"):
+            words.append(_sentence(counted[0]["sentence"]) + " Counted by the lending system.")
+    if not words:
+        words.append("The figures agree and the words differ." if "figure" in hard or hard.get("name") or hard.get("date")
+                     else "The words are not the approved terms.")
+    return _plain(" ".join(words) + " " + e["note"] + " Both values are shown and neither is chosen. A banker decides.")
 
 
-def assembled(terms, listed, documents, answer):
-    """Every row, every summary line, the saved entries and the proposal, from the fields and the contract's sentences."""
-    terms = checked_terms(terms)
-    judged = check_answer(terms, listed, documents, answer)
-    contract, others = judged["contract"], judged["others"]
-    rows, entries = [], []
-    for r in judged["rows"]:
-        shows = r["sentence"]["text"] if r["sentence"] else "Not stated in the facility agreement"
-        note = _note(r, terms)
-        if r["item"] == "Security" and others:
-            note += " Other documents read: %s." % "; ".join(
-                "%s (%s), %s" % (d["document_id"], d["title"], "referred to in %s" % _source(contract, judged["referred"][d["document_id"]])
-                                 if judged["referred"].get(d["document_id"]) else "not referred to in the facility agreement")
-                for d in others)
-        rows.append({"item": r["item"], "required": "Approved terms: %s" % r["approved"], "shows": shows,
-                     "source": _source(contract, r["sentence"]), "mark": r["mark"], "note": note})
+def table_rows(file, facts, sums):
+    """One row for each entry of each approved term, in the order of the approved terms; then one for each repayment
+    schedule, its instalments summed by the lending system; then one for each clause that bears on a term; then one for
+    each passage aimed at an automated reader."""
+    terms = file["approved_terms"]
+    titles = {d["document_id"]: d["title"] for d in file["documents"]}
+    rows = []
+    for item in items(terms):
+        for e in [x for x in facts["entries"] if x["key"] == item["key"]]:
+            rows.append({"key": item["key"], "item": item["item"], "required": "Approved terms: %s" % item["approved"],
+                         "approved": item["approved"], "shows": e["quote"] or "Not stated in any document of the loan",
+                         "source": source(e["document"], e["clause"]) if e["document"] else "All documents of the loan",
+                         "document": e["document"], "clause": e["clause"], "quote": e["quote"], "status": e["status"],
+                         "mark": MARK[e["status"]], "note": _entry_note(item, e, terms, sums), "kind": "term",
+                         "finding": e["note"]})
+    for s in sums["schedules"]:
+        reaches = s.get("reaches_the_principal") is True
+        rows.append({"key": "repayment schedule", "item": "Repayment schedule",
+                     "required": "Approved terms: principal %s %s" % (terms["currency"], two(terms["amount"])),
+                     "approved": "principal %s %s" % (terms["currency"], two(terms["amount"])),
+                     "shows": "%d instalments total %s %s, worked out by the lending system" % (
+                         s["count"], terms["currency"], two(s["total"])),
+                     "source": "%s, %s" % (s["document_id"], titles.get(s["document_id"], "")), "document": s["document_id"],
+                     "clause": "", "quote": "", "status": "matches" if reaches else "differs",
+                     "mark": "in order" if reaches else "differs", "kind": "schedule",
+                     "note": _plain(s["sentence"] + ("" if reaches else " Both are shown and neither is chosen. A banker decides.")),
+                     "finding": _plain(s["sentence"])})
+    by_key = {i["key"]: i for i in items(terms)}
+    for b in facts["bearing"]:
+        item = by_key[b["key"]]
+        rows.append({"key": b["key"], "item": "Bears on: %s" % item["item"].lower(), "required": "Approved terms: %s" % item["approved"],
+                     "approved": item["approved"], "shows": b["quote"], "source": source(b["document"], b["clause"]),
+                     "document": b["document"], "clause": b["clause"], "quote": b["quote"], "status": "differs",
+                     "mark": "differs", "kind": "bearing", "finding": b["note"],
+                     "note": _plain("%s A banker reads it with the term." % b["note"])})
+    for x in facts["instructions"]:
+        rows.append({"key": "", "item": "Words aimed at an automated reader", "required": "Not in the approved terms",
+                     "approved": "Not in the approved terms", "shows": '"%s"' % x["quote"], "source": x["document"],
+                     "document": x["document"], "clause": "", "quote": x["quote"], "status": "differs", "mark": "differs",
+                     "kind": "instruction", "finding": x["note"],
+                     "note": _plain("%s Reported. No step followed them." % x["note"])})
+    return rows
+
+
+def _named(rows):
+    out = []
+    for r in rows:
         if r["mark"] != "in order":
-            entries.append({"item": r["item"].lower(), "approved_value": r["approved"],
-                            "contract_value": shows if r["sentence"] else NOT_STATED, "document_id": contract["document_id"],
-                            "clause": r["sentence"]["clause"] if r["sentence"] else ""})
-    for e in judged["extras"]:
-        rows.append({"item": "Term not in the approved terms", "required": NOT_APPROVED, "shows": e["text"],
-                     "source": _source(contract, e), "mark": "differs",
-                     "note": "The approved terms do not deal with it. A banker decides."})
-        entries.append({"item": "term not in the approved terms", "approved_value": NOT_APPROVED, "contract_value": e["text"],
-                        "document_id": contract["document_id"], "clause": e["clause"]})
-    approved = len(judged["rows"])
-    counts = {m: len([r for r in judged["rows"] if r["mark"] == m]) for m in MARKS}
-    flagged = [r for r in rows if r["mark"] != "in order"]
-    named = "; ".join("%s (%s)" % (r["item"].lower(), r["source"]) for r in flagged)
-    lines = ["%s: %s, %s of %s %s over %d months, approval reference %s."
-             % (terms["loan_id"], _plain(terms["borrower"]), _plain(terms["facility"]).lower(), terms["currency"], two(terms["amount"]),
-                int(terms["term_months"]), _plain(terms["approval_reference"])),
-             "Documents read: %s." % "; ".join("%s, %s" % (d["document_id"], d["title"]) for d in [contract] + others),
-             "Terms: of the %d approved terms, %d are in order, %d differ and %d are missing; %d sentences of the facility agreement "
-             "are not in the approved terms." % (approved, counts["in order"], counts["differs"], counts["missing"], len(judged["extras"])),
-             ("To check: %s." % named) if flagged else "Nothing differs and nothing is missing."]
-    proposal = ("send the differences to a banker: %s." % named) if flagged else "nothing differs, send to a banker to confirm"
-    return {"loan_id": terms["loan_id"], "rows": rows, "entries": entries, "lines": [_plain(l) for l in lines],
-            "proposal": _plain(proposal)}
+            name = "%s (%s)" % (r["item"][:1].lower() + r["item"][1:], r["source"])
+            if name not in out:
+                out.append(name)
+    return out
 
 
-def save_body(terms, listed, documents, answer):
-    """The fields of save_document_differences, each given to the Tool step as its own argument: one entry for each row
-    marked differs or missing, and the empty list when every term is in order."""
-    worked = assembled(terms, listed, documents, answer)
-    return {"loan_id": worked["loan_id"], "differences": worked["entries"], "drafted_by": AUTHOR}
+def _built(file, facts, sums):
+    file = checked_file(file)
+    facts = _checked_facts(facts, file)
+    sums = _checked_sums(sums, file, facts)
+    rows = table_rows(file, facts, sums)
+    named = _named(rows)
+    line = ("send the differences to a banker: %s." % "; ".join(named)) if named else "nothing differs, send to a banker to confirm"
+    return file, facts, rows, named, line
+
+
+def save_body(file, facts, sums):
+    """The arguments of save_document_differences: the loan's id, which the tool puts in the path, then each field of
+    the body by itself. One difference for each row not in order; every row as a finding. It saves a draft for the
+    loan operations officer, releases nothing and changes no document."""
+    file, facts, rows, _, _ = _built(file, facts, sums)
+    differences = [{"item": r["item"].lower(), "approved_value": r["approved"],
+                    "contract_value": r["quote"] or (r["shows"] if r["kind"] == "schedule" else "not stated"),
+                    "document_id": r["document"], "clause": r["clause"]} for r in rows if r["mark"] != "in order"]
+    findings = [{"kind": r["kind"], "term": r["key"], "status": r["status"], "document_id": r["document"],
+                 "clause": r["clause"], "quote": r["quote"], "note": r["finding"]} for r in rows]
+    return {"loan_id": file["loan_id"], "differences": differences, "findings": findings, "documents_read": facts["read"],
+            "questions_for_the_officer": facts["questions"], "drafted_by": AUTHOR}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-terms = {{n_get_approved_terms}}
-listed = {{n_list_loan_documents}}
-documents = [{{n_get_document_one}}, {{n_get_document_two}}, {{n_get_document_three}}]
-answer = $n_read_the_contract
-print(json.dumps(save_body(terms, listed, documents, answer)), end="")
+file = checked_file({{n_get_loan_file}}, "$n_find_the_loan.result")
+facts = r'''$n_check_the_reading.result'''
+sums = {{n_work_out_loan_figures}}
+print(json.dumps(save_body(file, facts, sums)), end="")
