@@ -6,8 +6,10 @@ NOTHING = "Nothing was saved."
 
 
 def find_repair_id(message):
-    """The one repair id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(re.findall(REPAIR_ID, message or "")))
+    """The one repair id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the published form as JSON or the desk's whole message. No id, or two different
+    ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(REPAIR_ID, str(message or ""), re.I)})
     if len(found) != 1:
         raise SystemExit("The message must name one repair item by its id, for example REP-7001. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
@@ -15,6 +17,6 @@ def find_repair_id(message):
 
 
 # The message and the form's field repair_id are both pasted into the line below. A placeholder is not named in
-# this comment: the desk's message runs over many lines, and pasted here it would break out of the comment.
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
 message = r'''$trigger.message $trigger.repair_id'''
 print(find_repair_id(message), end="")
