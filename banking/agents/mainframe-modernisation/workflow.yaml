@@ -1,0 +1,34 @@
+# The workflow of this agent, which an engineer starts from Work Room, Automations by naming one program. It is the
+# graph of workflow/ (see workflow/README.md): Tool steps list the programs, read the one named as written and read its
+# recorded job runs, an Agent step hands the program to the published rule reader, a Code step holds its rules to the
+# source, a second Agent step hands any faults back to the reader once and the same check decides, an Agent step hands
+# the checked rules to the published test writer, a Code step holds its tests to the job runs, a second Agent step hands
+# any faults back once, an Agent step hands the rules and tests to the published converter, a Tool step has the old
+# system run its code, a Code step holds the answer to the rules and the run, a second Agent step hands any faults back
+# once, a Tool step runs the code the run keeps, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Mainframe Modernisation
+agent: mainframe-modernisation
+built_from: workflow/        # the steps, the code and the six agent steps: workflow/README.md
+summary: A run reads one program of the old system as written, writes down its rules with their lines, writes tests from its recorded job runs, converts it to Python, has the old system run the code against the tests and every recorded record, saves the conversion as a draft, and returns it for the engineer who started it.
+trigger:
+  kind: by_hand              # an engineer starts it from Work Room, Automations with the form
+  also_by_hand: true
+  event: null                # the bank has no event for a program to convert
+  schedule: null
+form:
+  - {id: program_name, label: Legacy program, kind: text, required: true, example: INTACCR}
+message: "Convert the legacy program {{program_name}} to Python, with its rules and its tests, for engineer review."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft
+result: workflow             # the reply of the last Code step, step 23 of workflow/README.md, given out by step 24
+result_goes_to: The engineer who started the run
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (INTACCR, SORUN, DORMSWP, STMTEXT, LATEFEE and CHQDATE), with POST /admin/reset/legacy on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the program holds the draft the result says was saved, read with get_legacy_program under conversions, with the stage of the result, the rules, the flags, the tests, the functions, the system's own test_run and the author "Mainframe Modernisation (model-led)".
+  - The traces of the three agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names. Record whether the rule reader checked its quotes before it answered, and whether the converter ran its code before it answered.
+  - The trace shows six agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - Record how long each of the two runs of run_conversion_tests took on the cluster, and that the platform's Tool step waited for it.
+  - Started once with the batch message of tests.yaml and once with PAYROLL. Each run ends at the step that finds the program, with its sentence, and nothing is saved.
+  - Started from the published form with the field alone, and with the plain message. Each finds the same program.
+  - Record how the save's arguments had to be given, and that the lists (points_to_check, rules, flags, tests, functions) arrive as lists, and that the code and the tests of the two run steps arrive whole.
+  - The workflow's result is the last Code step's text, word for word.

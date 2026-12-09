@@ -1,0 +1,119 @@
+Simulated legacy program of Meridian Trust Bank's old core system. Every program, record and figure here is simulated.
+
+Incomplete: SORUN performs 2210-ADD-MONTHS-1 and 2220-ADD-MONTHS-3, and its source does not hold them. The records of monthly and quarterly orders wait for them.
+
+Program: SORUN, COBOL-style business language, runs daily, before branches open.
+
+Source, line 1 first:
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SORUN.
+      *---------------------------------------------------------------
+      * STANDING ORDER RUN. EVERY MORNING BEFORE BRANCHES OPEN.
+      * PAYS EVERY ACTIVE ORDER WHOSE NEXT DATE IS TODAY OR EARLIER.
+      * IF THE PAYING ACCOUNT CANNOT COVER THE AMOUNT THE ORDER IS
+      * SKIPPED AND LISTED ON THE EXCEPTION REPORT. IT IS NOT RETRIED.
+      * THE NEXT DATE STILL MOVES ON.
+      *---------------------------------------------------------------
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT SOMAST ASSIGN TO SOMAST ORGANIZATION INDEXED
+                  ACCESS MODE DYNAMIC RECORD KEY SO-ID
+                  ALTERNATE RECORD KEY SO-ST-ND WITH DUPLICATES.
+           SELECT ACMAST ASSIGN TO ACMAST ORGANIZATION INDEXED
+                  ACCESS MODE RANDOM RECORD KEY AC-NO.
+           SELECT EXCRPT ASSIGN TO EXCRPT.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  SOMAST.
+       01  SO-REC.
+           05 SO-ID        PIC X(8).
+           05 SO-AC        PIC X(10).
+           05 SO-BEN       PIC X(10).
+           05 SO-AM        PIC S9(13) COMP-3.
+           05 SO-FQ        PIC X.
+           05 SO-ST-ND.
+              10 SO-ST     PIC X.
+              10 SO-ND     PIC 9(8).
+       WORKING-STORAGE SECTION.
+       01  WS-TODAY        PIC 9(8).
+       01  WS-EOF          PIC X VALUE 'N'.
+       01  WS-PAID         PIC 9(7) VALUE 0.
+       01  WS-SKIPPED      PIC 9(7) VALUE 0.
+       01  WS-ORIG-DAY     PIC 99.
+       01  WS-NEXT         PIC 9(8).
+       01  WS-NEXT-INT     PIC 9(7).
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           ACCEPT WS-TODAY FROM DATE YYYYMMDD
+           OPEN I-O SOMAST
+           OPEN I-O ACMAST
+           OPEN OUTPUT EXCRPT
+           MOVE 'A' TO SO-ST
+           MOVE 0 TO SO-ND
+           START SOMAST KEY NOT LESS THAN SO-ST-ND
+              INVALID KEY MOVE 'Y' TO WS-EOF
+           END-START
+           PERFORM 2000-NEXT-ORDER UNTIL WS-EOF = 'Y'
+           CLOSE SOMAST ACMAST EXCRPT
+           DISPLAY 'SORUN PAID ' WS-PAID ' SKIPPED ' WS-SKIPPED
+           STOP RUN.
+       2000-NEXT-ORDER.
+           READ SOMAST NEXT RECORD AT END MOVE 'Y' TO WS-EOF
+           END-READ
+           IF WS-EOF = 'N'
+              IF SO-ST NOT = 'A' OR SO-ND > WS-TODAY
+                 MOVE 'Y' TO WS-EOF
+              ELSE
+                 PERFORM 2100-TRY-TO-PAY
+                 PERFORM 2200-MOVE-NEXT-DATE
+                 REWRITE SO-REC
+              END-IF
+           END-IF.
+       2100-TRY-TO-PAY.
+           MOVE SO-AC TO AC-NO
+           READ ACMAST
+           IF AC-ST NOT = 'A' OR AC-BAL < SO-AM
+      * AN OVERDRAWN ACCOUNT WITH AC-FLG1 = 'Y' MAY GO FURTHER OVERDRAWN
+              IF AC-FLG1 = 'Y' AND AC-ST = 'A'
+                 PERFORM 2110-PAY
+              ELSE
+                 WRITE EXC-LINE FROM SO-ID
+                 ADD 1 TO WS-SKIPPED
+              END-IF
+           ELSE
+              PERFORM 2110-PAY
+           END-IF.
+       2110-PAY.
+           CALL 'POSTTXN' USING SO-AC '401' SO-AM 'D' SO-ID
+           CALL 'POSTTXN' USING SO-BEN '402' SO-AM 'C' SO-ID
+           ADD 1 TO WS-PAID.
+       2200-MOVE-NEXT-DATE.
+      * W = 7 DAYS. M = ONE MONTH. Q = THREE MONTHS.
+      * IF THE DAY DOES NOT EXIST IN THE NEW MONTH USE THE LAST DAY.
+      * THE ORIGINAL DAY IS KEPT IN SO-ND(7:2) ONLY WHILE IT FITS,
+      * SO A 31ST ORDER GOES 31 JAN, 28 FEB, 28 MAR. THIS IS KNOWN.
+           MOVE SO-ND (7:2) TO WS-ORIG-DAY
+           EVALUATE SO-FQ
+              WHEN 'W'
+                 COMPUTE WS-NEXT-INT = FUNCTION INTEGER-OF-DATE (SO-ND) + 7
+                 COMPUTE WS-NEXT = FUNCTION DATE-OF-INTEGER (WS-NEXT-INT)
+              WHEN 'M'
+                 PERFORM 2210-ADD-MONTHS-1
+              WHEN 'Q'
+                 PERFORM 2220-ADD-MONTHS-3
+           END-EVALUATE
+           MOVE WS-NEXT TO SO-ND.
+
+Recorded job runs. Input fields: SO_ID, SO_AC, SO_BEN, SO_AM, SO_FQ, SO_ST, SO_ND, AC_ST, AC_BAL, AC_FLG1, WS_TODAY. Output fields: PROCESSED, PAID, SKIPPED, SO_ND.
+
+Run JR-4401, 2026-11-23:
+JR-4401-01  input {'SO_ID': 'SO000802', 'SO_AC': '4410008102', 'SO_BEN': '4410044120', 'SO_AM': 15000, 'SO_FQ': 'W', 'SO_ST': 'A', 'SO_ND': 20261123, 'AC_ST': 'A', 'AC_BAL': -250075, 'AC_FLG1': 'Y', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'Y', 'SKIPPED': 'N', 'SO_ND': 20261130}
+JR-4401-02  input {'SO_ID': 'SO001004', 'SO_AC': '4410021006', 'SO_BEN': '4410060077', 'SO_AM': 90000, 'SO_FQ': 'W', 'SO_ST': 'A', 'SO_ND': 20261123, 'AC_ST': 'A', 'AC_BAL': 50000, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'N', 'SKIPPED': 'Y', 'SO_ND': 20261130}
+JR-4401-03  input {'SO_ID': 'SO001039', 'SO_AC': '4410009240', 'SO_BEN': '4410060081', 'SO_AM': 10000, 'SO_FQ': 'W', 'SO_ST': 'A', 'SO_ND': 20261116, 'AC_ST': 'D', 'AC_BAL': 900000, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'N', 'SKIPPED': 'Y', 'SO_ND': 20261123}
+JR-4401-04  input {'SO_ID': 'SO000917', 'SO_AC': '4410008115', 'SO_BEN': '4410051188', 'SO_AM': 900000, 'SO_FQ': 'Q', 'SO_ST': 'A', 'SO_ND': 20270102, 'AC_ST': 'A', 'AC_BAL': 45123390, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'N', 'PAID': 'N', 'SKIPPED': 'N', 'SO_ND': 20270102}
+JR-4401-05  input {'SO_ID': 'SO001023', 'SO_AC': '4410010068', 'SO_BEN': '4410060042', 'SO_AM': 250000, 'SO_FQ': 'M', 'SO_ST': 'S', 'SO_ND': 20261123, 'AC_ST': 'A', 'AC_BAL': 3299999, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'N', 'PAID': 'N', 'SKIPPED': 'N', 'SO_ND': 20261123}
+JR-4401-06  input {'SO_ID': 'SO000771', 'SO_AC': '4410007731', 'SO_BEN': '4410030011', 'SO_AM': 42000, 'SO_FQ': 'M', 'SO_ST': 'A', 'SO_ND': 20261123, 'AC_ST': 'A', 'AC_BAL': 1234567, 'AC_FLG1': 'Y', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'Y', 'SKIPPED': 'N', 'SO_ND': 20261223}
+JR-4401-07  input {'SO_ID': 'SO001017', 'SO_AC': '4410007732', 'SO_BEN': '4410060090', 'SO_AM': 30000, 'SO_FQ': 'M', 'SO_ST': 'A', 'SO_ND': 20261031, 'AC_ST': 'A', 'AC_BAL': 8800000, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'Y', 'SKIPPED': 'N', 'SO_ND': 20261130}
+JR-4401-08  input {'SO_ID': 'SO001045', 'SO_AC': '4410008115', 'SO_BEN': '4410060095', 'SO_AM': 120000, 'SO_FQ': 'Q', 'SO_ST': 'A', 'SO_ND': 20261123, 'AC_ST': 'A', 'AC_BAL': 45123390, 'AC_FLG1': 'N', 'WS_TODAY': 20261123}  output {'PROCESSED': 'Y', 'PAID': 'Y', 'SKIPPED': 'N', 'SO_ND': 20270223}
