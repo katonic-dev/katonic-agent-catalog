@@ -101,7 +101,7 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
     assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 145
+    assert len(seen) == len(set(seen)) == 148
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]

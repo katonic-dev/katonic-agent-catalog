@@ -6,6 +6,7 @@ from datetime import date
 
 from .seed_base import d_ago
 from .seed_lend_credit import add_credit_documents
+from .seed_lend_documents import add_document_loans
 from .seed_lend_intake import add_intake_applications
 
 PERSONAL_DOCS = [
@@ -238,4 +239,5 @@ def build_approved_loan(today: date):
                              "5. Fees. Arrangement fee 0.50 percent of the amount. Early repayment fee 1.0 percent of the amount repaid early.\n"
                              "6. Security. None. The facility is unsecured.\n"
                              "7. Governing law. The law of Meridia.\n")}}}
+    add_document_loans(approved, loan_docs, today)
     return approved, loan_docs
