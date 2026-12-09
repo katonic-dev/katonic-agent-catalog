@@ -6,6 +6,9 @@ each site, the amount against the cap and the difference, the match funding as a
 decimal and any shortfall, the sum of the budget lines and its difference from the project cost, the planned dates against
 the window and the days outside it, each report's days overdue, each debt's days past its due date, and each declared
 staff member with whether they sit on the round's panel. Nothing here awards a grant.
+
+The documents each application was sent with are held as text, with raw reads of the applicant's records and one
+operation that works out the sums: see grants_documents.
 """
 
 from __future__ import annotations
@@ -14,14 +17,15 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, is_working_day, long_date, long_time, usd
 from ..seed_grants import DISTRICTS
+from ..seed_grants_documents import documents_of
 from ..seed_registry import business_of, money_owed_by, owed_measure, premises_of, resident_of
-from . import grants_monitoring
+from . import grants_documents, grants_monitoring
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "grants"
@@ -61,6 +65,11 @@ def _bare(form: str) -> str:
     return text
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The document the words are taken from, by id, for example GAD-8101-2.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from the document.")
+
+
 class ScreeningRow(ForgivingModel):
     criterion: str = Field(..., min_length=1, description=(
         "The criterion the row is about, its id and a few words, for example: GC-4 match funding. The first two rows may be "
@@ -74,6 +83,9 @@ class ScreeningRow(ForgivingModel):
         "met when the criterion is kept; not met when it is not; disagree when two records give different facts and "
         "neither is chosen; rules silent when the criteria hold nothing for the case; for GC-9, keep off the panel when the "
         "declared staff member sits on the round's panel, recorded when they do not."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the application's documents the row rests on, each with the document's id. Each must be "
+        "in that document, word for word."))
 
 
 class GrantScreening(ForgivingModel):
@@ -84,6 +96,9 @@ class GrantScreening(ForgivingModel):
         "criterion not met); for the grants panel, a criterion not met; for the grants panel, every criterion met. GC-9 "
         "never changes the proposal. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the grants panel secretary. May be left empty.")
+    questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
+        "Optional. The questions the grants panel secretary may put to the applicant, where a document is missing or "
+        "unclear."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -101,7 +116,9 @@ def build(ctx: Ctx):
         "applications (GAP-) with the project sites, planned dates, project cost, amount applied for, match funding, budget "
         "lines, documents and the amount awarded (none until the panel decides); the fund criteria GC-1 to GC-9; and the "
         "grant reports owed by earlier recipients (GRP-). For each application one read measures every criterion under "
-        "added_by_the_authority. The save is a draft for the grants panel secretary: nothing here awards a grant."))
+        "added_by_the_authority. Each application's documents are held as text (GAD-), with raw reads of the applicant's "
+        "records and one operation that works out the sums and saves nothing. The save is a draft for the grants panel "
+        "secretary: nothing here awards a grant."))
     st = ctx.store
 
     def d() -> dict:
@@ -544,14 +561,28 @@ def build(ctx: Ctx):
          "the source and a mark (met, not met, disagree, rules silent, keep off the panel, recorded), the proposal (for the "
          "grants panel, every criterion met; for the grants panel, a criterion not met; back to the applicant, the budget "
          "does not add up; for the grants panel secretary, the records disagree; for the grants manager, the criteria do not "
-         "cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, earlier "
-         "versions kept. It changes nothing else: the application's status and the amount awarded stay as they were, and "
-         "nothing is awarded. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above "
-         "or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "cover it) and an optional summary. A row may carry the words of the application's documents it rests on (quotes, "
+         "each with the document's id), and the screening may carry questions for the applicant. This is a draft: stored "
+         "with who wrote it, a time and a version number, earlier versions kept. It changes nothing else: the "
+         "application's status and the amount awarded stay as they were, and nothing is awarded. Refused with 422, and "
+         "nothing saved, when a mark or the proposal is not one of the words above, no row is sent, or a quote is not in "
+         "the document it names. An id the system does not hold answers 404 and nothing is saved.")
     def save_grant_screening(body: GrantScreening, application_id: str = app_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "screening_drafts", {"application_id": a["id"], "rows": [r.model_dump() for r in body.rows],
-                                                 "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        texts = {x["document_id"]: " ".join(x["text"].split()) for x in documents_of(d(), a, st.settings.municipality_today)}
+        wrong = [f"{q.source} is not a document of {a['id']}" if q.source.strip().upper() not in texts else
+                 f"the words given for {q.source.strip().upper()} are not in it"
+                 for r in body.rows for q in r.quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        if wrong:
+            raise HTTPException(422, "The screening was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        draft = {"application_id": a["id"], "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v}
+                                                     for r in body.rows],
+                 "proposal": body.proposal, "summary": body.summary}
+        if body.questions_for_the_applicant:
+            draft["questions_for_the_applicant"] = body.questions_for_the_applicant
+        v = st.add_draft(a, "screening_drafts", draft, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
                 "message": (f"Screening version {v['version']} is saved on {a['id']} as a draft. The application itself is "
                             "unchanged and nothing was awarded.")}
@@ -573,5 +604,6 @@ def build(ctx: Ctx):
         return listing(unique, sentence=(f"Looked for: {looked}. Found {len(unique)}." if unique else
                                          f"Looked for: {looked}. The grants system holds no grant report that matches."))
 
+    grants_documents.register(app, ctx)
     grants_monitoring.register(app, ctx)
     return app
