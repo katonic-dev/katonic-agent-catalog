@@ -1,0 +1,86 @@
+# Reconciliation Break, Code step 5: print the entries of the answer the rest of the graph uses, the first where it passed, else the second. The same text as chosen_ids in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date, datetime, timedelta
+
+ENTRY_ID = r"\b(?:LED|STM)-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _item(case):
+    return case[case["item_side"] + "_side"][0]
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The break investigator did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The break investigator's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The break investigator did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _ids_in(value):
+    """The well formed entry ids of a list, upper case, each once, in order."""
+    out = []
+    for v in value if isinstance(value, list) else []:
+        v = _plain(v).upper()
+        if re.fullmatch(ENTRY_ID, v) and v not in out:
+            out.append(v)
+    return out
+
+
+def answer_ids(answer, case):
+    """The entries an answer names, for the bank's sums: those its explanation takes together, and every other entry a
+    point, a person to ask or an instruction rests on, to be read in full. Ids that are not well formed, and the break's
+    own item, are left out: the check names them. An answer that cannot be read names none."""
+    case = _loaded(case)
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        answer = None
+    if not isinstance(answer, dict):
+        return {"entry_ids": "", "other_ids": ""}
+    item = _item(case)["entry_id"]
+    explanation = answer.get("explanation") if isinstance(answer.get("explanation"), dict) else {}
+    taken = [i for i in _ids_in(explanation.get("entries")) if i != item]
+    cited = []
+    for part in ("points", "asks", "instructions"):
+        for x in answer.get(part) if isinstance(answer.get(part), list) else []:
+            cited += _ids_in([x.get("source")] if isinstance(x, dict) else [])
+    others = [i for i in dict.fromkeys(cited) if i != item and i not in taken]
+    return {"entry_ids": ",".join(taken), "other_ids": ",".join(others)}
+
+
+def chosen_ids(first, second, first_result, case):
+    """The entries of the answer the rest of the graph uses: the first answer where its check passed, else the second."""
+    passed = _loaded(first_result).get("passed") is True
+    return answer_ids(first if passed else second, case)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_reconciliation_break}}
+first = r'''$n_break_investigator.text'''
+second = r'''$n_break_investigator_second_reading.text'''
+result = r'''$n_check_the_first_answer.result'''
+print(json.dumps(chosen_ids(first, second, result, case)), end="")
