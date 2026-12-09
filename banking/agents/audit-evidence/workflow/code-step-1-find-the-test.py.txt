@@ -1,0 +1,21 @@
+# Audit Evidence, Code step 1: the one control test id in the message. The same text as find_test_id in step.py.
+import re
+
+TEST_ID = r"\bCTL-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_test_id(message):
+    """The one control test id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(TEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one control test by its id, for example CTL-1001. It names %s. A run "
+                         "collects the evidence for one control test, so an audit cycle is one run for each test. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.test_id'''
+print(find_test_id(message), end="")
