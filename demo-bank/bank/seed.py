@@ -45,7 +45,7 @@ def build_all(today: date) -> dict:
     payments, investigations, repairs = build_payments(customers, accounts, tb, rng, today)
     applications, app_docs = build_applications(customers, today)
     approved_terms, loan_docs = build_approved_loan(today)
-    fraud_rules, fraud_cases = build_fraud(customers, accounts, cards, card_txns, payments, contacts, tb, today)
+    fraud_rules, fraud_cases, fraud_devices = build_fraud(customers, accounts, cards, card_txns, payments, contacts, tb, today)
     recon_accounts, recon_ledger, recon_statement, recon_breaks = build_recon(today)
     add_loans(loans, exposure, today)
     complaints = build_complaints(today, customers, accounts, tb, cards, applications, app_docs)
@@ -64,7 +64,7 @@ def build_all(today: date) -> dict:
         "purpose_codes": PURPOSE_CODES, "applications": applications, "application_docs": app_docs,
         "approved_terms": approved_terms, "loan_docs": loan_docs, "credit_policy": POLICY,
         "document_differences": {},
-        "fraud_rules": fraud_rules, "fraud_cases": fraud_cases,
+        "fraud_rules": fraud_rules, "fraud_cases": fraud_cases, "fraud_devices": fraud_devices,
         "recon_accounts": recon_accounts, "recon_rules": RECON_RULES, "recon_ledger": recon_ledger,
         "recon_statement": recon_statement, "recon_breaks": recon_breaks,
         "news_articles": build_news(today), "media_screenings": {},
