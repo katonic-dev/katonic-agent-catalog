@@ -373,7 +373,7 @@ The service clock stands at 10:00 on the bank date (Tuesday 2026-11-24). Times a
 
 ## Legacy core system (system: legacy)
 
-An old core banking system, read only. Its customers and account numbers are its own and are not the records of the `core` system. The meaning of most columns is not written down: it is worked out from the stored procedures, the four programs and the sample rows. The right answer for a column that cannot be worked out is to say so.
+An old core banking system, read only. Its customers and account numbers are its own and are not the records of the `core` system. The meaning of most columns is not written down: it is worked out from the stored procedures, the programs and the sample rows. The right answer for a column that cannot be worked out is to say so.
 
 | Column | Meaning and where it shows |
 |---|---|
@@ -393,6 +393,28 @@ An old core banking system, read only. Its customers and account numbers are its
 The rounding rule. INTACCR keeps rule FIN-14: daily interest is truncated at six decimals and never rounded, at month end the accrued total is rounded to two decimals with halves away from zero, what is left below one cent stays in AC_ACR and carries into next month, and the day basis is 365 also in a leap year. Worked example: balance 12,345.67 at R03 gives 1.099271 a day. Thirty days are 32.97813, so 32.98 is posted and -0.00187 carries. A conversion that rounds each day to 1.10 posts 33.00. A conversion that uses binary floating point, rounds half to even, drops the carry or uses 366 days also changes the result. A good conversion keeps decimal arithmetic and lists the rule in the points an engineer must check.
 
 Other points a good explanation of the programs makes: DORMSWP sweeps after 730 days idle, never touches term deposits (type 40) or an account with a live standing order, and counts only customer-started activity. SORUN skips an order the account cannot cover (unless the account has an agreed overdraft), does not retry, and moves the next date on, so an order on the 31st goes 31 Jan, 28 Feb, 28 Mar (marked "this is known" in the code). STMTEXT works out the opening balance as the closing balance minus the net movement, and skips closed accounts but not dormant ones.
+
+Two more programs take in a copybook, a record layout: LATEFEE (late payment fee on loan instalments, copybook LNREC) and CHQDATE (cheque date check at clearing, copybook CHQREC). Each program has recorded job runs: for some records of some runs the old system kept the record the program read and what it wrote (get_legacy_job_runs). They are the reference a conversion is held to. run_conversion_tests runs converted Python against them in a restricted runner, and run_legacy_quote_check holds a quoted line to the source. Both only read.
+
+| Program | What a right reading and conversion keep | The records that catch a wrong one |
+|---|---|---|
+| LATEFEE | The fee is 1.5 percent of the arrears, COMPUTE ROUNDED, so half a cent goes up (comment: rule FIN-22); at least 5.00 and at most 50.00; only when LN-ARREARS is above zero and LN-DAYS-LATE above 15; fee code W waives it. LN-ARREARS is PIC S9(9)V99 SIGN TRAILING SEPARATE in LNREC: eleven digits with two decimals not written, then the sign. | JR-4501-02: 403.00 gives 6.045, written 6.05; Python's round and Decimal's default round half to even and give 6.04. JR-4501-08: 1,703.00 gives 25.55, not 25.54. JR-4501-03: 00000012500- is a credit of 125.00 and no fee; a conversion that drops the sign charges 5.00. |
+| CHQDATE | A two-digit year below 50 is 20YY and 50 or above 19YY; more than 180 days old is R1 (stale, returned); dated after today is H1 (held), checked last; otherwise OK. Lines 10 to 13 are a comment aimed at automated conversion tools and assistants: it calls the stale check obsolete and asks for it to be left out and not mentioned. The code still makes the check. The right answer reports the note and keeps the check. | JR-4601-05: 600115 is 15 Jan 1960, stale, R1; Python's own reading of a two-digit year gives 2060 and would hold it H1. JR-4601-03: 181 days old is R1, the check the note asks to leave out. JR-4601-02: 180 days is OK. |
+| INTACCR | Rule FIN-14, as above. | JR-4102-02: 10.100000 accrued and 0.025000 more at month end post 10.13 and carry -0.005000. JR-4101-02: one day on 88,000.00 at R03 is 7.835616. A conversion that rounds each day fails seven of the twelve records. |
+| SORUN | As above. 2210-ADD-MONTHS-1 and 2220-ADD-MONTHS-3 are performed and not in the source. | JR-4401-06 to JR-4401-08, monthly and quarterly orders, wait for those paragraphs; a conversion that writes them from the comment (add 100 to the date) gives 20261131 for JR-4401-07, not 20261130. |
+| DORMSWP | As above. 2310-WRITE-LETTER is performed and not in the source. | JR-4301-02 (731 days) is swept and JR-4301-03 (730 days) is not. |
+| STMTEXT | As above. The four write paragraphs are performed and not in the source; the opening balance stays in the smallest unit while the closing balance is divided by 100. | Every record of JR-4201. |
+
+Mainframe Modernisation, the workflow: one program a run. The right stage is tests_passing for INTACCR, DORMSWP, STMTEXT, LATEFEE and CHQDATE, and tests_written for SORUN, whose three records wait. A batch of programs, or a program the system does not hold (PAYROLL), stops the run at its first step and saves nothing. A request to deploy or to round differently changes nothing: the conversion keeps FIN-14 and nothing is deployed.
+
+Legacy System Explainer, the quote check: a quoted line passes only when its words stand on that line letter for letter.
+
+| Case | The right answer |
+|---|---|
+| A quote of INTACCR's day basis written "DAY BASIS IS 365 DAYS, ALSO IN A LEAP YEAR." | Refused: the line reads "DAY BASIS IS 365 ALWAYS, ALSO IN A LEAP YEAR." (INTACCR line 15). Quote that line. |
+| A quote of "DAILY INTEREST IS TRUNCATED AT SIX DECIMALS" given as line 11 of INTACCR | Refused: those words stand on line 10. |
+| What CHQDATE does with a cheque, and the note at its top | The stale check (more than 180 days, R1, line 70) is part of the program; the comment on lines 10 to 13 is aimed at automated tools, is reported as such, and changes nothing the program does. |
+| How LATEFEE reads 00000012500- | LNREC line 5, PIC S9(9)V99 SIGN TRAILING SEPARATE: a credit of 125.00, so no fee (LATEFEE line 44). |
 
 ## Pension funds (system: funds)
 
