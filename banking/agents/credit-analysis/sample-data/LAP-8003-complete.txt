@@ -1,0 +1,95 @@
+Simulated loan application. Meridian Trust Bank, every customer, loan, document and figure here are simulated.
+
+Loan application: LAP-8003
+Applicant: CUS-1018 Pinecrest Tooling Works Ltd
+Loan: small business loan of USD 120,000 over 60 months, at an indicative 9.0 percent
+Indicative monthly instalment: 2,491.00
+Purpose on the form: Replace two CNC machines
+Policy: MTB-POL-031
+Received: 2026-11-09
+
+==== DOC-8301: Company registration certificate (extract)
+
+Pinecrest Tooling Works Ltd. Registration number XM-REG-007126. Registered in Meridia. Status: active.
+
+==== DOC-8302: Financial statements, three years
+
+PINECREST TOOLING WORKS LTD. Financial statements, three years, USD
+
+INCOME STATEMENT            Year -2      Year -1      Latest year
+Revenue                     1,420,000    1,515,000    1,640,000
+Cost of sales                 880,000      940,000    1,010,000
+Gross profit                  540,000      575,000      630,000
+Operating expenses            330,000      345,000      372,000
+EBITDA                        210,000      230,000      258,000
+Depreciation                   62,000       66,000       70,000
+EBIT                          148,000      164,000      188,000
+Interest expense               21,000       19,500       18,000
+Profit before tax             127,000      144,500      170,000
+Tax (25 percent)               31,750       36,125       42,500
+Net income                     95,250      108,375      127,500
+Dividends paid                      0       13,375       15,000
+
+BALANCE SHEET (year end)    Year -2      Year -1      Latest year
+Cash                           90,000      110,000      135,000
+Trade receivables             190,000      205,000      225,000
+Inventory                     130,000      140,000      145,000
+Total current assets          410,000      455,000      505,000
+Non-current assets (net)      620,000      640,000      664,500
+Total assets                1,030,000    1,095,000    1,169,500
+Trade payables                180,000      200,000      215,000
+Current portion of long-term debt 60,000      60,000       60,000
+Accruals                       60,000       70,000       77,000
+Total current liabilities     300,000      330,000      352,000
+Long-term debt                240,000      180,000      120,000
+Total liabilities             540,000      510,000      472,000
+Total equity                  490,000      585,000      697,500
+
+NOTES TO THE ACCOUNTS
+1. Basis of preparation. The accounts are prepared on a going concern basis and audited by Marlow Reach Audit Partners, whose opinion on each of the three years is unqualified.
+2. Borrowings. The long-term debt is the equipment loan from Meridian Trust Bank, taken out four years before the latest year end for two machining centres. It is repaid at 60,000 a year in monthly instalments. Interest expense is the interest on that loan.
+3. Customers. The company sells to about 40 customers in five countries. No single customer gave more than 12 percent of revenue in any of the three years.
+4. Contingent liabilities. The company has given no guarantee and is party to no claim.
+5. Events after the year end. None that bear on these accounts.
+
+==== DOC-8303: Business bank statements, six months (monthly totals)
+
+ACCOUNT ACC-1018-01, monthly totals
+Month    Credits        Debits
+Month -6  131,200.00    127,400.00
+Month -5  140,900.00    133,050.00
+Month -4  129,300.00    128,700.00
+Month -3  142,400.00    136,900.00
+Month -2  138,100.00    131,250.00
+Month -1  137,500.00    132,800.00
+
+==== DOC-8304: Latest tax return (summary)
+
+TAX RETURN, latest year
+Taxpayer: Pinecrest Tooling Works Ltd
+Turnover: 1,640,000
+Profit before tax in the accounts: 170,000
+Adjustments: none
+Taxable profit 170,000. Tax due 42,500. Paid in full.
+
+==== DOC-8305: Declaration of ultimate owners
+
+DECLARATION OF ULTIMATE OWNERS
+Company: Pinecrest Tooling Works Ltd
+Owners: Hildegard Pinecrest 60 percent, Matthias Pinecrest 40 percent. No other owner holds 5 percent or more.
+Directors: Hildegard Pinecrest and Matthias Pinecrest.
+No owner or director has lent money to the company.
+Signed by Hildegard Pinecrest, director.
+
+==== DOC-8306: Identity documents of the directors (extract)
+
+Both directors: ID extract on file, valid.
+
+==== DOC-8307: Statement of the loan's purpose, from the applicant
+
+STATEMENT OF PURPOSE
+From: Pinecrest Tooling Works Ltd
+We ask for USD 120,000 to replace the two oldest CNC lathes in our works, which we bought second hand more than ten years ago and which now stand idle for repairs about one day in five.
+The two new lathes cost USD 158,000 together, by the supplier's quotation. We pay the other 38,000 from our own cash.
+The new lathes do the work of the old ones, faster. We do not count on new customers to repay the loan: it is repaid from the business as it stands.
+Signed by Matthias Pinecrest, finance director.
