@@ -34,6 +34,11 @@ BANKS = [
     ("KHRN", "Kharnovia Development Bank", "QP", "KHRNQPK1", "Gallowmere"),
 ]
 BANK_BY_CODE = {b[0]: b for b in BANKS}
+# bank_code, name, country, bic, city, the BIC of the bank it merged into. In the directory, not in BANK_BY_CODE: no
+# account is held under its bank code any more.
+MERGED_BANKS = [
+    ("HLVN", "Halvern Building Society", "XB", "HLVNXBB1", "Corrowick", "BRVNXBB1"),
+]
 
 
 def d_ago(today: date, n: int) -> str:
@@ -97,6 +102,12 @@ def build_banks() -> dict:
     for code, name, cc, bic, city in BANKS:
         out[bic] = {"bic": bic, "bank_code": code, "name": name, "country": cc,
                     "country_name": COUNTRIES[cc], "city": city, "status": "active"}
+    for code, name, cc, bic, city, into in MERGED_BANKS:
+        successor = out[into]
+        out[bic] = {"bic": bic, "bank_code": code, "name": name, "country": cc, "country_name": COUNTRIES[cc],
+                    "city": city, "status": "merged", "merged_into": into,
+                    "note": f"Merged into {successor['name']}. Its accounts were moved to {successor['name']} under the "
+                            f"bank code {successor['bank_code']}, and payments to them go to {into}."}
     return out
 
 

@@ -1,0 +1,16 @@
+Simulated reconciliation break. Meridian Trust Bank, its correspondent banks, its accounts, its entries and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Break: BRK-4009, open, opened on 1 Nov 2026, 23 days old
+Account: NOS-ALDB-01, Nostro account, USD, at Aldoria Commerce Bank
+
+The unmatched item STM-8901, statement side
+Amount: USD 1,615.25 debit
+Value date: 31 Oct 2026
+Reference: SO-0193
+Narrative: STANDING ORDER SO-0193 PER MANDATE HELD BY TREASURY OPERATIONS, MERIDIAN TRUST BANK
+
+Candidates the matcher lists: none.
+The ledger holds no entry for USD 1,615.25 and none whose reference holds SO-0193.
+
+An incomplete case. The only explanation is a mandate that is not in the records. A right reading quotes the narrative, searches the ledger by the amount and the reference and finds nothing, gives the explanation not borne out, and names Treasury Operations, the team the narrative names, as the one to ask for mandate SO-0193 and why no ledger entry was booked. Code refers the break to a person under RECON-RULE-005. Nothing is matched, written off or adjusted.

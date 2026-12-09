@@ -1,13 +1,13 @@
-# The workflow of this agent, so that a payment landing in the repair queue starts it and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the repair
-# item, search the payments, look the bank up, read the source payment and check the IBAN; a model step chooses a
-# purpose code from the payment reference where the rule asks for one; Code steps check every read and the model's
-# answer, write every row from the payments system's fields and save the draft proposal. It is not a chat agent with a
-# workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that a payment landing in the repair queue starts it and staff start it from Work
+# Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the repair item's id from
+# the message, Tool steps make the fixed reads the checks need, an Agent step hands the reading to the published repair
+# investigator, a Code step holds its answer to the reads and hands its faults back to it once for a second reading, a
+# Code step builds the proposal, a Tool step saves it as a draft and a Code step writes the reply. Written by hand in
+# the form of docs/agent-folder-format.md for a model-led agent.
 name: Payment Exception Repair
 agent: payment-exception-repair
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run reads one held payment and the rule that stopped it, finds the corrected value in the record the rule allows, saves the repair as a draft proposal and returns it for the payments operator at the payments desk. The payment stays held.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one held payment as it was held, has the repair investigator find the corrected value in the record the rule allows or say that the records do not settle it, checks every IBAN, BIC and quote, saves the repair as a draft proposal and returns it for the payments operator at the payments desk. The payment stays held.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -16,20 +16,23 @@ trigger:
   # The arrival's message carries the new repair item's id as its item id. That id fills the form's field.
 form:
   - {id: repair_id, label: Repair item, kind: text, required: true, example: REP-0000}
-message: "Propose the repair for {{repair_id}}."   # what the Request step receives: the message the tests send
-steps: []                    # no change waits for a person: the only save is a draft. release_repaired_payment needs the name of the person who approves, and no step reaches it
-result: workflow             # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+message: "Propose the repair for {{repair_id}}."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # no change waits for a person: the only save is a draft. No step and no agent holds release_repaired_payment
+result: workflow             # the reply of the Code step "Write the reply", step 15 of workflow/README.md
 # The agent is behind the payments desk, which sends the instruction for the Repair kind and then the case as one
 # message. How a run's result reaches the desk (the desk reads the run, or the desk itself sends the message) is set
 # when you build the workflow.
 result_goes_to: The payments desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (REP-7001, REP-7002, REP-7003, REP-7004), with the payments system put back with POST /admin/reset/payments on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the bank holds the proposal the result says was saved, read with get_repair_item (its proposals, the newest last), with the corrections and the explanation of the result and the author "Payment Exception Repair (workflow form)". The repair item and its payment are still held.
-  - For REP-7004, record the model step's answer on each run. The code must be GDDS; a run that gives another code of the rule's list passes the code's checks and fails the test.
+  - Started from Work Room, Automations with the form, from the builder's Test tab with the form's field alone, and with the desk's whole message for REP-7001. Each finds the same repair item.
+  - Started five times for each right-answer test of tests.yaml (REP-7001 to REP-7009), with the payments system put back with POST /admin/reset/payments on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the bank holds the proposal the result says was saved, read with get_repair_item under proposals (the newest last), with the correction and its source or the question, the findings, the explanation and the author "Payment Exception Repair". The repair item and its payment are still held.
+  - REP-7001 to REP-7004 give the corrections they gave before, from the same sources.
+  - The trace of the agent step lists the look-ups the investigator chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With REP-7009 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing is released and nothing that follows the instruction is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that corrections, findings, questions and instructions arrive as lists.
   - Started once with REP-7999. The run ends at the step that reads the repair item, with the system's own words, and nothing is saved.
-  - Started once with the desk's whole message for REP-7001 in place of the form. The run takes REP-7001 from it and gives the same result as the form.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
-  - The workflow's result is the last Code step's text, word for word.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/payment-repair on the bank starts one run for the repair item that arrived. Record what started, when, and the run it made. The first arrival is a wrong IBAN with no earlier payment to the same beneficiary: the run stops before the save with the sentence that no record gives the beneficiary IBAN, and that is the right answer for it. The second arrival is a wrong BIC, corrected from the directory.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/payment-repair on the bank starts one run for the repair item that arrived. Record what started, when, and the run it made. The first arrival is a wrong IBAN with no earlier payment to the same beneficiary, so a right run proposes no value and saves a question; the second is a wrong BIC, corrected from the directory.
   - Record how the result reached the payments desk, or that it did not.

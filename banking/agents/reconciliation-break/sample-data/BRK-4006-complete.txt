@@ -1,0 +1,29 @@
+Simulated reconciliation break. Meridian Trust Bank, its correspondent banks, its accounts, its entries and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Break: BRK-4006, open, opened on 7 Nov 2026, 17 days old
+Account: NOS-TESL-01, Nostro account, USD, at Tessaly Mutual Bank
+
+The unmatched item STM-8601, statement side
+Amount: USD 6,150.00 credit
+Value date: 6 Nov 2026
+Reference: NET-66104
+Narrative: NET SETTLEMENT HARLOW FREIGHT LINES /INV-66104 USD 7,400.00 /LESS CREDIT NOTE CRN-55210 USD 1,250.00
+
+Candidate the matcher lists: LED-7601, not likely. "The statement reference holds the number of this entry's invoice, 66104. The amounts differ."
+
+Ledger entry LED-7601
+Amount: USD 7,400.00 credit
+Value date: 6 Nov 2026
+Reference: INV-66104
+Narrative: Expected receipt from Harlow Freight Lines, invoice INV-66104
+
+Ledger entry LED-7602 (the matcher does not list it)
+Amount: USD 1,250.00 debit
+Value date: 5 Nov 2026
+Reference: CRN-55210
+Narrative: Refund to Harlow Freight Lines, credit note CRN-55210, to be paid through Tessaly Mutual Bank
+
+What the bank works out for LED-7601 and LED-7602 against STM-8601: taken together, LED-7601 and LED-7602 come to USD 6,150.00 credit: 7,400.00 less 1,250.00 is 6,150.00. No difference is left.
+
+A complete case. The narrative names both the invoice and the credit note, and the ledger holds both. A right reading quotes the narrative, finds LED-7601 and LED-7602 by their references, asks the bank for their sum, and gives the explanation entries netted. No matching rule takes two entries in opposite directions together, so code refers the break to a person under RECON-RULE-005, with the explanation and the bank's sums for the reconciliation analyst to confirm. Nothing is matched.

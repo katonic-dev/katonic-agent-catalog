@@ -5,10 +5,11 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the intake reader, whose instructions are the folder's instructions.md. A Code step reads its reply as
+# $n_<step>.text.
 #
-# Every Tool step is on the bank's lending connection. The six document reads are one tool, get_application_document,
-# named by their own key tool:, each with the id of one slot of the plan of step 4.
+# Every Tool step is on the bank's lending connection.
 
 name: Loan Application Intake
 connection: lending
@@ -25,88 +26,84 @@ nodes:
       # held whole by the three quotes, so this comment names neither placeholder.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_loan_application
+  - id: n_get_credit_application_file
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_list_application_documents
-    kind: tool
-    title: Read the list of documents
-    args: {application_id: $n_find_the_application.result}
-  - id: n_check_the_application
-    kind: code
-    title: Check the application
-    file: code-step-2-check-the-application.py.txt
-    does: check the reads and print the ids of the six documents the next steps read
-    runs: [checked_application, plan]
-    tail: |
-      application = {{n_get_loan_application}}
-      listed = {{n_list_application_documents}}
-      print(json.dumps(plan(checked_application(application, "$n_find_the_application.result"), listed)), end="")
+    args: {application_id: $n_find_the_application.result, with_text: true}
   - id: n_get_credit_policy
     kind: tool
     title: Read the lending policy
     args: {}
-  - id: n_get_document_one
+  - id: n_intake_reader
+    kind: agent
+    title: Intake reader
+    display_name: Intake reader
+    message: Read the pack of loan application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, checked_policy, first_reading_check]
+    tail: |
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      policy = checked_policy({{n_get_credit_policy}}, file)
+      answer = r'''$n_intake_reader.text'''
+      print(json.dumps(first_reading_check(file, policy, answer)), end="")
+  - id: n_intake_reader_second_reading
+    kind: agent
+    title: Intake reader, second reading
+    display_name: Intake reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the monthly figures and the dates for the sums
+    runs: [checked_file, checked_policy, final_reading]
+    tail: |
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      policy = checked_policy({{n_get_credit_policy}}, file)
+      first = r'''$n_intake_reader.text'''
+      second = r'''$n_intake_reader_second_reading.text'''
+      print(json.dumps(final_reading(file, policy, first, second)), end="")
+  - id: n_work_out_intake_figures
     kind: tool
-    tool: get_application_document
-    title: Read document 1
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_1}
-  - id: n_get_document_two
-    kind: tool
-    tool: get_application_document
-    title: Read document 2
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_2}
-  - id: n_get_document_three
-    kind: tool
-    tool: get_application_document
-    title: Read document 3
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_3}
-  - id: n_get_document_four
-    kind: tool
-    tool: get_application_document
-    title: Read document 4
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_4}
-  - id: n_get_document_five
-    kind: tool
-    tool: get_application_document
-    title: Read document 5
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_5}
-  - id: n_get_document_six
-    kind: tool
-    tool: get_application_document
-    title: Read document 6
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_6}
+    title: Work out the sums
+    args: {application_id: $n_find_the_application.result, monthly_figures: $n_check_the_reading.json.monthly_figures,
+           dates: $n_check_the_reading.json.dates}
   - id: n_build_the_list
     kind: code
     title: Build the list
-    file: code-step-3-build-the-list.py.txt
-    does: check every document and compare every figure from the reads, and print every field of the save
-    runs: [save_body]
+    file: code-step-4-build-the-list.py.txt
+    does: decide the checklist from the policy, compare the hard fields of the form with the documents, choose the proposal and print every field of the save
+    runs: [checked_file, checked_policy, save_body]
     tail: |
-      application = {{n_get_loan_application}}
-      listed = {{n_list_application_documents}}
-      policy = {{n_get_credit_policy}}
-      documents = [{{n_get_document_one}}, {{n_get_document_two}}, {{n_get_document_three}}, {{n_get_document_four}},
-                   {{n_get_document_five}}, {{n_get_document_six}}]
-      print(json.dumps(save_body(application, listed, policy, documents)), end="")
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      policy = checked_policy({{n_get_credit_policy}}, file)
+      facts = r'''$n_check_the_reading.result'''
+      sums = {{n_work_out_intake_figures}}
+      print(json.dumps(save_body(file, policy, facts, sums)), end="")
   - id: n_save_missing_items
     kind: tool
     title: Save the draft
     args: {application_id: $n_find_the_application.result, missing_items: $n_build_the_list.json.missing_items,
            extracted_figures: $n_build_the_list.json.extracted_figures, notes: $n_build_the_list.json.notes,
+           checklist: $n_build_the_list.json.checklist, findings: $n_build_the_list.json.findings,
+           questions_for_the_applicant: $n_build_the_list.json.questions_for_the_applicant,
            drafted_by: $n_build_the_list.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, checked_policy, render_reply]
     tail: |
-      application = {{n_get_loan_application}}
-      listed = {{n_list_application_documents}}
-      policy = {{n_get_credit_policy}}
-      documents = [{{n_get_document_one}}, {{n_get_document_two}}, {{n_get_document_three}}, {{n_get_document_four}},
-                   {{n_get_document_five}}, {{n_get_document_six}}]
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      policy = checked_policy({{n_get_credit_policy}}, file)
+      facts = r'''$n_check_the_reading.result'''
+      sums = {{n_work_out_intake_figures}}
       saved = {{n_save_missing_items}}
-      print(render_reply(application, listed, policy, documents, saved), end="")
+      print(render_reply(file, policy, facts, sums, saved), end="")
