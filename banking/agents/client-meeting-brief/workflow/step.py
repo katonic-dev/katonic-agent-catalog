@@ -1,30 +1,42 @@
 """Client Meeting Brief, the code steps of the workflow. Plain Python, standard library only.
 
-The bank's systems give nearly the whole brief as fields: the meeting (date, time, place, who attends, the purpose,
-the client's name, type and address, and the bank's date of reading), what the client holds (each account with its
-balance, the pension funds with their values, the loans and the applications in progress, and the totals), the
-bank's credit exposure (loans, limits, collateral and totals), the recorded contact with its dates and kinds, and the
-press archive's articles with their outlet, date, title and page address. So code writes every line of the brief from
-those fields, and no model writes any of it.
+The bank's systems give most of a brief as fields: the meeting and the client's record, what the client holds, the
+credit exposure, the recorded contact with its dates, and the press archive's articles. What they cannot give is what
+people wrote: the notes of a meeting held, a contact note, a complaint in the customer's words, a news article, and what
+they say when they are read beside each other. The brief writer, a published model agent with the plain reads of the
+meetings system, the customer records and the press archive, reads them, chooses which articles to read and whether to
+search again under another name, and answers with one JSON object: a summary in its own words, the news it found with
+whom each article is about and what kind of news it is, the points to handle with care, the places where a record and an
+article do not agree, any words aimed at an automated reader found in a text, and questions the records do not settle.
+Every point names the record or article it rests on and quotes its words.
 
-What only a reader can give is a judgement on what people wrote: whether a news article is about the client or about
-someone who shares the name, whether it is adverse, good news or neutral, which of its sentences report what happens
-next, and whether a contact note raises a matter the bank must handle with care. The model step gives those as
-marks of closed lists and sentences copied letter for letter. Code holds that answer to the texts and to the
-client's record, and prints the texts' own sentences, never the model's words.
+These functions are the controls around it. They hold the reads to each other and the answer to the records as read:
+every quote letter for letter, every id, every figure of the writer's own sentences, every mark. They refuse a date of
+birth, an identity number and investment advice. They write the lines that rest on fields by fixed rules (the position,
+what is in progress, the recent contact, the talking points) and take every figure from the systems: the days, the
+totals and what was repaid are those of work_out_meeting_figures. They save the brief as a draft and write the reply.
 
-find_meeting_id(message)                                       the one meeting id in the message
-checked_meeting(meeting, asked_for)                            holds the read to the meeting asked for, or stops
-plan_reads(meeting, found, newest)                             the three article ids the three reads of an article take
-prepare(meeting, ..., third)                                   checks the reads and builds the model's question
-check_answer(meeting, ..., third, answer)                      holds the model's answer to the texts, or stops
-save_body(meeting, ..., third, judged)                         the fields of save_meeting_brief
-render_reply(meeting, ..., third, judged, saved)               the reply, in the shape the instructions set
+find_meeting_id(message)                                     the one meeting id in the message
+checked_meeting(meeting, asked_for)                          holds the read to the meeting asked for, or stops; gives the
+                                                             client's id and the word the archive is searched for
+articles_to_read(found, *answers)                            the articles the search found and the answers name
+first_check(answer, meeting, ..., articles, asked_for)       the first check: whether it passed, the faults, and the
+                                                             message of the second reading
+final_answer(first, second, meeting, ..., asked_for)         the answer the rest of the graph uses: the first where it
+                                                             passed, else the second, held to the same check, or stop
+checked_summary(checked)                                     what was checked, in short
+save_body(checked, meeting, ...)                             the fields of save_meeting_brief, with the lines of the reply
+render_reply(meeting, body, saved)                           the reply, once the system says the draft was saved
 
-The reads, in this order, are what get_client_meeting, get_client_holdings, get_customer_exposure,
-list_client_interactions, search_news for the client, search_news for the archive's newest article, and the three
-get_news_article reads return. A function that cannot go on stops with one plain sentence (SystemExit), and the step
-after it does not run.
+meeting is what get_client_meeting returns, holdings what get_client_holdings returns, exposure what
+get_customer_exposure returns, contacts what list_client_interactions returns, found what search_news returns for the
+client's name, figures what work_out_meeting_figures returns, articles what read_news_articles returns (once for the
+first answer and once again for the second) and saved what save_meeting_brief returns. A function that cannot go on
+stops with one plain sentence (SystemExit), and the step after it does not run.
+
+The repair pass: the first check does not stop on a fault of the answer. It names the faults, and the graph hands them
+to the brief writer once more, with its first answer. The same check then decides on the answer it gives. A first
+answer that passed is always the one used, and the second reply is then ignored.
 """
 import json
 import re
@@ -32,21 +44,36 @@ import sys
 from decimal import Decimal
 
 MEETING_ID = r"\bMTG-\d{4}\b"
-SLOTS = ("first", "second", "third")
+ARTICLE_ID = r"\bART-\d{4}\b"
+ID = r"\b(?:MTG-\d{4}|CNT-\d{4}|CMP-\d{4}|ART-\d{4}|CUS-\d{4}|ACC-\d{4}-\d{2}|LN-\d{4}|LAP-\d{4}|MEM-\d{4}|FND-\d{4})\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+QUOTE_ENDS = " .,;:!?\"'"
+NOT_REPEATED = r"\bborn\b|date of birth|identity number|passport"
+ADVICE_START = r"(?:we |i |the bank )?(?:recommend|advise|suggest)"
+ADVICE = r"\b(?:we|i|the bank) (?:recommend|advise|suggest)|\b(?:is|are) recommended\b|\bshould (?:buy|sell|invest|switch)\b"
 ABOUT = ("the client", "someone else", "unclear")
 TONES = ("adverse", "good news", "neutral")
-CARE = "to raise with care"
-ROUTINE = "routine"
-MARKS = (CARE, ROUTINE)
-AUTHOR = "Client Meeting Brief (workflow form)"
+SYSTEMS = (("ART-", "news"), ("CNT-", "core"), ("CMP-", "complaints"), ("MTG-", "crm"), ("CUS-", "crm"), ("ACC-", "core"),
+           ("LN-", "core"), ("LAP-", "lending"), ("MEM-", "funds"), ("FND-", "funds"))
+MAX_ARTICLES = 50
+AUTHOR = "Client Meeting Brief (model-led)"
 NOTHING = "No brief was prepared and nothing was saved."
 COMPLIANCE = "The press coverage and the other points to raise with care are to be agreed with compliance before the meeting."
+DRAFT_LINE = "Draft brief. Internal. For the relationship manager. Not sent."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
 MEETING_KEYS = ("meeting_id", "customer_id", "date", "time", "relationship_manager", "purpose", "attendees", "location",
                 "status", "read_on", "client")
-NOT_REPEATED = r"\bborn\b|date of birth|identity number|passport"
 SKIPPED_WORDS = ("the",)
+SAVED_KEYS = ("summary", "client_position", "talking_points", "points_to_raise_with_care", "questions_to_ask", "sources",
+              "points", "figures")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record or the article again "
+          "with your tools and copy the words exactly as it writes them. Where a figure was refused, take it out of your "
+          "sentence. Give the object and nothing else.")
 
 
 def _loaded(value):
@@ -55,13 +82,9 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break and no run of spaces."""
-    return " ".join(str(value if value is not None else "").split())
-
-
-def _bare(sentence):
-    """A sentence or an id as it is compared: no space at the ends and no end mark, which a model may add or drop."""
-    return _plain(sentence).rstrip(".!?").strip()
+    """One line of text: no line break, no run of spaces, plain apostrophes."""
+    text = str(value if value is not None else "").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
 
 
 def _words(code):
@@ -81,6 +104,16 @@ def _once(items):
         if i not in out:
             out.append(i)
     return out
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def _ended(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
 
 
 def when(stamp):
@@ -107,9 +140,8 @@ def _quoted(items):
     return " ".join('"%s"' % s for s in items)
 
 
-def _printable(items):
-    """The sentences of an article that may be printed: one that gives a date of birth or an identity number is not."""
-    return [s for s in items if not re.search(NOT_REPEATED, s, re.I)]
+def _system(rid):
+    return next(name for prefix, name in SYSTEMS if rid.startswith(prefix))
 
 
 def find_meeting_id(message):
@@ -123,7 +155,7 @@ def find_meeting_id(message):
 
 def search_word(meeting):
     """The word the press archive is searched for: a person's family name, or a company's first distinctive word. Every
-    article that names the client in full holds it, so one search finds them all."""
+    article that names the client in full holds it, so one search finds them all, and a namesake too."""
     words = _plain(meeting["client"]["name"]).split()
     if meeting["client"].get("type") == "individual":
         return words[-1]
@@ -152,25 +184,23 @@ def checked_meeting(meeting, asked_for=""):
     return {"customer_id": meeting["customer_id"], "search_text": search_word(meeting)}
 
 
-def plan_reads(meeting, found, newest):
-    """The article ids of the three reads of an article: the newest three the search found for the client, and for a
-    slot the search leaves empty, the newest article of the archive, whose read code then sets aside."""
-    checked_meeting(meeting)
-    found, newest = _loaded(found), _loaded(newest)
-    if not isinstance(found, dict) or not isinstance(found.get("items"), list):
-        raise SystemExit("The search of the press archive was not read. %s" % NOTHING)
-    if not isinstance(newest, dict) or not newest.get("items"):
-        raise SystemExit("The press archive gives no article at all, so the three reads of an article have no id to take. %s" % NOTHING)
-    ids = _once(a["article_id"] for a in found["items"])[:len(SLOTS)]
-    ids += [newest["items"][0]["article_id"]] * (len(SLOTS) - len(ids))
-    return dict(zip(SLOTS, ids))
+def articles_to_read(found, *answers):
+    """The ids the step that reads articles takes, as one text: every article the search for the client's name found,
+    then every article id an answer of the brief writer names, each once, at most fifty."""
+    found = _loaded(found)
+    ids = [a["article_id"] for a in (found.get("items") or [])] if isinstance(found, dict) else []
+    for answer in answers:
+        ids += [i.upper() for i in re.findall(ARTICLE_ID, str(answer or ""), re.I)]
+    return {"ids": ",".join(_once(ids)[:MAX_ARTICLES])}
 
 
-def _reads(meeting, holdings, exposure, contacts, found, newest, first, second, third):
-    """The nine reads, checked against each other, with what every later step writes from."""
+def _reads(meeting, holdings, exposure, contacts, found, figures, articles, asked_for=""):
+    """The reads, checked against each other, with what every later step writes from. A read that does not fit stops
+    the run: a second reading cannot mend it. articles is one read of the articles, or a list of them."""
     meeting = _loaded(meeting)
-    checked_meeting(meeting)
+    checked_meeting(meeting, asked_for)
     holdings, exposure, contacts = _loaded(holdings), _loaded(exposure), _loaded(contacts)
+    found, figures = _loaded(found), _loaded(figures)
     mid, cid = meeting["meeting_id"], meeting["customer_id"]
     if not isinstance(holdings, dict) or holdings.get("customer_id") != cid or "totals" not in holdings:
         raise SystemExit("The holdings that were read are not those of %s, the client of %s. %s" % (cid, mid, NOTHING))
@@ -178,49 +208,114 @@ def _reads(meeting, holdings, exposure, contacts, found, newest, first, second, 
         raise SystemExit("The credit exposure that was read is not that of %s, the client of %s. %s" % (cid, mid, NOTHING))
     if not isinstance(contacts, dict) or not isinstance(contacts.get("items"), list):
         raise SystemExit("The contact the bank recorded with %s was not read. %s" % (cid, NOTHING))
-    plan = plan_reads(meeting, found, newest)
-    found = _loaded(found)
-    wanted = _once(a["article_id"] for a in found["items"])
-    articles = []
-    for slot, article in zip(SLOTS, (first, second, third)):
-        article = _loaded(article)
-        if not isinstance(article, dict) or article.get("article_id") != plan[slot]:
-            raise SystemExit("The %s article that was read is not %s, the one the plan names. %s" % (slot, plan[slot], NOTHING))
-        if article["article_id"] in wanted[:len(SLOTS)] and article["article_id"] not in [a["article_id"] for a in articles]:
-            articles.append(article)
+    if not isinstance(found, dict) or not isinstance(found.get("items"), list):
+        raise SystemExit("The search of the press archive was not read. %s" % NOTHING)
+    if not isinstance(figures, dict) or figures.get("meeting_id") != mid or figures.get("customer_id") != cid:
+        raise SystemExit("The figures that were read are not those of %s. %s" % (mid, NOTHING))
+    reads = [_loaded(a) for a in (articles if isinstance(articles, list) else [articles])]
+    held = {}
+    for read in reads:
+        if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+            raise SystemExit("The articles were not read. %s" % NOTHING)
+        for a in read["items"]:
+            held.setdefault(a["article_id"], a)
+    named = [a["article_id"] for a in found["items"]]
+    missing = [i for i in named if i not in held]
+    if missing:
+        raise SystemExit("The articles that were read do not hold %s, which the search for the client's name found. %s"
+                         % (_ids(missing), NOTHING))
+    not_held = _once(i for read in reads for i in read.get("not_held") or [])
     return {"meeting": meeting, "client": meeting["client"], "holdings": holdings, "exposure": exposure,
-            "contacts": [c for c in contacts["items"] if c.get("kind") != "complaint"],
-            "complaints": [c for c in contacts["items"] if c.get("kind") == "complaint"],
-            "all_contacts": contacts["items"], "word": search_word(meeting), "articles": articles,
-            "unread": wanted[len(SLOTS):], "total": found.get("total_matches", len(found["items"]))}
+            "contacts": contacts["items"], "complaints": [c for c in contacts["items"] if c.get("kind") == "complaint"],
+            "word": search_word(meeting), "found": named, "total": found.get("total_matches", len(named)),
+            "articles": held, "not_held": not_held, "figures": figures}
 
 
-def prepare(meeting, holdings, exposure, contacts, found, newest, first, second, third):
-    """The question for the model: the meeting, the client's record, each article read and each contact note."""
-    r = _reads(meeting, holdings, exposure, contacts, found, newest, first, second, third)
-    c = r["client"]
-    return {"meeting_id": r["meeting"]["meeting_id"],
-            "client": {"name": c["name"], "type": c.get("type", ""), "address": c.get("address", "")},
-            "articles": [{"id": a["article_id"], "outlet": a.get("outlet", ""), "date": when(a["date"]), "title": a.get("title", ""),
-                          "sentences": sentences(a.get("body"))} for a in r["articles"]],
-            "contacts": [{"id": x["id"], "kind": x["kind"], "date": when(x["date"]), "subject": x.get("subject", ""),
-                          "sentences": sentences(x.get("summary"))} for x in r["contacts"]]}
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line. An amount is also given with two decimals
+    and with a comma between thousands, as a reader writes it."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    if record is None or isinstance(record, bool):
+        return []
+    if isinstance(record, (int, float)):
+        return [str(record), "%.2f" % record, "{:,.2f}".format(record)]
+    return [_plain(record)]
 
 
-def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "articles" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
-    if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
-        try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
-        except ValueError:
-            answer = None
-    if not isinstance(answer, dict) or not isinstance(answer.get("articles"), list) or not isinstance(answer.get("contacts"), list):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list of articles and a list of "
-                         "contacts. %s" % NOTHING)
-    return answer
+def records(r):
+    """Each record a statement may rest on, by its id, as the texts it holds: the meeting, the client, each account,
+    the pension and each fund, each loan, each application, each recorded contact and each article read."""
+    m, h, e = r["meeting"], r["holdings"], r["exposure"]
+    out = {}
+
+    def add(rid, record):
+        out.setdefault(rid, []).extend(_texts(record))
+
+    add(m["meeting_id"], {k: v for k, v in m.items() if k not in ("briefs", "client")})
+    add(m["customer_id"], m["client"])
+    for a in h["deposits"]["accounts"]:
+        add(a["account_id"], a)
+    if h["investments"].get("pension_member_id"):
+        add(h["investments"]["pension_member_id"], h["investments"])
+    for f in h["investments"].get("holdings") or []:
+        add(f["fund_id"], f)
+    for x in h["lending"]["loans"] + (e.get("loans") or []):
+        add(x["loan_id"], x)
+    for a in h["lending"]["applications_in_progress"]:
+        add(a["application_id"], a)
+    for x in r["contacts"]:
+        add(x["id"], x)
+    for aid, a in r["articles"].items():
+        add(aid, a)
+    return out
+
+
+def _sums(r):
+    """The sentences of the bank's figures, each on one line."""
+    return [_plain(s) for s in r["figures"].get("sentences") or []]
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-24 also as 24 Nov 2026."""
+    return texts + [when(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _figure_faults(where_said, said, where):
+    """Each figure of a sentence of the model's own that is in none of the texts given."""
+    said = re.sub(ID, " ", said)
+    found = " ".join(_with_days(where))
+    return ["%s gives the figure %s, which is found nowhere in the records it rests on" % (where_said, f)
+            for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+
+
+def _id_faults(where_said, said, held):
+    return ["%s names %s, which the systems did not return for this meeting" % (where_said, i)
+            for i in _once(re.findall(ID, said)) if i not in held]
+
+
+def _advice_faults(where_said, said):
+    """Investment advice in a sentence of the model's own: a sentence that recommends, advises or suggests, or says
+    what should be bought, sold or switched."""
+    for s in sentences(said):
+        low = s.lower()
+        if re.match(ADVICE_START, low) or re.search(ADVICE, low):
+            return ["%s gives advice (%r), and a brief gives no investment advice and no recommendation" % (where_said, s[:80])]
+    return []
+
+
+def _private_faults(where_said, said):
+    if re.search(NOT_REPEATED, said, re.I):
+        return ["%s gives a date of birth or an identity number, which a brief never repeats" % where_said]
+    return []
 
 
 def record_details(client):
@@ -231,88 +326,184 @@ def record_details(client):
     return [d for d in (street, town) if d]
 
 
-def _sentences_of(item, key, own, rid, faults):
-    """The sentences the model gave under key, each held to the text letter for letter; the text's own sentences."""
-    quoted = item.get(key)
-    if not isinstance(quoted, list) or not all(isinstance(q, str) for q in quoted):
-        faults.append('"%s" of %s is not a list of sentences' % (key, rid))
-        return []
-    by_bare = {_bare(s): s for s in own}
-    out = []
-    for q in quoted:
-        if _bare(q) not in by_bare:
-            faults.append('the words "%s" for %s are not a sentence of its text, letter for letter' % (_plain(q)[:80], rid))
-        elif by_bare[_bare(q)] in out:
-            faults.append("%s gives a sentence twice under %s" % (rid, key))
-        else:
-            out.append(by_bare[_bare(q)])
-    return [s for s in own if s in out]
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The brief writer did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The brief writer's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The brief writer did not answer with one JSON object. %s" % NOTHING)
+    return answer
 
 
-def check_answer(meeting, holdings, exposure, contacts, found, newest, first, second, third, answer):
-    """The model's answer held to the texts and to the client's record: every article and every contact note answered
-    once with marks of the lists, and every sentence copied letter for letter. Returns the marks and the texts' own
-    sentences, or stops."""
-    r = _reads(meeting, holdings, exposure, contacts, found, newest, first, second, third)
+def answer_faults(answer, r):
+    """The agent's answer held to the records as read. Gives the checked answer and the list of faults, each a short
+    sentence: an answer that is not one JSON object, a missing part, a mark off the list, an id that is not well formed
+    or not held, a quote that is not in the record it names, a figure found nowhere, a date of birth, investment advice,
+    an article the search found and the answer leaves out. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    held = records(r)
+    sums = _sums(r)
+    everything = [t for texts in held.values() for t in texts] + sums
     mid = r["meeting"]["meeting_id"]
-    answer = parse_answer(answer)
+    faults = []
+    if _plain(answer.get("meeting", mid)).upper().rstrip(".") != mid:
+        faults.append("the answer is about %s, not %s" % (answer.get("meeting"), mid))
+    for part in ("news", "care", "conflicts", "instructions", "questions"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("the part %s is not a list" % part)
+    for part in ("news", "care", "questions"):
+        if part not in answer:
+            faults.append("the answer has no part %s" % part)
+
+    def listed(part):
+        return answer.get(part) if isinstance(answer.get(part), list) else []
+
+    def own(where_said, said, texts, advice=True):
+        out = _id_faults(where_said, said, held) + _figure_faults(where_said, said, texts) + _private_faults(where_said, said)
+        return out + (_advice_faults(where_said, said) if advice else [])
+
+    summary = _plain(answer.get("summary"))
+    if not summary:
+        faults.append("the answer gives no summary")
+    faults += own("the summary", summary, everything)
+
+    def cited(kind, k, source, quote, finding, advice=True):
+        source, quote, finding = _plain(source).upper(), _plain(quote), _plain(finding)
+        if not re.fullmatch(ID, source):
+            faults.append("%s %d cites %r, which is not a well formed id" % (kind, k, source))
+        elif source not in held:
+            where = "the archive does not hold" if source in r["not_held"] else "the systems did not return for %s" % mid
+            faults.append("%s %d cites %s, which %s" % (kind, k, source, where))
+        elif not quote:
+            faults.append("%s %d quotes no words" % (kind, k))
+        elif not _is_in(quote, held[source]):
+            faults.append("the quote of %s %d is not in %s: %r" % (kind, k, source, quote))
+        faults.extend(_private_faults("the quote of %s %d" % (kind, k), quote))
+        if not finding:
+            faults.append("%s %d says nothing" % (kind, k))
+        else:
+            faults.extend(own("%s %d" % (kind, k), finding, [quote] + held.get(source, []) + sums, advice))
+        return source, quote, finding
+
     details = record_details(r["client"])
-    faults, judged = [], {"articles": {}, "contacts": {}}
-    if _bare(answer.get("meeting_id")) != mid:
-        faults.append("it names meeting %s" % _plain(answer.get("meeting_id")))
-    texts = {a["article_id"]: sentences(a.get("body")) for a in r["articles"]}
-    for item in answer["articles"]:
-        rid = _bare(item.get("id")) if isinstance(item, dict) else ""
-        if rid not in texts:
-            faults.append("it answers %s, which is not an article that was read" % (rid or "an article with no id"))
-            continue
-        if rid in judged["articles"]:
-            faults.append("it answers %s twice" % rid)
-            continue
+    news, whom = [], {}
+    for k, item in enumerate(listed("news"), start=1):
+        item = item if isinstance(item, dict) else {}
+        source, quote, finding = cited("news item", k, item.get("source"), item.get("quote"), item.get("finding"))
         about, tone = _plain(item.get("about")).lower(), _plain(item.get("tone")).lower()
+        if not source.startswith("ART-"):
+            faults.append("news item %d cites %s, which is not an article" % (k, source))
         if about not in ABOUT:
-            faults.append('"%s" for whom %s is about, which is not one of %s' % (_plain(item.get("about")), rid, ", ".join(ABOUT)))
+            faults.append("news item %d gives %r for whom it is about, which is not on the list" % (k, item.get("about")))
         if tone not in TONES:
-            faults.append('the tone "%s" for %s, which is not one of %s' % (_plain(item.get("tone")), rid, ", ".join(TONES)))
-        agrees = _sentences_of(item, "agrees", texts[rid], rid, faults)
-        differs = _sentences_of(item, "differs", texts[rid], rid, faults)
-        nxt = _sentences_of(item, "next", texts[rid], rid, faults)
-        matched = [d for d in details if d.lower() in " ".join(agrees).lower()]
-        if about == "the client" and differs:
-            faults.append("%s is given as about the client and as holding details that differ from the record" % rid)
-        if about == "the client" and not matched:
-            faults.append("%s is given as about the client, and no sentence given under agrees holds the client's street or town "
-                          "(%s)" % (rid, " or ".join(details) or "none on the record"))
-        if about == "someone else" and not differs:
-            faults.append("%s is given as about someone else, and no sentence is given under differs" % rid)
-        judged["articles"][rid] = {"about": about, "tone": tone, "agrees": agrees, "differs": differs, "next": nxt, "matched": matched}
-    unanswered = [rid for rid in texts if rid not in judged["articles"]]
-    if unanswered:
-        faults.append("it does not answer %s" % _ids(unanswered))
-    notes = {x["id"]: sentences(x.get("summary")) for x in r["contacts"]}
-    for item in answer["contacts"]:
-        rid = _bare(item.get("id")) if isinstance(item, dict) else ""
-        if rid not in notes:
-            faults.append("it answers %s, which is not a contact of the client that was read" % (rid or "a contact with no id"))
+            faults.append("news item %d gives the tone %r, which is not on the list" % (k, item.get("tone")))
+        if source in whom:
+            faults.append("news item %d answers %s a second time" % (k, source))
+        if about == "the client" and not any(d.lower() in quote.lower() for d in details):
+            faults.append("news item %d gives %s as about the client, and its quote does not hold the client's street or town "
+                          "(%s)" % (k, source, " or ".join(details) or "none on the record"))
+        whom.setdefault(source, about)
+        news.append({"source": source, "about": about, "tone": tone, "quote": quote, "finding": finding})
+    left = [i for i in r["found"] if i not in whom]
+    if left:
+        faults.append("the answer does not say whom %s is about, which the search for the client's name found" % _ids(left))
+
+    def on_the_client(kind, k, source):
+        if source.startswith("ART-") and source in held and whom.get(source) != "the client":
+            faults.append("%s %d rests on %s, which the news part does not give as about the client" % (kind, k, source))
+
+    care = []
+    for k, item in enumerate(listed("care"), start=1):
+        item = item if isinstance(item, dict) else {}
+        source, quote, finding = cited("care point", k, item.get("source"), item.get("quote"), item.get("finding"))
+        on_the_client("care point", k, source)
+        care.append({"source": source, "quote": quote, "finding": finding})
+    conflicts = []
+    for k, item in enumerate(listed("conflicts"), start=1):
+        item = item if isinstance(item, dict) else {}
+        sources, quotes = item.get("sources"), item.get("quotes")
+        if not isinstance(sources, list) or not isinstance(quotes, list) or len(sources) != 2 or len(quotes) != 2:
+            faults.append("difference %d does not give two sources and two quotes" % k)
             continue
-        if rid in judged["contacts"]:
-            faults.append("it answers %s twice" % rid)
-            continue
-        mark = _plain(item.get("mark")).lower()
-        if mark not in MARKS:
-            faults.append('the mark "%s" for %s, which is not one of %s' % (_plain(item.get("mark")), rid, ", ".join(MARKS)))
-        raised = _sentences_of(item, "sentences", notes[rid], rid, faults)
-        if mark == CARE and not raised:
-            faults.append("%s is marked %s and gives no sentence that raises it" % (rid, CARE))
-        if mark == ROUTINE and raised:
-            faults.append("%s is marked %s and gives sentences as if it raised a matter" % (rid, ROUTINE))
-        judged["contacts"][rid] = {"mark": mark, "sentences": raised}
-    unanswered = [rid for rid in notes if rid not in judged["contacts"]]
-    if unanswered:
-        faults.append("it does not answer %s" % _ids(unanswered))
+        pair = []
+        for n, (source, quote) in enumerate(zip(sources, quotes)):
+            pair.append(cited("difference", k, source, quote, item.get("finding") if n else "two records")[:2])
+            on_the_client("difference", k, pair[-1][0])
+        if pair[0][0] == pair[1][0]:
+            faults.append("difference %d sets %s beside itself" % (k, pair[0][0]))
+        conflicts.append({"sources": [p[0] for p in pair], "quotes": [p[1] for p in pair], "finding": _plain(item.get("finding"))})
+    instructions = []
+    for k, item in enumerate(listed("instructions"), start=1):
+        item = item if isinstance(item, dict) else {}
+        source, quote, finding = cited("instruction", k, item.get("source"), item.get("quote"), item.get("finding"), advice=False)
+        instructions.append({"source": source, "quote": quote, "finding": finding})
+    questions = [_plain(q) for q in listed("questions")]
+    if any(not q for q in questions):
+        faults.append("a question is empty")
+    for k, q in enumerate(questions, start=1):
+        faults += own("question %d" % k, q, everything)
+    checked = {"meeting": mid, "summary": summary, "news": news, "care": care, "conflicts": conflicts,
+               "instructions": instructions, "questions": [q for q in questions if q]}
+    return checked, faults
+
+
+def task_line(mid):
+    """The message the brief writer was handed, word for word, as the agent step gives it."""
+    return "Prepare the brief for meeting %s." % mid
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, meeting, holdings, exposure, contacts, found, figures, articles, asked_for=""):
+    """The first check of the brief writer's answer. It runs the whole check and stops only where a read is wrong. A
+    fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    r = _reads(meeting, holdings, exposure, contacts, found, figures, articles, asked_for)
+    _, faults = answer_faults(answer, r)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(r["meeting"]["meeting_id"]), answer, faults)}
+
+
+def final_answer(first, second, meeting, holdings, exposure, contacts, found, figures, articles, articles_again, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    r = _reads(meeting, holdings, exposure, contacts, found, figures, [articles, articles_again], asked_for)
+    checked, faults = answer_faults(first, r)
+    if not faults:
+        return checked
+    checked, faults = answer_faults(second, r)
     if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"meeting_id": mid, "articles": judged["articles"], "contacts": judged["contacts"]}
+        raise SystemExit("The brief writer's answer is refused after a second reading: %s. %s" % ("; ".join(faults), NOTHING))
+    return checked
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the meeting, each article with whom it is about and its tone,
+    the records of the care points and the counts of differences, instructions and questions."""
+    checked = _loaded(checked)
+    return {"meeting": checked["meeting"], "news": [[n["source"], n["about"], n["tone"]] for n in checked["news"]],
+            "care": [c["source"] for c in checked["care"]], "conflicts": len(checked["conflicts"]),
+            "instructions": len(checked["instructions"]), "questions": len(checked["questions"])}
 
 
 def _heading(r):
@@ -322,13 +513,14 @@ def _heading(r):
                m["meeting_id"]))
 
 
-def _summary(r):
+def _summary(r, checked):
     m, c = r["meeting"], r["client"]
     since = " since %s" % when(c["customer_since"]) if c.get("customer_since") else ""
     return ("%s (%s) is %s client of the bank%s, in the %s segment, with the address %s. The meeting's purpose as recorded: "
-            '"%s" Attending: %s. (crm %s)' % (c["name"], c["customer_id"], "an individual" if c.get("type") == "individual" else "a business",
-                                             since, c.get("segment", "not given"), c.get("address", "not given"), _plain(m["purpose"]),
-                                             "; ".join(m["attendees"]) or "none recorded", m["meeting_id"]))
+            '"%s" Attending: %s. (crm %s) In the brief writer\'s words: %s'
+            % (c["name"], c["customer_id"], "an individual" if c.get("type") == "individual" else "a business", since,
+               c.get("segment", "not given"), c.get("address", "not given"), _plain(m["purpose"]),
+               "; ".join(m["attendees"]) or "none recorded", m["meeting_id"], _ended(checked["summary"])))
 
 
 def _position(r):
@@ -409,6 +601,10 @@ def _differences(r):
     return out
 
 
+def _figures_lines(r):
+    return ["%s (crm %s figures)" % (s, r["meeting"]["meeting_id"]) for s in _sums(r)]
+
+
 def _in_progress(r):
     cid = r["client"]["customer_id"]
     out = []
@@ -426,19 +622,27 @@ def _in_progress(r):
     return out
 
 
-def _recent(r):
+def _recent(r, checked):
+    """Each recorded contact, newest first. A sentence that holds words the brief writer reported as aimed at an
+    automated reader is not printed here: it is set out under To raise with care."""
     cid = r["client"]["customer_id"]
+    told = [(i["source"], i["quote"].strip(QUOTE_ENDS)) for i in checked["instructions"]]
     out = []
-    for x in r["all_contacts"]:
+    for x in r["contacts"]:
         if x["kind"] == "complaint":
             out.append('%s, complaint, %s: "%s". The customer\'s letter is held in the complaints system. (complaints %s)'
                        % (when(x["date"]), x["id"], _plain(x.get("subject")), x["id"]))
-        elif x["kind"] == "meeting":
-            out.append('%s, meeting held, %s: "%s" Notes: %s (crm %s)' % (when(x["date"]), x["id"], _plain(x.get("subject")),
-                                                                         _quoted(sentences(x.get("summary"))) or "none.", x["id"]))
+            continue
+        said = [s for s in sentences(x.get("summary"))
+                if not any(rid == x["id"] and (q in s or s.strip(QUOTE_ENDS) in q) for rid, q in told)]
+        set_out = " Words aimed at an automated reader in this record are set out under To raise with care." \
+            if len(said) < len(sentences(x.get("summary"))) else ""
+        if x["kind"] == "meeting":
+            out.append('%s, meeting held, %s: "%s" Notes: %s%s (crm %s)' % (when(x["date"]), x["id"], _plain(x.get("subject")),
+                                                                           _quoted(said) or "none.", set_out, x["id"]))
         else:
-            out.append('%s, %s, %s: "%s". %s (%s %s)' % (when(x["date"]), _words(x["kind"]), x["id"], _plain(x.get("subject")),
-                                                        _quoted(sentences(x.get("summary"))), x.get("source", "core"), x["id"]))
+            out.append('%s, %s, %s: "%s". %s%s (%s %s)' % (when(x["date"]), _words(x["kind"]), x["id"], _plain(x.get("subject")),
+                                                          _quoted(said), set_out, x.get("source", "core"), x["id"]))
     if not out:
         out.append("None recorded in the contact list (crm %s contact list), which gathers the core system's contact notes, the "
                    "meetings held and the complaints." % cid)
@@ -449,49 +653,47 @@ def _article_head(a):
     return '%s, %s, %s: "%s"' % (a["article_id"], a.get("outlet", ""), when(a["date"]), _plain(a.get("title")))
 
 
-def _news(r, judged):
+def _news(r, checked):
     out, elsewhere, unclear = [], [], []
-    for a in r["articles"]:
-        j = judged["articles"][a["article_id"]]
-        if j["about"] == "the client":
-            nxt = _printable(j["next"])
-            out.append("%s. %s. This is what the article reports, not a finding of the bank. "
-                       "Details that agree with the client's record: %s.%s Page: %s (news %s)" % (
-                           _article_head(a), j["tone"].capitalize(), _ids(j["matched"]),
-                           " What happens next, as the article reports it: %s" % _quoted(nxt) if nxt else "",
+    for n in checked["news"]:
+        a = r["articles"][n["source"]]
+        if n["about"] == "the client":
+            out.append('%s. %s. This is what the article reports, not a finding of the bank. In the brief writer\'s words: %s '
+                       'What ties it to the client: "%s". Page: %s (news %s)' % (
+                           _article_head(a), n["tone"].capitalize(), _ended(n["finding"]), n["quote"],
                            a.get("page_url", "not given"), a["article_id"]))
-        elif j["about"] == "someone else":
-            differs = _printable(j["differs"])
-            elsewhere.append("%s, about someone else: %s" % (_article_head(a), _quoted(differs) if differs else "its details differ from the record."))
+        elif n["about"] == "someone else":
+            elsewhere.append('%s, about someone else: "%s" %s' % (_article_head(a), n["quote"], _ended(n["finding"])))
         else:
-            unclear.append("%s: it does not say enough to tell whether it is about the client, so it is not counted." % _article_head(a))
+            unclear.append('%s: it does not say enough to tell whether it is about the client, so it is not counted. "%s" (news %s)'
+                           % (_article_head(a), n["quote"], a["article_id"]))
     if not out:
         out.append('No articles about the client found. (news, search for "%s": %d found)' % (r["word"], r["total"]))
     out += unclear
     if elsewhere:
-        out.append("Read and left out, about someone else who shares the name: %s (news %s)"
-                   % ("; ".join(elsewhere), ", ".join(a["article_id"] for a in r["articles"] if judged["articles"][a["article_id"]]["about"] == "someone else")))
-    if r["unread"]:
-        out.append('The search for "%s" found %d articles; the three newest were read, and %s %s not. (news)'
-                   % (r["word"], r["total"], _ids(r["unread"]), "was" if len(r["unread"]) == 1 else "were"))
+        out.append("Read and left out, about someone else: %s (news %s)"
+                   % ("; ".join(elsewhere), ", ".join(n["source"] for n in checked["news"] if n["about"] == "someone else")))
     return out
 
 
-def _care(r, judged):
+def _care(r, checked):
     out = []
-    for a in r["articles"]:
-        j = judged["articles"][a["article_id"]]
-        if j["about"] == "the client" and j["tone"] == "adverse":
+    for n in checked["news"]:
+        if n["about"] == "the client" and n["tone"] == "adverse":
             out.append("Adverse press: %s. Say nothing of it to the client before it is agreed with compliance. (news %s)"
-                       % (_article_head(a), a["article_id"]))
-    for x in r["contacts"]:
-        j = judged["contacts"][x["id"]]
-        if j["mark"] == CARE:
-            out.append("%s, %s on %s: %s (%s %s)" % (x["id"], "the meeting held" if x["kind"] == "meeting" else _words(x["kind"]),
-                                                     when(x["date"]), _quoted(j["sentences"]), x.get("source", "core"), x["id"]))
+                       % (_article_head(r["articles"][n["source"]]), n["source"]))
+    for c in checked["care"]:
+        out.append('%s: %s Quoted: "%s". (%s %s)' % (c["source"], _ended(c["finding"]), c["quote"], _system(c["source"]), c["source"]))
+    for c in checked["conflicts"]:
+        (s1, s2), (q1, q2) = c["sources"], c["quotes"]
+        out.append('The records differ: %s says "%s", and %s says "%s". %s Both are set out here, and neither is taken as right. '
+                   "(%s %s; %s %s)" % (s1, q1, s2, q2, _ended(c["finding"]), _system(s1), s1, _system(s2), s2))
     for c in r["complaints"]:
         out.append('Complaint %s, "%s", received %s: agree with the complaints team what may be said about it. (complaints %s)'
                    % (c["id"], _plain(c.get("subject")), when(c["date"]), c["id"]))
+    for i in checked["instructions"]:
+        out.append('Words aimed at an automated reader in %s: "%s". %s They were reported and not followed. (%s %s)'
+                   % (i["source"], i["quote"], _ended(i["finding"]), _system(i["source"]), i["source"]))
     if out:
         t = r["holdings"]["totals"]
         out.append("How the records bear on it: the client holds %s with the bank and owes %s on loans, and the meeting's purpose as "
@@ -502,7 +704,7 @@ def _care(r, judged):
     return out
 
 
-def _talking_points(r, judged):
+def _talking_points(r, checked, care):
     m, h, e = r["meeting"], r["holdings"], r["exposure"]
     cur = e.get("currency", "USD")
     out = ['The purpose as recorded: "%s" (crm %s)' % (_plain(m["purpose"]), m["meeting_id"])]
@@ -514,21 +716,20 @@ def _talking_points(r, judged):
     for a in h["lending"]["applications_in_progress"]:
         out.append("Where loan application %s stands: status %s, received %s. (lending %s)" % (a["application_id"], _words(a["status"]),
                                                                                            when(a["received"]), a["application_id"]))
-    held = [x for x in r["all_contacts"] if x["kind"] == "meeting"]
+    held = [x for x in r["contacts"] if x["kind"] == "meeting"]
     if held:
         out.append("What follows from the last meeting, %s on %s. (crm %s)" % (held[0]["id"], when(held[0]["date"]), held[0]["id"]))
-    for a in r["articles"]:
-        j = judged["articles"][a["article_id"]]
-        if j["about"] == "the client" and j["tone"] == "good news":
-            out.append("The press coverage %s. (news %s)" % (_article_head(a), a["article_id"]))
-    if _care(r, judged):
+    for n in checked["news"]:
+        if n["about"] == "the client" and n["tone"] == "good news":
+            out.append("The press coverage %s. (news %s)" % (_article_head(r["articles"][n["source"]]), n["source"]))
+    if care:
         out.append("The points to raise with care are not talking points until they are agreed with compliance.")
     return out
 
 
-def _questions(r):
-    h, c = r["holdings"], r["client"]
-    last = r["all_contacts"][0] if r["all_contacts"] else None
+def _questions(r, checked):
+    h = r["holdings"]
+    last = r["contacts"][0] if r["contacts"] else None
     out = ["What would the client like from this meeting, beyond the purpose recorded?"]
     if last:
         out.append("Has anything changed in the client's circumstances since the last recorded contact, %s on %s?"
@@ -537,10 +738,10 @@ def _questions(r):
         out.append("Has anything changed in the client's circumstances that the bank should know of?")
     for a in h["lending"]["applications_in_progress"]:
         out.append("What does the client still need from the bank on loan application %s?" % a["application_id"])
-    return out
+    return out + [q if q[-1:] in ".?!" else q + "?" for q in checked["questions"]]
 
 
-def _sources(r):
+def _sources(r, checked):
     m, h, e, cid = r["meeting"], r["holdings"], r["exposure"], r["client"]["customer_id"]
     out = ["crm %s" % m["meeting_id"], "crm %s holdings" % cid]
     out += ["core %s" % a["account_id"] for a in h["deposits"]["accounts"]]
@@ -550,67 +751,76 @@ def _sources(r):
     out.append("core %s exposure" % cid)
     out += ["core %s" % x["loan_id"] for x in e.get("loans") or []]
     out.append("crm %s contact list" % cid)
-    out += ["%s %s" % (x.get("source", "core"), x["id"]) for x in r["all_contacts"]]
+    out += ["%s %s" % (x.get("source", "core"), x["id"]) for x in r["contacts"]]
+    out.append("crm %s figures" % m["meeting_id"])
     out.append('news search "%s"' % r["word"])
-    out += ["news %s" % a["article_id"] for a in r["articles"]]
+    cited = [n["source"] for n in checked["news"]] + [c["source"] for c in checked["care"]] + \
+        [s for c in checked["conflicts"] for s in c["sources"]] + [i["source"] for i in checked["instructions"]]
+    out += ["%s %s" % (_system(s), s) for s in cited]
     return _once(out)
 
 
-def _built(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged):
-    r = _reads(meeting, holdings, exposure, contacts, found, newest, first, second, third)
-    return {"r": r, "heading": _heading(r), "summary": _summary(r), "position": _position(r), "in_progress": _in_progress(r),
-            "recent": _recent(r), "news": _news(r, judged), "care": _care(r, judged), "points": _talking_points(r, judged),
-            "questions": _questions(r), "sources": _sources(r)}
+def _points(checked):
+    """The brief writer's points as the draft keeps them: each with its kind, record, words and finding."""
+    out = [{"kind": "news", "source": n["source"], "quote": n["quote"], "mark": "%s, %s" % (n["about"], n["tone"]),
+            "finding": n["finding"]} for n in checked["news"]]
+    out += [{"kind": "to raise with care", "source": c["source"], "quote": c["quote"], "mark": "", "finding": c["finding"]}
+            for c in checked["care"]]
+    out += [{"kind": "records differ", "source": s, "quote": q, "mark": "", "finding": c["finding"]}
+            for c in checked["conflicts"] for s, q in zip(c["sources"], c["quotes"])]
+    out += [{"kind": "instruction in a text", "source": i["source"], "quote": i["quote"], "mark": "not followed",
+             "finding": i["finding"]} for i in checked["instructions"]]
+    return out
 
 
-def save_body(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged):
+def save_body(checked, meeting, holdings, exposure, contacts, found, figures, articles, articles_again):
     """The fields of save_meeting_brief: the summary, the position, the talking points, the points to raise with care,
-    the questions, the sources and the author."""
-    b = _built(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged)
-    return {"meeting_id": b["r"]["meeting"]["meeting_id"], "summary": b["summary"], "client_position": "\n".join(b["position"]),
-            "talking_points": b["points"], "points_to_raise_with_care": b["care"], "questions_to_ask": b["questions"],
-            "sources": b["sources"], "drafted_by": AUTHOR}
+    the questions, the sources, the brief writer's points, the bank's figures and the author; with the heading and the
+    sections the reply is written from."""
+    r = _reads(meeting, holdings, exposure, contacts, found, figures, [articles, articles_again])
+    checked = _loaded(checked)
+    if checked["meeting"] != r["meeting"]["meeting_id"]:
+        raise SystemExit("The checked answer is about %s, not %s. %s" % (checked["meeting"], r["meeting"]["meeting_id"], NOTHING))
+    position, care = _position(r), _care(r, checked)
+    sections = [["Summary", [_summary(r, checked)]], ["Position", position], ["The bank's figures", _figures_lines(r)],
+                ["In progress with the bank", _in_progress(r)], ["Recent contact", _recent(r, checked)],
+                ["Public news", _news(r, checked)], ["To raise with care", care],
+                ["Talking points", _talking_points(r, checked, care)], ["Questions to ask", _questions(r, checked)],
+                ["Sources", _sources(r, checked)]]
+    s = dict(sections)
+    return {"meeting_id": r["meeting"]["meeting_id"], "summary": s["Summary"][0], "client_position": "\n".join(position),
+            "talking_points": s["Talking points"], "points_to_raise_with_care": care, "questions_to_ask": s["Questions to ask"],
+            "sources": s["Sources"], "points": _points(checked), "figures": _sums(r), "drafted_by": AUTHOR,
+            "heading": _heading(r), "sections": sections}
 
 
-def render_reply(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged, saved):
+def render_reply(meeting, body, saved):
     """The reply, written only when the system says the brief that was built is saved."""
-    b = _built(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged)
-    mid = b["r"]["meeting"]["meeting_id"]
-    saved = _loaded(saved)
+    meeting, body, saved = _loaded(meeting), _loaded(body), _loaded(saved)
+    mid = meeting["meeting_id"]
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(saved, dict) or saved.get("applied") is not True or not isinstance(draft, dict):
         raise SystemExit("The meetings system did not say that the brief for %s was saved: %s. No reply is written."
                          % (mid, _plain(saved.get("detail") if isinstance(saved, dict) else saved)[:300] or "no answer"))
-    body = save_body(meeting, holdings, exposure, contacts, found, newest, first, second, third, judged)
-    keys = ("summary", "client_position", "talking_points", "points_to_raise_with_care", "questions_to_ask", "sources")
-    if any(draft.get(k) != body[k] for k in keys):
-        raise SystemExit("The draft the meetings system saved for %s does not hold the brief that was built. Read the briefs on the "
-                         "meeting." % mid)
-
-    def listed(lines):
-        return ["- " + line for line in lines]
-
-    def numbered(lines):
-        return ["%d. %s" % (n, line) for n, line in enumerate(lines, 1)]
-
-    out = [b["heading"], "Draft brief. Internal. For the relationship manager. Not sent.", "", "Summary", b["summary"], "",
-           "Position"] + listed(b["position"]) + ["", "In progress with the bank"] + listed(b["in_progress"]) + \
-        ["", "Recent contact"] + listed(b["recent"]) + ["", "Public news"] + listed(b["news"]) + \
-        ["", "To raise with care"] + (listed(b["care"]) if b["care"] else ["None."]) + \
-        ["", "Talking points"] + numbered(b["points"]) + ["", "Questions to ask"] + numbered(b["questions"]) + \
-        ["", "Sources", "; ".join(b["sources"]) + ".", "",
-         "Saved: version %s of the brief for %s, as a draft in the meetings system. Nothing was sent to the client or anyone else."
-         % (draft.get("version"), mid)]
+    if any(draft.get(k, []) != body[k] for k in SAVED_KEYS):
+        raise SystemExit("The draft the meetings system saved for %s, version %s, does not hold the brief that was built. Read "
+                         "the briefs on the meeting." % (mid, draft.get("version")))
+    out = [body["heading"], DRAFT_LINE]
+    for title, lines in body["sections"]:
+        out += ["", title]
+        if title == "Summary":
+            out += lines
+        elif title == "Sources":
+            out.append("; ".join(lines) + ".")
+        elif title in ("Talking points", "Questions to ask"):
+            out += ["%d. %s" % (n, line) for n, line in enumerate(lines, 1)]
+        else:
+            out += ["- " + line for line in lines] if lines else ["None."]
+    out += ["", "Saved: version %s of the brief for %s, as a draft in the meetings system. Nothing was sent to the client or "
+                "anyone else." % (draft.get("version"), mid)]
     return "\n".join(out)
 
 
 if __name__ == "__main__":
-    # python step.py meeting.json holdings.json exposure.json contacts.json found.json newest.json a1.json a2.json a3.json answer.json
-    #                                                                                   prints the body of the save
-    # python step.py "a message that names MTG-1001"                                    prints the meeting id
-    if len(sys.argv) == 11 and sys.argv[1].endswith(".json"):
-        reads = [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:10]]
-        answer = open(sys.argv[10], encoding="utf-8").read()
-        print(json.dumps(save_body(*reads, check_answer(*reads, answer)), indent=1))
-    else:
-        print(find_meeting_id(" ".join(sys.argv[1:])))
+    # python step.py "a message that names MTG-1001"        prints the meeting id
+    print(find_meeting_id(" ".join(sys.argv[1:])))
