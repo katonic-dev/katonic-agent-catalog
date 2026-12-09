@@ -23,6 +23,7 @@ from ..seed_registry import premises_of, resident_of, vulnerability_of
 from . import (cases_complaints, cases_guide, cases_inbox, cases_information, cases_ombudsman, cases_release,
                cases_replies)
 from . import cases_post  # the post room's items, the search of the authority's cases and the post triage
+from . import cases_rulings  # the legislation, policies and rulings
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -345,4 +346,5 @@ def build(ctx: Ctx):
     cases_ombudsman.register(app, ctx)
     cases_inbox.register(app, ctx)
     cases_post.register(app, ctx)
+    cases_rulings.register(app, ctx)
     return app

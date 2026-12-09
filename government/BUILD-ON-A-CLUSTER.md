@@ -74,6 +74,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_information_request_review` | Information Request Review |
 | `read_record_texts` | Information Request Review (a step of the workflow) |
 | `work_out_information_figures` | Information Request Review (the request reader, and a step of the workflow) |
+| `check_answer_passages` | Policy and Rulings Assistant (a look-up sent as a POST, which reads only) |
 | `save_due_diligence` | Supplier Due Diligence |
 | `save_evaluation_summary` | Tender Evaluation Support |
 | `save_council_paper` | Council Meeting Paper Preparation |
@@ -104,6 +105,7 @@ Service and Policy Q&A is the pack's one chat agent: a blank chat agent with its
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | balanced | cases | `search_service_guide`, `get_guide_section` | 12 |
+| [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
 
 The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it.
 
