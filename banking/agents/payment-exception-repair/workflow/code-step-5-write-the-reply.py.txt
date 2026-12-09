@@ -1,0 +1,154 @@
+# Payment Exception Repair, Code step 5: write what the payments operator reads once the system says the draft was saved. The same text as case_of and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Payment Exception Repair"
+NOTHING = "Nothing was saved."
+HEADING = "Draft proposal. For the payments operator. Not issued."
+FIELDS = {"MTB-PAY-RULE-101": ("beneficiary IBAN", "beneficiary_iban"),
+          "MTB-PAY-RULE-102": ("beneficiary BIC", "beneficiary_bic"),
+          "MTB-PAY-RULE-103": ("beneficiary address", "beneficiary_address"),
+          "MTB-PAY-RULE-104": ("purpose code", "purpose_code")}
+ITEM_KEYS = ("repair_id", "status", "held_since", "payment_id", "customer_id", "beneficiary_name", "rule_id",
+             "held_message", "instruction")
+PAYMENT_KEYS = ("payment_id", "customer_id", "debit_account_id", "amount", "currency", "status", "beneficiary",
+                "purpose_code", "reference", "timeline", "messages")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _checked_item(item, asked_for=""):
+    """The read of the repair item as held, held to the item asked for, to a held payment and to a rule this workflow
+    repairs under."""
+    item = _loaded(item)
+    if not isinstance(item, dict) or not item.get("repair_id"):
+        raise SystemExit("The read of the repair item did not come back as one repair item. %s" % NOTHING)
+    rid = item["repair_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the repair item that was read is %s. %s" % (asked_for, rid, NOTHING))
+    missing = [k for k in ITEM_KEYS if k not in item]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (rid, ", ".join(missing), NOTHING))
+    if item["status"] != "held":
+        raise SystemExit("%s is %s: only a held payment is repaired. %s" % (rid, item["status"], NOTHING))
+    if item["rule_id"] not in FIELDS:
+        raise SystemExit("%s was stopped by %s, which is not a rule this workflow repairs under. Refer it to a person. %s"
+                         % (rid, item["rule_id"], NOTHING))
+    return item
+
+
+def case_of(item, payment, rules, banks, own, same_name, asked_for=""):
+    """The fixed reads of the graph as one case: the repair item as held, the held payment, the bank's payment rules,
+    the bank directory, the customer's payments in full and the payments to the same beneficiary name. Reads that do
+    not belong together stop the run."""
+    item = _checked_item(item, asked_for)
+    payment, rules, banks, own, same_name = (_loaded(x) for x in (payment, rules, banks, own, same_name))
+    rid, pid = item["repair_id"], item["payment_id"]
+    if not isinstance(payment, dict) or payment.get("payment_id") != pid:
+        raise SystemExit("%s holds %s, and the payment read is %s. %s"
+                         % (rid, pid, payment.get("payment_id") if isinstance(payment, dict) else "none", NOTHING))
+    missing = [k for k in PAYMENT_KEYS if k not in payment]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (pid, ", ".join(missing), NOTHING))
+    for name, read in (("the bank's payment rules", rules), ("the bank directory", banks),
+                       ("the customer's payments", own), ("the payments to the same name", same_name)):
+        if not isinstance(read, dict) or not isinstance(read.get("items"), list):
+            raise SystemExit("The read of %s did not come back as a list. %s" % (name, NOTHING))
+    rule = next((r for r in rules["items"] if r.get("rule_id") == item["rule_id"]), None)
+    if rule is None:
+        raise SystemExit("The bank's payment rules do not hold %s, the rule that stopped %s. %s"
+                         % (item["rule_id"], rid, NOTHING))
+    mine = [p for p in own["items"] if p.get("customer_id") == item["customer_id"]]
+    return {"item": item, "payment": payment, "rule": rule, "rules": rules["items"], "banks": banks["items"],
+            "own": mine, "same_name": same_name["items"]}
+
+
+def held_value(case, key):
+    """The value of the field the rule names, as the payment holds it: empty where the field is empty."""
+    payment = case["payment"]
+    if key == "purpose_code":
+        return _plain(payment.get("purpose_code"))
+    return _plain((payment["beneficiary"] or {}).get(key.replace("beneficiary_", "")))
+
+
+def _rows(case, body):
+    """The table: the field the rule names, then each finding, then the checks code made."""
+    item, payment = case["item"], case["payment"]
+    rule, (words, key) = item["rule_id"], FIELDS[item["rule_id"]]
+    held_message = next((m for m in payment["messages"] if "held" in _plain(m.get("direction"))), None)
+    evidence = payment["payment_id"] + (", %s %s" % (held_message["message_id"], held_message["type"]) if held_message else "")
+    rows = []
+    if body["corrections"]:
+        c = body["corrections"][0]
+        rows.append([words, evidence, "Held: %s<br>Corrected: %s" % (c["old_value"] or "none", c["new_value"]),
+                     "Rule: %s<br>Source: %s" % (rule, c["source"]), "to correct",
+                     "The value is the one %s holds: %s." % (c["source"], "; ".join('"%s"' % q for q in c["quotes"]))])
+    else:
+        rows.append([words, evidence, "Held: %s<br>Corrected: none" % (held_value(case, key) or "none"),
+                     "Rule: %s<br>Source: none" % rule, "unclear",
+                     "The records do not settle it. " + " ".join(q["text"] for q in body["questions"])])
+    for f in body["findings"]:
+        rows.append(["what the records show", ", ".join(f["sources"]), f["text"], rule, f["mark"],
+                     "; ".join('"%s"' % q for q in f["quotes"])])
+    if body["corrections"]:
+        c = body["corrections"][0]
+        if key == "beneficiary_iban":
+            rows.append(["the check of the corrected IBAN", c["source"], "%s passes the mod-97 check" % c["new_value"],
+                         rule, "confirmed", "Checked by code from the digits."])
+        elif key == "beneficiary_bic":
+            entry = next(b for b in case["banks"] if b["bic"] == c["new_value"])
+            rows.append(["the bank directory entry", c["new_value"], "%s, %s, bank code %s, %s"
+                         % (entry["bic"], entry["name"], entry["bank_code"], entry["status"]), rule, "confirmed",
+                         "The bank code inside the IBAN %s is %s." % (payment["beneficiary"]["iban"], entry["bank_code"])])
+        elif key == "beneficiary_address":
+            rows.append(["the IBAN of the earlier payment", c["source"], "The same IBAN as the held payment, %s"
+                         % payment["beneficiary"]["iban"], rule, "confirmed", "Checked by code."])
+        else:
+            rows.append(["the code in the rule's list", rule, "%s is in the list of %s" % (c["new_value"], rule), rule,
+                         "confirmed", "The operator confirms the code against the invoice or contract."])
+    return rows
+
+
+def render_reply(case, body, saved):
+    """What the payments operator reads, written only when the system says the proposal that was built was saved: the
+    summary, the table and the proposal."""
+    body, saved = _loaded(body), _loaded(saved)
+    rid = case["item"]["repair_id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The payments system did not say that the repair proposal for %s was saved. No reply was "
+                         "written. %s" % (rid, (saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k not in ("repair_id", "drafted_by")}
+    if any(draft.get(k) != v for k, v in kept.items() if v) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved proposal for %s, version %s, does not hold the proposal that was built. No reply was "
+                         "written. Read the proposals on the repair item before relying on any of them."
+                         % (rid, draft["version"]))
+    out = ["Summary"] + body["explanation"].split("\n") + [
+        "Saved: version %s of the repair proposal is saved as a draft. The payment stays held; nothing was released or "
+        "sent." % draft["version"], "", HEADING, "",
+        "| # | Field | Evidence | What the records show | Rule and source | Mark | Note |",
+        "|---|---|---|---|---|---|---|"]
+    for n, row in enumerate(_rows(case, body), start=1):
+        out.append("| %d | %s |" % (n, " | ".join(_cell(x) for x in row)))
+    out += ["", "Proposal: " + body["proposal"]]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = case_of({{n_get_repair_item_as_held}}, {{n_get_payment}}, {{n_list_payment_rules}}, {{n_lookup_bank}}, {{n_list_customer_payments}}, {{n_search_payments}}, "$n_find_the_repair.result")
+body = json.loads(r'''$n_build_the_proposal.result''')
+saved = {{n_propose_repair}}
+print(render_reply(case, body, saved), end="")

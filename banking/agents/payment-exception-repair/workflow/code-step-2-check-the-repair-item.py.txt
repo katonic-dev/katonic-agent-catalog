@@ -1,0 +1,48 @@
+# Payment Exception Repair, Code step 2: hold the read to the repair item asked for, and print the payment, the customer and the beneficiary's name the reads are given. The same text as look_up in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+FIELDS = {"MTB-PAY-RULE-101": ("beneficiary IBAN", "beneficiary_iban"),
+          "MTB-PAY-RULE-102": ("beneficiary BIC", "beneficiary_bic"),
+          "MTB-PAY-RULE-103": ("beneficiary address", "beneficiary_address"),
+          "MTB-PAY-RULE-104": ("purpose code", "purpose_code")}
+ITEM_KEYS = ("repair_id", "status", "held_since", "payment_id", "customer_id", "beneficiary_name", "rule_id",
+             "held_message", "instruction")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _checked_item(item, asked_for=""):
+    """The read of the repair item as held, held to the item asked for, to a held payment and to a rule this workflow
+    repairs under."""
+    item = _loaded(item)
+    if not isinstance(item, dict) or not item.get("repair_id"):
+        raise SystemExit("The read of the repair item did not come back as one repair item. %s" % NOTHING)
+    rid = item["repair_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the repair item that was read is %s. %s" % (asked_for, rid, NOTHING))
+    missing = [k for k in ITEM_KEYS if k not in item]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (rid, ", ".join(missing), NOTHING))
+    if item["status"] != "held":
+        raise SystemExit("%s is %s: only a held payment is repaired. %s" % (rid, item["status"], NOTHING))
+    if item["rule_id"] not in FIELDS:
+        raise SystemExit("%s was stopped by %s, which is not a rule this workflow repairs under. Refer it to a person. %s"
+                         % (rid, item["rule_id"], NOTHING))
+    return item
+
+
+def look_up(item, asked_for=""):
+    """What the fixed reads of the payment, the customer's payments and the payments to the same name are given."""
+    item = _checked_item(item, asked_for)
+    return {"repair_id": item["repair_id"], "payment_id": item["payment_id"], "customer_id": item["customer_id"],
+            "beneficiary_name": item["beneficiary_name"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+item = {{n_get_repair_item_as_held}}
+print(json.dumps(look_up(item, "$n_find_the_repair.result")), end="")
