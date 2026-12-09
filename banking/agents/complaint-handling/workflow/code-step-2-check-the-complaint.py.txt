@@ -1,0 +1,46 @@
+# Complaint Handling, Code step 2: hold the read to the open complaint asked for, and print the customer the reads are given. The same text as look_up in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+RECEIVED_KEYS = ("complaint_id", "status", "customer_id", "customer_name", "channel", "received", "text")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_received(received, asked_for=""):
+    """The read of the complaint as it was received, held to the complaint asked for, to the parts the checks use and
+    to an open complaint."""
+    received = _loaded(received)
+    if not isinstance(received, dict) or not received.get("complaint_id"):
+        raise SystemExit("The read of the complaint did not come back as one complaint. %s" % NOTHING)
+    cid = received["complaint_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    missing = [k for k in RECEIVED_KEYS if k not in received]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (cid, ", ".join(missing), NOTHING))
+    if received["status"] != "open":
+        raise SystemExit("Complaint %s is %s, not open, so no draft is written. %s" % (cid, received["status"], NOTHING))
+    if not _plain(received["text"]):
+        raise SystemExit("%s holds no text to read. %s" % (cid, NOTHING))
+    return received
+
+
+def look_up(received, asked_for=""):
+    """What the fixed reads of the customer and of the customer's records are given."""
+    received = checked_received(received, asked_for)
+    return {"complaint_id": received["complaint_id"], "customer_id": received["customer_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+received = {{n_get_complaint_as_received}}
+print(json.dumps(look_up(received, "$n_find_the_complaint.result")), end="")
