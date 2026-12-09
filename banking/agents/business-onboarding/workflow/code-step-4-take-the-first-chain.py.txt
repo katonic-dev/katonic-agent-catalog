@@ -1,0 +1,122 @@
+# Business Onboarding, Code step 4: print the well formed links of the drafter's first answer, for the sums. The same text as links_to_work_out in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+KINDS = ("person", "company")
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _percent(value):
+    """A share given as 30, "30", "30 percent" or "30%" as a number; None when it is not one between 0 and 100."""
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:percent|%)?", _plain(value))
+    number = float(found.group(1)) if found else None
+    return number if number is not None and 0 < number <= 100 else None
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "message" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _links_of(application, answer):
+    """The links of an answer that are well formed: a holder, a kind of the list, a company held, a share between 0 and
+    100 and a document of the application. The check names every other."""
+    held = {d["document_id"] for d in application["documents"]}
+    out = []
+    for x in answer.get("links") if isinstance(answer.get("links"), list) else []:
+        x = x if isinstance(x, dict) else {}
+        owner, kind, holds = _plain(x.get("owner")), _bare(x.get("kind")).lower(), _plain(x.get("holds"))
+        share, did = _percent(x.get("percent")), _bare(x.get("document")).upper()
+        if owner and kind in KINDS and holds and share is not None and did in held:
+            out.append({"owner": owner, "kind": kind, "holds": holds, "percent": share, "document_id": did})
+    return out
+
+
+def links_to_work_out(application, facts, answer):
+    """The well formed links of a drafter's answer, for the onboarding system to work out the shares along the chains.
+    An answer that is not one JSON object gives no link, and its check names that fault."""
+    application = checked_application(application)
+    _checked_facts(facts, application)
+    try:
+        answer = parse_answer(answer, "The ownership chain")
+    except SystemExit:
+        return {"links": []}
+    return {"links": _links_of(application, answer)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+answer = r'''$n_ownership_chain_drafter.text'''
+print(json.dumps(links_to_work_out(application, facts, answer)), end="")
