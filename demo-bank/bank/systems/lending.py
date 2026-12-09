@@ -5,10 +5,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from . import lending_credit
 
 KEY = "lending"
 TITLE = "Lending"
@@ -52,11 +53,31 @@ class FigureSource(BaseModel):
     source_document_id: str = Field(..., description=SOURCE_HELP)
 
 
+class MemoQuote(BaseModel):
+    document_id: str = Field(..., min_length=1, description="The document of this application the words are taken from, for example DOC-8302.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly as the document gives them.")
+
+
+class MemoPoint(BaseModel):
+    topic: str = Field(..., min_length=1, description="What the point is about, in plain words, for example purpose, trend, "
+                                                      "ratio, difference, note, exposure, contact or instruction.")
+    point: str = Field(..., min_length=1, description="The point of the analysis, in plain sentences.")
+    sources: list[str] = Field(default_factory=list, description="The ids of the records the point rests on: the application, "
+                                                                 "a document, a loan, a contact, the policy.")
+    quotes: list[MemoQuote] = Field(default_factory=list, description="Words of the application's documents the point quotes. "
+                                                                      "A quote that is not in its document is refused.")
+
+
 class CreditMemo(BaseModel):
     memo_text: str = Field(..., min_length=1, description="The memo, in plain sentences.")
     ratios: list[Ratio] = Field(default_factory=list, description="Ratios the policy names, with values.")
     figure_sources: list[FigureSource] = Field(..., min_length=1, description="The source of every figure used. Each has a figure "
                                                "name, the value used and a source: a document id or FORM for the application form.")
+    points: list[MemoPoint] = Field(default_factory=list, description="The points of the analysis beside the ratios, each with "
+                                                                      "the records it rests on and the words it quotes. Leave "
+                                                                      "it empty when the memo has none.")
+    questions_for_the_applicant: list[str] = Field(default_factory=list, description="Questions the credit officer may put to "
+                                                                                     "the applicant. Nothing is sent.")
     recommendation: Literal["approve", "decline", "refer"] = Field("refer", description="The recommendation for the credit committee: "
                                                                    "approve, decline or refer (a person must look closer). The default is refer.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
@@ -151,14 +172,26 @@ def build(ctx: Ctx):
     @reg(app, "post", "/applications/{application_id}/credit-memo", "save_credit_memo", "Save a credit memo (draft)",
          "Save a credit memo with its ratios and the source of every figure. A ratio name is one the policy lists (debt_to_income, "
          "current_ratio, debt_to_equity or debt_service_cover). The source of a figure is a document id of this application (for "
-         "example DOC-8302), FORM when the figure is on the application form itself, or RECORD when it is on the application record. The recommendation is approve, decline or "
-         "refer. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. It does not "
+         "example DOC-8302), FORM when the figure is on the application form itself, or RECORD when it is on the application record. The memo may "
+         "hold the points of the analysis, each with its sources and the words it quotes; a quote that is not in its document is refused "
+         "with 422 and nothing is saved. The recommendation is approve, decline or refer. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. It does not "
          "decide the application.")
     def save_credit_memo(body: CreditMemo, application_id: str = app_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "credit_memo_drafts", {"memo_text": body.memo_text, "ratios": [r.model_dump() for r in body.ratios],
-                                                   "figure_sources": [f.model_dump() for f in body.figure_sources],
-                                                   "recommendation": body.recommendation}, body.drafted_by)
+        held = d()["application_docs"].get(application_id, {})
+        plain = lambda t: " ".join(str(t).split()).strip(" .,;:!?\"'")
+        wrong = [f"{q.document_id} does not hold the words \"{plain(q.words)}\"" if q.document_id in held else
+                 f"{q.document_id} is not a document of {application_id}"
+                 for p in body.points for q in p.quotes
+                 if q.document_id not in held or plain(q.words) not in " ".join(held[q.document_id]["text"].split())]
+        if wrong or any(not plain(q.words) for p in body.points for q in p.quotes):
+            raise HTTPException(422, "The credit memo was not saved: " + ("; ".join(wrong) or "a quote is empty") + ".")
+        record = {"memo_text": body.memo_text, "ratios": [r.model_dump() for r in body.ratios],
+                  "figure_sources": [f.model_dump() for f in body.figure_sources], "recommendation": body.recommendation}
+        if body.points or body.questions_for_the_applicant:
+            record["points"] = [p.model_dump() for p in body.points]
+            record["questions_for_the_applicant"] = list(body.questions_for_the_applicant)
+        v = st.add_draft(a, "credit_memo_drafts", record, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     @reg(app, "get", "/loans/{loan_id}/approved-terms", "get_approved_terms", "Get the approved terms of a loan",
@@ -200,4 +233,5 @@ def build(ctx: Ctx):
         v = st.add_draft(item, "drafts", {"differences": [x.model_dump() for x in body.differences]}, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
+    lending_credit.register(app, ctx)
     return app

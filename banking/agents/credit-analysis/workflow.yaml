@@ -1,14 +1,16 @@
 # The workflow of this agent, so that the Lending desk or the bank's lending system starts it with a call and staff
-# start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a
-# Code step takes the application's id from the message, Tool steps read the application, the lending policy, the
-# document the ratios are read from and the customer's exposure, a Code step works out every ratio the policy names
-# and writes every row from the bank's fields, a Tool step saves the draft memo and a Code step writes the reply. The
-# ratios are arithmetic on labelled figures, so there is no model step.
-# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# start it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the
+# application with the words of its documents, an Agent step hands the documents to the published document reader, a
+# Code step holds its figures to the words, a second Agent step hands any faults back to the reader once and the same
+# check decides, a Tool step asks the lending system for the ratios and sums, Tool steps read the customer's exposure
+# and contacts, an Agent step hands the facts and the sums to the published credit analyst, a Code step holds its
+# points to the records, the quotes and the sums, a second Agent step hands any faults back to the analyst once and
+# the same check decides, and the draft memo is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Credit Analysis
 agent: credit-analysis
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run works out every ratio the lending policy names for one loan application, compares each with its limit, saves the credit memo as a draft with the source of every figure and the recommendation refer, and returns it for the credit officer at the Lending desk.
+built_from: workflow/        # the steps, the code and the two agent steps: workflow/README.md
+summary: A run reads the documents of one loan application, has the lending system work out every ratio the policy names from the figures read, writes the points of the credit memo with their sources, saves the memo as a draft with the recommendation refer and returns it for the credit officer at the Lending desk.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -19,13 +21,15 @@ form:
   - {id: application_id, label: Loan application, kind: text, required: true, example: LAP-0000}
 message: "Draft the credit memo for application {{application_id}}."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
 steps: []                    # no change waits for a person: the only save is a draft memo with the recommendation refer
-result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result: workflow             # the reply of the last Code step, step 17 of workflow/README.md, given out by step 18
 result_goes_to: The Lending desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LAP-8003, LAP-8001, LAP-8002), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the bank holds the draft the result says was saved, read with get_loan_application under credit_memo_drafts, with the recommendation refer, the ratios of the table that were worked out, the figure sources and the author "Credit Analysis (workflow form)".
+  - Started five times for each right-answer test of tests.yaml (LAP-8001 to LAP-8007), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_loan_application under credit_memo_drafts, with the recommendation refer, the points of the analysis with their sources and the author "Credit Analysis (model-led)".
+  - The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
   - Started once with LAP-8999. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that the lists (ratios, figure_sources) arrive as lists of objects.
-  - Record that the Tool step that reads the policy runs with no argument.
+  - Started from the published form, from the builder's Test tab with the field alone, and with the desk's message for a case. Each finds the same application.
+  - Record how the save's arguments had to be given, and that the lists (ratios, figure_sources, points, questions_for_the_applicant) arrive as lists.
   - The workflow's result is the last Code step's text, word for word.
   - Record how the result reached the Lending desk, or that it did not.
