@@ -23,6 +23,11 @@ class SearchBody(BaseModel):
     country: str = Field("", description="Nationality: the two-letter code, for example XM, or the country's name, for example Meridia. Either matches. Leave empty if unknown.")
 
 
+class NamesBody(BaseModel):
+    names: list[str] = Field(..., min_length=1, max_length=40, description="The names to screen, each a full name as a "
+                                                                          "document writes it, for example Idris Fenlow.")
+
+
 class QuoteRow(BaseModel):
     source_id: str = Field(..., min_length=1, description="The id of the record the words are copied from, for example WL-9005, "
                                                          "CNT-5301, KFN-4004 or SCR-1990.")
@@ -217,6 +222,25 @@ def build(ctx: Ctx):
                          "date_of_birth": dob, "nationality": nat})
         hits.sort(key=lambda h: -h["score"])
         return listing(hits, query=body.model_dump(), list_name="Meridia Consolidated Demonstration List (simulated)")
+
+    @reg(app, "post", "/search-names", "screen_names", "Screen several names against the watchlist (reads only)",
+         "Screen each of several names against the watchlist, as screen_name screens one name given without a date of "
+         "birth or a nationality. Gives one item for each name, in the order given (a name given twice is screened "
+         "once): the name and its hits, best first, each with entry_id, name, category, score from 0 to 100 and the "
+         "entry in full as get_watchlist_entry gives it. Only a read: nothing is stored.")
+    def screen_names(body: NamesBody):
+        names = list(dict.fromkeys(" ".join(n.split()) for n in body.names if n.strip()))
+        items = []
+        for name in names:
+            hits = []
+            for e in d()["watchlist"].values():
+                best = max([name_score(name, e["name"])] + [name_score(name, x) for x in e["aliases"]])
+                if best >= 60:
+                    hits.append({"entry_id": e["entry_id"], "name": e["name"], "category": e["category"], "score": best,
+                                 "entry": e})
+            hits.sort(key=lambda h: (-h["score"], h["entry_id"]))
+            items.append({"name": name, "hits": hits})
+        return listing(items, names=names, list_name="Meridia Consolidated Demonstration List (simulated)")
 
     @reg(app, "post", "/alerts/{alert_id}/recommendation", "record_alert_recommendation",
          "Save a recommendation on an alert (draft)",
