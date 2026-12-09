@@ -18,7 +18,7 @@ def _one(pattern, text, what, example):
 def find_case(message):
     """The one supplier and the one tender the message names, each by one pattern from anywhere in it: a typed sentence,
     the bare ids, the builder's test lines of the form, or the published form as JSON. No id, or two different ids of
-    either kind, stops the run. Printed as JSON text, so the Tool step reads each id as a field."""
+    either kind, stops the run. Printed as JSON text, so the next steps read each id as a field."""
     text = str(message or "")
     return {"supplier_id": _one(SUPPLIER_ID, text, "supplier", "BUS-2108"), "tender_id": _one(TENDER_ID, text, "tender", "TND-9101")}
 
