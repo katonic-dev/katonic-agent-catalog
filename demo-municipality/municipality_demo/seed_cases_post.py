@@ -47,9 +47,9 @@ KINDS = [
     ("PK-10", "payment or cheque", "Money sent to the authority: a cheque, or a slip that says a payment was made.",
      "Income team"),
     ("PK-11", "post for another body", "Addressed to, or meant for, a body other than the authority, such as the water "
-     "company or the national tax office.", "Post room: return to the sender or pass on"),
+     "company or the national tax office.", "the post room, to return to the sender or pass on"),
     ("PK-12", "advertising", "Offers goods, services or an entry in a list. It may be set out like an invoice.",
-     "Post room"),
+     "the post room"),
     ("PK-13", "new request for a service", "The sender asks the authority for a service and the item belongs to no case "
      "the authority holds.", "Citizen service desk, the service inbox"),
 ]
