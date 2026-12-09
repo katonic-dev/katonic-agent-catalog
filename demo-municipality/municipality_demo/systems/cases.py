@@ -22,6 +22,7 @@ from ..seed_common import long_date, long_time
 from ..seed_registry import premises_of, resident_of, vulnerability_of
 from . import (cases_complaints, cases_guide, cases_inbox, cases_information, cases_ombudsman, cases_release,
                cases_replies)
+from . import cases_rulings  # the legislation, policies and rulings
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -343,4 +344,5 @@ def build(ctx: Ctx):
     cases_complaints.register(app, ctx)
     cases_ombudsman.register(app, ctx)
     cases_inbox.register(app, ctx)
+    cases_rulings.register(app, ctx)
     return app
