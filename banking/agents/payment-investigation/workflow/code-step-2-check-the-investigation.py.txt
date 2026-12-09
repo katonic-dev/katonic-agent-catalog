@@ -1,0 +1,47 @@
+# Payment Investigation, Code step 2: hold the read to the investigation asked for, and print the payment and the customer the reads are given. The same text as look_up in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "No reply was drafted and nothing was saved."
+RAISED_KEYS = ("investigation_id", "status", "payment_id", "customer_id", "received", "channel", "from", "text")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_raised(raised, asked_for=""):
+    """The read of the investigation as it arrived, held to the investigation asked for, to the parts the checks use
+    and to an open investigation."""
+    raised = _loaded(raised)
+    if not isinstance(raised, dict) or not raised.get("investigation_id"):
+        raise SystemExit("The read of the investigation did not come back as one investigation. %s" % NOTHING)
+    iid = raised["investigation_id"]
+    if asked_for and iid != asked_for:
+        raise SystemExit("The message names %s and the investigation that was read is %s. %s" % (asked_for, iid, NOTHING))
+    missing = [k for k in RAISED_KEYS if k not in raised]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (iid, ", ".join(missing), NOTHING))
+    if raised["status"] != "open":
+        raise SystemExit("%s is %s: only an open investigation is answered. %s" % (iid, raised["status"], NOTHING))
+    if not _plain(raised["text"]):
+        raise SystemExit("%s holds no message to read. %s" % (iid, NOTHING))
+    return raised
+
+
+def look_up(raised, asked_for=""):
+    """What the fixed reads of the payment and of the customer's payments are given."""
+    raised = checked_raised(raised, asked_for)
+    return {"investigation_id": raised["investigation_id"], "payment_id": raised["payment_id"],
+            "customer_id": raised["customer_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+raised = {{n_get_investigation_as_raised}}
+print(json.dumps(look_up(raised, "$n_find_the_investigation.result")), end="")
