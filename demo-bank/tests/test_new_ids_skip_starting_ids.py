@@ -33,10 +33,10 @@ def test_a_new_contact_note_never_overwrites_a_note_of_the_starting_data(client,
 
 
 def test_a_payment_made_to_arrive_never_overwrites_a_payment_of_the_starting_data(store):
-    before = copy.deepcopy({p: store.data["payments"][p] for p in ("PAY-6390", "PAY-6401", "PAY-6402")})
+    before = copy.deepcopy({p: store.data["payments"][p] for p in ("PAY-6390", "PAY-6401", "PAY-6402", "PAY-6403", "PAY-6404")})
     made = [events.simulate(store, "payment-repair")["item_id"] for _ in range(104)]
     assert len(set(made)) == 104
     for p, record in before.items():
         assert store.data["payments"][p] == record
     new_payments = set(store.data["payments"]) - set(START["payments"])
-    assert len(new_payments) == 104 and "PAY-6389" in new_payments and "PAY-6391" in new_payments and "PAY-6403" in new_payments
+    assert len(new_payments) == 104 and "PAY-6389" in new_payments and "PAY-6391" in new_payments and "PAY-6405" in new_payments
