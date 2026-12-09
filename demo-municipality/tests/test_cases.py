@@ -19,6 +19,8 @@ ALL_OPS = {
     # group 3: information requests (cases_information)
     "get_information_request_rules", "list_information_requests", "get_information_request", "get_information_request_review",
     "list_information_request_reviews", "save_information_request_review", "get_record_held",
+    "get_information_request_as_received", "search_records_held", "get_record_text", "read_record_texts",
+    "get_resident_as_recorded", "work_out_information_figures",
     # the release part (cases_release)
     "get_release_texts", "list_redaction_proposals", "save_redaction_proposal",
     # the complaints register (cases_complaints)
@@ -31,7 +33,7 @@ ALL_OPS = {
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage"}
 CHANGES = {"send_case_reply"}
-READS = {"work_out_message_routes"}
+READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures"}
 
 
 def get(client, path, status=200):
