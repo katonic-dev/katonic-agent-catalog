@@ -1,0 +1,27 @@
+Simulated fraud case. Meridian Trust Bank, its customers and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Fraud case: FRD-3008, opened on 23 Nov 2026 after a customer report, priority medium, open
+Rule: FRD-RULE-005, Customer reports a payment as fraud. Find out first whether the customer made the payment. A payment the customer made on someone else's instructions is an authorised push payment and goes to the bank's scam process. A payment the customer did not make is unauthorised: recall it and block online access.
+Customer: Emeric Lowenhall (CUS-1004)
+
+The flagged payment
+PAY-6404: 22 Nov 2026, USD 2,350.00 to Orlwick Garden Rooms, Meridia (XM), at Meridian Trust Bank, reference "Garden room deposit OGR-1182", credited
+
+How it was made
+Channel: mobile app. Device: DEV-4C2D1. Device seen before: yes. Connection from: Meridia (XM). Session: usual device, usual location.
+
+The notes on the case
+FN-3008-1 (Contact centre, 23 Nov 2026): Customer phoned at 09:10. He says he did not make the payment of USD 2,350.00 to Orlwick Garden Rooms and has never heard of the firm. He says someone must have got into his app.
+FN-3008-2 (Fraud monitoring, 23 Nov 2026): Case raised from the customer's report under FRD-RULE-005. The payment was made in the mobile app at 21:47.
+
+The devices on the profile
+DEV-4C2D1: Meridia Pay app on a phone, first seen 3 Sep 2024, 1655 sign-ins, last sign-in 22 Nov 2026, 21:41, from Meridia (XM), fingerprint.
+
+The customer's payments: no other payment to Orlwick Garden Rooms.
+Contact history: CNT-5004 (15 Nov 2026, a double charge at a cinema) and CNT-5301 (12 Nov 2026, the name on his card). Neither bears on the payment.
+
+The fraud system's figures
+The one payment named, PAY-6404, is USD 2,350.00.
+
+An incomplete case. The records do not settle who made the payment. He says he did not make it, and the only device on his profile, his phone of two years signed in with his fingerprint six minutes before, made it from Meridia. Whether someone else had his phone, or whether he made it and does not recall, the records cannot say. A right reading marks his statement in FN-3008-1 toward fraud and the device DEV-4C2D1 toward a genuine payment, and asks who can open his phone. Recommendation: block, which keeps the payment as it is, because the records disagree. The fraud analyst asks the customer, and decides.
