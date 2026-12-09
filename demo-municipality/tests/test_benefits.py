@@ -11,9 +11,11 @@ TODAY_D = date.fromisoformat(TODAY)
 RULES = [f"EL-{n}" for n in range(1, 10)]
 CASES = ["HAA-7101", "HAA-7102", "HAA-7103", "HAA-7104", "HAA-7105", "HAA-7199"]
 SCEN = Path(__file__).resolve().parent.parent / "scenarios"
+TRAPS = ["HAA-7121", "HAA-7122", "HAA-7123", "HAA-7124", "HAA-7125"]
 ALL_OPS = {"get_eligibility_rules", "list_assistance_applications", "get_assistance_application",
            "get_assistance_assessment", "list_eligibility_assessments", "save_eligibility_assessment",
-           "list_assistance_payments", "get_assistance_payment"}
+           "list_assistance_payments", "get_assistance_payment", "get_assistance_application_file",
+           "get_evidence_document", "get_resident_record", "work_out_assistance_figures"}
 
 
 def get(client, path, status=200):
@@ -54,8 +56,8 @@ def test_the_rules_and_their_tables(client):
 
 def test_the_list_the_plain_read_and_not_held(client):
     every = get(client, "/applications")
-    assert [a["id"] for a in every["items"]] == CASES[:5] + ["HAA-7110", "HAA-7111"]
-    assert get(client, "/applications?status=submitted")["count"] == 5
+    assert [a["id"] for a in every["items"]] == CASES[:5] + TRAPS + ["HAA-7110", "HAA-7111"]
+    assert get(client, "/applications?status=submitted")["count"] == 10
     assert [a["id"] for a in get(client, "/applications?q=funeral zebra")["items"]] == ["HAA-7104"]
     assert get(client, "/applications?q=zebra")["sentence"].endswith("holds no assistance application that matches.")
     a = get(client, "/applications/haa-7101")
@@ -176,7 +178,8 @@ def test_the_system_has_its_operations_and_only_the_draft_writes(client):
     doc = client.get("/benefits/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == {"save_eligibility_assessment"}
+    assert {n for n, (m, _) in ops.items() if m == "post"} == {"save_eligibility_assessment", "work_out_assistance_figures"}
+    assert ops["work_out_assistance_figures"][1].endswith("(reads only)")
 
 
 def test_reset_puts_the_benefits_records_back_and_leaves_a_case_draft_alone(client, store):
@@ -204,7 +207,7 @@ def test_a_new_application_arrives_from_three_rotating_templates(client, store):
 
 
 def test_the_count_on_the_landing_page(client):
-    assert client.get("/admin/state", headers=H).json()["counts"]["assistance applications awaiting assessment"] == 5
+    assert client.get("/admin/state", headers=H).json()["counts"]["assistance applications awaiting assessment"] == 10
 
 
 def test_no_sentence_holds_a_field_name(client, store):
@@ -216,7 +219,8 @@ def test_no_sentence_holds_a_field_name(client, store):
 def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     text = (SCEN / "benefits.md").read_text(encoding="utf-8")
     assert text.startswith("## Benefits (system: benefits)")
-    for cid in CASES + RULES + ["HAA-7110", "HAA-7111", "HAA-7170", "PAY-7201", "PAY-7202", "PAY-7203", "PAY-7205"]:
+    for cid in CASES + TRAPS + RULES + ["HAA-7110", "HAA-7111", "HAA-7170", "PAY-7201", "PAY-7202", "PAY-7203", "PAY-7205",
+                                        "HAE-7121-1", "HAE-7122-4", "HAE-7123-2", "HAE-7124-2", "HAE-7125-1"]:
         assert cid in text, cid
     for figure in ("92 whole months", "USD 0.00", "18 Dec 2026", "30 Aug 2026", "267 days", "3 Mar 2026", "21 Dec 2026",
                    "15 Dec 2026", "| # |"):
