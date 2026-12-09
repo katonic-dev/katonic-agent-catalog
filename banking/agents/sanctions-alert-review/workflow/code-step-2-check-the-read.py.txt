@@ -1,0 +1,30 @@
+# Sanctions Alert Review, Code step 2: check the read and print the ids of the list entry and of the customer. The same text as checked_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+READ_KEYS = ("alert_id", "status", "customer_id", "entry_id", "match_score", "screening_type", "created", "customer_fields", "list_entry_fields", "field_comparison", "earlier_alerts")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(alert, asked_for=""):
+    """The read of the alert, held to the alert asked for and to the parts the review is written from. Gives the ids of
+    the list entry and of the customer, for the reads that follow."""
+    alert = _loaded(alert)
+    if not isinstance(alert, dict) or not alert.get("alert_id"):
+        raise SystemExit("The read of the alert did not come back as one screening alert. %s" % NOTHING)
+    if asked_for and alert["alert_id"] != asked_for:
+        raise SystemExit("The message names %s and the alert that was read is %s. %s" % (asked_for, alert["alert_id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in alert]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (alert["alert_id"], ", ".join(missing), NOTHING))
+    return {"entry_id": alert["entry_id"], "customer_id": alert["customer_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+alert = {{n_get_screening_alert}}
+print(json.dumps(checked_read(alert, "$n_find_the_alert.result")), end="")
