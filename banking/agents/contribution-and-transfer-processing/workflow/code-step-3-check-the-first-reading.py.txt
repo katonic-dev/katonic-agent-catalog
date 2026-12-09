@@ -1,0 +1,325 @@
+# Contribution and Transfer Processing, Code step 3: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:BAT|FRM|BNT|MEM|FND)-\d{4}\b"
+MEMBER_ID = r"MEM-\d{4}"
+FIGURE = r"\d+(?:[.,:/]\d+)*"
+MARK = r"\[[^\]]*\]"
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+QUOTE_ENDS = " .,;:!?\"'"
+BATCH = "contribution batch"
+FORM = "transfer form"
+READ_KEYS = {BATCH: ("case_id", "employer", "period", "received_on", "status", "control_total", "rows", "note"),
+             FORM: ("case_id", "received_on", "scan_quality", "text")}
+FORM_FIELDS = {"TF-2": ("member name", "member number", "date of birth", "receiving scheme", "account number", "amount",
+                        "signature", "date signed", "date received"),
+               "FS-1": ("member name", "member number", "date of birth", "fund from", "fund to", "amount", "signature",
+                        "date signed", "date received")}
+NOT_SHOWN = "not shown"
+LOOKUPS = ("number", "name and date of birth", "former name")
+KINDS = ("member left", "earlier period", "provisional", "doubtful", "former name", "instruction", "other")
+BATCH_KINDS = ("member left", "earlier period", "provisional", "instruction", "other")
+ROW_KINDS = ("member left", "earlier period")
+SMALL = 12
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote or a value was refused, read the case again with "
+          "your tools and copy the line exactly as its text writes it. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def money(value):
+    return "{:,.2f}".format(value)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def form_type(case):
+    """TF-2 or FS-1, as the first line of the form's text names it."""
+    found = re.search(r"\bFORM (TF-2|FS-1)\b", str(case.get("text") or "").split("\n")[0])
+    return found.group(1) if found else ""
+
+
+def checked_read(case, asked_for=""):
+    """The read of the case, held to the case asked for and to the parts the check is written from. A batch already
+    posted stops the run: its rows are not checked again and nothing is saved."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("case_id") or case.get("case_kind") not in READ_KEYS:
+        raise SystemExit("The read of the case did not come back as one contribution batch or one transfer form. %s" % NOTHING)
+    if asked_for and case["case_id"] != asked_for:
+        raise SystemExit("The message names %s and the case that was read is %s. %s" % (asked_for, case["case_id"], NOTHING))
+    missing = [k for k in READ_KEYS[case["case_kind"]] if k not in case]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (case["case_id"], ", ".join(missing), NOTHING))
+    if case["case_kind"] == BATCH and case["status"] == "posted":
+        posted = case.get("posted") or {}
+        raise SystemExit("Batch %s from %s was already posted on %s, approved by %s. Its rows are not checked again. "
+                         "Proposal: nothing to do, the batch is already posted. %s"
+                         % (case["case_id"], case["employer"], day(posted.get("posted_on") or case["received_on"]),
+                            posted.get("approved_by") or "a person", NOTHING))
+    if case["case_kind"] == FORM and not form_type(case):
+        raise SystemExit("Form %s is neither a transfer out request (TF-2) nor a fund switch request (FS-1), so it has no list of "
+                         "fields to check. A person reads it. %s" % (case["case_id"], NOTHING))
+    return {"case": case["case_id"], "kind": case["case_kind"], "form_type": form_type(case) if case["case_kind"] == FORM else ""}
+
+
+def _lines(text):
+    return [_plain(line) for line in str(text or "").split("\n") if _plain(line)]
+
+
+def _row_text(row):
+    return _plain("Row %d %s %s salary %s employee %s employer %s total %s" % (
+        row["row_no"], row["member_id"], row["member_name"], money(row["pensionable_salary"]), money(row["employee_amount"]),
+        money(row["employer_amount"]), money(row["row_total"])))
+
+
+def case_texts(case):
+    """Each text of the case a quote may come from, by its id: the form's lines, or the batch's covering note."""
+    if case["case_kind"] == FORM:
+        return {case["case_id"]: _lines(case["text"])}
+    note = case.get("note")
+    return {note["note_id"]: _lines(note["text"])} if note else {}
+
+
+def figure_texts(case):
+    """Every text a figure of the model's own sentences may come from: the case's texts, and for a batch its rows and
+    its heading."""
+    texts = [t for lines in case_texts(case).values() for t in lines]
+    if case["case_kind"] == BATCH:
+        texts += [_row_text(r) for r in case["rows"]]
+        texts += [_plain("%s %s %s control total %s" % (case["employer"], case["period"], case["received_on"], money(case["control_total"])))]
+    return texts + [day(d) for t in list(texts) for d in re.findall(ISO_DAY, t)]
+
+
+def _is_in(words, texts):
+    """Words are in a text when one of its lines holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _figure_faults(where_said, said, texts):
+    """Each figure of a sentence of the model's own that is in none of the texts given. A whole number up to twelve is
+    taken as a count or a row number."""
+    said = re.sub(ID, " ", said)
+    found = " ".join(texts)
+    out = []
+    for f in re.findall(FIGURE, said):
+        if f.isdigit() and int(f) <= SMALL:
+            continue
+        if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found):
+            out.append("%s gives the figure %s, which is found nowhere in the case" % (where_said, f))
+    return out
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The form and note reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The form and note reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The form and note reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def marks_of(value):
+    """The marks of doubt in a value, as the scan reader writes them: [unreadable], [4 or 9]."""
+    return re.findall(MARK, value or "")
+
+
+def _field_faults(answer, case, faults):
+    """The fields of a form: each field of its type once, each value in its quote, each quote a line of the form, and the
+    marks of doubt of each value named, no more and no fewer."""
+    lines = case_texts(case)[case["case_id"]]
+    wanted = FORM_FIELDS[form_type(case)]
+    fields = {}
+    for k, f in enumerate(answer.get("fields") if isinstance(answer.get("fields"), list) else [], start=1):
+        f = f if isinstance(f, dict) else {}
+        name = _plain(f.get("field")).lower()
+        if name not in wanted:
+            faults.append("field %d is %r, which is not a field of form %s" % (k, f.get("field"), form_type(case)))
+            continue
+        if name in fields:
+            faults.append("the field %s is given twice" % name)
+            continue
+        value, quote = _plain(f.get("value")), _plain(f.get("quote"))
+        doubtful = [_plain(x) for x in f.get("doubtful") or []] if isinstance(f.get("doubtful") or [], list) else None
+        if doubtful is None:
+            faults.append("the doubtful characters of the field %s are not a list" % name)
+            doubtful = []
+        if value.lower() == NOT_SHOWN:
+            if quote:
+                faults.append("the field %s is given as not shown and quotes a line" % name)
+            fields[name] = {"field": name, "value": NOT_SHOWN, "quote": "", "doubtful": []}
+            continue
+        if not value:
+            faults.append("the field %s gives no value" % name)
+        elif not quote:
+            faults.append("the field %s quotes no line" % name)
+        elif not _is_in(quote, lines):
+            faults.append("the quote of the field %s is not in %s: %r" % (name, case["case_id"], quote))
+        elif value not in quote:
+            faults.append("the value %r of the field %s is not in its quote" % (value, name))
+        if sorted(doubtful) != sorted(marks_of(value)):
+            faults.append("the field %s names the doubtful characters %s, and its value holds %s"
+                          % (name, doubtful or "none", marks_of(value) or "none"))
+        fields[name] = {"field": name, "value": value, "quote": quote, "doubtful": marks_of(value)}
+    for name in wanted:
+        if name not in fields and not any(("field %s " % name) in x for x in faults):
+            faults.append("the answer gives no reading of the field %s" % name)
+    return [fields[n] for n in wanted if n in fields]
+
+
+def answer_faults(answer, case):
+    """The agent's answer held to the case as read. Gives the checked answer and the list of faults, each a short
+    sentence: an answer that is not one JSON object, a field missing or given twice, a value or a quote not in the case,
+    a doubtful character left out, a look-up or a kind off the list, an id that is not well formed or not of this case,
+    a row the batch does not have, a figure found nowhere. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    cid, kind = case["case_id"], case["case_kind"]
+    texts, figures = case_texts(case), figure_texts(case)
+    faults = []
+    if str(answer.get("case", cid)).upper() != cid:
+        faults.append("the answer is about %s, not %s" % (answer.get("case"), cid))
+    for part in ("fields", "lookups", "points"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("the part %s is not a list" % part)
+    if kind == FORM:
+        fields = _field_faults(answer, case, faults)
+    else:
+        fields = []
+        if answer.get("fields"):
+            faults.append("the answer gives fields for %s, which is a batch and has none" % cid)
+    lookups = []
+    for k, x in enumerate(answer.get("lookups") if isinstance(answer.get("lookups"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        by, found = _plain(x.get("by")).lower(), x.get("found") if isinstance(x.get("found"), list) else None
+        if by not in LOOKUPS:
+            faults.append("look-up %d is by %r, which is not on the list" % (k, x.get("by")))
+        if found is None:
+            faults.append("look-up %d gives no list of members found" % k)
+            found = []
+        found = [_plain(i).upper() for i in found]
+        for i in found:
+            if not re.fullmatch(MEMBER_ID, i):
+                faults.append("look-up %d found %r, which is not a well formed member id" % (k, i))
+        lookups.append({"by": by, "value": _plain(x.get("value")), "found": found})
+    member = _plain(answer.get("member")).upper()
+    if kind == BATCH and member:
+        faults.append("the answer names a member for %s, which is a batch" % cid)
+    if member and not re.fullmatch(MEMBER_ID, member):
+        faults.append("the member %r is not a well formed member id" % answer.get("member"))
+    rows = [r["row_no"] for r in case.get("rows") or []]
+    points = []
+    for k, p in enumerate(answer.get("points") if isinstance(answer.get("points"), list) else [], start=1):
+        p = p if isinstance(p, dict) else {}
+        what, said = _plain(p.get("kind")).lower(), _plain(p.get("point"))
+        allowed = BATCH_KINDS if kind == BATCH else [x for x in KINDS if x not in ROW_KINDS + ("provisional",)]
+        if what not in allowed:
+            faults.append("point %d has the kind %r, which is not on the list for a %s" % (k, p.get("kind"), kind))
+        if not said:
+            faults.append("point %d says nothing" % k)
+        named = p.get("rows") if isinstance(p.get("rows"), list) else []
+        if kind == FORM and named:
+            faults.append("point %d names rows, and a form has none" % k)
+        for n in named:
+            if n not in rows:
+                faults.append("point %d names row %r, which %s does not have" % (k, n, cid))
+        if what in ROW_KINDS and not named:
+            faults.append("point %d is of the kind %s and names no row" % (k, what))
+        sources = [_plain(s).upper() for s in p.get("sources") or []] if isinstance(p.get("sources") or [], list) else []
+        for s in sources:
+            if not re.fullmatch(ID, s):
+                faults.append("point %d cites %r, which is not a well formed id" % (k, s))
+            elif s.startswith(("BAT-", "FRM-")) and s != cid:
+                faults.append("point %d cites %s, which is not %s" % (k, s, cid))
+            elif s.startswith("BNT-") and s not in texts:
+                faults.append("point %d cites %s, which is not the covering note of %s" % (k, s, cid))
+            elif s.startswith("FND-") and kind == BATCH:
+                faults.append("point %d cites the fund %s, and a batch names no fund" % (k, s))
+        quotes = []
+        for q in p.get("quotes") if isinstance(p.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            src, words = _plain(q.get("source")).upper(), _plain(q.get("words"))
+            if src not in texts:
+                faults.append("point %d quotes %r, which is not %s" % (k, q.get("source"), "the form" if kind == FORM else "the covering note of %s" % cid))
+            elif not words:
+                faults.append("point %d gives a quote with no words" % k)
+            elif not _is_in(words, texts[src]):
+                faults.append("the quote of point %d is not in %s: %r" % (k, src, words))
+            quotes.append({"source": src, "words": words})
+        if not quotes:
+            faults.append("point %d quotes no words" % k)
+        faults.extend(_figure_faults("point %d" % k, said, figures + [q["words"] for q in quotes]))
+        points.append({"kind": what, "point": said, "rows": [n for n in named if n in rows],
+                       "sources": sorted(set(sources) | {q["source"] for q in quotes}), "quotes": quotes})
+    if kind == BATCH and points and not case.get("note"):
+        faults.append("%s came with no covering note, so a point has nothing to quote" % cid)
+    checked = {"case": cid, "kind": kind, "form_type": form_type(case) if kind == FORM else "", "fields": fields,
+               "lookups": lookups, "member": member, "points": points}
+    return checked, faults
+
+
+def task_line(cid):
+    """The message the reader was handed, word for word, as the agent step gives it."""
+    return "Read funds case %s." % cid
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, case, asked_for=""):
+    """The first check of the reader's answer. It runs the whole check and stops only where the read is wrong. A fault of
+    the answer does not stop the run: it is named, and handed back for a second reading."""
+    case = _loaded(case)
+    checked_read(case, asked_for)
+    _, faults = answer_faults(answer, case)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults], "message": repair_message(task_line(case["case_id"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_funds_case}}
+answer = r'''$n_form_and_note_reader.text'''
+print(json.dumps(first_check(answer, case, "$n_find_the_case.result")), end="")
