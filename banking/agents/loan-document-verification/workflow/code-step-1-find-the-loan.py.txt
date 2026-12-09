@@ -7,8 +7,13 @@ NOTHING = "Nothing was saved."
 
 
 def find_loan_id(message):
-    """The one loan id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(re.findall(LOAN_ID, message or "")))
+    """The one loan id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the desk's message or the published form as JSON. A message with no id that asks
+    to approve, confirm or release stops with one sentence. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(LOAN_ID, str(message or ""), re.I)})
+    if not found and re.search(r"\b(?:approve|approval|release|released|drawdown|confirm)\b", str(message or ""), re.I):
+        raise SystemExit("This workflow cannot approve a drawdown, confirm documents for release, release funds or "
+                         "amend a document: a banker, the loan operations officer, decides. Nothing was read or saved.")
     if len(found) != 1:
         raise SystemExit("The message must name one approved loan by its id, for example LN-9001. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
