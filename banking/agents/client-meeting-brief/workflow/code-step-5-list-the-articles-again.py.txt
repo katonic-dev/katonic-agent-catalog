@@ -1,0 +1,38 @@
+# Client Meeting Brief, Code step 5: print the ids of the articles the search found and either answer names. The same text as articles_to_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from decimal import Decimal
+
+ARTICLE_ID = r"\bART-\d{4}\b"
+MAX_ARTICLES = 50
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _once(items):
+    out = []
+    for i in items:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def articles_to_read(found, *answers):
+    """The ids the step that reads articles takes, as one text: every article the search for the client's name found,
+    then every article id an answer of the brief writer names, each once, at most fifty."""
+    found = _loaded(found)
+    ids = [a["article_id"] for a in (found.get("items") or [])] if isinstance(found, dict) else []
+    for answer in answers:
+        ids += [i.upper() for i in re.findall(ARTICLE_ID, str(answer or ""), re.I)]
+    return {"ids": ",".join(_once(ids)[:MAX_ARTICLES])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+found = {{n_search_news}}
+first = r'''$n_brief_writer.text'''
+second = r'''$n_brief_writer_second_reading.text'''
+print(json.dumps(articles_to_read(found, first, second)), end="")
