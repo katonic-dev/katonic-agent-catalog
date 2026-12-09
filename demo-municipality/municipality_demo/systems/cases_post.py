@@ -399,7 +399,7 @@ def register(app, ctx: Ctx) -> None:
                 team_sentence = f"The case's team is {team}."
             case_out.append({"case_id": cid, "held": True, "system": c["system"], "kind": c["kind"],
                              "party_name": c["party_name"], "status": c["status"], "open": is_open, "team": team,
-                             "sentence": (f"{cid} is a {c['kind']} of the {c['system']} system, status {c['status']}, "
+                             "sentence": (f"{cid}, {c['kind']} ({c['system']} system), status {c['status']}: "
                                           f"{'open' if is_open else 'not open'}. {team_sentence}")})
             if (c["party_id"] or "").startswith("RES-"):
                 parties.append(c["party_id"])
