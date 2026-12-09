@@ -324,6 +324,11 @@ def child(job: dict) -> dict:
     return {"refused": "", "functions": defined_functions(code), "cases": out}
 
 
+WINDOWS_NAMES = ("SYSTEMROOT", "SystemRoot", "WINDIR", "SYSTEMDRIVE", "TEMP", "TMP", "COMSPEC", "PATHEXT",
+                 "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")
+NOT_STARTED = (3221225794, -1073741502)  # Windows: the process could not start (0xC0000142)
+
+
 def run_in_a_process(code: str, entry: str, cases: list) -> dict:
     """Run the code in a separate process. Gives {"refused": sentence} or {"refused": "", "functions", "cases"}."""
     import os
@@ -332,7 +337,7 @@ def run_in_a_process(code: str, entry: str, cases: list) -> dict:
     if why:
         return {"refused": why}
     env = {"PYTHONIOENCODING": "utf-8"}
-    for name in ("SYSTEMROOT", "SystemRoot"):  # Windows needs it to start Python
+    for name in WINDOWS_NAMES:  # what Windows needs to start a process; none is set elsewhere
         if os.environ.get(name):
             env[name] = os.environ[name]
 
@@ -341,12 +346,15 @@ def run_in_a_process(code: str, entry: str, cases: list) -> dict:
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY, MEMORY))
         resource.setrlimit(resource.RLIMIT_CPU, (SECONDS, SECONDS))
 
-    try:
-        done = subprocess.run([sys.executable, "-I", "-S", os.path.abspath(__file__)], input=json.dumps(
-            {"code": code, "entry": entry, "cases": cases}), capture_output=True, text=True, timeout=SECONDS, env=env,
-            preexec_fn=limits if os.name == "posix" else None, encoding="utf-8")
-    except subprocess.TimeoutExpired:
-        return {"refused": "The run was stopped after %d seconds, so no case ran to the end." % SECONDS}
+    for attempt in range(2):  # a process Windows could not start is started once more
+        try:
+            done = subprocess.run([sys.executable, "-I", "-S", os.path.abspath(__file__)], input=json.dumps(
+                {"code": code, "entry": entry, "cases": cases}), capture_output=True, text=True, timeout=SECONDS, env=env,
+                preexec_fn=limits if os.name == "posix" else None, encoding="utf-8")
+        except subprocess.TimeoutExpired:
+            return {"refused": "The run was stopped after %d seconds, so no case ran to the end." % SECONDS}
+        if done.returncode not in NOT_STARTED:
+            break
     try:
         return json.loads(done.stdout)
     except ValueError:
