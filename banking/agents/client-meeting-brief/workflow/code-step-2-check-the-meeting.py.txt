@@ -16,8 +16,9 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break and no run of spaces."""
-    return " ".join(str(value if value is not None else "").split())
+    """One line of text: no line break, no run of spaces, plain apostrophes."""
+    text = str(value if value is not None else "").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
 
 
 def _words(code):
@@ -33,7 +34,7 @@ def when(stamp):
 
 def search_word(meeting):
     """The word the press archive is searched for: a person's family name, or a company's first distinctive word. Every
-    article that names the client in full holds it, so one search finds them all."""
+    article that names the client in full holds it, so one search finds them all, and a namesake too."""
     words = _plain(meeting["client"]["name"]).split()
     if meeting["client"].get("type") == "individual":
         return words[-1]
