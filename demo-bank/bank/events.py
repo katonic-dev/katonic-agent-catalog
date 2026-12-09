@@ -208,6 +208,15 @@ def _investigation(store: Store, n: int) -> tuple[str, str]:
                                 "status": "open", "type": typ, "raised": today.isoformat(), "raised_by": "Contact centre",
                                 "claim": claim, "rule_ids": rule_ids, "rule_note": RULE_NOTES.get(rule_ids[0], NO_RULE_NOTE) if rule_ids else NO_RULE_NOTE,
                                 "reply_drafts": []}
+    name = d["customers"][p["customer_id"]]["name"]
+    amount = f"USD {p['amount']:,.2f}"
+    words = [f"I sent {amount} to {bene['name']} and they tell me it has not arrived. Please find out where it is. {name}",
+             f"{bene['name']} says that less than the {amount} I sent arrived. I paid all the charges. Why is it short? {name}",
+             f"I can see {amount} back in my account. It was my payment to {bene['name']}. Why did it come back? {name}",
+             f"My payment of {amount} to {bene['name']} is back in my account. What went wrong, and what do I do now? {name}"][kind]
+    d["investigations"][iid]["as_raised"] = {
+        "from": {"kind": "customer", "customer_id": p["customer_id"], "name": name},
+        "channel": "Secure message in online banking", "text": words}
     return iid, (f"A new payment investigation {iid} has arrived in the payments system for payment {p['payment_id']} "
                  f"(customer {p['customer_id']}). Claim: {claim} Read it with get_payment_investigation and draft a reply.")
 
