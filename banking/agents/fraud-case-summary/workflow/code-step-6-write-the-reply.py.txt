@@ -1,0 +1,46 @@
+# Fraud Case Summary, Code step 6: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import datetime
+from decimal import Decimal
+
+TABLE_HEAD = "| # | Fact | Record | What it shows | Found at | Mark | Note |\n|---|---|---|---|---|---|---|"
+SAVED_KEYS = ("summary", "recommended_action", "customer_message", "points", "figures", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(case, body, saved):
+    """The reply, written only when the system says the draft that was built is saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    cid = case["case_id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(saved, dict) or saved.get("applied") is not True or not isinstance(draft, dict):
+        raise SystemExit("The fraud system did not say that the case summary of %s was saved: %s. No reply is written."
+                         % (cid, _plain(saved.get("detail") if isinstance(saved, dict) else saved)[:300] or "no answer"))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS):
+        raise SystemExit("The draft the fraud system saved on %s, version %s, does not hold the case summary that was built. "
+                         "Read the summaries on the case." % (cid, draft.get("version")))
+    lines = body["lines"] + ["Saved: version %s of the case summary, as a draft in the fraud system. The case stays open and "
+                             "nothing is sent." % draft.get("version")]
+    table = [TABLE_HEAD] + ["| %d | %s | %s | %s | %s | %s | %s |" % (n, x["fact"], x["record"], x["shows"], x["found"], x["mark"], x["note"])
+                            for n, x in enumerate(body["rows"], 1)]
+    return "\n".join(["Summary"] + lines + ["", "Draft case summary. For the fraud analyst. Not decided.", ""] + table +
+                     ["", "What the records show. Draft. Not decided.", "", body["summary"], "",
+                      "Message to the customer. Draft. Not sent.", "", body["customer_message"], "", body["line"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_fraud_case}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_fraud_case_summary}}
+print(render_reply(case, body, saved), end="")

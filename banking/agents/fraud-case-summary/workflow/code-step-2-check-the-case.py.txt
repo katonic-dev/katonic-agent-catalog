@@ -4,7 +4,7 @@ import json
 from datetime import datetime
 from decimal import Decimal
 
-NOTHING = "Nothing was prepared or saved."
+NOTHING = "Nothing was saved."
 CASE_KEYS = ("case_id", "status", "customer_id", "card_id", "opened", "source", "rule_id", "priority", "flagged_items",
              "amount_at_risk", "currency", "channel_details", "security_events", "notes", "customer", "earlier_contacts",
              "earlier_fraud_cases")

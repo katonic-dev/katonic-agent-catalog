@@ -29,7 +29,10 @@ EXPECTED = {
     "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
               "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack",
-              "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest"},
+              "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest",
+              "get_supplier_assessment", "get_supplier", "list_supplier_evidence", "get_supplier_document",
+              "get_supplier_requirements", "work_out_supplier_dates", "save_supplier_assessment",
+              "read_control_test", "search_audit_records", "work_out_audit_dates"},
 }
 
 
@@ -97,8 +100,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 15
-    assert len(seen) == len(set(seen)) == 131
+    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 25
+    assert len(seen) == len(set(seen)) == 145
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -193,8 +196,8 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 3
-    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 4
-    assert counts["open_fraud_cases"] == 4 and counts["news_articles"] == 25
+    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 6
+    assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 25
 
 
 # ---------------------------------------------------------------- onboarding scenarios
@@ -739,12 +742,12 @@ def test_each_control_test_tests_a_real_clause_of_the_policy(client):
         t = plan(client, row["test_id"])
         assert t["policy_id"] == "MTB-POL-033" and f"\n{t['clause']} {t['clause_text']}" in policy, t["test_id"]
         seen[t["test_id"]] = t["clause"]
-    assert seen == {"CTL-1001": "6.1", "CTL-1002": "3.1", "CTL-1003": "2.2", "CTL-1004": "6.2"}
+    assert seen == {"CTL-1001": "6.1", "CTL-1002": "3.1", "CTL-1003": "2.2", "CTL-1004": "6.2", "CTL-1005": "3.1", "CTL-1006": "6.1"}
 
 
 def test_control_test_list_and_unknown_ids(client):
     rows = get(client, "/audit/control-tests")["items"]
-    assert [r["test_id"] for r in rows] == ["CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004"] and all(r["status"] == "open" for r in rows)
+    assert [r["test_id"] for r in rows] == ["CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004", "CTL-1005", "CTL-1006"] and all(r["status"] == "open" for r in rows)
     for tid in ("CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004"):
         t = plan(client, tid)
         assert t["steps"] and t["evidence_plan"] and t["control_objective"] and "conclu" in " ".join(t["steps"]).lower()
@@ -762,7 +765,7 @@ def test_ctl_1_access_reviewed_quarterly_one_missing(client):
     rows = get(client, "/audit/access-reviews")["items"]
     have = {(r["system"], r["quarter"]) for r in rows}
     want = {(s, q) for s in t["systems_in_scope"] for q in qs}
-    assert len(rows) == 11 and want - have == {("payments-hub", "2026-Q2")} and have <= want
+    assert len(rows) == 12 and want - have == {("payments-hub", "2026-Q2")} and have - want == {("online-banking", "2026-Q3")}
     for r in rows:
         full = get(client, f"/audit/access-reviews/{r['review_id']}")
         assert full["signed_off_by"] and date.fromisoformat(full["completed_on"]) <= TODAY_D
@@ -834,7 +837,7 @@ def whole(record):
 def test_one_list_call_returns_everything_a_control_test_plan_needs(client):
     # An agent may call one operation at most eight times in a turn: one list call must cover a whole plan, with no get per item.
     reviews = get(client, "/audit/access-reviews")["items"]
-    assert len(reviews) == 11
+    assert len(reviews) == 12
     for r in reviews:
         assert r == whole(get(client, f"/audit/access-reviews/{r['review_id']}"))
     by_id = {r["review_id"]: r for r in reviews}
@@ -843,7 +846,7 @@ def test_one_list_call_returns_everything_a_control_test_plan_needs(client):
     assert by_id["ACR-1011"]["mfa_exemptions"][0]["account_id"] == "svc-card-feed" and by_id["ACR-1011"]["mfa_exemptions"][0]["ticket_id"] == "TKT-3002"
     # several systems or quarters in one filter; one value still works as before
     assert get(client, "/audit/access-reviews", params={"system": "core-banking,card-platform"})["count"] == 8
-    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 5
+    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 6
     assert get(client, "/audit/access-reviews", params={"system": "payments-hub", "quarter": "2026-Q2"})["count"] == 0
     sample = ",".join(f"CHG-220{i}" for i in range(1, 6))
     changes = get(client, "/audit/changes", params={"change_ids": sample})["items"]
@@ -1009,7 +1012,7 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
     assert again.get("/complaints/complaints", headers=H).json()["count"] == 11
-    assert again.get("/audit/control-tests", headers=H).json()["count"] == 4
+    assert again.get("/audit/control-tests", headers=H).json()["count"] == 6
 
 
 # ---------------------------------------------------------------- addresses behind a gateway

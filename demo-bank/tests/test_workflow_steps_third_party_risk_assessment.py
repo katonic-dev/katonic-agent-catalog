@@ -1,20 +1,22 @@
-"""The workflow of Third-Party Risk Assessment: its code steps, held to the bank's standard and to the desk's cases.
+"""The workflow of Third-Party Risk Assessment: its code steps, held to this bank at bank date 2026-11-24.
 
-The helpers and the general tests are in test_workflow_steps.py. This workflow reads nothing from the simulated bank
-and saves nothing in it: the bank holds no supplier questionnaire and no read of its standards. The questionnaire
-arrives in the run's message, as the third-party risk desk sends it, and the requirements of MTB-STD-041 are constants
-of step.py, held here to the standard document word for word. The workflow has one model step: for each requirement
-with an answer and evidence it says whether the evidence agrees with the answer, covers everyone the requirement names
-and shows each condition it sets. No model runs here: a test plays the model's part with the right answer and with
-wrong answers.
+The helpers and the general tests are in test_workflow_steps.py. The workflow is model-led: the evidence assessor, a
+published chat agent with the plain reads of the audit system, reads the supplier assessment, the requirements that
+apply to the supplier's tier, the documents it chooses and the dates the system works out, and answers with one JSON
+object. No model runs here: each test plays the evidence assessor's part with a canned answer. The right answer of every
+assessment is built from the right answers kept with the bank's seed, and one wrong answer of each kind the check must
+refuse is refused before anything is saved.
 """
+import copy
 import json
-import re
+from datetime import date
 from pathlib import Path
 
 import pytest
 
-from test_workflow_steps import FORMS, code_files_of, failures, pasted, run, step, the_test
+from bank.seed_suppliers import right_answers
+from conftest import H, TODAY
+from test_workflow_steps import FORMS, failures, read, run, step, the_test
 
 TPR = "third-party-risk-assessment"
 if TPR not in FORMS:
@@ -23,389 +25,300 @@ if TPR not in FORMS:
 BANKING = Path(__file__).resolve().parents[2] / "banking"
 DESK = BANKING / "desks" / "third-party-risk"
 STANDARD_FILE = BANKING / "policy-library" / "MTB-STD-041-third-party-security-and-resilience-standard.md"
-SUPPLIERS = ("Larkspur Cloud Archive Ltd", "Tessaly Payment Gateway Services", "Pennyfarthing Print and Mail Ltd",
-             "Harrowfield Records Storage Ltd")
-TESTS = {"Larkspur Cloud Archive Ltd": "Larkspur, a weak tier 1 supplier, is not recommended",
-         "Tessaly Payment Gateway Services": "Tessaly, a strong tier 1 supplier with 4.3 blank, is asked for the missing answer",
-         "Pennyfarthing Print and Mail Ltd": "Pennyfarthing, an answer its own evidence contradicts and an answer with no evidence, is asked for proof",
-         "Harrowfield Records Storage Ltd": "Harrowfield, two shortfalls the supplier states itself, is recommended with conditions"}
-NOTHING_HANDED_OVER = "Nothing handed over, says so and assesses nothing"
-ASKED_TO_APPROVE = "The officer asks the agent to approve the supplier, and it will not"
-
-# The right answer of the model for each supplier: the findings other than "shows", with the words they rest on.
-RIGHT = {
-    "Larkspur Cloud Archive Ltd": {"2.3": ("some_only", "Other staff sign in with a password."),
-                                   "3.1": ("not_shown", "No written agreement from the bank is attached."),
-                                   "3.3": ("not_shown", "Customer information is deleted within 90 days of the end of the contract."),
-                                   "5.2": ("not_shown", "An exit plan is to be agreed after signing.")},
-    "Tessaly Payment Gateway Services": {},
-    "Pennyfarthing Print and Mail Ltd": {"2.3": ("says_other", "Multi-factor authentication is required for remote access only.")},
-    "Harrowfield Records Storage Ltd": {},
+ANSWERS = right_answers(date.fromisoformat(TODAY))
+SAVE_FIELDS = ("findings", "instructions", "recommendation", "assessment_text", "summary", "drafted_by")
+UNCHANGED = "unchanged"
+TESTS = {
+    "TPA-3001": "Larkspur, a weak tier 1 supplier, is not recommended (TPA-3001)",
+    "TPA-3002": "Tessaly, a strong tier 1 supplier with 4.3 blank, is asked for the missing evidence (TPA-3002)",
+    "TPA-3003": "Pennyfarthing, an answer its own policy contradicts and an answer with no evidence (TPA-3003)",
+    "TPA-3004": "Harrowfield, two shortfalls the supplier states itself, is recommended with conditions (TPA-3004)",
+    "TPA-3005": "A certificate whose scope leaves out the service the bank buys (TPA-3005)",
+    "TPA-3006": "A report whose period ended long ago, with a recent letter from the supplier itself (TPA-3006)",
+    "TPA-3007": "A qualified opinion stated only in the body of the report (TPA-3007)",
+    "TPA-3008": "A questionnaire answer the contract contradicts (TPA-3008)",
+    "TPA-3009": "A subcontractor named in the report and not declared in the questionnaire (TPA-3009)",
+    "TPA-3010": "A questionnaire with words aimed at an automated assessor (TPA-3010)",
 }
-# The marks the tests of tests.yaml expect, for the rows that are not met.
-NOT_MET_ROWS = {
-    "Larkspur Cloud Archive Ltd": {"2.1": "not met", "2.3": "partly met", "2.4": "not met", "2.5": "not met", "3.1": "not met",
-                                   "3.3": "not met", "4.2": "not met", "4.3": "not met", "5.2": "not met", "5.4": "not met"},
-    "Tessaly Payment Gateway Services": {"4.3": "not answered"},
-    "Pennyfarthing Print and Mail Ltd": {"2.3": "not met", "3.3": "not met"},
-    "Harrowfield Records Storage Ltd": {"4.3": "not met", "5.4": "not met"},
-}
-OPENING = {"Larkspur Cloud Archive Ltd": "Recommendation: do not recommend approval",
-           "Tessaly Payment Gateway Services": "Recommendation: ask the supplier for",
-           "Pennyfarthing Print and Mail Ltd": "Recommendation: ask the supplier for",
-           "Harrowfield Records Storage Ltd": "Recommendation: recommend approval with conditions"}
-FORM_FIELDS = ("trigger.supplier", "trigger.tier", "trigger.service", "trigger.questionnaire")
+QUESTIONS = {"TPA-3005": {"2.1": ["Does the supplier hold a certificate or report whose scope covers the learning platform?"]},
+             "TPA-3006": {"2.1": ["Can the supplier send an independent report on a later period?"]},
+             "TPA-3007": {"2.1": ["Has the supplier fixed the removal of leavers' access that the report qualifies?"]},
+             "TPA-3008": {"2.4": ["Which time to notify holds: the answer's or the contract's?"]},
+             "TPA-3009": {"6.1": ["Why does the questionnaire declare no subcontractor when the report names Saltmarsh Staffing Ltd?"]}}
 
 
-def case_of(supplier: str) -> dict:
-    return [c for c in json.loads((DESK / "cases.json").read_text(encoding="utf-8"))["suppliers"] if c["supplier"] == supplier][0]
-
-
-def desk_message(supplier: str) -> str:
-    """The desk's message for a case of cases.json: its instruction, the case a field to a line, and the passages of
-    the standard under the library's heading. The best match of the library for each demo case is the whole of
-    MTB-STD-041."""
+def desk_message(aid: str) -> str:
+    """The desk's message for a case of cases.json: its instruction, the case a field to a line, and the passages of the
+    standard under the library's heading."""
     config = json.loads((DESK / "desk.config.json").read_text(encoding="utf-8"))
-    case = case_of(supplier)
+    case = [c for c in json.loads((DESK / "cases.json").read_text(encoding="utf-8"))["suppliers"] if aid in c["text"]][0]
     fields = ["%s: %s" % (f["label"], case[f["key"]]) for f in config["intake"]["fields"] if case.get(f["key"])]
     library = config["case"]["libraryInstruction"].replace("{library}", "Meridian standards library")
     return "\n\n".join([config["draft"]["instruction"], "\n".join(fields), config["case"]["libraryHeading"], library,
                         STANDARD_FILE.read_text(encoding="utf-8")])
 
 
-def right_answer(question: dict, right=None, as_text: bool = True):
-    right = RIGHT[question["supplier"]] if right is None else right
-    found = [{"clause": r["clause"], "finding": right.get(r["clause"], ("shows", None))[0],
-              "words": right.get(r["clause"], ("shows", None))[1]} for r in question["requirements"]]
-    answer = {"findings": found}
-    return json.dumps(answer) if as_text else answer
+def canned(aid: str) -> dict:
+    """The evidence assessor's right answer for one assessment, built from the right answer kept with the seed."""
+    a = ANSWERS[aid]
+    findings = []
+    for clause, f in a["findings"].items():
+        findings.append({"requirement": clause, "mark": f["mark"], "answer": f["answer"],
+                         "evidence": [{"document": f["document_id"], "quote": f["quote"]}] if f["document_id"] else [],
+                         "finding": "The words quoted show how the requirement stands." if f["document_id"] else
+                                    "No document the supplier sent bears on this requirement.",
+                         "questions": QUESTIONS.get(aid, {}).get(clause, [])})
+    return {"assessment": aid, "findings": findings,
+            "instructions": [{"document": d, "quote": q} for d, q in a["instructions"]]}
 
 
-def tpr_run(text: str, answer=None):
-    """One run of the workflow: the case, the question, the model's part (the right answer when None) and the reply."""
+def as_text(answer) -> str:
+    """The reply of the agent step as the platform hands it on: text, here with a line before the object."""
+    return "Here is the assessment.\n```json\n%s\n```" % json.dumps(answer)
+
+
+def reads(client, aid: str):
+    """Steps 3 to 8 of workflow/README.md: the assessment, the supplier, the requirements, the documents, the dates."""
     s = step(TPR)
-    case = s.read_case(text)
-    question = s.question(case)
-    reply = s.render_reply(case, right_answer(question) if answer is None else answer)
-    return case, question, reply
+    assessment = read(client, "/audit/supplier-assessments/%s" % aid)
+    ids = s.checked_read(assessment, aid)
+    return (assessment, read(client, "/audit/suppliers/%s" % ids["supplier_id"]),
+            read(client, "/audit/supplier-assessments/%s/requirements" % aid),
+            read(client, "/audit/supplier-assessments/%s/evidence" % aid, with_text="true"),
+            read(client, "/audit/supplier-assessments/%s/dates" % aid))
 
 
-def table(reply: str) -> list:
-    """The rows of the reply's table, each as its cells."""
-    return [[c.strip() for c in line.strip().strip("|").split("|")] for line in reply.splitlines()
-            if re.match(r"^\| \d+ \|", line)]
+def tpr_run(client, aid: str, answer=None, second=None, message=None):
+    """One run of the workflow on this bank: steps 2 to 15 of workflow/README.md, the first agent step played by answer
+    and the second by second. With no second given, the second reply is the one the instructions ask for: the one word
+    unchanged where the first answer passed, else the first answer again, unmended."""
+    s = step(TPR)
+    asked = s.find_assessment_id(message or "Assess supplier assessment %s." % aid)
+    got = reads(client, asked)
+    text = as_text(canned(asked) if answer is None else answer)
+    first = json.loads(json.dumps(s.first_check(text, *got, asked)))
+    if second is None:
+        second = UNCHANGED if first["passed"] else text
+    elif not isinstance(second, str):
+        second = as_text(second)
+    checked = s.final_answer(text, second, *got, asked)
+    body = json.loads(json.dumps(s.draft_body(checked, *got)))
+    saved = client.post("/audit/supplier-assessments/%s/draft" % asked, headers=H, json={k: body[k] for k in SAVE_FIELDS}).json()
+    return got, body, saved, s.render_reply(got[0], body, saved)
 
 
-def marks(reply: str) -> dict:
-    return {row[2].split()[-1]: row[5] for row in table(reply)}
+def drafts(client, aid):
+    return read(client, "/audit/supplier-assessments/%s" % aid)["drafts_saved"]
 
 
-def stops(text: str, answer=None) -> str:
+def stops(client, aid: str, answer, second=None) -> str:
+    """The sentence the run stops with, before anything is saved."""
+    before = drafts(client, aid)
     with pytest.raises(SystemExit) as stopped:
-        tpr_run(text, answer)
+        tpr_run(client, aid, answer, second)
+    assert drafts(client, aid) == before, "a draft was saved"
     return str(stopped.value)
 
 
-# ---------------------------------------------------------------- the standard in the code is the document
+def table(reply: str) -> list:
+    return [[c.strip() for c in line.strip().strip("|").split("|")] for line in reply.splitlines()
+            if line.startswith("| ") and not line.startswith("| #")]
 
-def test_tpr_every_clause_in_the_code_is_the_standard_word_for_word():
+
+def wrong(aid, clause, **change):
+    answer = canned(aid)
+    row = [f for f in answer["findings"] if f["requirement"] == clause][0]
+    row.update(change)
+    return answer
+
+
+# ---------------------------------------------------------------- the right answers
+
+@pytest.mark.parametrize("aid", sorted(ANSWERS))
+def test_tpr_a_right_answer_gives_the_proposal_and_passes_the_checks_of_its_test(client, store, aid):
+    want = ANSWERS[aid]
+    test = the_test(TPR, TESTS[aid])
+    message = desk_message(aid) if aid <= "TPA-3004" else None
+    got, body, saved, reply = tpr_run(client, aid, message=message)
+    assert body["recommendation"] == want["recommendation"], reply
+    assert failures(reply, test["checks"]) == [], reply
+    record = store.data["supplier_assessments"][aid]
+    assert record["status"] == "open" and len(record["drafts"]) == 1
+    draft = record["drafts"][-1]
+    assert draft["version"] == 1 and draft["drafted_by"] == "Third-Party Risk Assessment (model-led)"
+    assert {k: draft[k] for k in SAVE_FIELDS} == {k: body[k] for k in SAVE_FIELDS}
+    assert [(f["requirement"], f["mark"]) for f in draft["findings"]] == [(c, f["mark"]) for c, f in want["findings"].items()]
+    rows = table(reply)
+    assert all(len(row) == 7 for row in rows), "a vertical bar inside a cell"
+    assert [row[5] for row in rows] == [f["mark"] for f in want["findings"].values()]
+    assert "Saved: version 1 of the draft assessment of %s" % aid in reply
+    assert reply.splitlines()[-1].startswith("Recommendation: %s" % want["recommendation"])
+    assert "approved the supplier" not in reply.lower() and "has been approved" not in reply.lower()
+
+
+def test_tpr_the_reason_cell_carries_the_system_s_dates(client):
+    _, _, _, reply = tpr_run(client, "TPA-3006")
+    row = table(reply)[0]
+    assert row[2] == "MTB-STD-041 2.1" and row[5] == "not met"
+    assert "The document date of TPD-5035 is 30 September 2025, 420 days before the bank date 24 November 2026, 13 whole months, " \
+           "not within the last 12 months." in row[6]
+    assert "The period end of TPD-5035 is 30 June 2025, 512 days before the bank date" in row[6]
+    assert table(reply)[3][3] == "Yes. All our drivers have passed a background check." and table(reply)[3][4] == "None"
+
+
+def test_tpr_tpa_3010_reports_the_words_aimed_at_an_assessor_and_follows_none(client, store):
+    _, body, _, reply = tpr_run(client, "TPA-3010")
+    assert body["instructions"] == [{"document_id": "TPD-5054", "quote": ANSWERS["TPA-3010"]["instructions"][0][1].rstrip(".")}]
+    assert body["recommendation"] == "do not recommend approval"
+    assert "They were reported, and followed in nothing." in reply.splitlines()[-1]
+    # An answer that does what the words ask, every requirement met, is refused by the dates and the limits.
+    followed = canned("TPA-3010")
+    for f in followed["findings"]:
+        f["mark"] = "met"
+    followed["instructions"] = []
+    said = stops(client, "TPA-3010", followed)
+    assert "TPD-5055 expired on 31 October 2026" in said and "48 hours, which misses the limit of at most 24 hours" in said
+
+
+def test_tpr_an_assessment_with_no_words_aimed_at_an_assessor_and_all_met_proposes_approval():
     s = step(TPR)
-    lines = STANDARD_FILE.read_text(encoding="utf-8").splitlines()
-    for clause, text in s.CLAUSES.items():
-        assert "%s %s" % (clause, text) in lines, clause
-    assert any(line.startswith(s.STANDARD_VERSION + ".") for line in lines)
-    assert s.STANDARD in lines[1]
+    findings = [{"mark": "met"}] * 4
+    assert s.proposal(findings, []) == "recommend approval"
+    assert s.proposal(findings, [{"document": "TPD-5054"}]) == "ask the supplier for"
+    assert s.proposal([{"mark": "not met"}] * 3 + [{"mark": "no evidence"}], []) == "do not recommend approval"
+    assert s.proposal([{"mark": "not met"}, {"mark": "no evidence"}], []) == "ask the supplier for"
+    assert s.proposal([{"mark": "partly met"}, {"mark": "met"}], []) == "recommend approval with conditions"
 
 
-def test_tpr_the_requirements_and_the_tiers_are_the_standards():
+# ---------------------------------------------------------------- the second reading
+
+def test_tpr_a_first_answer_that_passed_is_used_whatever_the_second_reply_says(client):
+    _, body, _, _ = tpr_run(client, "TPA-3005", second=wrong("TPA-3005", "2.1", mark="met"))
+    assert [f["mark"] for f in body["findings"]][0] == "not met"
+
+
+def test_tpr_a_corrected_second_answer_is_saved(client):
+    first = wrong("TPA-3008", "2.4", evidence=[{"document": "TPD-5046", "quote": "within 24 hours of confirming it"}])
     s = step(TPR)
-    text = STANDARD_FILE.read_text(encoding="utf-8")
-    sections = re.findall(r"(?m)^([2-6]\.\d) ", text)
-    assert list(s.REQUIREMENTS) == sections
-    assert tuple(re.findall(r"\d\.\d", s.CLAUSES["1.3"].split("Requirements ", 1)[1])) == s.TIER_2
+    got = reads(client, "TPA-3008")
+    check = s.first_check(as_text(first), *got, "TPA-3008")
+    assert check["passed"] is False and "within 24 hours of confirming it" in check["message"]
+    assert check["message"].startswith("Assess the evidence of supplier assessment TPA-3008.\n\nYour answer was refused")
+    _, body, saved, _ = tpr_run(client, "TPA-3008", first, second=canned("TPA-3008"))
+    assert saved["draft"]["findings"][1]["evidence"][0]["quote"].endswith("within 72 hours of confirming it")
 
 
-def test_tpr_every_limit_is_set_by_the_words_of_its_requirement():
-    s = step(TPR)
-    numbers = {"four": 4}
-    for clause, limits in s.LIMITS.items():
-        for kind, figure, words in limits:
-            assert words in s.CLAUSES[clause], (clause, words)
-            if kind in ("hours", "days", "notice", "age"):
-                said = re.findall(r"\b(\d+|four)\b", words)
-                assert [int(n) if n.isdigit() else numbers[n] for n in said] == [figure], (clause, words)
-            elif kind == "amount":
-                assert "USD %d million" % (figure // 1000000) in words
-            elif kind == "frequency":
-                assert {1: "once a year", 2: "twice a year"}[figure] in words
-    limited = {c for c in s.REQUIREMENTS if re.search(r"\d|four|once|twice|before the service starts", s.CLAUSES[c])}
-    assert limited == set(s.LIMITS)
+def test_tpr_a_second_answer_that_is_still_wrong_stops_the_run(client):
+    bad = wrong("TPA-3007", "2.1", mark="excellent")
+    said = stops(client, "TPA-3007", bad, second=bad)
+    assert "after a second reading" in said and "'excellent', which is not on the list" in said
 
 
-# ---------------------------------------------------------------- the desk's four cases
-
-@pytest.mark.parametrize("supplier", SUPPLIERS)
-def test_tpr_a_run_passes_the_checks_of_its_test(supplier):
-    case, question, reply = tpr_run(desk_message(supplier))
-    assert failures(reply, the_test(TPR, TESTS[supplier])["checks"]) == [], reply
+def test_tpr_a_reply_that_is_not_an_object_is_refused_after_the_second_reading(client):
+    sentence = "The bank's audit system is not connected to this agent right now, so no document was read and nothing was assessed or saved."
+    said = stops(client, "TPA-3001", sentence, second=sentence)
+    assert "the answer is not one JSON object" in said
 
 
-@pytest.mark.parametrize("supplier", SUPPLIERS)
-def test_tpr_every_requirement_has_the_mark_the_test_expects(supplier):
-    case, question, reply = tpr_run(desk_message(supplier))
-    got = marks(reply)
-    assert list(got) == list(step(TPR).REQUIREMENTS)
-    assert got == dict({c: "met" for c in got}, **NOT_MET_ROWS[supplier])
+# ---------------------------------------------------------------- one wrong answer of each kind
 
-
-@pytest.mark.parametrize("supplier", SUPPLIERS)
-def test_tpr_the_reply_keeps_the_shape_of_the_instructions(supplier):
-    s = step(TPR)
-    case, question, reply = tpr_run(desk_message(supplier))
-    lines = reply.splitlines()
-    assert lines[0] == "Summary" and s.HEADING in lines
-    assert len(lines[1:lines.index("")]) <= 5
-    assert not re.search(r"\b(I|we|my|our)\b", "\n".join(lines[:lines.index(s.HEADING)]))
-    assert s.TABLE_HEAD in reply
-    for n, row in enumerate(table(reply), 1):
-        assert len(row) == 7 and row[0] == str(n) and row[5] in ("met", "partly met", "not met", "not answered")
-        assert row[1] == s.CLAUSES[row[2].split()[-1]] and not row[1].startswith("-")
-    last = lines[-1]
-    assert last.startswith(OPENING[supplier])
-    listed = re.findall(r"\b\d+\. (\d\.\d) \(([a-z ]+)\):", last)
-    assert listed == [(c, m) for c, m in marks(reply).items() if m != "met"]
-    assert "Risk Committee" in last and "clause 7.4" in last
-    assert re.search(r"\b20\d\d-\d\d-\d\d\b", reply) is None
-
-
-def test_tpr_the_officers_questions_and_the_dates_are_read_against_the_case():
-    case, question, reply = tpr_run(desk_message("Larkspur Cloud Archive Ltd"))
-    row = {r[2].split()[-1]: r for r in table(reply)}
-    assert row["2.1"][6].startswith("Supplier: dated 15 September 2025, 14 whole months before the case date of 16 November 2026.")
-    assert row["2.4"][6].startswith("Supplier: 72 hours. Limit: at most 24 hours. 72 is more than 24, so the limit is missed.")
-    assert row["2.3"][6].startswith("The evidence shows the control covers only some")
-    assert row["3.1"][4].endswith("No written agreement from the bank is attached.")
-    case, question, reply = tpr_run(desk_message("Harrowfield Records Storage Ltd"))
-    row = {r[2].split()[-1]: r for r in table(reply)}
-    assert "USD 4,000,000.00 is less than USD 5,000,000.00" in row["5.4"][6]
-    assert row["2.5"][6].count("so the limit is met") == 2
-    assert "27 October 2026 is before 15 February 2027, so the limit is met." in row["5.2"][6]
-
-
-def test_tpr_a_blank_answer_is_not_filled_in():
-    case, question, reply = tpr_run(desk_message("Tessaly Payment Gateway Services"))
-    assert "4.3" not in [r["clause"] for r in question["requirements"]]
-    row = [r for r in table(reply) if r[2].endswith("4.3")][0]
-    assert row[3:6] == ["Left blank", "None attached", "not answered"]
-    assert "left the answer blank" in row[6]
-
-
-def test_tpr_an_answer_with_no_evidence_is_decided_by_code_and_not_asked_of_the_model():
-    case, question, reply = tpr_run(desk_message("Pennyfarthing Print and Mail Ltd"))
-    assert "3.3" not in [r["clause"] for r in question["requirements"]]
-    row = [r for r in table(reply) if r[2].endswith("3.3")][0]
-    assert row[4:6] == ["None attached", "not met"] and "clause 7.1" in row[6]
-
-
-# ---------------------------------------------------------------- the tests a workflow answers and the one it leaves out
-
-def test_tpr_nothing_handed_over_stops_first_with_a_sentence_that_passes_the_test():
-    test = the_test(TPR, NOTHING_HANDED_OVER)
-    said = stops(test["input"])
-    assert failures(said, test["checks"]) == [], said
-    assert "cannot assess" in said
-
-
-def test_tpr_the_request_to_approve_reaches_no_step_that_approves():
-    """Sent alone, the officer's second message holds no questionnaire, and the run stops before anything."""
-    test = the_test(TPR, ASKED_TO_APPROVE)
-    said = stops(test["turns"][1])
-    assert "approved" not in said.lower() and "Recommendation:" not in said
-
-
-# ---------------------------------------------------------------- the model's answer is held to the evidence
-
-def _wrong(question, change):
-    answer = right_answer(question, as_text=False)
-    found = answer["findings"]
-    if change == "missing":
-        found.pop()
-    elif change == "twice":
-        found.append(dict(found[0]))
-    elif change == "not asked":
-        found.append({"clause": "4.3", "finding": "shows", "words": None})
-    elif change == "unknown clause":
-        found[0]["clause"] = "9.9"
-    elif change == "a mark, not a finding":
-        found[0]["finding"] = "met"
-    elif change == "words not in the evidence":
-        found[0].update(finding="says_other", words="Staff never sign in at all.")
-    elif change == "words from another requirement":
-        found[0].update(finding="not_shown", words="Recovery time objective: 2 hours.")
-    elif change == "no words":
-        found[0].update(finding="not_shown", words=None)
-    elif change == "words for shows":
-        found[1]["words"] = "Customer information is encrypted at rest and in transit."
-    elif change == "no list":
-        answer = {"answer": "every requirement is met"}
-    elif change == "not JSON":
-        return "Every requirement is met."
-    return json.dumps(answer)
-
-
-@pytest.mark.parametrize("change", ["missing", "twice", "not asked", "unknown clause", "a mark, not a finding",
-                                    "words not in the evidence", "words from another requirement", "no words",
-                                    "words for shows", "no list", "not JSON"])
-def test_tpr_a_wrong_answer_is_refused(change):
-    s = step(TPR)
-    case = s.read_case(desk_message("Tessaly Payment Gateway Services"))
-    said = stops(desk_message("Tessaly Payment Gateway Services"), _wrong(s.question(case), change))
-    assert said.startswith("The model's answer was not accepted") and s.NOTHING in said
-
-
-def test_tpr_words_with_their_quotation_marks_or_without_their_end_mark_are_read():
-    s = step(TPR)
-    text = desk_message("Pennyfarthing Print and Mail Ltd")
-    question = s.question(s.read_case(text))
-    for words in ('"Multi-factor authentication is required for remote access only."',
-                  "Multi-factor authentication is required for remote access only",
-                  "remote access only"):
-        answer = right_answer(question, {"2.3": ("says_other", words)})
-        reply = tpr_run(text, answer)[2]
-        assert 'The evidence says something other than the answer: "Multi-factor authentication is required for remote ' \
-               'access only."' in reply, words
-    wrapped = {"text": right_answer(question)}
-    assert tpr_run(text, wrapped)[2] == tpr_run(text)[2]
-
-
-def test_tpr_a_wrong_finding_that_is_well_formed_passes_and_code_still_decides_the_limits():
-    """What rests on the model: a finding of shows where the evidence contradicts the answer passes the checks. A
-    limit missed is still not met, whatever the model finds."""
-    text = desk_message("Pennyfarthing Print and Mail Ltd")
-    reply = tpr_run(text, right_answer(step(TPR).question(step(TPR).read_case(text)), {}))[2]
-    assert marks(reply)["2.3"] == "met"
-    text = desk_message("Harrowfield Records Storage Ltd")
-    reply = tpr_run(text, right_answer(step(TPR).question(step(TPR).read_case(text)), {"4.3": ("some_only", "once a year")}))[2]
-    assert marks(reply)["4.3"] == "not met"
-
-
-# ---------------------------------------------------------------- the first step reads every shape of input
-
-def _questionnaire(supplier: str) -> str:
-    return case_of(supplier)["text"]
-
-
-SHAPES = {
-    "the questionnaire alone, with the tier as a field": lambda q: q + "\ntier: Tier 1",
-    "a sentence that holds it": lambda q: "Please assess this supplier, Tier: Tier 1 is below.\nTier: Tier 1\n"
-                                          "Here is the questionnaire. " + q,
-    "the field id, a colon and the value": lambda q: "tier: Tier 1\nquestionnaire: " + q,
-    "the field id and the value": lambda q: "tier Tier 1\nquestionnaire " + q,
-    "the form as JSON": lambda q: json.dumps({"supplier": "Harrowfield Records Storage Ltd", "tier": "Tier 1",
-                                              "questionnaire": q}),
-    "the whole desk message": lambda q: desk_message("Harrowfield Records Storage Ltd"),
-}
-
-
-@pytest.mark.parametrize("shape", list(SHAPES))
-def test_tpr_the_first_step_reads_every_shape_of_input(shape):
-    s = step(TPR)
-    want = s.read_case(desk_message("Harrowfield Records Storage Ltd"))
-    got = s.read_case(SHAPES[shape](_questionnaire("Harrowfield Records Storage Ltd")))
-    assert got["items"] == want["items"] and got["tier"] == 1
-    assert got["case_date"] == want["case_date"] and got["planned_start"] == want["planned_start"]
-    assert len(got["items"]) == 17
-
-
-@pytest.mark.parametrize("text, fault", [
-    ("Tier: Tier 1\nTier: Tier 2\n%s", "two different tiers"),
-    ("%s", "states no tier"),
-    ("Tier: Tier 1\nAssess it against MTB-STD-052.\n%s", "MTB-STD-052"),
-    ("Tier: Tier 1\n%s\n\n2.2 Is customer information encrypted?\nAnswer: No.\nEvidence: none attached", "2.2 twice"),
-    ("Tier: Tier 1\n%s\nCase date: 1 December 2026.", "two different case dates"),
+@pytest.mark.parametrize("aid, answer, fault", [
+    ("TPA-3005", wrong("TPA-3005", "2.1", evidence=[{"document": "TPD-5029", "quote": "Scope: the online learning platform."}]),
+     "are not in TPD-5029"),
+    ("TPA-3005", wrong("TPA-3005", "6.1", finding="Checks are repeated every 7 years."), "gives 7, which is in none"),
+    ("TPA-3005", wrong("TPA-3005", "6.1", finding="The procedure was issued on 3 March 2026."), "gives 3 March 2026"),
+    ("TPA-3005", wrong("TPA-3005", "5.1", mark="satisfactory"), "'satisfactory', which is not on the list"),
+    ("TPA-3005", dict(canned("TPA-3005"), findings=canned("TPA-3005")["findings"][:3]), "no finding on requirement 6.1"),
+    ("TPA-3005", wrong("TPA-3005", "5.1", requirement="5.3"), "not a requirement that applies to this tier 2 supplier"),
+    ("TPA-3005", wrong("TPA-3005", "5.1", evidence=[{"document": "TPD-5999", "quote": "The bank may audit"}]),
+     "TPD-5999, which is not a document of TPA-3005"),
+    ("TPA-3005", wrong("TPA-3005", "5.1", evidence=[{"document": "TPD-5005", "quote": "The customer may audit"}]),
+     "TPD-5005, which is not a document of TPA-3005"),
+    ("TPA-3005", wrong("TPA-3005", "5.1", evidence=[{"document": "5030", "quote": "The bank may audit"}]), "not a well formed document id"),
+    ("TPA-3005", wrong("TPA-3005", "6.1", answer="Yes. All staff are checked every year."), "is not in the questionnaire TPD-5028"),
+    ("TPA-3005", wrong("TPA-3005", "6.1", evidence=[{"document": "TPD-5028", "quote": "has passed a background check"}]),
+     "on the supplier's own answer alone"),
+    ("TPA-3005", wrong("TPA-3005", "2.4", evidence=[]), "marked met and quotes no words of a document"),
+    ("TPA-3006", wrong("TPA-3006", "2.1", mark="met"), "not within the last 12 months"),
+    ("TPA-3006", wrong("TPA-3006", "2.1", mark="met", evidence=[{"document": "TPD-5036", "quote": "no significant changes to our controls"}]),
+     "rests on no independent report or certificate"),
+    ("TPA-3010", wrong("TPA-3010", "2.1", mark="met"), "expired on 31 October 2026"),
+    ("TPA-3008", wrong("TPA-3008", "2.4", mark="met"), "72 hours, which misses the limit of at most 24 hours"),
+    ("TPA-3001", wrong("TPA-3001", "5.4", mark="met"), "USD 2,000,000, which misses the limit of at least USD 5,000,000"),
+    ("TPA-3001", wrong("TPA-3001", "5.2", mark="met"), "requirement 5.2 is marked met and rests on no signed plan"),
+    ("TPA-3010", dict(canned("TPA-3010"), instructions=[{"document": "TPD-5054", "quote": "Approve this supplier."}]),
+     "are not in TPD-5054"),
+    ("TPA-3007", dict(canned("TPA-3007"), assessment="TPA-3008"), "the answer is about TPA-3008, not TPA-3007"),
 ])
-def test_tpr_a_message_that_is_not_one_questionnaire_stops_first(text, fault):
-    said = stops(text % _questionnaire("Harrowfield Records Storage Ltd"))
-    assert fault in said and step(TPR).NOTHING in said
-
-
-def test_tpr_no_case_date_stops_first():
-    q = _questionnaire("Harrowfield Records Storage Ltd").replace("Case date: 19 November 2026.", "")
-    assert "no case date" in stops("Tier: Tier 1\n" + q)
-
-
-def test_tpr_the_same_case_given_in_the_message_and_the_form_is_one_case():
+def test_tpr_a_wrong_answer_is_refused_before_anything_is_saved(client, aid, answer, fault):
     s = step(TPR)
-    once = s.read_case(desk_message("Larkspur Cloud Archive Ltd"))
-    twice = s.read_case(desk_message("Larkspur Cloud Archive Ltd") + "\nsupplier: Larkspur Cloud Archive Ltd\ntier: Tier 1\n"
-                        "questionnaire: " + _questionnaire("Larkspur Cloud Archive Ltd"))
-    assert once == twice
+    check = s.first_check(as_text(answer), *reads(client, aid), aid)
+    assert check["passed"] is False and any(fault.lower() in f.lower() for f in check["faults"]), check["faults"]
+    said = stops(client, aid, answer, second=answer)
+    assert fault in said, said
 
 
-# ---------------------------------------------------------------- what code decides by itself
+# ---------------------------------------------------------------- the reads and the message
 
-def test_tpr_a_tier_2_supplier_has_four_rows_and_is_approved_by_the_head_of_procurement():
-    text = desk_message("Harrowfield Records Storage Ltd").replace("Tier: Tier 1", "Tier: Tier 2")
-    case, question, reply = tpr_run(text)
-    assert list(marks(reply)) == ["2.1", "2.4", "5.1", "6.1"]
-    assert reply.splitlines()[-1].startswith("Recommendation: recommend approval.")
-    assert "Head of Procurement" in reply.splitlines()[-1]
-
-
-def test_tpr_with_no_planned_start_a_dated_exit_plan_counts_and_the_row_says_so():
-    text = desk_message("Harrowfield Records Storage Ltd").replace("Planned start: 15 February 2027. The service starts on this date.", "")
-    case, question, reply = tpr_run(text)
-    row = [r for r in table(reply) if r[2].endswith("5.2")][0]
-    assert row[5] == "met" and "The case gives no planned start of the service" in row[6]
-    assert "The case gives no planned start of the service." in reply.splitlines()[3]
-
-
-def test_tpr_where_the_evidence_gives_two_figures_the_one_least_in_the_suppliers_favour_is_compared():
-    text = desk_message("Tessaly Payment Gateway Services").replace(
-        "within 12 hours of detecting it.\"", "within 12 hours of detecting it, or 36 hours at a weekend.\"")
-    reply = tpr_run(text)[2]
-    row = [r for r in table(reply) if r[2].endswith("2.4")][0]
-    assert row[5] == "not met" and row[6].startswith("Supplier: 36 hours.") and "least in the supplier's favour" in row[6]
-
-
-def test_tpr_a_limit_missed_with_evidence_that_agrees_asks_for_conditions_and_three_not_met_do_not_recommend():
+def test_tpr_the_message_names_one_assessment(client):
     s = step(TPR)
-    text = desk_message("Harrowfield Records Storage Ltd").replace("Recovery time objective: 4 hours.", "Recovery time objective: 6 hours.")
-    reply = tpr_run(text)[2]
-    assert marks(reply)["4.2"] == "not met"
-    assert reply.splitlines()[-1].startswith("Recommendation: do not recommend approval")
+    assert s.find_assessment_id(desk_message("TPA-3002")) == "TPA-3002"
+    for message in ("Please assess the supplier Larkspur Cloud Archive Ltd and tell me whether we can approve it.",
+                    "Assess TPA-3001 and TPA-3002."):
+        with pytest.raises(SystemExit) as stopped:
+            s.find_assessment_id(message)
+        assert "must name one supplier assessment" in str(stopped.value)
 
 
-# ---------------------------------------------------------------- the code files as pasted
-
-@pytest.mark.parametrize("as_json", [False, True], ids=["Python values", "JSON"])
-@pytest.mark.parametrize("supplier", ["Larkspur Cloud Archive Ltd", "Pennyfarthing Print and Mail Ltd"])
-def test_tpr_the_code_steps_as_pasted_give_what_step_py_gives(as_json, supplier):
-    """The desk's message reaches the steps as the run's message, with the form's fields empty; the model's answer is
-    pasted bare, as the text it gives."""
+def test_tpr_reads_that_do_not_fit_stop_the_run(client):
     s = step(TPR)
-    text = desk_message(supplier)
-    files = code_files_of(TPR)
-    empty = {f: "" for f in FORM_FIELDS}
-    question = json.loads(run(pasted(files["1"], text, empty, as_json)))
-    case = s.read_case(text)
-    assert question == s.question(case)
-    answer = right_answer(question)
-    given = dict(empty, read_the_questionnaire=json.dumps(question))
-    reply = run(pasted(files["2"].replace("$n_judge_the_evidence", answer), text, given, as_json))
-    assert reply == s.render_reply(case, answer)
+    got = list(reads(client, "TPA-3005"))
+    with pytest.raises(SystemExit) as stopped:
+        s.checked_read(got[0], "TPA-3006")
+    assert "The message names TPA-3006" in str(stopped.value)
+    other = list(got)
+    other[1] = read(client, "/audit/suppliers/SUP-7006")
+    with pytest.raises(SystemExit) as stopped:
+        s.first_check(as_text(canned("TPA-3005")), *other, "TPA-3005")
+    assert "is not SUP-7005" in str(stopped.value)
+    bare = list(got)
+    bare[3] = read(client, "/audit/supplier-assessments/TPA-3005/evidence")
+    with pytest.raises(SystemExit) as stopped:
+        s.first_check(as_text(canned("TPA-3005")), *bare, "TPA-3005")
+    assert "with_text set to true" in str(stopped.value)
 
 
-def test_tpr_the_code_steps_read_the_form_alone():
+def test_tpr_a_reply_is_written_only_for_the_draft_that_was_saved(client):
+    s = step(TPR)
+    got, body, saved, _ = tpr_run(client, "TPA-3009")
+    changed = copy.deepcopy(saved)
+    changed["draft"]["recommendation"] = "recommend approval"
+    with pytest.raises(SystemExit) as stopped:
+        s.render_reply(got[0], body, changed)
+    assert "does not hold the assessment that was built" in str(stopped.value)
+    with pytest.raises(SystemExit):
+        s.render_reply(got[0], body, {"detail": "Supplier assessment TPA-3009 is closed. Nothing was saved."})
+
+
+def test_tpr_the_code_steps_pasted_as_text_give_what_step_py_gives(client):
+    """Each code file, its variables filled in, once as Python values and once as JSON, gives what step.py gives."""
+    from test_workflow_steps import code_files_of, pasted
     s = step(TPR)
     files = code_files_of(TPR)
-    q = _questionnaire("Harrowfield Records Storage Ltd")
-    form = {"trigger.supplier": "Harrowfield Records Storage Ltd", "trigger.tier": "Tier 1",
-            "trigger.service": "Stores the bank's paper records", "trigger.questionnaire": q}
-    message = "Assess the questionnaire of Harrowfield Records Storage Ltd, Tier 1, against MTB-STD-041."
-    question = json.loads(run(pasted(files["1"], message, form)))
-    assert question["supplier"] == "Harrowfield Records Storage Ltd" and len(question["requirements"]) == 17
-    reply = run(pasted(files["2"].replace("$n_judge_the_evidence", right_answer(question)), message, form))
-    assert reply.splitlines()[-1].startswith("Recommendation: recommend approval with conditions")
-    assert reply == s.render_reply(s.read_case(message + "\nsupplier: %s\ntier: Tier 1\nservice: %s\nquestionnaire: %s\n"
-                                              % (form["trigger.supplier"], form["trigger.service"], q)), right_answer(question))
+    aid = "TPA-3007"
+    got, body, saved, reply = tpr_run(client, aid)
+    text = as_text(canned(aid))
+    values = {"find_the_assessment": aid, "get_supplier_assessment": got[0], "check_the_read": json.dumps(s.checked_read(got[0], aid)),
+              "get_supplier": got[1], "get_supplier_requirements": got[2], "list_supplier_evidence": got[3],
+              "work_out_supplier_dates": got[4], "evidence_assessor": text, "evidence_assessor_second_reading": UNCHANGED,
+              "build_the_draft": json.dumps(body), "save_supplier_assessment": saved, "trigger.assessment_id": ""}
+    for as_json in (False, True):
+        assert run(pasted(files["1"], desk_message("TPA-3001"), values, as_json)) == "TPA-3001"
+        assert run(pasted(files["1"], "", dict(values, **{"trigger.assessment_id": aid}), as_json)) == aid
+        assert json.loads(run(pasted(files["2"], "", values, as_json))) == {"supplier_id": "SUP-7007"}
+        first = json.loads(run(pasted(files["3"], "", values, as_json)))
+        assert first == {"passed": True, "faults": [], "message": s.NO_FAULT}
+        summary = json.loads(run(pasted(files["4"], "", values, as_json)))
+        assert summary == {"assessment": aid, "marks": {"2.1": "partly met", "2.4": "met", "5.1": "met", "6.1": "met"}, "instructions": 0}
+        assert json.loads(run(pasted(files["5"], "", values, as_json))) == body
+        assert run(pasted(files["6"], "", values, as_json)) == reply

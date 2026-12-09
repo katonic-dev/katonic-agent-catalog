@@ -1,0 +1,30 @@
+Simulated records of Meridian Trust Bank, a simulated bank. An incomplete case: item 2 of the plan has no record.
+
+Control test CTL-1006: Leavers lose their access to online banking
+Policy MTB-POL-033, clause 6.1: Access to systems follows least privilege and is reviewed quarterly.
+Objective: Show that access to online banking is reviewed each quarter and that a leaver's access is removed on the last day of work.
+Systems in scope: online-banking. Period: 2026-04-01 to 2026-11-24 (bank date 2026-11-24).
+
+Evidence plan, in the auditor's words:
+1. Evidence that staff who left the bank no longer reach online banking
+2. Access review of online-banking for 2026-Q2
+3. The request that took a leaver's access away on the last day of work
+
+Access review ACR-1012 (online-banking)
+Quarter: 2026-Q3
+Completed: 2026-10-09
+Reviewer: Ines Calloway-Rook
+Signed off by: Head of Information Security
+Staff accounts reviewed: 58
+Access removed: 2
+Notes: Leavers and movers checked against the HR list. One account of a leaver, r.halloway, was still active on the day of the review: its owner left the bank on 28 Aug 2026. Its removal was asked for in TKT-3022. Privileged access confirmed with each manager.
+
+Ticket TKT-3022 (online-banking)
+Title: Access removed for a leaver, r.halloway
+Status: closed
+Opened: 2026-08-28
+Raised by: Ines Calloway-Rook
+Assigned to: Card team
+Change: (empty)
+Text: Remove the back-office account of r.halloway from online banking on the last day of work, 28 Aug 2026. Not done: the request went to the card team's queue, which closed it without acting on it. The account is still active.
+Comments: Closed by the card team: not our system.
