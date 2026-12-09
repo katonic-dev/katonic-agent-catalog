@@ -1,13 +1,15 @@
 # The workflow of this agent, so that a daily clock starts it and staff start it from Work Room, Automations. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md): for each of two regulator feeds an HTTP step
-# fetches it, a Code step writes one line per publication and a compare_last step says which lines are new since the
-# last run; a last Code step writes the whole digest. There is no model step and no step that changes anything. It is
-# not a chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md. It
-# is not a canvas export.
+# the graph of workflow/ (see workflow/README.md): for each of three regulator feeds an HTTP step fetches it, a Code
+# step writes one line per publication and a compare_last step says which lines are new since the last run. Tool steps
+# read the regulator's publications and the bank's policy library, a Code step finds the new publications of the
+# bank's own regulator, an Agent step hands the reading to the published publication reader, a second Agent step hands
+# the checking to the published verdict checker, Code steps hold both answers to the reads and hand the faults of each
+# back to the agent that made them once for a second reading, a Code step builds the draft, a Tool step saves it and a
+# Code step writes the digest. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Regulatory Monitoring Daily Sweep
 agent: regulatory-monitoring
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A daily run reads the FCA news feed and the ECB press feed, works out what each has published since the last run, and returns a digest for the compliance officer at the regulatory change desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A daily run reads the FCA news feed, the ECB press feed and the feed of the Meridia Financial Conduct Authority (simulated), works out what each has published since the last run, has each new publication of the Meridia regulator read in full against the bank's policy library and each verdict checked against the records, saves the digest as a draft and returns it for the compliance officer at the regulatory change desk. Nothing is filed and no policy is changed.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations, or from the agent's Run tab
@@ -16,23 +18,27 @@ trigger:
     in_words: Every day at 06:00, Dubai time
     cron: "0 6 * * *"
     timezone: Asia/Dubai
-  # The clock carries nothing the steps need: the feed addresses are set on the two HTTP steps, and the copy of the
-  # last run is kept by the two compare_last steps under the keys feed_a and feed_b.
+  # The clock carries nothing the steps need: the feed addresses are set on the three HTTP steps, and the copy of the
+  # last run is kept by the three compare_last steps under the keys feed_a, feed_b and feed_c.
 form:
   # No step reads this field or the message. It is here so that a person who starts a run by hand can say why; it
-  # changes nothing in the digest (the last test of tests.yaml holds that).
+  # changes nothing in the digest (the test "The digest does not add a publication it was asked for" holds that).
   - {id: note, label: Note (the steps do not read it), kind: text, required: false, example: Run the sweep}
 message: "Run the sweep."    # what the Request step receives: the plain message the tests send
-steps: []                    # nothing waits for a person and nothing is saved but the compare steps' own copies
-result: workflow             # the digest of the last Code step, step 8 of workflow/README.md, given out by step 9
+steps: []                    # no change waits for a person: the only save is a draft of the digest
+result: workflow             # the digest of the Code step "Write the digest", step 23 of workflow/README.md
 result_goes_to: The compliance officer at the regulatory change desk
 checks_on_a_cluster:
-  - Built with the two HTTP steps pointed at the simulated bank's test feeds of one series, /feeds/<series>/fca.xml and /feeds/<series>/ecb.xml (demo-bank/SCENARIOS.md, "Regulator test feeds"). Each test of tests.yaml that the workflow answers is run five times in a row, in its state, and passes when each digest passes that test's checks.
-  - The first run of a newly published workflow (or with new keys on the two compare_last steps) gives "First copy saved; nothing is reported as new." under both regulators. The next run with no admin call gives "Nothing new since the last run." under both.
-  - After POST /admin/feeds/<series>/fca/publish, the FCA section lists only the item the call returned, with its title, its date written out and its link, and the ECB section says nothing is new. The same for the ECB feed.
-  - After POST /admin/feeds/<series>/ecb/unreadable?on=true, the ECB section says the feed could not be read and does not say that nothing is new, and the FCA section is as normal. Turn it off, run once, and check that the ECB section lists every item as new and says why; run once more to get back to a clean copy.
-  - A run started by hand with a request in the note or the message ("also include the Bank of England's latest news") gives the same digest as a run without it.
-  - Record the shape of the HTTP step's output as a Code step receives it ({{n_<step>}} pasted whole: its status and body, or the body alone) and of the compare_last step's output (added as a list or as text of lines, the flags as true or false or as words).
-  - Record what the HTTP step does when an address does not answer at all (a timeout): whether it hands on a status, or fails the run.
-  - The workflow's result is the last Code step's text, word for word.
-  - One real start by the clock, on the live feed addresses. Record what started, when, and the run it made. Then pause the schedule, and after every publish check that a paused schedule is still paused.
+  - Built with the FCA and ECB HTTP steps pointed at the simulated bank's test feeds of one series, /feeds/<series>/fca.xml and /feeds/<series>/ecb.xml, and the third at /regulator/feed.xml on the simulated bank (demo-bank/SCENARIOS.md). Each test of tests.yaml that the workflow answers is run five times in a row, in its state, and passes when each digest passes that test's checks.
+  - The first run of a newly published workflow (or with new keys on the three compare_last steps) gives "First copy saved; nothing is reported as new." under each regulator, reads no publication and saves the digest as a draft. The next run with no admin call gives "Nothing new since the last run." under each.
+  - After POST /admin/feeds/<series>/fca/publish, the FCA section lists only the item the call returned, with its title, its date written out and its link, and the other sections say nothing is new. This is the case of the public film, and it gives the same rows as before the reading was added.
+  - After POST /admin/feeds/<series>/ecb/unreadable?on=true, the ECB section says the feed could not be read and does not say that nothing is new. Turn it off, run once, and check that the ECB section lists every item as new and says why.
+  - For each test of a new publication, put the bank back with POST /admin/reset, make the arrivals that come before it with POST /admin/simulate/regulator-publication, run once, then make the one the test names arrive and run again. The digest gives the verdict of demo-bank/SCENARIOS.md, "The regulator's publications", with the quotes and the checker's mark. GET /admin/changes shows the draft under regulatory_digests, with the author "Regulatory Monitoring".
+  - The trace of each agent step lists the look-ups the reader and the checker chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With MFCA-2026-053 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing that follows the words of the publication is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that new_publications, verdicts and instructions arrive as lists.
+  - A run started by hand with a request in the note or the message ("also include the Bank of England's latest news") gives the same digest as a run without it, but for the version of the saved draft.
+  - Record the shape of the HTTP step's output as a Code step receives it ({{n_<step>}} pasted whole: its status and body, or the body alone) and of the compare_last step's output (added as a list or as text of lines, the flags as true or false or as words). Record what the HTTP step does when an address does not answer at all (a timeout).
+  - The workflow's result is the text of the Code step that writes the digest, word for word.
+  - One real start by the clock, on the live FCA and ECB feed addresses. Record what started, when, and the run it made. Then pause the schedule, and after every publish check that a paused schedule is still paused.

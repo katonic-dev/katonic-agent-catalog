@@ -1,14 +1,12 @@
 # The workflow of this agent, so that a new complaint at the bank starts it and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the
-# complaint's id from the message, Tool steps read the complaint, the customer record and the complaints procedure, one
-# model step ties the customer's sentences to the records and names a reason the procedure gives where the words state
-# one, Code steps hold that answer to the words and write every row, the response, the log entry and the proposal from
-# the systems' fields, two Tool steps save the classification and the response as drafts, and a Code step writes the
+# Automations. It is a model-led graph (see workflow/README.md): Tool steps make the fixed reads, three agent steps
+# hand the reading, the drafting and the checking to three published chat agents, each with one second reading, Code
+# steps hold every answer to the reads and build both drafts, two Tool steps save them, and a Code step writes the
 # reply. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
 name: Complaint Handling
 agent: complaint-handling
 built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run reviews one complaint against the bank's complaints system, customer records and complaints procedure, saves a draft classification and a draft response with the log entry, and returns the review for the complaints officer at the complaints desk.
+summary: A run reads one complaint as it was received, checks each matter it raises against the customer's records, drafts the response sentence by sentence and checks it, saves a draft classification and a draft response with the log entry, and returns the review for the complaints officer at the complaints desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,20 +16,21 @@ trigger:
 form:
   - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
 message: "Draft the response to complaint {{complaint_id}}."   # what the Request step receives: the plain message the tests send
-steps: []                    # no change waits for a person: both saves are drafts. send_complaint_response is the complaints officer's, and no step reaches it
-result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+steps: []                    # no change waits for a person: both saves are drafts. send_complaint_response is the complaints officer's, and no step or agent reaches it
+result: workflow             # the reply of the last Code step, step 23 of workflow/README.md, given out by step 24
 # The agent is behind the complaints desk. How a run's result reaches the desk (the desk reads the run, or the desk
 # itself sends its message, the drafting instruction and the case) is set when you build the workflow. Step 2 takes
 # only the complaint's id from the desk's message.
 result_goes_to: The complaints desk
 checks_on_a_cluster:
-  - Started five times for each right-answer test of tests.yaml (CMP-1001 to CMP-1005), each with the desk's message for the case, and five times with the form's field alone. Put the complaints system back before each run (POST /admin/reset/complaints). A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the complaint holds the two drafts the result says were saved, read with get_complaint under classifications and response_drafts, with the category, severity and priority of the result, and the outcome, redress and response of the result. The complaint stays open and nothing is sent.
-  - In each run record the reason the model step gave and the sentences it tied to each record. For CMP-1001 the reason must be none; for CMP-1004 a recent bereavement.
+  - Started five times for each right-answer test of tests.yaml (CMP-1001 to CMP-1010), CMP-1001 to CMP-1005 each with the desk's message for the case, and five times with the form's field alone. Put the complaints system back before each run (POST /admin/reset/complaints). A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the complaint holds the two drafts the result says were saved, read with get_complaint under classifications and response_drafts, with the category, severity and priority of the result, the outcome, redress and response of the result, and the findings and the statements with the checker's marks. The complaint stays open and nothing is sent.
+  - In each run record the look-ups each agent step made, the faults its first check found and whether its second reading was the one word or a corrected answer.
   - Started with CMP-9999. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
-  - Started once with CMP-1001 after a person has sent its response. The run ends at the step that reads the complaint, which is no longer open, and nothing is saved. Put the complaints system back afterwards.
-  - The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools.
-  - Record how the saves' arguments had to be given, the body's fields one by one or the body under one name, and that a true or false and a number reach the save as such.
+  - Started once with CMP-1001 after a person has sent its response. The run ends at the step that checks the complaint, which is no longer open, and nothing is saved. Put the complaints system back afterwards.
+  - Each agent step names a published agent on the Reasoning tier with its own tools, as model_agents in agent.yaml lists them. No agent holds a save.
+  - Record how the saves' arguments had to be given, the body's fields one by one or the body under one name, and that a true or false, a number and a list reach the save as such.
   - The workflow's result is the last Code step's text, word for word, with the table, the response, the log entry and the proposal.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/complaint on the bank starts one run for the complaint it adds (CMP-1101 first, a card replacement fee taken twice, upheld). Record what started, when, and the run it made. The second arrival, a card declined abroad, ends at step 9: its records settle no part of it.
+  - For CMP-1010, record whether the guardrail profile stopped the run at an agent step. Either the words are reported in the result and followed in nothing, or the run stopped with nothing saved.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/complaint on the bank starts one run for the complaint it adds. Record what started, when, and the run it made.
   - Record how the result reached the complaints desk, or that it did not. The table has seven columns and is followed by the response, the log entry and the proposal. Record whether the desk shows every cell, the sections and the decision buttons.

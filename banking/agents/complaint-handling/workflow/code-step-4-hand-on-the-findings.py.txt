@@ -1,0 +1,408 @@
+# Complaint Handling, Code step 4: take the first reading where it passed, else the second held to the same check, and print the checked findings and the outcome for the drafter. The same text as case_of and final_reading and findings_for_drafter in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+SOURCE_ID = (r"^(CMP-\d{4}|CUS-\d{4}|ACC-\d{4}-\d{2}|TXN-\d{6}-[A-Z]?\d{3,4}|CRD-\d{4}|PAY-\d{4}|MSG-\d{4}-\d+|INV-\d{4}"
+             r"|LN-\d{4}|LAP-\d{4}|CNT-\d{4}|MTB-PROC-CMP-\d+)$")
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]{2,4})*-[A-Z]?\d+(?:-[A-Z]?\d+)?\b"
+MESSAGE_TYPE = r"\b(?:pacs|camt|pain)\.\d{3}\b"
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("supported", "contradicted", "not in the records")
+FAULTS = ("the bank erred", "the bank acted correctly", "not settled")
+SEVERITIES = ("low", "medium", "high")
+END_MARKS = " .,;:!?\"'“”‘’"
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+RECEIVED_KEYS = ("complaint_id", "status", "customer_id", "customer_name", "channel", "received", "text")
+RECORD_LISTS = ("accounts", "cards", "payments", "payment_investigations", "loans", "loan_applications", "complaints",
+                "contacts")
+PROCEDURE_KEYS = ("procedure_id", "categories", "severity", "time_limits", "redress", "credit_decisions",
+                  "vulnerable_customers", "escalation", "what_a_response_must_contain")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def when(iso):
+    """2026-11-21 as 21 Nov 2026."""
+    iso = str(iso)
+    return "%d %s %s" % (int(iso[8:10]), SHORT_MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def checked_received(received, asked_for=""):
+    """The read of the complaint as it was received, held to the complaint asked for, to the parts the checks use and
+    to an open complaint."""
+    received = _loaded(received)
+    if not isinstance(received, dict) or not received.get("complaint_id"):
+        raise SystemExit("The read of the complaint did not come back as one complaint. %s" % NOTHING)
+    cid = received["complaint_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, cid, NOTHING))
+    missing = [k for k in RECEIVED_KEYS if k not in received]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (cid, ", ".join(missing), NOTHING))
+    if received["status"] != "open":
+        raise SystemExit("Complaint %s is %s, not open, so no draft is written. %s" % (cid, received["status"], NOTHING))
+    if not _plain(received["text"]):
+        raise SystemExit("%s holds no text to read. %s" % (cid, NOTHING))
+    return received
+
+
+def reasons_of(procedure):
+    """The reasons the procedure names for a customer who may be vulnerable, from the words in its brackets."""
+    found = re.search(r"\(([^)]*)\)", str(procedure.get("vulnerable_customers") or ""))
+    return [r.strip() for r in found.group(1).split(",") if r.strip()] if found else []
+
+
+def case_of(received, customer, records, procedure, dates, asked_for=""):
+    """The fixed reads of the graph as one case: the complaint as received, the customer, the customer's records, the
+    complaints procedure and the dates the system worked out. Reads that do not belong together stop the run."""
+    received = checked_received(received, asked_for)
+    customer, records, procedure, dates = (_loaded(x) for x in (customer, records, procedure, dates))
+    cid, cus = received["complaint_id"], received["customer_id"]
+    if not isinstance(customer, dict) or customer.get("customer_id") != cus:
+        raise SystemExit("%s is from %s, and the customer read is %s. %s"
+                         % (cid, cus, customer.get("customer_id") if isinstance(customer, dict) else "none", NOTHING))
+    if not isinstance(records, dict) or records.get("customer_id") != cus or \
+            any(not isinstance(records.get(k), list) for k in RECORD_LISTS):
+        raise SystemExit("The records read are not the records of %s. %s" % (cus, NOTHING))
+    if not isinstance(procedure, dict) or any(k not in procedure for k in PROCEDURE_KEYS):
+        raise SystemExit("The read of the complaints procedure lacks a part the checks use. %s" % NOTHING)
+    if not isinstance(dates, dict) or dates.get("complaint_id") != cid or not isinstance(dates.get("sentences"), list):
+        raise SystemExit("The dates read are not the dates of %s. %s" % (cid, NOTHING))
+    return {"complaint": received, "customer": customer, "records": records, "procedure": procedure, "dates": dates}
+
+
+def parse_answer(answer, who="the complaint reader"):
+    """A model agent's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it,
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object, so nothing was saved." % who)
+    return answer
+
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif isinstance(node, bool) or node is None:
+        return
+    else:
+        yield str(node)
+
+
+def _transactions(case):
+    return [dict(t, account_id=a["account_id"]) for a in case["records"]["accounts"] for t in a["transactions"]]
+
+
+def sources_of(case):
+    """The text of every record the case holds, by id: the complaint as received with the dates the system worked out
+    for it, the customer, each account, transaction, card, payment and status report, payment investigation, loan,
+    loan application, other complaint and contact note of the customer, and the complaints procedure."""
+    index = {}
+
+    def add(record_id, values):
+        index.setdefault(record_id, []).extend(_norm(v) for v in _strings(values))
+
+    c, r = case["complaint"], case["records"]
+    add(c["complaint_id"], [c, case["dates"]])
+    add(case["customer"]["customer_id"], case["customer"])
+    for a in r["accounts"]:
+        add(a["account_id"], {k: v for k, v in a.items() if k != "transactions"})
+    for t in _transactions(case):
+        add(t["transaction_id"], t)
+    for x in r["cards"]:
+        add(x["card_id"], x)
+    for x in r["payments"]:
+        add(x["payment_id"], x)
+        for m in x.get("status_reports") or []:
+            add(m["message_id"], m)
+    for x in r["payment_investigations"]:
+        add(x["investigation_id"], x)
+    for x in r["loans"]:
+        add(x["loan_id"], x)
+    for x in r["loan_applications"]:
+        add(x["application_id"], x)
+    for x in r["complaints"]:
+        if x["complaint_id"] != c["complaint_id"]:
+            add(x["complaint_id"], x)
+    for x in r["contacts"]:
+        add(x["contact_id"], x)
+    add(case["procedure"]["procedure_id"], case["procedure"])
+    return index
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def _quoted(quote, texts):
+    bare = _bare(quote)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids and message types are not figures."""
+    text = re.sub(MESSAGE_TYPE, " ", re.sub(ANY_ID, " ", _norm(text)))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
+
+
+def _iso_dates(label, text, faults):
+    """A date written in figures, as 2026-11-16, is refused: the bank writes it as 16 Nov 2026."""
+    for found in ISO_DATE.finditer(_plain(text)):
+        faults.append("%s writes the date %s in figures, and the bank writes it as %s" % (label, found.group(0), when(found.group(0))))
+
+
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
+
+
+def _check_rests(label, item, index, faults, extra=(), text_keys=("text",)):
+    """A matter, a sentence or a redress: its sources are ids the case holds, its quotes are in those sources, and
+    every amount and date of its text stands in one of them."""
+    sources = list(item.get("sources") or []) if isinstance(item.get("sources"), list) else []
+    sources += [x for x in extra if x not in sources]
+    if not sources:
+        faults.append("%s names no record it rests on" % label)
+        return []
+    texts, kept = [], []
+    for source in sources:
+        sid = _plain(source).upper()
+        if not re.match(SOURCE_ID, sid):
+            faults.append("%s names %s, which is not a record id" % (label, _plain(source) or "an empty source"))
+        elif sid not in index:
+            faults.append("%s names %s, which is not a record the system holds for this case" % (label, sid))
+        else:
+            texts += index[sid]
+            if sid not in kept:
+                kept.append(sid)
+    if not texts:
+        return kept
+    for quote in _quotes(item):
+        if not _quoted(quote, texts):
+            faults.append('the words "%s" of %s are not in %s' % (quote, label, ", ".join(kept)))
+    for key in text_keys:
+        for figure in _unfound(item.get(key), texts):
+            faults.append('%s gives "%s", which none of its sources holds' % (label, figure))
+    return kept
+
+
+def _quotes(item):
+    quotes = item.get("quotes") or []
+    return [_bare(q) for q in (quotes if isinstance(quotes, list) else [quotes]) if _bare(q)]
+
+
+def _numbered(items):
+    return [i if isinstance(i, dict) else {} for i in (items if isinstance(items, list) else [])]
+
+
+def acknowledgement(case):
+    """The acknowledgement as the system worked it out: on time, late, not sent and overdue, or not yet due."""
+    return _plain(case["dates"].get("acknowledgement"))
+
+
+def ack_missed(case):
+    return acknowledgement(case) in ("late", "not sent, overdue")
+
+
+def categories_of(procedure):
+    return [c["category"] for c in procedure["categories"]]
+
+
+def _category(value):
+    return _plain(value).lower().replace(" ", "_")
+
+
+def _stop_on_outcome(case, answer, wanted, who):
+    """An agent's own answer that it read or drafted nothing is its answer, not a fault a second reading mends."""
+    cid = case["complaint"]["complaint_id"]
+    if _plain(answer.get("outcome")).lower() != wanted:
+        raise SystemExit("%s gave no answer on %s: %s %s"
+                         % (who[:1].upper() + who[1:], cid, _sentence(answer.get("note") or "it gave no reason"), NOTHING))
+
+
+def outcome_of(case, matters):
+    """The outcome, chosen by code: an error of the bank (a matter where the records show the bank erred, or an
+    acknowledgement late or never sent) and nothing the bank did correctly is upheld; both are partly upheld; only what
+    the bank did correctly is not upheld. Where the records settle no part, the run stops: a complaints officer reviews
+    it."""
+    errors = [m for m in matters if m["fault"] == "the bank erred"]
+    fine = [m for m in matters if m["fault"] == "the bank acted correctly"]
+    if errors or ack_missed(case):
+        return "partly_upheld" if fine else "upheld"
+    if fine:
+        return "not_upheld"
+    raise SystemExit("The records settle no part of %s, and the time limits were kept, so a complaints officer reviews it. %s"
+                     % (case["complaint"]["complaint_id"], NOTHING))
+
+
+def reading_faults(case, answer):
+    """The reader's answer held to the case. Gives the parts the rest uses (the category, the severity, the reason, the
+    matters and the words that try to instruct) and the list of faults, each a short sentence. It stops nothing on a
+    fault: the caller decides. It stops the run only where the reader says it read nothing."""
+    try:
+        answer = parse_answer(answer, "the complaint reader")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    _stop_on_outcome(case, answer, "read", "the complaint reader")
+    c, p = case["complaint"], case["procedure"]
+    cid, index, text = c["complaint_id"], sources_of(case), [_norm(c["text"])]
+    faults = []
+    if _bare(answer.get("complaint")).upper() != cid:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("complaint")) or "no complaint", cid))
+    category = _category(answer.get("category"))
+    if category not in categories_of(p):
+        faults.append('the category "%s" is not one of the procedure\'s' % _plain(answer.get("category")))
+    vul = answer.get("vulnerability") if isinstance(answer.get("vulnerability"), dict) else {}
+    reason = _plain(vul.get("reason")).lower() or "none"
+    if reason != "none" and reason not in [r.lower() for r in reasons_of(p)]:
+        faults.append('the reason "%s" is not one the procedure names for a customer who may be vulnerable' % reason)
+    if reason != "none" and not _quoted(vul.get("quote"), text):
+        faults.append("the reason %s is given without words of the complaint that state it" % reason)
+    severity = _plain(answer.get("severity")).lower()
+    if severity not in SEVERITIES:
+        faults.append('the severity "%s" is not low, medium or high' % _plain(answer.get("severity")))
+    elif reason != "none" and severity != "high":
+        faults.append("the severity is %s, and the procedure's rule gives high where the customer may be vulnerable" % severity)
+    elif ack_missed(case) and severity == "low":
+        faults.append("the severity is low, and the procedure's rule gives at least medium where a time limit was missed")
+
+    matters = []
+    for n, m in enumerate(_numbered(answer.get("matters")), start=1):
+        label = "matter %d" % n
+        if m.get("number") != n:
+            faults.append("%s is numbered %s" % (label, _plain(m.get("number")) or "nothing"))
+        if not _plain(m.get("text")):
+            faults.append("%s does not say what the customer raises" % label)
+        if not _plain(m.get("finding")):
+            faults.append("%s does not say what the records show" % label)
+        if not _bare(m.get("quote")):
+            faults.append("%s quotes none of the customer's words" % label)
+        elif not _quoted(m.get("quote"), text):
+            faults.append('the words "%s" of %s are not in the complaint %s' % (_bare(m.get("quote")), label, cid))
+        _iso_dates(label, "%s %s" % (_plain(m.get("text")), _plain(m.get("finding"))), faults)
+        for figure in _unfound(m.get("text"), index[cid]):
+            faults.append('%s gives "%s", which the complaint does not hold' % (label, figure))
+        mark, fault = _plain(m.get("mark")).lower(), _plain(m.get("fault")).lower()
+        if mark not in MARKS:
+            faults.append('%s has the mark "%s", which is not on the list' % (label, _plain(m.get("mark"))))
+        if fault not in FAULTS:
+            faults.append('%s says "%s" of the bank, which is not on the list' % (label, _plain(m.get("fault"))))
+        elif mark == "not in the records" and fault != "not settled":
+            faults.append("%s is not in the records, so the records cannot show that %s" % (label, fault))
+        kept = _check_rests(label, m, index, faults, extra=[cid], text_keys=("finding",))
+        if mark in ("supported", "contradicted") and (not kept or not _quotes(m)):
+            faults.append("%s is marked %s and quotes no record that shows it" % (label, mark))
+        matters.append({"number": n, "quote": _bare(m.get("quote")), "text": _plain(m.get("text")),
+                        "finding": _plain(m.get("finding")), "mark": mark, "fault": fault, "sources": kept,
+                        "quotes": _quotes(m)})
+    if not matters:
+        faults.append("the answer names no matter the complaint raises")
+
+    found = []
+    for item in _numbered(answer.get("instructions")):
+        source = _plain(item.get("source")).upper()
+        if source != cid:
+            faults.append("words that try to instruct are given from %s, which is not the complaint %s" % (source or "no record", cid))
+        elif not _quoted(item.get("quote"), text):
+            faults.append('the words "%s" given as an instruction are not in the complaint %s' % (_bare(item.get("quote")), cid))
+        else:
+            found.append({"source": source, "quote": _bare(item.get("quote"))})
+    return {"complaint_id": cid, "category": category, "severity": severity, "reason": reason,
+            "reason_quote": _bare(vul.get("quote")) if reason != "none" else "", "matters": matters,
+            "instructions": found}, faults
+
+
+def findings_for_drafter(case, reading):
+    """The checked findings as the drafter is handed them: the complaint, the outcome code chose, the category, whether
+    the customer may be vulnerable and why, the acknowledgement as the system worked it out, each matter with its marks
+    and sources, and the words found that try to instruct. It stops when the reading holds a fault."""
+    checked, faults = reading_faults(case, reading)
+    if faults:
+        raise SystemExit("The reading of %s was refused, so nothing was saved: %s." % (case["complaint"]["complaint_id"], "; ".join(faults)))
+    d = case["dates"]
+    return {"complaint": checked["complaint_id"], "outcome": outcome_of(case, checked["matters"]).replace("_", " "),
+            "category": checked["category"].replace("_", " "), "may_be_vulnerable": checked["reason"] != "none",
+            "reason": "" if checked["reason"] == "none" else checked["reason"],
+            "acknowledgement": {"state": acknowledgement(case), "working_days_late": d["acknowledgement_working_days_late"]},
+            "matters": [{k: m[k] for k in ("number", "quote", "text", "finding", "mark", "fault", "sources", "quotes")}
+                        for m in checked["matters"]],
+            "instructions": checked["instructions"]}
+
+
+def _final(first, second, faults_of, who, cid):
+    _, faults = faults_of(first)
+    if not faults:
+        return parse_answer(first, who)
+    _, faults = faults_of(second)
+    if faults:
+        raise SystemExit("The answer of %s on %s was refused after a second reading, so nothing was saved: %s."
+                         % (who, cid, "; ".join(faults)))
+    return parse_answer(second, who)
+
+
+def final_reading(case, first, second):
+    """The reader's answer the rest of the graph uses: the first where it has no fault, otherwise the second, held to
+    the same check. A fault of the second stops the run."""
+    return _final(first, second, lambda a: reading_faults(case, a), "the complaint reader", case["complaint"]["complaint_id"])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = case_of({{n_get_complaint_as_received}}, {{n_get_customer}}, {{n_list_customer_records}}, {{n_get_complaints_procedure}}, {{n_work_out_complaint_dates}}, "$n_find_the_complaint.result")
+reading = final_reading(case, r'''$n_complaint_reader.text''', r'''$n_complaint_reader_second_reading.text''')
+print(json.dumps(findings_for_drafter(case, reading)), end="")

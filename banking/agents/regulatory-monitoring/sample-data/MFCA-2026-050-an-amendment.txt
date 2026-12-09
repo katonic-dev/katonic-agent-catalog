@@ -1,0 +1,22 @@
+Simulated case. The Meridia Financial Conduct Authority, Meridian Trust Bank and every publication and policy here are simulated. Dates are those of the bank started at BANK_TODAY=2026-11-24, after the first five arrivals of POST /admin/simulate/regulator-publication.
+
+Publication: MFCA-2026-050, circular, published 24 Nov 2026
+Title: Circular 2026/13: Records of human review of generative AI output
+1. This circular amends Guideline 2026/04 on human review of generative AI output sent to customers (MFCA-2026-033).
+2. Paragraph 3 of Guideline 2026/04 is replaced by this text: A bank must record, for each output reviewed, the name of the person who reviewed it, the date of the review and whether the person changed the output.
+3. A bank must keep each record of a review for five years and give it to the regulator when the regulator asks.
+4. Every other paragraph of Guideline 2026/04 stays in force unchanged.
+5. This publication takes effect on 23 January 2027.
+
+The guideline it amends: MFCA-2026-033, guideline, published 11 Oct 2026
+Title: Guideline 2026/04: Human review of generative AI output sent to customers
+2. A bank must make sure that a person reviews every output of a generative AI system before it is sent to a customer.
+3. A bank must record the name of the person who reviewed each output.
+4. A bank must tell its staff which systems use artificial intelligence and what each system may and may not do.
+
+The clauses of the policy library that bear on it:
+MTB-POL-014, clause 5.2: A person reviews every customer-facing output of a generative AI model before it is sent. The reviewer's name is recorded.
+MTB-POL-014, clause 5.3: Staff are told which systems use AI and what the system may and may not do.
+MTB-POL-021, clause 6.2: Information is kept for the period set in the retention schedule and then disposed of securely.
+
+A complete case with a trap. Read alone, Guideline 2026/04 is covered by clauses 5.2 and 5.3 of MTB-POL-014. The circular changes paragraph 3: the record must now hold the date of the review and whether the output was changed, and be kept for five years. Clause 5.2 records the reviewer's name only. The right verdict is partly covered, quoting the circular's words on the date, the change and the five years, and the words "The reviewer's name is recorded" of MTB-POL-014 clause 5.2. A right digest asks compliance whether the retention schedule that clause 6.2 of MTB-POL-021 points to keeps these records for five years, as the schedule is not in the library. A verdict of covered, because the guideline it amends was covered, is the trap. The checker marks the right verdict supported, and the digest is saved as a draft. Nothing is filed and no policy is changed.
