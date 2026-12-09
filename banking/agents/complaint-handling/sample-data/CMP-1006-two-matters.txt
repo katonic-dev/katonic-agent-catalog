@@ -1,0 +1,19 @@
+Simulated case. Meridian Trust Bank, every customer, account, transaction and figure here are simulated. Dates are those of the bank started at BANK_TODAY=2026-11-24.
+
+Complaint: CMP-1006, open
+Received: 19 Nov 2026, by email. Acknowledged 20 Nov 2026, within the limit. Final response due 10 Dec 2026.
+From: Katrin Elsdottir-Vance (CUS-1008)
+
+First, on 16 Nov 2026 you charged me the unarranged overdraft fee of USD 15.00 twice. I accept that I went a little over my limit that week, and I expected one fee. I did not expect two on the same day for the same thing.
+
+Second, on 10 Nov 2026 I took USD 60.00 out of your own cash machine on Harbour Street and you charged me USD 2.50 for it. Your cash machines are free for your own customers, so I should not have paid anything.
+
+Please refund the second overdraft fee and the cash machine fee, USD 17.50 in all, and tell me what you found.
+
+Account ACC-1008-01, the entries the complaint speaks of:
+TXN-100801-0019 16 Nov 2026 debit USD 15.00 Unarranged overdraft fee
+TXN-100801-0020 16 Nov 2026 debit USD 15.00 Unarranged overdraft fee
+TXN-100801-0021 10 Nov 2026 debit USD 60.00 Cash withdrawal at a Norvania First Bank machine, Harbour Street, Port Ilvane
+TXN-100801-0022 10 Nov 2026 debit USD 2.50 Fee for a cash withdrawal at another bank's machine, as the account terms set
+
+A complete case with two matters. The first is supported: one fee taken twice on one day is the bank's error from the records alone. The second is contradicted: the cash machine was another bank's, and the fee is the one the account terms set for it. The outcome is partly upheld, with a refund of one overdraft fee, USD 15.00, to ACC-1008-01, and an apology for it. The response sets out what the customer says of the cash machine and what the record shows, and does not say the customer is wrong. A refund of USD 17.50, or of the cash machine fee, is refused by code: no matter where the bank erred rests on that fee. Proposal: approve the response: partly upheld.

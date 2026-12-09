@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from .seed_base import COUNTRIES, TxnBuilder, d_ago
 from .seed_lend import installment
+from .seed_onb_text import watchlist_entries as onboarding_entries
 from .seed_screening_text import NEW_ALERTS, REMARKS, earlier_alerts, new_entries
 
 # Monthly instalment of every loan. The values for LN-9003, LN-9005, LN-9101, LN-9102 and LN-9103 are the ones the account
@@ -226,6 +227,8 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
         entry(eid, cat, name, dob, int(dob[:4]), nat, f"LST-{eid[-4:]}", reason="Simulated example entry.",
               place_of_birth=place, address=addr)
     for e in new_entries(today):  # the entries of the alerts only a reader can answer
+        entry(**e)
+    for e in onboarding_entries(today):  # the entry a former name on an identity card matches (ONB-1007)
         entry(**e)
 
     alerts = {}

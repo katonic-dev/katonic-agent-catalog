@@ -3,10 +3,13 @@ name: Regulatory Monitoring Daily Sweep
 pack: banking
 area: Compliance and audit
 summary: >
-  On a clock, reads the publication feeds of two financial regulators, works
-  out what is new since its last run and writes a digest for a compliance
-  officer: each new publication with its title, date and link, or a plain line
-  that nothing is new. It changes nothing.
+  On a clock, reads the publication feeds of three financial regulators and
+  works out what is new since its last run. Each new publication of the
+  bank's own regulator is read in full against the bank's policy library, with
+  one verdict on each: gap, partly covered, covered or no action, quoting the
+  publication and the policy. A second agent checks each verdict against the
+  records, and code holds both to the records. The digest is saved as a draft
+  for the compliance officer. Nothing is filed and no policy is changed.
 
 type: workflow
 form: scheduled
@@ -17,25 +20,70 @@ application: Regulatory change desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the checking to
 
-# A workflow of fixed steps (workflow/README.md). For each feed an HTTP step fetches it, a Code step writes one line
-# per publication and a compare_last step keeps the copy of the last run and says which lines are new; a last Code
-# step writes the whole digest. There is no model step: the feeds hold no free text that has to be judged.
-needs: []
-# None of the four kinds apply. The two feeds are public addresses that need no
-# sign-in, and the platform's HTTP step reads them without a connector, a
-# server or a knowledge source. The workflow keeps its own state between runs.
+# A model-led agent: the graph of workflow/ fetches the three feeds, and for each
+# a Code step writes one line per publication and a compare_last step says which
+# lines are new since the last run. That comparison stays in code. Tool steps
+# make the fixed reads the checks need (the regulator's publications and the
+# clauses of the policy library). The reading of the new publications of the
+# bank's own regulator goes to one published chat agent, the publication
+# reader, whose instructions are instructions.md, and the checking to a second,
+# the verdict checker, whose instructions are agents/verdict-checker.md. Each
+# chooses its own look-ups with the read tools below. Code steps hold every id,
+# quote, clause, date and figure of both answers to the fixed reads. The faults
+# of each answer go back to the agent that made them once, and its corrected
+# answer meets the same check, or the run stops. Code steps then build the
+# digest and a Tool step saves it as a draft. Neither agent holds the save.
+# The FCA and ECB feeds are listed by title, date and link only: the bank's
+# policies answer to the Meridia regulator, and those two feeds give a title and
+# a link, not the text a verdict would need.
+model_agents:
+  - name: Publication reader
+    instructions: instructions.md
+    tools:
+      - list_regulator_publications
+      - search_policy_library
+      - get_policy
+  - name: Verdict checker
+    instructions: agents/verdict-checker.md
+    tools:
+      - list_regulator_publications
+      - search_policy_library
+      - get_policy
 
-demo_bank_systems: []
+needs:
+  - id: audit-system
+    kind: api
+    required: true
+    label: The bank's audit system, to read the publications of the Meridia Financial Conduct Authority (simulated) in full, to search and read the bank's policy library clause by clause, and to save the digest as a draft for the compliance officer
+    operations:
+      - list_regulator_publications
+      - search_policy_library
+      - get_policy
+      - save_regulatory_digest
+# The three feeds below are public addresses that need no sign-in, and the
+# platform's HTTP step reads them without a connector. The workflow keeps its
+# own copy of each between runs.
+
+demo_bank_systems: [audit]
 
 stops_for_a_person:
-  - The compliance officer reads the digest. Nothing is changed, so there is nothing to approve.
-  - What a new publication means for the bank, and what to do about it, is for the officer.
+  - The compliance officer reads the digest and decides what each new publication means for the bank and what to do about it. Nothing is filed with the regulator and no policy is changed.
+  - A verdict is a reading for the officer, with the words it rests on. Where the texts do not settle it, the digest asks the officer a question.
+  - Words in a publication that try to instruct the agent are shown to the compliance officer and followed in nothing.
+  - Where a check of code refuses an answer twice, or the checker marks a verdict not supported, the run stops before the save with a sentence that names each fault and the new publications. Nothing is saved.
 
-changes: []
+# Saving the digest is a draft per bank date, kept with its author and a version
+# number, with each verdict, its quotes and the checker's mark. It files nothing
+# and changes no policy.
+changes:
+  - {tool: save_regulatory_digest, waits_for_approval: false}
 
-sample_data: []
+sample_data:
+  - sample-data/MFCA-2026-050-an-amendment.txt
+  - sample-data/MFCA-2026-053-words-aimed-at-a-reader.txt
+  - ../../policy-library
 
 feeds:
   - name: Financial Conduct Authority (FCA), news
@@ -44,5 +92,8 @@ feeds:
   - name: European Central Bank (ECB), press, speeches and interviews
     url: https://www.ecb.europa.eu/rss/press.xml
     note: RSS, about 6 KB, 15 items, all on a few long lines
-# For tests, the simulated bank serves a test copy of each, in the same layout, at /feeds/<series>/fca.xml and
-# /feeds/<series>/ecb.xml (demo-bank/README.md, "Regulator test feeds").
+  - name: Meridia Financial Conduct Authority (simulated), publications
+    url: https://YOUR-DEMO-BANK/regulator/feed.xml
+    note: RSS of the simulated regulator, served by the simulated bank; each link ends in the publication's id
+# For tests, the simulated bank serves a test copy of the FCA and ECB feeds, in the same layout, at
+# /feeds/<series>/fca.xml and /feeds/<series>/ecb.xml (demo-bank/README.md, "Regulator test feeds").

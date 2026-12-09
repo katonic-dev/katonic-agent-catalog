@@ -3,10 +3,14 @@ name: Customer Onboarding
 pack: banking
 area: Onboarding and know your customer
 summary: >
-  Reads the documents an individual applicant sent, extracts the details,
-  checks them against the application form and the bank's screening service,
-  and prepares the account opening file. A member of staff approves or
-  declines every account. The agent opens none and declines none.
+  Reads the identity document and the proof of address of an individual's
+  account opening application as documents, with their scan notes, and
+  prepares the account opening file: each field with the line it was read
+  from, the form compared field by field, the dates worked out by the
+  onboarding system, the screenings of every name the applicant has used, and
+  whether the occupation and the source of funds fit the product, each point
+  with its sources. A member of staff approves or declines every account. The
+  agent opens none and declines none.
 
 type: workflow
 form: event-triggered
@@ -17,44 +21,74 @@ application: Onboarding and review desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the two model agents the graph hands the reading and the checking to
 
-# A workflow of fixed steps (workflow/README.md). The desk, or the bank's event for a new onboarding application, sends
-# one message with the application's id. Tool steps read the application and its two documents from the onboarding
-# system, screen the name on the form and the name on the identity document, and read the entries of every hit in one
-# read; code compares each field by a fixed rule, writes every row and the proposal, and saves the draft. There is no
-# model step. The application's read gives the checklist and the bank's rule on the age of a proof of address, so
-# get_onboarding_requirements is not called and not listed. The entries of the hits are read with
-# get_watchlist_entries, which takes every hit's id at once and gives an empty list for a screening with no hit, so
-# get_watchlist_entry (one entry by its id) is not called and not listed.
+# A model-led agent: the graph of workflow/ hands the reading and the checking
+# of records to two published chat agents. The document reader, whose
+# instructions are agents/document-reader.md, reads every document of the
+# application as it reads, the scan notes too, and gives each field it read
+# with the line it was read from, and anything that does not fit. The records
+# checker, whose instructions are instructions.md, is handed the checked facts,
+# the comparisons code made, the dates the onboarding system worked out and
+# the screenings, chooses its own look-ups (screening another name, reading a
+# list entry, looking for the applicant among the bank's customers) and says
+# whether the occupation and the source of funds fit the product and the
+# expected activity, each point with its sources, with questions for the
+# onboarding officer. Code steps hold every quote to its document or record
+# letter for letter and every value to its quote, compare the hard fields
+# between the form and the documents, ask the onboarding system to work out
+# every date and age, screen the name on the form, the name on the identity
+# document and any former name it gives, choose the proposal and save the
+# draft. The faults of each agent's answer go back to it once, with its first
+# answer, and its corrected answer meets the same check, or the run stops.
+model_agents:
+  - name: Document reader
+    instructions: agents/document-reader.md
+    tools:
+      - read_onboarding_application
+      - read_onboarding_document
+  - name: Records checker
+    instructions: instructions.md
+    tools:
+      - read_onboarding_application
+      - read_onboarding_document
+      - screen_name
+      - get_watchlist_entry
+      - search_customers
+      - get_customer
+
 needs:
   - id: onboarding-system
     kind: api
     required: true
-    label: The bank's onboarding system, to read an application with its checklist and the bank's rules, and its documents, and to save a draft file
+    label: The bank's onboarding system, to read an application with the words of its documents and one document, to work out the dates of its documents against the bank date, and to save a draft file
     operations:
-      - get_onboarding_application
-      - get_onboarding_document
+      - read_onboarding_application
+      - read_onboarding_document
+      - work_out_onboarding_dates
       - save_onboarding_file
   - id: screening-service
     kind: api
     required: true
-    label: The bank's screening service, to screen a name against the watchlist and read the entries of the hits
+    label: The bank's screening service, to screen a name against the watchlist and read list entries
     operations:
       - screen_name
+      - get_watchlist_entry
       - get_watchlist_entries
-  - id: document-text-server
-    kind: server
-    required: false
-    label: Optional. An MCP server from the Catalog that turns a document into text
-    met_by: [Markitdown, Handwriting OCR]
+  - id: customer-records
+    kind: api
+    required: true
+    label: The bank's customer records, to look for the applicant among the bank's customers
+    operations: [search_customers, get_customer]
 
-demo_bank_systems: [onboarding, screening]
+demo_bank_systems: [onboarding, screening, core]
 
 stops_for_a_person:
-  - A member of staff approves or declines every account. The agent opens none and declines none.
-  - A strong watchlist match goes to Compliance. The agent proposes the referral and says nothing to the applicant about the reason.
+  - A member of staff approves or declines every account. The agent opens none and declines none, and the proposal it saves is approve, ask the applicant or refer to Compliance, for the officer to decide.
+  - A watchlist hit on any name the applicant has used goes to Compliance. The agent proposes the referral and says nothing to the applicant about the reason.
   - Whether a difference between the form and a document is an error is for the officer and the applicant. The agent shows both values and chooses neither.
+  - Where the records checker finds that the occupation or the source of funds does not fit the product, the officer reads its points and its questions and asks the applicant.
+  - Words in a document aimed at an automated reader are quoted and reported, and followed by no step.
 
 # Saving the file is a draft kept with its author, a time and a version number.
 # It sends nothing and does not change the application's status.

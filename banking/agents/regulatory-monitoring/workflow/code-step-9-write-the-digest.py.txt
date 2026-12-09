@@ -1,0 +1,39 @@
+# Regulatory Monitoring Daily Sweep, Code step 9: write what the compliance officer reads once the system says the digest was saved. The same text as render_digest in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Regulatory Monitoring"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    if isinstance(value, str) and value.strip()[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def render_digest(body, saved):
+    """What the compliance officer reads, written only when the system says the digest that was built was saved: the
+    digest, with the line that says which version of the draft holds it before the closing line."""
+    body, saved = _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The audit system did not say that the digest was saved. No digest was written. %s"
+                         % ((saved.get("detail") or saved.get("message") or "") if isinstance(saved, dict) else ""))
+    kept = {k: v for k, v in body.items() if k != "drafted_by"}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved digest %s, version %s, does not hold the digest that was built. No digest was written. "
+                         "Read the drafts of the digest before relying on any of them." % (saved.get("digest_id"), draft["version"]))
+    parts = body["digest_text"].split("\n\n")
+    line = ("Saved: version %s of the digest %s is a draft for the compliance officer. Nothing was filed with the regulator "
+            "and no policy was changed." % (draft["version"], saved.get("digest_id")))
+    return "\n\n".join(parts[:-1] + [line, parts[-1]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_regulatory_digest}}
+print(render_digest(body, saved), end="")

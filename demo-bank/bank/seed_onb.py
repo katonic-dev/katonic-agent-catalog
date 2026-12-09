@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_base import COUNTRIES, d_ago
+from .seed_onb_text import DEFAULT_SCAN, bill_text, card_text, new_applications
 
 MAX_ADDRESS_AGE_DAYS = 90
 OWNERSHIP_THRESHOLD_PCT = 25
@@ -143,16 +144,21 @@ def _doc(app_id, n, doc_type, title, received, text, document_date, prefix="OND"
 
 # ------------------------------------------------------------------ applications
 
-def _individual(today, app_id, ago, form, id_text_args, addr_args):
+def _individual(today, app_id, ago, form, id_text_args, addr_args, former_name="", scan_note=DEFAULT_SCAN):
+    """An application from an individual with its identity card and proof of address. Each document has the branch
+    scanner's extract (text) and the document as it reads (document_text), written from the same facts."""
     app = {"application_id": app_id, "kind": "individual", "status": "received", "received": d_ago(today, ago),
            "channel": "branch", "product": "Everyday Current Account", "applicant": form["full_name"], "form": form,
            "files": [], "decision": None}
     docs = {}
-    for n, (t, title, text, dated) in enumerate([
-            ("identity_document", "National identity card (extract)", identity_text(*id_text_args), id_text_args[4]),
-            ("proof_of_address", "Proof of address (extract)", address_text(*addr_args), addr_args[4])], start=1):
+    reference = "R-%s-%s" % (app_id[4:], addr_args[4].replace("-", "")[2:])
+    for n, (t, title, text, dated, written) in enumerate([
+            ("identity_document", "National identity card (extract)", identity_text(*id_text_args), id_text_args[4],
+             card_text(*id_text_args, former_name=former_name, scan_note=scan_note)),
+            ("proof_of_address", "Proof of address (extract)", address_text(*addr_args), addr_args[4],
+             bill_text(*addr_args, reference=reference))], start=1):
         did, doc = _doc(app_id, n, t, title, d_ago(today, ago), text, dated)
-        docs[did] = doc
+        docs[did] = {**doc, "document_text": written}
     return app, docs
 
 
@@ -170,10 +176,13 @@ def _business(today, app_id, ago, form, reg_args, art_args, own_args):
     return app, docs
 
 
-def _ind_form(name, dob, nat, address, idn, occupation, employer, funds):
-    return {"full_name": name, "date_of_birth": dob, "nationality": nat, "address": address, "id_number": idn,
+def _ind_form(name, dob, nat, address, idn, occupation, employer, funds, credits=3200, other_names=None):
+    form = {"full_name": name, "date_of_birth": dob, "nationality": nat, "address": address, "id_number": idn,
             "occupation": occupation, "employer": employer, "source_of_funds": funds,
-            "expected_monthly_credits_usd": 3200}
+            "expected_monthly_credits_usd": credits}
+    if other_names is not None:
+        form["other_names"] = other_names
+    return form
 
 
 def build_onboarding(today: date) -> tuple[dict, dict]:
@@ -256,6 +265,9 @@ def build_onboarding(today: date) -> tuple[dict, dict]:
                   (co, "Nerys Hallowfield", "director", d_ago(today, 6),
                    [("Nerys Hallowfield", "person", "Meridia", 70), ("Garrick Oldacre", "person", "Meridia", 30)],
                    "There are no other holders.")))
+    # ONB-1007 to ONB-1010: applications from individuals whose right answer rests on a reading (seed_onb_text)
+    for pair in new_applications(today, _individual, _ind_form):
+        put(pair)
     return apps, docs
 
 
