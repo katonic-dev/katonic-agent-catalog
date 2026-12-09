@@ -15,7 +15,7 @@ from .seed_funds import build_funds
 from .seed_itops import build_itops
 from .seed_legacy import build_legacy
 from .seed_research import build_research
-from .seed_cmp import PROCEDURE, align_accounts, build_complaints
+from .seed_cmp import PROCEDURE, add_complaints_for_a_reader, align_accounts, build_complaints
 from .seed_col import RULES as CONDUCT_RULES, add_loans, build_calls
 from .seed_fraud import build_fraud
 from .seed_lend import POLICY, build_applications, build_approved_loan
@@ -50,6 +50,7 @@ def build_all(today: date) -> dict:
     add_loans(loans, exposure, today)
     complaints = build_complaints(today, customers, accounts, tb, cards, applications, app_docs)
     align_accounts(tb, accounts, today)
+    add_complaints_for_a_reader(today, customers, accounts, tb, complaints)
     onb_apps, onb_docs = build_onboarding(today)
     kyc_reviews, kyc_docs = build_reviews(customers, today)
     finalise_balances(accounts, tb.rows, rng)
