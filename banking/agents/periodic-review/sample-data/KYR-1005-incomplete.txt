@@ -1,0 +1,68 @@
+Simulated periodic review. Meridian Trust Bank, every customer, document and figure here are simulated.
+
+Review: KYR-1005
+Customer: Ilvane Marrowick (CUS-1001)
+Kind: individual
+Last review: 2025-11-21
+Risk rating held: standard
+
+Profile the bank holds:
+Name: Ilvane Marrowick
+Date of birth: 1984-03-12
+Nationality: Meridia
+Address: 14 Lantern Row, Port Ilvane, Meridia
+Identity number: MID-926919
+Occupation: Print finisher
+Employer: Brindle and Marsh Printers
+Source of funds: Salary
+
+Activity on file: Salary from Brindle and Marsh Printers, about USD 3,400.00 a month. Written on file at the review of 2025-11-21.
+
+The bank's rating rule:
+- The rating proposed after a review is the highest of the rating held and each rating the facts below call for. A review never lowers a rating: a lower rating is for a person to decide.
+- High: the customer, or an owner, whose country, nationality or address is in a country on the bank's higher-risk list. That person also needs enhanced checks, which a person carries out.
+- High: an occupation, or for a business a main activity, in a higher-risk category: dealing in precious metals, precious stones, bullion or jewellery; money transfer or currency exchange; a casino, gambling or betting; dealing in arms.
+- Medium: a customer whose home address is outside Meridia, in a country that is not on the higher-risk list.
+- Medium: credits to the customer's accounts that average more than 3 times the monthly credits on file, over the last three full months.
+- A change of rating needs the approval of a named person before the review is completed.
+
+==== KYA-1005: account activity summary
+
+Totals of the credits and the debits of the customer's accounts at the bank, month by month, as the core ledger holds them. The largest credits of the last three months are listed with the payer's name and the reference the payment carried. The summary gives no reason for any payment.
+
+Month    Credits (USD)  Credits  Debits (USD)
+2025-11      3,332.00        2      3,160.74
+2025-12      3,400.00        2      3,098.76
+2026-01      3,434.00        2      3,193.62
+2026-02      3,264.00        2      3,126.59
+2026-03      3,536.00        2      3,067.14
+2026-04      3,366.00        2      3,130.38
+2026-05      3,468.00        2      3,098.76
+2026-06      3,332.00        2      3,098.76
+2026-07      3,434.00        2      3,193.62
+2026-08     38,400.00        4      3,035.52
+2026-09     41,250.00        4      3,288.48
+2026-10     44,900.00        4      3,130.38
+
+Largest credits of the last three months:
+2026-10-18  USD 41,500.00  Halden Marine Brokers, Duskmere, Rovaland  SALE PROCEEDS 3
+2026-09-18  USD 37,850.00  Halden Marine Brokers, Duskmere, Rovaland  SALE PROCEEDS 2
+2026-08-18  USD 35,000.00  Halden Marine Brokers, Duskmere, Rovaland  SALE PROCEEDS 1
+
+==== Contact notes
+CNT-5310, 2026-08-11, call: Customer called to say that large payments from abroad will arrive in the coming months. He said the payments are his share of the sale of his late father's boatyard in Duskmere, Rovaland, and asked the bank not to treat them as unusual. No document was offered or asked for.
+
+==== KYD-1005-01: Proof of address (extract)
+
+PROOF OF ADDRESS (text extract of a water bill)
+Provider: Port Ilvane Water Company (simulated)
+Account holder: Ilvane Marrowick
+Supply address: 14 Lantern Row, Port Ilvane, Meridia
+Document date: 2026-11-05
+Period covered: 2026-10-06 to 2026-11-05
+Amount for the period: USD 31.70
+Payment status: paid by direct debit.
+The document is addressed to the account holder by name at the address above. The name, the address and the date are printed in the header of the first page, and the provider's reference number is printed in the footer.
+Scan quality: one page, complete, no cropping. The text was read automatically. The reader does not judge how old the document is. The document date above is the date to use when the bank checks its age.
+The provider's name and logo are printed at the top of the page and the document carries a reference number. The page was scanned in colour at normal resolution, and every line of the address could be read without difficulty.
+Received with the application at the account opening desk. The original was shown to the officer and returned.

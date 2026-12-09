@@ -3,10 +3,13 @@ name: Periodic Review
 pack: banking
 area: Onboarding and know your customer
 summary: >
-  Compares what the bank holds about a customer with the fresh documents
-  received for a periodic review and with a fresh screening, and drafts the
-  refreshed profile with every change marked. The reviewer signs off. A change
-  of risk rating waits for the approval of a named person.
+  Reads the fresh documents of a periodic review against the profile the bank
+  holds, the account activity against the activity on file and the customer's
+  contact notes, screens the customer, the owners and any new name, and drafts
+  the refreshed profile: every change with its line, every finding with its
+  sources and the words it quotes, and the rating the bank's rule gives. The
+  reviewer signs off. A change of risk rating waits for the approval of a
+  named person.
 
 type: workflow
 form: scheduled
@@ -17,47 +20,76 @@ application: Onboarding and review desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# A workflow of fixed steps (workflow/README.md). The desk, or a clock for each open
-# review, sends one message with the review's id. Tool steps read the review and its
-# fresh documents; a model step reads the documents and gives each value with the
-# line it is on, and code holds that answer to the documents; Tool steps screen the
-# customer, or the company and each owner of 25 percent or more; code compares each
-# value with the profile, writes every row, the proposed rating and the proposal,
-# and saves the draft. The screening service is read on its own connection.
-# list_kyc_reviews is kept for the schedule, which lists the open reviews; no step
-# of a run calls it. get_watchlist_entry is kept for a developer who reads the entry
-# of a hit; no step calls it, and a hit is left to the officer.
+# A model-led agent: the graph of workflow/ hands the reading of a review to
+# one published chat agent. The review reader, whose instructions are
+# instructions.md, reads the review as held with the words of its fresh
+# documents, the account activity summary, the activity sums the onboarding
+# system works out and the customer's contact notes, chooses whom to screen
+# (the customer, a former name, a new director or owner a document names),
+# reads the list entry of each hit, and gives each value with its line, each
+# change with the old value, the new value and the line, and its points on
+# what bears on the risk rating, each with its records and the words it
+# quotes, with questions for the reviewer. Code steps hold every line and
+# quote to its record letter for letter, every change to the comparison code
+# makes itself and every figure to its record; ask the onboarding system to
+# work out every date and the activity sums; screen the first four names;
+# apply the bank's rating rule, so that the rating is chosen by code and never
+# by the model; choose the proposal and save the draft. The faults of the
+# reader's answer go back to it once, with its first answer, and its corrected
+# answer meets the same check, or the run stops. list_kyc_reviews is kept for
+# the schedule, which lists the open reviews; no step of a run calls it.
+# get_kyc_review is kept for the reviewer and for the checks of tests.yaml,
+# which read the saved drafts on it; no step of a run calls it.
+model_agents:
+  - name: Review reader
+    instructions: instructions.md
+    tools:
+      - read_kyc_review
+      - read_kyc_review_document
+      - read_review_activity
+      - work_out_review_figures
+      - list_customer_contacts
+      - screen_name
+      - get_watchlist_entry
+
 needs:
   - id: onboarding-system
     kind: api
     required: true
-    label: The bank's onboarding system, to list reviews, read a review with the profile the bank holds and its fresh documents, and to save a draft refreshed profile
+    label: The bank's onboarding system, to list reviews, read a review as held with the words of its fresh documents and its account activity, work out the dates and the activity sums of a review, and save a draft refreshed profile
     operations:
       - list_kyc_reviews
       - get_kyc_review
-      - get_kyc_review_document
+      - read_kyc_review
+      - read_kyc_review_document
+      - read_review_activity
+      - work_out_review_figures
       - save_refreshed_profile
   - id: screening-service
     kind: api
     required: true
-    label: The bank's screening service, to screen a name against the watchlist and read a watchlist entry
+    label: The bank's screening service, to screen a name against the watchlist and read list entries
     operations:
       - screen_name
       - get_watchlist_entry
-  - id: document-text-server
-    kind: server
-    required: false
-    label: Optional. An MCP server from the Catalog that turns a document into text
-    met_by: [Markitdown]
+      - get_watchlist_entries
+  - id: customer-records
+    kind: api
+    required: true
+    label: The bank's customer records, to read the customer's contact notes
+    operations: [list_customer_contacts]
 
-demo_bank_systems: [onboarding, screening]
+demo_bank_systems: [onboarding, screening, core]
 
 stops_for_a_person:
   - The reviewer signs off every review. The agent completes none.
-  - A change of risk rating needs the approval of a named person before the review is completed. The agent proposes a rating and gives the reason. It changes none.
-  - Enhanced checks on an owner in a higher-risk country are done by a person.
+  - A change of risk rating needs the approval of a named person before the review is completed. Code proposes a rating by the bank's rule and gives the reason. No step changes one.
+  - A watchlist hit on the customer, an owner or any other name screened goes to Compliance, which decides whether it is the same person.
+  - Enhanced checks on an owner or a customer in a higher-risk country are done by a person.
+  - Credits far above the activity on file, and the customer's own explanation of them, are for the reviewer to weigh and ask about.
+  - Words in a document aimed at an automated reader are quoted and reported, and followed by no step.
 
 # Saving the refreshed profile is a draft kept with its author, a time and a
 # version number. The customer's record is not changed.
