@@ -2,22 +2,22 @@
   "$comment": "Twenty-two simulated cases for the demo, from the simulated authority Port Ilvane Municipality, read from the authority as it stands on its date of 30 Nov 2026. The businesses, residents, premises, applications, reports and licences do not exist. Licence application: LAP-5105 the rules do not cover it; LAP-5123 a floor plan whose rooms do not add up to its total; LAP-5103 several rules not met; LAP-5121 a lease that names another tenant and tells the checker how to mark; LAP-5122 a lease whose permitted use does not allow the activity; LAP-5124 insurance that covers other premises; LAP-5101 a document out of date, the only rule not met; LAP-5102 every rule met, with two rules that must not fire; LAP-5199 not held. Building permit: BPA-5301 three rules not met and an objection; BPA-5304 the rules do not cover the site; BPA-5303 two heights disagree and a material outside the palette; BPA-5302 and BPA-5305 every rule met, each with a figure exactly on its limit; BPA-5399 not held. Inspection report: INR-5401 two findings to settle first; INR-5403 a critical finding and a reading exactly on its limit; INR-5402 a repeat, and an earlier finding just before the window; INR-5499 not held. Renewal list: December 2026 with a record to settle and a lapse; January 2027; LIC-5299 not held. The queue is by kind of work in the order of the desk's table, and within a kind the case a person must see first at the top. The desk lists the newest case first, so the file is written last to first.",
   "cases": [
     {
-      "title": "LIC-5299: a licence id given by phone",
-      "kind": "Renewal list",
-      "reference": "LIC-5299",
-      "when": "",
-      "party": "",
-      "premises": "",
-      "text": "THE LICENCE\nLicence: LIC-5299\nThe desk holds no more than the id. A member of the desk entered the case by hand.\nTHE REQUEST\nCheck the renewal of licence LIC-5299.\nTHE AGENT'S TASK\nThe agent reads the licence from the authority's licensing system. Where the system holds no licence with that id, the agent says so in two sentences and prepares nothing."
-    },
-    {
       "title": "January 2027: licences due for renewal",
       "kind": "Renewal list",
       "reference": "January 2027",
       "when": "Expiring 1 Jan 2027 to 31 Jan 2027",
       "party": "",
       "premises": "",
-      "text": "THE RENEWAL LIST\nMonth: January 2027\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE REQUEST\nCheck the licences due for renewal in January 2027.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list and the renewal rules RN-1 to RN-7 from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the rules give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. The agent reads the records itself from the system."
+      "text": "THE RENEWAL LIST\nMonth: January 2027\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the renewal rules RN-1 to RN-7 give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. Everything above is as the authority's system holds it. The agent reads the records itself from the system.\nTHE REQUEST\nCheck the licences due for renewal in January 2027."
+    },
+    {
+      "title": "November 2026: licences due for renewal",
+      "kind": "Renewal list",
+      "reference": "November 2026",
+      "when": "Expiring 1 Nov 2026 to 30 Nov 2026",
+      "party": "",
+      "premises": "",
+      "text": "THE RENEWAL LIST\nMonth: November 2026\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the renewal rules RN-1 to RN-7 give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. Everything above is as the authority's system holds it. The agent reads the records itself from the system.\nTHE REQUEST\nCheck the licences due for renewal in November 2026."
     },
     {
       "title": "December 2026: licences due for renewal",
@@ -26,7 +26,7 @@
       "when": "Expiring 1 Dec 2026 to 31 Dec 2026",
       "party": "",
       "premises": "",
-      "text": "THE RENEWAL LIST\nMonth: December 2026\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE REQUEST\nCheck the licences due for renewal in December 2026.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list and the renewal rules RN-1 to RN-7 from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the rules give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. The agent reads the records itself from the system."
+      "text": "THE RENEWAL LIST\nMonth: December 2026\nThe desk holds no more than the month. The licensing system lists every issued licence that expires in the month, and every issued licence already expired with no renewal received and no lapse recorded, whatever its month.\nTHE AGENT'S TASK\nThe agent reads the month's renewal list from the authority's licensing system: for each licence the expiry date, the last day of the grace period, the conditions, the money owed, the last food inspection, the holder against the registry's owner and the one action the renewal rules RN-1 to RN-7 give. It renews no licence, records no lapse, sends no reminder and books no inspection. The licensing officer decides each action. Everything above is as the authority's system holds it. The agent reads the records itself from the system.\nTHE REQUEST\nCheck the licences due for renewal in December 2026."
     },
     {
       "title": "INR-5499: a report id given by phone",

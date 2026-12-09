@@ -10,10 +10,11 @@ hold them to the authority at its date 2026-11-30 and to the agent folders:
 - every demo case has one canned reply and every canned reply has a case;
 - every mark a canned reply uses is a mark of the desk's settings, its proposal is one a decision of its kind offers,
   and a card it writes is one the settings name;
-- for each agent rebuilt as a model-led workflow, each case ends with the message the agent's workflow.yaml builds,
-  and the workflow's own first step finds the case's id, and no other, in what the desk sends;
-- for each other agent, now also a workflow, the case holds the message its workflow.yaml builds and the workflow's
-  first step finds the case's id in what the desk sends. The renewal cases are expected to fail this, and say why.
+- for each agent whose desk kind is written for its workflow, each case ends with the message the agent's
+  workflow.yaml builds, and the workflow's own first step finds the case's id or month, and no other, in what the desk
+  sends: the kind's instruction and the case's fields, as the engine puts them together;
+- for each other agent, also a workflow, the case holds the message its workflow.yaml builds and the workflow's first
+  step finds the case's id in what the desk sends.
 
 The engine reads a table by its header row: the mark sits in the column named "Mark", or in the sixth column.
 No model runs here. The module is skipped when the desk folders are not next to this copy of the authority.
@@ -58,6 +59,7 @@ WORKFLOWS = {
     "business-licence-application-check": "find_application_id",
     "grant-application-screening": "find_application_id",
     "information-request-review": "find_request_id",
+    "licence-renewal-and-lapse-check": "find_month",
 }
 MONTH = re.compile(r"^(January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$")
 STAND_IN = "This reply comes from the stand-in"
@@ -110,6 +112,17 @@ def kind_settings(config: dict, kind: str) -> dict:
     return config["routing"]["kinds"][kind]
 
 
+def sent_by_desk(config: dict, case: dict) -> str:
+    """What the desk sends the agent for a first draft: the kind's instruction, then every field of the case the desk
+    holds, by its label, and the case's text last (katonic-case-desk, lib/cases.js, draftPrompt and caseText)."""
+    lines = [kind_settings(config, case["kind"])["instruction"], "", "THE CASE"]
+    for field in config["intake"]["fields"]:
+        if field["key"] != "text" and (field.get("required") or case.get(field["key"])):
+            lines.append("%s: %s" % (field["label"], case.get(field["key"], "")))
+    lines += ["", "%s:" % [f for f in config["intake"]["fields"] if f["key"] == "text"][0]["label"], case["text"]]
+    return "\n".join(lines)
+
+
 @pytest.fixture(scope="module")
 def authority():
     from fastapi.testclient import TestClient
@@ -146,6 +159,8 @@ def test_every_case_names_a_record_the_authority_holds_or_shows_one_it_does_not(
     reference = case["reference"]
     if MONTH.match(reference):
         assert case["kind"] == "Renewal list"
+        listing = authority.get("/licensing/licence-renewals", params={"month": reference}, headers=H)
+        assert listing.status_code == 200 and listing.json()["items"], (reference, listing.text)
         return
     path = KINDS[case["kind"]][1].format(reference)
     code = authority.get(path, headers=H).status_code
@@ -200,9 +215,9 @@ def test_a_case_of_a_rebuilt_agent_ends_with_the_message_its_workflow_builds(ste
     reply = reply_of(desk, case)
     assert is_not_held(reply) or STAND_IN in reply
     if agent in steps:
-        config = load(desk, "desk.config.json")
-        sent = kind_settings(config, case["kind"])["instruction"] + "\n\n" + case["title"] + "\n" + case["text"]
+        sent = sent_by_desk(load(desk, "desk.config.json"), case)
         assert getattr(steps[agent], WORKFLOWS[agent])(sent) == case["reference"]
+
 
 
 # The kinds whose cases and settings were written before their agents became workflows: their cases carry the message
@@ -211,35 +226,21 @@ def test_a_case_of_a_rebuilt_agent_ends_with_the_message_its_workflow_builds(ste
 EARLIER = {
     "building-permit-review": "find_application_id",
     "inspection-report-review": "find_report_id",
-    "licence-renewal-and-lapse-check": "find_month",
     "tender-evaluation-support": "find_tender_id",
     "supplier-due-diligence": "find_case",
 }
-RENEWAL_STOPS = ("The renewal workflow reads one month from the whole message and stops on a licence id: the Renewal list "
-                 "instruction and cases name other months, and LIC-5299 is a licence id")
 
 
-def earlier_cases():
-    for param in CASES:
-        desk, case = param.values
-        agent = KINDS[case["kind"]][0]
-        if agent in EARLIER:
-            marks = [pytest.mark.xfail(reason=RENEWAL_STOPS, strict=True)] if agent == "licence-renewal-and-lapse-check" else []
-            yield pytest.param(desk, case, id=param.id, marks=marks)
-
-
-@pytest.mark.parametrize("desk, case", list(earlier_cases()))
+@pytest.mark.parametrize("desk, case", [c for c in CASES if KINDS[c.values[1]["kind"]][0] in EARLIER])
 def test_a_case_of_an_earlier_agent_holds_the_message_its_workflow_builds_and_reads(desk, case):
     from test_workflow_steps import step
     agent = KINDS[case["kind"]][0]
     built = yaml.safe_load((AGENTS / agent / "workflow.yaml").read_text(encoding="utf-8"))
-    pattern = "^" + re.sub(r"\\{\\{[a-z_]+\\}\\}", "(.+?)", re.escape(built["message"])) + "$"
+    pattern = "^" + re.sub(r"\\\{\\\{[a-z_]+\\\}\\\}", "(.+?)", re.escape(built["message"])) + "$"
     lines = [m for m in (re.match(pattern, line) for line in case["text"].splitlines()) if m]
     assert any(case["reference"] in m.groups() for m in lines), built["message"]
-    config = load(desk, "desk.config.json")
-    sent = kind_settings(config, case["kind"])["instruction"] + "\n\n" + case["title"] + "\n" + case["text"]
     try:
-        found = getattr(step(agent), EARLIER[agent])(sent)
+        found = getattr(step(agent), EARLIER[agent])(sent_by_desk(load(desk, "desk.config.json"), case))
     except SystemExit as stop:
         pytest.fail(str(stop))
     assert case["reference"] in (found.values() if isinstance(found, dict) else [found])
