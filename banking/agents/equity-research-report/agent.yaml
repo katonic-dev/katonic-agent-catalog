@@ -17,12 +17,14 @@ started_by: An analyst's request, naming a company, the period and what the repo
 meets_people_through: application
 application: Research desk
 
-# The agent plans its own reading: the company list, the company's filings,
-# each filing in full, the share prices around the results, and the
-# consensus estimates. It stops when the draft is complete, or when it has
-# shown what it could not find. The desk sends one message and reads one
-# reply, so this guide builds it as one chat agent. It is not given a loop
-# that runs without end: it reads each source once and then writes.
+# The agent plans its own reading: it starts from the company's record and
+# its list of filings, chooses which filings to read in full, and reads
+# further when a filing restates or moves a figure of another, or points to
+# one. It reads the share prices around the results and the consensus, and
+# takes every ratio from the research system. It stops when the draft is
+# complete, or when it has shown what it could not find. The desk sends one
+# message and reads one reply, so this guide builds it as one chat agent. It
+# is not given a loop that runs without end: it reads no filing twice.
 platform:
   kind: chat
   tier: reasoning
@@ -31,13 +33,14 @@ needs:
   - id: research-data
     kind: api
     required: true
-    label: The bank's research data, to list the companies, read their filings, prices and consensus estimates, and to save a draft report
+    label: The bank's research data, to list the companies, read their filings, prices and consensus estimates, work out their ratios, and to save a draft report
     operations:
       - list_research_companies
       - list_company_filings
       - get_company_filing
       - get_price_history
       - get_consensus_estimates
+      - work_out_research_ratios
       - save_research_report
   - id: web-search-server
     kind: server
@@ -52,7 +55,10 @@ stops_for_a_person:
   - Every difference between two sources, every restated figure and every figure it could not find is for the analyst to weigh.
 
 # Saving a research report is a draft kept with its author, a time and a
-# version number. Nothing is published.
+# version number. Nothing is published. The research system refuses a draft
+# whose figure differs from its filing, the ratios, the consensus or the
+# prices, or whose quote is not in its filing letter for letter. Working out
+# the ratios only reads, so it is not listed here.
 changes:
   - {tool: save_research_report, waits_for_approval: false}
 

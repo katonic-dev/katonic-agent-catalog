@@ -73,7 +73,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 95
+    assert len(seen) == len(set(seen)) == 97
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
