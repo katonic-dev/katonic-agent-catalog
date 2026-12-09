@@ -58,7 +58,8 @@ def test_operation_ids_per_new_system_and_total(client):
                           "save_fraud_case_summary", "decide_fraud_case"},
                 "recon": {"list_reconciliation_breaks", "get_reconciliation_break", "get_reconciliation_rule",
                           "propose_break_resolution", "post_break_resolution", "get_ledger_entry", "get_statement_entry",
-                          "search_ledger_entries", "search_statement_entries"},
+                          "search_ledger_entries", "search_statement_entries", "read_reconciliation_break",
+                          "work_out_entry_sums"},
                 "news": {"search_news", "get_news_article", "save_media_screening_summary"}}
     seen = []
     for s in ["core", "cards", "screening", "aml", "payments", "lending", *NEW]:
@@ -70,7 +71,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 80
+    assert len(seen) == len(set(seen)) == 85
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -108,7 +109,7 @@ def test_new_data_links_to_existing_records(store):
         for eid in ids:
             e = d["recon_ledger"].get(eid) or d["recon_statement"][eid]
             assert e["account_id"] == b["account_id"]
-    assert store.counts()["open_fraud_cases"] == 4 and store.counts()["open_reconciliation_breaks"] == 5
+    assert store.counts()["open_fraud_cases"] == 4 and store.counts()["open_reconciliation_breaks"] == 10
     assert store.counts()["news_articles"] == 25 and store.counts()["regulator_publications"] == 6
 
 
@@ -276,11 +277,11 @@ def test_recon_break_5_cannot_be_resolved(client):
 
 
 def test_recon_list_filters_and_rules(client):
-    assert get(client, "/recon/breaks")["count"] == 6
+    assert get(client, "/recon/breaks")["count"] == 11
     openb = get(client, "/recon/breaks?status=open")
-    assert openb["count"] == 5 and openb["items"][0]["age_days"] >= openb["items"][-1]["age_days"]
+    assert openb["count"] == 10 and openb["items"][0]["age_days"] >= openb["items"][-1]["age_days"]
     assert [x["break_id"] for x in get(client, "/recon/breaks?status=resolved")["items"]] == ["BRK-3901"]
-    assert {x["break_id"] for x in get(client, "/recon/breaks?account=NOS-QNMK-01")["items"]} == {"BRK-4002", "BRK-4005"}
+    assert {x["break_id"] for x in get(client, "/recon/breaks?account=NOS-QNMK-01")["items"]} == {"BRK-4002", "BRK-4005", "BRK-4008"}
     assert len({get(client, f"/recon/rules/RECON-RULE-00{n}")["rule_id"] for n in range(1, 6)}) == 5
     assert client.get("/recon/rules/RECON-RULE-099", headers=H).status_code == 404
     assert client.get("/recon/breaks/BRK-0", headers=H).status_code == 404
@@ -319,7 +320,7 @@ def test_recon_post_needs_a_proposal_and_an_approver_and_refuses_twice(client, s
     again = client.post("/recon/breaks/BRK-4001/post", json={"approved_by": "P"}, headers=H)
     assert again.status_code == 409 and "already resolved" in again.json()["detail"]
     assert client.post("/recon/breaks/BRK-4001/proposal", json=proposal(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_reconciliation_breaks"] == 4
+    assert get(client, "/admin/state")["counts"]["open_reconciliation_breaks"] == 9
 
 
 def test_recon_one_to_many_adjustment_and_reversal(client, store):
@@ -603,7 +604,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(date.fromisoformat(TODAY))
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_fraud_cases"] == 4 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 5
+    assert counts["open_fraud_cases"] == 4 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 10
     assert len(feed_items(client)[2]) == 6
 
 

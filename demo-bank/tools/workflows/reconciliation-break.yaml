@@ -5,8 +5,10 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments. Three Tool steps call search_ledger_entries, each with its own
-# arguments, so a Tool step's id names what it searches and not the tool.
+# $n_<step>.json.<field> in a Tool step's arguments. Three Tool steps call search_ledger_entries and two call
+# work_out_entry_sums, each with its own arguments, so a Tool step's id names what it does and not the tool. An agent
+# step hands the reading to the published chat agent whose instructions are the folder's instructions.md; a Code step
+# reads its reply as $n_<step>.text.
 
 name: Reconciliation Break
 connection: recon
@@ -43,26 +45,111 @@ nodes:
   - id: n_search_ledger_by_amount
     kind: tool
     title: Search the ledger for the amount
+    tool: search_ledger_entries
     args: {amount_from: $n_plan_the_checks.json.amount, amount_to: $n_plan_the_checks.json.amount}
   - id: n_search_statement_by_amount
     kind: tool
     title: Search the statement for the amount
+    tool: search_statement_entries
     args: {amount_from: $n_plan_the_checks.json.amount, amount_to: $n_plan_the_checks.json.amount}
   - id: n_search_ledger_by_dates
     kind: tool
     title: Search the account's ledger around the value date
+    tool: search_ledger_entries
     args: {account: $n_plan_the_checks.json.account, date_from: $n_plan_the_checks.json.date_from,
            date_to: $n_plan_the_checks.json.date_to}
   - id: n_search_ledger_by_reference
     kind: tool
     title: Search the ledger for the reference
+    tool: search_ledger_entries
     args: {reference: $n_plan_the_checks.json.reference}
+  - id: n_break_investigator
+    kind: agent
+    title: Break investigator
+    display_name: Break investigator
+    message: Investigate reconciliation break $n_find_the_break.result.
+    timeout_s: 240
+  - id: n_name_the_first_entries
+    kind: code
+    title: Name the entries of the first answer
+    file: code-step-3-name-the-entries-of-the-first-answer.py.txt
+    does: print the entries the first answer's explanation takes together, and the other entries it cites
+    runs: [answer_ids]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      answer = r'''$n_break_investigator.text'''
+      print(json.dumps(answer_ids(answer, case)), end="")
+  - id: n_work_out_the_first_sums
+    kind: tool
+    title: Work out the sums of the first answer
+    tool: work_out_entry_sums
+    args: {break_id: $n_find_the_break.result, entry_ids: $n_name_the_first_entries.json.entry_ids,
+           other_ids: $n_name_the_first_entries.json.other_ids}
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-4-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      by_ledger_amount = {{n_search_ledger_by_amount}}
+      by_statement_amount = {{n_search_statement_by_amount}}
+      by_dates = {{n_search_ledger_by_dates}}
+      by_reference = {{n_search_ledger_by_reference}}
+      sums = {{n_work_out_the_first_sums}}
+      answer = r'''$n_break_investigator.text'''
+      print(json.dumps(first_check(answer, case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums,
+                                   "$n_find_the_break.result")), end="")
+  - id: n_break_investigator_second_reading
+    kind: agent
+    title: Break investigator, second reading
+    display_name: Break investigator
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_name_the_entries
+    kind: code
+    title: Name the entries of the answer
+    file: code-step-5-name-the-entries-of-the-answer.py.txt
+    does: print the entries of the answer the rest of the graph uses, the first where it passed, else the second
+    runs: [chosen_ids]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      first = r'''$n_break_investigator.text'''
+      second = r'''$n_break_investigator_second_reading.text'''
+      result = r'''$n_check_the_first_answer.result'''
+      print(json.dumps(chosen_ids(first, second, result, case)), end="")
+  - id: n_work_out_the_sums
+    kind: tool
+    title: Work out the sums of the answer
+    tool: work_out_entry_sums
+    args: {break_id: $n_find_the_break.result, entry_ids: $n_name_the_entries.json.entry_ids,
+           other_ids: $n_name_the_entries.json.other_ids}
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-6-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      case = {{n_get_reconciliation_break}}
+      by_ledger_amount = {{n_search_ledger_by_amount}}
+      by_statement_amount = {{n_search_statement_by_amount}}
+      by_dates = {{n_search_ledger_by_dates}}
+      by_reference = {{n_search_ledger_by_reference}}
+      first_sums = {{n_work_out_the_first_sums}}
+      sums = {{n_work_out_the_sums}}
+      first = r'''$n_break_investigator.text'''
+      second = r'''$n_break_investigator_second_reading.text'''
+      checked = final_answer(first, second, case, by_ledger_amount, by_statement_amount, by_dates, by_reference,
+                             first_sums, sums, "$n_find_the_break.result")
+      print(json.dumps(checked_summary(checked)), end="")
   - id: n_build_the_proposal
     kind: code
     title: Build the proposal
-    file: code-step-3-build-the-proposal.py.txt
-    does: hold the rule and the searches to the break and print every field of the save
-    runs: [save_body]
+    file: code-step-7-build-the-proposal.py.txt
+    does: take the same checked answer again, hold the rule and the searches to the break and print every field of the save
+    runs: [final_answer, save_body]
     tail: |
       case = {{n_get_reconciliation_break}}
       rule = {{n_get_reconciliation_rule}}
@@ -70,7 +157,13 @@ nodes:
       by_statement_amount = {{n_search_statement_by_amount}}
       by_dates = {{n_search_ledger_by_dates}}
       by_reference = {{n_search_ledger_by_reference}}
-      print(json.dumps(save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference)), end="")
+      first_sums = {{n_work_out_the_first_sums}}
+      sums = {{n_work_out_the_sums}}
+      first = r'''$n_break_investigator.text'''
+      second = r'''$n_break_investigator_second_reading.text'''
+      checked = final_answer(first, second, case, by_ledger_amount, by_statement_amount, by_dates, by_reference,
+                             first_sums, sums, "$n_find_the_break.result")
+      print(json.dumps(save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference, checked, sums)), end="")
   - id: n_propose_break_resolution
     kind: tool
     title: Save the draft
@@ -81,19 +174,16 @@ nodes:
            adjusting_credit_account: $n_build_the_proposal.json.adjusting_credit_account,
            adjusting_amount: $n_build_the_proposal.json.adjusting_amount, evidence: $n_build_the_proposal.json.evidence,
            rule_relied_on: $n_build_the_proposal.json.rule_relied_on, explanation: $n_build_the_proposal.json.explanation,
+           findings: $n_build_the_proposal.json.findings, sums: $n_build_the_proposal.json.sums,
            drafted_by: $n_build_the_proposal.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-8-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       case = {{n_get_reconciliation_break}}
-      rule = {{n_get_reconciliation_rule}}
-      by_ledger_amount = {{n_search_ledger_by_amount}}
-      by_statement_amount = {{n_search_statement_by_amount}}
-      by_dates = {{n_search_ledger_by_dates}}
-      by_reference = {{n_search_ledger_by_reference}}
+      body = json.loads(r'''$n_build_the_proposal.result''')
       saved = {{n_propose_break_resolution}}
-      print(render_reply(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference, saved), end="")
+      print(render_reply(case, body, saved), end="")
