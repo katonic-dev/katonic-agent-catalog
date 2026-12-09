@@ -1,15 +1,15 @@
 # Customer Onboarding, Code step 1: the one application id in the message. The same text as find_application_id in step.py.
 import re
-from datetime import date
 
 APPLICATION_ID = r"\bONB-\d{4}\b"
-NOTHING = "Nothing was checked or saved."
+NOTHING = "Nothing was saved."
 
 
 def find_application_id(message):
-    """The one application id the message names. The same id given twice is one id. No id, or two different ids,
-    stops the run."""
-    found = sorted(set(re.findall(APPLICATION_ID, message or "")))
+    """The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the desk's message or the published form as JSON. A document id (OND-1001-01) is
+    not an application id. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or ""), re.I)})
     if len(found) != 1:
         raise SystemExit("The message must name one account opening application by its id, for example ONB-1001. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))

@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
+from . import onboarding_reads
 
 KEY = "onboarding"
 TITLE = "Onboarding and customer reviews"
@@ -20,6 +21,8 @@ class Detail(BaseModel):
     field: str = Field(..., description="The field read from a document, for example full_name or date_of_birth.")
     value: str = Field(..., description="The value as written in the document.")
     source_document_id: str = Field(..., description="The document it was read from, for example OND-1001-01.")
+    line: str = Field("", description="The line or sentence of the document the value was read from, copied exactly. "
+                                      "Leave empty when it is not given.")
 
 
 class Mismatch(BaseModel):
@@ -49,6 +52,24 @@ class ChainLink(BaseModel):
     gap_note: str = Field("", description="What is missing. Never fill a gap with a guess.")
 
 
+class FileQuote(BaseModel):
+    source_id: str = Field(..., min_length=1, description="The record the words are copied from: a document of this application "
+                                                          "(for example OND-1008-03), the application itself for the words of its "
+                                                          "form (for example ONB-1008), or a watchlist entry (for example WL-9019).")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that record.")
+
+
+class FilePoint(BaseModel):
+    topic: str = Field(..., min_length=1, description="What the point is about, in plain words, for example occupation, source "
+                                                      "of funds, screening, existing customer, document or instruction.")
+    mark: str = Field("", description="The point's mark in plain words where it has one, for example fits or does not fit. "
+                                      "Leave empty when it has none.")
+    point: str = Field(..., min_length=1, description="The finding, in plain sentences.")
+    sources: list[str] = Field(default_factory=list, description="The ids of the records the point rests on.")
+    quotes: list[FileQuote] = Field(default_factory=list, description="The words the point quotes, each with the record it is "
+                                                                      "copied from. A quote that is not in its record is refused.")
+
+
 class FileDraft(BaseModel):
     details_extracted: list[Detail] = Field(default_factory=list, description="The details read from the documents.")
     mismatches: list[Mismatch] = Field(default_factory=list, description="Every difference between the form and a document.")
@@ -59,6 +80,11 @@ class FileDraft(BaseModel):
     recommendation: Literal["approve", "decline", "ask_applicant", "refer_to_compliance"] = Field(
         ..., description="approve, decline, ask_applicant, or refer_to_compliance (a strong watchlist match).")
     summary: str = Field("", description="The file in plain sentences.")
+    points: list[FilePoint] = Field(default_factory=list, description="The findings of a reading beside the fields, each with "
+                                                                      "the records it rests on and the words it quotes. Leave it "
+                                                                      "empty when the file has none.")
+    questions_for_the_officer: list[str] = Field(default_factory=list, description="Questions the onboarding officer may put "
+                                                                                   "to the applicant. Nothing is sent.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -186,8 +212,10 @@ def build(ctx: Ctx):
     @reg(app, "post", "/applications/{application_id}/file", "save_onboarding_file", "Save the file on an application (draft)",
          "Save your file on an application: the details extracted from the documents, each mismatch with the form, the screening result, for a "
          "business the ownership chain with every gap listed, the missing items and a recommendation (approve, decline, ask_applicant or "
-         "refer_to_compliance). This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. The application "
-         "stays as it is. Refused with 409 if the application is already approved or declined.")
+         "refer_to_compliance). The file may hold the points of a reading, each with its sources and the words it quotes, and questions "
+         "for the onboarding officer; a quote that is not in the document, the form or the watchlist entry it names is refused with 422 "
+         "and nothing is saved. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. The "
+         "application stays as it is. Refused with 409 if the application is already approved or declined.")
     def save_onboarding_file(body: FileDraft, application_id: str = app_p):
         a = app_or_404(application_id)
         if a["status"] in ("approved", "declined"):
@@ -197,7 +225,21 @@ def build(ctx: Ctx):
         for ref in refs:
             if ref not in docs:
                 raise not_found("document on this application", ref, "Use list_onboarding_documents to find ids.")
-        v = st.add_draft(a, "files", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
+        plain = lambda t: " ".join(str(t).split()).strip(" .,;:!?\"'")
+        held = {i: x.get("document_text") or x["text"] for i, x in docs.items()}
+        held[application_id] = " ".join(str(v) for v in a["form"].values())
+        held.update({e: " ".join(str(v) for v in w.values()) for e, w in d()["watchlist"].items()})
+        wrong = [f"{q.source_id} does not hold the words \"{plain(q.words)}\"" if q.source_id in held else
+                 f"{q.source_id} is not a document of {application_id}, the application or a watchlist entry"
+                 for p in body.points for q in p.quotes
+                 if q.source_id not in held or plain(q.words) not in " ".join(held[q.source_id].split())]
+        if wrong or any(not plain(q.words) for p in body.points for q in p.quotes):
+            raise HTTPException(422, "The file was not saved: " + ("; ".join(wrong) or "a quote is empty") + ".")
+        record = {k: val for k, val in body.model_dump().items() if k not in ("drafted_by", "points", "questions_for_the_officer")}
+        if body.points or body.questions_for_the_officer:
+            record["points"] = [p.model_dump() for p in body.points]
+            record["questions_for_the_officer"] = list(body.questions_for_the_officer)
+        v = st.add_draft(a, "files", record, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_status": a["status"], "draft": v}
 
     @reg(app, "post", "/applications/{application_id}/decision", "decide_onboarding_application", "Decide an application (change)",
@@ -301,4 +343,5 @@ def build(ctx: Ctx):
             st.save()
         return {"applied": True, "kind": "change", "review_id": review_id, "status": r["status"], "completion": r["completion"]}
 
+    onboarding_reads.register(app, ctx)
     return app

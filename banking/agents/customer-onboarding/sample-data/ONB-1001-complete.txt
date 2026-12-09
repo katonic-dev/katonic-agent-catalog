@@ -1,0 +1,59 @@
+Simulated account opening application. Meridian Trust Bank, every applicant, document and figure here are simulated.
+
+Application: ONB-1001
+Applicant: Odalys Merrowby
+Kind: individual
+Product: Everyday Current Account
+Channel: branch
+Received: 2026-11-21
+
+Form:
+Full name: Odalys Merrowby
+Date of birth: 1990-04-18
+Nationality: Meridia
+Address: 14 Wren Alley, Port Ilvane, Meridia
+Id number: MID-612045
+Occupation: Dental nurse
+Employer: Stillwater Clinic
+Source of funds: Salary
+Expected monthly credits usd: 3200
+
+==== OND-1001-01: National identity card (extract)
+
+REPUBLIC OF MERIDIA (simulated)
+Registry of Persons
+NATIONAL IDENTITY CARD
+
+Front of the card
+Name  ODALYS MERROWBY
+Born  18 APR 1990  at Port Ilvane
+Nationality  MERIDIA
+Card number  MID-612045
+Issued  07 JUN 2024    Valid until  16 APR 2034
+
+Back of the card
+IDXM<<MERROWBY<<ODALYS<<MID612045<<<<
+900418<340416<XM<<<<<<<<
+If this card is found, hand it to any office of the Registry of Persons.
+
+Scan notes. The card was scanned at the account opening desk on 21 November 2026. Both sides were captured. The photograph is clear, the hologram strip is visible and nothing is cut off. The original card was shown to the officer and handed back to the applicant.
+
+==== OND-1001-02: Proof of address (extract)
+
+PORT ILVANE POWER AND LIGHT (simulated)
+Harbour House, Port Ilvane
+
+Odalys Merrowby
+14 Wren Alley
+Port Ilvane
+Meridia
+
+29 October 2026
+
+Your electricity bill
+Account reference R-1001-261029
+
+This electricity bill covers the electricity supplied to 14 Wren Alley, Port Ilvane, Meridia from 29 September 2026 to 29 October 2026. The amount for the period, USD 61.40, will be taken from your account by direct debit. You do not need to do anything.
+Please keep this electricity bill. Banks and public offices accept it as proof of where you live.
+
+Scan notes. One page, complete. The page was scanned in colour at the account opening desk and every line could be read. The original was shown to the officer and handed back.
