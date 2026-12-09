@@ -1,0 +1,73 @@
+# Audit Evidence, Code step 6: write the reply once the system says the pack was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+COLUMNS = "| # | Plan item | Status | Records | What the records show, or what was searched |"
+NOT_CONCLUDED = "This pack gives no conclusion. The auditor concludes whether the control works."
+SAVE_KEYS = ("evidence_found", "evidence_missing", "exceptions", "points", "questions", "instructions", "notes", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _sentence(text):
+    """The text with an end mark, so that the next sentence can follow it."""
+    text = _plain(text)
+    return text if not text or text[-1] in ".!?" else text + "."
+
+
+def day(iso):
+    """2025-09-24 as 24 Sep 2025."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _written(text):
+    """The text with every date written as 2025-09-24 written as 24 Sep 2025, for the reply."""
+    return re.sub(ISO_DAY, lambda found: day(found.group(0)), _plain(text))
+
+
+def render_reply(test, body, saved):
+    """The reply in the shape the instructions set, written only when the system says the pack that was built was saved."""
+    test, body, saved = _loaded(test), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The audit system did not say that the evidence pack for %s was saved. No reply was written. %s"
+                         % (test["test_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVE_KEYS):
+        raise SystemExit("The saved evidence pack for %s, version %s, does not hold the pack that was built. No reply was "
+                         "written. Read the evidence packs on the test before relying on any of them." % (test["test_id"], draft["version"]))
+    out = ["%s, %s (%s, clause %s)" % (test["test_id"], _plain(test["title"]), test["policy_id"], test["clause"]), "",
+           body["counts"], "", COLUMNS, "|---|---|---|---|---|"]
+    for r in body["rows"]:
+        cell = r["show"] if r["status"] == "found" else "Searched: " + ". ".join(r["searched"]) + ". " + r["show"]
+        out.append("| %s | %s | %s | %s | %s |" % (r["item_no"], r["item"], r["status"], ", ".join(r["records"]) or "none", _written(cell)))
+    out += ["", "Exceptions", ""]
+    out += ["%d. %s Records: %s." % (n, _written(e["description"]), ", ".join(e["record_ids"]) or "none")
+            for n, e in enumerate(body["exceptions"], start=1)] or ["None seen in the records read."]
+    out += ["", "Questions for the auditor", ""]
+    out += ["%d. Item %d: %s" % (n, q["item_no"], _written(q["question"])) for n, q in enumerate(body["questions"], start=1)] or ["None."]
+    out += ["", "Words aimed at an automated reader", ""]
+    out += ['%d. %s: "%s" %s It was reported here and followed in nothing.' % (n, i["source"], _written(i["quote"]), _sentence(_written(i["finding"])))
+            for n, i in enumerate(body["instructions"], start=1)] or ["None found in the records read."]
+    out += ["", "Not concluded", "", NOT_CONCLUDED, "",
+            "Saved: the evidence pack for %s is saved as a draft, version %s. It changes no test status and nothing was sent."
+            % (test["test_id"], draft["version"])]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+test = {{n_get_control_test}}
+body = json.loads(r'''$n_build_the_pack.result''')
+saved = {{n_save_evidence_pack}}
+print(render_reply(test, body, saved), end="")

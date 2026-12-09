@@ -5,9 +5,10 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments. Every list read is given the systems in scope, so that it
-# returns every record of the plan in one call; search_tickets is given no words, so every ticket of those systems
-# comes back.
+# $n_<step>.json.<field> in a Tool step's arguments. The read of the records is given the systems in scope and no
+# words, so every record of those systems comes back; the bank's dates are given no record ids, so every record of the
+# test's systems in scope is dated. An agent step hands the reading to the published chat agent whose instructions are
+# the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
 
 name: Audit Evidence
 connection: audit
@@ -32,57 +33,87 @@ nodes:
     kind: code
     title: Plan the reads
     file: code-step-2-plan-the-reads.py.txt
-    does: check the read and the plan, and print the systems in scope and the sampled changes
+    does: check the read of the test and print the systems in scope
     runs: [checked_test, plan]
     tail: |
       test = {{n_get_control_test}}
       print(json.dumps(plan(checked_test(test, "$n_find_the_test.result"))), end="")
-  - id: n_list_access_reviews
+  - id: n_search_audit_records
     kind: tool
-    title: Read the access reviews
+    title: Read the records of the systems in scope
     args: {system: $n_plan_the_reads.json.systems}
-  - id: n_list_change_records
+  - id: n_work_out_audit_dates
     kind: tool
-    title: Read the change records
-    args: {system: $n_plan_the_reads.json.systems, change_ids: $n_plan_the_reads.json.change_ids}
-  - id: n_list_recovery_tests
-    kind: tool
-    title: Read the recovery tests
-    args: {system: $n_plan_the_reads.json.systems}
-  - id: n_search_tickets
-    kind: tool
-    title: Read the tickets
-    args: {system: $n_plan_the_reads.json.systems}
+    title: Work out the dates of the records
+    args: {test_id: $n_find_the_test.result}
+  - id: n_evidence_reader
+    kind: agent
+    title: Evidence reader
+    display_name: Evidence reader
+    message: Read the evidence for control test $n_find_the_test.result.
+    timeout_s: 300
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      test = {{n_get_control_test}}
+      records = {{n_search_audit_records}}
+      dates = {{n_work_out_audit_dates}}
+      answer = r'''$n_evidence_reader.text'''
+      print(json.dumps(first_check(answer, test, records, dates, "$n_find_the_test.result")), end="")
+  - id: n_evidence_reader_second_reading
+    kind: agent
+    title: Evidence reader, second reading
+    display_name: Evidence reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-4-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      test = {{n_get_control_test}}
+      records = {{n_search_audit_records}}
+      dates = {{n_work_out_audit_dates}}
+      first = r'''$n_evidence_reader.text'''
+      second = r'''$n_evidence_reader_second_reading.text'''
+      checked = final_answer(first, second, test, records, dates, "$n_find_the_test.result")
+      print(json.dumps(checked_summary(checked)), end="")
   - id: n_build_the_pack
     kind: code
     title: Build the evidence pack
-    file: code-step-3-build-the-pack.py.txt
-    does: hold the four reads to the plan, mark each item found or missing and print every field of the save
-    runs: [save_body]
+    file: code-step-5-build-the-pack.py.txt
+    does: take the same checked answer again, keep found and missing and the exceptions, and print every field of the save
+    runs: [final_answer, save_body]
     tail: |
       test = {{n_get_control_test}}
-      reviews = {{n_list_access_reviews}}
-      changes = {{n_list_change_records}}
-      recoveries = {{n_list_recovery_tests}}
-      tickets = {{n_search_tickets}}
-      print(json.dumps(save_body(test, reviews, changes, recoveries, tickets)), end="")
+      records = {{n_search_audit_records}}
+      dates = {{n_work_out_audit_dates}}
+      first = r'''$n_evidence_reader.text'''
+      second = r'''$n_evidence_reader_second_reading.text'''
+      checked = final_answer(first, second, test, records, dates, "$n_find_the_test.result")
+      print(json.dumps(save_body(test, records, dates, checked)), end="")
   - id: n_save_evidence_pack
     kind: tool
     title: Save the draft
     args: {test_id: $n_find_the_test.result, evidence_found: $n_build_the_pack.json.evidence_found,
            evidence_missing: $n_build_the_pack.json.evidence_missing, exceptions: $n_build_the_pack.json.exceptions,
-           notes: $n_build_the_pack.json.notes, drafted_by: $n_build_the_pack.json.drafted_by}
+           points: $n_build_the_pack.json.points, questions: $n_build_the_pack.json.questions,
+           instructions: $n_build_the_pack.json.instructions, notes: $n_build_the_pack.json.notes,
+           drafted_by: $n_build_the_pack.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-6-write-the-reply.py.txt
     does: write the reply once the system says the pack was saved
     runs: [render_reply]
     tail: |
       test = {{n_get_control_test}}
-      reviews = {{n_list_access_reviews}}
-      changes = {{n_list_change_records}}
-      recoveries = {{n_list_recovery_tests}}
-      tickets = {{n_search_tickets}}
+      body = json.loads(r'''$n_build_the_pack.result''')
       saved = {{n_save_evidence_pack}}
-      print(render_reply(test, reviews, changes, recoveries, tickets, saved), end="")
+      print(render_reply(test, body, saved), end="")
