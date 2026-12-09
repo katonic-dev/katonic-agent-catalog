@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..store import now_iso
-from . import onboarding_reads, onboarding_review_reads
+from . import onboarding_reads, onboarding_review_reads, onboarding_shares
 
 KEY = "onboarding"
 TITLE = "Onboarding and customer reviews"
@@ -394,4 +394,5 @@ def build(ctx: Ctx):
 
     onboarding_reads.register(app, ctx)
     onboarding_review_reads.register(app, ctx)
+    onboarding_shares.register(app, ctx)
     return app

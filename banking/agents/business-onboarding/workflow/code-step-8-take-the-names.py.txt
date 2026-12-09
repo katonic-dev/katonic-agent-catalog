@@ -1,0 +1,173 @@
+# Business Onboarding, Code step 8: print every name the bank requires screened and every other name the specialist screened, for one screening. The same text as names_to_screen in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+ROLES = ("company", "director", "owner", "former name", "other")
+ACCENTS = {"a": "àáâãäåā", "c": "çćč", "e": "èéêëēė", "i": "ìíîïī", "n": "ñń", "o": "òóôõöøō", "u": "ùúûüū", "y": "ýÿ",
+           "s": "šś", "z": "žźż"}
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _folded(text):
+    """Letters without accents, in lower case."""
+    out = str(text or "").lower()
+    for plain, marked in ACCENTS.items():
+        for letter in marked:
+            out = out.replace(letter, plain)
+    return out
+
+
+def _key(name):
+    """A name as the checks compare it: capital letters, accents and runs of spaces do not count."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", _folded(name)).split())
+
+
+def _named(name, text):
+    """True when the name stands in the text letter for letter as whole words: Ulverston is not in Ulverstone."""
+    return bool(name) and re.search(r"(?<!\w)%s(?!\w)" % re.escape(_plain(name)), _plain(text)) is not None
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "message" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _records(application):
+    """The text of each record of the application a point may name or quote: the form and every document."""
+    a, out = application, {}
+    out[a["application_id"]] = " ".join(str(v) for v in a["form"].values()) + " " + " ".join(
+        str(a.get(k, "")) for k in ("applicant", "product", "received", "channel"))
+    for d in a["documents"]:
+        out[d["document_id"]] = d["text"]
+    return out
+
+
+def _checked_chain(chain, application):
+    chain = _loaded(chain)
+    if not isinstance(chain, dict) or chain.get("application_id") != application["application_id"] or "required" not in chain:
+        raise SystemExit("The ownership chain of %s was not handed on. %s" % (application["application_id"], NOTHING))
+    return chain
+
+
+def _chosen(answer, records):
+    """The names the specialist says it screened, each with its role and the records it was read from."""
+    out, faults = [], []
+    for n, x in enumerate(answer.get("screened") if isinstance(answer.get("screened"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        name, role = _plain(x.get("name")), _bare(x.get("role")).lower()
+        sources = [_bare(s).upper() for s in x.get("sources") or [] if _bare(s)] if isinstance(x.get("sources"), list) else []
+        if not name:
+            faults.append("screened name %d gives no name" % n)
+        elif role not in ROLES:
+            faults.append("the role of %s is %s, which is not one of %s" % (name, role or "empty", ", ".join(ROLES)))
+        elif not sources or [s for s in sources if s not in records]:
+            faults.append("%s names no record, or a record the run does not hold" % name)
+        elif not [s for s in sources if _named(name, records[s])]:
+            faults.append("the name %s is not in %s, letter for letter" % (name, _and(sources)))
+        else:
+            out.append({"name": name, "role": role, "sources": sources})
+    return out, faults
+
+
+def names_to_screen(application, facts, chain, answer):
+    """Every name the bank requires screened, then every other name the specialist's answer says it screened and a
+    record of the run holds letter for letter, each once, for one screening of them all."""
+    application = checked_application(application)
+    _checked_facts(facts, application)
+    chain = _checked_chain(chain, application)
+    names = [x["name"] for x in chain["required"]]
+    try:
+        chosen, _ = _chosen(parse_answer(answer, "The screening"), _records(application))
+    except SystemExit:
+        chosen = []
+    names += [x["name"] for x in chosen]
+    out, seen = [], set()
+    for n in names:
+        if _key(n) not in seen:
+            seen.add(_key(n))
+            out.append(n)
+    return {"names": out}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+chain = r'''$n_check_the_chain.result'''
+answer = r'''$n_screening_specialist.text'''
+print(json.dumps(names_to_screen(application, facts, chain, answer)), end="")
