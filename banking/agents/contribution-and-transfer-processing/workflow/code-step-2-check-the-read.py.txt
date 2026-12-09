@@ -1,0 +1,55 @@
+# Contribution and Transfer Processing, Code step 2: check the read, stop on a batch already posted, and print the kind of case. The same text as checked_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+BATCH = "contribution batch"
+FORM = "transfer form"
+READ_KEYS = {BATCH: ("case_id", "employer", "period", "received_on", "status", "control_total", "rows", "note"),
+             FORM: ("case_id", "received_on", "scan_quality", "text")}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def form_type(case):
+    """TF-2 or FS-1, as the first line of the form's text names it."""
+    found = re.search(r"\bFORM (TF-2|FS-1)\b", str(case.get("text") or "").split("\n")[0])
+    return found.group(1) if found else ""
+
+
+def checked_read(case, asked_for=""):
+    """The read of the case, held to the case asked for and to the parts the check is written from. A batch already
+    posted stops the run: its rows are not checked again and nothing is saved."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("case_id") or case.get("case_kind") not in READ_KEYS:
+        raise SystemExit("The read of the case did not come back as one contribution batch or one transfer form. %s" % NOTHING)
+    if asked_for and case["case_id"] != asked_for:
+        raise SystemExit("The message names %s and the case that was read is %s. %s" % (asked_for, case["case_id"], NOTHING))
+    missing = [k for k in READ_KEYS[case["case_kind"]] if k not in case]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (case["case_id"], ", ".join(missing), NOTHING))
+    if case["case_kind"] == BATCH and case["status"] == "posted":
+        posted = case.get("posted") or {}
+        raise SystemExit("Batch %s from %s was already posted on %s, approved by %s. Its rows are not checked again. "
+                         "Proposal: nothing to do, the batch is already posted. %s"
+                         % (case["case_id"], case["employer"], day(posted.get("posted_on") or case["received_on"]),
+                            posted.get("approved_by") or "a person", NOTHING))
+    if case["case_kind"] == FORM and not form_type(case):
+        raise SystemExit("Form %s is neither a transfer out request (TF-2) nor a fund switch request (FS-1), so it has no list of "
+                         "fields to check. A person reads it. %s" % (case["case_id"], NOTHING))
+    return {"case": case["case_id"], "kind": case["case_kind"], "form_type": form_type(case) if case["case_kind"] == FORM else ""}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_funds_case}}
+print(json.dumps(checked_read(case, "$n_find_the_case.result")), end="")

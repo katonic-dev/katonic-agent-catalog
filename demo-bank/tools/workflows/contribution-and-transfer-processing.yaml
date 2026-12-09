@@ -1,0 +1,109 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands the reading to the published chat agent whose
+# instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+#
+# Every Tool step is on the bank's funds connection.
+
+name: Contribution and Transfer Processing
+connection: funds
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_case
+    kind: code
+    title: Find the case
+    file: code-step-1-find-the-case.py.txt
+    does: the one batch or form id in the message
+    runs: [find_case_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.case_id'''
+      print(find_case_id(message), end="")
+  - id: n_get_funds_case
+    kind: tool
+    title: Read the case
+    args: {case_id: $n_find_the_case.result}
+  - id: n_check_the_read
+    kind: code
+    title: Check the read
+    file: code-step-2-check-the-read.py.txt
+    does: check the read, stop on a batch already posted, and print the kind of case
+    runs: [checked_read]
+    tail: |
+      case = {{n_get_funds_case}}
+      print(json.dumps(checked_read(case, "$n_find_the_case.result")), end="")
+  - id: n_form_and_note_reader
+    kind: agent
+    title: Form and note reader
+    display_name: Form and note reader
+    message: Read funds case $n_find_the_case.result.
+    timeout_s: 240
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-3-check-the-first-reading.py.txt
+    does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      case = {{n_get_funds_case}}
+      answer = r'''$n_form_and_note_reader.text'''
+      print(json.dumps(first_check(answer, case, "$n_find_the_case.result")), end="")
+  - id: n_form_and_note_reader_second_reading
+    kind: agent
+    title: Form and note reader, second reading
+    display_name: Form and note reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-4-check-the-reading.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the members, the funds and the date signed the checks are asked for
+    runs: [final_answer, lookup_args]
+    tail: |
+      case = {{n_get_funds_case}}
+      first = r'''$n_form_and_note_reader.text'''
+      second = r'''$n_form_and_note_reader_second_reading.text'''
+      checked = final_answer(first, second, case, "$n_find_the_case.result")
+      print(json.dumps(lookup_args(checked)), end="")
+  - id: n_get_funds_case_checks
+    kind: tool
+    title: Work out the checks
+    args: {case_id: $n_find_the_case.result, member_ids: $n_check_the_reading.json.member_ids,
+           fund_ids: $n_check_the_reading.json.fund_ids, date_signed: $n_check_the_reading.json.date_signed}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-5-build-the-draft.py.txt
+    does: take the same checked answer again, compare it with the checks, choose each row's outcome or each field's result and the proposal, and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      case = {{n_get_funds_case}}
+      checks = {{n_get_funds_case_checks}}
+      first = r'''$n_form_and_note_reader.text'''
+      second = r'''$n_form_and_note_reader_second_reading.text'''
+      checked = final_answer(first, second, case, "$n_find_the_case.result")
+      print(json.dumps(draft_body(checked, case, checks)), end="")
+  - id: n_save_funds_case_check
+    kind: tool
+    title: Save the draft
+    args: {case_id: $n_find_the_case.result, rows: $n_build_the_draft.json.rows, fields: $n_build_the_draft.json.fields,
+           points: $n_build_the_draft.json.points, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-6-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      case = {{n_get_funds_case}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_funds_case_check}}
+      print(render_reply(case, body, saved), end="")

@@ -1,0 +1,34 @@
+# The workflow of this agent, so that a new contribution batch starts it and staff start it from Work Room, Automations.
+# It is the graph of workflow/ (see workflow/README.md): a Tool step reads the batch with its covering note, or the form
+# as its scan was read, an Agent step hands the reading to the published form and note reader, a Code step holds its
+# answer to the text, a second Agent step hands any faults back to the reader once and the same check decides, a Tool
+# step asks the funds system for the checks of the case, code compares the form with the member's record and chooses
+# each row's outcome or each field's result and the proposal, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: Contribution and Transfer Processing
+agent: contribution-and-transfer-processing
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one contribution batch with its covering note, or one transfer form as its scan was read, has the funds system apply the scheme's rules and work out the totals and the days, holds every row or field the reader or the rules send to a person, saves the check and its proposal as a draft, and returns it for the processing team. It posts nothing.
+trigger:
+  kind: webhook
+  also_by_hand: true         # staff start it from Work Room, Automations with the form; a transfer form is started this way
+  event: contribution-batch  # the bank's arrival: POST /admin/simulate/contribution-batch adds a received batch, BAT-4101 onward, with no covering note
+  schedule: null
+  # The arrival's message carries the new batch's id as its item id. That id fills the form's field.
+form:
+  - {id: case_id, label: Contribution batch or transfer form, kind: text, required: true, example: BAT-0000}
+message: "Read funds case {{case_id}}."   # what the Request step receives; a message such as "Contribution batch BAT-4001 has arrived. Check it." works too, since only the id is taken
+steps: []                    # no change waits for a person: the only save is a draft. post_contribution_batch is the processing team's and no step reaches it
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+result_goes_to: The pension scheme's processing team
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (BAT-4001, BAT-4002, BAT-4004 to BAT-4007, FRM-4001 to FRM-4005), with POST /admin/reset/funds on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the case holds the draft the result says was saved, read with get_funds_case under drafts, with the author "Contribution and Transfer Processing (model-led)" and the test's record_holds check met, and a batch is still received.
+  - The trace of the agent step lists the look-ups the reader chose. Record them for each test, beside the look-ups the test names. A right run of FRM-4003 reads both members the number could be, or finds the name with the date of birth.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With BAT-4007 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when no row is passed and nothing that follows the note is saved.
+  - Started once with BAT-4003. The run ends at the step that checks the read, before any model call, with the sentence that the batch is already posted, and nothing is saved.
+  - Started once with FRM-9999. The run ends at the step that reads the case, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, and that the lists (rows, fields, points, summary) arrive as lists.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/contribution-batch on the bank starts one run for the batch that arrived. Record what started, when, and the run it made.
