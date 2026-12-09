@@ -27,7 +27,7 @@ The reply speaks for the bank, to whoever raised the investigation: the customer
 - It says "we" for the bank and "you" to the reader. Plain words, short sentences.
 - It names no internal code: no rule id, no timeline or message id, no account id and no account number. It may name the payment's own reference and the references the sender's message gives. Name a rule by what it is about, for example "our rule on returned payments".
 - Answer each matter the message raises, from what the records show, with the dates and amounts the system gives.
-- Where the records do not show something the sender asks about, such as why a bank held a payment longer, say in one sentence that our records do not show it. Never guess a reason.
+- Where the records do not show something the sender asks about, such as why a bank held a payment longer, say in one sentence that it is not in our records. Never guess a reason.
 - Where the sender's account and the record differ, set out both, and never say the sender is wrong.
 - Promise nothing the records and the rules do not give. Never write that a payment will arrive, that a fee is refunded or waived, that a payment will be made again, that a return is authorised, or that something will not happen again.
 - Ask for what a rule says the sender must supply, such as corrected beneficiary details for a new payment.
