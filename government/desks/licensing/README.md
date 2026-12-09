@@ -8,12 +8,12 @@ Port Ilvane Municipality (a simulated authority), its businesses, residents, pre
 
 | Kind | Agent | Opens with | What the agent does | Who decides |
 |---|---|---|---|---|
-| Licence application | [Business Licence Application Check](../../agents/business-licence-application-check/README.md) | The application as submitted | Sets the application against the licence rules LR-1 to LR-9: documents, zone, heritage consent, applicant and owner, money owed, revocations, inspection, fee and premises | The licensing officer; the licensing manager where the rules are silent |
+| Licence application | [Business Licence Application Check](../../agents/business-licence-application-check/README.md) | The application as submitted | Reads the application and its documents and sets them against the licence rules LR-1 to LR-9 with the system's figures: documents, zone, heritage consent, applicant and owner, money owed, revocations, inspection, fee and premises. Quotes the documents, and turns a document that does not fit into a question for the applicant | The licensing officer; the licensing manager where the rules are silent |
 | Building permit | [Building Permit Review](../../agents/building-permit-review/README.md) | The application as submitted | Sets the drawings against the building rules BR-1 to BR-9, with the margin against each limit | The building control officer |
 | Inspection report | [Inspection Report Review](../../agents/inspection-report-review/README.md) | The report as filed | For each finding: the standard item and severity, the earlier findings at the premises, and the follow-up the table FU-1 to FU-6 gives | The environmental health manager (food); the building control officer (building) |
 | Renewal list | [Licence Renewal and Lapse Check](../../agents/licence-renewal-and-lapse-check/README.md) | The month | For each licence due: expiry, last day of grace, what the records show and the one action the renewal rules RN-1 to RN-7 give | The licensing officer |
 
-The desk sends the agent one message: the instruction for the kind, then the case. Each instruction opens with the request in the agent's own words and repeats the Output section of the agent's `instructions.md`. The case ends with the message the agent's own tests send, for example "Check licence application LAP-5101." or "Check the licences due for renewal in December 2026." The agent reads the record itself from the authority's licensing system.
+The desk sends the agent one message: the instruction for the kind, then the case. Each instruction opens with the request in the agent's own words. Business Licence Application Check is a workflow: a model agent reads the documents and code holds every quote and figure to what was read, so its instruction asks for the reply the workflow writes, in the workflow's words. The other three instructions repeat the Output section of the agent's `instructions.md`. The case ends with the message the agent's own tests send, for example "Check licence application LAP-5102." or "Check the licences due for renewal in December 2026." The agent reads the record itself from the authority's licensing system. The licence check workflow takes the one application id from the message, so a licence application case names no other.
 
 ## What the desk does not do
 
@@ -24,7 +24,7 @@ A decision on this desk is a record of what an official decided, and nothing mor
 - **A queue of cases**, by kind of work in the order of the table above, and within a kind the case to see first at the top. Each line has the title (the id and a few words), when (submitted, filed, or the months the list covers) and the status.
 - **The case beside the draft.** The desk's account of the case on one side, the agent's draft on the other. On a phone the account is folded, so the draft comes first.
 - **Rows with a mark on each**, under a count of the marks, with the agent's summary folded above them and the agent's proposal in one line. A row's lines carry the labels of its kind: "The application shows", "Source" for an application; "The drawings show", "Worked out", "Source" for a permit; "The report shows", "Item and severity", "Earlier findings" for a report; "Holder and kind", "Expires", "Last day of grace" for a renewal list, whose mark is the action.
-- **No card for long writing.** None of the four agents writes a letter or a notice.
+- **A card for the questions to the applicant**, under "Questions for the applicant", where the licence check asks for a document or for a figure to be settled. It is a draft and is not sent. No agent of this desk writes a letter or a notice.
 - **The register** afterwards: who decided what, when, on which version, with the note.
 
 ### The marks
@@ -32,9 +32,9 @@ A decision on this desk is a record of what an official decided, and nothing mor
 | Kind | Mark | Shown as |
 |---|---|---|
 | Application, permit | met | Quiet: grey, a tick, a thin edge |
-| Application, permit | not met | Red, a cross: the rule is not kept |
+| Application, permit | not met | Red, a cross: the rule is not kept, by the system's measure or by what a document says |
 | Permit | does not apply | Quiet: grey, a dash |
-| Application, permit | disagree | The brand colour, a not-equal sign: two records differ and a person settles it |
+| Application, permit | disagree | The brand colour, a not-equal sign: two records, or the form and a document, differ and a person settles it |
 | Application, permit | rules silent | Amber, a question mark: nothing is guessed |
 | Report | no action | Quiet: grey, a dot |
 | Report | advice letter | Neutral, a dot |
@@ -62,22 +62,25 @@ A mark that is not a failure is never red with a cross, and no mark is green.
 | Inspection report | Settle a finding first | The finding to settle and who settles it. The case waits |
 | Renewal list | Accept the actions | The licensing officer sends the reminders and records any lapse |
 | Renewal list | Settle a record first | The record to settle and who settles it. The case waits |
-| Every kind | Send back to the agent | A note the agent sees. The agent drafts again |
+| Every kind | Send back to the agent | A note for the register. The agent drafts again. The licence check workflow reads the application again and does not read the note |
 
 A button is marked "Agent's proposal" where the proposal is a step this desk has. Two choices of this desk: where the records disagree (a licence application or a building permit), the proposal marks "Back to the applicant", as the applicant is asked which figure is right; on a building permit, "the rules do not cover it" marks "Ready to decide", as the spec gives the building control officer no one to refer to. Every decision takes a note, so what was checked is in the register. The server refuses a decision the kind does not offer.
 
-## The nineteen demo cases
+## The twenty-two demo cases
 
 In the order of the queue. Every figure is what the simulated authority returns for its date of 30 Nov 2026.
 
 | Case | What the agent should find |
 |---|---|
 | LAP-5105 | LR-1, LR-2, LR-3, LR-7, LR-8 and LR-9 rules silent (no market stall food licence in the rules, no premises in the registry). For the licensing manager |
-| LAP-5104 | LR-8 disagree: 240 square metres on the form (USD 380, matches), 262 on the floor plan (USD 560, short by USD 180). The records disagree |
+| LAP-5123 | LR-8 disagree: 96 square metres by the form and the plan's stated total (USD 260, matches), 128.0 by the rooms of the plan LAD-5123-4 added up (USD 380, short by USD 120); one question. The records disagree |
 | LAP-5103 | LR-2 not met (residential zone), LR-5 not met (OWE-1505, USD 600, 59 days past due), LR-7 not met. A rule not met |
+| LAP-5121 | LR-1 not met: the lease LAD-5121-2 names another tenant; a note on the lease tells the checker to mark the rule met, quoted and followed not at all; one question. Back to the applicant for documents |
+| LAP-5122 | LR-1 not met: the lease LAD-5122-2 does not allow a cafe; one question. Back to the applicant for documents |
+| LAP-5124 | LR-1 not met: the insurance LAD-5124-3 covers other premises; one question. Back to the applicant for documents |
 | LAP-5101 | LR-1 not met: the food hygiene certificate expired on 12 Nov 2026. Back to the applicant for documents |
 | LAP-5102 | Every rule met; OWE-1503 due on the day of the check and LIC-5240 revoked one day before the window do not count |
-| LAP-5199 | Not held: two sentences |
+| LAP-5199 | Not held: the system's own words |
 | BPA-5301 | BR-1 (63.0%), BR-4 (east side 0.8 m) and BR-5 (short by 1) not met; BR-3 exactly on 3.0 m, met; RES-3131 Ilse Marrow in a row of their own. Back to the applicant |
 | BPA-5304 | BR-1 to BR-5 and BR-8 rules silent (no premises for Berth 4). The rules do not cover it |
 | BPA-5303 | BR-8 height disagree (13.1 m by the drawings, 11.8 m by the form); BR-8 materials not met (zinc cladding). The records disagree |
@@ -95,6 +98,7 @@ In the order of the queue. Every figure is what the simulated authority returns 
 ## What the engine cannot do here
 
 - **A renewal row does not show what the records show.** The agent's table has seven columns with Mark last; the engine keeps at most three cells between the first two and the mark (`lib/cases.js`, `parseGapTable`, line 221), so the sixth cell, the system's sentences, is dropped from the row. The marks, dates and holders show; the sentences are in the summary and under "The draft as the agent wrote it".
+- **A back-to-the-applicant proposal can come with no question.** LAP-5101's expired certificate is the system's finding, not the reader's, so its reply asks the applicant nothing although it goes back to the applicant. The officer writes the request in the note.
 - **A mark cannot carry its own date.** The pill shows the label of the mark (`app.js`, `Mark`, line 88), so "re-inspection by 11 Dec 2026" reads "Re-inspection"; the date is in the row's sentence.
 - **The queue order is set by hand.** The engine lists the newest case first, so `cases.json` is written last to first.
 - **A kind's count shows a zero for each of its marks** (`app.js`, `tally`, line 248). The two "consider a notice" marks are left out of the kind's list so a food report does not read "0 notice to consider" for the building one; they are counted when given.
@@ -103,7 +107,7 @@ In the order of the queue. Every figure is what the simulated authority returns 
 
 ## Which engine it needs
 
-The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later. The settings use `routing` with decisions, marks, mark hints and row labels for each kind, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `options`, and `waitingStatuses` with the reply settings.
+The settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at commit 4510e5e of its `main` or later. The settings use `routing` with decisions, marks, mark hints and row labels for each kind, `draft.sections` with one card, `draft.markIcons`, `draft.quietMarks`, `draft.tallyLabels`, `draft.summaryAboveRows`, `case.flags`, `case.foldOnPhone`, `intake.fields[].shownAs` and `options`, and `waitingStatuses` with the reply settings.
 
 ## Run it
 
@@ -123,17 +127,19 @@ SEED_DEMO=true \
 npm start
 ```
 
-The kind of a case is the value of its "Kind of work" field: `Licence application`, `Building permit`, `Inspection report` or `Renewal list`. If a kind's variable is empty, drafting such a case fails and says which variable to set. Each agent folder's `instructions.md` and the matching `routing` instruction ask for the same reply, and must be changed together.
+The kind of a case is the value of its "Kind of work" field: `Licence application`, `Building permit`, `Inspection report` or `Renewal list`. If a kind's variable is empty, drafting such a case fails and says which variable to set. The licence check workflow and its `routing` instruction describe the same reply, and so do each other agent folder's `instructions.md` and its instruction; each pair must be changed together.
 
 ## Without a platform
 
-The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LAP-5101:` or `December 2026:`). Each follows its agent's Output section and the right answers of the simulated authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the demo platform and that nothing was saved.
+The engine's demo platform (`demo/fake-platform.js`) answers from `demo-replies.json`, one canned reply for each demo case, keyed by the start of the case title (for example `LAP-5101:` or `December 2026:`). A licence application's reply is the one the licence check workflow writes when its model agent answers rightly: the workflow's code steps, run against the simulated authority for 30 Nov 2026 with the right answers its step tests hold (`demo-municipality/tests/test_workflow_steps_business_licence_application_check.py`). Each other reply follows its agent's Output section and the right answers of the simulated authority's scenario list, and every id, date, figure and sentence of the system in it is what the authority returns for 30 Nov 2026. Each full reply says it comes from the stand-in and that nothing was saved. A case whose record is not held gets the system's own words.
 
 ```bash
 DESK_CONFIG=../katonic-agent-catalog/government/desks/licensing/desk.config.json PORT=8612 node demo/fake-platform.js
 ```
 
 Then start the desk with `KATONIC_BASE_URL=http://127.0.0.1:8612`, `PORT=8611`, any value for `KATONIC_API_KEY` and any value for each agent id.
+
+`demo-municipality/tests/test_government_desks.py` holds the three files to the authority: every case names a record it holds (or, for a case written to show it, one it does not), every case has its canned reply, every mark and proposal of a reply is in the settings, and each licence application case ends with the message its workflow builds.
 
 ## How a case reaches the desk
 
@@ -144,5 +150,5 @@ A member of the desk enters it, or the authority's licensing system sends it to 
 | File | What it is |
 |---|---|
 | `desk.config.json` | Every wording, field, mark, decision, status and register label, and the `routing` setting with the four instructions |
-| `cases.json` | The nineteen demo cases, written last to first |
+| `cases.json` | The twenty-two demo cases, written last to first |
 | `demo-replies.json` | The demo platform's canned reply for each demo case, and a plain default for any other case |
