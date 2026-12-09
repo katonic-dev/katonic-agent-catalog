@@ -4,7 +4,11 @@ Each workflow agent of the banking pack that is built as fixed steps has a folde
 with step.py, the logic of its Code steps as plain Python. workflows/<agent>.yaml, next to this script, says for that
 agent which steps the workflow has in order, which functions of step.py each Code step runs, what the last lines of
 each Code step are (where it takes the outputs of other steps), the arguments of each Tool step, and the model step's
-prompt where there is one. From those two this script writes:
+prompt where there is one. A model-led agent's spec also holds an agent node: the step that hands part of the job to a
+published chat agent whose instructions are in the folder (instructions.md, or a file of agents/). It gives the message
+the agent is handed, the name shown on the step and a timeout; a Code step after it reads the agent's reply as
+r'''$n_<the agent step>.text'''. tools/make_canvases.py writes the agent node into the canvas from it. From those two
+this script writes:
 
   workflow/code-step-N-<what>.py.txt   the text of each Code step, to paste into the builder: the constants and the
                                         functions of step.py it needs, unchanged, then its last lines
@@ -90,7 +94,32 @@ def code_text(source: str, wanted: list, header: list, tail: str) -> str:
     return "\n".join(out + ["", ""] + tail.rstrip("\n").splitlines()) + "\n"
 
 
+AGENT_NODE_KEYS = {"id", "kind", "title", "message", "display_name", "timeout_s"}
+
+
+def check_agent_nodes(agent: str, spec: dict) -> None:
+    """An agent node names its step, the message it hands the published agent and the name shown on the step. The
+    message is read from the steps before it only, and a later Code step reads the reply."""
+    ids = [n["id"] for n in spec["nodes"]]
+    for at, node in enumerate(spec["nodes"]):
+        if node["kind"] != "agent":
+            continue
+        extra = set(node) - AGENT_NODE_KEYS
+        missing = {"id", "title", "message", "display_name"} - set(node)
+        if extra or missing:
+            raise SystemExit("%s: the agent node %s has keys %s and lacks %s" % (agent, node.get("id"), sorted(extra),
+                                                                                  sorted(missing)))
+        later = [n for n in spec["nodes"][at + 1:] if n["kind"] == "code"]
+        if not any("$%s.text" % node["id"] in n["tail"] for n in later):
+            raise SystemExit("%s: no Code step after %s reads its reply as $%s.text" % (agent, node["id"], node["id"]))
+        for name in re.findall(r"\$(n_[a-z_]+)", node["message"]):
+            if name not in ids[:at]:
+                raise SystemExit("%s: the message of %s reads %s, which is not a step before it" % (agent, node["id"],
+                                                                                                     name))
+
+
 def code_files(agent: str, spec: dict) -> dict:
+    check_agent_nodes(agent, spec)
     folder = AGENTS / agent / "workflow"
     source = (folder / "step.py").read_text(encoding="utf-8")
     out, number = {}, 0

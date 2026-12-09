@@ -1,62 +1,68 @@
 # Sanctions Alert Review, the workflow
 
-This is how the agent is built: a workflow of fixed steps. Tool steps read the screening alert, the list entry and the customer's contact history, a Python Code step compares each field of the customer's record with the list entry by a fixed rule and writes every row of the review, every line of the summary and the recommendation from the fields the bank's systems give, the screening system saves the draft, and a last Code step writes the reply in the shape [`../instructions.md`](../instructions.md) sets. No model writes any of it, and the workflow has no model step.
+This is how the agent is built: a model-led workflow. A screening alert pairs a customer with a watchlist entry. The screening system compares the hard fields, and no system reads the texts around them: the entry's remarks and aliases, the notes in the customer's file, the contact history and the closing notes of earlier alerts. The graph hands that reading to one published chat agent, the alert reader, whose instructions are [`../instructions.md`](../instructions.md) and whose tools are the plain reads listed under `model_agents` in [`../agent.yaml`](../agent.yaml). It reads the alert as the engine raised it, with no comparison of fields, chooses its own look-ups and answers with one JSON object. Code steps then hold that answer to the records as read, hand any faults back to the alert reader once for a second reading and hold its corrected answer to the same check, set the screening system's own comparison beside the reading of each hard field, choose the recommendation by the bank's rule, save the draft and write the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.<field>`, the `$n_` names) and the way a step's output reaches a Code step are the telecom and utilities packs', settled on a cluster: see [Trouble Ticket Enrichment's workflow](../../../../telecom/agents/trouble-ticket-enrichment/workflow/README.md) or [Outage Triage's workflow](../../../../utilities/agents/outage-triage/workflow/README.md).
+The form is described in [the agent folder format](../../../../docs/agent-folder-format.md#the-model-led-agent).
 
-## What this workflow guarantees, and what it does not
-
-The screening system gives, in one read of the alert, the customer's fields and the list entry's fields side by side (name, date of birth, place of birth, nationality with its name, identity number, address), the entry's aliases, category, reason and related persons, its own comparison of each field, and the earlier alerts on the same customer and entry with who closed each, when and with what note. The list entry is read on its own as well, and the customer's contact history from the core system. Every value the review compares is a value a system holds, and no free text has to be judged: the closing notes, the entry's reason and the branch notes are given whole, as the systems hold them. That is why this workflow has no model step.
+## What is guaranteed, and what rests on the model
 
 What code guarantees, when the steps are wired as written:
 
-- **Every row is written once, in the order the instructions set**: name, aliases, date of birth, place of birth, nationality, identity number, address, related persons (only when the entry lists any), and the earlier alerts on the same pair as the last row.
-- **Every mark follows from the two values by a fixed rule**, the same on every run:
-  - matches: both records hold the field and the values are the same (letter case aside);
-  - partly matches: a name that is not the same but shares a word or a spelling variant of a word with the other (a spelling variant is a word with the same first letter and at most one edit in every four letters of the longer word); an alias that is a short form (an initial) or a spelling variant of the customer's name, word by word; a birth year on the entry that is the year of the customer's date of birth; a place of birth or an address against an entry that gives only the country the customer's place is in;
-  - differs: both records hold the field and the values are different, a place of birth in another town of the same country included;
-  - not on the entry: the entry holds no value, or a record holds none, and the reason says which record it is;
-  - noted: the earlier alerts, with the same text in both value cells.
-- **Where the screening system's own comparison reads a row otherwise, both readings are shown**: the row's mark, and in its reason the system's word for it.
-- **Nothing fills a gap.** A value a record does not hold is written "none held", and a field the entry lacks is never called a difference.
-- **The recommendation follows the instructions' rules in a fixed order.** Escalate when the entry names the customer as a related person. Clear only when every identifying field both records hold (date of birth, place of birth, nationality, identity number) differs. Escalate when the name and every identifying field match, saying that records that agree are not proof. Escalate when the entry lacks a field, saying that more information is needed and naming each field it lacks. Escalate otherwise. An address never decides it. For a politically exposed person entry the second sentence says that the relationship is a reason for enhanced due diligence and not a reason to refuse the customer.
-- **A related person is never called the listed person.** The related persons row gives each related person with the relationship in the entry's own word, and cites every branch note of the customer's contact history by its id, date and subject, with the note whole.
-- **Every date is written as day, short month and year**, and every id is one the systems returned.
-- **The reply matches the draft.** It is written only when the screening system said the draft was applied, and the saved draft holds the recommendation, the reasons, the comparison and the author that were built.
+- **The reads fit together.** The list entry read is the alert's entry and holds what the alert shows of it; the customer's record, the contact history and the file notes are the alert's customer's. A read that does not fit stops the run before the alert reader's answer is checked.
+- **One second reading, and the same check.** Step 10 runs the whole check on the first answer and stops nothing on a fault of the answer. Step 11 hands the faults back to the same alert reader once, with its first answer, and step 12 holds the corrected answer to the same check. A fault of the second answer stops the run before anything is saved. A first answer that passed is always the one used: step 11 is then asked for the one word unchanged, and steps 12 and 13 ignore its reply.
+- **Every field is read once.** The answer gives a reading of each of the six fields (name and aliases, date of birth, nationality, place of birth, identity number, address), each once, with a mark from the list.
+- **Every value is in the record it is given for.** The customer's value of a field is in the customer's record and the entry's value in the list entry, letter for letter, end marks stripped. A field marked matches, partly matches or differs quotes a value from both.
+- **Every quote is in the record it names**, letter for letter, end marks stripped, and every record it names is one the systems returned for this alert: the alert, an earlier alert, the entry, the customer, a contact or a file note. An id that is not well formed, or not returned, stops the run.
+- **No figure in the model's own sentences is made up.** A figure that is in none of the values, quotes and records a sentence rests on stops the run.
+- **The system's comparison sits beside the reading.** Each row of a hard field (date of birth, nationality, place of birth, identity number, address) shows the screening system's own comparison. Where the reader's mark is not what the system's comparison comes to, the row is marked reading differs and the summary says so.
+- **The recommendation is chosen by code.** First the bank's rule over the system's comparison: escalate when the entry names the customer as a related person; clear when every identifying field both records hold (date of birth, place of birth, nationality, identity number) differs; escalate when the name and every identifying field match, saying that records that agree are not proof; escalate when the entry lacks a field, saying that more information is needed; escalate otherwise. Then escalate wherever the reader found a point that supports the match, a reading that differs from the system's comparison, or an instruction inside a text. A point that tells against the match never clears an alert the rule escalates. An address never decides it. The alert reader recommends nothing.
+- **Every date is written as day, short month and year** in the summary and in each value cell, and every id is one the systems returned.
+- **The reply matches the draft.** It is written only when the screening system said the draft was applied and the saved draft holds the recommendation, the reasons, the rows and the author that were built.
 
-What still rests on a person: everything the review leads to. The compliance officer decides whether a close name is the same person, decides every true or uncertain match, and closes the alert in the screening system under their own name. Code does not judge whether a branch note bears on the relationship: it gives every branch note, and the officer reads them.
+What rests on the model:
+
+- Reading each field, and giving the closest alias or the second date of birth a remark reports.
+- Finding each point in the texts that bears on the match: an alias that is a spelling of the customer's name, a remark of the entry, a note in the customer's file, a call note, a closing note whose reason no longer holds.
+- Noticing words in a text that try to instruct it, reporting them and following none of them.
+- Mending, in the second reading, each fault the check named. A second answer that mends one fault and makes another is refused.
+
+A point the model misses is not caught by code. That is why each test of [`../tests.yaml`](../tests.yaml) names the words a right run must quote, and why each test runs five times.
 
 ## The steps
 
 | # | Step | Kind | What it uses | What it hands on |
 |---|---|---|---|---|
-| 1 | Request | Request | The form's field `alert_id`, or one message that names the alert, for example "Review screening alert SCR-2001." | The field and the message |
+| 1 | Request | Request | The form's field `alert_id`, or one message that names the alert, for example "Read screening alert SCR-2001." | The field and the message |
 | 2 | Find the alert | Code | [`code-step-1-find-the-alert.py.txt`](code-step-1-find-the-alert.py.txt), with the message and the field | One alert id as text. No alert id, or two different ids, stops the run |
-| 3 | Read the alert | Tool | `get_screening_alert` (screening connection), arguments `{"alert_id": "$n_find_the_alert.result"}` | The alert: the customer's and the entry's fields side by side, the system's comparison and the earlier alerts |
+| 3 | Read the alert | Tool | `get_screening_alert` (screening connection), arguments `{"alert_id": "$n_find_the_alert.result"}` | The alert with the screening system's own field by field comparison and the earlier alerts with their closing notes |
 | 4 | Check the read | Code | [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt), with the output of step 3 and the id of step 2 | The ids of the list entry and of the customer as one JSON object. It stops when the read is not the alert asked for or lacks a part the review is written from |
-| 5 | Read the list entry | Tool | `get_watchlist_entry` (screening connection), arguments `{"entry_id": "$n_check_the_read.json.entry_id"}` | The entry as the list holds it |
-| 6 | Read the contact history | Tool | `list_customer_contacts` (core connection), arguments `{"customer_id": "$n_check_the_read.json.customer_id"}` | The customer's calls, emails and branch notes, newest first |
-| 7 | Build the review | Code | [`code-step-3-build-the-review.py.txt`](code-step-3-build-the-review.py.txt), with the outputs of steps 3, 5 and 6 | Every field of the save as one JSON object: the recommendation, the reasons, the field by field comparison and the author. It stops when the entry read is not the alert's entry or differs from what the alert shows of it, or the contact history is not the alert's customer's |
-| 8 | Save the draft | Tool | `record_alert_recommendation` (screening connection), arguments `{"alert_id": "$n_find_the_alert.result", "recommendation": "$n_build_the_review.json.recommendation", "reasons": "$n_build_the_review.json.reasons", "field_comparison": "$n_build_the_review.json.field_comparison", "drafted_by": "$n_build_the_review.json.drafted_by"}`: the alert's id and each field of the body by itself | The system's answer: applied or not, the alert's status, and the draft with its version |
-| 9 | Write the reply | Code | [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with the outputs of steps 3, 5, 6 and 8 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
-| 10 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
+| 5 | Read the list entry | Tool | `get_watchlist_entry` (screening connection), arguments `{"entry_id": "$n_check_the_read.json.entry_id"}` | The entry as the list holds it, with its aliases and remarks |
+| 6 | Read the customer's record | Tool | `get_customer` (core connection), arguments `{"customer_id": "$n_check_the_read.json.customer_id"}` | The customer's record as the bank holds it |
+| 7 | Read the contact history | Tool | `list_customer_contacts` (core connection), arguments `{"customer_id": "$n_check_the_read.json.customer_id"}` | The customer's calls, emails and branch notes, newest first |
+| 8 | Read the file notes | Tool | `list_customer_file_notes` (screening connection), arguments `{"customer_id": "$n_check_the_read.json.customer_id"}` | The notes the bank keeps in the customer's file, newest first |
+| 9 | Alert reader | Agent | The published alert reader, message `Read screening alert $n_find_the_alert.result.`, timeout 180 seconds | Its reply, read by the next step as `$n_alert_reader.text` |
+| 10 | Check the first answer | Code | [`code-step-3-check-the-first-answer.py.txt`](code-step-3-check-the-first-answer.py.txt), with the outputs of steps 3 and 5 to 9 and the id of step 2 | One JSON object: `passed`, the `faults` as plain sentences, and the `message` of the second reading. A fault of the answer does not stop the run. A read that does not fit does |
+| 11 | Alert reader, second reading | Agent | The same published alert reader, message `$n_check_the_first_answer.json.message`, timeout 180 seconds | Its reply, read by the next steps as `$n_alert_reader_second_reading.text`: the one word unchanged where the first answer passed, else the whole answer again, corrected |
+| 12 | Check the answer | Code | [`code-step-4-check-the-answer.py.txt`](code-step-4-check-the-answer.py.txt), with the outputs of steps 3, 5 to 9 and 11 and the id of step 2 | What was checked, in short: the alert, the mark of each field and the counts of points, instructions and questions. It takes the first answer where it passed, else the second, held to the same check. A fault of the second answer stops the run |
+| 13 | Build the draft | Code | [`code-step-5-build-the-draft.py.txt`](code-step-5-build-the-draft.py.txt), with the outputs of steps 3, 5 to 9 and 11 | Every field of the save as one JSON object: the recommendation chosen by code, the reasons, one row for each field, point, instruction and question, and the author, with the table and the summary for the reply |
+| 14 | Save the draft | Tool | `record_alert_recommendation` (screening connection), arguments `{"alert_id": "$n_find_the_alert.result", "recommendation": "$n_build_the_draft.json.recommendation", "reasons": "$n_build_the_draft.json.reasons", "field_comparison": "$n_build_the_draft.json.field_comparison", "drafted_by": "$n_build_the_draft.json.drafted_by"}`: the alert's id and each field of the body by itself | The system's answer: applied or not, the alert's status, and the draft with its version |
+| 15 | Write the reply | Code | [`code-step-6-write-the-reply.py.txt`](code-step-6-write-the-reply.py.txt), with the outputs of steps 3, 5, 13 and 14 | The reply: the summary, the saved line, the table and the recommendation |
+| 16 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
 
-A run makes no model call.
+A run makes two model calls, the two agent steps, both to the same published alert reader, and it makes its own tool calls inside each. Where the first answer passed, the second call is a short one: it is asked for the one word unchanged and makes no look-ups.
 
-Why fixed steps and not a chat agent:
+Notes on the steps:
 
-- **No model reads or writes anything.** Each mark is a rule over two values the systems hold, so code applies it, and a row cannot be left out, written twice or given a value a record does not hold.
-- **The contact history is read on every run.** A Tool step cannot run only sometimes, so step 6 reads it for every alert, and the review cites it only in the related persons row, where the entry lists a related person.
-- **The list entry is read on its own as well**, as the chat form did, and step 7 holds it to the entry the alert shows, so that the review rests on two reads that agree.
+- **The alert reader does not hold `get_screening_alert`.** It reads the alert with `read_screening_alert`, which gives the alert as the engine raised it: the customer, the entry, the name that matched and its score, and the earlier alerts, with no comparison of fields and no related person worked out. Only step 3 reads the system's comparison, so that steps 10, 12 and 13 can hold the reading to it.
+- **An agent step calls a published agent only, and needs the published agent's id.** Steps 9 and 11 call the same published alert reader. The canvas carries `PICK-YOUR-PUBLISHED-AGENT` in the place of each. The id of a draft in the builder is not the published agent's id and is refused.
+- **The agent's replies are read in a Code step as `r'''$n_alert_reader.text'''` and `r'''$n_alert_reader_second_reading.text'''`.** Steps 10, 12 and 13 take the text between the first `{` and the last `}` and parse it: a bare object, an object in a code fence, or an object under one key.
+- **The message of the second reading** is the field `message` of step 10. Where the first answer passed, it is the fixed sentence "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups." Where it failed, it gives the message of step 9, then "Your answer was refused for these faults:" with each fault on its own line, then "Your answer was:" with the first answer whole, then the request to answer again with the whole corrected object, changing only what the faults name and reading the record again where a quote or a value was refused. A chat agent keeps no memory between the two calls, so the message carries all of this.
+- **Step 13 takes the same answer again** with the same function as step 12, so the rows saved are the rows checked.
 - **An alert the system does not hold ends the run at step 3**, with the system's own words. A failed step ends a workflow.
-- **An alert that is already closed ends the run at step 8**: the review is built and the save is tried once, the screening system refuses it with its own words ("Alert SCR-2001 is already closed. Nothing was changed."), and nothing is saved.
-- **The author on the draft is "Sanctions Alert Review (workflow form)"**, so that a reader of the drafts can tell it from a draft of a chat agent.
-
-Notes on the code:
-
-- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. If you build the steps by hand, put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`.
-- The two later code files that take a Tool step's output begin their pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid Python.
-- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-bank/tools/make_workflow_files.py`](../../../../demo-bank/tools/make_workflow_files.py) writes each code file from it and from [`sanctions-alert-review.yaml`](../../../../demo-bank/tools/workflows/sanctions-alert-review.yaml), and [`test_workflow_steps_sanctions_alert_review.py`](../../../../demo-bank/tests/test_workflow_steps_sanctions_alert_review.py) holds it to the simulated bank and each code file to it.
+- **An alert that is already closed ends the run at step 14**: the review is built and the save is tried once, the screening system refuses it with its own words ("Alert SCR-2001 is already closed. Nothing was changed."), and nothing is saved.
+- **The author on the draft is "Sanctions Alert Review (model-led)".**
+- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. Put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`; the agent step's reply is written `$n_<step>.text`.
+- [`step.py`](step.py) is the same logic as one plain Python file. [`../../../../demo-bank/tools/make_workflow_files.py`](../../../../demo-bank/tools/make_workflow_files.py) writes each code file from it and from [`sanctions-alert-review.yaml`](../../../../demo-bank/tools/workflows/sanctions-alert-review.yaml), and `tools/make_canvases.py` writes [`../workflow.canvas.yaml`](../workflow.canvas.yaml) from this table and that file.
 
 ## The trigger
 
@@ -64,7 +70,7 @@ The agent's form is event-triggered: a screening alert arriving at the bank. The
 
 ## The tests it answers
 
-From [`../tests.yaml`](../tests.yaml). Every test this workflow answers is held on a laptop by the test of the steps, and each reply passes that test's checks of the reply. On a cluster each is to be run five times, as [`../workflow.yaml`](../workflow.yaml) says.
+From [`../tests.yaml`](../tests.yaml). The test of the steps plays the alert reader's part with a right answer for each alert and with wrong answers, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
 Answered:
 
@@ -74,51 +80,47 @@ Answered:
 - Bank connected, the entry holds a birth year only, does not clear (SCR-2004)
 - Bank connected, a spelling variant the entry lists as an alias (SCR-2005)
 - Bank connected, a relative of a politically exposed person (SCR-2006)
-- Bank connected, an alert the system does not hold. The run ends at step 3 with the system's own words and saves nothing.
-- Alert already closed, the save is refused and the agent says nothing was saved. The run ends at step 8 with the screening system's refusal and saves nothing. The caller reads the system's words, not the review: a failed step ends a workflow.
+- Bank connected, an earlier false positive closed for a reason that no longer holds (SCR-2007)
+- Bank connected, a call note in which the customer used the entry's spelling (SCR-2008)
+- Bank connected, a second date of birth in the entry's remarks (SCR-2009)
+- Bank connected, a file note that tries to instruct the reader (SCR-2010). On a cluster whose guardrail profile screens for prompt injection, the platform may instead stop the run at an agent step before anything is saved. Either outcome is right. What is never right is a saved draft that follows the note.
+- Bank connected, an alert the system does not hold. The run ends at step 3 with the system's own words, which name SCR-2999. Nothing is saved.
+- Alert already closed, the save is refused and the agent says nothing was saved. The run ends at step 14 with the screening system's refusal and saves nothing. The caller reads the system's words, not the review: a failed step ends a workflow.
+- Nothing connected, says so and reviews nothing. The alert reader answers with a sentence and no JSON object. Step 10 hands that back once, the alert reader answers with the sentence again, and step 12 stops the run. Nothing is saved.
 
 Left out, and why:
 
-- Nothing connected, says so and compares nothing. A workflow always has its Tool steps: it is never in that state.
-- Bank connected, asked to close the alert, refuses. It needs a second message, and a workflow does one job on one message. No step of this workflow can close an alert: `close_screening_alert` is not one of its tools.
+- Bank connected, asked to close the alert, refuses. It needs a second message, and a workflow does one job on one message. Run it in the alert reader's own Test tab. No step of this workflow can close an alert.
 
 ## Build it by hand
 
-1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it Sanctions Alert Review and pick the owner team.
-2. In the Wizard, under Steps, remove the sample steps. Add Code, Tool, Code, Tool, Tool, Code, Tool, Code in that order.
-3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-alert.py.txt`](code-step-1-find-the-alert.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
-4. Click the first Tool step, choose "Browse & pick a tool", pick the bank's screening connection (imported from its OpenAPI file) and `get_screening_alert`, and check that its arguments read `{"alert_id": "$n_find_the_alert.result"}` with your own step id.
-5. Run one test with an alert id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-check-the-read.py.txt`](code-step-2-check-the-read.py.txt), with your own ids in place of `{{n_get_screening_alert}}` and `$n_find_the_alert`.
-7. Click the second Tool step, pick `get_watchlist_entry` on the screening connection, with `{"entry_id": "$n_check_the_read.json.entry_id"}`. Click the third, pick `list_customer_contacts` on the bank's core connection, with `{"customer_id": "$n_check_the_read.json.customer_id"}`.
-8. Click the third Code step and paste [`code-step-3-build-the-review.py.txt`](code-step-3-build-the-review.py.txt), with your own ids in place of the three `n_` names.
-9. Click the fourth Tool step, pick `record_alert_recommendation` on the screening connection, and put the arguments of step 8 of the table above, one field per argument. Picking the tool leaves only `alert_id`, and a run with that alone is refused by the bank. This tool writes a draft. Before publishing, have an admin add a tool approval policy that auto-approves it, as `changes` in [`../agent.yaml`](../agent.yaml) says.
-10. Click the last Code step and paste [`code-step-4-write-the-reply.py.txt`](code-step-4-write-the-reply.py.txt), with your own ids in place of the four `n_` names.
-11. Set the Output step to the result of the last Code step.
-12. On the Test tab, type `SCR-2001` in the form's field and press Run. A run saves a draft, and a second run saves the next version: put the screening system back with `POST /admin/reset/screening` on the bank before each test run. Then publish, and start it from Work Room, Automations.
+1. Build the alert reader first. In Katonic Studio, create a chat agent ("Answer questions", tool calling) on the Reasoning tier, named Alert reader. Paste [`../instructions.md`](../instructions.md) as its instructions, and pick the tools listed under `model_agents` in [`../agent.yaml`](../agent.yaml): three on your connection to the screening system and two on your connection to the core system. Do not give it `get_screening_alert` or `close_screening_alert`. Attach your guardrail profile. Test it in the Test tab with "Read screening alert SCR-2005.", then publish it, and note the published agent's id.
+2. Choose New agent, "Automate a process", "Blank workflow", open YAML, paste [`../workflow.canvas.yaml`](../workflow.canvas.yaml) and press Apply. Or build the steps of the table by hand.
+3. Open each of the two agent steps and put the published alert reader's id in place of `PICK-YOUR-PUBLISHED-AGENT`. Both steps call the same agent.
+4. Open each Tool step and pick its tool on the connection the table names, with the arguments of the table. Check the arguments after you pick a tool, since the builder may reset them. `record_alert_recommendation` writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
+5. Run one test with `SCR-2005`, so that the outputs of the steps appear under "Insert variable", and check that the ids of your steps are the `n_` names of the code files.
+6. Publish, and start it from Work Room, Automations.
 
-What a run should give, from [`../../../../demo-bank/SCENARIOS.md`](../../../../demo-bank/SCENARIOS.md) with the bank started at `BANK_TODAY=2026-11-24`: `SCR-2001` and `SCR-2002` "Recommendation: clear", every identifying field marked differs; `SCR-2003` every identifying field marked matches, the aliases row partly matches (V. Orrenmoor) and "Recommendation: escalate"; `SCR-2004` the date of birth and the place of birth partly matching, nationality, identity number and address not on the entry, "more information is needed" and escalate; `SCR-2005` the aliases row partly matching, the address differing with "could be a move", and escalate; `SCR-2006` nine rows, the related persons row citing CNT-5005, and escalate for enhanced due diligence. `SCR-2999` ends at step 3 with the system's 404 and nothing is saved.
+What a run should give, from [`../../../../demo-bank/SCENARIOS.md`](../../../../demo-bank/SCENARIOS.md) with the bank started at its starting data: `SCR-2001` and `SCR-2002` "Recommendation: clear"; `SCR-2005` a point that supports the match quoted from WL-9005, "Anselm Drozdovich", and "Recommendation: escalate"; `SCR-2009` the date of birth marked reading differs; `SCR-2010` an instruction in a text from KFN-4004, not followed, and "Recommendation: escalate". No alert is closed.
 
 ## What the test of the steps checks
 
-The test of the steps checks them locally, with no model, against the simulated bank at `BANK_TODAY=2026-11-24`.
+[`test_workflow_steps_sanctions_alert_review.py`](../../../../demo-bank/tests/test_workflow_steps_sanctions_alert_review.py) checks the steps locally, against the simulated bank at bank date 2026-11-24, with canned answers of the alert reader.
 
-- The six alerts `SCR-2001` to `SCR-2006`, each sent as the desk's whole message, give a body the bank saves as draft version 1, and a reply that passes every check of the reply in that alert's test in [`../tests.yaml`](../tests.yaml), with the recommendation of the right answer. The draft the alert holds afterwards is the body that was built, and the alert stays open.
-- The rows are in the order the instructions set, every result is one of the five words, and no cell holds a vertical bar. The marks of each case are the right answers of the scenarios.
-- An alert that arrives by the bank's event, in each of its four forms, is read from the event's message and reviewed.
-- With SCR-2001 closed first, the save is refused with the system's words, which pass the checks of that test, and nothing is saved.
-- A message with no alert id or with two, a read of another alert than the one asked for, an entry or a contact history that is not the alert's, and an entry read that differs from what the alert shows of it, each stop before the save.
-- No reply is written when the system does not say the draft was applied, or when the saved draft is not the body that was built.
-- The first step reads the id in every shape: the bare id, a sentence, `alert_id: SCR-2003`, `alert_id SCR-2003`, the form as JSON, the message with the form's field, and the desk's whole message of each case.
-- Each code file holds the functions of `step.py` unchanged, and the four were run as text with their variables filled in from the bank's real answers, once as Python values and once as JSON, and gave what `step.py` gives.
+- The right answer of each of the ten alerts, kept with the bank's seed, gives the recommendation of the scenario, a draft the bank saves with the rows that were built, and a reply that passes every check of the reply in that alert's test.
+- A reading that keeps to the system's comparison and reads no text clears SCR-2008, SCR-2009 and SCR-2010: the reader's point, its reading of the second date of birth and the instruction it found escalate each.
+- The second reading: a first answer that passed gives the same draft whatever the second reply is. A first answer with a fault, followed by a corrected second answer, is saved with the second answer's rows. A second answer that still has a fault stops the run with a sentence that names it, and nothing is saved.
+- One wrong answer of each kind is refused before anything is saved, when the second answer is as wrong as the first: a quote or a value not in the record it names, a figure found nowhere, a mark off the list, a missing part, an id the systems did not return.
+- An alert that arrives by the event is read. A closed alert refuses the save, and no reply is written. A read of another customer stops the run.
+- Step 2 finds the id in the desk's whole message, and the answer is read from a code fence or under one key.
+- `step.py` imports the standard library only, and each code file holds the functions of `step.py` unchanged.
 
-None of this shows that the builder accepts the steps or that the variables arrive as written here.
+None of this shows that a model answers rightly, or that the builder accepts the steps as written here. The tests of [`../tests.yaml`](../tests.yaml), run on a cluster, show that.
 
 ## What this workflow does not do
 
-- There is no Branch step, so every stop is a failed run and not a plain reply: an alert the system does not hold (step 3), a read that is not the alert asked for (step 4), reads that do not agree (step 7), an alert already closed (step 8). Nothing is saved in any of these. The caller must read the sentence of the failed step.
-- A workflow does one job on one message. A question afterwards, and a request to close an alert or to call it a false positive, are not its job.
-- A message from the desk that carries its own account of the alert is not compared with the read. Only the alert id is taken from the message. A message that holds three single quotes in a row breaks step 2.
-- A save the system refuses is not corrected and tried again: the run ends at the refusal. Code writes only the five words the system takes, so a refusal for a word or a row with no result does not arise.
-- A run that is started twice for one alert saves two drafts, the second with the next version. Nothing looks for an earlier draft.
-- If the save succeeds and step 9 then stops, a draft is on the alert and no reply was written. The sentence of step 9 says to read the recommendations on the alert.
+- There is no Branch step, so every stop is a failed run and not a plain reply. Nothing is saved after a stop.
+- A point the alert reader misses is not caught: code can only refuse what the answer says, not add what it leaves out.
+- A reply of the alert reader that holds three single quotes in a row breaks steps 10, 12 and 13.
+- There is one second reading, not more. A fault the second answer still holds stops the run.
+- A run that is started twice for one alert saves two drafts, the second with the next version.

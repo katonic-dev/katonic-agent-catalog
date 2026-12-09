@@ -1,0 +1,29 @@
+# Credit Analysis, Code step 4: print the message the credit analyst is handed. The same text as analyst_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import ROUND_HALF_UP, Decimal
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def analyst_message(checked, sums):
+    """The message the credit analyst is handed: the application as received, the facts that were held and the lending
+    system's sums."""
+    checked, sums = _loaded(checked), _loaded(sums)
+    if not isinstance(checked, dict) or not checked.get("application_id") or not isinstance(sums, dict):
+        raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
+    given = {"application": checked["form"], "documents": checked["documents"], "notes": checked["notes"],
+             "misfits": checked["misfits"], "sums": sums}
+    return ("Analyse loan application %s for the credit memo. The application as received, the figures and passages the "
+            "document reader took off its documents (each held to the document's words) and the lending system's sums "
+            "are in this JSON object:\n%s" % (checked["application_id"], json.dumps(given, ensure_ascii=False)))
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+sums = {{n_work_out_credit_ratios}}
+print(analyst_message(r'''$n_check_the_facts.result''', sums), end="")
