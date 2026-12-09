@@ -74,6 +74,13 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft; nothing releases or refuses a record.
 - Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
 
+### Cases: legislation, policies and rulings
+
+- Sixty-eight sources: the legislation of Meridia (LEG-), the by-laws of the city (BYL-), the authority's policies (POL-) and the rulings of the ombudsman, the appeal tribunal and the court on its cases (RUL-). The rules the other systems hold (EL-, LR-, RN-, BR-9, AP-1, GR-, IR-, EX-, HR-, the complaint stages) come from them, with the same figures.
+- `search_legal_sources` gives ids, headings and dates and never the text; `get_legal_source` reads one paragraph by paragraph; `list_source_versions` and `list_ruling_treatment` say what replaced a section and what became of a ruling. A replaced version is kept beside the one that replaced it, and a search may give it first.
+- `check_answer_passages` is a POST that reads only: for each passage an answer means to quote, the words in its source letter for letter and the source in force, or the ruling standing, on the day asked about; and the days, working days and whole months of a period, with the holidays of Meridia named.
+- The right answers of the sixteen seeded questions are kept with the seed (`seed_cases_rulings.right_answers`) and served by no operation. The same texts are written as documents in `government/library/policy-and-rulings/` (`tools/make_policy_and_rulings_documents.py`, kept in step by `tests/test_policy_and_rulings_documents.py`), for the authority date 2026-11-30.
+
 ### Cases: the inbox
 
 - `get_inbound_message` gives a message as it arrived and nothing more: no service, no resident id, no premises. Reading it is the reader's work.

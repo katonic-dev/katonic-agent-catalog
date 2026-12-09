@@ -19,6 +19,7 @@ from datetime import date, datetime, timedelta
 from . import (seed_cases_complaints, seed_cases_guide, seed_cases_inbox, seed_cases_information, seed_cases_ombudsman,
                seed_cases_release, seed_registry)
 from . import seed_cases_post  # the post room's items, the kinds of paper and the urgency rules
+from . import seed_cases_rulings  # the legislation, policies and rulings
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -417,6 +418,7 @@ def build_cases(today: date) -> dict:
         **seed_cases_ombudsman.build_ombudsman(today),  # the ombudsman's enquiries, with the complaint files
         **seed_cases_inbox.build_inbox(today),  # the messages residents send in their own words, unsorted
         **seed_cases_post.build_post(today),  # the post items the post room scans and the shared mailboxes receive
+        **seed_cases_rulings.build_rulings(today),  # the legislation, by-laws, policies and rulings
     }
 
 
