@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from .seed_base import COUNTRIES, TxnBuilder, d_ago
 from .seed_lend import installment
+from .seed_onb_reviews import watchlist_entries as review_entries
 from .seed_onb_text import watchlist_entries as onboarding_entries
 from .seed_screening_text import NEW_ALERTS, REMARKS, earlier_alerts, new_entries
 
@@ -229,6 +230,8 @@ def build_screening(customers: dict, today: date) -> tuple[dict, dict]:
     for e in new_entries(today):  # the entries of the alerts only a reader can answer
         entry(**e)
     for e in onboarding_entries(today):  # the entry a former name on an identity card matches (ONB-1007)
+        entry(**e)
+    for e in review_entries(today):  # the entry a new owner named in a periodic review matches (KYR-1004)
         entry(**e)
 
     alerts = {}

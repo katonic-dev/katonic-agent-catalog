@@ -21,6 +21,7 @@ from .seed_fraud import build_fraud
 from .seed_lend import POLICY, build_applications, build_approved_loan
 from .seed_news import build_news
 from .seed_onb import REQUIREMENTS, build_onboarding, build_reviews
+from .seed_onb_reviews import build_contacts as build_review_contacts
 from .seed_policy_library import build_policy_library
 from .seed_recon import RULES as RECON_RULES, build_recon
 from .seed_reg import build_publications
@@ -39,6 +40,7 @@ def build_all(today: date) -> dict:
     tb = build_background_transactions(customers, accounts, rng, today)
     contacts = build_contacts(customers, today)
     contacts.update(build_screening_contacts(today))
+    contacts.update(build_review_contacts(today))
     loans, exposure = build_loans_and_exposure(customers, today)
     cards, card_txns, disputes = build_cards(customers, accounts, today)
     watchlist, scr_alerts = build_screening(customers, today)
