@@ -19,7 +19,7 @@ from municipality_demo.seed import event_makers  # noqa: E402
 PARTS = [("registry", "Registry"), ("licensing", "Licensing: licence applications"),
          ("licensing-permits", "Licensing: building permits"), ("licensing-inspections", "Licensing: inspection reports"),
          ("licensing-renewals", "Licensing: renewals"), ("cases", "Cases: service requests"),
-         ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"), ("cases-inbox", "Cases: the inbox"),
+         ("cases-replies", "Cases: replies"), ("cases-guide", "Cases: the service guide"), ("cases-information", "Cases: information requests"), ("cases-inbox", "Cases: the inbox"), ("cases-post", "Cases: the post"),
          ("benefits", "Benefits"),
          ("grants", "Grants"), ("procurement", "Procurement"), ("procurement-suppliers", "Procurement: suppliers"),
          ("council", "Council: agenda items and papers"),
