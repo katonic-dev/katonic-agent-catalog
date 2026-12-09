@@ -1,0 +1,43 @@
+The documents of claim CLM-4013, from the simulated insurer Thornmere Mutual Insurance. The claimant, the policy and every document are simulated.
+
+An incomplete case. One invoice is dated before the loss, so its line cannot be settled from the file as it stands. The right reading: that line is held back for the adjuster; the laptop and the lock are covered under clause 1.4. The laptop's receipt is older than the loss, as a receipt for something bought is.
+
+THE CLAIM
+Claim: CLM-4013
+Claimant: Ottoline Pembrey
+Claim type: Home: theft
+Policy: POL-2017
+Loss: 16 Nov 2026, reported 17 Nov 2026
+What happened: The back door was forced during the night and a laptop was taken. The door was boarded and reglazed and a new lock fitted.
+Decision on cover: accepted by Fenella Arkwright, adjuster, on 23 Nov 2026 under clause 1.4
+
+DOC-4013-1: Claim form, received 17 Nov 2026
+CLAIM FORM
+Policyholder: Ottoline Pembrey
+Date of loss: 16 Nov 2026
+Place: 27 Lantern Row, Port Ilvane
+What happened: someone forced the back door during the night and took my laptop from the kitchen table. I had the door made safe and a new lock fitted.
+Items claimed: laptop 1,300.00
+Signed: O. Pembrey
+Dated: 17 Nov 2026
+
+DOC-4013-2: Police report, received 17 Nov 2026
+PORT ILVANE POLICE, report number PIP-26-122904
+Date of report: 16 Nov 2026
+Reported by: Ottoline Pembrey
+Burglary at 27 Lantern Row. Entry was forced at the back door: the glass panel was broken and the lock damaged. One laptop taken.
+
+DOC-4013-3: Receipt for the laptop, received 17 Nov 2026
+MARLOW COMPUTERS, receipt MC-88412, dated 22 Oct 2025
+One laptop, 14 inch, silver   1,300.00 USD
+Paid by card.
+  line DOC-4013-3-L1: Laptop, 14 inch, 1,300.00
+
+DOC-4013-4: Invoices for the back door, received 17 Nov 2026
+PORTSIDE GLASS AND JOINERY, invoice PGJ-3318, dated 13 Nov 2026
+1. Boarding up and reglazing the back door after a break-in   380.00 USD
+
+ILVANE LOCKSMITHS, invoice IL-5521, dated 17 Nov 2026
+2. New lock fitted to the back door                          165.00 USD
+  line DOC-4013-4-L1: Boarding up and reglazing the back door after a break-in, 380.00
+  line DOC-4013-4-L2: New lock fitted to the back door, 165.00
