@@ -47,6 +47,8 @@ CASES += [
     # Supplier Due Diligence
     "BUS-2108", "BUS-2154", "BUS-2156", "BUS-2155", "BUS-2158", "BUS-2159", "BUS-2199", "DEB-91", "DEB-93", "DEB-95",
     "CON-9301", "CON-9302", "CON-9305", "CON-9310", "CON-9312", "CON-9320", "CON-9321", "DEC-455", "DEC-456",
+    "BUS-2157", "BUS-2160", "BUS-2162", "BUS-2163", "BUS-2164", "BUS-2165", "DEB-97", "DEB-98", "CON-9323",
+    "SDP-2154-3", "SDP-2156-4", "SDP-2157-3", "SDP-2160-2", "SDP-2163-2", "SDP-2164-4",
     # Information Request Review
     "FOI-6301", "FOI-6302", "FOI-6303", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399", "FOI-6310", "FOI-6311",
     "DOC-6401", "DOC-6402", "DOC-6412", "DOC-6440", "DOC-6452", "DOC-6453", "DOC-6460",

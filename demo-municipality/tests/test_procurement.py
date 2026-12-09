@@ -15,9 +15,14 @@ ALL_OPS = {"get_evaluation_rules", "list_tenders", "get_tender", "get_tender_eva
            "save_evaluation_summary", "get_bid",
            "get_due_diligence_rules", "get_supplier_due_diligence", "list_due_diligence_checks", "save_due_diligence",
            "list_debarments", "list_contracts", "get_contract",
+           # the papers part (procurement_papers)
+           "get_supplier_check_file", "get_supplier_paper", "get_tender_requirements", "search_debarment_list",
+           "get_debarment_entry", "get_supplier_record", "list_supplier_contracts", "list_supplier_money_owed",
+           "search_interest_declarations", "work_out_due_diligence_figures",
            # the notices part (procurement_notices)
            "get_contract_notice_fields", "list_contract_notice_drafts", "save_contract_notice_draft"}
 DRAFTS = {"save_evaluation_summary", "save_due_diligence", "save_contract_notice_draft"}
+READS_SENT_AS_A_BODY = {"work_out_due_diligence_figures"}
 
 
 def get(client, path, status=200):
@@ -207,8 +212,9 @@ def test_the_system_has_its_operations_and_only_drafts_write(client):
     doc = client.get("/procurement/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
+    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | READS_SENT_AS_A_BODY
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert all(ops[n][1].endswith("(reads only)") for n in READS_SENT_AS_A_BODY)
 
 
 def test_reset_puts_the_procurement_records_back(client, store):
@@ -237,7 +243,7 @@ def test_the_calls_of_the_procurement_system_name_held_ids_and_add_only_a_call_r
 
 def test_the_count_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["tenders in evaluation"] == 5 and counts["debarment entries"] == 3
+    assert counts["tenders in evaluation"] == 5 and counts["debarment entries"] == 5
 
 
 def test_no_finding_sentence_holds_a_field_name(client, store):
