@@ -181,8 +181,8 @@ def metric(client, service, name, **params):
 def test_incident_list_and_filter(client):
     rows = get(client, "/itops/incidents")["items"]
     assert [r["incident_id"] for r in rows][-1] == "INC-7004" and len(rows) == 8
-    assert {r["incident_id"] for r in get(client, "/itops/incidents?status=open")["items"]} == {"INC-7001", "INC-7002", "INC-7003"}
-    assert [r["incident_id"] for r in get(client, "/itops/incidents?status=closed")["items"]] == ["INC-7004"]
+    assert {r["incident_id"] for r in get(client, "/itops/incidents?status=open")["items"]} == {"INC-7001", "INC-7002", "INC-7003", "INC-7005", "INC-7006"}
+    assert [r["incident_id"] for r in get(client, "/itops/incidents?status=closed")["items"]] == ["INC-7008", "INC-7007", "INC-7004"]
     assert client.get("/itops/incidents/INC-1", headers=H).status_code == 404
 
 
