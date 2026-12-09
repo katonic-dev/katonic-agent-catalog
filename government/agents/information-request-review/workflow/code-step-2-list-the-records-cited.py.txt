@@ -1,0 +1,16 @@
+# Information Request Review, Code step 2: the ids of the records the agent's first answer cites, for the read of their texts. The same text as cited_records in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = r"\bDOC-\d{4}\b"
+
+
+def cited_records(first, second=""):
+    """The arguments of read_record_texts: every record id the replies of the request reader name, anywhere in them."""
+    text = " ".join(str(x or "") for x in (first, second))
+    return {"record_ids": sorted({x.upper() for x in re.findall(RECORD_ID, text, re.I)})}
+
+
+first = r'''$n_request_reader.text'''
+print(json.dumps(cited_records(first)), end="")
