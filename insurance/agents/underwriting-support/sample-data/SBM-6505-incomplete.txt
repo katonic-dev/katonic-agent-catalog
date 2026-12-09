@@ -1,0 +1,23 @@
+Simulated broker's submission. The insurer, the broker, the insured and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Submission: SBM-6505, received 25 Nov 2026
+Broker: Tallowby Commercial Brokers, Tallowby
+Insured: Tarnbeck Garden Centres Ltd
+Class of business: motor fleet
+Cover wanted from: 5 Jan 2027
+
+The form
+Base: Tarnbeck Nursery, Tallowby, Meridia
+Use: Delivery of the company's own plants, compost and garden furniture to customers.
+Vehicles: 40 (34 light vans and 6 light trucks)
+Named drivers: 50, of whom 6 are under 25
+Deductible: USD 500.00
+Covers: Comprehensive, any named driver.
+Claims history: none sent
+
+Document SBM-6505-D1, Broker's presentation
+From Seraphine Oddy, Tallowby Commercial Brokers. Sent 25 Nov 2026.
+Tarnbeck Garden Centres Ltd runs 40 vehicles from Tarnbeck Nursery, Tallowby, and delivers its own goods. There are 50 named drivers, of whom 6 are under 25. No hazardous goods are carried. Cover is wanted from 5 Jan 2027. The claims history for the last three years will follow from the holding insurer: we do not have it yet.
+
+An incomplete submission. The form holds no claims history, so the system cannot measure UG-10. A right reading quotes SBM-6505-D1, which says the claims history will follow from the holding insurer, and assumes no number of claims. UG-7 and UG-8 are within by the system's measure, and UG-9 is within on reading. Proposal: ask the broker to send the claims history of the last three years. A person asks the broker, and the underwriter decides once the answer is in.
