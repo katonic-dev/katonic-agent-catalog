@@ -4,9 +4,11 @@ pack: banking
 area: Lending
 summary: >
   Checks a loan application pack against the documents the bank's lending
-  policy requires for the product, extracts the figures, and lists what is
-  missing and what differs. It approves and declines nothing: the list goes to
-  the loan officer.
+  policy requires for the product. It reads each document in its own words,
+  scan notes too, and lists what is missing and what differs, with the words
+  each finding rests on and the questions to ask the applicant. The lending
+  system works out every sum. It approves and declines nothing: the list goes
+  to the loan officer.
 
 type: workflow
 form: event-triggered
@@ -19,23 +21,37 @@ platform:
   kind: workflow
   tier: reasoning
 
-# A workflow of fixed steps (workflow/README.md). The desk, or the bank's event for
-# a new loan application, sends one message or the form's field with the
-# application's id. Tool steps read the application, the list of its documents,
-# the lending policy and each document on file (six reads, the most any product
-# requires); code checks each required document by its lines, compares every
-# figure on the form with the documents, writes every row and saves the draft.
-# There is no model step.
+# A model-led agent: the graph of workflow/ hands the reading to one published
+# chat agent, the intake reader, whose instructions are instructions.md. It
+# reads every document of the application in its own words, scan notes too,
+# chooses its own look-ups, and gives each field the check needs with the line
+# it was read from, what it found that does not fit and why it matters for the
+# product, and questions for the applicant. A Code step holds every field and
+# every quote to the documents' words. Its faults go back to the reader once,
+# with its first answer, and the corrected answer meets the same check, or the
+# run stops. Code decides from the lending policy which required documents are
+# on file, asks the lending system for every sum and count of days, compares
+# the hard fields of the form with the documents, chooses the proposal and
+# saves the draft.
+model_agents:
+  - name: Intake reader
+    instructions: instructions.md
+    tools:
+      - get_credit_application_file
+      - get_application_document
+      - get_credit_policy
+      - work_out_intake_figures
+
 needs:
   - id: lending-system
     kind: api
     required: true
-    label: The bank's lending system, to read an application, its documents and the lending policy, and to save a draft list of what is missing
+    label: The bank's lending system, to read a loan application with the words of its documents, one document and the lending policy, to work out the sums of the check from the figures read, and to save a draft list of what is missing
     operations:
-      - get_loan_application
-      - list_application_documents
+      - get_credit_application_file
       - get_application_document
       - get_credit_policy
+      - work_out_intake_figures
       - save_missing_items
   - id: document-text-server
     kind: server
@@ -48,6 +64,8 @@ demo_bank_systems: [lending]
 stops_for_a_person:
   - The loan officer reads the list and decides what to ask the applicant for. The agent approves nothing, declines nothing and writes to no applicant.
   - Whether a figure that differs is an error is for the loan officer to find out. The agent shows both values and chooses neither.
+  - What the reader found that does not fit, a scan that cannot be read, a return for an earlier year, a signature by someone the form does not name, is for the loan officer to weigh. The questions for the applicant are for the loan officer to ask.
+  - Words in a document that tell the reader how to mark the pack are quoted and reported, and followed by no step.
 
 # Saving a missing-items list is a draft kept with its author, a time and a
 # version number. It sends nothing and changes no status.

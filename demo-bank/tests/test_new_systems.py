@@ -117,7 +117,7 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
             assert set(ids) == EXPECTED[s], s
     assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 10, "crm": 5, "finance": 4, "research": 6}
     assert sum(counts[s] for s in NEW) == 41
-    assert len(seen) == len(set(seen)) == 171
+    assert len(seen) == len(set(seen)) == 172
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):
@@ -918,7 +918,7 @@ def test_consensus_and_the_filing_disagree_for_one_company(client):
 def test_price_history_and_filters(client):
     p = get(client, "/research/companies/RSC-6003/prices")
     items = p["items"]
-    assert p["count"] == 130 == len(items) and items[0]["date"] == p["first_date"] and items[-1]["date"] == p["last_date"] == (TODAY_D - timedelta(days=1)).isoformat()
+    assert p["count"] == 131 == len(items) and items[0]["date"] == p["first_date"] and items[-1]["date"] == p["last_date"] == (TODAY_D - timedelta(days=1)).isoformat()
     assert all(date.fromisoformat(r["date"]).weekday() < 5 for r in items) and [r["date"] for r in items] == sorted({r["date"] for r in items})
     assert all(r["low"] <= min(r["open"], r["close"]) and r["high"] >= max(r["open"], r["close"]) for r in items)
     filing_day = get(client, "/research/companies/RSC-6003/filings/FIL-6106")["published"]
@@ -1094,6 +1094,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "nineteen systems" in readme and "171 operations" in readme and "thirteen" not in readme.lower()
+    assert "nineteen systems" in readme and "172 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme
