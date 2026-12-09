@@ -1,8 +1,10 @@
-"""Every workflow agent of the insurance pack has a workflow.yaml that wraps it, and that file agrees with its folder.
+"""Every workflow agent of the insurance pack has a workflow.yaml, and that file agrees with its folder.
 
 The file is the plain form of docs/agent-folder-format.md: a trigger, a form, one work step that hands the tested chat
-agent a message, and a result. These tests hold each file to its agent.yaml, to the messages its tests.yaml sends and
-to the events this insurer really raises. They do not show that a workflow was built or started on a cluster.
+agent a message, and a result. A model-led agent's file is the other form of that page: the trigger, the form and the
+message of the graph of workflow/, with no step of its own and the result of that graph. These tests hold each file to
+its agent.yaml, to the messages its tests.yaml sends and to the events this insurer really raises. They do not show
+that a workflow was built or started on a cluster.
 
 The module is skipped when the agent folders are not next to this copy of the insurer.
 """
@@ -35,6 +37,16 @@ def named_operations(agent: dict) -> set:
     return {op for need in agent.get("needs", []) for op in need.get("operations", [])}
 
 
+def model_led(folder: Path) -> bool:
+    """A model-led agent lists the model agents its graph hands the reading to."""
+    return bool(load(folder / "agent.yaml").get("model_agents"))
+
+
+def message_of(flow: dict) -> str:
+    """The message a run hands on: the work step's for a wrapper, the file's own for a model-led agent."""
+    return flow["message"] if flow.get("steps") == [] else flow["steps"][0]["message"]
+
+
 @pytest.mark.parametrize("folder", FOLDERS, ids=lambda p: p.name)
 def test_a_workflow_agent_has_a_workflow_file_and_no_other_agent_has_one(folder):
     is_workflow = load(folder / "agent.yaml")["type"] == "workflow"
@@ -44,11 +56,19 @@ def test_a_workflow_agent_has_a_workflow_file_and_no_other_agent_has_one(folder)
 @pytest.mark.parametrize("folder", WORKFLOW_FOLDERS, ids=lambda p: p.name)
 def test_a_workflow_file_wraps_its_agent_with_a_form_one_work_step_and_a_result(folder):
     agent, flow = load(folder / "agent.yaml"), load(folder / "workflow.yaml")
-    assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
+    if not model_led(folder):
+        assert flow["wraps"] == agent["id"] and flow["name"] == f"{agent['name']} (automation)"
     assert flow["summary"].startswith("A run ") and flow["summary"].endswith(".")
     fields = flow["form"]
     assert all(f["kind"] in FIELD_KINDS and f["id"] and f["label"] and f.get("required") is True for f in fields)
     assert all(f.get("choices") for f in fields if f["kind"] == "choice")
+    if model_led(folder):  # the graph of workflow/ is the workflow: no step of the file's own, and the graph's result
+        assert flow["agent"] == agent["id"] and flow["name"] == agent["name"] and flow["built_from"] == "workflow/"
+        assert flow["steps"] == [] and flow["result"] == "workflow"
+        assert sorted(re.findall(PLACE, flow["message"])) == sorted(f["id"] for f in fields)
+        assert flow["checks_on_a_cluster"] and all(isinstance(c, str) for c in flow["checks_on_a_cluster"])
+        assert ("result_goes_to" in flow) is (agent.get("meets_people_through") == "application")
+        return
     steps = flow["steps"]
     assert len(steps) == 1, "one work step hands the message to the agent; this pack's wrappers hold no other step"
     work = steps[0]
@@ -87,7 +107,7 @@ def test_the_trigger_is_the_one_the_agent_names_and_an_event_is_one_this_insurer
 def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
     """The wrapper hands the agent the same plain message its tests use, so the tested behaviour is what runs."""
     flow = load(folder / "workflow.yaml")
-    work = flow["steps"][0]
+    work = {"message": message_of(flow)}
     pattern = re.sub(r"\\\{\\\{\s*[a-z_]+\s*\\\}\\\}", r"(.+?)", re.escape(work["message"]))
     sent = [(t.get("input") or (t.get("turns") or [""])[0]).strip() for t in load(folder / "tests.yaml")["tests"]]
     assert any(re.fullmatch(pattern, message) for message in sent), f"no test sends a message of the form {work['message']!r}"
@@ -135,12 +155,19 @@ def test_every_workflow_of_fixed_steps_has_a_canvas_but_those_left_out():
 
 @pytest.mark.parametrize("folder", CANVAS_FOLDERS, ids=lambda p: p.name)
 def test_a_canvas_file_is_the_workflow_of_fixed_steps(folder):
-    """Request, the Code, Tool and model steps of workflow/README.md, Result: no Agent step that calls a chat agent."""
+    """Request, the Code, Tool and model steps of workflow/README.md, Result. No Agent step calls a chat agent, but in a
+    model-led agent: there each model agent has its step and the step of its second reading."""
     flow, canvas = load(folder / "workflow.yaml"), load(folder / "workflow.canvas.yaml")
     assert canvas["type"] == "workflow_dag"
     kinds = [n["kind"] for n in canvas["nodes"]]
     assert kinds[0] == "in" and kinds[-1] == "out" and kinds.count("in") == kinds.count("out") == 1
-    assert "agent" not in kinds, "a workflow agent is not a wrapper round a chat agent"
+    if model_led(folder):
+        names = [m["name"] for m in load(folder / "agent.yaml")["model_agents"]]
+        steps = [n for n in canvas["nodes"] if n["kind"] == "agent"]
+        assert [n["title"] for n in steps] == [t for name in names for t in (name, name + ", second reading")]
+        assert all(n["config"]["agent_id"] == "PICK-YOUR-PUBLISHED-AGENT" and n["config"]["message"] for n in steps)
+    else:
+        assert "agent" not in kinds, "a workflow agent is not a wrapper round a chat agent"
     assert "code" in kinds and "tool" in kinds
     request = canvas["nodes"][0]
     assert [i["id"] for i in request["config"]["inputs"]] == [f["id"] for f in flow["form"]]
