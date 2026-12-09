@@ -41,7 +41,9 @@ def body(mark="met", proposal="for the procurement officer, nothing found", tend
 def test_the_rules_the_debarment_list_and_the_contracts(client):
     assert [r["id"] for r in get(client, "/due-diligence-rules")["items"]] == RULES
     debs = {e["id"]: e for e in get(client, "/debarments")["items"]}
-    assert {k: v["state"] for k, v in debs.items()} == {"DEB-91": "expired", "DEB-93": "active", "DEB-95": "active"}
+    assert {k: v["state"] for k, v in debs.items()} == {"DEB-91": "expired", "DEB-93": "active", "DEB-95": "active",
+                                                        "DEB-97": "active", "DEB-98": "active"}
+    assert debs["DEB-97"]["supplier_id"] is None and debs["DEB-98"]["supplier_id"] is None  # listed by name only
     assert debs["DEB-91"]["end_written_out"] == "28 Feb 2025"
     assert [c["id"] for c in get(client, "/contracts?supplier_id=BUS-2108")["items"]] == ["CON-9301", "CON-9302"]
     con = get(client, "/contracts/CON-9310")
