@@ -1,0 +1,53 @@
+Simulated approved loan. Meridian Trust Bank, every customer, loan, document and figure here are simulated.
+
+Approved loan: LN-9015
+Borrower: Pemberly Textile Mills Ltd
+Facility: term loan of USD 300,000.00 over 36 months
+Rate: Meridian base rate plus 2.75 percent
+Repayment: Twelve quarterly instalments of principal, with interest
+Arrangement fee: 0.75 percent
+Early repayment fee: 1.00 percent
+Covenant: minimum debt service cover 1.30, test: annual, on audited accounts
+Security: First-ranking charge over the weaving machinery listed in the schedule of machinery.
+First repayment date: 15 Jan 2027
+Final repayment date: 15 Oct 2029
+Governing law: Meridia
+Approval reference: CC-2026-0510
+
+=== DOC-901501, Facility agreement (signed)
+FACILITY AGREEMENT LN-9015
+Between Meridian Trust Bank (the Bank) and Pemberly Textile Mills Ltd (the Borrower).
+
+1. Facility. The Bank lends USD 300,000 as a term loan.
+2. Term. 36 months from the drawdown date. The first repayment date is 15 Jan 2027. The final repayment date is 15 Oct 2029.
+3. Interest. The Borrower pays the Meridian base rate plus a margin of 2.75 percent a year.
+4. Repayment. Twelve quarterly instalments of principal, with interest, on the dates in the repayment schedule.
+5. Fees. Arrangement fee 0.75 percent of the amount. Early repayment fee 1.00 percent of the amount repaid early.
+6. Financial covenants. (a) The debt service cover ratio must be at least 1.30, tested once a year on audited accounts.
+7. Security. A first-ranking charge over the weaving machinery listed in the schedule of machinery.
+8. Governing law. The law of Meridia.
+9. Execution. Signed for the Borrower by Odile Pemberly, director, on 18 Nov 2026.
+
+=== DOC-901502, Repayment schedule
+REPAYMENT SCHEDULE, facility LN-9015
+Principal instalments. Interest is paid with each instalment.
+Row            Date           Principal
+Instalment 1    15 Jan 2027    USD 25,000.00
+Instalment 2    15 Apr 2027    USD 25,000.00
+Instalment 3    15 Jul 2027    USD 25,000.00
+Instalment 4    15 Oct 2027    USD 25,000.00
+Instalment 5    15 Jan 2028    USD 25,000.00
+Instalment 6    15 Apr 2028    USD 25,000.00
+Instalment 7    15 Jul 2028    USD 25,000.00
+Instalment 8    15 Oct 2028    USD 25,000.00
+Instalment 9    15 Jan 2029    USD 22,000.00
+Instalment 10   15 Apr 2029    USD 22,000.00
+Instalment 11   15 Jul 2029    USD 22,000.00
+Instalment 12   15 Oct 2029    USD 22,000.00
+
+=== DOC-901503, Schedule of machinery
+SCHEDULE OF MACHINERY
+Part of the facility agreement LN-9015.
+
+1. Eight air-jet weaving looms, serial numbers PTM-L01 to PTM-L08.
+2. One warping machine, serial number PTM-W01.

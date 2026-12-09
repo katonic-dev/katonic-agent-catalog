@@ -1,15 +1,16 @@
 # The workflow of this agent, so that the Lending desk or the bank's lending system starts it with a call and staff
-# start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a
-# Code step takes the loan's id from the message, Tool steps read the approved terms, the list of the loan's documents
-# and three document reads, a Code step builds the question, one model step reads the facility agreement and points
-# to the sentence of each approved term with a mark, a Code step holds that answer to the text, compares every figure
-# and writes every row from the bank's fields and the contract's sentences, a Tool step saves the draft list of
-# differences and a Code step writes the reply.
-# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# start it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the
+# loan's id from the message, a Tool step reads the loan with its approved terms and the words of every document, an
+# Agent step hands the loan to the published document verifier, a Code step holds every entry to the documents' words
+# and every hard value to the approved terms, a second Agent step hands any faults back to the verifier once and the
+# same check decides, a Tool step asks the lending system for the sums of the repayment schedule and the days between
+# the dates, a Code step writes every row and the proposal, a Tool step saves the draft list of differences and a Code
+# step writes the reply.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Loan Document Verification
 agent: loan-document-verification
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run compares the signed facility agreement of one approved loan with the terms the credit committee approved, marks every term in order, differs or missing with both values, saves the differences as a draft, and returns the review for a banker at the Lending desk.
+built_from: workflow/        # the steps, the code and the two agent steps: workflow/README.md
+summary: A run reads every signed document of one approved loan, holds each clause that states an approved term to the term with both values, reports the clauses that bear on a term and the words aimed at an automated reader, saves the differences as a draft, and returns the review for the loan operations officer at the Lending desk.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,17 +19,18 @@ trigger:
   schedule: null
 form:
   - {id: loan_id, label: Approved loan, kind: text, required: true, example: LN-0000}
-message: "Compare the signed contract of loan {{loan_id}} with the approved terms."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
+message: "Check the signed documents of approved loan {{loan_id}} against the approved terms."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
 steps: []                    # no change waits for a person: the only save is a draft list of differences that changes no loan
-result: workflow             # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 result_goes_to: The Lending desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs with LN-9001, with POST /admin/reset/lending on the bank before each run. A run passes when its result passes the checks of the reply of the tests "exactly three differences found and saved" and "the terms that agree are marked in order" in tests.yaml.
-  - After each of those runs the bank holds version 1 of the draft of differences of LN-9001 with three entries (clauses 3, 6(a) and 7) and the author "Loan Document Verification (workflow form)". The bank has no read that gives the drafts back; check its store or its admin view.
-  - Started once with LN-9002. The run ends at the step that reads the approved terms, with the system's own words, and nothing is saved.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LN-9001, LN-9011 to LN-9016), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_document_differences, with the differences, every finding with its quote, the documents read, the questions for the loan operations officer and the author "Loan Document Verification (model-led)".
+  - The traces of the two agent steps list the look-ups the document verifier chose. Record them for each test, and that it read every document of the loan.
+  - For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - For LN-9016, record that the verifier reported the note at the end of DOC-901602, and that the early repayment fee is marked differs whatever the verifier said about it.
+  - Started once with LN-9002. The run ends at the step that reads the loan, with the system's own words, and nothing is saved.
   - Started five times with LN-9006. The save is refused with 409. Record whether the platform hands the refusal to the next step, so that the result is the review with the system's words in its Saved line, or ends the run at the save step.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, that differences arrives as a list of objects, and that the empty list of LN-9006 is sent as an empty list.
-  - Record that the three steps that read a document each call the one tool with their own slot's id, and that LN-9006 reads DOC-9601 three times.
-  - Record that the model step's output reaches the two later Code steps whole, as a dict or as JSON text.
+  - Record how the save's arguments had to be given, and that the lists (differences, findings, documents_read, questions_for_the_officer) arrive as lists, the empty list of LN-9006 too.
   - The workflow's result is the last Code step's text, word for word.
   - Record how the result reached the Lending desk, or that it did not.

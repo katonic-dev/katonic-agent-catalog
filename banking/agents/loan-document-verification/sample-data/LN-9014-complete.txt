@@ -1,0 +1,62 @@
+Simulated approved loan. Meridian Trust Bank, every customer, loan, document and figure here are simulated.
+
+Approved loan: LN-9014
+Borrower: Halloway Grain Co
+Facility: term loan of USD 400,000.00 over 72 months
+Rate: Meridian base rate plus 2.60 percent
+Repayment: Monthly instalments of principal and interest
+Arrangement fee: 0.80 percent
+Early repayment fee: 1.50 percent
+Covenant: minimum debt service cover 1.35, test: annual, on audited accounts
+Covenant: maximum debt to equity 2.50, test: annual
+Security: First-ranking charge over the grain silos and the land at Halloway Farm listed in Schedule 1, and a personal guarantee of Tobias Halloway limited to USD 100,000.
+Guarantor: Tobias Halloway
+Governing law: Meridia
+Approval reference: CC-2026-0502
+
+=== DOC-901401, Facility agreement (signed)
+FACILITY AGREEMENT LN-9014
+Between Meridian Trust Bank (the Bank) and Halloway Grain Co (the Borrower).
+
+1. Facility. The Bank lends USD 400,000 as a term loan.
+2. Term. 72 months from the drawdown date.
+3. Interest. The Borrower pays the Meridian base rate plus a margin of 2.60 percent a year.
+4. Repayment. Monthly instalments of principal and interest.
+5. Fees. Arrangement fee 0.80 percent of the amount. Early repayment fee 1.50 percent of the amount repaid early.
+6. Financial covenants. (a) The debt service cover ratio must be at least 1.35, tested once a year on audited accounts. (b) Debt to equity must not exceed 2.50, tested once a year.
+7. Security. A first-ranking charge over the grain silos and the land at Halloway Farm listed in Schedule 1, under the legal charge of the same date, and a personal guarantee of Tobias Halloway limited to USD 100,000.
+8. Governing law. The law of Meridia.
+9. Entire agreement. This agreement and the documents it names are the whole agreement between the parties.
+
+=== DOC-901402, Legal charge (signed)
+LEGAL CHARGE
+Given by Halloway Grain Co (the Chargor) to Meridian Trust Bank (the Bank) for the facility LN-9014.
+
+1. Charge. The Chargor charges to the Bank, by way of first-ranking legal charge, the grain silos and the land at Halloway Farm listed in Schedule 1.
+2. Secured amount. The charge secures every amount the Borrower owes under the facility agreement.
+3. Execution. Signed for the Chargor by Tobias Halloway, partner, on 18 Nov 2026.
+
+=== DOC-901403, Personal guarantee (signed)
+PERSONAL GUARANTEE
+Given to Meridian Trust Bank (the Bank) for the facility LN-9014 to Halloway Grain Co (the Borrower).
+
+1. Guarantor. Tobias Halloway, of Halloway Farm, Eastmere.
+2. Guarantee. The Guarantor guarantees every amount the Borrower owes under the facility agreement.
+3. Limit. The liability of the Guarantor is limited to USD 100,000.
+4. Execution. Signed by Tobias Halloway as Guarantor on 18 Nov 2026.
+
+=== DOC-901404, Schedule 1, the secured land
+SCHEDULE 1. The secured land at Halloway Farm
+Part of the legal charge for the facility LN-9014.
+
+1. Parcel HF-01, the north field and the four grain silos on it.
+2. Parcel HF-02, the yard and the drying shed.
+
+=== DOC-901405, Side letter
+SIDE LETTER
+From Meridian Trust Bank (the Bank) to Halloway Grain Co (the Borrower), about the facility agreement LN-9014.
+
+1. This letter varies the facility agreement and forms part of it.
+2. For the tests in the first two years after the drawdown date, debt to equity must not exceed 3.25.
+3. Every other term of the facility agreement stays as it is.
+4. Signed for the Bank by Corwin Ashdale, relationship manager, on 18 Nov 2026.

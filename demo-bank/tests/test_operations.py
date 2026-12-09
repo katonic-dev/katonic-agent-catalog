@@ -22,11 +22,13 @@ EXPECTED = {
     "onboarding": {"list_onboarding_applications", "get_onboarding_application", "list_onboarding_documents", "get_onboarding_document",
                    "get_onboarding_requirements", "save_onboarding_file", "decide_onboarding_application", "list_kyc_reviews",
                    "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review",
-                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates"},
+                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates",
+                   "read_kyc_review", "read_kyc_review_document", "read_review_activity", "work_out_review_figures"},
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
                    "save_complaint_response", "send_complaint_response", "get_complaint_as_received", "list_customer_records",
                    "get_customer_record", "work_out_complaint_dates", "check_complaint_redress"},
-    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
+    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed",
+                    "read_collections_call", "get_call_arrears", "list_customer_calls", "list_promises_to_pay", "work_out_call_figures"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
               "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack",
               "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest",
@@ -100,8 +102,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 145
+    assert counts["onboarding"] == 19 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
+    assert len(seen) == len(set(seen)) == 157
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -147,7 +149,7 @@ def test_landing_page_lists_the_four_new_systems(client):
 def test_documents_are_text_of_a_sensible_length_without_dashes(store):
     d = store.data
     docs = [x for coll in d["onb_documents"].values() for x in coll.values()] + [x for coll in d["kyc_documents"].values() for x in coll.values()]
-    assert len(docs) == 30
+    assert len(docs) == 37
     for x in docs:
         assert x["format"] == "extracted text" and 150 <= words(x["text"]) <= 400, (x["document_id"], words(x["text"]))
     for cid in ("CMP-1001", "CMP-1002", "CMP-1003", "CMP-1004", "CMP-1005"):
@@ -195,8 +197,8 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 3
-    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 6
+    assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 8
+    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10 and counts["open_control_tests"] == 6
     assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 25
 
 
@@ -383,10 +385,10 @@ def test_kyc_review_3_new_owner_in_the_higher_risk_country(client):
 
 
 def test_kyc_list_and_unknown_ids(client):
-    assert get(client, "/onboarding/reviews")["count"] == 3
+    assert get(client, "/onboarding/reviews")["count"] == 8
     assert get(client, "/onboarding/reviews?status=completed")["count"] == 0
     rows = get(client, "/onboarding/reviews?status=open")["items"]
-    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001"]
+    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001", "KYR-1004", "KYR-1005", "KYR-1006", "KYR-1007", "KYR-1008"]
     assert client.get("/onboarding/reviews/KYR-9999", headers=H).status_code == 404
     assert client.get("/onboarding/reviews/KYR-1001/documents/NOPE", headers=H).status_code == 404
 
@@ -437,7 +439,7 @@ def test_kyc_completion_needs_a_draft_a_signature_and_for_a_rating_change_an_app
     r = post(client, "/onboarding/reviews/KYR-1003/complete", {"signed_off_by": "P. Signer", "rating_change_approved_by": "R. Head"})
     assert r["completion"]["rating_changed"] is True and r["completion"]["new_risk_rating"] == "high"
     assert get(client, "/core/customers/CUS-1024")["risk_rating"] == "high"
-    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 0
+    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 5
 
 
 # ---------------------------------------------------------------- complaints
@@ -630,7 +632,7 @@ def test_conduct_rules_and_call_list(client):
     text = " ".join(r["title"] + " " + r["text"] for r in rules["items"])
     assert "08:00 and 20:00" in text and "hardship options" in text and "promise to pay" in text
     rows = get(client, "/collections/calls")["items"]
-    assert len(rows) == 5 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
+    assert len(rows) == 10 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
     one = (TODAY_D.replace(day=TODAY_D.day - 1)).isoformat()
     assert {r["call_id"] for r in get(client, f"/collections/calls?date={one}")["items"]} == {"CAL-1001", "CAL-1002", "CAL-1005"}
     assert get(client, "/collections/calls?status=reviewed")["count"] == 0
@@ -724,7 +726,7 @@ def test_marking_a_call_reviewed_is_a_change_and_refuses_twice(client):
     again = client.post("/collections/calls/CAL-1001/reviewed", json={"reviewed_by": "B"}, headers=H)
     assert again.status_code == 409 and "already reviewed" in again.json()["detail"]
     assert client.post("/collections/calls/CAL-1001/review", json=call_review(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 4
+    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 9
     assert get(client, "/collections/calls?status=reviewed")["count"] == 1
 
 
@@ -983,7 +985,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(TODAY_D)
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 10 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 5
+    assert counts["open_onboarding_applications"] == 10 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10
     assert get(client, "/onboarding/applications/ONB-1001")["status"] == "received"
     assert get(client, "/audit/control-tests/CTL-1002")["evidence_packs"] == []
 

@@ -16,11 +16,12 @@ from .seed_itops import build_itops
 from .seed_legacy import build_legacy
 from .seed_research import build_research
 from .seed_cmp import PROCEDURE, add_complaints_for_a_reader, align_accounts, build_complaints
-from .seed_col import RULES as CONDUCT_RULES, add_loans, build_calls
+from .seed_col import RULES as CONDUCT_RULES, add_loans, build_calls, build_promises
 from .seed_fraud import build_fraud
 from .seed_lend import POLICY, build_applications, build_approved_loan
 from .seed_news import build_news
 from .seed_onb import REQUIREMENTS, build_onboarding, build_reviews
+from .seed_onb_reviews import build_contacts as build_review_contacts
 from .seed_policy_library import build_policy_library
 from .seed_recon import RULES as RECON_RULES, build_recon
 from .seed_reg import build_publications
@@ -39,6 +40,7 @@ def build_all(today: date) -> dict:
     tb = build_background_transactions(customers, accounts, rng, today)
     contacts = build_contacts(customers, today)
     contacts.update(build_screening_contacts(today))
+    contacts.update(build_review_contacts(today))
     loans, exposure = build_loans_and_exposure(customers, today)
     cards, card_txns, disputes = build_cards(customers, accounts, today)
     watchlist, scr_alerts = build_screening(customers, today)
@@ -55,6 +57,7 @@ def build_all(today: date) -> dict:
     onb_apps, onb_docs = build_onboarding(today)
     kyc_reviews, kyc_docs = build_reviews(customers, today)
     finalise_balances(accounts, tb.rows, rng)
+    calls = build_calls(customers, today)
     return {
         "banks": build_banks(), "customers": customers, "accounts": accounts, "transactions": tb.rows,
         "contacts": contacts, "loans": loans, "exposure": exposure, "cards": cards, "card_transactions": card_txns,
@@ -74,7 +77,7 @@ def build_all(today: date) -> dict:
         "onb_applications": onb_apps, "onb_documents": onb_docs, "onb_requirements": REQUIREMENTS,
         "kyc_reviews": kyc_reviews, "kyc_documents": kyc_docs,
         "complaints": complaints, "complaints_procedure": PROCEDURE,
-        "collections_calls": build_calls(customers, today), "conduct_rules": CONDUCT_RULES,
+        "collections_calls": calls, "conduct_rules": CONDUCT_RULES, "promises_to_pay": build_promises(calls, today),
         **build_audit(today), **build_suppliers(today),
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
         **build_crm(today), **build_finance(today), **build_research(today),
