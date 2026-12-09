@@ -27,7 +27,8 @@ EXPECTED = {
     "itops": {"list_incidents", "get_incident", "get_service_metrics", "get_dashboard_snapshot", "list_recent_changes", "get_runbook",
               "save_incident_assessment", "save_post_incident_review"},
     "legacy": {"list_legacy_tables", "get_legacy_table", "list_stored_procedures", "get_stored_procedure", "list_legacy_programs",
-               "get_legacy_program", "save_legacy_documentation", "save_converted_program"},
+               "get_legacy_program", "save_legacy_documentation", "save_converted_program", "read_legacy_program",
+               "get_legacy_copybook", "get_legacy_job_runs", "run_legacy_quote_check", "run_conversion_tests"},
     "funds": {"list_funds", "get_fund_fact_sheet", "get_member", "get_member_holdings", "list_contribution_batches", "get_contribution_batch",
               "get_transfer_form", "get_processing_procedure", "save_batch_result", "post_contribution_batch", "get_funds_case",
               "list_scheme_members", "get_funds_case_checks", "save_funds_case_check"},
@@ -117,15 +118,17 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 14, "crm": 7, "finance": 4, "research": 6}
-    assert sum(counts[s] for s in NEW) == 47
-    assert len(seen) == len(set(seen)) == 207
+    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 13, "funds": 14, "crm": 7, "finance": 4, "research": 6}
+    assert sum(counts[s] for s in NEW) == 52
+    assert len(seen) == len(set(seen)) == 212
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):
+    # Two POSTs of the legacy system only read: the quote check and the restricted test run of a conversion.
+    legacy_reads = {"run_legacy_quote_check", "run_conversion_tests"}
     for s, saves in (("itops", {"save_incident_assessment", "save_post_incident_review"}), ("legacy", {"save_legacy_documentation", "save_converted_program"})):
         doc = client.get(f"/{s}/openapi.json").json()
-        writes = {op["operationId"] for item in doc["paths"].values() for m, op in item.items() if m != "get"}
+        writes = {op["operationId"] for item in doc["paths"].values() for m, op in item.items() if m != "get"} - legacy_reads
         assert writes == saves, s
     for name in ("run_runbook_step", "restart_service", "rollback_release", "execute_runbook", "run_conversion", "update_legacy_table"):
         assert not any(name in ids for ids in EXPECTED.values())
@@ -168,7 +171,7 @@ def test_landing_page_lists_all_nineteen_systems(client):
     assert text.count("<tr><td><b>") == 19 and "http://" not in text.replace("http://testserver", "") and "https://" not in text
     assert "incident, contribution-batch, client-meeting" in text
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_incidents"] == 3 and counts["legacy_programs"] == 4 and counts["received_contribution_batches"] == 6
+    assert counts["open_incidents"] == 3 and counts["legacy_programs"] == 6 and counts["received_contribution_batches"] == 6
     assert counts["upcoming_client_meetings"] == 9 and counts["finance_tables"] == 5 and counts["research_companies"] == 3
 
 
@@ -343,7 +346,7 @@ def test_legacy_lists_and_reads(client):
     assert src["source"].startswith("CREATE PROCEDURE SP_POST_TXN") and len(src["source"].splitlines()) == src["line_count"]
     assert client.get("/legacy/procedures/NOPE", headers=H).status_code == 404
     progs = get(client, "/legacy/programs")["items"]
-    assert [p["program_name"] for p in progs] == ["INTACCR", "STMTEXT", "DORMSWP", "SORUN"]
+    assert [p["program_name"] for p in progs] == ["INTACCR", "STMTEXT", "DORMSWP", "SORUN", "LATEFEE", "CHQDATE"]
     for p in progs:
         full = get(client, f"/legacy/programs/{p['program_name']}")
         assert 60 <= full["line_count"] <= 150 and len(full["source"].splitlines()) == full["line_count"]
@@ -1098,6 +1101,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "nineteen systems" in readme and "207 operations" in readme and "thirteen" not in readme.lower()
+    assert "nineteen systems" in readme and "212 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme
