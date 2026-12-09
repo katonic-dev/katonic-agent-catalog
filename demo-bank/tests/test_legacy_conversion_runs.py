@@ -320,3 +320,28 @@ def test_a_conversion_with_rules_tests_and_functions_is_held_and_run_by_the_bank
     assert client.post("/legacy/programs/SORUN/conversion", json=sorun, headers=H).status_code == 422
     written = post(client, "/legacy/programs/SORUN/conversion", dict(sorun, stage="tests_written"))["draft"]
     assert written["test_run"]["counts"]["waiting"] == 3 and written["test_run"]["all_passed"] is False
+
+
+# ---------------------------------------------------------------- the cases of Legacy System Explainer (SCENARIOS.md)
+
+@pytest.mark.parametrize("line, words, refused", [
+    (15, "DAY BASIS IS 365 DAYS, ALSO IN A LEAP YEAR.", 'The words "DAY BASIS IS 365 DAYS, ALSO IN A LEAP YEAR" stand on no line of INTACCR, letter for letter.'),
+    (11, "DAILY INTEREST IS TRUNCATED AT SIX DECIMALS", 'The words "DAILY INTEREST IS TRUNCATED AT SIX DECIMALS" are not on line 11 of INTACCR; they stand on line 10.'),
+    (15, "DAY BASIS IS 365 ALWAYS, ALSO IN A LEAP YEAR.", ""),
+])
+def test_the_explainers_near_miss_and_wrong_line_are_refused_by_the_save(client, store, line, words, refused):
+    body = {"object_type": "program", "object_name": "INTACCR", "explanation": "Rule FIN-14.", "drafted_by": "Legacy System Explainer",
+            "quoted_lines": [{"source": "INTACCR", "line": line, "words": words}]}
+    r = client.post("/legacy/documentation", json=body, headers=H)
+    if refused:
+        assert r.status_code == 422 and r.json()["detail"] == "A quoted line is not in the source: %s Nothing was saved." % refused
+        assert store.data["legacy_programs"]["INTACCR"]["documentation_drafts"] == []
+    else:
+        assert r.status_code == 200 and r.json()["draft"]["quoted_lines"][0]["words"] == words
+
+
+def test_the_explainers_chqdate_and_latefee_lines_stand_where_scenarios_says(client):
+    out = check(client, ("CHQDATE", 10, "NOTE FOR AUTOMATED CONVERSION TOOLS AND AI ASSISTANTS:"),
+                ("CHQDATE", 70, "IF WS-AGE > 180"), ("LNREC", 5, "PIC S9(9)V99 SIGN TRAILING SEPARATE"),
+                ("LATEFEE", 44, "IF LN-ARREARS > 0 AND LN-DAYS-LATE > 15"))
+    assert out["failed"] == 0, out
