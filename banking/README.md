@@ -21,7 +21,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 4 | [Fraud Case Summary](agents/fraud-case-summary/README.md) | Reads a fraud case, the notes and the payments, chooses follow-up reads where they conflict, and drafts the case account, each point with its record. Code chooses the recommendation by the bank's rule | Model-led workflow, event-triggered | Fraud desk |
 | | **Onboarding and know your customer** | | | |
 | 5 | [Customer Onboarding](agents/customer-onboarding/README.md) | Reads an applicant's identity document and proof of address as documents, screens every name the applicant has used, says whether occupation and source of funds fit the product, and prepares the account opening file | Model-led workflow, event-triggered | Onboarding and review desk |
-| 6 | [Business Onboarding](agents/business-onboarding/README.md) | Reads the registry extract, draws the ownership chain, lists directors and owners for screening, and prepares the file | Multi-agent, pipeline | Onboarding and review desk |
+| 6 | [Business Onboarding](agents/business-onboarding/README.md) | A registry reader, an ownership chain drafter and a screening specialist read a company's documents, follow the ownership to the persons behind it and weigh each screening hit. The onboarding system adds the shares | Model-led workflow, event-triggered | Onboarding and review desk |
 | 7 | [Periodic Review](agents/periodic-review/README.md) | Reads a customer's fresh documents against the profile the bank holds, chooses whom to screen, weighs each hit and the account activity, and drafts the refreshed profile. Code applies the rating rule | Model-led workflow, scheduled | Onboarding and review desk |
 | | **Lending** | | | |
 | 8 | [Loan Application Intake](agents/loan-application-intake/README.md) | Reads each document of an application pack in its own words, scan notes too. Code decides what is missing and what differs, with the words each finding rests on | Model-led workflow, event-triggered | Lending desk |
@@ -43,7 +43,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 27 | [Third-Party Risk Assessment](agents/third-party-risk-assessment/README.md) | Reads each supplier document against the requirements of its tier, with the words each mark rests on. Code holds every quote and date and proposes by the bank's rule | Model-led workflow, event-triggered | Third-party risk desk |
 | | **Finance and relationship management** | | | |
 | 21 | [Management Reporting](agents/management-reporting/README.md) | Answers questions on the finance warehouse in plain language, shows the query it ran, and drafts the commentary | Conversational, answering | Chat |
-| 22 | [Client Meeting Brief](agents/client-meeting-brief/README.md) | The client's holdings and exposure, recent contacts and public news, in one brief | Workflow, scheduled | Sent to the relationship manager |
+| 22 | [Client Meeting Brief](agents/client-meeting-brief/README.md) | Reads the meeting, the client's records and the press, chooses which articles to read and whether to search under another name, and writes the news and the care points, each with its sentence. The system gives the figures | Model-led workflow, scheduled | Sent to the relationship manager |
 | | **Technology** | | | |
 | 23 | [Incident Response](agents/incident-response/README.md) | Gathers the dashboards, metrics and recent changes for an incident and drafts the first assessment | Multi-agent, manager | Posted on the incident ticket |
 | 24 | [Legacy System Explainer](agents/legacy-system-explainer/README.md) | Explains the tables, keys and stored procedures of an old system and drafts the documentation nobody wrote | Conversational, answering | Chat |
@@ -51,7 +51,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 29 | [Mainframe Modernisation](agents/mainframe-modernisation/README.md) | Converts a batch of legacy code in stages for an engineer to review | Multi-agent, pipeline | Deployed app |
 | | **Pensions and funds** | | | |
 | 25 | [Member Fund Assistant](agents/member-fund-assistant/README.md) | Answers a member's questions about funds and their own holdings, with every figure taken from the fund fact sheets | Conversational, answering | Chat |
-| 26 | [Contribution and Transfer Processing](agents/contribution-and-transfer-processing/README.md) | Checks contribution files and transfer forms against the written procedures and reports how many passed and how many need a person | Multi-agent, pipeline | Batch report, failed forms to a person |
+| 26 | [Contribution and Transfer Processing](agents/contribution-and-transfer-processing/README.md) | Code applies the batch rules. A reader reads a transfer form or a batch's covering note, chooses the member look-ups and says what needs a person | Model-led workflow, event-triggered | Batch report, failed forms to a person |
 | | **Capital markets** | | | |
 | 30 | [Equity Research Report](agents/equity-research-report/README.md) | Reads filings and market data and drafts an equity research report for an analyst | Autonomous | Research desk |
 

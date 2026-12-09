@@ -1,0 +1,310 @@
+# Business Onboarding, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts, the date to work out and the drafter's message. The same text as checked_application and final_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+REQUIRED = {EXTRACT: ("company name", "registration number", "registered address", "date of issue"),
+            ARTICLES: ("company name",), DECLARATION: ("company name",)}
+OPTIONAL = {EXTRACT: ("director", "shareholder", "former name"), ARTICLES: ("registration number", "director"),
+            DECLARATION: ("shareholder", "former name")}
+OTHER_FIELDS = ("company name",)
+REPEATED = ("director", "shareholder", "former name")
+NOT_SHOWN = "not shown"
+KINDS = ("person", "company")
+MISFIT_KINDS = ("name", "date", "address", "number", "share", "director", "scan", "instruction", "other")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def numbers_in(text):
+    """The figures a text holds, in order. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _percent(value):
+    """A share given as 30, "30", "30 percent" or "30%" as a number; None when it is not one between 0 and 100."""
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:percent|%)?", _plain(value))
+    number = float(found.group(1)) if found else None
+    return number if number is not None and 0 < number <= 100 else None
+
+
+def _plain_keys(value):
+    if isinstance(value, dict):
+        return {str(k).replace("_", " "): _plain_keys(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain_keys(v) for v in value]
+    return value
+
+
+def reading_faults(application, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document the bank
+    requires is answered once; every field is one its document's kind gives; every quote is in its document; every
+    value, every share, every kind of holder and every name a former name belongs to stands in its quote; the date of
+    issue is a date; every field the bank compares is given, or given as not shown; every thing that does not fit
+    quotes its document. Gives the checked facts or None, and the list of faults, each a short sentence. It stops
+    nothing: the caller decides."""
+    application = _loaded(application)
+    try:
+        answer = parse_answer(answer, "The reading of the documents")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = application["application_id"]
+    held = {d["document_id"]: d for d in application["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", aid))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        doc = held[did]
+        kind, text = doc.get("kind"), doc["text"]
+        allowed = REQUIRED.get(kind, OTHER_FIELDS) + OPTIONAL.get(kind, ())
+        fields, named = [], set()
+        for f in item.get("fields") if isinstance(item.get("fields"), list) else []:
+            f = f if isinstance(f, dict) else {}
+            name, value, quote = _bare(f.get("field")).lower(), _plain(f.get("value")), f.get("quote") or ""
+            if name not in allowed:
+                faults.append("%s is not a field of a %s (%s)" % (name or "a field with no name", str(kind).replace("_", " "), did))
+                continue
+            if name in named and name not in REPEATED:
+                faults.append("%s gives the %s twice" % (did, name))
+                continue
+            named.add(name)
+            if value.lower() == NOT_SHOWN:
+                if name not in REQUIRED.get(kind, ()):
+                    faults.append("%s gives the %s as not shown: leave out a field the document does not show" % (did, name))
+                    continue
+                fields.append({"field": name, "value": NOT_SHOWN, "quote": "", "date": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for the %s of %s is not in the document" % (name, did))
+                continue
+            if not value or value not in _plain(quote):
+                faults.append("the %s given for %s, %s, does not stand in its quote" % (name, did, value or "empty"))
+                continue
+            row = {"field": name, "value": value, "quote": _bare(quote), "date": ""}
+            if name == "date of issue":
+                row["date"] = read_date(value) or ""
+                if not row["date"]:
+                    faults.append("the date of issue of %s, %s, is not a date as the document writes it" % (did, value))
+                    continue
+            if name == "shareholder":
+                holder, share = _bare(f.get("kind")).lower(), _percent(f.get("percent"))
+                if holder not in KINDS or holder not in _plain(quote).lower():
+                    faults.append("the kind of the shareholder %s on %s is %s, which is not person or company as its quote "
+                                  "gives it" % (value, did, holder or "empty"))
+                    continue
+                if share is None or share not in numbers_in(quote):
+                    faults.append("the share of %s on %s, %s, is not a percent its quote gives" % (value, did,
+                                                                                                  _plain(f.get("percent")) or "empty"))
+                    continue
+                row.update(kind=holder, percent=share)
+            if name == "former name":
+                of = _plain(f.get("of"))
+                if not of or of not in _plain(quote):
+                    faults.append("the former name %s on %s names no person its quote gives (of: %s)" % (value, did, of or "empty"))
+                    continue
+                row["of"] = of
+            fields.append(row)
+        lacking = [n for n in REQUIRED.get(kind, ()) if n not in named]
+        if lacking:
+            faults.append("%s gives no %s (give a field the document does not show as not shown)" % (did, "; ".join(lacking)))
+        docs.append({"document": did, "kind": str(kind).replace("_", " "), "title": doc.get("title", ""), "fields": fields})
+    faults += ["%s is not answered" % did for did in held if held[did].get("kind") in REQUIRED and did not in seen]
+    misfits = []
+    for m in answer.get("misfits") if isinstance(answer.get("misfits"), list) else []:
+        m = m if isinstance(m, dict) else {}
+        did, kind = _bare(m.get("document")).upper(), _bare(m.get("kind")).lower()
+        if did not in held:
+            faults.append("a thing that does not fit names %s, which is not a document of %s" % (did or "no document", aid))
+        elif not _in(m.get("quote"), held[did]["text"]):
+            faults.append("the quote of a thing that does not fit on %s is not in the document" % did)
+        elif not _plain(m.get("note")):
+            faults.append("a thing that does not fit on %s says nothing" % did)
+        elif kind not in MISFIT_KINDS:
+            faults.append("the kind of a thing that does not fit on %s is %s, which is not one of %s"
+                          % (did, kind or "empty", ", ".join(MISFIT_KINDS)))
+        else:
+            misfits.append({"document": did, "kind": kind, "quote": _bare(m["quote"]), "note": _sentence(m["note"])})
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    order = {d["document_id"]: n for n, d in enumerate(application["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+    return {"application_id": aid, "documents": docs, "misfits": misfits}, []
+
+
+def check_reading(application, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    application = _loaded(application)
+    facts, faults = reading_faults(application, answer)
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused%s, so nothing was saved: %s."
+                         % (application["application_id"], " after a second reading" if again else "", "; ".join(faults)))
+    return facts
+
+
+def _of_kind(facts, kind):
+    """The reader's document of one kind the bank requires: the first received, None where none was."""
+    for d in facts["documents"]:
+        if d["kind"].replace(" ", "_") == kind:
+            return d
+    return None
+
+
+def _values(doc, name):
+    """Every field of one name the reader gave for a document, leaving out a field given as not shown."""
+    return [f for f in (doc or {}).get("fields") or [] if f["field"] == name and f["value"] != NOT_SHOWN]
+
+
+def _one(doc, name):
+    found = _values(doc, name)
+    return found[0] if found else None
+
+
+def drafter_message(application, facts):
+    """The message the ownership chain drafter is handed: the application as received, the facts the reader took off
+    the company's documents, and the list of every document of the application."""
+    a = _loaded(application)
+    answered = {d["document"] for d in facts["documents"]}
+    given = {"application": {"id": a["application_id"], "applicant": a["applicant"], "product": a["product"],
+                             "received": a["received"], "form": facts["form"]},
+             "facts of the documents": [{"document": d["document"], "kind": d["kind"], "title": d["title"],
+                                         "fields": [_plain_keys({k: v for k, v in f.items() if k != "date" and v != ""})
+                                                    for f in d["fields"]]} for d in facts["documents"]],
+             "other documents": [{"document": d["document_id"], "kind": str(d["kind"]).replace("_", " "), "title": d["title"]}
+                                 for d in a["documents"] if d["document_id"] not in answered],
+             "misfits": facts["misfits"]}
+    return ("Draw the ownership chain of business application %s for the onboarding officer, down to the people behind "
+            "it. The application as received, the facts the registry reader took off the company's documents (each "
+            "held to the document's words) and the documents of the application are in this JSON object:\n%s"
+            % (a["application_id"], json.dumps(given, ensure_ascii=False)))
+
+
+def final_reading(application, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run.
+    Adds the form, the date of the registry extract for the onboarding system to work out and the drafter's message."""
+    application = _loaded(application)
+    facts, faults = reading_faults(application, first)
+    if faults:
+        facts = check_reading(application, second, again=True)
+    extract = _of_kind(facts, EXTRACT)
+    issued = _one(extract, "date of issue")
+    facts["form"] = _plain_keys(application["form"])
+    facts["dates"] = [{"document_id": extract["document"], "what": "date of issue", "date": issued["date"]}] if issued else []
+    facts["message"] = drafter_message(application, facts)
+    return facts
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+first = r'''$n_registry_reader.text'''
+second = r'''$n_registry_reader_second_reading.text'''
+print(json.dumps(final_reading(application, first, second)), end="")

@@ -61,7 +61,8 @@ def test_operation_ids_per_new_system_and_total(client):
                           "propose_break_resolution", "post_break_resolution", "get_ledger_entry", "get_statement_entry",
                           "search_ledger_entries", "search_statement_entries", "read_reconciliation_break",
                           "work_out_entry_sums"},
-                "news": {"search_news", "get_news_article", "save_media_screening_summary"}}
+                "news": {"search_news", "get_news_article", "save_media_screening_summary",
+                         "read_news_articles"}}
     seen = []
     for s in ["core", "cards", "screening", "aml", "payments", "lending", *NEW]:
         doc = client.get(f"/{s}/openapi.json").json()
@@ -72,7 +73,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 92
+    assert len(seen) == len(set(seen)) == 94
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -90,7 +91,7 @@ def test_landing_page_lists_new_systems_and_the_regulator(client):
 
 def test_new_data_links_to_existing_records(store):
     d = store.data
-    assert len(d["news_articles"]) == 25 and len(d["regulator_publications"]) == 6
+    assert len(d["news_articles"]) == 28 and len(d["regulator_publications"]) == 6
     for c in d["fraud_cases"].values():
         assert c["customer_id"] in d["customers"] and c["account_id"] in d["accounts"]
         assert d["accounts"][c["account_id"]]["customer_id"] == c["customer_id"]
@@ -111,7 +112,7 @@ def test_new_data_links_to_existing_records(store):
             e = d["recon_ledger"].get(eid) or d["recon_statement"][eid]
             assert e["account_id"] == b["account_id"]
     assert store.counts()["open_fraud_cases"] == 9 and store.counts()["open_reconciliation_breaks"] == 10
-    assert store.counts()["news_articles"] == 25 and store.counts()["regulator_publications"] == 6
+    assert store.counts()["news_articles"] == 28 and store.counts()["regulator_publications"] == 6
 
 
 def test_data_has_no_real_countries_and_only_simulated_outlets(store):
@@ -362,7 +363,7 @@ def ids(client, text, **q):
 
 
 def test_news_search_is_newest_first_and_filters(client):
-    assert get(client, "/news/articles?limit=100")["total_matches"] == 25
+    assert get(client, "/news/articles?limit=100")["total_matches"] == 28
     assert ids(client, "Orrenmoor") == ["ART-6002", "ART-6001"]
     assert ids(client, "orrenmoor valdis") == ["ART-6002", "ART-6001"]
     assert ids(client, "Karn Harbour") == ["ART-6004", "ART-6003"]
@@ -431,7 +432,7 @@ def test_news_subject_tables(store, client):
     for name, aid in neutral.items():
         assert mentions(name.replace(" Ltd", "")) == [aid], name
     named = set(sum(([a] for a in ["ART-6001", "ART-6002", "ART-6003", "ART-6004", "ART-6005", "ART-6006"]), []))
-    noise = [a for a in store.data["news_articles"] if a >= "ART-6016"]
+    noise = [a for a in store.data["news_articles"] if "ART-6016" <= a <= "ART-6025"]
     assert len(noise) == 10
     for cname in cust:
         for aid in noise:

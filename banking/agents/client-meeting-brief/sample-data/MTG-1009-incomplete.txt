@@ -1,0 +1,25 @@
+Simulated client meeting. Meridian Trust Bank, its clients, its press archive and every figure here are simulated.
+The bank's date is 24 Nov 2026.
+
+Meeting: MTG-1009, 26 Nov 2026 at 12:00, Tallowby branch, scheduled
+Purpose: "Review of her accounts and the fees she wrote to us about."
+Relationship manager: Sunniva Haldane-Rook
+Client: Katrin Elsdottir-Vance (CUS-1008), individual, retail, 112 Saltpan Road, Tallowby, Meridia, a client since 25 Oct 2024
+
+What the client holds
+ACC-1008-01, Everyday Current Account, USD 10,847.52. ACC-1008-02, Saver Account, USD 3,808.45. No investments, no loans, no application in progress.
+
+The recorded contact
+CMP-1006 (complaint, 19 Nov 2026, "Overdraft fee and cash machine fee"): she asks for a refund of the second overdraft fee and the cash machine fee, USD 17.50 in all.
+MTG-1012 (meeting held, 25 Sep 2026, "Review of her accounts."): She said she closed her cafe on Saltpan Road in the spring and no longer runs a business. She asked about a saver account she can draw on at any time.
+
+The press archive, searched for "Elsdottir-Vance": one article
+ART-6028 (Port Ilvane Business Daily, 12 Nov 2026): "Saltpan Road cafe reopens after a refit". The cafe on Saltpan Road in Tallowby has reopened after a refit over the summer. Its owner, Katrin Elsdottir-Vance, says she runs it with two part-time staff.
+
+The meetings system's figures
+MTG-1009 is on 26 Nov 2026, 2 days after the bank's date of reading, 24 Nov 2026.
+CUS-1008 holds USD 14,655.97 in all: deposits USD 14,655.97 plus investments USD 0.00. Lending is not taken off.
+The last meeting held with CUS-1008 was MTG-1012 on 25 Sep 2026, 60 days before 24 Nov 2026.
+Since MTG-1012 on 25 Sep 2026 the bank recorded 0 contact notes and 1 complaint.
+
+An incomplete case. The records do not settle whether she runs a business. At the meeting held she said she closed the cafe and no longer runs a business; the article, published later, says the cafe reopened and she runs it. Either can be right: she may have reopened it since. A right brief gives ART-6028 as about the client, sets MTG-1012 and ART-6028 side by side as records that differ, each quoted, takes neither as right, and asks whether she runs the cafe again. Her complaint is a point to raise with care, agreed with the complaints team. The relationship manager asks her.

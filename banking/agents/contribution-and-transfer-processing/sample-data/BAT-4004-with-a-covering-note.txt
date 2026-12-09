@@ -1,0 +1,22 @@
+Simulated contribution batch. Meridian Trust Pension Scheme, every employer, member and figure here are simulated.
+
+Batch: BAT-4004
+Employer: Quillfeather Joinery
+Period: 2026-10
+Received: 2026-11-20
+Control total: USD 1,683.00
+
+Rows:
+1. MEM-5011, Ansel Quarrington, pensionable salary USD 3,300.00, employee USD 165.00, employer USD 198.00
+2. MEM-5012, Maren Oakhollow, pensionable salary USD 2,900.00, employee USD 145.00, employer USD 174.00
+3. MEM-5013, Tobin Askerwell, pensionable salary USD 3,600.00, employee USD 180.00, employer USD 216.00
+4. MEM-5014, Elspeth Varrow, pensionable salary USD 3,100.00, employee USD 155.00, employer USD 186.00
+5. MEM-5017, Ansel Quarrington, pensionable salary USD 2,400.00, employee USD 120.00, employer USD 144.00
+
+Covering note BNT-4004 from Quillfeather Joinery, payroll office, received 2026-11-20:
+Covering note, contribution file for October 2026
+Please find our contributions for October 2026, five lines, control total USD 1,683.00.
+Tobin Askerwell left Quillfeather Joinery on 30/09/2026. Our payroll export still carried him for October 2026, and his line should not have been sent.
+Payroll office, Quillfeather Joinery
+
+Every row passes the scheme's rules. The covering note says the member on row 3 left the employer before the period.

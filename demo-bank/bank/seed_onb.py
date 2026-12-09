@@ -6,6 +6,8 @@ from datetime import date
 
 from .seed_base import COUNTRIES, d_ago
 from .seed_onb_reviews import INSTRUCTION as REVIEW_INSTRUCTION, add_activity, add_simulated_activity
+from .seed_onb_business import HOLDING_EXTRACT, articles_page, declaration_page, registry_page
+from .seed_onb_business import new_applications as new_business_applications
 from .seed_onb_text import DEFAULT_SCAN, bill_text, card_text, new_applications
 
 MAX_ADDRESS_AGE_DAYS = 90
@@ -163,17 +165,32 @@ def _individual(today, app_id, ago, form, id_text_args, addr_args, former_name="
     return app, docs
 
 
-def _business(today, app_id, ago, form, reg_args, art_args, own_args):
+def _business(today, app_id, ago, form, reg_args, art_args, own_args, former=None, article_directors=(), holdings=()):
+    """An application from a business with its registry extract, its articles and its ownership declaration, and the
+    registry extract of each holding company where the applicant sent one. Each document has the branch scanner's
+    extract (text) and the document as it reads (document_text), written from the same facts. former gives a
+    director's former name and the date it ended; article_directors the directors the articles name."""
     app = {"application_id": app_id, "kind": "business", "status": "received", "received": d_ago(today, ago),
            "channel": "branch", "product": "Business Current Account", "applicant": form["company_name"], "form": form,
            "files": [], "decision": None}
+    former = former or {}
+    scanned = list(reg_args)
+    scanned[5] = [(n, role + (f" (former name {former[n][0]} until {former[n][1]})" if n in former else ""), when)
+                  for n, role, when in reg_args[5]]
+    articles = constitution_text(*art_args) + (
+        f"\n9. Directors on the day the articles were adopted: {' and '.join(article_directors)}." if article_directors else "")
+    specs = [("company_registry_extract", "Company registry extract", registry_text(*scanned), reg_args[7],
+              registry_page(*reg_args, former=former)),
+             ("constitutional_documents", "Articles of association (extract)", articles, art_args[2],
+              articles_page(*art_args, directors=article_directors)),
+             ("ownership_declaration", "Ownership declaration", ownership_text(*own_args), own_args[3],
+              declaration_page(*own_args))]
+    specs += [(HOLDING_EXTRACT, f"Company registry extract of {h[0]}", registry_text(*h), h[7], registry_page(*h))
+              for h in holdings]
     docs = {}
-    for n, (t, title, text, dated) in enumerate([
-            ("company_registry_extract", "Company registry extract", registry_text(*reg_args), reg_args[7]),
-            ("constitutional_documents", "Articles of association (extract)", constitution_text(*art_args), art_args[2]),
-            ("ownership_declaration", "Ownership declaration", ownership_text(*own_args), own_args[3])], start=1):
+    for n, (t, title, text, dated, written) in enumerate(specs, start=1):
         did, doc = _doc(app_id, n, t, title, d_ago(today, ago), text, dated)
-        docs[did] = doc
+        docs[did] = {**doc, "document_text": written}
     return app, docs
 
 
@@ -268,6 +285,9 @@ def build_onboarding(today: date) -> tuple[dict, dict]:
                    "There are no other holders.")))
     # ONB-1007 to ONB-1010: applications from individuals whose right answer rests on a reading (seed_onb_text)
     for pair in new_applications(today, _individual, _ind_form):
+        put(pair)
+    # ONB-1011 to ONB-1015: applications from businesses whose right answer rests on a reading (seed_onb_business)
+    for pair in new_business_applications(today, _business):
         put(pair)
     return apps, docs
 

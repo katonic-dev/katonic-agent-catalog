@@ -1,0 +1,57 @@
+# Contribution and Transfer Processing, Code step 6: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+BATCH = "contribution batch"
+HEADING = "Items for a person. Not posted."
+COLUMNS = "| # | Item | Rule | Exact value | Source | Result | Note |"
+NONE_NEEDED = "No item needs a person."
+SAVED_KEYS = ("rows", "fields", "points", "proposal", "summary")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def money(value):
+    return "{:,.2f}".format(value)
+
+
+def render_reply(case, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The funds system did not say that the check of %s was saved. No reply was written. %s"
+                         % (case["case_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVED_KEYS) or draft.get("drafted_by") != body["drafted_by"]:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was written."
+                         % (case["case_id"], draft["version"]))
+    lines = list(body["summary"])
+    if case["case_kind"] == BATCH:
+        lines.append("Rows: %d passed, %d failed, %d held for a person." % (saved["rows_passed"], saved["rows_failed"], saved["rows_held"]))
+        totals = "The sum of all rows is USD %s against the control total USD %s: %s. Rows that passed: USD %s. Rows that failed: USD %s. Rows held for a person: USD %s." % (
+            money(saved["total_all_rows"]), money(saved["control_total"]),
+            "they agree" if saved["control_total_difference"] == 0 else "they differ by USD %s" % money(saved["control_total_difference"]),
+            money(saved["total_passed"]), money(saved["total_failed"]), money(saved["total_held"]))
+        if saved["rows_failed"]:
+            totals += " The control total includes the failed rows."
+        lines.append(totals)
+        done = "Nothing was posted and no holding moved."
+    else:
+        done = "No transfer or switch went ahead and no holding moved."
+    out = ["Summary"] + lines + ["Saved: the check is saved in the funds system as draft version %s. %s" % (draft["version"], done), "", HEADING]
+    if body["table"]:
+        out += ["", COLUMNS, "|---|---|---|---|---|---|---|"]
+        out += ["| %d | %s |" % (n, " | ".join(row)) for n, row in enumerate(body["table"], start=1)]
+    else:
+        out.append(NONE_NEEDED)
+    return "\n".join(out + ["", body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_funds_case}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_funds_case_check}}
+print(render_reply(case, body, saved), end="")
