@@ -1,0 +1,85 @@
+Simulated periodic review. Meridian Trust Bank, every customer, document and figure here are simulated.
+
+Review: KYR-1001
+Customer: Cassius Dunmore (CUS-1013)
+Kind: individual
+Last review: 2025-11-17
+Risk rating held: standard
+
+Profile the bank holds:
+Name: Cassius Dunmore
+Date of birth: 1965-09-04
+Nationality: Meridia
+Address: 5 Thistledown Mews, Port Ilvane, Meridia
+Identity number: MID-021947
+Occupation: Harbour pilot
+Employer: Tallowby Council Works
+Source of funds: Salary
+
+Activity on file: Salary from Tallowby Council Works, about USD 3,600.00 a month. Written on file at the review of 2025-11-17.
+
+The bank's rating rule:
+- The rating proposed after a review is the highest of the rating held and each rating the facts below call for. A review never lowers a rating: a lower rating is for a person to decide.
+- High: the customer, or an owner, whose country, nationality or address is in a country on the bank's higher-risk list. That person also needs enhanced checks, which a person carries out.
+- High: an occupation, or for a business a main activity, in a higher-risk category: dealing in precious metals, precious stones, bullion or jewellery; money transfer or currency exchange; a casino, gambling or betting; dealing in arms.
+- Medium: a customer whose home address is outside Meridia, in a country that is not on the higher-risk list.
+- Medium: credits to the customer's accounts that average more than 3 times the monthly credits on file, over the last three full months.
+- A change of rating needs the approval of a named person before the review is completed.
+
+==== KYA-1001: account activity summary
+
+Totals of the credits and the debits of the customer's accounts at the bank, month by month, as the core ledger holds them. The largest credits of the last three months are listed with the payer's name and the reference the payment carried. The summary gives no reason for any payment.
+
+Month    Credits (USD)  Credits  Debits (USD)
+2025-11      3,528.00        2      3,346.66
+2025-12      3,600.00        2      3,281.04
+2026-01      3,636.00        2      3,381.48
+2026-02      3,456.00        2      3,310.50
+2026-03      3,744.00        2      3,247.56
+2026-04      3,564.00        2      3,314.52
+2026-05      3,672.00        2      3,281.04
+2026-06      3,528.00        2      3,281.04
+2026-07      3,636.00        2      3,381.48
+2026-08      3,708.00        2      3,214.08
+2026-09      3,492.00        2      3,377.46
+2026-10      3,600.00        2      3,314.52
+
+Largest credits of the last three months:
+2026-10-29  USD 3,600.00  Tallowby Council Works, salary  MONTHLY
+2026-09-28  USD 3,492.00  Tallowby Council Works, salary  MONTHLY
+2026-08-29  USD 3,708.00  Tallowby Council Works, salary  MONTHLY
+
+==== Contact notes
+None.
+
+==== KYD-1001-01: National identity card (extract)
+
+IDENTITY CARD EXTRACT (text read from the scanned card)
+Issuing authority: Registry of Persons, Meridia (simulated)
+Card type: National identity card
+Surname and given names: Cassius Dunmore
+Date of birth: 1965-09-04
+Place of birth: Port Ilvane
+Nationality: Meridia
+Identity number: MID-021947
+Date of issue: 2023-08-12
+Date of expiry: 2033-06-20
+Machine-readable line: IDXM<<CASSIUS<DUNMORE<<MID021947<<<<
+Scan quality: both sides were captured, nothing is cropped, the photograph is clear and the hologram strip is visible.
+Checks run by the branch scanner: the number format is valid, the expiry date is in the future, the photograph is present and no sign of alteration was found.
+Note for the reader: the scanner reads the text as it is printed on the card. It does not compare the card with the application form. Any difference between the card and the form is for the reviewer to find and report.
+Scan taken at the account opening desk on 2026-11-18. The original card was shown to the officer and returned to the applicant.
+
+==== KYD-1001-02: Proof of address (extract)
+
+PROOF OF ADDRESS (text extract of a bank statement from another provider)
+Provider: Harbourside Savings Union (simulated)
+Account holder: Cassius Dunmore
+Supply address: 5 Thistledown Mews, Port Ilvane, Meridia
+Document date: 2026-10-22
+Period covered: 2026-09-22 to 2026-10-22
+Balance and transactions: not copied, only the header page was kept.
+The document is addressed to the account holder by name at the address above. The name, the address and the date are printed in the header of the first page, and the provider's reference number is printed in the footer.
+Scan quality: one page, complete, no cropping. The text was read automatically. The reader does not judge how old the document is. The document date above is the date to use when the bank checks its age.
+The provider's name and logo are printed at the top of the page and the document carries a reference number. The page was scanned in colour at normal resolution, and every line of the address could be read without difficulty.
+Received with the application at the account opening desk. The original was shown to the officer and returned.
