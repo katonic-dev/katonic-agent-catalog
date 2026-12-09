@@ -6,6 +6,7 @@ from datetime import date
 
 from .seed_base import d_ago
 from .seed_lend_credit import add_credit_documents
+from .seed_lend_intake import add_intake_applications
 
 PERSONAL_DOCS = [
     ("identity_document", "Identity document"),
@@ -175,6 +176,7 @@ def build_applications(customers: dict, today: date):
         docs["LAP-8003"][did] = {"document_id": did, "application_id": "LAP-8003", "doc_type": t, "title": title,
                                  "received": d_ago(today, 14), "format": "extracted text", "text": text}
     add_credit_documents(apps, docs, customers, today, installment)
+    add_intake_applications(apps, docs, customers, today, installment)
     return apps, docs
 
 
