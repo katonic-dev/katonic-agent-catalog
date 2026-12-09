@@ -7,7 +7,7 @@ Port Ilvane Municipality (simulated). Legislation of Meridia, on hardship assist
 - Instrument: Local Assistance Act
 - Section: section 4, Payments of the same kind
 - Version: original wording
-- In force: from 2 Dec 2016 to 29 Nov 2024
+- In force: from 2 Dec 2016 to 7 Dec 2024
 - Replaced by: LEG-2104
 
 **The text.**

@@ -6,8 +6,8 @@ The sources Port Ilvane Municipality, a simulated city authority, works from, as
 |---|---|---|---|---|
 | LEG-2101 Local Assistance Act, section 2 | legislation | hardship assistance | from 2 Dec 2016 | [leg-2101-meaning-of-household.md](leg-2101-meaning-of-household.md) |
 | LEG-2102 Local Assistance Act, section 3 | legislation | hardship assistance | from 2 Dec 2016 | [leg-2102-who-may-be-paid-hardship-assistance.md](leg-2102-who-may-be-paid-hardship-assistance.md) |
-| LEG-2103 Local Assistance Act, section 4 | legislation | hardship assistance | from 2 Dec 2016 to 29 Nov 2024 | [leg-2103-payments-of-the-same-kind.md](leg-2103-payments-of-the-same-kind.md) |
-| LEG-2104 Local Assistance Act, section 4 | legislation | hardship assistance | from 30 Nov 2024 | [leg-2104-payments-of-the-same-kind.md](leg-2104-payments-of-the-same-kind.md) |
+| LEG-2103 Local Assistance Act, section 4 | legislation | hardship assistance | from 2 Dec 2016 to 7 Dec 2024 | [leg-2103-payments-of-the-same-kind.md](leg-2103-payments-of-the-same-kind.md) |
+| LEG-2104 Local Assistance Act, section 4 | legislation | hardship assistance | from 8 Dec 2024 | [leg-2104-payments-of-the-same-kind.md](leg-2104-payments-of-the-same-kind.md) |
 | LEG-2105 Local Assistance Act, section 5 | legislation | hardship assistance | from 2 Dec 2016 | [leg-2105-kinds-of-need-and-limits.md](leg-2105-kinds-of-need-and-limits.md) |
 | LEG-2106 Local Assistance Act, section 6 | legislation | hardship assistance | from 2 Dec 2016 | [leg-2106-applicants-under-18.md](leg-2106-applicants-under-18.md) |
 | LEG-2107 Local Assistance Act, section 7 | legislation | hardship assistance | from 2 Dec 2016 | [leg-2107-time-for-a-decision.md](leg-2107-time-for-a-decision.md) |
@@ -38,10 +38,10 @@ The sources Port Ilvane Municipality, a simulated city authority, works from, as
 | POL-2301 Hardship Assistance Policy, section 2.1 | policy | hardship assistance | from 26 Jan 2020 | [pol-2301-income-thresholds.md](pol-2301-income-thresholds.md) |
 | POL-2302 Hardship Assistance Policy, section 2.2 | policy | hardship assistance | from 26 Jan 2020 | [pol-2302-members-of-the-household.md](pol-2302-members-of-the-household.md) |
 | POL-2303 Hardship Assistance Policy, section 3.4 | policy | hardship assistance | from 18 Jul 2025 | [pol-2303-an-offer-of-work-refused.md](pol-2303-an-offer-of-work-refused.md) |
-| POL-2304 Hardship Assistance Policy, section 4.1 | policy | hardship assistance | from 26 Jan 2020 to 4 Mar 2024 | [pol-2304-the-most-paid-for-each-kind-of-need.md](pol-2304-the-most-paid-for-each-kind-of-need.md) |
-| POL-2305 Hardship Assistance Policy, section 4.1 | policy | hardship assistance | from 5 Mar 2024 | [pol-2305-the-most-paid-for-each-kind-of-need.md](pol-2305-the-most-paid-for-each-kind-of-need.md) |
-| POL-2306 Hardship Assistance Policy, section 5.2 | policy | hardship assistance | from 26 Jan 2020 to 6 Aug 2025 | [pol-2306-income-evidence.md](pol-2306-income-evidence.md) |
-| POL-2307 Hardship Assistance Policy, section 5.2 | policy | hardship assistance | from 7 Aug 2025 | [pol-2307-income-evidence.md](pol-2307-income-evidence.md) |
+| POL-2304 Hardship Assistance Policy, section 4.1 | policy | hardship assistance | from 26 Jan 2020 to 20 Feb 2024 | [pol-2304-the-most-paid-for-each-kind-of-need.md](pol-2304-the-most-paid-for-each-kind-of-need.md) |
+| POL-2305 Hardship Assistance Policy, section 4.1 | policy | hardship assistance | from 21 Feb 2024 | [pol-2305-the-most-paid-for-each-kind-of-need.md](pol-2305-the-most-paid-for-each-kind-of-need.md) |
+| POL-2306 Hardship Assistance Policy, section 5.2 | policy | hardship assistance | from 26 Jan 2020 to 13 Aug 2025 | [pol-2306-income-evidence.md](pol-2306-income-evidence.md) |
+| POL-2307 Hardship Assistance Policy, section 5.2 | policy | hardship assistance | from 14 Aug 2025 | [pol-2307-income-evidence.md](pol-2307-income-evidence.md) |
 | POL-2308 Hardship Assistance Policy, section 5.3 | policy | hardship assistance | from 26 Jan 2020 | [pol-2308-evidence-of-the-home.md](pol-2308-evidence-of-the-home.md) |
 | POL-2309 Hardship Assistance Policy, section 6.1 | policy | hardship assistance | from 26 Jan 2020 | [pol-2309-time-for-a-decision.md](pol-2309-time-for-a-decision.md) |
 | POL-2311 Housing Allocation Policy, section 3.1 | policy | housing | from 22 Oct 2022 to 6 Oct 2025 | [pol-2311-local-connection.md](pol-2311-local-connection.md) |
@@ -56,11 +56,11 @@ The sources Port Ilvane Municipality, a simulated city authority, works from, as
 | POL-2332 Information Requests Procedure, section 3 | policy | information requests | from 26 Jan 2020 | [pol-2332-the-estimate-for-the-cost-limit.md](pol-2332-the-estimate-for-the-cost-limit.md) |
 | POL-2341 Licensing Enforcement Policy, section 1 | policy | licences | from 26 Jan 2020 | [pol-2341-first-breach.md](pol-2341-first-breach.md) |
 | POL-2342 Licensing Enforcement Policy, section 7 | policy | licences | from 21 Sep 2024 | [pol-2342-revocation.md](pol-2342-revocation.md) |
-| POL-2351 Penalty Charge Appeals Procedure, section 3 | policy | penalty charges | from 18 Aug 2023 to 28 Apr 2025 | [pol-2351-counting-the-28-days.md](pol-2351-counting-the-28-days.md) |
-| POL-2352 Penalty Charge Appeals Procedure, section 3 | policy | penalty charges | from 29 Apr 2025 | [pol-2352-counting-the-28-days.md](pol-2352-counting-the-28-days.md) |
+| POL-2351 Penalty Charge Appeals Procedure, section 3 | policy | penalty charges | from 18 Aug 2023 to 21 Apr 2025 | [pol-2351-counting-the-28-days.md](pol-2351-counting-the-28-days.md) |
+| POL-2352 Penalty Charge Appeals Procedure, section 3 | policy | penalty charges | from 22 Apr 2025 | [pol-2352-counting-the-28-days.md](pol-2352-counting-the-28-days.md) |
 | POL-2361 Building Control Procedures, section 5 | policy | building permits and objections | from 26 Jan 2020 | [pol-2361-recording-objections.md](pol-2361-recording-objections.md) |
 | RUL-2401 A second payment for rent arrears within 24 months | ruling | hardship assistance | decided 26 Nov 2023 | [rul-2401-a-second-payment-for-rent-arrears-within-24-months.md](rul-2401-a-second-payment-for-rent-arrears-within-24-months.md) |
-| RUL-2402 A refusal because the income evidence was out of date | ruling | hardship assistance | decided 8 Jun 2025 | [rul-2402-a-refusal-because-the-income-evidence-was-out-of-date.md](rul-2402-a-refusal-because-the-income-evidence-was-out-of-date.md) |
+| RUL-2402 A refusal because the income evidence was out of date | ruling | hardship assistance | decided 4 Jun 2025 | [rul-2402-a-refusal-because-the-income-evidence-was-out-of-date.md](rul-2402-a-refusal-because-the-income-evidence-was-out-of-date.md) |
 | RUL-2403 When the 28 days to appeal a penalty charge begin | ruling | penalty charges | decided 13 Jun 2024 | [rul-2403-when-the-28-days-to-appeal-a-penalty-charge-begin.md](rul-2403-when-the-28-days-to-appeal-a-penalty-charge-begin.md) |
 | RUL-2404 Appeal against the tribunal's decision on when the 28 days begin | ruling | penalty charges | decided 9 Apr 2025 | [rul-2404-appeal-against-the-tribunal-s-decision-on-when-the-28-days-begin.md](rul-2404-appeal-against-the-tribunal-s-decision-on-when-the-28-days-begin.md) |
 | RUL-2405 An objection received after the comment period | ruling | building permits and objections | decided 21 Sep 2024 | [rul-2405-an-objection-received-after-the-comment-period.md](rul-2405-an-objection-received-after-the-comment-period.md) |

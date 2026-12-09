@@ -7,7 +7,7 @@ Port Ilvane Municipality (simulated). Policy of the authority, on hardship assis
 - Instrument: Hardship Assistance Policy
 - Section: section 5.2, Income evidence
 - Version: version 1
-- In force: from 26 Jan 2020 to 6 Aug 2025
+- In force: from 26 Jan 2020 to 13 Aug 2025
 - Replaced by: POL-2307
 
 **The text.**

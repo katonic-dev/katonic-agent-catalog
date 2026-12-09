@@ -58,14 +58,14 @@ BUILDING_POLICY = "Building Control Procedures"
 # The days before the authority date on which the dated events fall.
 ACTS_IN_FORCE = 3650           # each Act and the by-law in force from
 POLICIES_ADOPTED = 2500        # the first versions of the policies
-SECTION_4_AMENDED = 730        # Local Assistance Act section 4: 24 months became 12 months
+SECTION_4_AMENDED = 722        # Local Assistance Act section 4: 24 months became 12 months
 COST_LIMIT_AMENDED = 1095      # Public Information Act section 9: 24 hours became 18 hours
 SECTION_18_AMENDED = 1199      # Building Act section 18: 21 days after publication became 15 working days after sending
 FEES_AMENDED = 1459            # Business Licensing By-law section 12: the fees
-CAPS_REVISED = 1000            # Hardship Assistance Policy section 4.1: the caps
-EVIDENCE_REVISED = 480         # Hardship Assistance Policy section 5.2: ask for newer evidence before refusing
+CAPS_REVISED = 1013            # Hardship Assistance Policy section 4.1: the caps
+EVIDENCE_REVISED = 473         # Hardship Assistance Policy section 5.2: ask for newer evidence before refusing
 CONNECTION_REVISED = 419       # Housing Allocation Policy section 3.1: 3 years became 2 years
-APPEAL_DAYS_REVISED = 580      # Penalty Charge Appeals Procedure section 3: the 28 days from the date of the notice
+APPEAL_DAYS_REVISED = 587      # Penalty Charge Appeals Procedure section 3: the 28 days from the date of the notice
 
 
 def _section(today, sid, kind, instrument, number, heading, subject, version, start, end, paragraphs, *, replaces=None,
@@ -359,7 +359,7 @@ def rulings(today: date) -> list[dict]:
           [("overtaken by a change of legislation", SECTION_4_AMENDED, "LEG-2104",
             f"Section 4 of the {ASSISTANCE_ACT} was amended from {ld(SECTION_4_AMENDED)}: the period is now the 12 months "
             "before the application date.")]),
-        r("RUL-2402", OMBUDSMAN, "A refusal because the income evidence was out of date", HARDSHIP, 540,
+        r("RUL-2402", OMBUDSMAN, "A refusal because the income evidence was out of date", HARDSHIP, 544,
           "Whether the authority was at fault when it refused hardship assistance because the income evidence was dated "
           "more than 3 months before the application date, without asking for newer evidence.", [
               "The authority's policy at the time said that an application whose income evidence was older than 3 months "

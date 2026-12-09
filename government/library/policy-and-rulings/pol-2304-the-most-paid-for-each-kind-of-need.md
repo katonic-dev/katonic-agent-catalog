@@ -7,7 +7,7 @@ Port Ilvane Municipality (simulated). Policy of the authority, on hardship assis
 - Instrument: Hardship Assistance Policy
 - Section: section 4.1, The most paid for each kind of need
 - Version: version 1
-- In force: from 26 Jan 2020 to 4 Mar 2024
+- In force: from 26 Jan 2020 to 20 Feb 2024
 - Replaced by: POL-2305
 
 **The text.**

@@ -5,7 +5,7 @@ Port Ilvane Municipality (simulated). Ruling, on hardship assistance.
 > Port Ilvane Municipality and the country of Meridia are simulated, and so is this document. It is written for demonstration. Nothing here describes a real authority, a real law, a real court or a real country.
 
 - Body: Meridia Public Services Review Office
-- Decided: 8 Jun 2025
+- Decided: 4 Jun 2025
 
 **What was asked.** Whether the authority was at fault when it refused hardship assistance because the income evidence was dated more than 3 months before the application date, without asking for newer evidence.
 
