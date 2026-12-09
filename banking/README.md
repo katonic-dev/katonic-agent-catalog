@@ -25,7 +25,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 7 | [Periodic Review](agents/periodic-review/README.md) | Compares what the bank holds with fresh documents and a fresh screening, and drafts the refreshed profile with every change marked | Workflow, scheduled | Onboarding and review desk |
 | | **Lending** | | | |
 | 8 | [Loan Application Intake](agents/loan-application-intake/README.md) | Checks an application pack for completeness, extracts the figures and lists what is missing | Workflow, event-triggered | Lending desk |
-| 9 | [Credit Analysis](agents/credit-analysis/README.md) | Spreads the financial statements, works out the ratios the bank's policy names, and drafts the credit memo with the source of every figure | Workflow, API | Lending desk |
+| 9 | [Credit Analysis](agents/credit-analysis/README.md) | Reads the application's documents, the notes to the accounts too, and writes the points of the credit memo, each with its source. The lending system works out every ratio | Model-led workflow, API | Lending desk |
 | 10 | [Loan Document Verification](agents/loan-document-verification/README.md) | Compares the contract and security documents with the approved terms and marks every difference | Workflow, API | Lending desk |
 | 11 | [Collections Call Review](agents/collections-call-review/README.md) | Summarises a collections call, checks it against the bank's conduct rules, and drafts the follow-up note | Workflow, scheduled | Sent to the supervisor |
 | | **Customer service** | | | |
@@ -33,7 +33,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 13 | [Card Servicing](agents/card-servicing/README.md) | For a member of staff on a call: card status, recent transactions and open disputes, and the block, replacement or dispute request prepared | Conversational, acting | Card servicing screen |
 | 14 | [Complaint Handling](agents/complaint-handling/README.md) | Classifies a complaint, gathers the customer's history, and drafts the response and the log entry | Workflow, event-triggered | Complaints desk |
 | | **Payments operations** | | | |
-| 15 | [Payment Investigation](agents/payment-investigation/README.md) | Traces a payment's status, lines up the messages, and drafts the reply to the customer or the other bank | Workflow, event-triggered | Payments desk |
+| 15 | [Payment Investigation](agents/payment-investigation/README.md) | Reads the query in the sender's own words, traces the payment and its messages, says which bank rule applies, and drafts the reply, each sentence with its source | Model-led workflow, event-triggered | Payments desk |
 | 16 | [Payment Exception Repair](agents/payment-exception-repair/README.md) | Reads a held payment and the reason it stopped, and proposes the correction with the rule it relied on | Workflow, event-triggered | Payments desk |
 | 17 | [Reconciliation Break](agents/reconciliation-break/README.md) | Gathers both sides of an unmatched item and proposes the match or the adjusting entry with the evidence | Workflow, scheduled | Reconciliation desk |
 | | **Compliance and audit** | | | |
