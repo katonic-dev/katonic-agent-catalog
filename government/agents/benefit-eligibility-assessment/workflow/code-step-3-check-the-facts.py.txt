@@ -1,0 +1,311 @@
+# Benefit Eligibility Assessment, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures. The same text as checked_file and final_facts in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+PAYSLIP = "payslip"
+BANK = "bank statement"
+TENANCY = "tenancy agreement"
+IDENTITY = "identity card"
+SCHOOL = "school enrolment letter"
+GUARDIAN_LETTER = "letter of the guardian"
+FORMS = {"payslip": PAYSLIP, "payslip of the guardian": PAYSLIP, "bank statement": BANK, "tenancy agreement": TENANCY,
+         "identity card": IDENTITY, "school enrolment letter": SCHOOL, "letter of the guardian": GUARDIAN_LETTER}
+FACTS = {  # (the facts every document of the form gives, the facts it may give besides)
+    PAYSLIP: (("employer", "employee", "paid", "net"), ("gross", "period")),
+    BANK: (("holder", "ends", "balance"), ("account", "credit")),
+    TENANCY: (("landlord", "tenant", "home", "starts", "rent"), ()),
+    IDENTITY: (("name", "number", "born", "expiry"), ()),
+    SCHOOL: (("pupil", "address", "dated"), ()),
+    GUARDIAN_LETTER: (("guardian", "child", "dated", "signed"), ()),
+}
+REPEATED = ("tenant", "account", "credit")
+DATE_FACTS = ("paid", "ends", "starts", "born", "expiry", "dated")
+NUMBER_FACTS = ("gross", "net", "balance", "account", "credit", "rent")
+DATED_BY = {PAYSLIP: "paid", BANK: "ends", TENANCY: "starts", SCHOOL: "dated", GUARDIAN_LETTER: "dated"}
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "status", "applied_written_out", "applicant_resident_id", "household", "income_per_month_usd",
+             "savings_usd", "kind_in_words", "reason", "amount_applied_for", "amount_awarded", "guardian",
+             "residence_claimed_written_out", "applicant_says", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12, or 2025-01 for a month written with its year alone) and the other figures a text
+    holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    def keep_month(found):
+        word = found.group(1).lower()
+        for month, name in enumerate(FULL_MONTHS, start=1):
+            if word in (name, name[:3]):
+                dates.add("%s-%02d" % (found.group(2), month))
+                return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    text = re.sub(r"\b([A-Za-z]{3,9}) (\d{4})\b", keep_month, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its evidence, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the assistance application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the assessment is written from. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def _form(file):
+    """The application form as the records and rules checker is given it. The applicant is named by the resident id."""
+    household = file["household"] or {}
+    members = ["%s, %s" % (m.get("resident_id") or m.get("described") or "a member", m.get("relationship") or "member")
+               for m in household.get("members") or []]
+    guardian = file["guardian"] or {}
+    return {"id": file["id"], "status": file["status"], "applied": file["applied_written_out"],
+            "applicant": file["applicant_resident_id"], "household": "a household of %s: %s" % (
+                household.get("size") or len(members), "; ".join(members) or "no member named"),
+            "income": "USD {:,.2f} a month".format(file["income_per_month_usd"]),
+            "savings": "USD {:,.2f}".format(file["savings_usd"]), "kind": file["kind_in_words"], "reason": file["reason"],
+            "amount": file["amount_applied_for"], "awarded": file["amount_awarded"],
+            "guardian": ("%s, %s" % (guardian["resident_id"], "signed the application" if guardian.get("signed") else
+                                     "has not signed the application") if guardian.get("resident_id") else "none named"),
+            "residence": ("since %s, as the applicant gives it" % file["residence_claimed_written_out"]
+                          if file["residence_claimed_written_out"] else "no date given"),
+            "says": file["applicant_says"] or ""}
+
+
+def facts_faults(file, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once with the facts of its form; every quote is in its document; every value stands in its quote; a date is a date
+    and an amount a number; every note quotes its document. Gives the facts, the notes, the question for the system's
+    figures and the message for the records and rules checker, or None, and the list of faults, each a short sentence.
+    It stops nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the evidence")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held = {d["document_id"]: d for d in file["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", file["id"]))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        form, text = FORMS.get(held[did]["document"], held[did]["document"]), held[did]["text"]
+        need, may = FACTS.get(form, ((), ()))
+        facts, named = [], []
+        for fact in item.get("facts") if isinstance(item.get("facts"), list) else []:
+            fact = fact if isinstance(fact, dict) else {}
+            name, value, quote = _bare(fact.get("fact")).lower(), fact.get("value"), fact.get("quote") or ""
+            if name not in need + may:
+                faults.append("%s is not a fact of a %s (%s)" % (name or "a fact with no name", form, did))
+                continue
+            if name not in REPEATED and name in named:
+                faults.append("%s gives %s twice" % (did, name))
+                continue
+            named.append(name)
+            if value is None or _plain(value) == "":
+                if _bare(quote):
+                    faults.append("%s gives no %s but quotes words for it" % (did, name))
+                facts.append({"fact": name, "value": None, "quote": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for %s of %s is not in the document" % (name, did))
+                continue
+            if name in DATE_FACTS:
+                iso = read_date(value)
+                if iso is None:
+                    faults.append("%s of %s is not a date: %s" % (name, did, _plain(value)))
+                    continue
+                if iso not in figures_in(quote)[0]:
+                    faults.append("the %s given for %s is not the date its quote gives" % (name, did))
+                    continue
+                value = iso
+            elif name in NUMBER_FACTS:
+                number = _number(value)
+                if number is None or number not in figures_in(quote)[1]:
+                    faults.append("the %s given for %s is not a figure its quote gives" % (name, did))
+                    continue
+                value = number
+            elif _bare(value).lower() not in _plain(quote).lower():
+                faults.append("the %s given for %s is not in its quote" % (name, did))
+                continue
+            facts.append({"fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                          "quote": _bare(quote)})
+        lacking = [n for n in need if n not in named]
+        if lacking:
+            faults.append("%s gives no %s" % (did, ", ".join(lacking)))
+        docs.append({"document": did, "title": held[did]["document"], "kind": held[did]["kind"], "facts": facts})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        did = _bare(note.get("document")).upper()
+        if did not in held:
+            faults.append("a note names %s, which is not a document of %s" % (did or "no document", file["id"]))
+        elif not _in(note.get("quote"), held[did]["text"]):
+            faults.append("the quote of a note on %s is not in the document" % did)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % did)
+        else:
+            notes.append({"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        return None, faults
+    order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+
+    def values(doc, name):
+        return [f["value"] for f in doc["facts"] if f["fact"] == name and f["value"] is not None]
+
+    evidence, residence, incomes, savings = [], [], [], []
+    for d in docs:
+        form = FORMS.get(d["title"], d["title"])
+        dated = values(d, DATED_BY.get(form, ""))
+        if dated:
+            evidence.append({"document_id": d["document"], "dated": dated[0]})
+        if form == TENANCY and dated:
+            residence.append({"by": "the start of the tenancy %s" % d["document"], "since": dated[0]})
+        if form == PAYSLIP:
+            incomes += [{"by": "the net pay on %s" % d["document"], "income_per_month_usd": x} for x in values(d, "net")]
+        if form == BANK:
+            credits = values(d, "credit")
+            if credits:
+                incomes.append({"by": "the payments in on %s, over its statement period" % d["document"],
+                                "income_per_month_usd": round(sum(credits), 2)})
+            for balance in values(d, "balance"):
+                savings.append({"by": "the closing balance on %s" % d["document"], "savings_usd": balance})
+                if values(d, "account"):
+                    savings.append({"by": "the closing balance and the other accounts on %s" % d["document"],
+                                    "savings_usd": round(balance + sum(values(d, "account")), 2)})
+    given_to_checker = {"application": _form(file), "documents": docs, "notes": notes}
+    message = ("Assess assistance application %s against the eligibility rules EL-1 to EL-9. The application form and "
+               "the facts read off its evidence, each held to the document's words, are in this JSON object:\n%s"
+               % (file["id"], json.dumps(given_to_checker, ensure_ascii=False)))
+    return {"application_id": file["id"], "documents": docs, "notes": notes, "ask_evidence": evidence,
+            "ask_residence": residence, "ask_incomes": incomes, "ask_savings": savings, "message": message}, []
+
+
+def check_facts(file, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    file = _loaded(file)
+    checked, faults = facts_faults(file, answer)
+    if faults:
+        raise SystemExit("The reading of the evidence of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return checked
+
+
+def final_facts(file, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run."""
+    checked, faults = facts_faults(file, first)
+    if not faults:
+        return checked
+    return check_facts(file, second, again=True)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_assistance_application_file}}, "$n_find_the_application.result")
+first = r'''$n_evidence_reader.text'''
+second = r'''$n_evidence_reader_second_reading.text'''
+print(json.dumps(final_facts(file, first, second)), end="")

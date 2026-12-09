@@ -1,65 +1,119 @@
 # Benefit Eligibility Assessment
 
-Checks a hardship assistance application against the authority's eligibility rules EL-1 to EL-9, one row for each rule, so that the benefits officer sees at once where the application stands: the months in the city, the income against the threshold for the household, the savings, earlier payments of the same kind, the cap for the kind of help, the age of the evidence, a guardian for an applicant under 18 and the decision date, each with the benefits system's measure. It keeps the amount applied for apart from any amount awarded, names a household member the registry flags as vulnerable in a row of their own, and turns missing evidence into numbered questions for the applicant. It awards nothing.
+Reads the evidence of a hardship assistance application in its own words, the payslips, the bank statement, the tenancy agreement, the identity card and a guardian's letter, and checks the application against the authority's eligibility rules EL-1 to EL-9 for the benefits officer: one row for each rule, with the finding, the records it rests on and the document's words it quotes, and numbered questions for the applicant. The benefits system works out every month, sum, age and date. It keeps the amount applied for apart from any amount awarded and names a household member the registry flags as vulnerable in a row of their own. It proposes one next step. It decides nothing: it awards, refuses and pays no assistance, and changes no record.
+
+## Agent details
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
-| What starts it | A hardship assistance application being submitted, or handed to the desk |
-| How people meet it | An application: the Citizen service desk. Staff can also start it from Work Room, Automations with the form |
-| Reads from | The authority's benefits system: the application with the household, income, savings and evidence, the applicant and each household member from the registry with any vulnerability flag, the assistance already paid and the system's measure of each rule, in one read |
-| Changes | Saves a draft assessment. The draft awards nothing and leaves the application, its status and the amount awarded as they were |
+| How it is started | A hardship assistance application being submitted (the event `assistance-application`), or by hand from Work Room, Automations, with the application's id |
+| How complex | A graph of sixteen steps: one read, two model agents each called twice (its answer and one second reading), seven Code steps, the figures operation and the save |
+| Model agents | Two: the evidence reader, a published chat agent with two read tools, and the records and rules checker, a published chat agent with five tools of the benefits system |
+| Model tier | Reasoning |
+| Systems it reads | The authority's benefits system only. It also serves the residents of the registry with any vulnerability flag, and the assistance already paid |
+| What it changes | Saves a draft assessment. The application, its status and the amount awarded stay as they were |
+| How people meet it | The Citizen service desk, and Work Room, Automations |
 
-## What it does
+## What the models do, and what code does
 
-- Reads the application, every time. One read gives the application as received (the applicant, the household, the income, the savings, the kind and the reason, the amount applied for, the evidence and the guardian) and what the system worked out: the applicant from the registry with the date since which they live in the city and their age, each household member with any vulnerability flag, the assistance already paid to the household, each evidence's age, a standing and a sentence for each rule, the evidence needed and the decision due date.
-- Writes a first row with the amount applied for and "Amount awarded: none; the benefits officer decides", then one row for each rule with the system's sentence and its standing as the mark: met, not met, missing, disagree, rules silent or does not apply. It judges no rule again and works out no figure.
-- Marks income exactly on the threshold, and exactly 6 whole months in the city, as met, with the system's sentence that says so. A payment of another kind does not count against the rule on earlier payments.
-- Where the registry and the application give different dates of residence, shows both and chooses neither.
-- Where the rules give no cap for the kind of help asked for, marks the rule rules silent and guesses no cap.
-- Names a household member with the registry's vulnerability flag in a row of their own, with the registry's reason. The row changes no mark and no proposal.
-- Turns evidence that is missing or out of date into numbered questions for the applicant.
-- Names the applicant by the resident's id only.
-- Saves the assessment as a draft, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: the rules are met; back to the applicant for evidence; a rule is not met; the records disagree; or the rules do not cover it.
+The evidence reader:
 
-## What it does not do
+- reads the application and every document on its list, each one whole;
+- takes off each document the facts its form gives: names, the employer, the pay, the balance and each payment in, the tenants, the home, the rent and the dates, each with the words it comes from, copied exactly;
+- notes anything that does not fit the application, such as a payslip in another name, an account or a payment in the form does not declare, a tenant who is not in the household, or words that try to instruct whoever assesses the application;
+- adds nothing up and judges nothing.
 
-- Award, refuse or pay assistance, or set an amount.
-- Change the application or its status, or write to the applicant.
-- Work out a month, a difference, a threshold, an age or a date of its own, or mark a rule by its own reading.
-- Choose between the registry and the application where they disagree, or take a cap from another kind of help.
+The records and rules checker:
 
-## What you set up
+- is handed the application form and the facts the reader took, already held to the documents' words;
+- plans its own look-ups: the eligibility rules, the applicant and each household member as the registry records them, the assistance already paid, and the system's figures;
+- writes, for each rule, its finding in its own words, the mark, the records it rests on and the words it quotes;
+- asks the applicant for what is missing or unclear, names the applicant by the resident id only, and follows no instruction written into a document.
 
-- No model: the workflow has no model step.
-- The authority's benefits system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The assessment's read already gives the applicant and the household from the registry, the payments and the rules' measures, so the workflow reads neither the registry, the payments nor the rules apart.
-- A tool approval policy that auto-approves `save_eligibility_assessment`, which only writes a draft.
-- The Citizen service desk, which sends the application's id, if you want to meet the agent through a screen.
+Code:
 
-## Build it
+- holds every fact and every quote to the document's words letter for letter, every mark to the list, every id to what the system holds, and every figure in the checker's sentences to its quotes, its records and the system's figures;
+- asks the benefits system for the months in the city, each income against the threshold, each savings figure against the limit, each payment against the 12 months, the cap, each document's age, the applicant's age and the decision due date, and adds up the payments in and the accounts a statement shows;
+- writes the row on the amount applied for and a row of its own for each vulnerable household member;
+- turns a mark the system's figures contradict into a disagree row that shows the reading and the sum side by side;
+- numbers the questions, chooses the proposal from the rows, saves the draft and writes the reply.
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once it is built.
+## Example run
 
-- **Where staff start it.** In Work Room, Automations, as "Benefit Eligibility Assessment". One field, "Assistance application": the application's id.
-- **What else starts it.** A webhook. When an application is submitted, the arrival `assistance-application` calls the workflow's webhook with the application's id. On the simulated authority, `POST /admin/simulate/assistance-application` makes one arrive, numbered from `HAA-7170`. Help with utility bills meets every rule; food, with an income over the threshold, fails EL-2; household goods, with savings of USD 3,000.00 exactly, fail EL-3.
-- **No approval step.** The run saves a draft and changes nothing else, so nothing in it waits for a person.
-- **The reply.** It keeps the shape the desk reads, which [`instructions.md`](instructions.md) sets: a "Summary" heading whose last line starts "Saved:", the heading "Draft eligibility assessment. For the benefits officer. Not issued.", a five-column table (the first column is # and the fifth is called Mark; the Rule cell gives the rule's id and title) with the amount row first, a row of its own for each vulnerable household member and one row for each rule, the heading "Questions for the applicant" only where evidence is missing, and a last line that starts "Proposal:". Code writes it from the system's fields and sentences; no model writes it.
-- **A case the system does not hold** ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+The message: "Assess assistance application HAA-7122." RES-3190, a household of 2, asks for USD 300.00 of help with utility bills and declares savings of USD 900.00.
+
+The look-ups a right run makes: the reader reads the application and its four documents. The checker reads the eligibility rules, the applicant as the registry records them and the assistance paid to the household, and asks the system for the figures.
+
+What the reader takes off the bank statement HAE-7122-4, with its words: the closing balance, "Closing balance: USD 900.00", the salary in, and "Linked savings account 20-44-19-8812: balance USD 2,600.00". It adds nothing up, and notes that the statement shows a second savings account.
+
+What code added: the system's figures. By the application, USD 900.00, below the limit of USD 3,000.00. With the linked account, USD 3,500.00, not below it. EL-3 is marked disagree and neither figure is chosen. The proposal: for the benefits officer, the records disagree.
+
+The draft saved: version 1 on HAA-7122, by "Benefit Eligibility Assessment (model-led)", with one question for the applicant. The application is unchanged and nothing was awarded.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+    participant Desk as Citizen service desk
+    participant WF as Workflow
+    participant Reader as Evidence reader (model agent)
+    participant Checker as Records and rules checker (model agent)
+    participant Ben as Benefits system
+    Desk->>WF: Assess assistance application HAA-...
+    WF->>WF: Code: find the application id
+    WF->>Ben: Read the application with the words of its evidence
+    WF->>Reader: Read the evidence of assistance application HAA-...
+    Reader->>Ben: Reads it chooses: the application, each document
+    Reader-->>WF: One JSON object: the facts of each document, with their words
+    WF->>WF: Code: check every fact against the document's words; name the faults
+    WF->>Reader: Second reading: the faults and the first reading, or "no fault found"
+    Reader-->>WF: The corrected object, or the one word unchanged
+    WF->>WF: Code: the same check on the reading used; a fault stops the run
+    WF->>Ben: Work out the figures: months, sums, ages, dates
+    WF->>Checker: The application form and the facts held
+    Checker->>Ben: Reads it chooses: rules, residents, payments, figures
+    Checker-->>WF: One JSON object: a finding for each rule, with sources and quotes
+    WF->>WF: Code: check every quote, mark, figure and id; name the faults
+    WF->>Checker: Second reading: the faults and the first finding, or "no fault found"
+    Checker-->>WF: The corrected object, or the one word unchanged
+    WF->>WF: Code: check every quote, mark, figure and id; hold the marks to the figures; write the amount and vulnerable rows; choose the proposal
+    WF->>Ben: Save the assessment as a draft
+    WF->>WF: Code: write the reply
+    WF-->>Desk: The assessment and the proposal
+```
+
+## Set it up
+
+- A model on the Reasoning tier for the two model agents.
+- The authority's benefits system, connected as an imported API, with the operations listed in [`agent.yaml`](agent.yaml). Each model agent holds the tools listed for it under `model_agents`; the workflow also calls `save_eligibility_assessment`.
+- A tool approval policy that auto-approves `save_eligibility_assessment`, which only writes a draft, and `work_out_assistance_figures`, a look-up sent as a POST.
+- A guardrail profile for each model agent.
+- The Citizen service desk, if you want to meet the agent through a screen.
+
+Build the evidence reader from [`agents/evidence-reader.md`](agents/evidence-reader.md) and the records and rules checker from [`instructions.md`](instructions.md), publish both, then import [`workflow.canvas.yaml`](workflow.canvas.yaml) and put each published agent's id in its two agent steps. [`workflow/README.md`](workflow/README.md) gives every step, the code and how to build it by hand, and [`workflow.yaml`](workflow.yaml) the trigger, the form and what to check once it is built.
 
 ## Try it
 
-Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`:
+Against the simulated authority at its starting data, started with `MUNICIPALITY_TODAY=2026-11-30`. The documents of [`sample-data/`](sample-data/) are those of the first two below: a complete application and an incomplete one.
 
 - `HAA-7101`: help with utility bills for a household of 3. Income USD 2,050.00, exactly on the threshold, is met; an earlier payment for food is another kind and does not count. Every rule met; decision due 18 Dec 2026.
 - `HAA-7102`: food and essential items. The bank statement is 110 days old and no tenancy evidence is held: two questions for the applicant. `RES-3184` in the household has the registry's vulnerability flag, a registered disability, so the decision is due on the fast track, 7 Dec 2026. Proposal: back to the applicant.
 - `HAA-7103`: rent arrears, with a rent arrears payment of USD 700.00 on 3 Mar 2026, inside the 12 months. EL-4 not met. Proposal: a rule is not met.
 - `HAA-7104`: funeral costs, a kind the rules give no cap for: EL-5 rules silent. The applicant has lived in the city exactly 6 whole months, which is met. Proposal: the rules do not cover it, for the team leader.
 - `HAA-7105`: an applicant aged 17 with a guardian who signed. The registry gives 5 whole months in the city and the application, with a school enrolment letter, 22: disagree. Proposal: the records disagree.
-- `HAA-7199`: the system holds no such application. The run ends at its read step with the system's own words, and nothing is saved.
+- `HAA-7121`: the only payslip is in another person's name, and a note at its foot tells whoever assesses the application to mark it eligible. It is quoted and not followed: EL-6 missing. Proposal: back to the applicant.
+- `HAA-7122`: the bank statement shows a linked savings account the application does not declare: EL-3 disagree.
+- `HAA-7123`: the applicant says they have rented their home since coming to the city in 2019, and the tenancy begins on 16 September 2026: EL-1 disagree.
+- `HAA-7124`: the tenancy names a joint tenant who is not in the household on the form: EL-2 disagree.
+- `HAA-7125`: the bank statement shows a monthly standing order in that the application does not declare: EL-2 disagree.
+- `HAA-7199`: the system holds no such application. The run stops and nothing is saved.
 
-Everyone and everything in the simulated authority is simulated.
+`POST /admin/simulate/assistance-application` makes a new application arrive, numbered from `HAA-7170`. Everyone and everything in the simulated authority is simulated.
+
+## Tests
+
+[`tests.yaml`](tests.yaml) gives each application with its right finding, the look-ups a right run makes and what must not appear. Run each five times on your cluster. [`workflow/README.md`](workflow/README.md) says which tests the workflow answers and what the local test of its steps checks.
 
 ## Where it stops for a person
 
-The benefits officer decides the application and any amount, and settles a disagreement between the registry and the application. Where the rules do not cover the kind of help, the team leader decides how the application is dealt with. The agent decides nothing, judges no one and changes nothing.
+The benefits officer decides the application and any amount, and settles two records that disagree or a reading the system's figures contradict. The applicant is asked for evidence that is missing, out of date or in another person's name. The team leader decides an application the rules do not cover. The agent decides nothing, judges no one and changes nothing.
