@@ -27,4 +27,4 @@ def test_the_read_needs_a_key_and_is_in_the_openapi_document(client):
     assert client.get("/screening/watchlist").status_code == 401
     doc = client.get("/screening/openapi.json").json()
     ids = [op["operationId"] for item in doc["paths"].values() for op in item.values()]
-    assert "get_watchlist_entries" in ids and len(ids) == 9
+    assert "get_watchlist_entries" in ids and len(ids) == 10

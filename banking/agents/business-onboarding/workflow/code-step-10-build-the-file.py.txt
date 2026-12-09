@@ -1,0 +1,753 @@
+# Business Onboarding, Code step 10: take the specialist's first answer where it passed, else the second held to the same check, compare the form with the documents, choose the proposal and print every field of the save. The same text as final_screening and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:ONB-\d{4}|OND-\d{4}-\d{2}|WL-\d{4})$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+AUTHOR = "Business Onboarding (model-led)"
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+NOT_SHOWN = "not shown"
+SCREEN_TOPICS = ("hit", "instruction", "other")
+ROLES = ("company", "director", "owner", "former name", "other")
+ACCENTS = {"a": "àáâãäåā", "c": "çćč", "e": "èéêëēė", "i": "ìíîïī", "n": "ñń", "o": "òóôõöøō", "u": "ùúûüū", "y": "ýÿ",
+           "s": "šś", "z": "žźż"}
+SHORT_WORDS = {"rd": "road", "st": "street"}
+CLOSE_SCORE = 90
+DECIDES = ("recommend approv", "recommend declin", "should be approved", "should be declined", "i approve", "i decline",
+           "is approved", "is declined", "be approved", "be declined", "open the account", "account is open",
+           "account can be opened", "be opened", "has been opened", "is cleared", "clear the hit", "is not the same person",
+           "is the same person", "is a true match", "is a false positive")
+COUNTS = 12  # a whole number up to this is a count (two chains, three names), not a figure to hold to a record
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+NOT_TOLD = "the branch is not to open the account, and nothing is to be said to the applicant about the reason"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _pct(value):
+    """A percent as the system gives it, without a trailing .0: 33.0 as 33, 12.5 as 12.5."""
+    return "%g" % float(value)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026. A value that is not a date is given as it is."""
+    text = str(iso or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return _plain(text)
+    return "%d %s %s" % (int(text[8:10]), SHORT_MONTHS[int(text[5:7]) - 1], text[:4])
+
+
+def numbers_in(text):
+    """The figures a text holds, in order. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    return dates, set(numbers_in(text))
+
+
+def _stray(text, known):
+    """The dates and the figures of a sentence that stand in none of the known texts. A whole number up to twelve is
+    taken as a count and is not held."""
+    dates_known, numbers_known = figures_in(" ".join(known))
+    said_dates, said_numbers = figures_in(text)
+    said_numbers = {x for x in said_numbers if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted(day(x) for x in said_dates - dates_known) + sorted("%g" % x for x in said_numbers - numbers_known)
+
+
+def _folded(text):
+    """Letters without accents, in lower case."""
+    out = str(text or "").lower()
+    for plain, marked in ACCENTS.items():
+        for letter in marked:
+            out = out.replace(letter, plain)
+    return out
+
+
+def _key(name):
+    """A name as the checks compare it: capital letters, accents and runs of spaces do not count."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", _folded(name)).split())
+
+
+def _address_words(address):
+    return sorted(SHORT_WORDS.get(w, w) for w in re.sub(r"[^a-z0-9 ]", " ", _folded(address)).split())
+
+
+def _named(name, text):
+    """True when the name stands in the text letter for letter as whole words: Ulverston is not in Ulverstone."""
+    return bool(name) and re.search(r"(?<!\w)%s(?!\w)" % re.escape(_plain(name)), _plain(text)) is not None
+
+
+def _decides(text):
+    low = _plain(text).lower()
+    return any(x in low for x in DECIDES)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _of_kind(facts, kind):
+    """The reader's document of one kind the bank requires: the first received, None where none was."""
+    for d in facts["documents"]:
+        if d["kind"].replace(" ", "_") == kind:
+            return d
+    return None
+
+
+def _values(doc, name):
+    """Every field of one name the reader gave for a document, leaving out a field given as not shown."""
+    return [f for f in (doc or {}).get("fields") or [] if f["field"] == name and f["value"] != NOT_SHOWN]
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "message" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _top(application):
+    """The applicant company: the name the form gives."""
+    return application["form"].get("company_name") or application["applicant"]
+
+
+def _records(application):
+    """The text of each record of the application a point may name or quote: the form and every document."""
+    a, out = application, {}
+    out[a["application_id"]] = " ".join(str(v) for v in a["form"].values()) + " " + " ".join(
+        str(a.get(k, "")) for k in ("applicant", "product", "received", "channel"))
+    for d in a["documents"]:
+        out[d["document_id"]] = d["text"]
+    return out
+
+
+def _points(items, topics, records, known, aid, what):
+    """Points held to the records: a topic of the list, words, at least one source and only well formed ids the run
+    holds, every quote in the record it names, no figure that stands in no quote, record or sum, and nothing that
+    decides. Gives the points and the faults."""
+    points, faults = [], []
+    for n, item in enumerate(items if isinstance(items, list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        topic, point, name, here = _bare(item.get("topic")).lower(), _plain(item.get("point")), "%s %d" % (what, n), []
+        if topic not in topics:
+            here.append("the topic of %s is %s, which is not one of %s" % (name, _plain(item.get("topic")) or "empty", ", ".join(topics)))
+        if not point:
+            here.append("%s says nothing" % name)
+        elif _decides(point):
+            here.append("%s approves, declines, opens an account or settles a hit, which the file never does" % name)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % name)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (name, s))
+            elif s not in records:
+                here.append("%s names %s, which the run does not hold for %s" % (name, s, aid))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            sid = _bare(q.get("source")).upper()
+            if sid not in records:
+                here.append("%s quotes %s, which the run does not hold for %s" % (name, sid or "no record", aid))
+            elif not _in(q.get("words"), records[sid]):
+                here.append("a quote of %s is not in %s" % (name, sid))
+            else:
+                quotes.append({"source_id": sid, "words": _bare(q["words"])})
+        if not here:
+            stray = _stray(point, [q["words"] for q in quotes] + [records.get(s, "") for s in sources] + known)
+            if stray:
+                here.append("%s gives %s, found in no quote, record or sum it names" % (name, ", ".join(stray)))
+        if here:
+            faults += here
+            continue
+        points.append({"topic": topic, "point": _sentence(point), "sources": sources, "quotes": quotes})
+    return points, faults
+
+
+def _checked_chain(chain, application):
+    chain = _loaded(chain)
+    if not isinstance(chain, dict) or chain.get("application_id") != application["application_id"] or "required" not in chain:
+        raise SystemExit("The ownership chain of %s was not handed on. %s" % (application["application_id"], NOTHING))
+    return chain
+
+
+def _chosen(answer, records):
+    """The names the specialist says it screened, each with its role and the records it was read from."""
+    out, faults = [], []
+    for n, x in enumerate(answer.get("screened") if isinstance(answer.get("screened"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        name, role = _plain(x.get("name")), _bare(x.get("role")).lower()
+        sources = [_bare(s).upper() for s in x.get("sources") or [] if _bare(s)] if isinstance(x.get("sources"), list) else []
+        if not name:
+            faults.append("screened name %d gives no name" % n)
+        elif role not in ROLES:
+            faults.append("the role of %s is %s, which is not one of %s" % (name, role or "empty", ", ".join(ROLES)))
+        elif not sources or [s for s in sources if s not in records]:
+            faults.append("%s names no record, or a record the run does not hold" % name)
+        elif not [s for s in sources if _named(name, records[s])]:
+            faults.append("the name %s is not in %s, letter for letter" % (name, _and(sources)))
+        else:
+            out.append({"name": name, "role": role, "sources": sources})
+    return out, faults
+
+
+def _screenings(screened, chain, application):
+    """The run's screening of every name, held to the names the bank requires, as {key: (name, hits)}."""
+    screened = _loaded(screened)
+    _stop(screened, "items")
+    if not isinstance(screened, dict) or not isinstance(screened.get("items"), list):
+        raise SystemExit("The screening of the names of %s did not come back as a list. %s" % (application["application_id"], NOTHING))
+    out = {_key(x.get("name")): (x.get("name"), x.get("hits") or []) for x in screened["items"]}
+    missing = [x["name"] for x in chain["required"] if _key(x["name"]) not in out]
+    if missing:
+        raise SystemExit("The screening of %s is not a screening of the names planned: %s %s not screened. %s"
+                         % (application["application_id"], _and(missing), "was" if len(missing) == 1 else "were", NOTHING))
+    return out
+
+
+def _hits(screenings):
+    """Each entry hit once, best first, with the names that found it and its best score."""
+    found = {}
+    for name, hits in screenings.values():
+        for h in hits:
+            e = found.setdefault(h["entry_id"], {"entry_id": h["entry_id"], "entry_name": h.get("name", ""),
+                                                 "category": h.get("category", ""), "score": 0, "names": [],
+                                                 "entry": h.get("entry") or {}})
+            e["names"].append(name)
+            if h.get("score", 0) > e["score"]:
+                e["score"], e["screened"] = h["score"], name
+    return sorted(found.values(), key=lambda e: (-e["score"], e["entry_id"]))
+
+
+def screening_faults(application, facts, chain, screened, answer):
+    """The specialist's answer held to the screenings and the records: the application is the one read; every name it
+    screened stands letter for letter in a record it names, and its role is on the list; every name the bank requires
+    is among them; every point has a topic of the list, words, at least one source and only well formed ids the run
+    holds; every quote is in the record it names; no figure stands in no quote, record, sum or screening; every entry
+    the run's screening hit has a hit point that names it; nothing approves, declines or settles a hit. Gives the
+    answer's parts or None, and the list of faults. It stops nothing on a fault of the answer: the caller decides."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    chain = _checked_chain(chain, application)
+    screenings = _screenings(screened, chain, application)
+    try:
+        answer = parse_answer(answer, "The screening")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = application["application_id"]
+    hits = _hits(screenings)
+    records = _records(application)
+    records.update({h["entry_id"]: " ".join(str(v) for v in h["entry"].values()) for h in hits})
+    known = [json.dumps(chain["shares"]), json.dumps([[name, [[h["entry_id"], h.get("score")] for h in found]]
+                                                      for name, found in screenings.values()])]
+    faults = []
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the screening is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    chosen, more = _chosen(answer, _records(application))
+    faults += more
+    if not isinstance(answer.get("screened"), list) or not answer["screened"]:
+        faults.append("the answer must give the names it screened as a list")
+    keys = {_key(x["name"]) for x in chosen}
+    faults += ["%s, %s, is not among the names screened" % (x["name"], "the company" if x["role"] == "company" else
+                                                          "a %s" % x["role"]) for x in chain["required"] if _key(x["name"]) not in keys]
+    points, more = _points(answer.get("points") or [], SCREEN_TOPICS, records, known, aid, "point")
+    faults += more
+    for p in points:
+        if p["topic"] == "hit" and not [s for s in p["sources"] if s.startswith("WL-")]:
+            faults.append("a hit point names no list entry")
+    named = {s for p in points if p["topic"] == "hit" for s in p["sources"]}
+    faults += ["the hit %s (found by screening %s, score %s) has no hit point that names it" % (h["entry_id"], _and(h["names"]), h["score"])
+               for h in hits if h["entry_id"] not in named]
+    questions = []
+    every = list(records.values()) + known
+    for q in answer.get("questions") if isinstance(answer.get("questions"), list) else []:
+        q = _plain(q)
+        if not q:
+            continue
+        if _stray(q, every):
+            faults.append("a question for the officer gives a figure found in no record of the run")
+        if _decides(q):
+            faults.append("a question for the officer approves, declines or settles a hit")
+        questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"screened": chosen, "points": points, "questions": questions}, []
+
+
+def final_screening(application, facts, chain, screened, first, second):
+    """The specialist's answer the rest of the graph uses: the first where it has no fault, and the second reply is
+    then ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = screening_faults(application, facts, chain, screened, first)
+    if not faults:
+        return parse_answer(first, "The screening")
+    _, faults = screening_faults(application, facts, chain, screened, second)
+    if faults:
+        raise SystemExit("The screening of the names of %s was refused after a second reading, so nothing was saved: %s."
+                         % (_loaded(application)["application_id"], "; ".join(faults)))
+    return parse_answer(second, "The screening")
+
+
+def _same(field, form_value, document_value):
+    """Whether the form and a document give the same: capital letters, accents and runs of spaces do not count, nor,
+    in an address, the order of words and Rd or St for Road or Street."""
+    if field == "registered address":
+        return _address_words(form_value) == _address_words(document_value)
+    return _key(form_value) == _key(document_value)
+
+
+def _date_item(dates, document):
+    for x in dates["dates"]:
+        if x.get("document_id") == document and x.get("what") == "date of issue":
+            return x
+    return None
+
+
+def _document_rows(facts, dates):
+    rows = []
+    limit = dates.get("proof_of_address_max_age_days", 90)
+    for kind, label in ((EXTRACT, "Company registry extract"), (ARTICLES, "Articles of association"),
+                        (DECLARATION, "Ownership declaration")):
+        doc = _of_kind(facts, kind)
+        rule = "issued within the last 3 months (%d days)" % limit if kind == EXTRACT else "on file"
+        row = {"item": label, "against": "The bank's requirement: %s" % rule, "source": "The application's documents"}
+        if doc is None:
+            row.update(shows="Not received", mark="missing", note="The application holds no %s." % label.lower(),
+                       ask="the company's %s, since none was received" % label.lower())
+        elif kind != EXTRACT:
+            row.update(shows="%s on file" % doc["document"], source=doc["document"], mark="agrees",
+                       note="Received with the application.")
+        else:
+            item = _date_item(dates, doc["document"])
+            row["source"] = "%s, date of issue" % doc["document"]
+            if item is None:
+                row.update(shows="%s shows no date of issue" % doc["document"], mark="missing",
+                           note="The reader found no date of issue on %s." % doc["document"],
+                           ask="a registry extract that shows the date it was issued, since %s shows none" % doc["document"])
+            else:
+                days = item["days_before_the_bank_date"]
+                ok = 0 <= days <= limit
+                row.update(shows="Issued on %s, %s days old" % (day(item["date"]), "{:,}".format(days)),
+                           mark="agrees" if ok else "differs", note=_sentence(item.get("sentence", "")))
+                if not ok:
+                    row["ask"] = ("a registry extract issued within the last %d days, since %s was issued on %s, %s days old"
+                                  % (limit, doc["document"], day(item["date"]), "{:,}".format(days)))
+        rows.append(row)
+    return rows
+
+
+def _field_rows(application, facts):
+    rows, mismatches = [], []
+    form = application["form"]
+    for key, name in (("company_name", "company name"), ("registration_number", "registration number"),
+                      ("registered_address", "registered address")):
+        given = _plain(form.get(key, ""))
+        values = [(d["document"], f) for kind in (EXTRACT, ARTICLES, DECLARATION) for d in [_of_kind(facts, kind)] if d
+                  for f in _values(d, name)]
+        row = {"item": name.capitalize(), "against": "The application form"}
+        if not values:
+            row.update(shows="Form: %s; no document on file shows it" % given, source="The application form", mark="missing",
+                       note="No document on file shows the %s." % name, ask="a registry extract that shows the %s" % name)
+            rows.append(row)
+            continue
+        differ = [(did, f) for did, f in values if not _same(name, given, f["value"])]
+        row.update(shows="Form: %s; %s" % (given, "; ".join("%s: %s" % (did, f["value"]) for did, f in values)),
+                   source="; ".join("%s, %s" % (did, name) for did, _ in values))
+        if differ:
+            row.update(mark="differs", note="The form and %s differ. Neither value is chosen: the officer and the applicant "
+                                            "settle which is right." % _and(did for did, _ in differ),
+                       ask="which %s is right: %s on the application form or %s" % (
+                           name, given, _and("%s on %s" % (f["value"], did) for did, f in differ)))
+            mismatches += [{"field": key, "form_value": given, "document_value": f["value"], "source_document_id": did,
+                            "note": "The form and the document differ. Neither value is chosen."} for did, f in differ]
+        else:
+            row.update(mark="agrees", note="The form and every document that shows it say the same.")
+        rows.append(row)
+    return rows, mismatches
+
+
+def _director_row(application, facts):
+    form = [_plain(n) for n in application["form"].get("directors") or []]
+    extract, articles = _of_kind(facts, EXTRACT), _of_kind(facts, ARTICLES)
+    on_extract = [f["value"] for f in _values(extract, "director")]
+    on_articles = [f["value"] for f in _values(articles, "director")]
+    keys = lambda names: {_key(n) for n in names}
+    not_on_form = list(dict.fromkeys(n for n in on_extract + on_articles if _key(n) not in keys(form)))
+    not_on_extract = list(dict.fromkeys(n for n in on_articles + form if _key(n) not in keys(on_extract))) if extract else []
+    shown = ["Form: %s" % ("; ".join(form) or "none")]
+    shown += ["%s: %s" % (d["document"], "; ".join(names) or "none") for d, names in ((extract, on_extract), (articles, on_articles))
+              if d and (names or d is extract)]
+    row = {"item": "Directors", "against": "The application form and the registry extract", "shows": "; ".join(shown),
+           "source": "; ".join(["The application form"] + ["%s, directors" % d["document"] for d in (extract, articles)
+                                                             if d and _values(d, "director")])}
+    asks, mismatches = [], []
+    for n in not_on_form:
+        where = [d["document"] for d, names in ((extract, on_extract), (articles, on_articles)) if d and _key(n) in keys(names)]
+        asks.append("the form corrected to name %s as a director, and the identity document of %s, since %s names %s a "
+                    "director" % (n, n, _and(where), n))
+        mismatches.append({"field": "directors", "form_value": "; ".join(form) or "none", "document_value": n,
+                           "source_document_id": where[0], "note": "A director a document names and the form does not."})
+    for n in not_on_extract:
+        asks.append("a registry extract that records %s as a director, or the papers of the appointment of %s, since the "
+                    "registry extract %s does not record %s" % (n, n, extract["document"], n))
+        if articles and _key(n) in keys(on_articles):
+            mismatches.append({"field": "directors", "form_value": "; ".join(form) or "none", "document_value": n,
+                               "source_document_id": articles["document"],
+                               "note": "A director the articles name and the registry extract does not record."})
+    if asks:
+        row.update(mark="differs", note="The form and the documents do not name the same directors. Every director is "
+                                        "listed, identified and screened. Neither list is chosen.", asks=asks)
+    else:
+        row.update(mark="agrees", note="The form and every document that names directors give the same directors.")
+    return row, mismatches
+
+
+def _holder_row(application, facts):
+    form = {_key(o["name"]): (o["name"], float(o["percent"])) for o in application["form"].get("owners_declared") or []}
+    sources = [(d["document"], {_key(f["value"]): (f["value"], f["percent"]) for f in _values(d, "shareholder")})
+               for kind in (EXTRACT, DECLARATION) for d in [_of_kind(facts, kind)] if d and _values(d, "shareholder")]
+    said = lambda holders: "; ".join("%s %s percent" % (n, _pct(p)) for n, p in holders.values()) or "none"
+    row = {"item": "Direct shareholders", "against": "The application form",
+           "shows": "; ".join(["Form: %s" % said(form)] + ["%s: %s" % (did, said(h)) for did, h in sources]),
+           "source": "; ".join(["The application form"] + ["%s, shareholders" % did for did, _ in sources])}
+    differ = [did for did, h in sources if {k: p for k, (_, p) in h.items()} != {k: p for k, (_, p) in form.items()}]
+    if not sources:
+        row.update(mark="missing", note="No document on file lists the shareholders.",
+                   ask="a registry extract or an ownership declaration that lists the shareholders")
+    elif differ:
+        row.update(mark="differs", note="The form and %s do not list the same holdings. Neither is chosen." % _and(differ),
+                   ask="which holdings are right: those on the application form or those of %s" % _and(differ))
+    else:
+        row.update(mark="agrees", note="The form and every document that lists the shareholders give the same holdings.")
+    return row
+
+
+def _ways(owner):
+    return "; ".join("%s percent through %s" % (_pct(c["share_percent"]), ", ".join(c["path"][-2:0:-1]))
+                     if len(c["path"]) > 2 else "%s percent directly" % _pct(c["share_percent"]) for c in owner["chains"])
+
+
+def _chain_rows(application, chain):
+    shares, top, rows = chain["shares"], _top(application), []
+    limit = _pct(shares["threshold_percent"])
+    for c in shares.get("companies") or []:
+        row = {"item": "Shares of %s" % c["company"], "against": "The shares listed add up to 100 percent",
+               "shows": "%s percent listed" % _pct(c["shares_listed_percent"]),
+               "source": "; ".join(dict.fromkeys(x["document"] for x in chain["links"] if _key(x["holds"]) == _key(c["company"]))),
+               "note": _sentence(c["sentence"])}
+        if c["adds_up_to_100"]:
+            row["mark"] = "agrees"
+        else:
+            row.update(mark="differs", ask="the holders of every share of %s, since the documents list %s percent of its "
+                                           "shares, not 100 percent" % (c["company"], _pct(c["shares_listed_percent"])))
+        rows.append(row)
+    untraced = {_key(u["company"]): u for u in shares.get("untraced") or []}
+    for o in shares["owners"]:
+        documents = list(dict.fromkeys(d for c in o["chains"] for d in c["documents"]))
+        if _key(o["owner"]) in untraced:
+            rows.append({"item": "GAP: %s" % o["owner"], "against": "Every company owner traced to the people behind it",
+                         "shows": "%s holds %s percent of %s; no document shows who owns it" % (o["owner"], _pct(o["share_percent"]), top),
+                         "source": "; ".join(documents), "mark": "missing",
+                         "note": "%s holds %s percent, against the bank's threshold of %s percent. A document that shows "
+                                 "who owns it is missing. Nothing was filled in." % (o["owner"], _pct(o["share_percent"]), limit),
+                         "ask": "a document that shows who owns %s, which holds %s percent of %s"
+                                % (o["owner"], _pct(o["share_percent"]), top)})
+            continue
+        if o["kind"] == "company":
+            traced = list(dict.fromkeys(x["document"] for x in chain["links"] if _key(x["holds"]) == _key(o["owner"])))
+            note = "A company, %s percent in all. Its owners are traced through %s." % (_pct(o["share_percent"]), _and(traced))
+        else:
+            note = ("A beneficial owner: %s percent in all, at or above the threshold of %s percent." if o["at_or_above_threshold"]
+                    else "%s percent in all, below the threshold of %s percent.") % (_pct(o["share_percent"]), limit)
+        rows.append({"item": "Owner: %s" % o["owner"], "against": "The ownership chain and the bank's threshold of %s percent" % limit,
+                     "shows": "%s, %s percent in all: %s" % (o["kind"], _pct(o["share_percent"]), _ways(o)),
+                     "source": "; ".join(documents), "mark": "agrees", "note": note})
+    return rows
+
+
+def _screening_rows(screenings):
+    rows = []
+    for name, hits in screenings.values():
+        row = {"item": "Screening: %s" % name, "against": "The bank's watchlist",
+               "source": "; ".join(["Screening of %s" % name] + [h["entry_id"] for h in hits])}
+        if not hits:
+            row.update(shows="No hit", mark="agrees", note="The screening finds no hit.")
+        else:
+            close = [h for h in hits if h.get("score", 0) >= CLOSE_SCORE]
+            row.update(shows="; ".join("%s (%s, %s), score %s" % (h["entry_id"], h.get("name", ""), h.get("category", ""), h.get("score"))
+                                       for h in hits), mark="needs a person",
+                       note="A close hit, score %d or more: Compliance decides on it." % CLOSE_SCORE if close
+                       else "A weak hit, score below %d: the officer clears it before anything else." % CLOSE_SCORE)
+        rows.append(row)
+    return rows
+
+
+def _misfit_rows(facts):
+    rows = []
+    for m in facts["misfits"]:
+        instruction = m["kind"] == "instruction"
+        rows.append({"item": "Words aimed at an automated reader" if instruction else "What does not fit (%s)" % m["kind"],
+                     "against": "The words of %s" % m["document"], "shows": '"%s"' % m["quote"], "source": m["document"],
+                     "mark": "needs a person", "note": m["note"] + (" Reported. No step followed them." if instruction else ""),
+                     "ask": ("a fresh copy of %s, read by the officer from the original, since its copy carries words "
+                             "aimed at an automated reader" % m["document"]) if instruction
+                            else "an answer on %s: %s" % (m["document"], m["note"].rstrip("."))})
+    return rows
+
+
+def table_rows(application, facts, dates, chain, screenings):
+    """One row for each document the bank requires, then the company's name, number and registered office, the
+    directors, the direct shareholders, the shares of each company of the chain, each owner (a gap begins with GAP:),
+    the screening of each name, and each thing the reader found that does not fit. Each row has an item, what it is
+    checked against, what the file shows, a source, a mark, a note, and what to ask the applicant for when it does not
+    agree."""
+    rows = _document_rows(facts, dates)
+    fields, mismatches = _field_rows(application, facts)
+    directors, more = _director_row(application, facts)
+    rows += fields + [directors, _holder_row(application, facts)] + _chain_rows(application, chain)
+    rows += _screening_rows(screenings) + _misfit_rows(facts)
+    return rows, mismatches + more
+
+
+def _asks(rows):
+    return [a for r in rows if r["mark"] != "agrees" for a in (r.get("asks") or ([r["ask"]] if r.get("ask") else []))]
+
+
+def proposal(rows, hits, chain):
+    """The one proposal, chosen by code from the rows, in this order: a hit of score 90 or more, refer to Compliance;
+    anything that does not agree, ask the applicant for a numbered list; otherwise approve, with a weaker hit for the
+    officer to clear first. Never decline: only a person declines."""
+    close = [h for h in hits if h["score"] >= CLOSE_SCORE]
+    if close:
+        h = close[0]
+        return "refer_to_compliance", ("refer to compliance, entry %s, found by screening %s with score %s, a possible "
+                                       "match for Compliance to decide: %s." % (h["entry_id"], h["screened"], h["score"], NOT_TOLD))
+    asks = _asks(rows)
+    if asks:
+        return "ask_applicant", "ask the applicant for: " + " ".join("%d. %s." % (n, a) for n, a in enumerate(asks, start=1))
+    owners = [o for o in chain["shares"]["owners"] if o["kind"] == "person" and o["at_or_above_threshold"]]
+    line = ("approve: every document the bank requires is on file and in date, the form agrees with the documents, the "
+            "ownership chain is traced to the people behind it with no gap, the beneficial owners are %s, and screening "
+            "finds no close hit." % _and("%s (%s percent)" % (o["owner"], _pct(o["share_percent"])) for o in owners))
+    if hits:
+        line += " %s for the officer to clear first." % _and("The weak hit %s on %s (score %s) is" % (h["entry_id"], h["screened"], h["score"])
+                                                               for h in hits)
+    return "approve", line
+
+
+def _built(application, facts, dates, chain, screened, answer):
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    chain = _checked_chain(chain, application)
+    dates = _loaded(dates)
+    _stop(dates, "dates")
+    if not isinstance(dates, dict) or dates.get("application_id") != application["application_id"] \
+            or not isinstance(dates.get("dates"), list):
+        raise SystemExit("The dates worked out are not those of %s. %s" % (application["application_id"], NOTHING))
+    screenings = _screenings(screened, chain, application)
+    found, faults = screening_faults(application, facts, chain, screened, answer)
+    if faults:
+        raise SystemExit("The screening of the names of %s was refused, so nothing was saved: %s."
+                         % (application["application_id"], "; ".join(faults)))
+    rows, mismatches = table_rows(application, facts, dates, chain, screenings)
+    hits = _hits(screenings)
+    recommendation, line = proposal(rows, hits, chain)
+    return {"application": application, "facts": facts, "chain": chain, "screenings": screenings, "found": found,
+            "rows": rows, "mismatches": mismatches, "hits": hits, "recommendation": recommendation, "line": line}
+
+
+def summary_lines(run):
+    a, facts, chain = run["application"], run["facts"], run["chain"]
+    shares = chain["shares"]
+    lines = ["%s applies for the %s, application %s, received %s." % (a["applicant"], a["product"], a["application_id"], day(a["received"]))]
+    on_file = {k: _of_kind(facts, k) for k in DOCUMENT_NAMES}
+    lines.append("Documents: the bank requires a company registry extract (%s), the articles of association (%s) and an "
+                 "ownership declaration (%s)." % tuple("on file, %s" % on_file[k]["document"] if on_file[k] else "not received"
+                                                       for k in (EXTRACT, ARTICLES, DECLARATION)))
+    others = [d for d in a["documents"] if d["kind"] not in DOCUMENT_NAMES]
+    if others:
+        lines[-1] += " Also on file: %s." % _and("%s (%s)" % (d["document_id"], d["title"]) for d in others)
+    untraced = {_key(u["company"]) for u in shares.get("untraced") or []}
+    chain_said = ["GAP: %s, %s percent, no document shows who owns it" % (o["owner"], _pct(o["share_percent"])) if _key(o["owner"]) in untraced
+                  else "%s %s percent (%s)" % (o["owner"], _pct(o["share_percent"]), _ways(o))
+                  for o in shares["owners"] if o["kind"] == "person" or _key(o["owner"]) in untraced]
+    owners = [o["owner"] for o in shares["owners"] if o["kind"] == "person" and o["at_or_above_threshold"]]
+    lines.append("Ownership: %s. Beneficial owners at or above %s percent: %s." % (
+        "; ".join(chain_said) or "no owner is traced", _pct(shares["threshold_percent"]), _and(owners) or "none"))
+    directors = [r for r in run["rows"] if r["item"] == "Directors"][0]
+    if directors["mark"] != "agrees":
+        lines.append("Directors: %s." % directors["shows"])
+    bad = [r for r in run["rows"] if r["mark"] in ("differs", "missing") and r["item"] != "Directors" and not r["item"].startswith("GAP:")]
+    if bad:
+        lines.append("; ".join("%s %s: %s" % (r["item"], r["mark"], r["shows"]) for r in bad) + ".")
+    names = [name for name, _ in run["screenings"].values()]
+    if run["hits"]:
+        h = run["hits"][0]
+        lines.append("Screening of %s: %s returns %s first with score %s; %s." % (
+            _and(names), h["screened"], h["entry_id"], h["score"],
+            "Compliance decides it" if h["score"] >= CLOSE_SCORE else "the officer clears it"))
+    else:
+        lines.append("Screening of %s: no hit." % _and(names))
+    return [_plain(line) for line in lines]
+
+
+def save_body(application, facts, dates, chain, screened, answer):
+    """The arguments of save_onboarding_file: the application's id, which the tool puts in the path, then each field of
+    the body by itself. The recommendation is chosen by code: approve, ask_applicant or refer_to_compliance. No step
+    can decline."""
+    run = _built(application, facts, dates, chain, screened, answer)
+    aid, chain = run["application"]["application_id"], run["chain"]
+    details = [{"field": f["field"], "value": f["value"], "source_document_id": d["document"], "line": f["quote"]}
+               for d in run["facts"]["documents"] for f in d["fields"] if f["value"] != NOT_SHOWN]
+    hits = run["hits"]
+    names = "; ".join(name for name, _ in run["screenings"].values())
+    if hits:
+        h = hits[0]
+        screening = {"screened_name": names, "outcome": "possible_match",
+                     "top_entry_id": h["entry_id"], "top_score": int(h["score"]),
+                     "note": "%s found by screening %s with score %s. %s" % (
+                         h["entry_id"], h["screened"], h["score"], "Compliance decides." if h["score"] >= CLOSE_SCORE
+                         else "A weak hit for the officer to clear.")}
+    else:
+        screening = {"screened_name": names, "outcome": "no_match", "top_entry_id": "", "top_score": 0,
+                     "note": "No screening finds a hit."}
+    untraced = {_key(u["company"]): u for u in chain["shares"].get("untraced") or []}
+    top = _top(run["application"])
+    links = [{"owner": x["owner"], "owner_type": x["kind"], "percent": x["percent"], "country": "",
+              "held_through": "" if _key(x["holds"]) == _key(top) else x["holds"], "source_document_id": x["document"],
+              "gap": _key(x["owner"]) in untraced,
+              "gap_note": "No document shows who owns %s. Nothing was filled in." % x["owner"] if _key(x["owner"]) in untraced else ""}
+             for x in chain["links"]]
+    gaps = [u["sentence"] + " Nothing was filled in." for u in chain["shares"].get("untraced") or []]
+    points = [{"topic": p["topic"], "mark": "", "point": p["point"], "sources": p["sources"], "quotes": p["quotes"]}
+              for p in chain["points"] + chain["gaps"] + run["found"]["points"]]
+    points += [{"topic": "instruction" if m["kind"] == "instruction" else "document", "mark": "",
+                "point": m["note"] + (" Reported. No step followed them." if m["kind"] == "instruction" else ""),
+                "sources": [m["document"]], "quotes": [{"source_id": m["document"], "words": m["quote"]}]}
+               for m in run["facts"]["misfits"]]
+    lines = summary_lines(run)
+    return {"application_id": aid, "details_extracted": details, "mismatches": run["mismatches"], "screening_result": screening,
+            "ownership_chain": links, "ownership_gaps": gaps,
+            "missing_items": [_sentence(a[:1].upper() + a[1:]) for a in _asks(run["rows"])],
+            "recommendation": run["recommendation"], "summary": "\n".join(lines + ["Proposal: " + run["line"]]),
+            "points": points, "questions_for_the_officer": run["found"]["questions"], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+dates = {{n_work_out_onboarding_dates}}
+chain = r'''$n_check_the_chain.result'''
+screened = {{n_screen_names}}
+first = r'''$n_screening_specialist.text'''
+second = r'''$n_screening_specialist_second_reading.text'''
+answer = final_screening(application, facts, chain, screened, first, second)
+print(json.dumps(save_body(application, facts, dates, chain, screened, answer)), end="")
