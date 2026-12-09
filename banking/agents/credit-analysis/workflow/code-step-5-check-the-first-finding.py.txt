@@ -1,0 +1,368 @@
+# Credit Analysis, Code step 5: run the whole check of the points on the analyst's first answer, and print whether it passed, its faults and the message of the analyst's second reading. The same text as checked_file and first_finding_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+RECORD_ID = re.compile(r"^(?:LAP-\d{4}|DOC-\d{4,6}|CUS-\d{4}|MTB-POL-\d{3}|LN-\d{4}|CNT-\d{4})$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+LABELS_OF_YEARS = r"\b(?:Year|Month|year|month|[Nn]ote) -?\d+\b"
+NOTHING = "Nothing was saved."
+DIFFER = "The reading and the sum differ."
+PRODUCTS = {"personal_loan": "personal loan", "business_loan_small": "small business loan"}
+TOPICS = ("purpose", "trend", "ratio", "difference", "note", "exposure", "contact", "instruction", "pack")
+RATIO_MARKS = ("inside the limit", "outside the limit", "not worked out", "sources differ")
+DECIDES = ("recommend approv", "recommend declin", "should be approved", "should be declined", "i approve", "i decline",
+           "is approved", "is declined", "be approved", "be declined", "recommend that the loan", "recommend the loan")
+COUNTS = 12  # a whole number up to this is a count (two loans, three years), not a figure to hold to a record
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the documents or the records "
+          "again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("application_id", "customer_id", "applicant", "product", "amount", "currency", "term_months",
+             "indicative_apr_pct", "indicative_monthly_installment", "purpose", "received", "form_fields", "policy_id",
+             "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def numbers_in(text):
+    """The figures a text holds, in order. Ids, the names of years and months (Year -1) and notes (note 3) are not
+    figures."""
+    text = re.sub(LABELS_OF_YEARS, " ", re.sub(ID_LIKE, " ", str(text)))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    return dates, set(numbers_in(text))
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    _stop(file, "application_id")
+    if not isinstance(file, dict) or not file.get("application_id"):
+        raise SystemExit("The read of the loan application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["application_id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s"
+                         % (asked_for, file["application_id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the memo is written from. %s"
+                         % (file["application_id"], ", ".join(missing), NOTHING))
+    if file["product"] not in PRODUCTS:
+        raise SystemExit("%s is a %s, a product this workflow does not analyse. A person reads it. %s"
+                         % (file["application_id"], _plain(file["product"]).replace("_", " "), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["application_id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _checked_sums(sums, file):
+    sums = _loaded(sums)
+    _stop(sums, "ratios")
+    if not isinstance(sums, dict) or sums.get("application_id") != file["application_id"] or not isinstance(sums.get("ratios"), list):
+        raise SystemExit("The lending system's sums are not for %s. %s" % (file["application_id"], NOTHING))
+    return sums
+
+
+def analyst_message(checked, sums):
+    """The message the credit analyst is handed: the application as received, the facts that were held and the lending
+    system's sums."""
+    checked, sums = _loaded(checked), _loaded(sums)
+    if not isinstance(checked, dict) or not checked.get("application_id") or not isinstance(sums, dict):
+        raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
+    given = {"application": checked["form"], "documents": checked["documents"], "notes": checked["notes"],
+             "misfits": checked["misfits"], "sums": sums}
+    return ("Analyse loan application %s for the credit memo. The application as received, the figures and passages the "
+            "document reader took off its documents (each held to the document's words) and the lending system's sums "
+            "are in this JSON object:\n%s" % (checked["application_id"], json.dumps(given, ensure_ascii=False)))
+
+
+def _checked_exposure(exposure, file):
+    exposure = _loaded(exposure)
+    _stop(exposure, "customer_id")
+    if not isinstance(exposure, dict) or exposure.get("customer_id") != file["customer_id"] \
+            or not all(isinstance(exposure.get(k), list) for k in ("loans", "limits", "collateral")):
+        raise SystemExit("The exposure read is not that of %s, the customer of %s. %s"
+                         % (file["customer_id"], file["application_id"], NOTHING))
+    return exposure
+
+
+def _checked_contacts(contacts, file):
+    contacts = _loaded(contacts)
+    _stop(contacts, "items")
+    if not isinstance(contacts, dict) or contacts.get("customer_id") != file["customer_id"] \
+            or not isinstance(contacts.get("items"), list):
+        raise SystemExit("The contacts read are not those of %s, the customer of %s. %s"
+                         % (file["customer_id"], file["application_id"], NOTHING))
+    return contacts
+
+
+def _records(file, checked, sums, exposure, contacts):
+    """The text of each record a point may name, by id, so that a figure in a point can be held to it."""
+    out = {}
+
+    def add(ident, value):
+        out.setdefault(ident, []).append(json.dumps(value, ensure_ascii=False))
+
+    add(file["application_id"], {k: v for k, v in file.items() if k != "documents"})
+    add(file["customer_id"], exposure)
+    add(file["policy_id"], [r for r in sums["ratios"]])
+    for d in checked["documents"]:
+        add(d["document"], d["figures"])
+    for n in checked["notes"] + checked["misfits"]:
+        add(n["document"], n["quote"])
+    for loan in exposure["loans"]:
+        add(loan.get("loan_id"), loan)
+    for c in contacts["items"]:
+        add(c.get("contact_id"), c)
+    return out
+
+
+def system_marks(sums):
+    """What the lending system's sums say of each ratio the policy names, as one of the analyst's marks, with the
+    system's sentence."""
+    out = {}
+    for r in sums["ratios"]:
+        if r.get("differs"):
+            mark = "sources differ"
+        elif r.get("value") is None:
+            mark = "not worked out"
+        else:
+            mark = "inside the limit" if r.get("inside_the_limit") else "outside the limit"
+        out[r["ratio"]] = (mark, r.get("sentence", ""))
+    return out
+
+
+def _decides(text):
+    low = _plain(text).lower()
+    return any(x in low for x in DECIDES)
+
+
+def finding_faults(file, checked, answer, sums, exposure, contacts):
+    """The analyst's answer held to the records: the application is the one read; every point has a topic of the
+    list, words, at least one source and only well formed ids the system returned in this run; every quote is in its
+    document; every figure and date in a point stands in its quotes, in a record it names or in the lending system's
+    sums; each ratio the policy names has one point with one of the four marks; there is a point on the purpose and on
+    the exposure, and on the trend for a business loan; no point or question approves, declines or recommends either.
+    A ratio point whose mark the sums contradict is not a fault: it is kept and shown as the reading and the sum
+    differ, for the credit officer. Gives the points and the questions, or None, and the list of faults, each a short
+    sentence. It stops nothing on a fault of the answer: the caller decides. Sums or records of another application or
+    customer stop the run: a second reading cannot mend them."""
+    file, checked = _loaded(file), _loaded(checked)
+    sums = _checked_sums(sums, file)
+    exposure, contacts = _checked_exposure(exposure, file), _checked_contacts(contacts, file)
+    try:
+        answer = parse_answer(answer, "The analysis")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = file["application_id"]
+    texts = {d["document_id"]: d["text"] for d in file["documents"]}
+    records = _records(file, checked, sums, exposure, contacts)
+    held = {x for x in records if x}
+    marks, every = system_marks(sums), json.dumps(sums)
+    faults, points, ratio_points = [], [], {}
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the analysis is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    given = answer.get("points")
+    if not isinstance(given, list) or not given:
+        faults.append("the analysis must give its points as a list")
+        given = []
+    for n, item in enumerate(given, start=1):
+        item = item if isinstance(item, dict) else {}
+        topic = _bare(item.get("topic")).lower()
+        point = _plain(item.get("point"))
+        name = "point %d" % n
+        here = []
+        if topic not in TOPICS:
+            here.append("the topic of %s is %s, which is not one of the list" % (name, _plain(item.get("topic")) or "empty"))
+        if not point:
+            here.append("%s says nothing" % name)
+        elif _decides(point):
+            here.append("%s approves, declines or recommends either, which the analysis never does" % name)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % name)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (name, s))
+            elif s not in held:
+                here.append("%s names %s, which the system does not hold for this application" % (name, s))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            did = _bare(q.get("document")).upper()
+            if did not in texts:
+                here.append("%s quotes %s, which is not a document of %s" % (name, did or "no document", aid))
+            elif not _in(q.get("words"), texts[did]):
+                here.append("a quote of %s is not in %s" % (name, did))
+            else:
+                quotes.append({"document_id": did, "words": _bare(q["words"])})
+        ratio, mark = _bare(item.get("ratio")).lower(), _bare(item.get("mark")).lower()
+        if topic == "ratio":
+            if ratio not in marks:
+                here.append("%s is on %s, which is not a ratio the policy names" % (name, ratio or "no ratio"))
+            elif ratio in ratio_points:
+                here.append("the %s has two points" % ratio)
+            if mark not in RATIO_MARKS:
+                here.append("the mark of %s is %s, which is not one of the four" % (name, _plain(item.get("mark")) or "empty"))
+        if not here:
+            known = [q["words"] for q in quotes] + [every]
+            for s in sources:
+                known += records.get(s, [])
+            dates, numbers = figures_in(" ".join(known))
+            said_dates, said_numbers = figures_in(point)
+            said_numbers = {x for x in said_numbers if not (x == int(x) and 0 <= x <= COUNTS)}
+            stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+            if stray:
+                here.append("%s gives %s, found in no quote, record or sum it names" % (name, ", ".join(stray)))
+        if here:
+            faults += here
+            continue
+        row = {"topic": topic, "point": _sentence(point), "sources": sources, "quotes": quotes}
+        if topic == "ratio":
+            row.update(ratio=ratio, mark=mark)
+            if marks[ratio][0] != mark:
+                row["point"] = "%s The reading marks the %s %s: %s The system's sums give %s: %s" % (
+                    DIFFER, ratio, mark, _sentence(point), marks[ratio][0], _sentence(marks[ratio][1]))
+                row["differs"] = True
+            ratio_points[ratio] = row
+        points.append(row)
+    faults += ["the %s has no point" % r for r in marks if r not in ratio_points]
+    topics = {p["topic"] for p in points}
+    wanted = ["purpose", "exposure"] + (["trend"] if file["product"] == "business_loan_small" else [])
+    faults += ["the analysis has no point on the %s" % t for t in wanted if t not in topics and given]
+    questions = []
+    if isinstance(answer.get("questions"), list):
+        everything = figures_in(" ".join(sum(records.values(), [])) + every + " ".join(texts.values()))
+        for q in answer["questions"]:
+            q = _plain(q)
+            if not q:
+                continue
+            d, n = figures_in(q)
+            if d - everything[0] or n - everything[1]:
+                faults.append("a question for the applicant gives a figure found in no record of the run")
+            if _decides(q):
+                faults.append("a question for the applicant approves, declines or recommends either")
+            questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"points": points, "questions": questions}, []
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_finding_check(file, checked, answer, sums, exposure, contacts):
+    """The first check of the credit analyst's answer: the whole check of the points. A fault does not stop the run: it
+    is named and handed back to the analyst for a second reading, with the message it was first handed."""
+    _, faults = finding_faults(file, checked, answer, sums, exposure, contacts)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(analyst_message(checked, sums), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+checked = r'''$n_check_the_facts.result'''
+sums = {{n_work_out_credit_ratios}}
+exposure = {{n_get_customer_exposure}}
+contacts = {{n_list_customer_contacts}}
+answer = r'''$n_credit_analyst.text'''
+print(json.dumps(first_finding_check(file, checked, answer, sums, exposure, contacts)), end="")

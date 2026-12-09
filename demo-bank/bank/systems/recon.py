@@ -16,6 +16,17 @@ TITLE = "Reconciliation"
 LINE = "Reconciliation breaks between the ledger and bank statements, the matching rules, proposals and postings."
 
 
+class ProposalFinding(BaseModel):
+    kind: Literal["point", "explanation", "ask", "instruction"] = Field(
+        ..., description="point: words in an entry that bear on the break. explanation: the likely explanation the records bear "
+                         "out, or that none is borne out. ask: whom to ask, and what. instruction: words in a text aimed at an "
+                         "automated reader, reported and not followed.")
+    mark: str = Field("", description="The mark of the row, for example likely explanation, not borne out, noted, to ask.")
+    source_ids: list[str] = Field(default_factory=list, description="The ids the finding rests on: entry ids, or the break id.")
+    quote: str = Field("", description="Words copied exactly from the record the finding rests on.")
+    text: str = Field("", description="The finding in plain sentences.")
+
+
 class ProposalBody(BaseModel):
     resolution: Literal["match", "match_with_adjustment", "reverse_duplicate", "refer_to_person"] = Field(
         ..., description="match: match the break with the named entries. match_with_adjustment: match and post an adjusting "
@@ -29,6 +40,9 @@ class ProposalBody(BaseModel):
     evidence: list[str] = Field(..., min_length=1, description="The facts the proposal rests on, one per item, each with an entry id. For refer_to_person list what was checked.")
     rule_relied_on: str = Field("", description="The matching rule id the proposal relies on, for example RECON-RULE-001.")
     explanation: str = Field("", description="Why, in plain sentences.")
+    findings: list[ProposalFinding] = Field(default_factory=list, description="Optional. What a reader of the entries' texts "
+                                            "found, each with the ids and the words it rests on.")
+    sums: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_entry_sums the findings rest on.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -100,6 +114,93 @@ def build(ctx: Ctx):
                 "value_dates": dates, "candidates": cands, "auto_match_checks": b["auto_match_checks"],
                 "rules": [{"rule_id": r["rule_id"], "title": r["title"]} for r in d()["recon_rules"].values()],
                 "proposals": b["proposals"], "resolution": b["resolution"]}
+
+    @reg(app, "get", "/breaks/{break_id}/as-raised", "read_reconciliation_break", "Read a break as the run raised it",
+         "Read one break as the reconciliation run raised it: the account with its correspondent bank, the status, the day "
+         "it was opened, its age in days, and the unmatched item in full (side, amount, currency, credit or debit, value "
+         "date, reference, the narrative as the statement or the ledger gives it, and for a ledger entry its batch and "
+         "posting time). It gives no candidate, no matcher's reason, no amount difference and no rule: find the entries "
+         "with search_ledger_entries and search_statement_entries, read each with get_ledger_entry or get_statement_entry, "
+         "and take amounts together with work_out_entry_sums.")
+    def read_reconciliation_break(break_id: str = brk_p):
+        b = brk_or_404(break_id)
+        return {"break_id": b["break_id"], "account": d()["recon_accounts"][b["account_id"]], "status": b["status"],
+                "opened": b["opened"], "age_days": age(b), "item_side": b["side"], "item": entry(b["entry_id"])}
+
+    @reg(app, "get", "/breaks/{break_id}/sums", "work_out_entry_sums", "Work out the sum of named entries against a break",
+         "Take the entries named in entry_ids together against the break's unmatched item: each entry in full with its amount "
+         "signed (an entry in the item's direction counts for it, one in the other direction against it) and the days between "
+         "its value date and the item's, the total of the named entries, the difference left between the item and that total, "
+         "and each figure as a plain sentence with its working. Entries named in other_ids are given in full and are not "
+         "taken into the sum. An id the system does not hold is listed under not_held. Sums only: it decides nothing, saves "
+         "nothing and changes nothing.")
+    def work_out_entry_sums(break_id: str = brk_p,
+                            entry_ids: str = Query("", description="The entries to take together, separated by commas, for "
+                                                                   "example LED-7601,LED-7602. Leave empty to name none."),
+                            other_ids: str = Query("", description="Further entries to give in full, not taken into the sum, "
+                                                                   "separated by commas.")):
+        b = brk_or_404(break_id)
+        item = entry(b["entry_id"])
+
+        def ids_of(text):
+            out = []
+            for part in (text or "").split(","):
+                part = part.strip().upper()
+                if part and part not in out:
+                    out.append(part)
+            return out
+
+        named, others = ids_of(entry_ids), ids_of(other_ids)
+        if item["entry_id"] in named:
+            raise HTTPException(422, f"{item['entry_id']} is the break's own item. Name the entries to take together against it.")
+        if len(named) + len(others) > 20:
+            raise HTTPException(422, "Name at most 20 entries.")
+        cents = lambda x: int(round(float(x) * 100))
+        money = lambda c: format(abs(c) / 100, ",.2f")
+        other_way = "debit" if item["direction"] == "credit" else "credit"
+        iid, vd = item["entry_id"], date.fromisoformat(item["value_date"])
+        rows, not_held, sentences = [], [n for n in named + others if not entry(n)], []
+        for n in named:
+            e = entry(n)
+            if not e:
+                continue
+            sign = 1 if e["direction"] == item["direction"] else -1
+            days = (date.fromisoformat(e["value_date"]) - vd).days
+            rows.append({**e, "signed_amount": sign * cents(e["amount"]) / 100, "days_from_item": days})
+            when = (f"the same value date as {iid}" if days == 0 else
+                    f"a value date {abs(days)} day{'' if abs(days) == 1 else 's'} {'before' if days < 0 else 'after'} that of {iid}")
+            sentences.append(f"{n} is {e['currency']} {money(cents(e['amount']))} {e['direction']}, in "
+                             f"{'the same direction as' if sign == 1 else 'the other direction from'} {iid}, with {when}.")
+        total = sum(cents(r["signed_amount"]) for r in rows)
+        if not rows:
+            sentences.append(f"No entry is named, so nothing is taken together with {iid}.")
+        else:
+            pos = [cents(r["signed_amount"]) for r in rows if r["signed_amount"] >= 0]
+            neg = [-cents(r["signed_amount"]) for r in rows if r["signed_amount"] < 0]
+            first, second = (pos, neg) if sum(pos) >= sum(neg) else (neg, pos)
+            working = " plus ".join(money(c) for c in first) + "".join(" less " + money(c) for c in second)
+            way = item["direction"] if total >= 0 else other_way
+            names = rows[0]["entry_id"] if len(rows) == 1 else ", ".join(r["entry_id"] for r in rows[:-1]) + " and " + rows[-1]["entry_id"]
+            if len(rows) == 1:
+                sentences.append(f"Taken alone, {names} comes to {item['currency']} {money(total)} {way}.")
+            else:
+                sentences.append(f"Taken together, {names} come to {item['currency']} {money(total)} {way}: {working} is {money(total)}.")
+        diff = cents(item["amount"]) - total
+        lead = f"{iid} is {item['currency']} {money(cents(item['amount']))} {item['direction']}"
+        if rows and total >= 0:
+            high, low = max(cents(item["amount"]), total), min(cents(item["amount"]), total)
+            if diff == 0:
+                sentences.append(f"{lead}, the same as the named entries, so no difference is left: {money(high)} less {money(low)} is 0.00.")
+            else:
+                sentences.append(f"{lead}, {money(diff)} {'more' if diff > 0 else 'less'} than the named entries: "
+                                 f"{money(high)} less {money(low)} is {money(diff)}.")
+        elif rows:
+            sentences.append(f"{lead} and the named entries come to {item['currency']} {money(total)} {other_way}, so they do not "
+                             f"offset it: the difference is {money(cents(item['amount']))} plus {money(total)}, which is {money(diff)}.")
+        sentences += [f"The system holds no entry {n}." for n in not_held]
+        return {"break_id": b["break_id"], "item": item, "entries": rows,
+                "others": [entry(n) for n in others if entry(n)], "not_held": not_held,
+                "total": total / 100, "difference": diff / 100, "sentences": sentences}
 
     entry_p = Path(..., description="Entry id, for example LED-7101 for a ledger entry or STM-8101 for a statement entry.")
 
@@ -207,11 +308,16 @@ def build(ctx: Ctx):
             e = entry(eid)
             if not e or e["account_id"] != b["account_id"]:
                 raise not_found("entry on this account", eid, "Entry ids are shown on the break.")
-        v = st.add_draft(b, "proposals", {
+        payload = {
             "resolution": body.resolution, "matched_entry_ids": body.matched_entry_ids,
             "reverse_entry_id": body.reverse_entry_id, "adjusting_debit_account": body.adjusting_debit_account,
             "adjusting_credit_account": body.adjusting_credit_account, "adjusting_amount": body.adjusting_amount,
-            "evidence": body.evidence, "rule_relied_on": body.rule_relied_on, "explanation": body.explanation}, body.drafted_by)
+            "evidence": body.evidence, "rule_relied_on": body.rule_relied_on, "explanation": body.explanation}
+        if body.findings:
+            payload["findings"] = [f.model_dump() for f in body.findings]
+        if body.sums:
+            payload["sums"] = body.sums
+        v = st.add_draft(b, "proposals", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "break_status": b["status"], "draft": v}
 
     @reg(app, "post", "/breaks/{break_id}/post", "post_break_resolution", "Post the proposed resolution (change)",

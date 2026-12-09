@@ -1,0 +1,53 @@
+# Client Meeting Brief, Code step 8: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import Decimal
+
+DRAFT_LINE = "Draft brief. Internal. For the relationship manager. Not sent."
+SAVED_KEYS = ("summary", "client_position", "talking_points", "points_to_raise_with_care", "questions_to_ask", "sources",
+              "points", "figures")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, plain apostrophes."""
+    text = str(value if value is not None else "").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(meeting, body, saved):
+    """The reply, written only when the system says the brief that was built is saved."""
+    meeting, body, saved = _loaded(meeting), _loaded(body), _loaded(saved)
+    mid = meeting["meeting_id"]
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(saved, dict) or saved.get("applied") is not True or not isinstance(draft, dict):
+        raise SystemExit("The meetings system did not say that the brief for %s was saved: %s. No reply is written."
+                         % (mid, _plain(saved.get("detail") if isinstance(saved, dict) else saved)[:300] or "no answer"))
+    if any(draft.get(k, []) != body[k] for k in SAVED_KEYS):
+        raise SystemExit("The draft the meetings system saved for %s, version %s, does not hold the brief that was built. Read "
+                         "the briefs on the meeting." % (mid, draft.get("version")))
+    out = [body["heading"], DRAFT_LINE]
+    for title, lines in body["sections"]:
+        out += ["", title]
+        if title == "Summary":
+            out += lines
+        elif title == "Sources":
+            out.append("; ".join(lines) + ".")
+        elif title in ("Talking points", "Questions to ask"):
+            out += ["%d. %s" % (n, line) for n, line in enumerate(lines, 1)]
+        else:
+            out += ["- " + line for line in lines] if lines else ["None."]
+    out += ["", "Saved: version %s of the brief for %s, as a draft in the meetings system. Nothing was sent to the client or "
+                "anyone else." % (draft.get("version"), mid)]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+meeting = {{n_get_client_meeting}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_meeting_brief}}
+print(render_reply(meeting, body, saved), end="")

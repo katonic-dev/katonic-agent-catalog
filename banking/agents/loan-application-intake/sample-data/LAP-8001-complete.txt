@@ -1,0 +1,47 @@
+Simulated loan application. Meridian Trust Bank, every customer, loan, document and figure here are simulated.
+
+Loan application: LAP-8001
+Applicant: CUS-1012 Marguerite Oakhaven
+Loan: personal loan of USD 18,000 over 36 months
+Purpose on the form: Kitchen and roof repairs at the applicant's home
+Policy: MTB-POL-030
+Received: 2026-11-16
+
+On the form:
+- employer: Westergate Water Board
+- gross monthly income: 5,200.00
+- existing monthly debt payments: 450.00
+- employment start: 2016-04-01
+
+==== DOC-8101: National identity card (extract)
+
+IDENTITY CARD EXTRACT
+Name: Marguerite Oakhaven
+Date of birth: 1988-02-16
+Nationality: Meridia
+Number: MID-014028
+Valid until: 2032-02-15
+
+==== DOC-8102: Payslips, last three months
+
+PAYSLIP SUMMARY. Employer: Westergate Water Board. Employee: Marguerite Oakhaven.
+Month        Gross     Tax      Pension   Net
+Month -1     5,200.00  780.00   410.00    4,010.00
+Month -2     5,200.00  780.00   410.00    4,010.00
+Month -3     5,200.00  780.00   410.00    4,010.00
+
+==== DOC-8103: Bank statement, last three months (extract)
+
+ACCOUNT STATEMENT ACC-1012-01 (extract)
+Date     Description                      Amount
+Month -3  Salary Westergate Water Board     +4,010.00
+Month -3  Car loan instalment               -450.00
+Month -2  Salary Westergate Water Board     +4,010.00
+Month -2  Car loan instalment               -450.00
+Month -1  Salary Westergate Water Board     +4,010.00
+Month -1  Car loan instalment               -450.00
+Other spending averages 2,150.00 a month.
+
+==== DOC-8104: Employment letter
+
+Westergate Water Board confirms that Marguerite Oakhaven has been employed full time, permanent contract, since 1 April 2016, with a gross monthly salary of USD 5,200.

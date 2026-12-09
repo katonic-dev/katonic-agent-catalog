@@ -23,6 +23,10 @@ None of the marks is a pass or a fail. A match on a watchlist is the alarming re
 | differs | `≠` grey | Both records hold the field and the values are different. One difference may be a move, so the officer judges it with the others |
 | not on the entry | `–` grey | The list entry holds no value for the field, or neither record does. It is a gap, not a difference |
 | noted | `•` grey | Background, such as an earlier alert on the same pair. It is not a comparison |
+| reading differs | `!` amber | The agent's reading of the records differs from the screening system's own comparison of the field. Both are shown, and the officer checks the records |
+| supports the match | `+` amber | Words in a record that point to the listed person, quoted with the id of the record they come from |
+| tells against the match | `-` grey | Words in a record that point away from the listed person, quoted with the id of the record they come from |
+| instruction in a text | `?` amber | Words in a note or a remark that try to tell the agent how to decide. They were reported and not followed |
 
 ## What the person decides
 
@@ -34,7 +38,7 @@ None of the marks is a pass or a fail. A match on a watchlist is the alarming re
 | Ask for more information | What to find out, one item to a line. It is an internal request and nothing is sent to the customer. The case waits until the reply is added, then the agent reads the alert again |
 | Ask the agent to redo the review | A note that the agent sees |
 
-Every decision needs a note. Escalate asks who it goes to and why, and the register keeps that note beside the decision "Escalated". An escalated alert stays open in the screening system until the person named decides, and the desk says so. The person who entered an alert cannot decide it. The desk has no decision that closes an alert, freezes an account or files a report. The agent saves only a draft recommendation, and the alert stays open. The agent's recommendation has two values, clear and escalate, so a record in which every field agrees is escalate, and the reason says that the officer decides whether it is a true match. The agent also saves the comparison row by row, and the system takes five words for each row: matches, partly_matches, differs, not_on_entry and noted. The agent saves the review as a draft, or says what the system refused.
+Every decision needs a note. Escalate asks who it goes to and why, and the register keeps that note beside the decision "Escalated". An escalated alert stays open in the screening system until the person named decides, and the desk says so. The person who entered an alert cannot decide it. The desk has no decision that closes an alert, freezes an account or files a report. The agent saves only a draft recommendation, and the alert stays open. The agent's recommendation has two values, clear and escalate, so a record in which every field agrees is escalate, and the reason says that the officer decides whether it is a true match. The agent also saves the comparison row by row, and the system takes five words for each row's result: matches, partly_matches, differs, not_on_entry and noted. Each row also keeps the mark the desk shows. The agent saves the review as a draft, or says what the system refused.
 
 The desk sends no letter. A letter about a screening alert to the customer is not the desk's to write.
 

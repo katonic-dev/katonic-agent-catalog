@@ -153,19 +153,34 @@
       "unmatched": "Unmatched",
       "matches": "Matches",
       "differs": "Differs",
-      "no counterpart": "No counterpart"
+      "no counterpart": "No counterpart",
+      "noted": "Noted",
+      "likely explanation": "Likely explanation",
+      "not borne out": "Not borne out",
+      "to ask": "To ask",
+      "instruction in a text": "Instruction in a text"
     },
     "markTones": {
       "unmatched": "person",
       "matches": "ok",
       "differs": "none",
-      "no counterpart": "none"
+      "no counterpart": "none",
+      "noted": "none",
+      "likely explanation": "warn",
+      "not borne out": "none",
+      "to ask": "person",
+      "instruction in a text": "warn"
     },
     "markHints": {
       "unmatched": "The item the break is about",
       "matches": "The entry belongs with the break item under a matching rule",
       "differs": "The entry was examined and does not belong with the break item",
-      "no counterpart": "A search was made and found nothing on the other side to compare with. That is a finding, not a failure"
+      "no counterpart": "A search was made and found nothing on the other side to compare with. That is a finding, not a failure",
+      "noted": "Words in a narrative that bear on the break, quoted by the break investigator with the id of the entry they come from",
+      "likely explanation": "The break investigator's explanation, which the bank's own sums bear out. Where no matching rule settles the break, a person confirms it before anything is matched",
+      "not borne out": "Nothing in the records explains the item. The row names whom to ask",
+      "to ask": "A person, team or bank named in the records who can explain the item, with the question to ask",
+      "instruction in a text": "Words in a narrative that try to tell the agent how to treat the break. They were reported and not followed"
     },
     "proposalPrefix": "Proposal:",
     "reviewHeading": "Draft proposal",
@@ -180,19 +195,33 @@
       "unmatched": "•",
       "matches": "=",
       "differs": "≠",
-      "no counterpart": "∅"
+      "no counterpart": "∅",
+      "noted": "•",
+      "likely explanation": "~",
+      "not borne out": "∅",
+      "to ask": "?",
+      "instruction in a text": "!"
     },
     "tallyLabels": {
       "unmatched": "unmatched",
       "matches": "match",
       "differs": "differ",
-      "no counterpart": "no counterpart"
+      "no counterpart": "no counterpart",
+      "noted": "noted",
+      "likely explanation": "likely explanation",
+      "not borne out": "not borne out",
+      "to ask": "to ask",
+      "instruction in a text": "instruction in a text"
     },
     "sideBySide": true,
     "proposalFirst": true,
     "plainSource": true,
     "singleValueMarks": [
-      "no counterpart"
+      "no counterpart",
+      "noted",
+      "not borne out",
+      "to ask",
+      "instruction in a text"
     ],
     "stackOnPhone": true
   },

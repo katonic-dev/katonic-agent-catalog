@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import Path, Query
 from pydantic import BaseModel, Field
 
@@ -9,7 +11,16 @@ from ..common import Ctx, listing, make_subapp, not_found, reg
 
 KEY = "crm"
 TITLE = "Client meetings (CRM)"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 LINE = "Relationship managers' meetings with clients, what each client holds across the bank, and what was said to them before."
+
+
+class BriefPoint(BaseModel):
+    kind: str = Field(..., min_length=1, description="What the point is, in words, for example news, to raise with care, records differ or instruction in a text.")
+    source: str = Field(..., min_length=1, description="The id of the one record or article the point rests on, for example MTG-1006 or ART-6002.")
+    quote: str = Field("", description="The words of that record or article the point rests on, copied exactly.")
+    mark: str = Field("", description="A mark of the point, for example adverse or good news for a news article. Free text.")
+    finding: str = Field("", description="The point in plain words.")
 
 
 class Brief(BaseModel):
@@ -19,6 +30,8 @@ class Brief(BaseModel):
     points_to_raise_with_care: list[str] = Field(default_factory=list, description="Anything the manager should know before the meeting, such as press coverage, a loan in progress or a complaint.")
     questions_to_ask: list[str] = Field(default_factory=list, description="Questions to ask the client.")
     sources: list[str] = Field(default_factory=list, description="The records the brief used, each as system and id, for example news ART-6001.")
+    points: list[BriefPoint] = Field(default_factory=list, description="Optional. The points a reader wrote, each with the record it rests on and the words quoted. Kept only when given.")
+    figures: list[str] = Field(default_factory=list, description="Optional. The sentences of work_out_meeting_figures the brief used, as the system wrote them. Kept only when given.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -124,7 +137,90 @@ def build(ctx: Ctx):
          "and the sources. This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is sent to the client.")
     def save_meeting_brief(body: Brief, meeting_id: str = mtg_p):
         m = mtg_or_404(meeting_id)
-        v = st.add_draft(m, "briefs", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
+        kept = {k: val for k, val in body.model_dump().items() if k != "drafted_by" and (k not in ("points", "figures") or val)}
+        v = st.add_draft(m, "briefs", kept, body.drafted_by)
         return {"applied": True, "kind": "draft", "meeting_status": m["status"], "draft": v}
+
+    @reg(app, "get", "/meetings/{meeting_id}/as-booked", "read_client_meeting", "Read a client meeting as it was booked",
+         "Read one meeting as it was booked: the date and time, the place, who attends, the purpose, the relationship manager, the status, the "
+         "notes if it was held, and the client's record (name, type, segment, address and the date the client joined the bank). It gives no "
+         "saved brief. read_on is the bank's date today, the date of this reading.")
+    def read_client_meeting(meeting_id: str = mtg_p):
+        m = mtg_or_404(meeting_id)
+        c = d()["customers"][m["customer_id"]]
+        return {**{k: v for k, v in m.items() if k != "briefs"}, "read_on": bank_date(),
+                "client": {k: c[k] for k in ("customer_id", "type", "name", "segment", "address", "customer_since")}}
+
+    def when(day):
+        x = date.fromisoformat(day)
+        return f"{x.day} {MONTHS[x.month - 1]} {x.year}"
+
+    def usd(amount):
+        return f"USD {amount:,.2f}"
+
+    def counted(n, one, many):
+        return f"{n} {one if n == 1 else many}"
+
+    @reg(app, "get", "/meetings/{meeting_id}/figures", "work_out_meeting_figures", "Work out the figures of a client meeting",
+         "Work out the figures a brief for one meeting rests on, from the bank's date of reading: the days from that date to the meeting, what "
+         "the client holds in all (deposits plus investments, lending not taken off), for each loan what was lent, what is outstanding and what "
+         "was repaid, the last meeting held with the client and the newest recorded contact with the days from each to the date of reading, and "
+         "how many contact notes and complaints the bank recorded since the last meeting held. Each figure is also given as a sentence. It reads "
+         "only and changes nothing.")
+    def work_out_meeting_figures(meeting_id: str = mtg_p):
+        m = mtg_or_404(meeting_id)
+        cid, dd, today = m["customer_id"], d(), ctx.settings.bank_today
+        held = get_client_holdings(cid)
+        rows = list_client_interactions(cid)["items"]
+
+        def days_before(day):
+            return (today - date.fromisoformat(day)).days
+
+        sentences = []
+        to_meeting = (date.fromisoformat(m["date"]) - today).days
+        if to_meeting >= 0:
+            sentences.append(f"{meeting_id} is on {when(m['date'])}, {counted(to_meeting, 'day', 'days')} after the bank's date of reading, "
+                             f"{when(today.isoformat())}.")
+        else:
+            sentences.append(f"{meeting_id} was on {when(m['date'])}, {counted(-to_meeting, 'day', 'days')} before the bank's date of reading, "
+                             f"{when(today.isoformat())}.")
+        t = held["totals"]
+        sentences.append(f"{cid} holds {usd(t['held_usd'])} in all: deposits {usd(t['deposits_usd'])} plus investments "
+                         f"{usd(t['investments_usd'])}. Lending is not taken off.")
+        loans = []
+        for ln in sorted((x for x in dd["loans"].values() if x["customer_id"] == cid), key=lambda x: x["loan_id"]):
+            repaid = round(ln["principal"] - ln["outstanding"], 2)
+            loans.append({"loan_id": ln["loan_id"], "principal": ln["principal"], "outstanding": ln["outstanding"], "repaid": repaid,
+                          "currency": ln["currency"]})
+            sentences.append(f"{ln['loan_id']}: {usd(ln['principal'])} lent, {usd(ln['outstanding'])} outstanding, {usd(repaid)} repaid.")
+        meetings = [r for r in rows if r["kind"] == "meeting"]
+        last_meeting = None
+        if meetings:
+            r = meetings[0]
+            last_meeting = {"meeting_id": r["id"], "date": r["date"], "days_before_read_on": days_before(r["date"])}
+            sentences.append(f"The last meeting held with {cid} was {r['id']} on {when(r['date'])}, "
+                             f"{counted(days_before(r['date']), 'day', 'days')} before {when(today.isoformat())}.")
+        else:
+            sentences.append(f"The bank records no meeting held with {cid}.")
+        newest = None
+        if rows:
+            r = rows[0]
+            newest = {"id": r["id"], "kind": r["kind"], "date": r["date"], "days_before_read_on": days_before(r["date"])}
+            sentences.append(f"The newest recorded contact with {cid} is {r['id']}, {'a meeting held' if r['kind'] == 'meeting' else ('an ' if r['kind'][:1] in 'aeiou' else 'a ') + r['kind']} "
+                             f"on {when(r['date'])}, {counted(days_before(r['date']), 'day', 'days')} before {when(today.isoformat())}.")
+        else:
+            sentences.append(f"The bank records no contact with {cid}.")
+        since = {"contact_notes": 0, "complaints": 0}
+        if last_meeting:
+            after = [r for r in rows if r["date"] > last_meeting["date"]]
+            since = {"contact_notes": len([r for r in after if r["kind"] not in ("meeting", "complaint")]),
+                     "complaints": len([r for r in after if r["kind"] == "complaint"])}
+            sentences.append(f"Since {last_meeting['meeting_id']} on {when(last_meeting['date'])} the bank recorded "
+                             f"{counted(since['contact_notes'], 'contact note', 'contact notes')} and "
+                             f"{counted(since['complaints'], 'complaint', 'complaints')}.")
+        return {"meeting_id": meeting_id, "customer_id": cid, "read_on": today.isoformat(), "days_to_meeting": to_meeting,
+                "held": {"deposits_usd": t["deposits_usd"], "investments_usd": t["investments_usd"], "held_usd": t["held_usd"]},
+                "loans": loans, "last_meeting_held": last_meeting, "newest_contact": newest, "since_last_meeting_held": since,
+                "sentences": sentences}
 
     return app

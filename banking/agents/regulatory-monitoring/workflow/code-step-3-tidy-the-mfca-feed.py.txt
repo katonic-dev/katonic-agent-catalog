@@ -1,0 +1,61 @@
+# Regulatory Monitoring Daily Sweep, Code step 3: one line per publication of the feed of the Meridia Financial Conduct Authority (simulated), or UNREADABLE. The same text as tidy_feed in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+UNREADABLE = "UNREADABLE"
+ENTITIES = {"amp": "&", "lt": "<", "gt": ">", "quot": '"', "apos": "'", "nbsp": " "}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    if isinstance(value, str) and value.strip()[:1] in ("{", "["):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def _unescape(text):
+    """The XML and HTML character references of a feed's text, as plain characters."""
+    def one(found):
+        name = found.group(1)
+        if name.startswith("#x") or name.startswith("#X"):
+            return chr(int(name[2:], 16))
+        if name.startswith("#"):
+            return chr(int(name[1:]))
+        return ENTITIES.get(name, found.group(0))
+    return re.sub(r"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);", one, text)
+
+
+def _tag(item, name):
+    """The text of one element of an item, on one line: CDATA opened, references made plain."""
+    found = re.search(r"<" + name + r"\b[^>]*>(.*?)</" + name + ">", item, re.S)
+    if not found:
+        return ""
+    text = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", found.group(1), flags=re.S)
+    return " ".join(_unescape(text).split())
+
+
+def tidy_feed(fetched):
+    """One line per publication of the feed, in the feed's order: its date, title and link, separated by " | ".
+    UNREADABLE when the HTTP step's status is not 200 or the body holds no item. The HTTP step's output is read as its
+    status and body (status or status_code, body or text or content), as JSON text of those, or as the body alone."""
+    fetched = _loaded(fetched)
+    status, body = None, fetched
+    if isinstance(fetched, dict):
+        status = fetched.get("status", fetched.get("status_code"))
+        body = next((fetched[k] for k in ("body", "text", "content") if k in fetched), "")
+    if status is not None and str(status).strip() != "200":
+        return UNREADABLE
+    if not isinstance(body, str):
+        return UNREADABLE
+    items = re.findall(r"<item\b[^>]*>(.*?)</item>", body, re.S)
+    lines = [" | ".join([_tag(it, "pubDate"), _tag(it, "title"), _tag(it, "link")]) for it in items]
+    return "\n".join(lines) if lines else UNREADABLE
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+fetched = {{n_fetch_mfca}}
+print(tidy_feed(fetched), end="")

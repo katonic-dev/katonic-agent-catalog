@@ -1,15 +1,15 @@
 # Third-party risk desk
 
-The settings folder that turns the Katonic case desk into a desk for a bank's third-party risk officer. A supplier answers the bank's questionnaire and attaches evidence. The Third-Party Risk Assessment agent compares each answer and its evidence with the bank's standard, requirement by requirement, and drafts the assessment. The officer decides.
+The settings folder that turns the Katonic case desk into a desk for a bank's third-party risk officer. A supplier answers the bank's questionnaire and sends its documents, and the bank raises a supplier assessment in its audit system. The Third-Party Risk Assessment agent reads the documents against the bank's standard, requirement by requirement, saves the draft assessment in the audit system and returns it to the desk. The officer decides.
 
 Meridian Trust Bank (a simulated bank in the simulated country Meridia), its standard MTB-STD-041, the four suppliers and all their documents are simulated. Nothing here is a real assessment.
 
 ## What the officer sees
 
 - **A list of supplier assessments**, each with its tier and the date the questionnaire arrived.
-- **The questionnaire beside the review.** The supplier's answers and short extracts of its evidence are on one side. The agent's review is on the other.
-- **One row per requirement of the standard that applies to the tier**, marked met, partly met, not met or not answered. Each row shows the clause, what the supplier says, the evidence the agent relied on, and the reason for the mark.
-- **The agent's recommendation**, one line. After its opening words comes a numbered list with one item for every row marked not met, partly met or not answered, in table order, each starting with the clause and the mark as the table gives it, for example "2. 2.3 (partly met):". Then the line says who approves the supplier and, where a requirement is not met, that it can be accepted only as a recorded exception.
+- **The questionnaire beside the review.** The supplier's answers and short extracts of its evidence are on one side, under the line that names the supplier assessment in the audit system. The agent's review is on the other.
+- **One row per requirement of the standard that applies to the tier**, marked met, partly met, not met or no evidence. Each row shows the clause, what the supplier says, the document and the words the agent relied on, the audit system's dates for that document, and the reason for the mark.
+- **The agent's recommendation**, one line. After its opening words comes a numbered list with one item for every row marked not met, partly met or no evidence, in table order, each starting with the clause and the mark as the table gives it, for example "2. 2.3 (partly met):". Then the line says who approves the supplier and, where a requirement is not met, that it can be accepted only as a recorded exception.
 - **The register** afterwards: who decided what, when, on which version of the assessment, and with which agent run.
 
 ## What the officer decides
@@ -29,11 +29,11 @@ The desk has no decision called approve. A tier 1 supplier is approved by the Ri
 | Supplier | What the answers show | What the agent should recommend |
 |---|---|---|
 | Larkspur Cloud Archive Ltd | Weak. Nine requirements not met, one partly met (2.3, administrators only) | Do not recommend approval, with ten items: the nine not met, and 2.3 given as partly met |
-| Tessaly Payment Gateway Services | Strong. Everything met with evidence except 4.3, which the supplier left blank | Ask the supplier for the 4.3 answer and its evidence, one item, 4.3 (not answered) |
-| Pennyfarthing Print and Mail Ltd | 2.3 is answered "all staff" but the attached policy says remote access only. 3.3 has no evidence | Ask the supplier for a corrected access policy and the deletion evidence, two items, 2.3 and 3.3, each not met |
+| Tessaly Payment Gateway Services | Strong. Everything met with evidence except 4.3, which the supplier left blank | Ask the supplier for the 4.3 answer and its evidence, one item, 4.3 (no evidence) |
+| Pennyfarthing Print and Mail Ltd | 2.3 is answered "all staff" but the attached policy says remote access only. 3.3 has no evidence | Ask the supplier for, two items, 2.3 (not met) and 3.3 (no evidence) |
 | Harrowfield Records Storage Ltd | Everything met with evidence except two shortfalls the supplier states itself: 4.3 backups tested once a year and 5.4 insurance of USD 4 million, both not met | Recommend approval with conditions, two items, 4.3 and 5.4, each not met: test backups twice a year, raise the insurance to USD 5,000,000.00 |
 
-Each case states its case date and the planned start of the service, on the two lines at the top of the questionnaire ("Case date" and "Planned start"). Every date in the questionnaire is read against the case date, and requirement 5.2 (an exit plan before the service starts) is read against the planned start.
+Each case names its supplier assessment on its first line, TPA-3001 to TPA-3004, and states its case date and the planned start of the service. The agent reads the assessment and the supplier's documents from the bank's audit system, which works out every date against the bank date, and reads requirement 5.2 (an exit plan before the service starts) against the planned start the system holds. The case date is the day the questionnaire reached the desk.
 
 | Supplier | Case date | Planned start of the service |
 |---|---|---|
@@ -46,12 +46,12 @@ Each case states its case date and the planned start of the service, on the two 
 
 | Mark | Meaning |
 |---|---|
-| Met | The answer and the evidence both show what the requirement asks, in terms at least as strong as it asks |
-| Partly met | Only partial coverage: some of the people or systems but not all, or one of two things the requirement names. A missed limit is never partly met |
-| Not met | No evidence is attached, the evidence says something else, a limit is missed (a period, a frequency, an amount or the age of a document: backups tested once a year where twice a year is required are not met), or a condition the requirement sets is not shown in the evidence, such as an agreement in writing or a signature |
-| Not answered | The supplier left the answer blank |
+| Met | A document other than the questionnaire shows the requirement is met, and nothing in the documents contradicts it |
+| Partly met | The documents show part of what the requirement asks and not the rest: some staff and not all, or a report whose opinion is qualified on a matter the requirement covers |
+| Not met | A document shows the requirement is not met: a figure that misses the limit, a report more than 12 months old, an expired certificate, a scope that leaves the service out, a contract term that says otherwise, a plan agreed only after signing |
+| No evidence | No document other than the supplier's own answer bears on the requirement, or the answer is left blank and nothing covers it (clause 7.1) |
 
-The marks are told apart in this order: a blank answer is not answered; otherwise a missed limit, a condition not shown, no evidence or evidence that says something else is not met; otherwise coverage of only some people or systems is partly met; otherwise met. For every requirement that sets a limit, the Reason cell starts with the comparison written out, for example "Supplier: 72 hours. Limit: at most 24 hours. 72 is more than 24, so the limit is missed.", and the mark follows from it. A blank answer is written "Left blank", with "None attached" as the evidence.
+Where the questionnaire and another document disagree, the other document decides. The agent's code refuses a met that the standard's limits or the audit system's dates contradict, and every quote is held to its document. A blank answer is written "Left blank".
 
 The agent's Summary carries no count of marks. The desk counts them from the table and shows the count above the rows.
 
@@ -61,7 +61,7 @@ The last line of each row is labelled "Reason" (`draft.rowLabels.check`), becaus
 
 It needs the settings-driven case desk engine, [katonic-case-desk](https://github.com/katonic-dev/katonic-case-desk), at a version that takes a settings folder kept outside its own repository: it reads `DESK_CONFIG`, `DESK_LIBRARY_DIR`, `DESK_ENV_FILE` and `DESK_AGENT_ID`, a `demo-replies.json` beside the settings, and the `case.queryFields`, `decisions[].proposalPrefix`, `draft.rowLabels` and `draft.proposalNames` settings.
 
-**The proposal is checked against the table** (`draft.proposalNames`). About one reply in ten from a real model had a right table and a recommendation that left out one of the rows it rests on. The desk checks that the recommendation names the clause number at the end of the Standard cell of every row marked not met, partly met or not answered (for example 2.3). If one is missing, a quiet line sits above the decision buttons: "The proposal does not mention 2.3, which is marked partly met." It blocks nothing, and the case's story records it. The agent puts each such row in the recommendation as its own item, with its clause and its mark. The four demo cases name every such row, so none shows the line.
+**The proposal is checked against the table** (`draft.proposalNames`). About one reply in ten from a real model had a right table and a recommendation that left out one of the rows it rests on. The desk checks that the recommendation names the clause number at the end of the Standard cell of every row marked not met, partly met or no evidence (for example 2.3). If one is missing, a quiet line sits above the decision buttons: "The proposal does not mention 2.3, which is marked partly met." It blocks nothing, and the case's story records it. The agent's code puts each such row in the recommendation as its own item, with its clause and its mark. The four demo cases name every such row, so none shows the line.
 
 **That version is in `main` of katonic-case-desk** since 24 November 2026 ([pull request 2](https://github.com/katonic-dev/katonic-case-desk/pull/2)). A copy of the engine cloned before that date will not run this folder.
 
@@ -87,7 +87,7 @@ npm start
 | `KATONIC_LIBRARY_NAME` | The name shown for the standards library in the register |
 | `SEED_DEMO` | `true` loads the four demo cases on the first start |
 
-Build the agent from [`../../agents/third-party-risk-assessment/`](../../agents/third-party-risk-assessment/README.md). Its `instructions.md` is the same text as `agent-instructions.md` here.
+Build the agent from [`../../agents/third-party-risk-assessment/`](../../agents/third-party-risk-assessment/README.md). It is a model-led workflow on the bank's audit system: the desk's message names the supplier assessment on its first line, and the workflow reads the rest from the audit system. `agent-instructions.md` here is the same text as the agent folder's `instructions.md`, the instructions of its evidence assessor.
 
 ## How the standard reaches the agent
 
@@ -95,7 +95,7 @@ The desk reads the Markdown files in `DESK_LIBRARY_DIR` and sends the best match
 
 ## Without a platform
 
-The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agent with canned text. Start it with the same `DESK_CONFIG` and it answers from [`demo-replies.json`](demo-replies.json) in this folder: one written assessment for each of the four demo cases, following the right answers above. Every stand-in reply says on its first line that it is canned text and not a real assessment. A supplier you enter by hand gets a plain line saying the stand-in has nothing for it.
+The engine comes with a stand-in platform, `demo/fake-platform.js`, that plays the agent with canned text. Start it with the same `DESK_CONFIG` and it answers from [`demo-replies.json`](demo-replies.json) in this folder: one written assessment for each of the four demo cases: the workflow's own reply for that supplier assessment at the bank's starting data. Every stand-in reply says on its first line that it is canned text and not a real assessment. A supplier you enter by hand gets a plain line saying the stand-in has nothing for it.
 
 The demo platform shows how the desk works. It does not test the agent. For that, build the agent and point the desk at it.
 
@@ -106,4 +106,4 @@ The demo platform shows how the desk works. It does not test the agent. For that
 | `desk.config.json` | Every wording, field, mark, decision, status and register label |
 | `cases.json` | The four demo cases |
 | `demo-replies.json` | The canned replies for the engine's demo platform |
-| `agent-instructions.md` | The agent's instructions (fifth version, the same text as the agent folder's `instructions.md`) |
+| `agent-instructions.md` | The instructions of the agent's evidence assessor (the same text as the agent folder's `instructions.md`) |

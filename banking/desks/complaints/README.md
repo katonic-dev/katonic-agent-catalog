@@ -2,7 +2,7 @@
 
 The settings folder that turns the Katonic case desk into a desk for a bank's complaints officer. A customer's complaint arrives. The Complaint Handling agent classifies it, gathers the customer's history and the records it points at, and drafts the response to the customer and the entry for the complaints log, with the dates the bank's procedure sets. The complaints officer approves the response.
 
-Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, their records and the five complaints are simulated. Nothing here is a real complaint.
+Meridian Trust Bank (a simulated bank in the simulated country Meridia), its customers, their records and the complaints are simulated. Nothing here is a real complaint.
 
 ## What the officer sees
 

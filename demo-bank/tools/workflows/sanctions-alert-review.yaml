@@ -5,10 +5,11 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands the reading to the published chat agent whose
+# instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
 #
-# Every Tool step is on the bank's screening connection but the contact history, which is on its core connection
-# (connection: core on that step).
+# Every Tool step is on the bank's screening connection but the customer's record and the contact history, which are on
+# its core connection (connection: core on those steps).
 
 name: Sanctions Alert Review
 connection: screening
@@ -42,37 +43,93 @@ nodes:
     kind: tool
     title: Read the list entry
     args: {entry_id: $n_check_the_read.json.entry_id}
+  - id: n_get_customer
+    kind: tool
+    title: Read the customer's record
+    connection: core
+    args: {customer_id: $n_check_the_read.json.customer_id}
   - id: n_list_customer_contacts
     kind: tool
     title: Read the contact history
     connection: core
     args: {customer_id: $n_check_the_read.json.customer_id}
-  - id: n_build_the_review
+  - id: n_list_customer_file_notes
+    kind: tool
+    title: Read the file notes
+    args: {customer_id: $n_check_the_read.json.customer_id}
+  - id: n_alert_reader
+    kind: agent
+    title: Alert reader
+    display_name: Alert reader
+    message: Read screening alert $n_find_the_alert.result.
+    timeout_s: 180
+  - id: n_check_the_first_answer
     kind: code
-    title: Build the review
-    file: code-step-3-build-the-review.py.txt
-    does: hold the three reads to each other and print every field of the save
-    runs: [save_body]
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
     tail: |
       alert = {{n_get_screening_alert}}
       entry = {{n_get_watchlist_entry}}
+      customer = {{n_get_customer}}
       contacts = {{n_list_customer_contacts}}
-      print(json.dumps(save_body(alert, entry, contacts)), end="")
+      notes = {{n_list_customer_file_notes}}
+      answer = r'''$n_alert_reader.text'''
+      print(json.dumps(first_check(answer, alert, entry, customer, contacts, notes, "$n_find_the_alert.result")), end="")
+  - id: n_alert_reader_second_reading
+    kind: agent
+    title: Alert reader, second reading
+    display_name: Alert reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 180
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-4-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print what was checked
+    runs: [final_answer, checked_summary]
+    tail: |
+      alert = {{n_get_screening_alert}}
+      entry = {{n_get_watchlist_entry}}
+      customer = {{n_get_customer}}
+      contacts = {{n_list_customer_contacts}}
+      notes = {{n_list_customer_file_notes}}
+      first = r'''$n_alert_reader.text'''
+      second = r'''$n_alert_reader_second_reading.text'''
+      checked = final_answer(first, second, alert, entry, customer, contacts, notes, "$n_find_the_alert.result")
+      print(json.dumps(checked_summary(checked)), end="")
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-5-build-the-draft.py.txt
+    does: take the same checked answer again, set the system's comparison beside it, choose the recommendation and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      alert = {{n_get_screening_alert}}
+      entry = {{n_get_watchlist_entry}}
+      customer = {{n_get_customer}}
+      contacts = {{n_list_customer_contacts}}
+      notes = {{n_list_customer_file_notes}}
+      first = r'''$n_alert_reader.text'''
+      second = r'''$n_alert_reader_second_reading.text'''
+      checked = final_answer(first, second, alert, entry, customer, contacts, notes, "$n_find_the_alert.result")
+      print(json.dumps(draft_body(checked, alert, entry, customer, contacts, notes)), end="")
   - id: n_record_alert_recommendation
     kind: tool
     title: Save the draft
-    args: {alert_id: $n_find_the_alert.result, recommendation: $n_build_the_review.json.recommendation,
-           reasons: $n_build_the_review.json.reasons, field_comparison: $n_build_the_review.json.field_comparison,
-           drafted_by: $n_build_the_review.json.drafted_by}
+    args: {alert_id: $n_find_the_alert.result, recommendation: $n_build_the_draft.json.recommendation,
+           reasons: $n_build_the_draft.json.reasons, field_comparison: $n_build_the_draft.json.field_comparison,
+           drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-6-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
       alert = {{n_get_screening_alert}}
       entry = {{n_get_watchlist_entry}}
-      contacts = {{n_list_customer_contacts}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_record_alert_recommendation}}
-      print(render_reply(alert, entry, contacts, saved), end="")
+      print(render_reply(alert, entry, body, saved), end="")

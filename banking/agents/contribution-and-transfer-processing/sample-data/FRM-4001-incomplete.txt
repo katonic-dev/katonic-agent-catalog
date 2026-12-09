@@ -1,0 +1,19 @@
+Simulated transfer form. Meridian Trust Pension Scheme, every member, form and figure here are simulated.
+
+Form: FRM-4001
+Received: 2026-11-12
+Scan quality: poor on the lower half
+
+Text read from the scan:
+TRANSFER OUT REQUEST, FORM TF-2 (text read from a scan by machine; marks in square brackets are the reader's doubts)
+Member name: Idony Carrowmere
+Member id: MEM-5003
+Date of birth: 14/03/1983
+Receiving scheme: Hallowmere Workplace Pension
+Receiving scheme account number: 5 8 2 [unreadable] 7 1 [4 or 9] 3 0
+Amount to transfer: whole fund value
+Signature: present
+Date signed: 10/11/2026
+Received by the trust arm: 12/11/2026
+
+An incomplete form: the account number has a character the scan reader could not read and one it could read two ways. A person reads it from the scan.

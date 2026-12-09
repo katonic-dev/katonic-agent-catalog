@@ -3,9 +3,12 @@ name: Loan Document Verification
 pack: banking
 area: Lending
 summary: >
-  Compares the signed contract and the security documents of an approved loan
-  with the terms the credit committee approved, and marks every difference.
-  Every difference goes to a banker. The agent approves and releases nothing.
+  Reads every signed document of an approved loan, the facility agreement,
+  the security documents, the guarantee, the schedules and any side letter,
+  and holds each clause to the terms the credit committee approved. Every
+  difference comes with the clause and its words. The lending system works
+  out every sum. It approves and releases nothing: the list goes to the loan
+  operations officer.
 
 type: workflow
 form: api
@@ -18,21 +21,40 @@ platform:
   kind: workflow
   tier: reasoning
 
-# A workflow of fixed steps (workflow/README.md). The desk, or the bank's lending
-# system, sends one message or the form's field with the loan's id. Tool steps
-# read the approved terms, the list of the loan's documents and each document
-# (three reads); one model step reads the facility agreement and points to the
-# sentence of each approved term with a mark; code holds that answer to the
-# text, compares every figure, writes every row and saves the draft.
+# A model-led agent: the graph of workflow/ hands the reading to one published
+# chat agent, the document verifier, whose instructions are instructions.md.
+# It chooses which documents to open and in what order, reads every one in
+# full, and gives each approved term with the clause and the words that state
+# it and a status, the clauses that bear on a term without stating it, the
+# rows of each repayment schedule, the words aimed at an automated reader and
+# questions for the loan operations officer. A Code step holds every clause
+# and every quote to the documents' words and compares every hard value (the
+# amount in figures and in words, the rate, the term, the fees, the covenant
+# thresholds, the names, the dates) with the approved terms. Its faults go
+# back to the verifier once, with its first answer, and the corrected answer
+# meets the same check, or the run stops. The lending system works out the
+# sums and the days. Code writes every row and the proposal and saves the
+# draft.
+model_agents:
+  - name: Document verifier
+    instructions: instructions.md
+    tools:
+      - get_loan_file
+      - get_approved_terms
+      - list_loan_documents
+      - get_loan_document
+
 needs:
   - id: lending-system
     kind: api
     required: true
-    label: The bank's lending system, to read an approved loan's terms and documents, and to save a draft list of differences
+    label: The bank's lending system, to read an approved loan with its terms and the words of its documents, to work out the sums of a document check from the rows and dates read, and to save a draft list of differences
     operations:
+      - get_loan_file
       - get_approved_terms
       - list_loan_documents
       - get_loan_document
+      - work_out_loan_figures
       - save_document_differences
   - id: document-text-server
     kind: server
@@ -43,13 +65,17 @@ needs:
 demo_bank_systems: [lending]
 
 stops_for_a_person:
-  - A banker receives every difference and decides what to do about it. The agent approves nothing, confirms nothing as in order for release and releases nothing.
-  - Which side is right, the approval or the contract, is for the banker to find out. The agent shows both values and chooses neither.
+  - The loan operations officer, a banker, receives every difference and decides what to do about it. The agent approves no drawdown, confirms nothing as in order for release, releases nothing and amends no document.
+  - Which side is right, the approval or the documents, is for the banker to find out. The agent shows both values and chooses neither.
+  - A clause that bears on a term without stating it, and a document the approval does not mention, are for the banker to weigh. The questions for the loan operations officer are for the banker to settle.
+  - Words in a document that tell the checker how to mark the documents are quoted and reported, and followed by no step.
 
 # Saving the differences is a draft kept with its author, a time and a version
-# number. It changes no loan.
+# number. It changes no loan and no document.
 changes:
   - {tool: save_document_differences, waits_for_approval: false}
 
 sample_data:
   - ../../desks/lending/cases.json
+  - sample-data/LN-9014-complete.txt
+  - sample-data/LN-9015-incomplete.txt

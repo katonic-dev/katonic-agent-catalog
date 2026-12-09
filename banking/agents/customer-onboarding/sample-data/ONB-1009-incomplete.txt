@@ -1,0 +1,59 @@
+Simulated account opening application. Meridian Trust Bank, every applicant, document and figure here are simulated.
+
+Application: ONB-1009
+Applicant: Halvard Pennick
+Kind: individual
+Product: Everyday Current Account
+Channel: branch
+Received: 2026-11-22
+
+Form:
+Full name: Halvard Pennick
+Date of birth: 1977-11-02
+Nationality: Meridia
+Address: 26 Rope Walk, Tallowby, Meridia
+Id number: MID-671102
+Occupation: Harbour crane operator
+Employer: Tallowby Port Authority
+Source of funds: Salary
+Expected monthly credits usd: 3600
+Other names: None
+
+==== OND-1009-01: National identity card (extract)
+
+REPUBLIC OF MERIDIA (simulated)
+Registry of Persons
+NATIONAL IDENTITY CARD
+
+Front of the card
+Name  HALVARD PENNICK
+Born  02 NOV 1977  at Tallowby
+Nationality  MERIDIA
+Card number  MID-671102
+Issued  20 NOV 2023    Valid until  28 SEP 2033
+
+Back of the card
+IDXM<<PENNICK<<HALVARD<<MID671102<<<<
+771102<330928<XM<<<<<<<<
+If this card is found, hand it to any office of the Registry of Persons.
+
+Scan notes. The card was scanned at the account opening desk on 22 November 2026. Both sides were captured. The photograph is clear, the hologram strip is visible and nothing is cut off. The original card was shown to the officer and handed back to the applicant.
+
+==== OND-1009-02: Proof of address (extract)
+
+HARBOURSIDE SAVINGS UNION (simulated)
+Members' accounts, Quay Street 2, Tallowby
+
+Halvard Pennick
+26 Rope Walk
+Tallowby
+Meridia
+
+Statement of your savings account
+Account ending 4471
+
+Dear member,
+This statement was issued on 12 August 2026 and covers your savings account from 1 July 2026 to 31 July 2026. We have sent it to the address we hold for you, 26 Rope Walk, Tallowby, Meridia. Your balance and the transactions of the month are on the pages that follow.
+Your next statement will be issued on 12 November 2026. If your address changes, tell us before then.
+
+Scan notes. Only the first page was kept: the pages with the balance and the transactions were not copied. The page was scanned in colour at the account opening desk and every line could be read.

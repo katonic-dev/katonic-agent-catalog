@@ -5,10 +5,12 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the document reader, whose instructions are the folder's agents/document-reader.md, and the credit analyst, whose
+# instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 #
-# Every Tool step is on the bank's lending connection but the customer's exposure, which is on its core connection
-# (connection: core on that step).
+# Every Tool step is on the bank's lending connection but the customer's exposure and contacts, which are on its core
+# connection (connection: core on those steps).
 
 name: Credit Analysis
 connection: lending
@@ -25,60 +27,130 @@ nodes:
       # held whole by the three quotes, so this comment names neither placeholder.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_loan_application
+  - id: n_get_credit_application_file
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_check_the_application
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_document_reader
+    kind: agent
+    title: Document reader
+    display_name: Document reader
+    message: Read the documents of loan application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_facts
     kind: code
-    title: Check the application
-    file: code-step-2-check-the-application.py.txt
-    does: check the read and print the ids of the customer and of the document the ratios are read from
-    runs: [checked_application, plan]
+    title: Check the first facts
+    file: code-step-2-check-the-first-facts.py.txt
+    does: run the whole check of the facts on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_facts_check]
     tail: |
-      application = {{n_get_loan_application}}
-      print(json.dumps(plan(checked_application(application, "$n_find_the_application.result"))), end="")
-  - id: n_get_credit_policy
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      answer = r'''$n_document_reader.text'''
+      print(json.dumps(first_facts_check(file, answer)), end="")
+  - id: n_document_reader_second_reading
+    kind: agent
+    title: Document reader, second reading
+    display_name: Document reader
+    message: $n_check_the_first_facts.json.message
+    timeout_s: 240
+  - id: n_check_the_facts
+    kind: code
+    title: Check the facts
+    file: code-step-3-check-the-facts.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the figures for the sums
+    runs: [checked_file, final_facts]
+    tail: |
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      first = r'''$n_document_reader.text'''
+      second = r'''$n_document_reader_second_reading.text'''
+      print(json.dumps(final_facts(file, first, second)), end="")
+  - id: n_work_out_credit_ratios
     kind: tool
-    title: Read the lending policy
-    args: {}
-  - id: n_get_application_document
-    kind: tool
-    title: Read the document
-    args: {application_id: $n_find_the_application.result, document_id: $n_check_the_application.json.document_id}
+    title: Work out the ratios
+    args: {application_id: $n_find_the_application.result, figures: $n_check_the_facts.json.ask_figures}
   - id: n_get_customer_exposure
     kind: tool
     title: Read the customer's exposure
     connection: core
-    args: {customer_id: $n_check_the_application.json.customer_id}
+    args: {customer_id: $n_check_the_facts.json.customer_id}
+  - id: n_list_customer_contacts
+    kind: tool
+    title: Read the customer's contacts
+    connection: core
+    args: {customer_id: $n_check_the_facts.json.customer_id}
+  - id: n_hand_on_the_facts
+    kind: code
+    title: Hand on the facts
+    file: code-step-4-hand-on-the-facts.py.txt
+    does: print the message the credit analyst is handed
+    runs: [analyst_message]
+    tail: |
+      sums = {{n_work_out_credit_ratios}}
+      print(analyst_message(r'''$n_check_the_facts.result''', sums), end="")
+  - id: n_credit_analyst
+    kind: agent
+    title: Credit analyst
+    display_name: Credit analyst
+    message: $n_hand_on_the_facts.result
+    timeout_s: 300
+  - id: n_check_the_first_finding
+    kind: code
+    title: Check the first finding
+    file: code-step-5-check-the-first-finding.py.txt
+    does: run the whole check of the points on the analyst's first answer, and print whether it passed, its faults and the message of the analyst's second reading
+    runs: [checked_file, first_finding_check]
+    tail: |
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      sums = {{n_work_out_credit_ratios}}
+      exposure = {{n_get_customer_exposure}}
+      contacts = {{n_list_customer_contacts}}
+      answer = r'''$n_credit_analyst.text'''
+      print(json.dumps(first_finding_check(file, checked, answer, sums, exposure, contacts)), end="")
+  - id: n_credit_analyst_second_reading
+    kind: agent
+    title: Credit analyst, second reading
+    display_name: Credit analyst
+    message: $n_check_the_first_finding.json.message
+    timeout_s: 300
   - id: n_build_the_memo
     kind: code
     title: Build the memo
-    file: code-step-3-build-the-memo.py.txt
-    does: work out every ratio the policy names from the reads and print every field of the save
-    runs: [save_body]
+    file: code-step-6-build-the-memo.py.txt
+    does: take the analyst's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the sums, and print every field of the save
+    runs: [checked_file, final_finding, save_body]
     tail: |
-      application = {{n_get_loan_application}}
-      policy = {{n_get_credit_policy}}
-      document = {{n_get_application_document}}
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      sums = {{n_work_out_credit_ratios}}
       exposure = {{n_get_customer_exposure}}
-      print(json.dumps(save_body(application, policy, document, exposure)), end="")
+      contacts = {{n_list_customer_contacts}}
+      first = r'''$n_credit_analyst.text'''
+      second = r'''$n_credit_analyst_second_reading.text'''
+      answer = final_finding(file, checked, first, second, sums, exposure, contacts)
+      print(json.dumps(save_body(file, checked, answer, sums, exposure, contacts)), end="")
   - id: n_save_credit_memo
     kind: tool
     title: Save the draft
     args: {application_id: $n_find_the_application.result, memo_text: $n_build_the_memo.json.memo_text,
            ratios: $n_build_the_memo.json.ratios, figure_sources: $n_build_the_memo.json.figure_sources,
+           points: $n_build_the_memo.json.points,
+           questions_for_the_applicant: $n_build_the_memo.json.questions_for_the_applicant,
            recommendation: $n_build_the_memo.json.recommendation, drafted_by: $n_build_the_memo.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, final_finding, render_reply]
     tail: |
-      application = {{n_get_loan_application}}
-      policy = {{n_get_credit_policy}}
-      document = {{n_get_application_document}}
+      file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      sums = {{n_work_out_credit_ratios}}
       exposure = {{n_get_customer_exposure}}
+      contacts = {{n_list_customer_contacts}}
+      first = r'''$n_credit_analyst.text'''
+      second = r'''$n_credit_analyst_second_reading.text'''
+      answer = final_finding(file, checked, first, second, sums, exposure, contacts)
       saved = {{n_save_credit_memo}}
-      print(render_reply(application, policy, document, exposure, saved), end="")
+      print(render_reply(file, checked, answer, sums, exposure, contacts, saved), end="")

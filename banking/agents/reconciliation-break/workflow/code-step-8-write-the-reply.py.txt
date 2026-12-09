@@ -1,0 +1,39 @@
+# Reconciliation Break, Code step 8: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date, datetime, timedelta
+
+HEADING = "Draft proposal. For the reconciliation analyst. Not issued."
+COLUMNS = "| # | Examined | The item | Compared with | Ids and rule | Mark | Note |"
+SAVE_KEYS = ("resolution", "matched_entry_ids", "reverse_entry_id", "adjusting_debit_account", "adjusting_credit_account",
+             "adjusting_amount", "evidence", "rule_relied_on", "explanation", "findings", "sums", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def render_reply(case, body, saved):
+    """The reply in the shape the desk reads, written only when the system says the proposal that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The reconciliation system did not say that the proposal for %s was saved. No reply was written. %s"
+                         % (case["break_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVE_KEYS):
+        raise SystemExit("The saved proposal for %s, version %s, does not hold the proposal that was built. No reply was "
+                         "written. Read the proposals on the break before relying on any of them." % (case["break_id"], draft["version"]))
+    out = ["Summary"] + body["summary"] + [
+        "Saved: version %s of the proposal is saved as a draft. Nothing is matched, posted or reversed." % draft["version"],
+        "", HEADING, "", COLUMNS, "|---|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s | %s |" % (n, r["examined"], r["item"], r["compared"], r["ids"], r["mark"], r["note"])
+            for n, r in enumerate(body["table"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["explanation"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_reconciliation_break}}
+body = json.loads(r'''$n_build_the_proposal.result''')
+saved = {{n_propose_break_resolution}}
+print(render_reply(case, body, saved), end="")

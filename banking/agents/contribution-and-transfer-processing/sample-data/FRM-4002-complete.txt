@@ -1,0 +1,19 @@
+Simulated transfer form. Meridian Trust Pension Scheme, every member, form and figure here are simulated.
+
+Form: FRM-4002
+Received: 2026-11-15
+Scan quality: good
+
+Text read from the scan:
+TRANSFER OUT REQUEST, FORM TF-2 (text read from a scan by machine)
+Member name: Sabine Tarrowgate
+Member id: MEM-5002
+Date of birth: 02/12/1979
+Receiving scheme: Brindlemoor Retirement Trust
+Receiving scheme account number: 6 1 4 0 9 2 7 7 3 5
+Amount to transfer: whole fund value
+Signature: present
+Date signed: 14/11/2026
+Received by the trust arm: 15/11/2026
+
+A complete form: every field can be read, and the member, MEM-5002, is found by the number on the form.

@@ -5,8 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments. The case holds no free text that needs a reader to judge it, so
-# there is no model step.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# here the payment investigator, whose instructions are the folder's instructions.md, and the reply checker, whose
+# instructions are agents/reply-checker.md. A Code step reads an agent's reply as $n_<step>.text.
 
 name: Payment Investigation
 connection: payments
@@ -23,46 +24,117 @@ nodes:
       # named in this comment: the desk's message runs over many lines, and pasted here it would break out of it.
       message = r'''$trigger.message $trigger.investigation_id'''
       print(find_investigation_id(message), end="")
-  - id: n_get_payment_investigation
+  - id: n_get_investigation_as_raised
     kind: tool
-    title: Read the investigation
+    title: Read the investigation as raised
     args: {investigation_id: $n_find_the_investigation.result}
   - id: n_check_the_investigation
     kind: code
     title: Check the investigation
     file: code-step-2-check-the-investigation.py.txt
-    does: check the read and print the name to search by
-    runs: [checked_read, search_by]
+    does: hold the read to the investigation asked for, and print the payment and the customer the reads are given
+    runs: [look_up]
     tail: |
-      case = {{n_get_payment_investigation}}
-      print(json.dumps(search_by(checked_read(case, "$n_find_the_investigation.result"))), end="")
-  - id: n_search_by_name
+      raised = {{n_get_investigation_as_raised}}
+      print(json.dumps(look_up(raised, "$n_find_the_investigation.result")), end="")
+  - id: n_get_payment
     kind: tool
-    title: Search by the beneficiary's name
-    args: {beneficiary_name: $n_check_the_investigation.json.beneficiary_name}
+    title: Read the payment
+    args: {payment_id: $n_check_the_investigation.json.payment_id}
+  - id: n_work_out_payment_figures
+    kind: tool
+    title: Work out the figures
+    args: {payment_id: $n_check_the_investigation.json.payment_id}
+  - id: n_list_payment_rules
+    kind: tool
+    title: Read the payment rules
+    args: {}
+  - id: n_search_payments
+    kind: tool
+    title: Read the customer's payments
+    args: {customer_id: $n_check_the_investigation.json.customer_id}
+  - id: n_payment_investigator
+    kind: agent
+    title: Payment investigator
+    display_name: Payment investigator
+    message: Investigate payment investigation $n_find_the_investigation.result and draft the reply.
+    timeout_s: 240
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: run the whole check on the investigator's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [case_of, first_answer_check]
+    tail: |
+      case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+      answer = r'''$n_payment_investigator.text'''
+      print(json.dumps(first_answer_check(case, answer)), end="")
+  - id: n_payment_investigator_second_reading
+    kind: agent
+    title: Payment investigator, second reading
+    display_name: Payment investigator
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 240
+  - id: n_hand_on_the_draft
+    kind: code
+    title: Hand on the draft
+    file: code-step-4-hand-on-the-draft.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the sentences of the reply for the checker
+    runs: [case_of, final_answer, draft_for_checker]
+    tail: |
+      case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+      answer = final_answer(case, r'''$n_payment_investigator.text''', r'''$n_payment_investigator_second_reading.text''')
+      print(json.dumps(draft_for_checker(case, answer)), end="")
+  - id: n_reply_checker
+    kind: agent
+    title: Reply checker
+    display_name: Reply checker
+    message: "Check each sentence of the draft reply to payment investigation $n_find_the_investigation.result against the records. The draft: $n_hand_on_the_draft.result"
+    timeout_s: 240
+  - id: n_check_the_first_verdicts
+    kind: code
+    title: Check the first verdicts
+    file: code-step-5-check-the-first-verdicts.py.txt
+    does: run the whole check on the checker's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [case_of, final_answer, first_verdicts_check]
+    tail: |
+      case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+      answer = final_answer(case, r'''$n_payment_investigator.text''', r'''$n_payment_investigator_second_reading.text''')
+      verdicts = r'''$n_reply_checker.text'''
+      print(json.dumps(first_verdicts_check(case, answer, verdicts)), end="")
+  - id: n_reply_checker_second_reading
+    kind: agent
+    title: Reply checker, second reading
+    display_name: Reply checker
+    message: $n_check_the_first_verdicts.json.message
+    timeout_s: 240
   - id: n_build_the_draft
     kind: code
     title: Build the draft
-    file: code-step-3-build-the-draft.py.txt
-    does: trace the payment, apply the rule and print every field of the save
-    runs: [assembled, save_body]
+    file: code-step-6-build-the-draft.py.txt
+    does: take the answers each check passed, hold both to the reads again, and print every field of the save
+    runs: [case_of, final_answer, final_verdicts, check_all, save_body]
     tail: |
-      case = {{n_get_payment_investigation}}
-      by_name = {{n_search_by_name}}
-      print(json.dumps(save_body(assembled(case, by_name))), end="")
+      case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+      answer = final_answer(case, r'''$n_payment_investigator.text''', r'''$n_payment_investigator_second_reading.text''')
+      verdicts = final_verdicts(case, answer, r'''$n_reply_checker.text''', r'''$n_reply_checker_second_reading.text''')
+      print(json.dumps(save_body(case, check_all(case, answer, verdicts))), end="")
   - id: n_save_investigation_reply
     kind: tool
     title: Save the draft
     args: {investigation_id: $n_find_the_investigation.result, reply_text: $n_build_the_draft.json.reply_text,
-           key_findings: $n_build_the_draft.json.key_findings, drafted_by: $n_build_the_draft.json.drafted_by}
+           key_findings: $n_build_the_draft.json.key_findings, findings: $n_build_the_draft.json.findings,
+           rules: $n_build_the_draft.json.rules, statements: $n_build_the_draft.json.statements,
+           instructions: $n_build_the_draft.json.instructions, summary: $n_build_the_draft.json.summary,
+           proposal: $n_build_the_draft.json.proposal, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-4-write-the-reply.py.txt
-    does: write the reply once the system says the draft was saved
-    runs: [assembled, render_reply]
+    file: code-step-7-write-the-reply.py.txt
+    does: write what the payments operator reads once the system says the draft was saved
+    runs: [case_of, render_reply]
     tail: |
-      case = {{n_get_payment_investigation}}
-      by_name = {{n_search_by_name}}
+      case = case_of({{n_get_investigation_as_raised}}, {{n_get_payment}}, {{n_work_out_payment_figures}}, {{n_list_payment_rules}}, {{n_search_payments}}, "$n_find_the_investigation.result")
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_investigation_reply}}
-      print(render_reply(assembled(case, by_name), saved), end="")
+      print(render_reply(case, body, saved), end="")

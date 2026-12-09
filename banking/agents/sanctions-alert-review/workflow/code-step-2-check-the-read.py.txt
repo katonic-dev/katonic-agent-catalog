@@ -2,7 +2,7 @@
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
-NOTHING = "Nothing was compared or saved."
+NOTHING = "Nothing was saved."
 READ_KEYS = ("alert_id", "status", "customer_id", "entry_id", "match_score", "screening_type", "created", "customer_fields", "list_entry_fields", "field_comparison", "earlier_alerts")
 
 
@@ -13,7 +13,7 @@ def _loaded(value):
 
 def checked_read(alert, asked_for=""):
     """The read of the alert, held to the alert asked for and to the parts the review is written from. Gives the ids of
-    the list entry and of the customer, for the two reads that follow."""
+    the list entry and of the customer, for the reads that follow."""
     alert = _loaded(alert)
     if not isinstance(alert, dict) or not alert.get("alert_id"):
         raise SystemExit("The read of the alert did not come back as one screening alert. %s" % NOTHING)

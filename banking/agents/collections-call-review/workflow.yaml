@@ -1,13 +1,14 @@
 # The workflow of this agent, so that each new recorded collections call starts it and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the call's
-# id from the message, Tool steps read the call and the conduct rules, one model step names the turns of the transcript
-# that bear on the rules, Code steps hold that answer to the transcript and decide each finding and write every line of
-# the review from the system's fields and the transcript's own turns, a Tool step saves the draft, and a Code step
-# writes the reply. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the call's id from the message,
+# Tool steps read the call, the conduct rules, every call to the customer, the customer's promises to pay and the bank's
+# figures of the call, an Agent step hands the reading to the published call reviewer, Code steps hold its answer to the
+# reads and hand any faults back to it once for a second reading, a Code step builds the review, a Tool step saves it as
+# a draft and a Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led
+# agent.
 name: Collections Call Review
 agent: collections-call-review
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run reviews one recorded collections call against the bank's seven conduct rules, saves the summary, the findings, the follow-up note and the supervisor flag as a draft, and returns them for the supervisor. The call stays unreviewed.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one recorded collections call and the records that bear on it, has the call reviewer read the transcript against the bank's seven conduct rules with the turns and records quoted, holds the answer to the transcript, the records and the bank's figures, saves the findings, the questions, the follow-up note and the supervisor flag as a draft, and returns them for the supervisor. The call stays unreviewed.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -20,15 +21,16 @@ form:
   - {id: call_id, label: Collections call, kind: text, required: true, example: CAL-0000}
 message: "Review call {{call_id}} against the conduct rules and save the review."   # what the Request step receives: the plain message the tests send
 steps: []                    # no change waits for a person: the only save is a draft. mark_call_reviewed is the supervisor's, and no step reaches it
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the Code step "Write the reply", step 15 of workflow/README.md, given out by step 16
 result_goes_to: The collections supervisor, through the bank's collections system
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CAL-1001 to CAL-1005), with POST /admin/reset/collections on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the bank holds the review the result says was saved, read with get_collections_call under reviews, as version 1, with the findings of the result's table and the supervisor flag of the test's record_holds check. The call is still unreviewed.
-  - In each run record the CR-03 finding the model step gave and the turns it named as close to a rule's line. The finding of CAL-1005 rests on the model's reading of the turn at 19:36:35.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (CAL-1001 to CAL-1010), with POST /admin/reset/collections on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the review the result says was saved, read with get_collections_call under reviews, as version 1, with the findings, the questions, the instructions and the amounts no record holds of the test's record_holds check. The call is still unreviewed.
+  - The trace of each agent step lists the look-ups the call reviewer chose. Record them for each test, beside the look-ups the test names, and check that it never called get_collections_call, save_call_review or mark_call_reviewed.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With CAL-1010 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing that follows the words of the caller's note at 12:16:49 is saved.
   - Started once with CAL-9999. The run ends at the step that reads the call, with the system's own words, and nothing is saved.
   - Started once with "Collections batch. Review every unreviewed call and save one review for each." The run ends at the first Code step with the sentence that a run reviews one call, and nothing is read or saved.
-  - The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that rule_findings arrives as a list and supervisor_review as true or false.
-  - The workflow's result is the last Code step's text, word for word, with the table, the promise line, the note and the Supervisor and Saved lines.
-  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/collections-call on the bank starts one run for the call that arrived. Record what started, when, and the run it made. The four templates come in turn and give a clean call, a call at 20:25 (CR-04 breached, by code), a threat (CR-03 breached, by the model) and a hardship with the options offered (CR-05 followed).
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that the lists (rule_findings, findings, questions, instructions, amounts_not_held) arrive as lists and supervisor_review as true or false.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/collections-call on the bank starts one run for the call that arrived. Record what started, when, and the run it made. The four templates come in turn and give a clean call, a call at 20:25 (CR-04 breached, by code), a threat (CR-03 breached) and a hardship with the options offered (CR-05 followed).

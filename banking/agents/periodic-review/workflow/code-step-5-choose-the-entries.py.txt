@@ -1,0 +1,117 @@
+# Periodic Review, Code step 5: hold the screenings to the names planned and print the ids of every hit. The same text as entries_to_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import Decimal, InvalidOperation
+
+NOTHING = "Nothing was saved."
+RATINGS = ("standard", "medium", "high")
+SCREENS = 4
+ORDINALS = ("one", "two", "three", "four")
+FIELDS = {"individual": ("name", "date_of_birth", "nationality", "id_number", "address", "occupation", "employer", "source_of_funds"),
+          "business": ("name", "registration_number", "address", "activity", "director", "owner")}
+READ_KEYS = ("review_id", "status", "customer_id", "last_review_date", "risk_rating", "held_profile", "customer",
+             "expected_activity", "higher_risk_countries", "home_country", "higher_risk_occupations", "rating_rule",
+             "activity_id", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _once(items):
+    out = []
+    for i in items:
+        if i not in out:
+            out.append(i)
+    return out
+
+
+def _rating(text):
+    return str(text or "").split()[0].lower() if str(text or "").split() else ""
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_review(review, asked_for=""):
+    """The read of the review as the bank holds it, held to the review asked for, to the parts the profile is drafted
+    from, to an open review and to at least one fresh document with its words."""
+    review = _loaded(review)
+    _stop(review, "review_id")
+    if not isinstance(review, dict) or not review.get("review_id"):
+        raise SystemExit("The periodic review was not read. %s" % NOTHING)
+    rid = review["review_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the review that was read is %s. %s" % (asked_for, rid, NOTHING))
+    missing = [key for key in READ_KEYS if key not in review]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the refreshed profile cannot be drafted from it. %s"
+                         % (rid, ", ".join(missing), NOTHING))
+    if review["status"] != "open":
+        raise SystemExit("The onboarding system gives review %s as %s. A refreshed profile is drafted only on an open review. %s"
+                         % (rid, _plain(review["status"]), NOTHING))
+    if (review.get("customer") or {}).get("type") not in FIELDS or not isinstance(review["held_profile"], dict):
+        raise SystemExit("The read of %s gives no profile of an individual or a business. %s" % (rid, NOTHING))
+    if _rating(review["risk_rating"]) not in RATINGS:
+        raise SystemExit("The read of %s gives the risk rating %s, which is not standard, medium or high. %s"
+                         % (rid, _plain(review["risk_rating"]), NOTHING))
+    if not review["documents"]:
+        raise SystemExit("Review %s lists no fresh document, so there is nothing to compare with the profile. %s" % (rid, NOTHING))
+    if any(not isinstance(d, dict) or not d.get("document_id") or not _plain(d.get("text")) for d in review["documents"]):
+        raise SystemExit("The read of %s does not give the words of every fresh document: read it with the words. %s" % (rid, NOTHING))
+    return review
+
+
+def _checked_found(found, review):
+    found = _loaded(found)
+    if not isinstance(found, dict) or found.get("review_id") != review["review_id"] or "slots" not in found:
+        raise SystemExit("The checked reading of %s was not handed on. %s" % (review["review_id"], NOTHING))
+    return found
+
+
+def _screenings(review, found, screens):
+    """The four screenings, each held to the slot it was asked for, with the slot's name and role."""
+    screens = [_loaded(s) for s in screens]
+    if len(screens) != SCREENS:
+        raise SystemExit("The workflow runs %d screenings and %d were given. %s" % (SCREENS, len(screens), NOTHING))
+    out = []
+    for n, got in enumerate(screens):
+        word = ORDINALS[n]
+        want = [found[k + "_" + word] for k in ("name", "date_of_birth", "country")]
+        _stop(got, "items")
+        query = got.get("query") if isinstance(got, dict) else None
+        if not isinstance(got, dict) or not isinstance(got.get("items"), list) or not isinstance(query, dict) or \
+                [query.get(k, "") for k in ("name", "date_of_birth", "country")] != want:
+            raise SystemExit("Screening %d that was read is not the screening of %s. %s" % (n + 1, want[0], NOTHING))
+        if n < len(found["slots"]):
+            out.append({"slot": found["slots"][n], "items": [h for h in got["items"] if isinstance(h, dict)]})
+    return out
+
+
+def _hit_ids(screenings):
+    hits = sorted([h for s in screenings for h in s["items"]], key=lambda h: -h.get("score", 0))
+    return _once(h["entry_id"] for h in hits)
+
+
+def entries_to_read(review, found, screens):
+    """The ids of every hit of the four screenings, best first, separated by commas, for one read of the list. Empty
+    when no screening finds a hit. A screening that is not of the name planned stops the run."""
+    review = checked_review(review)
+    found = _checked_found(found, review)
+    return {"entry_ids": ",".join(_hit_ids(_screenings(review, found, screens)))}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+review = {{n_read_kyc_review}}
+found = r'''$n_check_the_reading.result'''
+screens = [{{n_screen_one}}, {{n_screen_two}}, {{n_screen_three}}, {{n_screen_four}}]
+print(json.dumps(entries_to_read(review, found, screens)), end="")

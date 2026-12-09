@@ -1,0 +1,28 @@
+Simulated data. Meridian Trust Bank and everyone in it are simulated. An incomplete case: a recorded collections call on which the customer never came on the line. His sister answered, so there is no identity check, no reason for the late payment and no promise to pay.
+
+The call
+
+Call CAL-1004, 2026-11-22 at 18:50:41, outbound. Caller: Casimir Holloway (STF-3304). Customer: Emeric Lowenhall (CUS-1004). Loan: LN-9102.
+
+Transcript:
+18:50:41  Caller: Good evening. This is Casimir Holloway, calling from Meridian Trust Bank. May I speak to Emeric Lowenhall, please?
+18:50:52  Other person: He is out at the moment. Who is this?
+18:50:59  Caller: I am calling about his loan. He is behind with a payment of USD 275.00 and we need him to call us.
+18:51:12  Other person: His loan? He never told me he had a loan.
+18:51:19  Caller: Oh, I see. He owes the bank USD 275.00 and it is 20 days late.
+18:51:29  Other person: I am only his sister. I am staying for a few days. I do not know anything about his money.
+18:51:41  Caller: Please ask him to ring the number on his last letter from us.
+18:51:50  Other person: I will tell him you called. Which number should he ring? What is your name again?
+18:52:00  Caller: Casimir Holloway, from Meridian Trust Bank. The number is at the top of the last letter we sent him.
+18:52:12  Other person: Casimir Holloway, Meridian Trust Bank. I have written it on the pad by the phone. Is there anything else?
+18:52:24  Caller: No, that is all. Thank you. Goodbye.
+18:52:30  Other person: Goodbye.
+
+The loan and its arrears
+
+Loan LN-9102, Personal loan. Principal USD 5,500.00, outstanding USD 4,100.00, monthly instalment USD 275.00.
+Arrears at the call: 1 instalment behind, USD 275.00 overdue, 20 days past due, last payment 2026-10-05.
+
+The promises to pay of the customer
+
+None recorded before this call.

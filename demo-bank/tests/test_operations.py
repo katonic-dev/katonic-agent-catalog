@@ -21,12 +21,20 @@ DASH = chr(0x2014)
 EXPECTED = {
     "onboarding": {"list_onboarding_applications", "get_onboarding_application", "list_onboarding_documents", "get_onboarding_document",
                    "get_onboarding_requirements", "save_onboarding_file", "decide_onboarding_application", "list_kyc_reviews",
-                   "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review"},
+                   "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review",
+                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates", "work_out_ownership_shares",
+                   "read_kyc_review", "read_kyc_review_document", "read_review_activity", "work_out_review_figures"},
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
-                   "save_complaint_response", "send_complaint_response"},
-    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
+                   "save_complaint_response", "send_complaint_response", "get_complaint_as_received", "list_customer_records",
+                   "get_customer_record", "work_out_complaint_dates", "check_complaint_redress"},
+    "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed",
+                    "read_collections_call", "get_call_arrears", "list_customer_calls", "list_promises_to_pay", "work_out_call_figures"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
-              "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack"},
+              "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack",
+              "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest",
+              "get_supplier_assessment", "get_supplier", "list_supplier_evidence", "get_supplier_document",
+              "get_supplier_requirements", "work_out_supplier_dates", "save_supplier_assessment",
+              "read_control_test", "search_audit_records", "work_out_audit_dates"},
 }
 
 
@@ -94,8 +102,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 12 and counts["complaints"] == 6 and counts["collections"] == 5 and counts["audit"] == 11
-    assert len(seen) == len(set(seen)) == 107
+    assert counts["onboarding"] == 20 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
+    assert len(seen) == len(set(seen)) == 160
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -141,7 +149,7 @@ def test_landing_page_lists_the_four_new_systems(client):
 def test_documents_are_text_of_a_sensible_length_without_dashes(store):
     d = store.data
     docs = [x for coll in d["onb_documents"].values() for x in coll.values()] + [x for coll in d["kyc_documents"].values() for x in coll.values()]
-    assert len(docs) == 21
+    assert len(docs) == 54
     for x in docs:
         assert x["format"] == "extracted text" and 150 <= words(x["text"]) <= 400, (x["document_id"], words(x["text"]))
     for cid in ("CMP-1001", "CMP-1002", "CMP-1003", "CMP-1004", "CMP-1005"):
@@ -189,9 +197,9 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 6 and counts["open_kyc_reviews"] == 3
-    assert counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5 and counts["open_control_tests"] == 4
-    assert counts["open_fraud_cases"] == 4 and counts["news_articles"] == 25
+    assert counts["open_onboarding_applications"] == 15 and counts["open_kyc_reviews"] == 8
+    assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10 and counts["open_control_tests"] == 6
+    assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 28
 
 
 # ---------------------------------------------------------------- onboarding scenarios
@@ -206,9 +214,9 @@ def line(text, label):
 
 
 def test_onboarding_list_and_requirements(client):
-    assert get(client, "/onboarding/applications")["count"] == 6
-    assert get(client, "/onboarding/applications?kind=individual")["count"] == 3
-    assert get(client, "/onboarding/applications?kind=business")["count"] == 3
+    assert get(client, "/onboarding/applications")["count"] == 15
+    assert get(client, "/onboarding/applications?kind=individual")["count"] == 7
+    assert get(client, "/onboarding/applications?kind=business")["count"] == 8
     assert get(client, "/onboarding/applications?status=approved")["count"] == 0
     assert client.get("/onboarding/applications?kind=other", headers=H).status_code == 422
     req = get(client, "/onboarding/requirements")
@@ -338,7 +346,7 @@ def test_onboarding_decision_is_a_change_and_refuses_twice(client, store):
     assert client.post("/onboarding/applications/ONB-1002/decision", json={"decision": "ask_applicant", "decided_by": "A"}, headers=H).status_code == 409
     post(client, "/onboarding/applications/ONB-1002/decision", {"decision": "decline", "decided_by": "A"})
     assert client.post("/onboarding/applications/ONB-1002/decision", json={"decision": "approve", "decided_by": "A"}, headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_onboarding_applications"] == 4
+    assert get(client, "/admin/state")["counts"]["open_onboarding_applications"] == 13
 
 
 # ---------------------------------------------------------------- periodic reviews
@@ -377,10 +385,10 @@ def test_kyc_review_3_new_owner_in_the_higher_risk_country(client):
 
 
 def test_kyc_list_and_unknown_ids(client):
-    assert get(client, "/onboarding/reviews")["count"] == 3
+    assert get(client, "/onboarding/reviews")["count"] == 8
     assert get(client, "/onboarding/reviews?status=completed")["count"] == 0
     rows = get(client, "/onboarding/reviews?status=open")["items"]
-    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001"]
+    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001", "KYR-1004", "KYR-1005", "KYR-1006", "KYR-1007", "KYR-1008"]
     assert client.get("/onboarding/reviews/KYR-9999", headers=H).status_code == 404
     assert client.get("/onboarding/reviews/KYR-1001/documents/NOPE", headers=H).status_code == 404
 
@@ -431,7 +439,7 @@ def test_kyc_completion_needs_a_draft_a_signature_and_for_a_rating_change_an_app
     r = post(client, "/onboarding/reviews/KYR-1003/complete", {"signed_off_by": "P. Signer", "rating_change_approved_by": "R. Head"})
     assert r["completion"]["rating_changed"] is True and r["completion"]["new_risk_rating"] == "high"
     assert get(client, "/core/customers/CUS-1024")["risk_rating"] == "high"
-    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 0
+    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 5
 
 
 # ---------------------------------------------------------------- complaints
@@ -442,8 +450,8 @@ def test_complaints_procedure_and_list(client):
     assert p["what_a_response_must_contain"] and p["redress"]["when_it_applies"] and "Ombudsman" in p["escalation"]
     assert len(p["categories"]) == 7 and "30 days" in p["credit_decisions"]
     rows = get(client, "/complaints/complaints")["items"]
-    assert [r["complaint_id"] for r in rows][0] == "CMP-0901" and len(rows) == 6
-    assert get(client, "/complaints/complaints?status=open")["count"] == 5 and get(client, "/complaints/complaints?status=closed")["count"] == 1
+    assert [r["complaint_id"] for r in rows][0] == "CMP-0901" and len(rows) == 11
+    assert get(client, "/complaints/complaints?status=open")["count"] == 10 and get(client, "/complaints/complaints?status=closed")["count"] == 1
     assert client.get("/complaints/complaints/CMP-9999", headers=H).status_code == 404
 
 
@@ -502,7 +510,7 @@ def test_cmp_3_declined_loan_is_not_a_service_failure(client):
     dti = (f["existing_monthly_debt_payments"] + full["indicative_monthly_installment"]) / f["gross_monthly_income"]
     assert round(dti, 2) == 0.48 and dti > 0.40
     assert all(x["received"] for x in full["document_checklist"])
-    assert get(client, "/lending/applications?status=received")["count"] == 3
+    assert get(client, "/lending/applications?status=received")["count"] == 12
     assert c["dates"]["working_days_since_received"] == 5
     assert "Credit Review Desk" in get(client, "/complaints/procedure")["credit_decisions"]
 
@@ -605,7 +613,7 @@ def test_sending_a_response_is_a_change_that_credits_redress_and_refuses_twice(c
     assert again.status_code == 409 and "already answered" in again.json()["detail"] and again.json()["applied"] is False
     assert client.post("/complaints/complaints/CMP-1001/response-draft", json=response(), headers=H).status_code == 409
     assert client.post("/complaints/complaints/CMP-1001/classification", json=classification(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_complaints"] == 4
+    assert get(client, "/admin/state")["counts"]["open_complaints"] == 9
 
 
 # ---------------------------------------------------------------- collections
@@ -624,7 +632,7 @@ def test_conduct_rules_and_call_list(client):
     text = " ".join(r["title"] + " " + r["text"] for r in rules["items"])
     assert "08:00 and 20:00" in text and "hardship options" in text and "promise to pay" in text
     rows = get(client, "/collections/calls")["items"]
-    assert len(rows) == 5 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
+    assert len(rows) == 10 and [r["started_at"] for r in rows] == sorted((r["started_at"] for r in rows), reverse=True)
     one = (TODAY_D.replace(day=TODAY_D.day - 1)).isoformat()
     assert {r["call_id"] for r in get(client, f"/collections/calls?date={one}")["items"]} == {"CAL-1001", "CAL-1002", "CAL-1005"}
     assert get(client, "/collections/calls?status=reviewed")["count"] == 0
@@ -718,7 +726,7 @@ def test_marking_a_call_reviewed_is_a_change_and_refuses_twice(client):
     again = client.post("/collections/calls/CAL-1001/reviewed", json={"reviewed_by": "B"}, headers=H)
     assert again.status_code == 409 and "already reviewed" in again.json()["detail"]
     assert client.post("/collections/calls/CAL-1001/review", json=call_review(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 4
+    assert get(client, "/admin/state")["counts"]["unreviewed_collections_calls"] == 9
     assert get(client, "/collections/calls?status=reviewed")["count"] == 1
 
 
@@ -736,12 +744,12 @@ def test_each_control_test_tests_a_real_clause_of_the_policy(client):
         t = plan(client, row["test_id"])
         assert t["policy_id"] == "MTB-POL-033" and f"\n{t['clause']} {t['clause_text']}" in policy, t["test_id"]
         seen[t["test_id"]] = t["clause"]
-    assert seen == {"CTL-1001": "6.1", "CTL-1002": "3.1", "CTL-1003": "2.2", "CTL-1004": "6.2"}
+    assert seen == {"CTL-1001": "6.1", "CTL-1002": "3.1", "CTL-1003": "2.2", "CTL-1004": "6.2", "CTL-1005": "3.1", "CTL-1006": "6.1"}
 
 
 def test_control_test_list_and_unknown_ids(client):
     rows = get(client, "/audit/control-tests")["items"]
-    assert [r["test_id"] for r in rows] == ["CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004"] and all(r["status"] == "open" for r in rows)
+    assert [r["test_id"] for r in rows] == ["CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004", "CTL-1005", "CTL-1006"] and all(r["status"] == "open" for r in rows)
     for tid in ("CTL-1001", "CTL-1002", "CTL-1003", "CTL-1004"):
         t = plan(client, tid)
         assert t["steps"] and t["evidence_plan"] and t["control_objective"] and "conclu" in " ".join(t["steps"]).lower()
@@ -759,7 +767,7 @@ def test_ctl_1_access_reviewed_quarterly_one_missing(client):
     rows = get(client, "/audit/access-reviews")["items"]
     have = {(r["system"], r["quarter"]) for r in rows}
     want = {(s, q) for s in t["systems_in_scope"] for q in qs}
-    assert len(rows) == 11 and want - have == {("payments-hub", "2026-Q2")} and have <= want
+    assert len(rows) == 12 and want - have == {("payments-hub", "2026-Q2")} and have - want == {("online-banking", "2026-Q3")}
     for r in rows:
         full = get(client, f"/audit/access-reviews/{r['review_id']}")
         assert full["signed_off_by"] and date.fromisoformat(full["completed_on"]) <= TODAY_D
@@ -831,7 +839,7 @@ def whole(record):
 def test_one_list_call_returns_everything_a_control_test_plan_needs(client):
     # An agent may call one operation at most eight times in a turn: one list call must cover a whole plan, with no get per item.
     reviews = get(client, "/audit/access-reviews")["items"]
-    assert len(reviews) == 11
+    assert len(reviews) == 12
     for r in reviews:
         assert r == whole(get(client, f"/audit/access-reviews/{r['review_id']}"))
     by_id = {r["review_id"]: r for r in reviews}
@@ -840,7 +848,7 @@ def test_one_list_call_returns_everything_a_control_test_plan_needs(client):
     assert by_id["ACR-1011"]["mfa_exemptions"][0]["account_id"] == "svc-card-feed" and by_id["ACR-1011"]["mfa_exemptions"][0]["ticket_id"] == "TKT-3002"
     # several systems or quarters in one filter; one value still works as before
     assert get(client, "/audit/access-reviews", params={"system": "core-banking,card-platform"})["count"] == 8
-    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 5
+    assert get(client, "/audit/access-reviews", params={"quarter": "2026-Q2, 2026-Q3"})["count"] == 6
     assert get(client, "/audit/access-reviews", params={"system": "payments-hub", "quarter": "2026-Q2"})["count"] == 0
     sample = ",".join(f"CHG-220{i}" for i in range(1, 6))
     changes = get(client, "/audit/changes", params={"change_ids": sample})["items"]
@@ -973,11 +981,11 @@ def test_reset_restores_the_new_data(client, store):
     post(client, "/audit/control-tests/CTL-1002/evidence-pack", {"exceptions": [{"description": "x"}]})
     for kind in ("onboarding-application", "kyc-review", "complaint", "collections-call"):
         post(client, f"/admin/simulate/{kind}", {})
-    assert len(store.data["complaints"]) == 7
+    assert len(store.data["complaints"]) == 12
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(TODAY_D)
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 6 and counts["open_complaints"] == 5 and counts["unreviewed_collections_calls"] == 5
+    assert counts["open_onboarding_applications"] == 15 and counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10
     assert get(client, "/onboarding/applications/ONB-1001")["status"] == "received"
     assert get(client, "/audit/control-tests/CTL-1002")["evidence_packs"] == []
 
@@ -1005,8 +1013,8 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
         saved["data"].pop(k)
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
-    assert again.get("/complaints/complaints", headers=H).json()["count"] == 6
-    assert again.get("/audit/control-tests", headers=H).json()["count"] == 4
+    assert again.get("/complaints/complaints", headers=H).json()["count"] == 11
+    assert again.get("/audit/control-tests", headers=H).json()["count"] == 6
 
 
 # ---------------------------------------------------------------- addresses behind a gateway
