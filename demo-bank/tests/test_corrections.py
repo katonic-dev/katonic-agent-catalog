@@ -614,7 +614,7 @@ def test_readme_describes_the_platform_steps_and_the_new_operations():
     assert "`demo-bank/main.py`" in section and "`<the app's address>/cards/openapi.json`" in section
     assert "What was proven" not in section and "registering a system's mcp address" in section.lower()
     assert "BANK_API_KEY" in section and "`/health`" in section and "X-API-Key" in section
-    assert "172 operations" in text and "148 operations" not in text and "`monitoring-alert`" in text
+    assert "175 operations" in text and "148 operations" not in text and "`monitoring-alert`" in text
     assert re.search(r"\| aml \|[^\n]*\| 9 \|", text) and re.search(r"\| recon \|[^\n]*\| 11 \|", text)
     assert "save_alert_investigation" in text and "search_ledger_entries" in text
 
