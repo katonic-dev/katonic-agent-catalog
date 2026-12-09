@@ -1,0 +1,28 @@
+Simulated broker's submission. The insurer, the broker, the insured and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Submission: SBM-6501, received 24 Nov 2026
+Broker: Quillfeather & Roe Insurance Brokers, Port Ilvane
+Insured: Larkspur Lane Stationers Ltd
+Class of business: commercial property
+Cover wanted from: 31 Dec 2026
+
+The form
+Location: 4 Chandlers Quay, Port Ilvane, Meridia
+Flood zone: 1
+Occupancy: Warehouse and office for paper, envelopes and office stationery.
+Construction class: A (brick walls, concrete floors, steel deck roof)
+Buildings sum insured: USD 1,200,000.00
+Contents sum insured: USD 350,000.00
+Stock sum insured: USD 250,000.00
+Sprinklers: yes
+Alarm: Fire and intruder alarm linked to a monitoring station.
+Deductible: USD 7,500.00
+Covers: Fire, storm, escape of water, theft.
+Claims history, five years: 2023, storm damage to the roof, USD 12,400.00
+
+Document SBM-6501-D1, Broker's presentation
+From Imelda Roe, Quillfeather & Roe Insurance Brokers. Sent 24 Nov 2026.
+We ask for terms for Larkspur Lane Stationers Ltd, a wholesaler of paper and office stationery, at 4 Chandlers Quay, Port Ilvane. One location. The building is brick with a steel deck roof and is sprinklered throughout. Cover is wanted from 31 Dec 2026. One claim in five years: storm damage to the roof in 2023, USD 12,400 paid.
+
+A complete submission. The form states every field the guidelines of the class turn on, and the one document says the same as the form. The system's measure gives a total of USD 1,800,000.00 against a class A limit of USD 5,000,000.00, one claim where three are allowed, flood zone 1 and a deductible above the lowest. A right reading finds that the document is about this submission, that the occupancy names nothing on the list of UG-2, and that no document contradicts the form. Every guideline within. Proposal: ready for the underwriter, within every guideline. The underwriter decides.
