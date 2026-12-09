@@ -1,0 +1,37 @@
+# Audit Evidence, Code step 2: check the read of the test and print the systems in scope. The same text as checked_test and plan in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+TEST_KEYS = ("test_id", "title", "policy_id", "clause", "clause_text", "systems_in_scope", "period_from", "period_to", "evidence_plan")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_test(test, asked_for=""):
+    """The read of the control test, held to the test asked for and to the parts the pack is written from."""
+    test = _loaded(test)
+    if not isinstance(test, dict) or not test.get("test_id"):
+        raise SystemExit("The read of the control test did not come back as one test. %s" % NOTHING)
+    if asked_for and test["test_id"] != asked_for:
+        raise SystemExit("The message names %s and the test that was read is %s. %s" % (asked_for, test["test_id"], NOTHING))
+    missing = [k for k in TEST_KEYS if not test.get(k)]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the pack is written from. %s" % (test["test_id"], ", ".join(missing), NOTHING))
+    numbers = [i.get("item_no") for i in test["evidence_plan"]]
+    if len(set(numbers)) != len(numbers):
+        raise SystemExit("The evidence plan of %s gives one item number twice. %s" % (test["test_id"], NOTHING))
+    return test
+
+
+def plan(test):
+    """What the read of the records is given: every system in scope, joined by commas."""
+    return {"systems": ",".join(_loaded(test)["systems_in_scope"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+test = {{n_get_control_test}}
+print(json.dumps(plan(checked_test(test, "$n_find_the_test.result"))), end="")
