@@ -1,0 +1,22 @@
+# Complaint Handling, Code step 1: the one complaint id in the message. The same text as find_complaint_id in step.py.
+import re
+
+COMPLAINT_ID = r"(?<!earlier complaint: )(?<!earlier complaint )(?<!earlier complaint, )\bCMP-\d{4}\b"
+NOTHING = "Nothing was prepared or saved."
+
+
+def find_complaint_id(message):
+    """The one complaint id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    form's field or the desk's whole message. An id written right after the words "earlier complaint" is the customer's
+    earlier complaint and is not taken. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(COMPLAINT_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one complaint by its id, for example CMP-1001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.complaint_id'''
+print(find_complaint_id(message), end="")
