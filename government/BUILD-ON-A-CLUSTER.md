@@ -66,6 +66,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `work_out_assistance_figures` | Benefit Eligibility Assessment (the records and rules checker, and a step of the workflow) |
 | `save_message_triage` | Citizen Case Triage |
 | `work_out_message_routes` | Citizen Case Triage (the triage reader, and a step of the workflow) |
+| `save_post_triage` | Inbound Post Triage |
+| `work_out_post_figures` | Inbound Post Triage (the post reader, and a step of the workflow) |
 | `save_case_reply` | Citizen Correspondence Reply |
 | `save_grant_screening` | Grant Application Screening |
 | `work_out_grant_figures` | Grant Application Screening (the criteria checker, and a step of the workflow) |
@@ -128,6 +130,7 @@ Six workflows are model-led. Citizen Case Triage hands the reading of the reside
 | Licence Renewal and Lapse Check | a clock (On the first working day of each month at 07:00, for that month. A schedule carries fixed values and cannot carry the month it runs in, so it leaves the form's field empty, and each run asks for the list of the month of the day of the check), or by hand | Month (leave empty for the month of the day of the check) (may be empty) | `Check the licences due for renewal in {{month}}.` |
 | Benefit Eligibility Assessment | the arrival `assistance-application`, or by hand | Assistance application | `Assess assistance application {{application_id}}.` |
 | Citizen Case Triage | the arrival `inbound-message`, or by hand | Inbound message | `Triage inbound message {{message_id}}.` |
+| Inbound Post Triage | the arrival `post-item`, or by hand | Post item | `Triage post item {{item_id}}.` The post reader is handed the item's id. |
 | Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` The reply drafter and the reply checker are handed the request's id, then the team leader's approval, then the send step. |
 | Grant Application Screening | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101 to GAP-8105 and GAP-8121 to GAP-8125. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
 | Information Request Review | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |

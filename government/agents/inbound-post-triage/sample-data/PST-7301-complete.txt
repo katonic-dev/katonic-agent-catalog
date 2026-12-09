@@ -1,0 +1,11 @@
+Simulated post item. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Post item: PST-7301
+Arrived by: letter (scanned by the post room and typed in word for word)
+Received: 30 Nov 2026 at 08:40
+From, as written: Selin Hart, 27 Beacon Road
+Reference, as written: HAA-7123
+
+Dear Sir or Madam, Your reference HAA-7123. Please find enclosed my last three payslips and a letter from my landlord about the rent I owe. You asked for these when I applied for help with my rent arrears. My hours at work were cut in the summer and I am still behind. Please let me know if you need anything else. Yours faithfully, Selin Hart
+
+A complete case. Evidence for an application (PK-1), with the reference right: HAA-7123 is Selin Hart's open hardship assistance application, matched by both the reference and the name. Two enclosures, the payslips and the landlord's letter. No date, no sign of urgency, no registry flag. The case's team is the Benefits, hardship assistance team. Proposal: for the case's team, the item with its case.

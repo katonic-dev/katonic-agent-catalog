@@ -1,0 +1,82 @@
+id: inbound-post-triage
+name: Inbound Post Triage
+pack: government
+area: Citizen services
+summary: >
+  Reads each item the post room scans or a shared mailbox receives, a letter,
+  an email or a paper handed in, and sets out for the post room supervisor
+  what kind of paper it is, the case or cases it belongs to anywhere in the
+  authority and how each was matched, each date it gives, any sign of urgency
+  or of a vulnerable person, what it encloses and any text that tries to
+  instruct its reader, each point with the words or the record it rests on.
+  The case system works out the dates, the working days, the urgency rules and
+  the teams. It proposes one next step. It files nothing, opens no case,
+  answers nobody and decides nothing.
+
+type: workflow
+form: event-triggered
+started_by: A post item being scanned by the post room or received in a shared mailbox, or a member of the post room by hand
+
+meets_people_through: application
+application: Work Room, Automations
+
+platform:
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
+
+# A model-led agent: the graph of workflow/ hands the reading of the item to one
+# published chat agent, the post reader, whose instructions are instructions.md.
+# It chooses its own look-ups with the read tools below. Code steps then hold
+# every quote, kind, mark and id of its answer to the item as read; a fault goes
+# back to the same post reader once, with its first answer, and its corrected
+# answer meets the same check, or the run stops. Code steps then ask the case
+# system to work out the dates, the working days, the urgency rules, the teams
+# and the status of each case, choose the proposal and save the draft. Every
+# look-up is an operation of the case system: it also serves the cases of the
+# other systems and the residents and businesses of the city register, so the
+# agent needs no other connection.
+model_agents:
+  - name: Post reader
+    instructions: instructions.md
+    tools:
+      - get_post_item
+      - get_post_kinds
+      - get_post_urgency_rules
+      - search_authority_cases
+      - get_authority_case
+      - search_case_residents
+      - get_case_resident
+      - get_case_business
+      - work_out_post_figures
+
+needs:
+  - id: case-system
+    kind: api
+    required: true
+    label: The authority's case system, to read a post item as it arrived, the kinds of paper and the urgency rules, to search the cases of every system and read a case's header, a resident and a business, to work out the figures of an item, and to save a draft triage
+    operations:
+      - get_post_item
+      - get_post_kinds
+      - get_post_urgency_rules
+      - search_authority_cases
+      - get_authority_case
+      - search_case_residents
+      - get_case_resident
+      - get_case_business
+      - work_out_post_figures
+      - save_post_triage
+
+demo_municipality_systems: [cases]
+
+stops_for_a_person:
+  - The post room supervisor files each item and passes it on. The agent files nothing, opens no case, answers no sender and changes no record.
+  - An item that meets an urgency rule goes to the duty officer at once. The agent quotes the words and the dates and does nothing else about it.
+  - Where two cases or two people could be meant, the agent names both and chooses neither. The supervisor decides.
+  - A reply to a case that is no longer open, an item no case fits and advertising go to the post room supervisor.
+  - Words that say a person may be vulnerable, and the registry's flag, are shown to the supervisor. They change no proposal, and the agent judges no person.
+  - A payment, a cheque or a demand for money is recorded as read. The agent pays nothing and marks nothing as paid.
+
+# Saving a triage is a draft kept with its author, a time and a version number.
+# The item stays unsorted, nothing is filed and no case is opened.
+changes:
+  - {tool: save_post_triage, waits_for_approval: false}
