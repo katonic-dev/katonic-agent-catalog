@@ -1,0 +1,247 @@
+# Customer Onboarding, Code step 5: print the message the records checker is handed. The same text as checker_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+IDENTITY = "identity_document"
+ADDRESS = "proof_of_address"
+DOCUMENT_NAMES = {IDENTITY: "Identity document", ADDRESS: "Proof of address"}
+NOT_SHOWN = "not shown"
+FORM_FIELDS = (("full_name", "full name", "Full name"), ("date_of_birth", "date of birth", "Date of birth"),
+               ("nationality", "nationality", "Nationality"), ("id_number", "document number", "Identity number"),
+               ("address", "address", "Address"))
+COMPARED_ON = {"full_name": (IDENTITY, ADDRESS), "date_of_birth": (IDENTITY,), "nationality": (IDENTITY,),
+               "id_number": (IDENTITY,), "address": (ADDRESS,)}
+ACCENTS = {"a": "àáâãäåā", "c": "çćč", "e": "èéêëēė", "i": "ìíîïī", "n": "ñń", "o": "òóôõöøō", "u": "ùúûüū", "y": "ýÿ",
+           "s": "šś", "z": "žźż"}
+SHORT_WORDS = {"rd": "road", "st": "street"}
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def read_date(text):
+    """18 APR 1990, 12 August 2026, 12 Aug 2026 or 2026-08-12 as 2026-08-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _folded(text):
+    """Letters without accents, in lower case."""
+    out = str(text or "").lower()
+    for plain, marked in ACCENTS.items():
+        for letter in marked:
+            out = out.replace(letter, plain)
+    return out
+
+
+def _name_words(name):
+    return re.sub(r"[^a-z\- ]", " ", _folded(name)).split()
+
+
+def _address_words(address):
+    return sorted(SHORT_WORDS.get(w, w) for w in re.sub(r"[^a-z0-9 ]", " ", _folded(address)).split())
+
+
+def same_value(field, form_value, document_value):
+    """Whether the form and the document say the same, and a note when they do only by a rule that lets a small
+    difference stand: capital letters and accents, the order of words in an address, Rd for Road and St for Street, a
+    middle name left off the form. A one-letter difference in a name is a difference. Dates are compared as dates."""
+    if field == "full_name":
+        f, d = _name_words(form_value), _name_words(document_value)
+        if f == d:
+            return True, "" if str(form_value).strip() == str(document_value).strip() else "Only capital letters or accents differ, which the bank does not count."
+        if len(f) == 2 and len(d) > 2 and f == [d[0], d[-1]]:
+            return True, "The form leaves off a middle name the document shows, with the same first and last names, which the bank does not count."
+        return False, ""
+    if field == "address":
+        if _address_words(form_value) == _address_words(document_value):
+            return True, "" if str(form_value).strip() == str(document_value).strip() else "Only capital letters, accents, the order of words or Rd and St differ, which the bank does not count."
+        return False, ""
+    if field == "id_number":
+        return re.sub(r"\s", "", str(form_value)).upper() == re.sub(r"\s", "", str(document_value)).upper(), ""
+    if field == "nationality":
+        return _folded(form_value).strip() == _folded(document_value).strip(), ""
+    if field == "date_of_birth":
+        return (read_date(form_value) or str(form_value).strip()) == (read_date(document_value) or str(document_value).strip()), ""
+    return str(form_value).strip() == str(document_value).strip(), ""
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from an individual with at least one of the two documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "individual":
+        raise SystemExit("%s is an application from a %s. This workflow prepares the file of an application from an individual. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds neither an identity document nor a proof of address, so there is no document to check. "
+                         "Ask the applicant for both. %s" % (aid, NOTHING))
+    return application
+
+
+def _field(doc, name):
+    """The first value of a field the reader gave for a document, "" when it gave none or gave it as not shown."""
+    for f in (doc or {}).get("fields") or []:
+        if f["field"] == name and f["value"] != NOT_SHOWN:
+            return f
+    return None
+
+
+def _value(doc, name, iso=False):
+    f = _field(doc, name)
+    return (f["date"] if iso else f["value"]) if f else ""
+
+
+def _read_docs(facts):
+    """The reader's documents by the kind the bank requires: the first of each kind, None where none was received."""
+    out = {IDENTITY: None, ADDRESS: None}
+    for d in facts["documents"]:
+        kind = d["kind"].replace(" ", "_")
+        if kind in out and out[kind] is None:
+            out[kind] = d
+    return out
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "dates" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _screened(screening, name, what, aid):
+    screening = _loaded(screening)
+    _stop(screening, "items")
+    if not isinstance(screening, dict) or not isinstance(screening.get("items"), list) \
+            or _plain((screening.get("query") or {}).get("name")) != _plain(name):
+        raise SystemExit("The screening of %s for %s is not a screening of %s. %s" % (what, aid, name or "no name", NOTHING))
+    return screening
+
+
+def _screenings(application, facts, by_form, by_document, by_other):
+    aid = application["application_id"]
+    return [("the name on the form", facts["form_name"], _screened(by_form, facts["form_name"], "the name on the form", aid)),
+            ("the name on the identity document", facts["document_name"],
+             _screened(by_document, facts["document_name"], "the name on the identity document", aid)),
+            ("the other name on the identity document" if facts["former_names"] else "the name on the identity document again",
+             facts["other_name"], _screened(by_other, facts["other_name"], "the other name", aid))]
+
+
+def _hit_ids(screenings):
+    hits = sorted([h for _, _, s in screenings for h in s["items"]], key=lambda h: -h.get("score", 0))
+    return list(dict.fromkeys(h["entry_id"] for h in hits))
+
+
+def _held(application, facts, dates, by_form, by_document, by_other, entries, customers):
+    """Every read of the run, each held to this application: the facts, the dates worked out, the three screenings,
+    the entries of their hits and the customers found by the name on the form."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    aid = application["application_id"]
+    dates = _loaded(dates)
+    _stop(dates, "dates")
+    if not isinstance(dates, dict) or dates.get("application_id") != aid or not isinstance(dates.get("dates"), list):
+        raise SystemExit("The dates worked out are not those of %s. %s" % (aid, NOTHING))
+    screenings = _screenings(application, facts, by_form, by_document, by_other)
+    entries = _loaded(entries)
+    _stop(entries, "items")
+    wanted = _hit_ids(screenings)
+    got = [e.get("entry_id") for e in (entries.get("items") if isinstance(entries, dict) else None) or []]
+    if not isinstance(entries, dict) or got != wanted:
+        raise SystemExit("The entries read are not the entries of the hits of %s (%s). %s"
+                         % (aid, ", ".join(wanted) or "none", NOTHING))
+    customers = _loaded(customers)
+    _stop(customers, "items")
+    if not isinstance(customers, dict) or not isinstance(customers.get("items"), list):
+        raise SystemExit("The search of the bank's customers for %s did not come back as a list. %s" % (aid, NOTHING))
+    return {"application": application, "facts": facts, "dates": dates, "screenings": screenings,
+            "entries": {e["entry_id"]: e for e in entries["items"]}, "customers": customers["items"]}
+
+
+def _plain_keys(value):
+    if isinstance(value, dict):
+        return {str(k).replace("_", " "): _plain_keys(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain_keys(v) for v in value]
+    return value
+
+
+def checker_message(application, facts, dates, by_form, by_document, by_other, entries, customers):
+    """The message the records checker is handed: the application as received, the facts that were held, the
+    comparisons code made, the dates the onboarding system worked out, the screenings with the entries of their hits
+    and the bank's customers found by the name on the form."""
+    run = _held(application, facts, dates, by_form, by_document, by_other, entries, customers)
+    a, facts = run["application"], run["facts"]
+    compared = []
+    for key, name, label in FORM_FIELDS:
+        docs = _read_docs(facts)
+        values = {docs[k]["document"]: _value(docs[k], name) for k in COMPARED_ON[key] if docs[k] is not None}
+        compared.append({"item": label, "form": facts["form"].get(key.replace("_", " "), ""),
+                         "documents": values, "the same": all(same_value(key, facts["form"].get(key.replace("_", " "), ""),
+                                                                         _value(docs[k], name, iso=key == "date_of_birth") or v)[0]
+                                                              for k in COMPARED_ON[key] if docs[k] is not None
+                                                              for v in [values.get(docs[k]["document"])] if v)})
+    given = {"application": {"id": a["application_id"], "applicant": a["applicant"], "product": a["product"],
+                             "received": a["received"], "channel": a.get("channel", ""), "form": facts["form"]},
+             "documents": [{"document": d["document"], "kind": d["kind"], "title": d["title"],
+                            "fields": [{"field": f["field"], "value": f["value"], "line": f["quote"]} for f in d["fields"]]}
+                           for d in facts["documents"]],
+             "notes": facts["notes"], "misfits": facts["misfits"], "comparisons": compared,
+             "dates": [x.get("sentence", "") for x in run["dates"]["dates"]],
+             "screenings": [{"what": what, "name screened": name,
+                             "hits": [_plain_keys(h) for h in s["items"]]} for what, name, s in run["screenings"]],
+             "entries": [_plain_keys(e) for e in run["entries"].values()],
+             "customers found by the name on the form": [_plain_keys(c) for c in run["customers"]]}
+    return ("Check the records of account opening application %s for the onboarding officer. The application as "
+            "received, the fields and passages the document reader took off its documents (each held to the document's "
+            "words), the comparisons code made, the dates the onboarding system worked out, the screenings with the "
+            "entries of their hits and the bank's customers found by the name on the form are in this JSON object:\n%s"
+            % (a["application_id"], json.dumps(given, ensure_ascii=False)))
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+dates = {{n_work_out_onboarding_dates}}
+by_form = {{n_screen_the_form_name}}
+by_document = {{n_screen_the_document_name}}
+by_other = {{n_screen_the_other_name}}
+entries = {{n_get_watchlist_entries}}
+customers = {{n_search_customers}}
+print(checker_message(application, facts, dates, by_form, by_document, by_other, entries, customers), end="")

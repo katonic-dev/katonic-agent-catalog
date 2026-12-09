@@ -1,0 +1,96 @@
+# Customer Onboarding, Code step 4: hold the screenings to the names planned and print the ids of every hit. The same text as entries_to_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+IDENTITY = "identity_document"
+ADDRESS = "proof_of_address"
+DOCUMENT_NAMES = {IDENTITY: "Identity document", ADDRESS: "Proof of address"}
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from an individual with at least one of the two documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "individual":
+        raise SystemExit("%s is an application from a %s. This workflow prepares the file of an application from an individual. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds neither an identity document nor a proof of address, so there is no document to check. "
+                         "Ask the applicant for both. %s" % (aid, NOTHING))
+    return application
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "dates" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _screened(screening, name, what, aid):
+    screening = _loaded(screening)
+    _stop(screening, "items")
+    if not isinstance(screening, dict) or not isinstance(screening.get("items"), list) \
+            or _plain((screening.get("query") or {}).get("name")) != _plain(name):
+        raise SystemExit("The screening of %s for %s is not a screening of %s. %s" % (what, aid, name or "no name", NOTHING))
+    return screening
+
+
+def _screenings(application, facts, by_form, by_document, by_other):
+    aid = application["application_id"]
+    return [("the name on the form", facts["form_name"], _screened(by_form, facts["form_name"], "the name on the form", aid)),
+            ("the name on the identity document", facts["document_name"],
+             _screened(by_document, facts["document_name"], "the name on the identity document", aid)),
+            ("the other name on the identity document" if facts["former_names"] else "the name on the identity document again",
+             facts["other_name"], _screened(by_other, facts["other_name"], "the other name", aid))]
+
+
+def _hit_ids(screenings):
+    hits = sorted([h for _, _, s in screenings for h in s["items"]], key=lambda h: -h.get("score", 0))
+    return list(dict.fromkeys(h["entry_id"] for h in hits))
+
+
+def entries_to_read(application, facts, by_form, by_document, by_other):
+    """The ids of every hit of the three screenings, best first, separated by commas, for one read of the list. Empty
+    when no screening finds a hit. A screening that is not of the name planned stops the run."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    return {"entry_ids": ",".join(_hit_ids(_screenings(application, facts, by_form, by_document, by_other)))}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+by_form = {{n_screen_the_form_name}}
+by_document = {{n_screen_the_document_name}}
+by_other = {{n_screen_the_other_name}}
+print(json.dumps(entries_to_read(application, facts, by_form, by_document, by_other)), end="")
