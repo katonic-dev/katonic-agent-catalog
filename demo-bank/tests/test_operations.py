@@ -22,7 +22,8 @@ EXPECTED = {
     "onboarding": {"list_onboarding_applications", "get_onboarding_application", "list_onboarding_documents", "get_onboarding_document",
                    "get_onboarding_requirements", "save_onboarding_file", "decide_onboarding_application", "list_kyc_reviews",
                    "get_kyc_review", "get_kyc_review_document", "save_refreshed_profile", "complete_kyc_review",
-                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates"},
+                   "read_onboarding_application", "read_onboarding_document", "work_out_onboarding_dates",
+                   "read_kyc_review", "read_kyc_review_document", "read_review_activity", "work_out_review_figures"},
     "complaints": {"list_complaints", "get_complaint", "get_complaints_procedure", "save_complaint_classification",
                    "save_complaint_response", "send_complaint_response", "get_complaint_as_received", "list_customer_records",
                    "get_customer_record", "work_out_complaint_dates", "check_complaint_redress"},
@@ -101,8 +102,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 153
+    assert counts["onboarding"] == 19 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
+    assert len(seen) == len(set(seen)) == 157
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -148,7 +149,7 @@ def test_landing_page_lists_the_four_new_systems(client):
 def test_documents_are_text_of_a_sensible_length_without_dashes(store):
     d = store.data
     docs = [x for coll in d["onb_documents"].values() for x in coll.values()] + [x for coll in d["kyc_documents"].values() for x in coll.values()]
-    assert len(docs) == 30
+    assert len(docs) == 37
     for x in docs:
         assert x["format"] == "extracted text" and 150 <= words(x["text"]) <= 400, (x["document_id"], words(x["text"]))
     for cid in ("CMP-1001", "CMP-1002", "CMP-1003", "CMP-1004", "CMP-1005"):
@@ -196,7 +197,7 @@ def test_new_data_uses_only_simulated_countries_and_existing_records(store):
 
 def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 3
+    assert counts["open_onboarding_applications"] == 10 and counts["open_kyc_reviews"] == 8
     assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10 and counts["open_control_tests"] == 6
     assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 25
 
@@ -384,10 +385,10 @@ def test_kyc_review_3_new_owner_in_the_higher_risk_country(client):
 
 
 def test_kyc_list_and_unknown_ids(client):
-    assert get(client, "/onboarding/reviews")["count"] == 3
+    assert get(client, "/onboarding/reviews")["count"] == 8
     assert get(client, "/onboarding/reviews?status=completed")["count"] == 0
     rows = get(client, "/onboarding/reviews?status=open")["items"]
-    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001"]
+    assert [x["review_id"] for x in rows] == ["KYR-1003", "KYR-1002", "KYR-1001", "KYR-1004", "KYR-1005", "KYR-1006", "KYR-1007", "KYR-1008"]
     assert client.get("/onboarding/reviews/KYR-9999", headers=H).status_code == 404
     assert client.get("/onboarding/reviews/KYR-1001/documents/NOPE", headers=H).status_code == 404
 
@@ -438,7 +439,7 @@ def test_kyc_completion_needs_a_draft_a_signature_and_for_a_rating_change_an_app
     r = post(client, "/onboarding/reviews/KYR-1003/complete", {"signed_off_by": "P. Signer", "rating_change_approved_by": "R. Head"})
     assert r["completion"]["rating_changed"] is True and r["completion"]["new_risk_rating"] == "high"
     assert get(client, "/core/customers/CUS-1024")["risk_rating"] == "high"
-    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 0
+    assert get(client, "/admin/state")["counts"]["open_kyc_reviews"] == 5
 
 
 # ---------------------------------------------------------------- complaints

@@ -25,7 +25,7 @@ if not AGENTS.is_dir():
 
 # Searches that are sent as a POST because the question goes in the body. They write nothing.
 POST_READS = {"screen_name", "run_finance_query", "work_out_credit_ratios", "work_out_onboarding_dates", "work_out_intake_figures",
-              "work_out_loan_figures"}
+              "work_out_loan_figures", "work_out_review_figures"}
 
 AGENT_FILES = sorted(AGENTS.glob("*/agent.yaml"))
 TEST_FILES = sorted(AGENTS.glob("*/tests.yaml"))
