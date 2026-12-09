@@ -1,0 +1,325 @@
+# Supplier Due Diligence, Code step 2: run the whole check of the facts on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading. The same text as checked_file and first_facts_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+TAX_PAPER = "tax clearance certificate"
+INSURANCE_PAPER = "insurance certificate"
+DECLARATION_PAPER = "supplier declaration"
+TERMINATION_PAPER = "termination letter"
+CLOSE_OUT_PAPER = "close-out report"
+FACTS = {  # (the facts every paper of the kind gives, the facts it may give besides)
+    TAX_PAPER: (("issuer", "number", "holder", "issued", "valid until"), ()),
+    "tax residence letter": (("issuer", "holder", "issued"), ()),
+    INSURANCE_PAPER: (("insurer", "number", "insured", "from", "until", "cover"), ("exclusion",)),
+    DECLARATION_PAPER: (("legal name", "registered number", "owner"), ("trading name", "former name")),
+    "covering letter": (("sender", "date"), ()),
+    TERMINATION_PAPER: (("contract", "ended", "basis"), ()),
+    "late milestone notice": (("contract", "milestone", "due", "delivered"), ()),
+    "completion certificate": (("contract", "completed"), ()),
+    CLOSE_OUT_PAPER: (("contract", "dated", "late"), ()),
+}
+REPEATED = ("cover", "exclusion", "owner", "former name")
+DATE_FACTS = ("issued", "valid until", "from", "until", "date", "ended", "due", "delivered", "completed", "dated")
+NUMBER_FACTS = ("cover", "late")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the papers or the records again "
+          "with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("supplier_id", "supplier_name", "tender_id", "tender_title", "award_planned_on", "award_planned_written_out",
+             "bids_on_the_tender", "papers")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=None):
+    """The read of the check with the words of the supplier's papers, held to the supplier and the tender asked for."""
+    file, asked_for = _loaded(file), _loaded(asked_for) or {}
+    if not isinstance(file, dict) or not file.get("supplier_id") or not file.get("tender_id"):
+        raise SystemExit("The read of the check did not come back as one supplier checked for one tender. %s" % NOTHING)
+    for key, word in (("supplier_id", "supplier"), ("tender_id", "tender")):
+        if asked_for.get(key) and asked_for[key] != file[key]:
+            raise SystemExit("The message names %s %s and the %s that was read is %s. %s"
+                             % (word, asked_for[key], word, file[key], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (file["supplier_id"], ", ".join(missing), NOTHING))
+    if not file["papers"] or any(not p.get("text") for p in file["papers"]):
+        raise SystemExit("The read of %s does not give the words of every paper: read it with the words. %s"
+                         % (file["supplier_id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").replace("%", "").strip())
+    except ValueError:
+        return None
+
+
+def _the_check(file):
+    """The check as asked for, as the records and rules checker is given it."""
+    return {"supplier": "%s %s" % (file["supplier_id"], file["supplier_name"] or ""),
+            "tender": "%s %s" % (file["tender_id"], file["tender_title"] or ""),
+            "award planned": file["award_planned_written_out"] or "no award day is planned",
+            "bids": list(file["bids_on_the_tender"])}
+
+
+def _owner_faults(value, quote, pid):
+    """An owner fact's value: the owner's name, the share and the identifier, each as the quote gives it."""
+    if not isinstance(value, dict) or not _plain(value.get("name")):
+        return None, ["the owner given for %s is not a name, a share and an identifier" % pid]
+    name, ident, share = _plain(value.get("name")), _plain(value.get("identifier")), value.get("share")
+    faults = []
+    if name.lower() not in _plain(quote).lower():
+        faults.append("the owner's name given for %s is not in its quote" % pid)
+    if ident and ident not in _plain(quote):
+        faults.append("the owner's identifier given for %s is not in its quote" % pid)
+    number = None if share in (None, "") else _number(share)
+    if share not in (None, "") and (number is None or number not in figures_in(quote)[1]):
+        faults.append("the owner's share given for %s is not a figure its quote gives" % pid)
+    return {"name": name, "identifier": ident, "share": number}, faults
+
+
+def facts_faults(file, answer):
+    """The reader's answer held to the papers' words: the supplier is the one read; every paper is answered once with the
+    facts of its kind; every quote is in its paper; every value stands in its quote; a date is a date and a sum a number;
+    a letter on a contract names the contract it is about; every note quotes its paper. Gives the facts, the notes, the
+    question for the system's figures and the message for the records and rules checker, or None, and the list of
+    faults, each a short sentence. It stops nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the papers")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held = {p["paper_id"]: p for p in file["papers"]}
+    faults, papers, seen = [], [], set()
+    if _bare(answer.get("supplier")).upper() != file["supplier_id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("supplier")) or "no supplier", file["supplier_id"]))
+    given = answer.get("papers")
+    if not isinstance(given, list):
+        faults.append("the reading must give the papers as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        pid = _bare(item.get("paper")).upper()
+        if pid not in held:
+            faults.append("%s is not a paper of %s" % (pid or "a paper with no id", file["supplier_id"]))
+            continue
+        if pid in seen:
+            faults.append("%s is answered twice" % pid)
+            continue
+        seen.add(pid)
+        kind, text = held[pid]["paper"], held[pid]["text"]
+        need, may = FACTS.get(kind, ((), ()))
+        facts, named = [], []
+        for fact in item.get("facts") if isinstance(item.get("facts"), list) else []:
+            fact = fact if isinstance(fact, dict) else {}
+            name, value, quote = _bare(fact.get("fact")).lower(), fact.get("value"), fact.get("quote") or ""
+            if name not in need + may:
+                faults.append("%s is not a fact of a %s (%s)" % (name or "a fact with no name", kind, pid))
+                continue
+            if name not in REPEATED and name in named:
+                faults.append("%s gives %s twice" % (pid, name))
+                continue
+            named.append(name)
+            if value is None or (not isinstance(value, dict) and _plain(value) == ""):
+                if _bare(quote):
+                    faults.append("%s gives no %s but quotes words for it" % (pid, name))
+                facts.append({"fact": name, "value": None, "quote": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for %s of %s is not in the paper" % (name, pid))
+                continue
+            if name == "owner":
+                value, wrong = _owner_faults(value, quote, pid)
+                if wrong:
+                    faults += wrong
+                    continue
+            elif name in DATE_FACTS:
+                iso = read_date(value)
+                if iso is None:
+                    faults.append("%s of %s is not a date: %s" % (name, pid, _plain(value)))
+                    continue
+                if iso not in figures_in(quote)[0]:
+                    faults.append("the %s given for %s is not the date its quote gives" % (name, pid))
+                    continue
+                value = iso
+            elif name in NUMBER_FACTS:
+                number = _number(value)
+                if number is None or number not in figures_in(quote)[1]:
+                    faults.append("the %s given for %s is not a figure its quote gives" % (name, pid))
+                    continue
+                value = number
+            elif _bare(value).lower() not in _plain(quote).lower():
+                faults.append("the %s given for %s is not in its quote" % (name, pid))
+                continue
+            if name == "contract" and held[pid].get("contract_id") and _bare(value).upper() != held[pid]["contract_id"]:
+                faults.append("the contract given for %s is %s, and the paper is about %s"
+                              % (pid, _plain(value), held[pid]["contract_id"]))
+                continue
+            facts.append({"fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                          "quote": _bare(quote)})
+        lacking = [n for n in need if n not in named]
+        if lacking:
+            faults.append("%s gives no %s" % (pid, ", ".join(lacking)))
+        papers.append({"paper": pid, "kind": kind, "facts": facts})
+    faults += ["%s is not answered" % pid for pid in held if pid not in seen]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        pid = _bare(note.get("paper")).upper()
+        if pid not in held:
+            faults.append("a note names %s, which is not a paper of %s" % (pid or "no paper", file["supplier_id"]))
+        elif not _in(note.get("quote"), held[pid]["text"]):
+            faults.append("the quote of a note on %s is not in the paper" % pid)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % pid)
+        else:
+            notes.append({"paper": pid, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        return None, faults
+    order = {p["paper_id"]: n for n, p in enumerate(file["papers"])}
+    papers.sort(key=lambda p: order[p["paper"]])
+
+    def values(p, name):
+        return [f for f in p["facts"] if f["fact"] == name and f["value"] is not None]
+
+    def of(kind):
+        return [p for p in papers if p["kind"] == kind]
+
+    expiry = [{"paper_id": p["paper"], "date": f["value"]} for p in of(TAX_PAPER) for f in values(p, "valid until")]
+    expiry += [{"paper_id": p["paper"], "date": f["value"]} for p in of(INSURANCE_PAPER) for f in values(p, "until")]
+    covers = [{"paper_id": p["paper"], "cover": _bare(f["quote"].split(":")[0]), "sum_usd": f["value"]}
+              for p in of(INSURANCE_PAPER) for f in values(p, "cover")]
+    owners = [{"paper_id": p["paper"], "name": f["value"]["name"], "identifier": f["value"]["identifier"],
+               "share_percent": f["value"]["share"]} for p in of(DECLARATION_PAPER) for f in values(p, "owner")]
+    names = [{"paper_id": p["paper"], "name": f["value"]} for p in of(DECLARATION_PAPER)
+             for n in ("legal name", "trading name", "former name") for f in values(p, n)]
+    numbers = [{"paper_id": p["paper"], "registered_number": f["value"]} for p in of(DECLARATION_PAPER)
+               for f in values(p, "registered number")]
+    late = [{"paper_id": p["paper"], "contract_id": values(p, "contract")[0]["value"].upper(), "late": int(f["value"])}
+            for p in of(CLOSE_OUT_PAPER) if values(p, "contract") for f in values(p, "late")]
+    given_to_checker = {"check": _the_check(file), "papers": papers, "notes": notes}
+    message = ("Check supplier %s for tender %s against the due diligence rules SD-1 to SD-7. The check as asked for and "
+               "the facts read off the supplier's papers, each held to the paper's words, are in this JSON object:\n%s"
+               % (file["supplier_id"], file["tender_id"], json.dumps(given_to_checker, ensure_ascii=False)))
+    return {"supplier_id": file["supplier_id"], "tender_id": file["tender_id"], "papers": papers, "notes": notes,
+            "ask_expiry_dates": expiry, "ask_covers": covers, "ask_owners": owners, "ask_names": names,
+            "ask_registered_numbers": numbers, "ask_late_counts": late, "message": message}, []
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def reader_task(file):
+    """The message the paper reader was handed, word for word, as its agent step gives it."""
+    file = _loaded(file)
+    return "Read the papers of supplier %s for tender %s." % (file["supplier_id"], file["tender_id"])
+
+
+def first_facts_check(file, answer):
+    """The first check of the paper reader's answer: the whole check of the facts. A fault does not stop the run: it is
+    named and handed back to the paper reader for a second reading. Gives whether it passed, the faults and that
+    message."""
+    _, faults = facts_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(file), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_supplier_check_file}}, r'''$n_find_the_case.result''')
+answer = r'''$n_paper_reader.text'''
+print(json.dumps(first_facts_check(file, answer)), end="")

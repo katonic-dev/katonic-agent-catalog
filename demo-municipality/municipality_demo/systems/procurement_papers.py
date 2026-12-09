@@ -281,6 +281,15 @@ def register(app, ctx: Ctx) -> None:
             raise not_found("debarment entry", entry_id, "The debarment list holds no entry with that id.")
         return entry_view(e)
 
+    def recorded_owners(b: dict) -> list[dict]:
+        owners = []
+        for o in b.get("beneficial_owners", []):
+            res = resident_of(d(), o.get("resident_id")) or {}
+            owners.append({"resident_id": o.get("resident_id"), "name": res.get("name") or o.get("name"),
+                           "share_percent": o.get("share_percent"),
+                           "identifier": identifier_text(res.get("personal_identifier") or o.get("personal_identifier"))})
+        return owners
+
     @reg(app, "get", "/supplier-records/{supplier_id}", "get_supplier_record", "Get a supplier as the authority records it",
          "Read one supplier as the authority records it: id, trading name, the name and the number it is registered under, "
          "legal form, the country it is registered in where it is not Meridia, status, the owner of record (resident id, "
@@ -292,12 +301,7 @@ def register(app, ctx: Ctx) -> None:
         owner = resident_of(d(), b.get("owner_resident_id"))
         prem = premises_of(d(), b.get("premises_id"))
         name, number = registered(d(), b["id"])
-        owners = []
-        for o in b.get("beneficial_owners", []):
-            res = resident_of(d(), o.get("resident_id")) or {}
-            owners.append({"resident_id": o.get("resident_id"), "name": res.get("name") or o.get("name"),
-                           "share_percent": o.get("share_percent"),
-                           "identifier": identifier_text(res.get("personal_identifier") or o.get("personal_identifier"))})
+        owners = recorded_owners(b)
         return {"id": b["id"], "trading_name": b.get("trading_name"), "registered_name": name, "registered_number": number,
                 "legal_form": b.get("legal_form"), "registered_in": b.get("registered_in"), "status": b.get("status"),
                 "owner_of_record": ({"resident_id": owner["id"], "name": owner["name"], "basis": b.get("owner_of_record_basis"),
@@ -552,6 +556,11 @@ def register(app, ctx: Ctx) -> None:
                                  "owner_resident_id": (owner or {}).get("id"),
                                  "beneficial_owner_ids": [o.get("resident_id") for o in b.get("beneficial_owners", [])
                                                           if o.get("resident_id")],
+                                 "beneficial_owners": recorded_owners(b),
+                                 "contracts_held": [{"id": c["id"], "title": c["title"], "status": c.get("status"),
+                                                     "value_usd": c.get("value_usd"), "period": dict(c.get("period") or {}),
+                                                     "milestones": len(c.get("milestones", []))}
+                                                    for c in sorted(contracts.values(), key=lambda c: c["id"])],
                                  "bids": [x["id"] for x in d().get("pr_bids", {}).values()
                                           if x.get("tender_id") == t["id"] and x.get("tenderer", {}).get("id") == b["id"]],
                                  "contracts": sorted(contracts), "money_owed": [o["id"] for o in owed],
