@@ -59,7 +59,7 @@ READ_CALLS = {
     "funds": ("get_member", {"member_id": "MEM-5001"}, "member_id", "MEM-5001"),
     "crm": ("get_client_meeting", {"meeting_id": "MTG-1001"}, "meeting_id", "MTG-1001"),
     "finance": ("list_finance_tables", {}, "count", 5),
-    "research": ("list_research_companies", {}, "count", 3),
+    "research": ("list_research_companies", {}, "count", 5),
 }
 
 

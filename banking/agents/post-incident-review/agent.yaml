@@ -7,7 +7,9 @@ summary: >
   operations records, stops when it has a root cause the records support or has
   shown that they cannot settle it, and drafts the review: a timeline with
   sources, the root cause with the evidence, contributing factors, what went
-  well and proposed actions with no owner. It blames no person.
+  well and proposed actions with no owner. Durations come from the bank's
+  system, which checks every time, quote and duration before it saves the
+  draft. It blames no person.
 
 type: autonomous
 form: autonomous
@@ -28,13 +30,14 @@ needs:
   - id: itops-system
     kind: api
     required: true
-    label: The bank's IT operations system, to read a closed incident, the metrics, the changes and the runbook, and to save the review as a draft
+    label: The bank's IT operations system, to read a closed incident, the metrics, the changes and the runbook, to work out its durations, and to save the review as a draft
     operations:
       - list_incidents
       - get_incident
       - get_service_metrics
       - list_recent_changes
       - get_runbook
+      - work_out_review_durations
       - save_post_incident_review
   - id: metrics-server
     kind: server
@@ -50,6 +53,9 @@ stops_for_a_person:
   - Where the records do not settle the cause, the agent lists the candidates and a person decides which one to pursue.
 
 # Saving a review is a draft kept with its author, a time and a version
-# number. It changes no incident, no change record and no service.
+# number. It changes no incident, no change record and no service. A review
+# that carries its evidence is checked first: a timeline time no record holds,
+# a quote not in its record, or a duration the times do not give refuses the
+# save with 422, and nothing is saved.
 changes:
   - {tool: save_post_incident_review, waits_for_approval: false}

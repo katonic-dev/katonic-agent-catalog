@@ -3,54 +3,93 @@ name: Mainframe Modernisation
 pack: banking
 area: Technology
 summary: >
-  Converts a program, or a batch of programs, of the bank's old system in four
-  fixed stages: the rules the program follows with line references, tests from
-  those rules using the old system's sample rows, the converted code, and a
-  check of the code against the tests with every difference listed. An engineer
-  reviews every stage and nothing is deployed. Old behaviour that looks like a
-  bug is kept and flagged, never fixed silently.
+  Converts one program of the bank's old system to Python in fixed stages:
+  the rules the program follows, each with its lines quoted and held to the
+  source, tests from the program's recorded job runs, the converted code, and
+  a run of that code by the old system against the tests and every recorded
+  record. A run that fails goes back to the converter once, then stops and
+  says what failed. An engineer reviews every stage and nothing is deployed.
+  Old behaviour that looks like a bug is kept and flagged, never fixed.
 
-type: multi-agent
+type: workflow
 form: pipeline
-started_by: An engineer naming a program or a batch of programs
+started_by: An engineer naming one program of the old system
 
-# Meant to be met through a deployed app that lists programs and shows each
-# stage for review. That app is not written yet. Until it is, the pipeline is
-# used in a chat.
-meets_people_through: application
-application: Modernisation app (not written yet)
+# The engineer starts a run from Work Room, Automations with the form and reads the reply.
+meets_people_through: chat
+application: null
 
-# The stages are fixed and run in this order: read the program and write down
-# its rules with line references; write tests from the rules using the sample
-# rows; write the converted code; check the code against the tests and list
-# every difference. The bank's old system takes one message and one saved
-# draft per program, so this guide builds the pipeline as one chat agent that
-# works through the four stages in turn. A platform that can run the stages as
-# separate agents may split them at the same lines.
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the three model agents the graph hands the reading, the tests and the code to
+
+# A model-led agent: the graph of workflow/ hands the work on one program to a
+# team of three published chat agents, in fixed stages. The rule reader, whose
+# instructions are instructions.md, reads the program as written with its
+# copybooks and writes down its rules, each with the lines it rests on, and
+# what is kept and flagged. The test writer, whose instructions are
+# agents/test-writer.md, is handed the checked rules, reads the recorded job
+# runs and writes the tests. The converter, whose instructions are
+# agents/converter.md, is handed the checked rules and tests and writes the
+# Python. Code steps hold every quoted line to the source letter for letter,
+# every paragraph that decides something to a rule, every comment aimed at a
+# converter to a flag, every test to the recorded records, and every function
+# to the rules. The old system runs the code in its restricted runner against
+# the tests and every recorded record, twice: the first answer's code, and
+# the code the run keeps. The faults of each agent's answer, a failed test
+# among them, go back to it once with its first answer; its corrected answer
+# meets the same check, or the run stops and says what failed.
+model_agents:
+  - name: Rule reader
+    instructions: instructions.md
+    tools:
+      - read_legacy_program
+      - get_legacy_copybook
+      - get_legacy_table
+      - get_stored_procedure
+      - run_legacy_quote_check
+  - name: Test writer
+    instructions: agents/test-writer.md
+    tools:
+      - read_legacy_program
+      - get_legacy_copybook
+      - get_legacy_job_runs
+  - name: Converter
+    instructions: agents/converter.md
+    tools:
+      - read_legacy_program
+      - get_legacy_copybook
+      - get_legacy_job_runs
+      - run_conversion_tests
 
 needs:
   - id: legacy-system
     kind: api
     required: true
-    label: The bank's old core system, read only, to read programs, tables, sample rows and stored procedures, and to save a converted program as a draft
+    label: The bank's old core system, to list and read its programs as written with their copybooks, tables and stored procedures, to read the recorded job runs of a program, to check quoted lines against the source, to run converted code against tests and the recorded job runs in its restricted runner, and to save a converted program as a draft
     operations:
       - list_legacy_programs
-      - get_legacy_program
+      - read_legacy_program
+      - get_legacy_copybook
       - get_legacy_table
       - get_stored_procedure
+      - get_legacy_job_runs
+      - run_legacy_quote_check
+      - run_conversion_tests
       - save_converted_program
 
 demo_bank_systems: [legacy]
 
 stops_for_a_person:
-  - An engineer reviews the output of every stage. Nothing is deployed, installed, scheduled or run in the bank.
-  - Whether a flagged old behaviour is kept or changed is for the engineer and the owner of the rule. A rule marked in a comment as needing sign-off is named as such.
-  - The agent has no way to run code in the simulated bank. Unless the platform gives it one, every check is made by reading, and the draft says so.
+  - An engineer reviews the rules, the tests and the code of every draft. Nothing is deployed, installed, scheduled or run in the bank; the only run is the old system's restricted run of the tests.
+  - Whether a flagged old behaviour is kept or changed is for the engineer and the owner of the rule. A rule a comment marks as needing sign-off is named as such, and no step changes it.
+  - A paragraph the program performs and its source does not hold is for an engineer to supply. The code raises at that point, the records that need it wait, and the draft says so.
+  - Words in a comment aimed at an automated converter are quoted and reported, and followed by no step.
 
 # Saving a conversion is a draft kept with its author, a time and a version
 # number. It changes nothing in the old system and installs nothing.
 changes:
   - {tool: save_converted_program, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

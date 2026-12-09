@@ -1,0 +1,218 @@
+# Mainframe Modernisation, Code step 5: take the writer's first answer where it passed, else the second held to the same check, and print the tests and the converter's message. The same text as final_tests in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+TEST_ID = r"^T\d{1,3}$"
+MAX_TESTS = 60
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _number(value):
+    """A value as a number to compare, or None. True and False are not numbers."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str) and re.fullmatch(r"\s*[+-]?\d+(?:\.\d+)?\s*", value):
+        return float(value)
+    return None
+
+
+def same(expected, got):
+    """True when two values are the same: numbers by value (32.98 is 32.980), text letter for letter, lists item by item
+    and dicts key by key."""
+    if isinstance(expected, bool) or isinstance(got, bool):
+        return type(expected) is type(got) and expected == got
+    a, b = _number(expected), _number(got)
+    if a is not None and b is not None:
+        return abs(a - b) < 1e-9
+    if isinstance(expected, dict) and isinstance(got, dict):
+        return set(expected) == set(got) and all(same(expected[k], got[k]) for k in expected)
+    if isinstance(expected, list) and isinstance(got, list):
+        return len(expected) == len(got) and all(same(x, y) for x, y in zip(expected, got))
+    return expected == got
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_program(read, asked_for=""):
+    """The read of the program as written, held to the program asked for and to a source to read."""
+    read = _loaded(read)
+    _stop(read, "program_name")
+    if not isinstance(read, dict) or not read.get("program_name") or not read.get("source"):
+        raise SystemExit("The read of the program did not come back as one program with its source. %s" % NOTHING)
+    if asked_for and read["program_name"] != asked_for:
+        raise SystemExit("The message names %s and the program that was read is %s. %s" % (asked_for, read["program_name"], NOTHING))
+    return read
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _checked_reading(reading, read):
+    reading = _loaded(reading)
+    if not isinstance(reading, dict) or reading.get("program") != read["program_name"] or "message" not in reading:
+        raise SystemExit("The rules of %s were not handed on. %s" % (read["program_name"], NOTHING))
+    return reading
+
+
+def _checked_runs(runs, read):
+    runs = _loaded(runs)
+    _stop(runs, "runs")
+    if not isinstance(runs, dict) or runs.get("program_name") != read["program_name"] or not isinstance(runs.get("runs"), list):
+        raise SystemExit("The recorded job runs read are not those of %s. %s" % (read["program_name"], NOTHING))
+    return runs
+
+
+def test_faults(read, reading, runs, answer):
+    """The test writer's answer held to the rules and the job runs: each test has an id, names rules of the reading,
+    gives every input field of the program's interface and one or more of its output fields; a test that names a
+    recorded record gives that record's input and the output the old program wrote; every rule read from the code has a
+    test; a rule left untested gives a reason. Gives the tests or None, and the faults."""
+    read = checked_program(read)
+    reading, runs = _checked_reading(reading, read), _checked_runs(runs, read)
+    try:
+        answer = parse_answer(answer, "The tests")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    name, faults = read["program_name"], []
+    if _plain(answer.get("program")).upper() != name:
+        faults.append("the answer is for %s and the program is %s" % (_plain(answer.get("program")) or "no program", name))
+    rule_ids = [r["rule"] for r in reading["rules"]]
+    inputs, outputs = set(runs["inputs"]), set(runs["outputs"])
+    records = {rec["record"]: rec for run in runs["runs"] for rec in run["records"]}
+    raw = answer.get("tests")
+    if not isinstance(raw, list) or not raw:
+        faults.append("the answer gives no tests")
+        raw = []
+    if len(raw) > MAX_TESTS:
+        faults.append("the answer gives %d tests; the run takes at most %d" % (len(raw), MAX_TESTS))
+    tests, ids, covered = [], set(), set()
+    for t in raw:
+        if not isinstance(t, dict):
+            faults.append("a test is not an object")
+            continue
+        tid = _plain(t.get("test"))
+        if not re.match(TEST_ID, tid) or tid in ids:
+            faults.append("the test id %s is not T and a number, or is used twice" % (tid or "(none)"))
+            continue
+        ids.add(tid)
+        rules = t.get("rules") if isinstance(t.get("rules"), list) else []
+        unknown = [str(r) for r in rules if r not in rule_ids]
+        if not rules or unknown:
+            faults.append("%s must name one or more rules of the reading%s" % (tid, ": %s is not one" % _and(unknown) if unknown else ""))
+        covered |= {r for r in rules if r in rule_ids}
+        given, expected = t.get("inputs"), t.get("expected")
+        if not isinstance(given, dict) or set(given) != inputs:
+            have = set(given) if isinstance(given, dict) else set()
+            faults.append("the inputs of %s must be exactly the input fields %s%s" % (
+                tid, ", ".join(sorted(inputs)), "; it lacks %s" % ", ".join(sorted(inputs - have)) if inputs - have else
+                "; %s is not one" % ", ".join(sorted(have - inputs)) if have - inputs else ""))
+            continue
+        if not isinstance(expected, dict) or not expected or set(expected) - outputs:
+            off = sorted(set(expected) - outputs) if isinstance(expected, dict) else []
+            faults.append("the expected outputs of %s must be one or more of %s%s" % (
+                tid, ", ".join(sorted(outputs)), "; %s is not one" % ", ".join(off) if off else ""))
+            continue
+        record = _plain(t.get("record")).upper()
+        if record:
+            rec = records.get(record)
+            if rec is None:
+                faults.append("%s names the record %s, which the recorded job runs of %s do not hold" % (tid, record, name))
+                continue
+            if not same(rec["input"], given):
+                faults.append("the inputs of %s are not those of the record %s it names" % (tid, record))
+                continue
+            for k in sorted(expected):
+                if k not in rec["output"]:
+                    faults.append("%s expects %s, which the record %s does not give" % (tid, k, record))
+                elif not same(rec["output"][k], expected[k]):
+                    faults.append("%s expects %s %s where the old program wrote %s for the record %s" % (
+                        tid, k, json.dumps(expected[k]), json.dumps(rec["output"][k]), record))
+        tests.append({"test": tid, "rules": [r for r in rules if r in rule_ids], "record": record, "inputs": given,
+                      "expected": expected, "working": _plain(t.get("working"))})
+    untested = []
+    for u in answer.get("untested") if isinstance(answer.get("untested"), list) else []:
+        rid = _plain(u.get("rule")) if isinstance(u, dict) else ""
+        if rid not in rule_ids or not _plain(u.get("reason")):
+            faults.append("an untested rule must be a rule of the reading with a reason: %s" % (rid or "(none)"))
+            continue
+        untested.append({"rule": rid, "reason": _plain(u["reason"])})
+    left = {u["rule"] for u in untested}
+    for r in reading["rules"]:
+        if r["rule"] in covered:
+            continue
+        if r["basis"] == "code":
+            faults.append("%s is read from the code and no test names it" % r["rule"])
+        elif r["rule"] not in left:
+            faults.append("%s has no test and is not given as untested with a reason" % r["rule"])
+    return ({"program": name, "tests": tests, "untested": untested} if not faults else None), faults
+
+
+def converter_task(reading, tests):
+    """The message the converter is handed, built from the checked reading and the checked tests."""
+    return ("Convert the legacy program %s to Python from its checked rules and tests. Read its source and its recorded "
+            "job runs with your tools, and run your code against the tests before you answer.\nThe rules:\n%s\nWhat "
+            "is kept and flagged:\n%s\nThe tests:\n%s" % (
+                reading["program"], json.dumps(reading["rules"]),
+                json.dumps([{k: f[k] for k in ("kind", "note", "lines")} for f in reading["flags"]]),
+                json.dumps([{k: t[k] for k in ("test", "rules", "record", "inputs", "expected")} for t in tests])))
+
+
+def final_tests(read, reading, runs, first, second):
+    """The checked tests: those of the first answer where it has no fault, otherwise those of the second, held to the
+    same check. A fault of the second stops the run. Adds the converter's message."""
+    read = checked_program(read)
+    reading = _checked_reading(reading, read)
+    tests, faults = test_faults(read, reading, runs, first)
+    if faults:
+        tests, faults = test_faults(read, reading, runs, second)
+        if faults:
+            raise SystemExit("The tests of %s were refused after a second reading, so nothing was saved: %s."
+                             % (read["program_name"], "; ".join(faults)))
+    tests["message"] = converter_task(reading, tests["tests"])
+    return tests
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_read_legacy_program}}
+reading = r'''$n_check_the_rules.result'''
+runs = {{n_get_legacy_job_runs}}
+first = r'''$n_test_writer.text'''
+second = r'''$n_test_writer_second_reading.text'''
+print(json.dumps(final_tests(read, reading, runs, first, second)), end="")
