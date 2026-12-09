@@ -82,7 +82,7 @@ RIGHT_ANSWERS = {
     "KYR-1003": {"rating": "high", "changes": ["owner Ottoline Brackenridge", "owner Hamish Brackenridge",
                                                "owner Tavish Orrelby"], "hits": [], "proposal": "rating change",
                  "finds": "A new owner of 30 percent, Tavish Orrelby, lives in Kharnovia, on the higher-risk list."},
-    "KYR-1004": {"rating": "standard", "changes": ["owner Calloway Prenn", "owner Teodor Brascu"], "hits": ["WL-9020"],
+    "KYR-1004": {"rating": "standard", "changes": ["owner Ingrid Solvane", "owner Teodor Brascu"], "hits": ["WL-9020"],
                  "proposal": "compliance",
                  "finds": "A new owner of 40 percent, Teodor Brascu, is screened. The name is an alias of WL-9020, and "
                           "the entry's date and place of birth, 3 March 1979 in Velmora, Aldoria, are the ones the "

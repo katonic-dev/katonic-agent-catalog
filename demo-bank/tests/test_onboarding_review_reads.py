@@ -95,7 +95,7 @@ def test_the_words_of_the_new_records_follow_the_bank_rules(store):
     texts += [d["kyc_reviews"][rid]["activity"]["note"] for rid in d["kyc_reviews"]]
     texts += [d["contacts"]["CNT-5310"]["summary"], d["watchlist"]["WL-9020"]["remarks"]]
     for text in texts:
-        assert "—" not in text and not WEEKDAYS.search(text), text
+        assert "\u2014" not in text and not WEEKDAYS.search(text), text
 
 
 def _draft(**kw):
