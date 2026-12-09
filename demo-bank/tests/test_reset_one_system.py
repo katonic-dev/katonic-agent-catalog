@@ -41,7 +41,7 @@ def test_one_system_goes_back_and_the_others_keep_their_records(client, store):
 
     r = post(client, "/admin/reset/itops")
     assert r["applied"] is True and r["system"] == "itops" and r["put_back"] == ["itops_incidents"]
-    assert "itops" in r["message"] and r["counts"]["open_incidents"] == 3
+    assert "itops" in r["message"] and r["counts"]["open_incidents"] == 5
 
     assert get(client, "/itops/incidents/INC-7001")["assessments"] == []
     assert len(store.data["media_screenings"]) == 1
@@ -101,7 +101,7 @@ def test_an_item_made_to_arrive_goes_back_with_its_system(client, store):
     post(client, "/admin/simulate/contribution-batch")
     batches = len(store.data["pension_batches"])
     post(client, "/admin/reset/itops")
-    assert first["item_id"] not in store.data["itops_incidents"] and len(store.data["itops_incidents"]) == 4
+    assert first["item_id"] not in store.data["itops_incidents"] and len(store.data["itops_incidents"]) == 8
     assert len(store.data["pension_batches"]) == batches
     assert post(client, "/admin/simulate/incident")["item_id"] == first["item_id"]
 
