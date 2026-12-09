@@ -1,0 +1,84 @@
+Simulated account opening application. Meridian Trust Bank, every company, person, document and figure here are simulated.
+
+Application: ONB-1005
+Applicant: Larkfield Marine Services Ltd
+Kind: business
+Product: Business Current Account
+Channel: branch
+Received: 2026-11-18
+
+Form:
+Company name: Larkfield Marine Services Ltd
+Registration number: XM-REG-912377
+Registered address: Pier 3, Dock Road, Port Ilvane, Meridia
+Country: Meridia
+Activity: boat repair and marine fuel
+Directors: Corwin Ashdown
+Owners declared: Vardane Holdings Ltd, company, 60, Quenmark; Corwin Ashdown, person, 40, Meridia
+Authorised signatory: Corwin Ashdown
+Expected annual turnover usd: 910000
+Note on form: The holding company is in Quenmark. Our accountant keeps its records.
+
+==== OND-1005-01: Company registry extract
+
+MERIDIA COMPANIES REGISTRY (simulated)
+Extract from the register of companies
+
+Company name  Larkfield Marine Services Ltd
+Registration number  XM-REG-912377
+Status  Active
+Incorporated on  22 August 2017
+Registered office  Pier 3, Dock Road, Port Ilvane, Meridia
+Main activity  boat repair and marine fuel
+Share capital  10,000 ordinary shares of USD 1 each, fully paid
+
+Directors and officers
+Corwin Ashdown, director and secretary, appointed 22 August 2017
+
+Shareholders
+Vardane Holdings Ltd (company, Quenmark), 60 percent of the shares
+Corwin Ashdown (person, Meridia), 40 percent of the shares
+
+This extract shows the register on 14 November 2026, the day it was issued. The register records the direct shareholders of a company. It does not record who owns a shareholder that is itself a company.
+Registry notes. Every return that is due has been filed. No charge, insolvency notice or strike-off notice is recorded.
+
+Scan notes. Two pages, complete. The extract was printed from the registry's site and carries its electronic stamp. Every line could be read.
+
+==== OND-1005-02: Articles of association (extract)
+
+ARTICLES OF ASSOCIATION
+of Larkfield Marine Services Ltd
+Registration number XM-REG-912377
+Adopted by the members on 22 August 2017
+
+1. Name. The name of the company is Larkfield Marine Services Ltd.
+2. Kind. The company is a private company limited by shares. Its shares may not be offered to the public.
+3. Objects. The company may carry on any lawful trade, open accounts with any bank and borrow money for its business.
+4. Shares. The share capital is 10,000 ordinary shares of USD 1 each. Each share carries one vote.
+5. Directors. The business of the company is managed by its directors. A director is appointed or removed by a decision of the holders of more than half of the shares.
+6. Bank accounts. Any two persons named in the register of directors may open accounts. Where only one director is in office, that director may act alone.
+7. Transfers. A share may be transferred only with the written consent of the directors.
+8. Register. The company keeps a register of its shareholders at its registered office.
+
+Certified a true copy of the articles in force by the company secretary.
+
+Scan notes. Four pages, complete. The certified copy was scanned at the account opening desk and every line could be read.
+
+==== OND-1005-03: Ownership declaration
+
+OWNERSHIP DECLARATION
+Meridian Trust Bank (simulated), business accounts
+
+Company: Larkfield Marine Services Ltd
+
+I, Corwin Ashdown, director of the company, declare that the shares of the company are held directly as follows.
+
+Vardane Holdings Ltd (company, Quenmark) holds 60 percent of the shares.
+Corwin Ashdown (person, Meridia) holds 40 percent of the shares.
+
+Vardane Holdings Ltd is a company registered in Hartsfell, Quenmark.
+
+I have named every holder of 25 percent or more that I know of, and the percentages above add up to 100. I will tell the bank within 30 days if any holding changes.
+Signed by Corwin Ashdown on 17 November 2026, with an officer of the bank present who checked the signer's identity card.
+
+Scan notes. One page, complete. The signature is present on the scan. It was not compared with any specimen.

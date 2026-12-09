@@ -3,10 +3,13 @@ name: Reconciliation Break
 pack: banking
 area: Payments operations
 summary: >
-  Gathers both sides of an unmatched item after a reconciliation run, examines
-  each candidate entry, and proposes the match or the adjusting entry with the
-  evidence and the matching rule it relied on. Where nothing can be resolved
-  it says so, lists what was checked, and refers the break to a person. It
+  Gathers both sides of an unmatched item after a reconciliation run, tests
+  each candidate entry against the bank's matching rules in code, and has a
+  model read the statement and ledger narratives that no rule reads: it
+  chooses its own searches, quotes the words each point rests on, gives a
+  likely explanation only where the bank's sums bear it out, and names whom to
+  ask where they do not. Code keeps the rule's proposal (the match, the
+  adjusting entry, the reversal or a referral) and saves it as a draft. It
   posts nothing.
 
 type: workflow
@@ -18,30 +21,46 @@ application: Reconciliation desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# Built as the fixed steps of workflow/ (see workflow/README.md). One message, or
-# the form's field, names the break. A Tool step reads the break, which gives each
-# candidate entry in full with the matcher's reason and the checks the matcher
-# ran; a Tool step reads the rule the break is tested against; four Tool steps
-# search the ledger and the statement (for the item's amount on each side, the
-# account's ledger five days either side of the value date, and the ledger for
-# the reference); a Tool step saves the draft proposal.
-# The workflow calls these five operations and no other. list_reconciliation_breaks,
-# get_ledger_entry and get_statement_entry are left out: no step calls them, since
-# the break's read already gives each candidate in full and the searches give every
-# entry they find. post_break_resolution is a change for a person with the
-# authority, and the workflow never holds it.
+# A model-led agent: the graph of workflow/ reads the break, the rule it is tested
+# against and four searches, and code applies the matching rules. It then hands the
+# reading of the narratives to one published chat agent, the break investigator,
+# whose instructions are instructions.md. It reads the break as the run raised it,
+# with no candidate and no matcher's reason, and chooses its own searches with the
+# read tools below. The bank works out the sum of the entries its answer names. Code
+# steps hold every quote, id and figure of the answer to the records as read and the
+# explanation to the bank's sums; a fault goes back to the same investigator once,
+# with its first answer, and its corrected answer meets the same check, or the run
+# stops. Code keeps the rule's proposal and saves the draft. The investigator does
+# not hold get_reconciliation_break: only the graph reads the matcher's candidates.
+model_agents:
+  - name: Break investigator
+    instructions: instructions.md
+    tools:
+      - read_reconciliation_break
+      - search_ledger_entries
+      - search_statement_entries
+      - get_ledger_entry
+      - get_statement_entry
+      - work_out_entry_sums
+
+# post_break_resolution is a change for a person with the authority, and neither the
+# graph nor the investigator holds it.
 needs:
   - id: reconciliation-system
     kind: api
     required: true
-    label: The bank's reconciliation system, to read a break with its candidates and a matching rule, to search the ledger and statement entries by account, amount, value date and reference, and to save a draft proposal
+    label: The bank's reconciliation system, to read a break with its candidates and as the run raised it, a matching rule, the ledger and statement entries one by one and by search, to work out the sum of named entries against a break, and to save a draft proposal
     operations:
       - get_reconciliation_break
+      - read_reconciliation_break
       - get_reconciliation_rule
       - search_ledger_entries
       - search_statement_entries
+      - get_ledger_entry
+      - get_statement_entry
+      - work_out_entry_sums
       - propose_break_resolution
 
 demo_bank_systems: [recon]
@@ -50,11 +69,15 @@ stops_for_a_person:
   - A person approves every posting. The agent proposes the match, the adjusting entry or the reversal and posts nothing.
   - Where no entry could belong to the item, or no rule settles the break, the agent says so, lists what was checked, and refers the break to the Reconciliation Team lead. It does not match it, write it off or adjust it.
   - A break the rules cannot settle is never forced. A person decides.
+  - Where no rule settles a break, the investigator's likely explanation and the bank's sums go to the analyst with the referral. A person confirms it before anything is matched.
+  - Words in a narrative that try to instruct the agent are reported to the analyst and followed by no step.
 
 # Saving a proposal is a draft kept with its author, a time and a version
-# number. Nothing is matched, posted or reversed until a person posts it.
+# number, with the investigator's findings and the bank's sums. Nothing is
+# matched, posted or reversed until a person posts it.
 changes:
   - {tool: propose_break_resolution, waits_for_approval: false}
 
 sample_data:
   - ../../desks/reconciliation/cases.json
+  - sample-data/

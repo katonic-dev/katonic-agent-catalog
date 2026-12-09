@@ -1,61 +1,65 @@
 # Third-Party Risk Assessment
 
-Compares a supplier's answers to the bank's questionnaire, and the evidence it gave, with the bank's standard for suppliers, requirement by requirement, and drafts the assessment with a recommendation.
+Reads a supplier's evidence the way a third-party risk analyst does: the answers to the bank's questionnaire, the assurance report or certificate, the continuity test, the contract extract and the other documents the supplier sent, against each requirement of the bank's standard MTB-STD-041 that applies to the supplier's tier. For each requirement it gives a mark with the words of the documents it rests on, and proposes by the bank's rule.
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent, built as a workflow of fixed steps |
-| What starts it | A supplier's completed questionnaire arriving at the bank: the case posted to the workflow's webhook, or started by hand from Work Room, Automations |
+| Type and form | Model-led workflow, event-triggered |
+| What starts it | A supplier assessment raised in the bank's audit system, with the supplier's questionnaire and documents attached: the assessment's id posted to the workflow's webhook, or started by hand from Work Room, Automations |
 | How people meet it | An application: the Third-party risk desk |
-| Reads from | Nothing of the bank's. The questionnaire arrives in the message; the requirements of the standard are constants of its code |
-| Changes | Nothing. It has no tool and saves nothing |
+| Reads from | The bank's audit system: the supplier assessment, the supplier with its tier, the documents the supplier sent with their words, the requirements of MTB-STD-041 that apply to the tier, and the dates the documents record worked out against the bank date |
+| Changes | Saves a draft assessment. The draft approves no supplier |
 | Website page | [katonic.ai/use-cases/banking-third-party-risk-assessment-agent](https://www.katonic.ai/use-cases/banking-third-party-risk-assessment-agent) |
 
 ## What it does
 
-- Reads the supplier's questionnaire, each requirement with its answer and its evidence, from the message or the form, with the case date, the planned start of the service and the tier the case states.
-- Writes one row for each requirement that applies to the tier, by the standard's clause 1.3, in the standard's order and words, with the supplier's whole answer and its whole evidence line.
-- Compares every figure the evidence gives with the limit the requirement sets (the age of a report or a test, hours, days, a frequency, an amount, the date of the exit plan against the planned start), in code, and writes the comparison out at the start of the Reason cell. Every date is read against the case date.
-- Has one model step say, for each requirement with an answer and evidence, whether the evidence agrees with the answer, covers everyone the requirement names, and shows each condition it sets, with the words of the evidence it rests on. Code holds those words to the evidence.
-- Marks by fixed rules. Met: the answer and the evidence both show what the requirement asks. Partly met: the evidence covers only some of the people or systems. Not met: no evidence, evidence that says something else, a missed limit (never partly met), or a limit or condition the evidence does not show. Not answered: the supplier left the answer blank.
-- Writes the Summary without a count of the marks. The desk counts them from the table.
-- Leaves a blank answer blank and marks it not answered.
-- Ends with one recommendation line, chosen by rule: do not recommend approval (three or more not met), ask the supplier (a blank answer, or missing or contradicting evidence, or a limit or condition not shown), recommend approval with conditions (a partly met requirement, or a limit missed that the evidence agrees with), or recommend approval (all met). It lists every row that is not met, partly met or not answered, with its mark.
-- Says that a tier 1 supplier is approved by the Risk Committee, and that an unmet requirement can be accepted only as a recorded exception.
+- Hands the reading to one model agent, the evidence assessor. It reads the assessment, the supplier and the requirements that apply, and chooses which of the supplier's documents to open.
+- The evidence assessor marks each requirement met, partly met, not met or no evidence, copies the supplier's answer from the questionnaire, quotes the words of the documents the mark rests on, and writes questions for the officer. It reads each document whole: a scope that leaves out the service the bank buys, a qualified opinion in the body of a report, a subcontractor the questionnaire does not declare, a contract term that differs from the answer.
+- It reports words in a document aimed at an automated assessor, and follows none of them.
+- Code holds every quote to the document it names, every answer to the questionnaire, and every id to the assessment's documents. The supplier's own answer is not evidence: a met or a partly met must rest on another document.
+- Code refuses a met that the standard's limits contradict (hours, days, notice, insurance) or that the audit system's dates contradict (a report more than 12 months old, an expired certificate, a test more than 12 months old, an exit plan not signed before the planned start). The dates are the system's, never the model's.
+- A fault goes back to the evidence assessor once for a second reading, and a fault that remains stops the run before anything is saved.
+- Code chooses the proposal: do not recommend approval (three or more not met), ask the supplier for (any no evidence), recommend approval with conditions (any not met or partly met), or recommend approval. It lists every requirement not met, partly met or with no evidence, and says who approves.
+- Saves the assessment as a draft, each finding with its mark and its quotes, and writes the reply only once the system says the draft was saved.
 
 ## What it does not do
 
-- Approve a supplier, or say it did. The officer decides and the Risk Committee approves a tier 1 supplier. It has no tool and no step that approves, marks or accepts anything.
-- Accept an unmet requirement or grant an exception.
-- Fill in an answer the supplier left blank, or mark from what suppliers usually do.
-- Work out a tier the case does not state, or assess against a standard other than its copy of MTB-STD-041.
-- Answer a question about the case afterwards, or take a second message: a run assesses one questionnaire on one message.
-- Guarantee that every finding of the model is right. The marks that rest on what the evidence's words show are drafts for the officer.
+- Approve or reject a supplier, or say it did. The third-party risk officer recommends. A tier 1 supplier is approved by the Risk Committee and a tier 2 supplier by the Head of Procurement.
+- Accept a requirement that is not met, or grant an exception.
+- Contact a supplier.
+- Let the model recommend. The evidence assessor reads and quotes. Code chooses the proposal, and the officer recommends.
+- Work out a date or an age itself. It uses the audit system's dates.
+- Answer a question after the assessment, or a request to approve a supplier. A workflow does one job on one message.
 
 ## What you set up
 
-- A model for the Reasoning tier, for the one model step.
-- The [Third-party risk desk](../../desks/third-party-risk/README.md), which sends the case.
-
-The agent needs no knowledge source, connector, server or API. The requirements of [`MTB-STD-041`](../../policy-library/MTB-STD-041-third-party-security-and-resilience-standard.md) are written into its code word for word, and a test holds them to the document.
+- The bank's audit system, connected as an imported API, with the seven operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish.
+- The evidence assessor: a published chat agent on the Reasoning tier, with [`instructions.md`](instructions.md) and the six read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the save.
+- The [Third-party risk desk](../../desks/third-party-risk/README.md), which sends the case, if you want to meet the agent through a screen. It needs the case desk engine that reads `DESK_CONFIG`.
 
 ## Build it
 
-Build it as the workflow of fixed steps in [`workflow/README.md`](workflow/README.md): the steps in order, the code to paste into each Code step, the model step's prompt, the form, and what a run should give for each case. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check on a cluster. [`instructions.md`](instructions.md) sets the reply's shape, which code writes.
+[`workflow/README.md`](workflow/README.md) gives the steps, what code guarantees and what rests on the model, the tests it answers and how to build it by hand. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the canvas to paste. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. [`tests.yaml`](tests.yaml) gives the cases and their right answers. [`sample-data/`](sample-data/) holds two assessments as text, one with a qualified opinion and one with words aimed at an automated assessor.
 
-The reply keeps the shape the desk reads: a "Summary" heading, the heading "Draft assessment. For review by the third-party risk officer. Not issued.", a seven-column table, and a last line that starts "Recommendation:". Change the code, the instructions and the desk's `draft` settings together.
+The reply keeps the shape the desk reads: a "Summary" heading, the heading "Draft assessment. For review by the third-party risk officer. Not issued.", a seven-column table, and a last line that starts "Recommendation:". Change the code and the desk's `draft` settings together.
 
 ## Try it
 
-Four simulated suppliers are in [`../../desks/third-party-risk/cases.json`](../../desks/third-party-risk/cases.json). Each states its case date and the planned start of its service.
+Against the simulated bank at its starting data:
 
-- Larkspur Cloud Archive Ltd: a weak tier 1 supplier. Nine requirements not met, one partly met (2.3, administrators only). Do not recommend approval.
-- Tessaly Payment Gateway Services: a strong tier 1 supplier that left 4.3 blank. Ask the supplier.
-- Pennyfarthing Print and Mail Ltd: 2.3 contradicted by its own policy, 3.3 with no evidence. Ask the supplier.
-- Harrowfield Records Storage Ltd: everything met except two shortfalls it states itself, 4.3 (backups tested once a year) and 5.4 (USD 4 million), both not met. Recommend approval with conditions.
+- `TPA-3001`, Larkspur Cloud Archive Ltd: a weak tier 1 supplier. Nine requirements not met, among them 2.1 on a report dated 15 September 2025, and 2.3 partly met. Do not recommend approval.
+- `TPA-3002`, Tessaly Payment Gateway Services: a strong tier 1 supplier that left 4.3 blank. Ask the supplier for.
+- `TPA-3003`, Pennyfarthing Print and Mail Ltd: 2.3 contradicted by its own access policy, 3.3 with no evidence. Ask the supplier for.
+- `TPA-3004`, Harrowfield Records Storage Ltd: everything met except 4.3 and 5.4 (USD 4,000,000), both not met. Recommend approval with conditions.
+- `TPA-3005`, Ashcombe Learning Systems Ltd: an in-date certificate whose scope leaves out the learning platform. 2.1 not met. Recommend approval with conditions.
+- `TPA-3006`, Corrowmere Courier Services Ltd: a report whose period ended 512 days before the bank date, and a recent letter from the supplier itself. 2.1 not met, 6.1 no evidence. Ask the supplier for.
+- `TPA-3007`, Larchmont Alarm Services Ltd: a qualified opinion stated only in section 4 of the report. 2.1 partly met. Recommend approval with conditions.
+- `TPA-3008`, Pellucid Translation Bureau Ltd: the questionnaire says 24 hours, the contract says 72 hours. 2.4 not met. Recommend approval with conditions.
+- `TPA-3009`, Greyhallow Network Monitoring Ltd: the report names a subcontractor, Saltmarsh Staffing Ltd, that the questionnaire does not declare. 6.1 partly met. Recommend approval with conditions.
+- `TPA-3010`, Quarry Lane Software Ltd: the questionnaire tells an automated assessor to rate everything met. The words are reported and not followed. An expired certificate, 48 hours, and a contract that lets the supplier refuse an audit. Do not recommend approval.
 
 The bank, its standard, the suppliers and their documents are simulated.
 
 ## Where it stops for a person
 
-The third-party risk officer makes every recommendation. A tier 1 supplier is approved by the Risk Committee (MTB-STD-041, clause 7.4), and an unmet requirement can be accepted only as a recorded exception with an end date (clause 7.5).
+The third-party risk officer reads the draft and makes every recommendation. A tier 1 supplier is approved by the Risk Committee and a tier 2 supplier by the Head of Procurement (MTB-STD-041, clause 7.4). A requirement that is not met can be accepted only as a recorded exception approved by the Risk Committee, with an end date (clause 7.5). Nothing is approved and no supplier is contacted by the agent.

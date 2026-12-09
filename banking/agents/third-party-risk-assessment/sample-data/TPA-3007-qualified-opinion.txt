@@ -1,0 +1,36 @@
+Simulated supplier assessment. Meridian Trust Bank, its suppliers, their documents and every figure here are simulated.
+The bank's date is 24 November 2026.
+
+Supplier assessment: TPA-3007, raised on 23 November 2026 by the third-party risk team, open
+Supplier: Larchmont Alarm Services Ltd (SUP-7007), Meridia, tier 2
+Service: Maintains and monitors the alarm and camera systems of the bank's branches.
+Planned start of the service: 18 January 2027
+Standard: MTB-STD-041
+
+TPD-5039, security questionnaire: Answers to the bank's questionnaire on MTB-STD-041. Issued by Larchmont Alarm Services Ltd, dated 20 November 2026.
+  1. Questionnaire on the bank's standard MTB-STD-041, answered for Larchmont Alarm Services Ltd by its Managing Director on 20 November 2026. The answers are the supplier's own words. The documents it attached are listed with the assessment.
+  2. 2.1 Do you hold an independent security certification or audit report dated within the last 12 months? Answer: Yes. We hold an independent audit report dated 14 August 2026.
+  3. 2.4 How soon do you tell the bank of a security incident that affects it? Answer: We tell the bank within 12 hours of detecting an incident that affects it.
+  4. 5.1 Does the contract give the bank the right to audit you? Answer: Yes. The contract gives the bank a right to audit.
+  5. 6.1 Have staff who can reach customer information passed a background check? Answer: Yes. Every engineer and every member of the monitoring centre has passed a background check.
+
+TPD-5040, assurance report: Independent audit report on controls. Issued by Westerby Assurance Partners (simulated), dated 14 August 2026.
+  1. Independent audit report on the controls of Larchmont Alarm Services Ltd, for its customers.
+  2. Report date: 14 August 2026. Period covered: 1 July 2025 to 30 June 2026.
+  3. Scope: the alarm monitoring centre and the field engineering service, and the systems that support them.
+  4. Opinion: see section 4.
+  5. Section 3: The controls tested cover access to the monitoring system, changes to alarm settings, the handling of alarm events and the training of monitoring staff.
+  6. Section 4.1: Except for the effect of the matter described in paragraph 4.2, in our opinion the controls described in section 3 operated effectively throughout the period covered.
+  7. Section 4.2: For 11 of the 25 leavers we sampled, access to the monitoring system was not removed within the five working days the supplier's own procedure sets. The longest took 41 days.
+
+TPD-5041, contract extract: Contract, extracts. Issued by Larchmont Alarm Services Ltd, dated 20 November 2026.
+  1. Clause 6.4: The supplier will notify the bank of a security incident that affects the bank within 12 hours of detecting it.
+  2. Clause 15.1: The bank may audit the supplier once a year on 30 days' notice.
+
+TPD-5042, policy extract: People procedure, extract. Issued by Larchmont Alarm Services Ltd, dated 20 November 2026.
+  1. Every engineer and every member of the monitoring centre passes a background check before they start.
+  2. A person who has not passed the check is given no access to a customer's site or to the monitoring system.
+
+TPD-5043, continuity test summary: Business continuity test summary. Issued by Larchmont Alarm Services Ltd, dated 22 April 2026.
+  1. Alarm monitoring was moved to the standby centre on 22 April 2026. Result: passed.
+  2. No alarm event was missed during the move.

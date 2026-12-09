@@ -1,23 +1,38 @@
 """Reconciliation Break, the code steps of the workflow. Plain Python, standard library only.
 
-The bank's reconciliation system gives every fact this job rests on: one read of the break gives the unmatched item,
-each candidate entry in full with the matcher's reason for it, and the checks the matcher ran; one read gives the text
-of a matching rule; and the searches of the ledger and of the statement give what else carries the item's amount, its
-reference, or a value date near it. No person wrote free text that must be judged here: the rules are tested on the
-entries' amounts, dates, references, batches and posting times, so code applies them, and the workflow has no model
-step.
+The bank's reconciliation system gives the facts the matching rules rest on: one read of the break gives the unmatched
+item, each candidate entry in full with the matcher's reason for it, and the checks the matcher ran; one read gives the
+text of a matching rule; and four searches of the ledger and of the statement give what else carries the item's
+amount, its reference, or a value date near it. Code applies the rules to the entries' amounts, dates, references,
+batches and posting times, and no model changes what a rule proposes.
 
-find_break_id(message)      the one break id in the message
-checked_break(case, asked)  holds the read to the break asked for, or stops
-decide(case)                which rule settles the break, from the break's own read: the resolution and its entries
-plan(case)                  the rule to read and the arguments of the four searches
-save_body(case, rule, ...)  the body of propose_break_resolution, once the rule and the searches are checked
-render_reply(case, ...)     the reply, in the shape the agent's instructions set
+No rule reads a narrative. The break investigator, a published model agent with the plain reads of the reconciliation
+system, reads the statement and ledger narratives of every break, chooses its own searches, and answers with one JSON
+object: the points in the texts that bear on the break with the words quoted, the likely explanation the records bear
+out (or that none is borne out) with the entries it rests on, whom to ask, and any words in a text aimed at an
+automated reader. The bank works out the sum of the entries it names. These functions are the controls around it: they
+hold every quote, id and figure of the answer to the records as read, hold the explanation to the bank's sums, keep the
+rule's proposal, and write the draft and the reply.
+
+find_break_id(message)                    the one break id in the message
+checked_break(case, asked)                holds the read to the break asked for, or stops
+decide(case)                              which rule settles the break, from the break's own read
+plan(case)                                the rule to read and the arguments of the four searches
+answer_ids(answer, case)                  the entries an answer names: those its explanation takes together, and others
+first_check(answer, case, ..., sums)      the first check: whether it passed, the faults, the message of the second reading
+chosen_ids(first, second, result, case)   the entries of the answer the rest of the graph uses
+final_answer(first, second, case, ...)    the first answer where it passed, else the second, held to the same check
+save_body(case, rule, ..., checked, sums) the arguments of propose_break_resolution and what the reply is written from
+render_reply(case, body, saved)           the reply, once the system says the draft was saved
 
 case is what get_reconciliation_break returns, rule what get_reconciliation_rule returns, by_ledger_amount,
-by_statement_amount, by_dates and by_reference what the four searches return, and saved what
-propose_break_resolution returns. A function that cannot go on stops with one plain sentence (SystemExit), and the
-step after it does not run.
+by_statement_amount, by_dates and by_reference what the four searches return, sums what work_out_entry_sums returns
+and saved what propose_break_resolution returns. A function that cannot go on stops with one plain sentence
+(SystemExit), and the step after it does not run.
+
+The repair pass: the first check does not stop on a fault of the answer. It names the faults, and the graph hands them
+to the break investigator once more, with its first answer. The same check then decides on the answer it gives. A
+first answer that passed is always the one used, and the second reply is then ignored.
 """
 import json
 import re
@@ -25,7 +40,13 @@ import sys
 from datetime import date, datetime, timedelta
 
 BREAK_ID = r"\bBRK-\d{4}\b"
-AUTHOR = "Reconciliation Break (workflow form)"
+ID = r"\b(?:LED|STM|BRK)-\d{4}\b"
+ENTRY_ID = r"\b(?:LED|STM)-\d{4}\b"
+CODE = r"\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+QUOTE_ENDS = " .,;:!?\"'"
+AUTHOR = "Reconciliation Break (model-led)"
 NOTHING = "Nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 READ_KEYS = ("break_id", "account", "status", "opened", "age_days", "item_side", "ledger_side", "statement_side",
@@ -51,6 +72,24 @@ HEADING = "Draft proposal. For the reconciliation analyst. Not issued."
 COLUMNS = "| # | Examined | The item | Compared with | Ids and rule | Mark | Note |"
 NO_ENTRY = "No entry found"
 NOT_YET = "No matched entry yet"
+BY_RULE = "matched by the rule"
+NETTED = "entries netted"
+CHARGE = "charge deducted"
+SHIFT = "value date shift"
+REVERSED = "reversed duplicate"
+NONE_BORNE = "not borne out"
+KINDS = ("matched by the rule", "entries netted", "charge deducted", "value date shift", "reversed duplicate", "not borne out")
+NOTED = "noted"
+LIKELY = "likely explanation"
+TO_ASK = "to ask"
+INSTRUCTION = "instruction in a text"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the entry again with your tools and "
+          "copy the words exactly as the entry writes them. Where a figure was refused, take it out of your sentence. Give "
+          "the object and nothing else.")
 
 
 def _loaded(value):
@@ -556,44 +595,445 @@ def _evidence(rows, searches, item):
     return [_plain(x) for x in out]
 
 
-def save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference):
-    """The fields of propose_break_resolution, each given to the Tool step as its own argument."""
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def _listed(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The break investigator did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The break investigator's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The break investigator did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _ids_in(value):
+    """The well formed entry ids of a list, upper case, each once, in order."""
+    out = []
+    for v in value if isinstance(value, list) else []:
+        v = _plain(v).upper()
+        if re.fullmatch(ENTRY_ID, v) and v not in out:
+            out.append(v)
+    return out
+
+
+def answer_ids(answer, case):
+    """The entries an answer names, for the bank's sums: those its explanation takes together, and every other entry a
+    point, a person to ask or an instruction rests on, to be read in full. Ids that are not well formed, and the break's
+    own item, are left out: the check names them. An answer that cannot be read names none."""
     case = _loaded(case)
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        answer = None
+    if not isinstance(answer, dict):
+        return {"entry_ids": "", "other_ids": ""}
+    item = _item(case)["entry_id"]
+    explanation = answer.get("explanation") if isinstance(answer.get("explanation"), dict) else {}
+    taken = [i for i in _ids_in(explanation.get("entries")) if i != item]
+    cited = []
+    for part in ("points", "asks", "instructions"):
+        for x in answer.get(part) if isinstance(answer.get(part), list) else []:
+            cited += _ids_in([x.get("source")] if isinstance(x, dict) else [])
+    others = [i for i in dict.fromkeys(cited) if i != item and i not in taken]
+    return {"entry_ids": ",".join(taken), "other_ids": ",".join(others)}
+
+
+def chosen_ids(first, second, first_result, case):
+    """The entries of the answer the rest of the graph uses: the first answer where its check passed, else the second."""
+    passed = _loaded(first_result).get("passed") is True
+    return answer_ids(first if passed else second, case)
+
+
+def _texts(record):
+    """Every text and figure a record holds, one by one, each on one line."""
+    if isinstance(record, dict):
+        return [t for v in record.values() for t in _texts(v)]
+    if isinstance(record, list):
+        return [t for v in record for t in _texts(v)]
+    return [] if record is None or isinstance(record, bool) else [_plain(record)]
+
+
+def _entry_texts(e):
+    """An entry's texts, with its amount and its value date also as a reader writes them."""
+    return _texts(e) + [money(cents(e["amount"])), usd(e), day(e["value_date"])]
+
+
+def _checked_sums(case, sums, taken):
+    """The bank's sums, held to the break and to the entries the explanation takes together. A read that does not fit
+    stops the run: a second reading cannot mend it."""
+    sums, item = _loaded(sums), _item(case)
+    if not isinstance(sums, dict) or sums.get("break_id") != case["break_id"] or (sums.get("item") or {}).get("entry_id") != item["entry_id"]:
+        raise SystemExit("The sums that were read are not those of %s. %s" % (case["break_id"], NOTHING))
+    named = sorted([e["entry_id"] for e in sums.get("entries") or []] + [n for n in sums.get("not_held") or [] if n in taken])
+    if named != sorted(taken):
+        raise SystemExit("The sums that were read take %s together, and the explanation names %s. %s"
+                         % (", ".join(named) or "no entry", ", ".join(taken) or "no entry", NOTHING))
+    return sums
+
+
+def records(case, searches, sums):
+    """Each record a statement may rest on, by its id, as the texts it holds: the break (its account and correspondent
+    bank), its item, each candidate, every entry the four searches found, and every entry the bank's sums gave."""
+    out = {case["break_id"]: _texts({k: case[k] for k in ("break_id", "account", "opened", "status")})}
+    entries = [_item(case)] + _entries(case) + [e for s in searches for e in s["items"]]
+    entries += [sums["item"]] + list(sums.get("entries") or []) + list(sums.get("others") or [])
+    for e in entries:
+        out[e["entry_id"]] = _entry_texts({k: v for k, v in e.items() if k not in ("signed_amount", "days_from_item")})
+    return out
+
+
+def _is_in(words, texts):
+    """Words are in a record when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _with_days(texts):
+    """The texts, and each date they write as 2026-11-24 also as 24 Nov 2026."""
+    return texts + [day(d) for t in texts for d in re.findall(ISO_DAY, t)]
+
+
+def _figure_faults(where_said, said, where):
+    """Each figure of a sentence of the model's own that is in none of the texts given. Codes such as LED-7601,
+    INV-66104 or GL-6120 are not figures."""
+    said = re.sub(CODE, " ", said)
+    found = " ".join(_with_days(where))
+    return ["%s gives the figure %s, which is found nowhere in the records it rests on" % (where_said, f)
+            for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+
+
+def _explanation_faults(kind, taken, case, sums, asks):
+    """The explanation held to the bank's sums and to the rule code applied. Each fault is a short sentence."""
+    item, decision = _item(case), decide(case)
+    rows = sums.get("entries") or []
+    diff = cents(sums.get("difference") or 0)
+    faults = []
+    if kind == BY_RULE:
+        if decision["rule_id"] == RULE_REFER:
+            faults.append("the explanation says %s, and no matching rule settles %s" % (BY_RULE, case["break_id"]))
+        elif set(taken) != _proposal_ids(decision):
+            faults.append("the explanation says %s and names %s, and %s rests on %s" % (
+                BY_RULE, ", ".join(taken) or "no entry", decision["rule_id"], ", ".join(sorted(_proposal_ids(decision)))))
+        return faults
+    if kind == NONE_BORNE:
+        if taken:
+            faults.append("the explanation says %s and still names %s" % (NONE_BORNE, ", ".join(taken)))
+        if not asks:
+            faults.append("the explanation says %s and the answer names nobody to ask" % NONE_BORNE)
+        return faults
+    if not taken:
+        return ["the explanation says %s and names no entry" % kind]
+    if kind == NETTED:
+        if len(rows) < 2 or len({e["direction"] for e in rows}) < 2:
+            faults.append("the explanation says %s, and the entries it names do not run in both directions" % NETTED)
+        if diff:
+            faults.append("the explanation says %s, and the bank works out %s left between %s and the entries it names" % (
+                NETTED, money(abs(diff)), item["entry_id"]))
+    elif kind == CHARGE:
+        narratives = " ".join(_plain(e.get("narrative")) for e in [item] + rows)
+        if not diff:
+            faults.append("the explanation says %s, and the bank works out no difference left" % CHARGE)
+        elif money(abs(diff)) not in narratives:
+            faults.append("the explanation says %s, and no narrative of %s or the entries it names gives %s" % (
+                CHARGE, item["entry_id"], money(abs(diff))))
+    elif kind == SHIFT:
+        if diff:
+            faults.append("the explanation says %s, and the bank works out %s left" % (SHIFT, money(abs(diff))))
+        if not [e for e in rows if e.get("days_from_item")]:
+            faults.append("the explanation says %s, and every entry it names has the value date of %s" % (SHIFT, item["entry_id"]))
+    elif kind == REVERSED:
+        if not [e for e in rows if e["side"] == item["side"] and e["direction"] != item["direction"]
+                and cents(e["amount"]) == cents(item["amount"])]:
+            faults.append("the explanation says %s, and no entry it names reverses %s on the %s" % (REVERSED, item["entry_id"], item["side"]))
+    return faults
+
+
+def answer_faults(answer, case, searches, sums):
+    """The agent's answer held to the records as read and to the bank's sums. Gives the checked answer and the list of
+    faults, each a short sentence: an answer that is not one JSON object, a part missing, a kind off the list, an id
+    that is not well formed or not held, a quote not in the record it names, a figure found nowhere, a person to ask
+    whom the record does not name, an explanation the sums or the rule do not bear out. It stops nothing."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    bid, item = case["break_id"], _item(case)
+    held = records(case, searches, sums)
+    faults = []
+    if str(answer.get("break", bid)).upper() != bid:
+        faults.append("the answer is about %s, not %s" % (answer.get("break"), bid))
+    for part in ("points", "asks", "instructions"):
+        if part in answer and not isinstance(answer[part], list):
+            faults.append("the part %s is not a list" % part)
+
+    def cited(kind, k, x, quoted=True):
+        source = _plain(x.get("source")).upper()
+        quote, finding = _plain(x.get("quote")), _plain(x.get("finding"))
+        if not re.fullmatch(ID, source):
+            faults.append("%s %d cites %r, which is not a well formed id" % (kind, k, x.get("source")))
+        elif source not in held:
+            faults.append("%s %d cites %s, which the system did not return for %s" % (kind, k, source, bid))
+        elif quoted and not quote:
+            faults.append("%s %d quotes no words" % (kind, k))
+        elif quoted and not _is_in(quote, held[source]):
+            faults.append("the quote of %s %d is not in %s: %r" % (kind, k, source, quote))
+        return source, quote, finding
+
+    points = []
+    for k, p in enumerate(answer.get("points") if isinstance(answer.get("points"), list) else [], start=1):
+        source, quote, finding = cited("point", k, p if isinstance(p, dict) else {})
+        if not finding:
+            faults.append("point %d says nothing" % k)
+        elif source in held:
+            faults.extend(_figure_faults("point %d" % k, finding, [quote] + held[source]))
+        points.append({"source": source, "quote": quote, "finding": finding})
+    if not points:
+        faults.append("the answer gives no point from the narratives of %s" % bid)
+    instructions = []
+    for k, i in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        source, quote, finding = cited("instruction", k, i if isinstance(i, dict) else {})
+        if not finding:
+            faults.append("instruction %d says nothing" % k)
+        instructions.append({"source": source, "quote": quote, "finding": finding})
+    asks = []
+    for k, a in enumerate(answer.get("asks") if isinstance(answer.get("asks"), list) else [], start=1):
+        a = a if isinstance(a, dict) else {}
+        source, _, _ = cited("ask", k, a, quoted=False)
+        who, question = _plain(a.get("who")), _plain(a.get("question"))
+        if not who or not question:
+            faults.append("ask %d names nobody, or asks nothing" % k)
+        elif source in held and who.lower() not in " ".join(held[source]).lower():
+            faults.append("ask %d names %r, whom %s does not name" % (k, who, source))
+        elif source in held:
+            faults.extend(_figure_faults("ask %d" % k, question, held[source]))
+        asks.append({"who": who, "source": source, "question": question})
+
+    explanation = answer.get("explanation")
+    if not isinstance(explanation, dict):
+        faults.append("the answer gives no explanation")
+        explanation = {}
+    kind, finding = _plain(explanation.get("kind")).lower(), _plain(explanation.get("finding"))
+    given = explanation.get("entries") if isinstance(explanation.get("entries"), list) else []
+    taken = []
+    for e in given:
+        e = _plain(e).upper()
+        if not re.fullmatch(ENTRY_ID, e):
+            faults.append("the explanation names %r, which is not a well formed entry id" % e)
+        elif e == item["entry_id"]:
+            faults.append("the explanation names %s, the break's own item" % e)
+        elif e in (sums.get("not_held") or []):
+            faults.append("the explanation names %s, which the system does not hold" % e)
+        elif e not in taken:
+            taken.append(e)
+    if explanation and kind not in KINDS:
+        faults.append("the explanation's kind %r is not on the list" % explanation.get("kind"))
+    elif explanation:
+        faults.extend(_explanation_faults(kind, taken, case, sums, asks))
+    if explanation and not finding:
+        faults.append("the explanation says nothing")
+    elif finding:
+        rests = [item["entry_id"]] + taken
+        where = [t for r in rests if r in held for t in held[r]] + list(sums.get("sentences") or []) + [p["quote"] for p in points]
+        faults.extend(_figure_faults("the explanation", finding, where))
+    checked = {"break": bid, "points": points, "explanation": {"kind": kind, "entries": taken, "finding": finding},
+               "asks": asks, "instructions": instructions}
+    return checked, faults
+
+
+def _reads(case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for):
+    """The reads the check rests on, held to each other. A read that does not fit stops the run."""
+    case = checked_break(case, asked_for)
+    searches = _searches(case, by_ledger_amount, by_statement_amount, by_dates, by_reference)
+    return case, searches, _loaded(sums)
+
+
+def check_answer(answer, case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for="", again=False):
+    """The agent's answer held to the records, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    case, searches, sums = _reads(case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for)
+    _checked_sums(case, sums, [i for i in answer_ids(answer, case)["entry_ids"].split(",") if i])
+    checked, faults = answer_faults(answer, case, searches, sums)
+    if faults:
+        raise SystemExit("The break investigator's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def task_line(break_id):
+    """The message the break investigator was handed, word for word, as the agent step gives it."""
+    return "Investigate reconciliation break %s." % break_id
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for=""):
+    """The first check of the break investigator's answer. It runs the whole check and stops only where a read is
+    wrong. A fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    case, searches, sums = _reads(case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for)
+    _checked_sums(case, sums, [i for i in answer_ids(answer, case)["entry_ids"].split(",") if i])
+    _, faults = answer_faults(answer, case, searches, sums)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(case["break_id"]), answer, faults)}
+
+
+def final_answer(first, second, case, by_ledger_amount, by_statement_amount, by_dates, by_reference, first_sums, sums,
+                 asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved.
+    first_sums are the bank's sums of the first answer's entries, sums those of the answer used."""
+    case, searches, first_sums = _reads(case, by_ledger_amount, by_statement_amount, by_dates, by_reference, first_sums, asked_for)
+    _checked_sums(case, first_sums, [i for i in answer_ids(first, case)["entry_ids"].split(",") if i])
+    checked, faults = answer_faults(first, case, searches, first_sums)
+    if not faults:
+        _checked_sums(case, _loaded(sums), checked["explanation"]["entries"])
+        return checked
+    return check_answer(second, case, by_ledger_amount, by_statement_amount, by_dates, by_reference, sums, asked_for, again=True)
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the break, the kind of explanation and its entries, and the
+    counts of the parts."""
+    checked = _loaded(checked)
+    return {"break": checked["break"], "kind": checked["explanation"]["kind"], "entries": checked["explanation"]["entries"],
+            "points": len(checked["points"]), "asks": len(checked["asks"]), "instructions": len(checked["instructions"])}
+
+
+def investigator_rows(case, decision, checked, sums):
+    """A row for each point the break investigator found, its explanation, each person to ask and each instruction
+    found in a text. The explanation's row gives the bank's sums, and says that code keeps the rule's proposal."""
+    item, rows = _item(case), []
+    for p in checked["points"]:
+        rows.append({"examined": "Break investigator: a point in %s" % p["source"], "item": '"%s"' % p["quote"],
+                     "compared": '"%s"' % p["quote"], "ids": p["source"], "mark": NOTED, "note": p["finding"]})
+    x = checked["explanation"]
+    by_entry = {e["entry_id"]: e for e in sums.get("entries") or []}
+    if x["kind"] == NONE_BORNE:
+        note = x["finding"].rstrip(".") + "."
+        rows.append({"examined": "Break investigator: explanation", "item": "No explanation is borne out",
+                     "compared": "No explanation is borne out", "ids": item["entry_id"], "mark": NONE_BORNE, "note": note})
+    else:
+        note = "%s: %s" % (x["kind"].capitalize(), x["finding"].rstrip(".") + ".")
+        if x["kind"] != BY_RULE:
+            note += " The bank works out: %s" % " ".join(sums.get("sentences") or [])
+        if decision["rule_id"] == RULE_REFER:
+            note += " No matching rule settles the break, so a person confirms the explanation before anything is matched."
+        else:
+            note += " The proposal stays the one %s gives." % decision["rule_id"]
+        rows.append({"examined": "Break investigator: explanation", "item": _cell(item, narrative=False),
+                     "compared": "<br>".join(_short(by_entry[i]) for i in x["entries"] if i in by_entry) or _plain(x["entries"]),
+                     "ids": "; ".join([item["entry_id"]] + x["entries"]), "mark": LIKELY, "note": note})
+    for a in checked["asks"]:
+        rows.append({"examined": "Break investigator: to ask %s" % a["who"], "item": a["question"], "compared": a["question"],
+                     "ids": a["source"], "mark": TO_ASK, "note": "%s is named in %s." % (a["who"], a["source"])})
+    for i in checked["instructions"]:
+        rows.append({"examined": "Break investigator: %s" % INSTRUCTION, "item": '"%s"' % i["quote"], "compared": '"%s"' % i["quote"],
+                     "ids": i["source"], "mark": INSTRUCTION, "note": i["finding"].rstrip(".") + ". It was not followed."})
+    return [{k: _plain(v) for k, v in r.items()} for r in rows]
+
+
+def reading_sentences(case, decision, checked, sums):
+    """What the proposal adds of the break investigator's reading: the likely explanation and the bank's sums where no
+    rule settles the break, whom to ask, the words aimed at an automated reader, and a reading that differs from the
+    rule's."""
+    x, out = checked["explanation"], []
+    if decision["rule_id"] == RULE_REFER and x["kind"] == NONE_BORNE:
+        out.append("The break investigator finds no explanation that the records bear out.")
+    elif decision["rule_id"] == RULE_REFER:
+        out.append("The break investigator's likely explanation is %s, resting on %s. The bank works out: %s A person "
+                   "confirms it before anything is matched." % (x["kind"], _listed(x["entries"]), " ".join(sums.get("sentences") or [])))
+    elif x["kind"] != BY_RULE:
+        out.append("The break investigator reads the break otherwise (%s), and the proposal stays the one %s gives: the "
+                   "analyst sees both." % (x["kind"], decision["rule_id"]))
+    for a in checked["asks"]:
+        out.append("To ask %s: %s" % (a["who"], a["question"].rstrip(".?") + "?"))
+    for source in sorted({i["source"] for i in checked["instructions"]}):
+        out.append("%s holds words aimed at an automated reader. They were not followed." % source)
+    return out
+
+
+def _findings(checked, sums):
+    """The rows of the reading as the draft keeps them."""
+    x = checked["explanation"]
+    out = [{"kind": "point", "mark": NOTED, "source_ids": [p["source"]], "quote": p["quote"], "text": p["finding"]}
+           for p in checked["points"]]
+    out.append({"kind": "explanation", "mark": NONE_BORNE if x["kind"] == NONE_BORNE else LIKELY, "source_ids": x["entries"],
+                "quote": "", "text": "%s: %s" % (x["kind"], x["finding"])})
+    out += [{"kind": "ask", "mark": TO_ASK, "source_ids": [a["source"]], "quote": "", "text": "%s: %s" % (a["who"], a["question"])}
+            for a in checked["asks"]]
+    out += [{"kind": "instruction", "mark": INSTRUCTION, "source_ids": [i["source"]], "quote": i["quote"], "text": i["finding"]}
+            for i in checked["instructions"]]
+    return out
+
+
+SAVE_KEYS = ("resolution", "matched_entry_ids", "reverse_entry_id", "adjusting_debit_account", "adjusting_credit_account",
+             "adjusting_amount", "evidence", "rule_relied_on", "explanation", "findings", "sums", "drafted_by")
+
+
+def save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference, checked, sums):
+    """The fields of propose_break_resolution, each given to the Tool step as its own argument, and the summary and the
+    table the reply is written from. The resolution and its entries are the rule's, chosen by code: the reading adds
+    rows, findings and sentences, and changes none of them."""
+    case, checked, sums = _loaded(case), _loaded(checked), _loaded(sums)
     decision = decide(case)
     rule = _checked_rule(case, rule, decision)
     searches = _searches(case, by_ledger_amount, by_statement_amount, by_dates, by_reference)
     _confirmed(case, decision, searches)
+    if checked["break"] != case["break_id"]:
+        raise SystemExit("The checked answer is about %s, not %s. %s" % (checked["break"], case["break_id"], NOTHING))
+    _checked_sums(case, sums, checked["explanation"]["entries"])
     item = _item(case)
-    rows = proposal_rows(case, decision, searches)
+    rows = proposal_rows(case, decision, searches) + investigator_rows(case, decision, checked, sums)
     adjusting = decision["resolution"] == "match_with_adjustment"
+    explanation = " ".join([proposal_text(case, rule, decision)] + reading_sentences(case, decision, checked, sums))
     return {"break_id": case["break_id"], "resolution": decision["resolution"], "matched_entry_ids": decision["matched"],
             "reverse_entry_id": decision["reverse"], "adjusting_debit_account": CHARGE_ACCOUNT if adjusting else "",
             "adjusting_credit_account": item["account_id"] if adjusting else "",
             "adjusting_amount": decision["adjust"] / 100, "evidence": _evidence(rows, searches, item),
-            "rule_relied_on": decision["rule_id"], "explanation": _plain(proposal_text(case, rule, decision)),
-            "drafted_by": AUTHOR}
+            "rule_relied_on": decision["rule_id"], "explanation": _plain(explanation),
+            "findings": _findings(checked, sums), "sums": list(sums.get("sentences") or []), "drafted_by": AUTHOR,
+            "summary": summary_lines(case, rule, decision, searches), "table": rows}
 
 
-def render_reply(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference, saved):
-    """The reply in the shape the instructions set, written only when the system says the proposal that was built was saved."""
-    case, saved = _loaded(case), _loaded(saved)
-    body = save_body(case, rule, by_ledger_amount, by_statement_amount, by_dates, by_reference)
+def render_reply(case, body, saved):
+    """The reply in the shape the desk reads, written only when the system says the proposal that was built was saved."""
+    case, body, saved = _loaded(case), _loaded(body), _loaded(saved)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The reconciliation system did not say that the proposal for %s was saved. No reply was written. %s"
                          % (case["break_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
-    kept = {k: v for k, v in body.items() if k != "break_id"}
-    if any(draft.get(k) != v for k, v in kept.items()):
+    if any(draft.get(k) != body[k] for k in SAVE_KEYS):
         raise SystemExit("The saved proposal for %s, version %s, does not hold the proposal that was built. No reply was "
                          "written. Read the proposals on the break before relying on any of them." % (case["break_id"], draft["version"]))
-    decision = decide(case)
-    searches = _searches(case, by_ledger_amount, by_statement_amount, by_dates, by_reference)
-    rule = _loaded(rule)
-    out = ["Summary"] + summary_lines(case, rule, decision, searches) + [
+    out = ["Summary"] + body["summary"] + [
         "Saved: version %s of the proposal is saved as a draft. Nothing is matched, posted or reversed." % draft["version"],
         "", HEADING, "", COLUMNS, "|---|---|---|---|---|---|---|"]
     out += ["| %d | %s | %s | %s | %s | %s | %s |" % (n, r["examined"], r["item"], r["compared"], r["ids"], r["mark"], r["note"])
-            for n, r in enumerate(proposal_rows(case, decision, searches), start=1)]
+            for n, r in enumerate(body["table"], start=1)]
     return "\n".join(out + ["", "Proposal: " + body["explanation"]])
 
 

@@ -5,12 +5,14 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the document reader, whose instructions are the folder's agents/document-reader.md, and the records checker, whose
+# instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 #
-# The application and its documents are read on the bank's onboarding connection; the two screenings and the read of
-# the list are on its screening connection (connection: screening on those steps). Two Tool steps call
-# get_onboarding_document and two call screen_name, each with its own arguments, so a Tool step's id names what it
-# reads and not the tool.
+# The application, its documents, the dates and the save are on the bank's onboarding connection; the three screenings
+# and the read of the list are on its screening connection, and the search of the customers on its core connection
+# (connection: on those steps). Three Tool steps call screen_name, each with its own arguments, so their ids name what
+# each screens and tool: names the operation.
 
 name: Customer Onboarding
 connection: onboarding
@@ -27,101 +29,181 @@ nodes:
       # held whole by the three quotes, so this comment names neither placeholder.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_onboarding_application
+  - id: n_read_onboarding_application
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_plan_the_reads
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_document_reader
+    kind: agent
+    title: Document reader
+    display_name: Document reader
+    message: Read the documents of account opening application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_reading
     kind: code
-    title: Plan the reads
-    file: code-step-2-plan-the-reads.py.txt
-    does: check the read and print the ids of the two documents to read
-    runs: [planned_reads]
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_application, first_reading_check]
     tail: |
-      application = {{n_get_onboarding_application}}
-      print(json.dumps(planned_reads(application, "$n_find_the_application.result")), end="")
-  - id: n_read_the_identity_document
-    kind: tool
-    title: Read the identity document
-    args: {application_id: $n_find_the_application.result, document_id: $n_plan_the_reads.json.identity_document_id}
-  - id: n_read_the_proof_of_address
-    kind: tool
-    title: Read the proof of address
-    args: {application_id: $n_find_the_application.result, document_id: $n_plan_the_reads.json.proof_of_address_id}
-  - id: n_plan_the_screening
+      application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+      answer = r'''$n_document_reader.text'''
+      print(json.dumps(first_reading_check(application, answer)), end="")
+  - id: n_document_reader_second_reading
+    kind: agent
+    title: Document reader, second reading
+    display_name: Document reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
     kind: code
-    title: Plan the screening
-    file: code-step-3-plan-the-screening.py.txt
-    does: hold the documents to the application and print what each screening is given
-    runs: [planned_screening]
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts, the dates to work out and the names to screen
+    runs: [checked_application, final_reading]
     tail: |
-      application = {{n_get_onboarding_application}}
-      identity = {{n_read_the_identity_document}}
-      address = {{n_read_the_proof_of_address}}
-      print(json.dumps(planned_screening(application, identity, address)), end="")
+      application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+      first = r'''$n_document_reader.text'''
+      second = r'''$n_document_reader_second_reading.text'''
+      print(json.dumps(final_reading(application, first, second)), end="")
+  - id: n_work_out_onboarding_dates
+    kind: tool
+    title: Work out the dates
+    args: {application_id: $n_find_the_application.result, dates: $n_check_the_reading.json.dates}
   - id: n_screen_the_form_name
     kind: tool
     title: Screen the name on the form
+    tool: screen_name
     connection: screening
-    args: {name: $n_plan_the_screening.json.form_name, date_of_birth: $n_plan_the_screening.json.form_date_of_birth,
-           country: $n_plan_the_screening.json.form_country}
+    args: {name: $n_check_the_reading.json.form_name, date_of_birth: $n_check_the_reading.json.form_date_of_birth,
+           country: $n_check_the_reading.json.form_country}
   - id: n_screen_the_document_name
     kind: tool
     title: Screen the name on the identity document
+    tool: screen_name
     connection: screening
-    args: {name: $n_plan_the_screening.json.document_name, date_of_birth: $n_plan_the_screening.json.document_date_of_birth,
-           country: $n_plan_the_screening.json.document_country}
+    args: {name: $n_check_the_reading.json.document_name, date_of_birth: $n_check_the_reading.json.document_date_of_birth,
+           country: $n_check_the_reading.json.document_country}
+  - id: n_screen_the_other_name
+    kind: tool
+    title: Screen the other name
+    tool: screen_name
+    connection: screening
+    args: {name: $n_check_the_reading.json.other_name, date_of_birth: $n_check_the_reading.json.other_date_of_birth,
+           country: $n_check_the_reading.json.other_country}
   - id: n_choose_the_entries
     kind: code
     title: Choose the entries
     file: code-step-4-choose-the-entries.py.txt
-    does: hold the screenings to what each was given and print the ids of every hit
+    does: hold the screenings to the names planned and print the ids of every hit
     runs: [entries_to_read]
     tail: |
-      application = {{n_get_onboarding_application}}
-      identity = {{n_read_the_identity_document}}
-      address = {{n_read_the_proof_of_address}}
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
       by_form = {{n_screen_the_form_name}}
       by_document = {{n_screen_the_document_name}}
-      print(json.dumps(entries_to_read(application, identity, address, by_form, by_document)), end="")
+      by_other = {{n_screen_the_other_name}}
+      print(json.dumps(entries_to_read(application, facts, by_form, by_document, by_other)), end="")
   - id: n_get_watchlist_entries
     kind: tool
     title: Read the entries of the hits
     connection: screening
     args: {entry_ids: $n_choose_the_entries.json.entry_ids}
+  - id: n_search_customers
+    kind: tool
+    title: Look for the applicant among the customers
+    connection: core
+    args: {name: $n_check_the_reading.json.form_name}
+  - id: n_hand_on_the_facts
+    kind: code
+    title: Hand on the facts
+    file: code-step-5-hand-on-the-facts.py.txt
+    does: print the message the records checker is handed
+    runs: [checker_message]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
+      by_form = {{n_screen_the_form_name}}
+      by_document = {{n_screen_the_document_name}}
+      by_other = {{n_screen_the_other_name}}
+      entries = {{n_get_watchlist_entries}}
+      customers = {{n_search_customers}}
+      print(checker_message(application, facts, dates, by_form, by_document, by_other, entries, customers), end="")
+  - id: n_records_checker
+    kind: agent
+    title: Records checker
+    display_name: Records checker
+    message: $n_hand_on_the_facts.result
+    timeout_s: 300
+  - id: n_check_the_first_finding
+    kind: code
+    title: Check the first finding
+    file: code-step-6-check-the-first-finding.py.txt
+    does: run the whole check of the points on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [first_finding_check]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
+      by_form = {{n_screen_the_form_name}}
+      by_document = {{n_screen_the_document_name}}
+      by_other = {{n_screen_the_other_name}}
+      entries = {{n_get_watchlist_entries}}
+      customers = {{n_search_customers}}
+      answer = r'''$n_records_checker.text'''
+      print(json.dumps(first_finding_check(application, facts, dates, by_form, by_document, by_other, entries, customers, answer)), end="")
+  - id: n_records_checker_second_reading
+    kind: agent
+    title: Records checker, second reading
+    display_name: Records checker
+    message: $n_check_the_first_finding.json.message
+    timeout_s: 300
   - id: n_build_the_file
     kind: code
     title: Build the file
-    file: code-step-5-build-the-file.py.txt
-    does: hold the reads to each other and print every field of the save
-    runs: [save_body]
+    file: code-step-7-build-the-file.py.txt
+    does: take the checker's first answer where it passed, else the second held to the same check, compare the hard fields, choose the proposal and print every field of the save
+    runs: [final_finding, save_body]
     tail: |
-      application = {{n_get_onboarding_application}}
-      identity = {{n_read_the_identity_document}}
-      address = {{n_read_the_proof_of_address}}
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
       by_form = {{n_screen_the_form_name}}
       by_document = {{n_screen_the_document_name}}
+      by_other = {{n_screen_the_other_name}}
       entries = {{n_get_watchlist_entries}}
-      print(json.dumps(save_body(application, identity, address, by_form, by_document, entries)), end="")
+      customers = {{n_search_customers}}
+      first = r'''$n_records_checker.text'''
+      second = r'''$n_records_checker_second_reading.text'''
+      answer = final_finding(application, facts, dates, by_form, by_document, by_other, entries, customers, first, second)
+      print(json.dumps(save_body(application, facts, dates, by_form, by_document, by_other, entries, customers, answer)), end="")
   - id: n_save_onboarding_file
     kind: tool
     title: Save the draft
     args: {application_id: $n_find_the_application.result, details_extracted: $n_build_the_file.json.details_extracted,
            mismatches: $n_build_the_file.json.mismatches, screening_result: $n_build_the_file.json.screening_result,
            missing_items: $n_build_the_file.json.missing_items, recommendation: $n_build_the_file.json.recommendation,
-           summary: $n_build_the_file.json.summary, drafted_by: $n_build_the_file.json.drafted_by}
+           summary: $n_build_the_file.json.summary, points: $n_build_the_file.json.points,
+           questions_for_the_officer: $n_build_the_file.json.questions_for_the_officer,
+           drafted_by: $n_build_the_file.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-6-write-the-reply.py.txt
+    file: code-step-8-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [final_finding, render_reply]
     tail: |
-      application = {{n_get_onboarding_application}}
-      identity = {{n_read_the_identity_document}}
-      address = {{n_read_the_proof_of_address}}
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
       by_form = {{n_screen_the_form_name}}
       by_document = {{n_screen_the_document_name}}
+      by_other = {{n_screen_the_other_name}}
       entries = {{n_get_watchlist_entries}}
+      customers = {{n_search_customers}}
+      first = r'''$n_records_checker.text'''
+      second = r'''$n_records_checker_second_reading.text'''
+      answer = final_finding(application, facts, dates, by_form, by_document, by_other, entries, customers, first, second)
       saved = {{n_save_onboarding_file}}
-      print(render_reply(application, identity, address, by_form, by_document, entries, saved), end="")
+      print(render_reply(application, facts, dates, by_form, by_document, by_other, entries, customers, answer, saved), end="")

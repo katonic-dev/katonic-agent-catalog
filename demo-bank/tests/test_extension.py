@@ -55,11 +55,14 @@ def test_new_openapi_documents_are_valid_and_plain(client):
 
 def test_operation_ids_per_new_system_and_total(client):
     expected = {"fraud": {"list_fraud_cases", "get_fraud_case", "get_fraud_rule", "list_fraud_case_card_payments",
+                          "read_fraud_case", "list_customer_fraud_cases", "list_customer_devices", "work_out_fraud_case_figures",
                           "save_fraud_case_summary", "decide_fraud_case"},
                 "recon": {"list_reconciliation_breaks", "get_reconciliation_break", "get_reconciliation_rule",
                           "propose_break_resolution", "post_break_resolution", "get_ledger_entry", "get_statement_entry",
-                          "search_ledger_entries", "search_statement_entries"},
-                "news": {"search_news", "get_news_article", "save_media_screening_summary"}}
+                          "search_ledger_entries", "search_statement_entries", "read_reconciliation_break",
+                          "work_out_entry_sums"},
+                "news": {"search_news", "get_news_article", "save_media_screening_summary",
+                         "read_news_articles"}}
     seen = []
     for s in ["core", "cards", "screening", "aml", "payments", "lending", *NEW]:
         doc = client.get(f"/{s}/openapi.json").json()
@@ -70,7 +73,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 73
+    assert len(seen) == len(set(seen)) == 94
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -88,7 +91,7 @@ def test_landing_page_lists_new_systems_and_the_regulator(client):
 
 def test_new_data_links_to_existing_records(store):
     d = store.data
-    assert len(d["news_articles"]) == 25 and len(d["regulator_publications"]) == 6
+    assert len(d["news_articles"]) == 28 and len(d["regulator_publications"]) == 6
     for c in d["fraud_cases"].values():
         assert c["customer_id"] in d["customers"] and c["account_id"] in d["accounts"]
         assert d["accounts"][c["account_id"]]["customer_id"] == c["customer_id"]
@@ -108,8 +111,8 @@ def test_new_data_links_to_existing_records(store):
         for eid in ids:
             e = d["recon_ledger"].get(eid) or d["recon_statement"][eid]
             assert e["account_id"] == b["account_id"]
-    assert store.counts()["open_fraud_cases"] == 4 and store.counts()["open_reconciliation_breaks"] == 5
-    assert store.counts()["news_articles"] == 25 and store.counts()["regulator_publications"] == 6
+    assert store.counts()["open_fraud_cases"] == 9 and store.counts()["open_reconciliation_breaks"] == 10
+    assert store.counts()["news_articles"] == 28 and store.counts()["regulator_publications"] == 6
 
 
 def test_data_has_no_real_countries_and_only_simulated_outlets(store):
@@ -172,9 +175,9 @@ def test_fraud_case_4_subscription_belongs_with_disputes(client):
 
 
 def test_fraud_list_and_rule(client):
-    assert get(client, "/fraud/cases")["count"] == 6
+    assert get(client, "/fraud/cases")["count"] == 11
     ids = {x["case_id"] for x in get(client, "/fraud/cases?status=open")["items"]}
-    assert ids == {"FRD-3001", "FRD-3002", "FRD-3003", "FRD-3004"}
+    assert ids == {"FRD-3001", "FRD-3002", "FRD-3003", "FRD-3004", "FRD-3005", "FRD-3006", "FRD-3007", "FRD-3008", "FRD-3009"}
     assert {x["case_id"] for x in get(client, "/fraud/cases?status=decided")["items"]} == {"FRD-2901", "FRD-2902"}
     assert get(client, "/fraud/rules/FRD-RULE-002")["text"]
     assert client.get("/fraud/rules/FRD-RULE-999", headers=H).status_code == 404
@@ -218,8 +221,8 @@ def test_fraud_decisions_change_things_and_refuse_a_second_time(client, store):
 
     post(client, "/fraud/cases/FRD-3004/decision", {"decision": "release", "decided_by": "A. Reviewer", "note": "A dispute."})
     assert store.data["cards"]["CRD-2006"]["status"] == "active"
-    assert get(client, "/fraud/cases?status=open")["count"] == 0
-    assert get(client, "/admin/state")["counts"]["open_fraud_cases"] == 0
+    assert get(client, "/fraud/cases?status=open")["count"] == 5
+    assert get(client, "/admin/state")["counts"]["open_fraud_cases"] == 5
 
 
 # ---------------------------------------------------------------- recon scenarios
@@ -276,11 +279,11 @@ def test_recon_break_5_cannot_be_resolved(client):
 
 
 def test_recon_list_filters_and_rules(client):
-    assert get(client, "/recon/breaks")["count"] == 6
+    assert get(client, "/recon/breaks")["count"] == 11
     openb = get(client, "/recon/breaks?status=open")
-    assert openb["count"] == 5 and openb["items"][0]["age_days"] >= openb["items"][-1]["age_days"]
+    assert openb["count"] == 10 and openb["items"][0]["age_days"] >= openb["items"][-1]["age_days"]
     assert [x["break_id"] for x in get(client, "/recon/breaks?status=resolved")["items"]] == ["BRK-3901"]
-    assert {x["break_id"] for x in get(client, "/recon/breaks?account=NOS-QNMK-01")["items"]} == {"BRK-4002", "BRK-4005"}
+    assert {x["break_id"] for x in get(client, "/recon/breaks?account=NOS-QNMK-01")["items"]} == {"BRK-4002", "BRK-4005", "BRK-4008"}
     assert len({get(client, f"/recon/rules/RECON-RULE-00{n}")["rule_id"] for n in range(1, 6)}) == 5
     assert client.get("/recon/rules/RECON-RULE-099", headers=H).status_code == 404
     assert client.get("/recon/breaks/BRK-0", headers=H).status_code == 404
@@ -319,7 +322,7 @@ def test_recon_post_needs_a_proposal_and_an_approver_and_refuses_twice(client, s
     again = client.post("/recon/breaks/BRK-4001/post", json={"approved_by": "P"}, headers=H)
     assert again.status_code == 409 and "already resolved" in again.json()["detail"]
     assert client.post("/recon/breaks/BRK-4001/proposal", json=proposal(), headers=H).status_code == 409
-    assert get(client, "/admin/state")["counts"]["open_reconciliation_breaks"] == 4
+    assert get(client, "/admin/state")["counts"]["open_reconciliation_breaks"] == 9
 
 
 def test_recon_one_to_many_adjustment_and_reversal(client, store):
@@ -360,7 +363,7 @@ def ids(client, text, **q):
 
 
 def test_news_search_is_newest_first_and_filters(client):
-    assert get(client, "/news/articles?limit=100")["total_matches"] == 25
+    assert get(client, "/news/articles?limit=100")["total_matches"] == 28
     assert ids(client, "Orrenmoor") == ["ART-6002", "ART-6001"]
     assert ids(client, "orrenmoor valdis") == ["ART-6002", "ART-6001"]
     assert ids(client, "Karn Harbour") == ["ART-6004", "ART-6003"]
@@ -429,7 +432,7 @@ def test_news_subject_tables(store, client):
     for name, aid in neutral.items():
         assert mentions(name.replace(" Ltd", "")) == [aid], name
     named = set(sum(([a] for a in ["ART-6001", "ART-6002", "ART-6003", "ART-6004", "ART-6005", "ART-6006"]), []))
-    noise = [a for a in store.data["news_articles"] if a >= "ART-6016"]
+    noise = [a for a in store.data["news_articles"] if "ART-6016" <= a <= "ART-6025"]
     assert len(noise) == 10
     for cname in cust:
         for aid in noise:
@@ -529,7 +532,7 @@ def test_policy_clauses_the_publications_are_marked_against():
 
 def test_simulated_publication_appears_in_the_feed(client, store):
     seen = []
-    for n in range(5):
+    for n in range(9):
         r = post(client, "/admin/simulate/regulator-publication", {})
         assert r["event_type"] == "regulator-publication" and r["system"] == "regulator"
         assert r["item_id"] in r["message"] and "simulated" in r["message"].lower()
@@ -539,9 +542,9 @@ def test_simulated_publication_appears_in_the_feed(client, store):
         assert items[0].find("guid").text == r["item_id"] or items[0].find("guid").text in seen
         assert r["item_id"] in [it.find("guid").text for it in items]
         assert client.get(f"/regulator/publications/{r['item_id']}").status_code == 200
-    assert len(set(seen)) == 5
+    assert len(set(seen)) == 9
     titles = [store.data["regulator_publications"][i]["title"] for i in seen]
-    assert len(set(titles[:4])) == 4 and titles[4] == titles[0]
+    assert len(set(titles[:8])) == 8 and titles[8] == titles[0]
 
 
 # ---------------------------------------------------------------- events
@@ -603,7 +606,7 @@ def test_reset_restores_the_new_data(client, store):
     assert post(client, "/admin/reset", {})["applied"] is True
     assert store.data == build_all(date.fromisoformat(TODAY))
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_fraud_cases"] == 4 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 5
+    assert counts["open_fraud_cases"] == 9 and counts["regulator_publications"] == 6 and counts["open_reconciliation_breaks"] == 10
     assert len(feed_items(client)[2]) == 6
 
 
@@ -620,4 +623,4 @@ def test_state_file_from_an_older_version_still_loads(tmp_path):
         saved["data"].pop(k)
     f.write_text(json.dumps(saved))
     again = TestClient(create_app(env))
-    assert again.get("/fraud/cases", headers=H).json()["count"] == 6 and again.get("/regulator/feed.xml").status_code == 200
+    assert again.get("/fraud/cases", headers=H).json()["count"] == 11 and again.get("/regulator/feed.xml").status_code == 200

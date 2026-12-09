@@ -2,7 +2,7 @@
 import re
 
 ALERT_ID = r"(?<!same pair, )\bSCR-\d{4}\b"
-NOTHING = "Nothing was compared or saved."
+NOTHING = "Nothing was saved."
 
 
 def find_alert_id(message):

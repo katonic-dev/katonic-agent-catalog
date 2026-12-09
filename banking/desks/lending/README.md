@@ -9,7 +9,7 @@ Meridian Trust Bank (a simulated bank in the simulated country Meridia), its cus
 | Kind | Agent | What the agent does | What goes to the person |
 |---|---|---|---|
 | Application intake | [Loan Application Intake](../../agents/loan-application-intake/README.md) | Checks the pack against the documents the product requires, extracts the figures, lists what is missing and what differs | The list, for the loan officer. The agent approves and declines nothing |
-| Credit analysis | [Credit Analysis](../../agents/credit-analysis/README.md) | Spreads the figures, works out the ratios the policy names with their limits, drafts the credit memo with the source of every figure | The memo, for the credit officer, who decides |
+| Credit analysis | [Credit Analysis](../../agents/credit-analysis/README.md) | Reads the documents with their notes, has the lending system work out the ratios the policy names, drafts the credit memo with the source of every figure and every point | The memo, for the credit officer, who decides |
 | Document check | [Loan Document Verification](../../agents/loan-document-verification/README.md) | Compares the contract and the security documents with the approved terms and marks every difference | Every difference, for a banker |
 
 The desk sends the agent one message: the drafting instruction for the kind, then the case. The case names the application or the loan. The agent reads the documents themselves from the bank's lending system.
@@ -105,7 +105,7 @@ npm start
 
 The kind of a case is the value of its "Kind of work" field, matched without regard to case: `Application intake`, `Credit analysis` or `Document check`.
 
-Build the three agents from [`loan-application-intake`](../../agents/loan-application-intake/README.md), [`credit-analysis`](../../agents/credit-analysis/README.md) and [`loan-document-verification`](../../agents/loan-document-verification/README.md). Each folder's `instructions.md` and the matching `routing` instruction in `desk.config.json` ask for the same reply, and must be changed together.
+Build the three agents from [`loan-application-intake`](../../agents/loan-application-intake/README.md), [`credit-analysis`](../../agents/credit-analysis/README.md) and [`loan-document-verification`](../../agents/loan-document-verification/README.md). Each folder's `instructions.md` and the matching `routing` instruction in `desk.config.json` ask for the same reply, and must be changed together. Credit Analysis is the one exception: its reply is written by the code of its workflow (`workflow/step.py`), and its `instructions.md` is the credit analyst's, which answers the workflow and not the desk. Change its `step.py` and the `routing` instruction together.
 
 ## Without a platform
 

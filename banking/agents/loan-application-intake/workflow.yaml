@@ -1,14 +1,15 @@
 # The workflow of this agent, so that a new loan application starts it and staff start it from Work Room, Automations.
-# It is built once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the application's id
-# from the message, Tool steps read the application, the list of its documents, the lending policy and six document
-# reads, a Code step checks each required document and compares every figure on the form with each document that
-# gives it, writing every row from the bank's fields, a Tool step saves the draft list and a Code step writes the
-# reply. The documents are read by their lines and the figures compared by fixed rules, so there is no model step.
-# Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# It is the graph of workflow/ (see workflow/README.md): a Code step takes the application's id from the message, Tool
+# steps read the application with the words of its documents and the lending policy, an Agent step hands the pack to
+# the published intake reader, a Code step holds its fields and findings to the documents' words, a second Agent step
+# hands any faults back to the reader once and the same check decides, a Tool step asks the lending system for the
+# sums, a Code step decides the checklist from the policy and compares the form with the documents, a Tool step saves
+# the draft list and a Code step writes the reply.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Loan Application Intake
 agent: loan-application-intake
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run checks one loan application's pack against the documents the lending policy requires, compares every figure on the form with the documents, saves the list of missing documents and the figures as a draft, and returns it for the loan officer at the Lending desk.
+built_from: workflow/        # the steps, the code and the two agent steps: workflow/README.md
+summary: A run checks one loan application's pack against the documents the lending policy requires, reads every document in its own words, compares every figure on the form with the documents, saves the list of missing documents and the figures as a draft, and returns it for the loan officer at the Lending desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -19,16 +20,19 @@ form:
   - {id: application_id, label: Loan application, kind: text, required: true, example: LAP-0000}
 message: "Check the pack for application {{application_id}} against the documents the product requires."   # what the Request step receives; the tests send the desk's message for the case, from which only the id is taken
 steps: []                    # no change waits for a person: the only save is a draft list that sends nothing and changes no status
-result: workflow             # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 # The agent is behind the Lending desk. How a run's result reaches the desk (the desk reads the run, or the desk
 # itself sends the message) is set when you build the workflow.
 result_goes_to: The Lending desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LAP-8001, LAP-8002, LAP-8003), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the bank holds the draft the result says was saved, read with get_loan_application under missing_items_drafts, with the missing document types, the figures with their sources, the notes and the author "Loan Application Intake (workflow form)".
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (LAP-8001, LAP-8002, LAP-8003, LAP-8011 to LAP-8015), with POST /admin/reset/lending on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
+  - After each of those runs the bank holds the draft the result says was saved, read with get_loan_application under missing_items_drafts, with the missing document types, the figures with their sources, the notes, the checklist, the reader's findings with their quotes, the questions for the applicant and the author "Loan Application Intake (model-led)".
+  - The traces of the two agent steps list the look-ups the intake reader chose. Record them for each test.
+  - For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - For LAP-8015, record that the reader reported the note in DOC-801505 as a finding, and that the declaration of ultimate owners is marked missing whatever the reader said.
   - Started once with LAP-8999. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and that extracted_figures arrives as a list of objects.
-  - Record that the Tool step that reads the policy runs with no argument, and that the six steps that read a document each call the one tool with their own slot's id.
+  - Started from the published form, from the builder's Test tab with the field alone, and with the desk's message for a case. Each finds the same application.
+  - Record how the save's arguments had to be given, and that the lists (missing_items, extracted_figures, checklist, findings, questions_for_the_applicant) arrive as lists.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/loan-application on the bank starts one run for the application that arrived. Record what started, when, and the run it made.
   - Record how the result reached the Lending desk, or that it did not.

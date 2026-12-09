@@ -1,0 +1,230 @@
+# The steps of one banking workflow, for tools/make_workflow_files.py, which writes from them and from the folder's
+# workflow/step.py the Code step files. The README of the workflow/ folder gives the same steps as a table, in words.
+# Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments and in an agent step's message. An agent step hands part of the job
+# to a published chat agent: the registry reader, whose instructions are the folder's instructions.md, the ownership
+# chain drafter (agents/ownership-chain-drafter.md) and the screening specialist (agents/screening-specialist.md). A
+# Code step reads its reply as $n_<step>.text.
+#
+# The application, its documents, the dates, the sums of the shares and the save are on the bank's onboarding
+# connection; the screening of the names is on its screening connection (connection: on that step). Two Tool steps
+# call work_out_ownership_shares, each with its own arguments, so their ids name which links each works out and tool:
+# names the operation.
+
+name: Business Onboarding
+connection: onboarding
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_application
+    kind: code
+    title: Find the application
+    file: code-step-1-find-the-application.py.txt
+    does: the one application id in the message
+    runs: [find_application_id]
+    tail: |
+      # The message and the form's field reach the step on the next line: both are read. A message of many lines is
+      # held whole by the three quotes, so this comment names neither placeholder.
+      message = r'''$trigger.message $trigger.application_id'''
+      print(find_application_id(message), end="")
+  - id: n_read_onboarding_application
+    kind: tool
+    title: Read the application
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_registry_reader
+    kind: agent
+    title: Registry reader
+    display_name: Registry reader
+    message: Read the company documents of business application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_application, first_reading_check]
+    tail: |
+      application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+      answer = r'''$n_registry_reader.text'''
+      print(json.dumps(first_reading_check(application, answer)), end="")
+  - id: n_registry_reader_second_reading
+    kind: agent
+    title: Registry reader, second reading
+    display_name: Registry reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts, the date to work out and the drafter's message
+    runs: [checked_application, final_reading]
+    tail: |
+      application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+      first = r'''$n_registry_reader.text'''
+      second = r'''$n_registry_reader_second_reading.text'''
+      print(json.dumps(final_reading(application, first, second)), end="")
+  - id: n_work_out_onboarding_dates
+    kind: tool
+    title: Work out the dates
+    args: {application_id: $n_find_the_application.result, dates: $n_check_the_reading.json.dates}
+  - id: n_ownership_chain_drafter
+    kind: agent
+    title: Ownership chain drafter
+    display_name: Ownership chain drafter
+    message: $n_check_the_reading.json.message
+    timeout_s: 300
+  - id: n_take_the_first_chain
+    kind: code
+    title: Take the first chain
+    file: code-step-4-take-the-first-chain.py.txt
+    does: print the well formed links of the drafter's first answer, for the sums
+    runs: [links_to_work_out]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      answer = r'''$n_ownership_chain_drafter.text'''
+      print(json.dumps(links_to_work_out(application, facts, answer)), end="")
+  - id: n_work_out_the_first_shares
+    kind: tool
+    title: Work out the first shares
+    tool: work_out_ownership_shares
+    args: {application_id: $n_find_the_application.result, links: $n_take_the_first_chain.json.links}
+  - id: n_check_the_first_chain
+    kind: code
+    title: Check the first chain
+    file: code-step-5-check-the-first-chain.py.txt
+    does: run the whole check of the chain on the drafter's first answer with the sums of its links, and print whether it passed, its faults and the message of the drafter's second reading
+    runs: [first_chain_check]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      shares = {{n_work_out_the_first_shares}}
+      answer = r'''$n_ownership_chain_drafter.text'''
+      print(json.dumps(first_chain_check(application, facts, shares, answer)), end="")
+  - id: n_ownership_chain_drafter_second_reading
+    kind: agent
+    title: Ownership chain drafter, second reading
+    display_name: Ownership chain drafter
+    message: $n_check_the_first_chain.json.message
+    timeout_s: 300
+  - id: n_take_the_chain
+    kind: code
+    title: Take the chain
+    file: code-step-6-take-the-chain.py.txt
+    does: print the links of the drafter's first answer where it passed, else of the second, for the sums
+    runs: [chain_to_work_out]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      check = r'''$n_check_the_first_chain.result'''
+      first = r'''$n_ownership_chain_drafter.text'''
+      second = r'''$n_ownership_chain_drafter_second_reading.text'''
+      print(json.dumps(chain_to_work_out(application, facts, check, first, second)), end="")
+  - id: n_work_out_the_shares
+    kind: tool
+    title: Work out the shares
+    tool: work_out_ownership_shares
+    args: {application_id: $n_find_the_application.result, links: $n_take_the_chain.json.links}
+  - id: n_check_the_chain
+    kind: code
+    title: Check the chain
+    file: code-step-7-check-the-chain.py.txt
+    does: take the drafter's first answer where it passed, else the second held to the same check, and print the chain, the system's sums, the names the bank requires screened and the specialist's message
+    runs: [final_chain]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      check = r'''$n_check_the_first_chain.result'''
+      first = r'''$n_ownership_chain_drafter.text'''
+      second = r'''$n_ownership_chain_drafter_second_reading.text'''
+      shares = {{n_work_out_the_shares}}
+      print(json.dumps(final_chain(application, facts, check, first, second, shares)), end="")
+  - id: n_screening_specialist
+    kind: agent
+    title: Screening specialist
+    display_name: Screening specialist
+    message: $n_check_the_chain.json.message
+    timeout_s: 300
+  - id: n_take_the_names
+    kind: code
+    title: Take the names
+    file: code-step-8-take-the-names.py.txt
+    does: print every name the bank requires screened and every other name the specialist screened, for one screening
+    runs: [names_to_screen]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      chain = r'''$n_check_the_chain.result'''
+      answer = r'''$n_screening_specialist.text'''
+      print(json.dumps(names_to_screen(application, facts, chain, answer)), end="")
+  - id: n_screen_names
+    kind: tool
+    title: Screen the names
+    connection: screening
+    args: {names: $n_take_the_names.json.names}
+  - id: n_check_the_first_screening
+    kind: code
+    title: Check the first screening
+    file: code-step-9-check-the-first-screening.py.txt
+    does: run the whole check of the screening on the specialist's first answer, and print whether it passed, its faults and the message of the specialist's second reading
+    runs: [first_screening_check]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      chain = r'''$n_check_the_chain.result'''
+      screened = {{n_screen_names}}
+      answer = r'''$n_screening_specialist.text'''
+      print(json.dumps(first_screening_check(application, facts, chain, screened, answer)), end="")
+  - id: n_screening_specialist_second_reading
+    kind: agent
+    title: Screening specialist, second reading
+    display_name: Screening specialist
+    message: $n_check_the_first_screening.json.message
+    timeout_s: 300
+  - id: n_build_the_file
+    kind: code
+    title: Build the file
+    file: code-step-10-build-the-file.py.txt
+    does: take the specialist's first answer where it passed, else the second held to the same check, compare the form with the documents, choose the proposal and print every field of the save
+    runs: [final_screening, save_body]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
+      chain = r'''$n_check_the_chain.result'''
+      screened = {{n_screen_names}}
+      first = r'''$n_screening_specialist.text'''
+      second = r'''$n_screening_specialist_second_reading.text'''
+      answer = final_screening(application, facts, chain, screened, first, second)
+      print(json.dumps(save_body(application, facts, dates, chain, screened, answer)), end="")
+  - id: n_save_onboarding_file
+    kind: tool
+    title: Save the draft
+    args: {application_id: $n_find_the_application.result, details_extracted: $n_build_the_file.json.details_extracted,
+           mismatches: $n_build_the_file.json.mismatches, screening_result: $n_build_the_file.json.screening_result,
+           ownership_chain: $n_build_the_file.json.ownership_chain, ownership_gaps: $n_build_the_file.json.ownership_gaps,
+           missing_items: $n_build_the_file.json.missing_items, recommendation: $n_build_the_file.json.recommendation,
+           summary: $n_build_the_file.json.summary, points: $n_build_the_file.json.points,
+           questions_for_the_officer: $n_build_the_file.json.questions_for_the_officer,
+           drafted_by: $n_build_the_file.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-11-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [final_screening, render_reply]
+    tail: |
+      application = {{n_read_onboarding_application}}
+      facts = r'''$n_check_the_reading.result'''
+      dates = {{n_work_out_onboarding_dates}}
+      chain = r'''$n_check_the_chain.result'''
+      screened = {{n_screen_names}}
+      first = r'''$n_screening_specialist.text'''
+      second = r'''$n_screening_specialist_second_reading.text'''
+      answer = final_screening(application, facts, chain, screened, first, second)
+      saved = {{n_save_onboarding_file}}
+      print(render_reply(application, facts, dates, chain, screened, answer, saved), end="")

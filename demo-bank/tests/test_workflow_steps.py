@@ -37,10 +37,10 @@ if not FORMS:
     pytest.skip("the banking workflow folders are not next to this copy of the bank", allow_module_level=True)
 
 STANDARD_LIBRARY = {"json", "datetime", "decimal", "fractions", "sys", "re"}
-# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's, and
-# "$n_<step>.result" for a Code step's printed text. A bare $n_ of a Tool step gives only the text field of its
-# output, so a Tool step is always written with the braces.
-PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+# A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's,
+# "$n_<step>.result" for a Code step's printed text and "$n_<step>.text" for the reply of an agent step. A bare $n_
+# of a Tool step gives only the text field of its output, so a Tool step is always written with the braces.
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result|\.text)?")
 TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 

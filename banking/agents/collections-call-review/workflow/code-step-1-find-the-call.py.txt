@@ -1,6 +1,5 @@
 # Collections Call Review, Code step 1: the one collections call id in the message. The same text as find_call_id in step.py.
 import re
-from decimal import Decimal
 
 CALL_ID = r"\bCAL-\d{4}\b"
 NOTHING = "Nothing was saved."
@@ -8,14 +7,15 @@ NOTHING = "Nothing was saved."
 
 def find_call_id(message):
     """The one call id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(m.upper() for m in re.findall(CALL_ID, message or "", re.I)))
+    found = sorted(set(i.upper() for i in re.findall(CALL_ID, message or "", re.I)))
     if len(found) != 1:
         raise SystemExit("The message must name one collections call by its id, for example CAL-1001. It names %s. A run "
-                         "reviews one call. %s" % (", ".join(found) if found else "none", NOTHING))
+                         "reviews one call, so the day's calls are one run for each call. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
     return found[0]
 
 
-# The run's message and the form's field call_id both reach this step in the placeholders below: read both. A
-# message can run over many lines, so no placeholder is written in a comment.
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
 message = r'''$trigger.message $trigger.call_id'''
 print(find_call_id(message), end="")

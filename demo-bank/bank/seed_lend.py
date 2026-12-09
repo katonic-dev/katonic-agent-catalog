@@ -5,6 +5,9 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_base import d_ago
+from .seed_lend_credit import add_credit_documents
+from .seed_lend_documents import add_document_loans
+from .seed_lend_intake import add_intake_applications
 
 PERSONAL_DOCS = [
     ("identity_document", "Identity document"),
@@ -173,6 +176,8 @@ def build_applications(customers: dict, today: date):
         did = f"DOC-83{n:02d}"
         docs["LAP-8003"][did] = {"document_id": did, "application_id": "LAP-8003", "doc_type": t, "title": title,
                                  "received": d_ago(today, 14), "format": "extracted text", "text": text}
+    add_credit_documents(apps, docs, customers, today, installment)
+    add_intake_applications(apps, docs, customers, today, installment)
     return apps, docs
 
 
@@ -234,4 +239,5 @@ def build_approved_loan(today: date):
                              "5. Fees. Arrangement fee 0.50 percent of the amount. Early repayment fee 1.0 percent of the amount repaid early.\n"
                              "6. Security. None. The facility is unsecured.\n"
                              "7. Governing law. The law of Meridia.\n")}}}
+    add_document_loans(approved, loan_docs, today)
     return approved, loan_docs

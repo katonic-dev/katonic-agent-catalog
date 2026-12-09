@@ -62,13 +62,13 @@ Ten department packs hold 249 agents that suit a company in any industry: financ
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
 
 **How do you test an AI agent?**
-Each agent here has between 5 and 19 tests, 5,410 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 580 of the 582 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+Each agent here has between 5 and 19 tests, 5,511 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 581 of the 582 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
 
 **Do these agents act on their own?**
-Most do not. 522 are workflows of fixed steps, 46 are conversational, 7 are autonomous and 7 are multi-agent. Every one of the 582 lists where it stops for a person. Of the 558 tools that write anything, 552 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
+Most do not. 524 are workflows of fixed steps, 46 are conversational, 7 are autonomous and 5 are multi-agent. Every one of the 582 lists where it stops for a person. Of the 560 tools that write anything, 554 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
-No. The build guides of 346 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
+No. The build guides of 338 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
 
 **Can I try an agent without connecting my own systems?**
 Yes. Each pack is built against a simulated company whose back-office systems sit behind an API, each with an OpenAPI file and an MCP address. Start the company, build the agent from its folder and run its tests. The companies are also published on their own at [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies).

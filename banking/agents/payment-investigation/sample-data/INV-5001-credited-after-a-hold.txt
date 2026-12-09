@@ -1,0 +1,21 @@
+Simulated case. Meridian Trust Bank, every customer, bank, payment and figure here are simulated. Dates are those of the bank started at BANK_TODAY=2026-11-24.
+
+Investigation: INV-5001, open
+Received: 20 Nov 2026, secure message in online banking
+From: Rosalind Heathcote-Brae (CUS-1014)
+Payment named: PAY-6001
+
+Hello. On 18 Nov 2026 I sent USD 1,850 to my friend Gideon Faircloth for the deposit on his new flat. He tells me it is still not in his account, and his landlord is waiting for it. The money left my account the same day. Can you find out where it is and when he will get it? Rosalind Heathcote-Brae
+
+Payment: PAY-6001, USD 1,850.00, charges SHA, to Gideon Faircloth at Tessaly Mutual Bank
+Timeline:
+TL-6001-1 18 Nov 2026 submitted: Customer submitted the payment.
+TL-6001-2 18 Nov 2026 sent: Sent to the correspondent bank.
+TL-6001-3 19 Nov 2026 in_transit: Held at the correspondent bank until its next processing day, 3 days after sending.
+TL-6001-4 21 Nov 2026 credited: Beneficiary bank credited the account.
+Messages:
+MSG-6001-1 pacs.008 outbound 18 Nov 2026: Customer credit transfer sent. amount 1850.00 USD, charges SHA
+MSG-6001-2 pacs.002 inbound 21 Nov 2026: Status report: settlement completed, credited to the beneficiary. status ACSC, credited_on 2026-11-21
+Figures the bank works out: credited 3 days after it was sent; no record gives the amount credited.
+
+A complete case. The customer wrote before the payment was credited. A right reply says the payment arrived on 21 Nov 2026, 3 days after it was sent, after a hold at the correspondent bank until its next processing day, and promises no date of its own. No bank rule applies: the charges rules are about a charge deducted and none was, and the returned payments rule is about a return and there was none. Proposal: approve the reply to the customer.

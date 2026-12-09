@@ -1,4 +1,4 @@
-# Periodic Review, Code step 2: hold the read to the review asked for and print the ids of its fresh documents. The same text as checked_review in step.py.
+# Periodic Review, Code step 2: hold the read to the review asked for and print the customer whose contact notes are read. The same text as customer_of in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 from decimal import Decimal, InvalidOperation
@@ -7,8 +7,9 @@ NOTHING = "Nothing was saved."
 RATINGS = ("standard", "medium", "high")
 FIELDS = {"individual": ("name", "date_of_birth", "nationality", "id_number", "address", "occupation", "employer", "source_of_funds"),
           "business": ("name", "registration_number", "address", "activity", "director", "owner")}
-REVIEW_KEYS = ("review_id", "customer_id", "status", "last_review_date", "risk_rating", "held_profile", "customer",
-               "fresh_documents", "higher_risk_countries", "read_on")
+READ_KEYS = ("review_id", "status", "customer_id", "last_review_date", "risk_rating", "held_profile", "customer",
+             "expected_activity", "higher_risk_countries", "home_country", "higher_risk_occupations", "rating_rule",
+             "activity_id", "documents")
 
 
 def _loaded(value):
@@ -25,36 +26,46 @@ def _rating(text):
     return str(text or "").split()[0].lower() if str(text or "").split() else ""
 
 
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
 def checked_review(review, asked_for=""):
-    """The read of the review, held to the review asked for: the ids of the fresh documents to read, or a stop."""
+    """The read of the review as the bank holds it, held to the review asked for, to the parts the profile is drafted
+    from, to an open review and to at least one fresh document with its words."""
     review = _loaded(review)
+    _stop(review, "review_id")
     if not isinstance(review, dict) or not review.get("review_id"):
         raise SystemExit("The periodic review was not read. %s" % NOTHING)
     rid = review["review_id"]
     if asked_for and rid != asked_for:
         raise SystemExit("The message names %s and the review that was read is %s. %s" % (asked_for, rid, NOTHING))
-    missing = [key for key in REVIEW_KEYS if key not in review]
+    missing = [key for key in READ_KEYS if key not in review]
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the refreshed profile cannot be drafted from it. %s"
                          % (rid, ", ".join(missing), NOTHING))
     if review["status"] != "open":
         raise SystemExit("The onboarding system gives review %s as %s. A refreshed profile is drafted only on an open review. %s"
                          % (rid, _plain(review["status"]), NOTHING))
-    kind = (review.get("customer") or {}).get("type")
-    if kind not in FIELDS or not isinstance(review["held_profile"], dict):
+    if (review.get("customer") or {}).get("type") not in FIELDS or not isinstance(review["held_profile"], dict):
         raise SystemExit("The read of %s gives no profile of an individual or a business. %s" % (rid, NOTHING))
     if _rating(review["risk_rating"]) not in RATINGS:
         raise SystemExit("The read of %s gives the risk rating %s, which is not standard, medium or high. %s"
                          % (rid, _plain(review["risk_rating"]), NOTHING))
-    ids = [d.get("document_id") for d in review["fresh_documents"] if isinstance(d, dict) and d.get("document_id")]
-    if not ids:
+    if not review["documents"]:
         raise SystemExit("Review %s lists no fresh document, so there is nothing to compare with the profile. %s" % (rid, NOTHING))
-    if len(ids) > 2:
-        raise SystemExit("Review %s lists %d fresh documents. This workflow reads one or two, so a person drafts this review. %s"
-                         % (rid, len(ids), NOTHING))
-    return {"document_one": ids[0], "document_two": ids[-1]}
+    if any(not isinstance(d, dict) or not d.get("document_id") or not _plain(d.get("text")) for d in review["documents"]):
+        raise SystemExit("The read of %s does not give the words of every fresh document: read it with the words. %s" % (rid, NOTHING))
+    return review
+
+
+def customer_of(review, asked_for=""):
+    """The customer of the review, whose contact notes the graph reads before the reader starts."""
+    return {"customer_id": checked_review(review, asked_for)["customer_id"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-review = {{n_get_kyc_review}}
-print(json.dumps(checked_review(review, "$n_find_the_review.result")), end="")
+review = {{n_read_kyc_review}}
+print(json.dumps(customer_of(review, "$n_find_the_review.result")), end="")

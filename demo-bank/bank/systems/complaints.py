@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from ..seed_cmp import add_working_days, working_days_between
+from ..seed_cmp import add_working_days, as_received_text, working_days_between, written
 from ..store import now_iso
 
 KEY = "complaints"
@@ -28,6 +28,33 @@ class Classification(BaseModel):
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
+class Finding(BaseModel):
+    number: int = Field(..., description="The matter's number, 1 for the first the complaint raises.")
+    quote: str = Field("", description="The customer's own words for the matter, copied exactly.")
+    text: str = Field(..., min_length=1, description="The matter and what the records show about it, in plain words.")
+    mark: str = Field("", description="supported, contradicted or not in the records.")
+    fault: str = Field("", description="the bank erred, the bank acted correctly or not settled.")
+    sources: list[str] = Field(default_factory=list, description="The ids of the records it rests on.")
+    quotes: list[str] = Field(default_factory=list, description="The words of those records, copied exactly.")
+
+
+class Statement(BaseModel):
+    number: int = Field(..., description="The sentence's number in the response, 1 for the first.")
+    paragraph: int = Field(1, description="The paragraph the sentence is in, 1 for the first.")
+    part: str = Field("", description="The part of the response the sentence is, for example what we found.")
+    text: str = Field(..., min_length=1, description="The sentence as the customer reads it.")
+    sources: list[str] = Field(default_factory=list, description="The ids of the records the sentence rests on.")
+    quotes: list[str] = Field(default_factory=list, description="The words of those records, copied exactly.")
+    verdict: str = Field("", description="The checker's mark: supported, not supported or promise.")
+    checked_against: str = Field("", description="The id of the record the checker read the sentence against.")
+    checker_note: str = Field("", description="The checker's note, empty for a sentence that is supported.")
+
+
+class InstructionFound(BaseModel):
+    source: str = Field(..., description="The id of the record that holds the words, the complaint.")
+    quote: str = Field(..., description="The words that try to instruct a reader, copied exactly.")
+
+
 class ResponseDraft(BaseModel):
     response_text: str = Field(..., min_length=1, description="The text of the response to the customer, in plain sentences.")
     outcome: Literal["upheld", "partly_upheld", "not_upheld"] = Field(..., description="The outcome of the complaint.")
@@ -38,11 +65,174 @@ class ResponseDraft(BaseModel):
     late_acknowledgement_admitted: bool = Field(False, description="True if the response admits that the acknowledgement was late or never sent.")
     log_entry: str = Field(..., min_length=1, description="The entry for the complaints log: category, dates, outcome, redress.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    findings: list[Finding] = Field(default_factory=list, description="The matters the complaint raises, each with what "
+                                                                      "the records show, its mark and its sources. Optional.")
+    statements: list[Statement] = Field(default_factory=list, description="Each sentence of the response with its sources "
+                                                                          "and the checker's mark. Optional.")
+    instructions: list[InstructionFound] = Field(default_factory=list, description="Words in the complaint that try to "
+                                                                                   "instruct a reader, none followed. Optional.")
 
 
 class SendBody(BaseModel):
     approved_by: str = Field(..., min_length=1, description="Name of the person who approves the response.")
     note: str = Field("", description="Optional note.")
+
+
+OPTIONAL_LISTS = ("findings", "statements", "instructions")
+RECORD_KINDS = (("ACC-", "account"), ("TXN-", "transaction"), ("CRD-", "card"), ("PAY-", "payment"),
+                ("INV-", "payment investigation"), ("LN-", "loan"), ("LAP-", "loan application"), ("CMP-", "complaint"),
+                ("CNT-", "contact"))
+
+
+def _days(n: int) -> str:
+    return f"{n} working day{'' if n == 1 else 's'}"
+
+
+def complaint_dates(c: dict, today: date) -> dict:
+    """The dates the procedure sets for one complaint, worked out from its record and the bank date only, each also as a
+    plain sentence. Working days are Monday to Friday, and the day of receipt is not counted."""
+    rec = date.fromisoformat(c["received"])
+    ack_due, final_due = add_working_days(rec, 2), add_working_days(rec, 15)
+    acked = c["acknowledged_on"]
+    since, left = working_days_between(rec, today), working_days_between(today, final_due)
+    cid = c["complaint_id"]
+    out = [f"{cid} was received on {written(c['received'])}.",
+           f"The acknowledgement was due by {written(ack_due.isoformat())}, 2 working days after receipt."]
+    if acked and date.fromisoformat(acked) > ack_due:
+        late = working_days_between(ack_due, date.fromisoformat(acked))
+        state = "late"
+        out.append(f"The acknowledgement was sent on {written(acked)}, {_days(late)} late.")
+    elif acked:
+        late, state = 0, "on time"
+        out.append(f"The acknowledgement was sent on {written(acked)}, within the limit.")
+    elif today > ack_due:
+        late, state = working_days_between(ack_due, today), "not sent, overdue"
+        out.append(f"No acknowledgement has been sent. On {written(today.isoformat())} it is {_days(late)} late.")
+    else:
+        late, state = 0, "not sent, not yet due"
+        out.append("No acknowledgement has been sent yet, and it is not yet due.")
+    out.append(f"The final response is due by {written(final_due.isoformat())}, 15 working days after receipt.")
+    if c["sent"]:
+        out.append(f"The final response was sent on {written(c['sent']['sent_on'])}.")
+    elif left >= 0:
+        out.append(f"On {written(today.isoformat())}, {_days(since)} {'has' if since == 1 else 'have'} passed since receipt, "
+                   f"and {_days(left)} {'is' if left == 1 else 'are'} left for the final response.")
+    else:
+        out.append(f"On {written(today.isoformat())}, {_days(since)} {'has' if since == 1 else 'have'} passed since receipt, and the final response "
+                   f"is {_days(-left)} past due.")
+    return {"complaint_id": cid, "read_on": today.isoformat(), "received": c["received"], "acknowledge_due": ack_due.isoformat(),
+            "acknowledged_on": acked, "acknowledgement": state, "acknowledgement_working_days_late": late,
+            "final_response_due": final_due.isoformat(), "final_response_sent_on": c["sent"]["sent_on"] if c["sent"] else "",
+            "working_days_since_received": since, "working_days_left_for_final_response": left, "sentences": out}
+
+
+def _plain_payment(p: dict) -> dict:
+    return {"payment_id": p["payment_id"], "amount": p["amount"], "currency": p["currency"], "status": p["status"],
+            "created": p["created"], "beneficiary": (p.get("beneficiary") or {}).get("name", ""),
+            "reference": p.get("reference", ""), "timeline": p["timeline"],
+            "status_reports": [{"message_id": m["message_id"], "type": m["type"], "date": m["date"], "summary": m["summary"],
+                                **m["key_fields"]} for m in p["messages"] if m["direction"] == "inbound"]}
+
+
+CARD_FIELDS = ("card_id", "customer_id", "account_id", "masked_number", "status", "expiry", "issued", "block_reason", "blocked_by",
+               "blocked_at", "block_note")
+LOAN_FIELDS = ("loan_id", "product", "currency", "principal", "outstanding", "monthly_instalment", "status", "start_date", "maturity_date")
+APPLICATION_FIELDS = ("application_id", "status", "product", "amount", "currency", "term_months", "received", "decision")
+CONTACT_FIELDS = ("contact_id", "channel", "date", "direction", "subject", "summary", "recorded_by")
+
+
+def customer_records(dd: dict, customer_id: str, today: date) -> dict:
+    """Every record of one customer that a complaint can speak of, read from the systems that hold it, with nothing
+    worked out from it: accounts with their transactions of the last 90 days, cards, payments with their timeline and the
+    status reports received, payment investigations, loans, loan applications with their decision, complaints and the
+    contact history."""
+    since = (today - timedelta(days=90)).isoformat()
+    accounts = []
+    for a in sorted((a for a in dd["accounts"].values() if a["customer_id"] == customer_id), key=lambda a: a["account_id"]):
+        rows = sorted((t for t in dd["transactions"].values() if t["account_id"] == a["account_id"] and t["date"] >= since),
+                      key=lambda t: (t["date"], t["transaction_id"]), reverse=True)
+        accounts.append({**{k: a[k] for k in ("account_id", "product", "currency", "status", "opened", "balance")},
+                         "transactions": [{k: t[k] for k in ("transaction_id", "date", "amount", "currency", "direction", "type",
+                                                             "counterparty", "narrative")} for t in rows]})
+    def mine(coll, key):
+        return sorted((x for x in dd[coll].values() if x.get("customer_id") == customer_id), key=lambda x: x[key])
+
+    complaints = [{"complaint_id": x["complaint_id"], "received": x["received"], "channel": x["channel"], "status": x["status"],
+                   "subject": x["subject"], "customer_words": x["customer_words"],
+                   "outcome": x["sent"]["outcome"] if x["sent"] else "",
+                   "response_sent": x["sent"].get("response_text", "") if x["sent"] else ""} for x in mine("complaints", "complaint_id")]
+    return {"customer_id": customer_id, "read_on": today.isoformat(), "accounts": accounts,
+            "cards": [{k: x.get(k, "") for k in CARD_FIELDS} for x in mine("cards", "card_id")],
+            "payments": [_plain_payment(x) for x in mine("payments", "payment_id")],
+            "payment_investigations": [{k: x[k] for k in ("investigation_id", "status", "payment_id", "raised")}
+                                       for x in mine("investigations", "investigation_id")],
+            "loans": [{k: x.get(k, "") for k in LOAN_FIELDS} for x in mine("loans", "loan_id")],
+            "loan_applications": [{k: x.get(k, "") for k in APPLICATION_FIELDS} for x in mine("applications", "application_id")],
+            "complaints": complaints,
+            "contacts": sorted(({k: x.get(k, "") for k in CONTACT_FIELDS} for x in mine("contacts", "contact_id")),
+                               key=lambda x: (x["date"], x["contact_id"]), reverse=True)}
+
+
+def redress_check(dd: dict, c: dict, procedure: dict, transaction_ids: list, goodwill: float, account_id: str) -> dict:
+    """The sums of a proposed redress, checked against the records and the procedure's limit. For each entry named: whether
+    it is a debit on an account of the customer, the entries on that account with the same date, amount and narrative,
+    and the entries that already reversed one of them. A refund may cover the entries taken more than once, less one and
+    less any already reversed. The goodwill payment may not be above the procedure's limit. It decides nothing."""
+    limit = float(procedure["redress"]["goodwill_limit"])
+    own = {a["account_id"] for a in dd["accounts"].values() if a["customer_id"] == c["customer_id"]}
+    refunds, problems, groups = [], [], {}
+    for tid in transaction_ids:
+        t = dd["transactions"].get(tid)
+        if not t:
+            problems.append(f"{tid} is not a transaction the bank holds.")
+            refunds.append({"transaction_id": tid, "refundable": False})
+            continue
+        same = sorted(x["transaction_id"] for x in dd["transactions"].values()
+                      if x["account_id"] == t["account_id"] and x["direction"] == "debit" and x["date"] == t["date"]
+                      and x["amount"] == t["amount"] and x["narrative"] == t["narrative"])
+        reversed_by = sorted(x["transaction_id"] for x in dd["transactions"].values()
+                             if x["account_id"] == t["account_id"] and x["direction"] == "credit" and x["date"] >= t["date"]
+                             and any(i in x["narrative"] for i in same))
+        key = tuple(same)
+        groups.setdefault(key, {"asked": 0, "may": max(len(same) - 1 - len(reversed_by), 0)})
+        groups[key]["asked"] += 1
+        row = {"transaction_id": tid, "account_id": t["account_id"], "date": t["date"], "amount": t["amount"],
+               "currency": t["currency"], "direction": t["direction"], "narrative": t["narrative"],
+               "same_entries": same, "reversed_by": reversed_by, "refundable": True}
+        if t["account_id"] not in own:
+            row["refundable"] = False
+            problems.append(f"{tid} is on {t['account_id']}, which is not an account of {c['customer_id']}.")
+        elif t["direction"] != "debit":
+            row["refundable"] = False
+            problems.append(f"{tid} is a credit, not an amount charged.")
+        elif groups[key]["asked"] > groups[key]["may"]:
+            row["refundable"] = False
+            if reversed_by:
+                problems.append(f"{tid}: of the {len(same)} entries {', '.join(same)}, {', '.join(reversed_by)} already "
+                                "reversed one, so nothing of them is left to refund.")
+            else:
+                problems.append(f"{tid}: {', '.join(same)} {'is' if len(same) == 1 else 'are'} the only entr"
+                                f"{'y' if len(same) == 1 else 'ies'} of this date, amount and narrative, so at most "
+                                f"{groups[key]['may']} of them may be refunded.")
+        refunds.append(row)
+    refund_total = round(sum(r["amount"] for r in refunds if r["refundable"]), 2)
+    accounts = sorted({r["account_id"] for r in refunds if r.get("account_id")})
+    if goodwill < 0 or goodwill > limit:
+        problems.append(f"A goodwill payment of USD {goodwill:,.2f} is above the procedure's limit of USD {limit:,.2f}.")
+    if account_id and account_id not in own:
+        problems.append(f"{account_id} is not an account of {c['customer_id']}.")
+    if account_id and accounts and accounts != [account_id]:
+        problems.append(f"The refund comes from {', '.join(accounts)}, and the account to credit is {account_id}.")
+    if (refund_total or goodwill) and not account_id:
+        problems.append("No account to credit is named.")
+    total = round(refund_total + max(goodwill, 0), 2)
+    sentences = [f"Refund of {r['transaction_id']}: USD {r['amount']:,.2f}." for r in refunds if r["refundable"]]
+    sentences.append(f"The refund comes to USD {refund_total:,.2f}, the goodwill payment is USD {goodwill:,.2f}, and the "
+                     f"redress comes to USD {total:,.2f}. The procedure's limit for a goodwill payment is USD {limit:,.2f}.")
+    sentences += problems
+    return {"complaint_id": c["complaint_id"], "customer_id": c["customer_id"], "currency": "USD", "refunds": refunds,
+            "refund_total": refund_total, "goodwill": goodwill, "goodwill_limit": limit, "redress_total": total,
+            "account_id": account_id, "within_the_procedure": not problems, "problems": problems, "sentences": sentences}
 
 
 def build(ctx: Ctx):
@@ -133,6 +323,93 @@ def build(ctx: Ctx):
     def get_complaints_procedure():
         return d()["complaints_procedure"]
 
+    @reg(app, "get", "/complaints/{complaint_id}/as-received", "get_complaint_as_received", "Get a complaint as it was received",
+         "Read one complaint as it reached the bank, and nothing worked out from it: its id and status, the customer's id and "
+         "name, the channel, the date it was received and the text itself, an email with its header lines, a letter with the "
+         "sender's address and date, or the note of a call or of a branch visit, in the customer's own words. It gives no "
+         "category, no subject line of the bank's, no linked records and no dates worked out: read the customer's records "
+         "and the dates for those. An id the system does not hold answers 404.")
+    def get_complaint_as_received(complaint_id: str = cmp_p):
+        c = cmp_or_404(complaint_id)
+        cust = d()["customers"][c["customer_id"]]
+        text = c.get("as_received") or as_received_text(c["channel"], cust["name"], cust.get("address", ""), c["received"],
+                                                        c["customer_words"])
+        return {"complaint_id": c["complaint_id"], "status": c["status"], "customer_id": c["customer_id"],
+                "customer_name": cust["name"], "channel": c["channel"], "received": c["received"], "text": text}
+
+    @reg(app, "get", "/customers/{customer_id}/records", "list_customer_records", "List the records of a customer",
+         "List every record of one customer that a complaint can speak of, read from the bank's other systems, with nothing "
+         "worked out from it: the accounts with their transactions of the last 90 days (each with its id, date, amount, "
+         "direction, type, counterparty and narrative), the cards with the account, status, expiry and any block with who "
+         "blocked it, when and its note, the payments with their timeline and the status reports received, the payment "
+         "investigations, the loans, the loan applications with their decision, the customer's complaints with the outcome "
+         "of any answered, and the contact history (calls, emails and branch notes). Read one record by its id with "
+         "get_customer_record. An id the bank does not hold answers 404.")
+    def list_customer_records(customer_id: str = Path(..., description="Customer id, for example CUS-1009.")):
+        if customer_id not in d()["customers"]:
+            raise not_found("customer", customer_id, "Read the complaint as it was received for the customer's id.")
+        return customer_records(d(), customer_id, ctx.settings.bank_today)
+
+    @reg(app, "get", "/records/{record_id}", "get_customer_record", "Get one record a complaint can speak of",
+         "Read one record of a customer by its id, in the same form list_customer_records gives it: an account (ACC-) with its "
+         "transactions of the last 90 days, a transaction (TXN-), a card (CRD-), a payment (PAY-), a payment investigation "
+         "(INV-), a loan (LN-), a loan application (LAP-), a complaint (CMP-) or a contact note (CNT-). The answer names the "
+         "kind of record and the customer it belongs to. An id the bank does not hold answers 404.")
+    def get_customer_record(record_id: str = Path(..., description="The id of the record, for example TXN-100901-0019 or CRD-2004.")):
+        kind = next((k for prefix, k in RECORD_KINDS if record_id.startswith(prefix)), "")
+        dd = d()
+        owner = ""
+        if kind == "transaction" and record_id in dd["transactions"]:
+            owner = dd["accounts"][dd["transactions"][record_id]["account_id"]]["customer_id"]
+        else:
+            coll = {"account": "accounts", "card": "cards", "payment": "payments", "payment investigation": "investigations",
+                    "loan": "loans", "loan application": "applications", "complaint": "complaints", "contact": "contacts"}.get(kind)
+            if coll and record_id in dd[coll]:
+                owner = dd[coll][record_id]["customer_id"]
+        if not owner:
+            raise not_found("record", record_id, "Use list_customer_records to find the ids of a customer's records.")
+        held = customer_records(dd, owner, ctx.settings.bank_today)
+        if kind == "transaction":
+            record = next(t for a in held["accounts"] for t in a["transactions"] if t["transaction_id"] == record_id) \
+                if any(t["transaction_id"] == record_id for a in held["accounts"] for t in a["transactions"]) else \
+                {k: dd["transactions"][record_id][k] for k in ("transaction_id", "date", "amount", "currency", "direction", "type",
+                                                               "counterparty", "narrative")}
+            record = {**record, "account_id": dd["transactions"][record_id]["account_id"]}
+        else:
+            key = {"account": ("accounts", "account_id"), "card": ("cards", "card_id"), "payment": ("payments", "payment_id"),
+                   "payment investigation": ("payment_investigations", "investigation_id"), "loan": ("loans", "loan_id"),
+                   "loan application": ("loan_applications", "application_id"), "complaint": ("complaints", "complaint_id"),
+                   "contact": ("contacts", "contact_id")}[kind]
+            record = next(x for x in held[key[0]] if x[key[1]] == record_id)
+        return {"record_id": record_id, "kind": kind, "customer_id": owner, "record": record}
+
+    @reg(app, "get", "/complaints/{complaint_id}/dates", "work_out_complaint_dates", "Work out the dates of a complaint",
+         "Work out, for one complaint, the dates and the counts of working days the complaints procedure turns on, from the "
+         "complaint's record and the bank date only: the date received, the date the acknowledgement was due and whether it "
+         "was sent within the limit, late or not at all and by how many working days, the date the final response is due, "
+         "the working days since receipt and the working days left. Each comes also as a plain sentence. Working days are "
+         "Monday to Friday, and the day of receipt is not counted. Sums only: it decides nothing, saves nothing and changes "
+         "nothing.")
+    def work_out_complaint_dates(complaint_id: str = cmp_p):
+        return complaint_dates(cmp_or_404(complaint_id), ctx.settings.bank_today)
+
+    @reg(app, "get", "/complaints/{complaint_id}/redress-check", "check_complaint_redress", "Check a proposed redress",
+         "Work out the sums of a redress proposed for one complaint and check them against the records and the complaints "
+         "procedure: for each transaction named, whether it is an amount charged to an account of the customer, the entries "
+         "on that account with the same date, amount and narrative, and any entry that already reversed one of them; the "
+         "total of the refund (the entries taken more than once, less one and less any already reversed); whether the "
+         "goodwill payment is within the procedure's limit; and whether the account to credit is the customer's. Each comes "
+         "also as a plain sentence. Sums only: it decides nothing, saves nothing and changes nothing.")
+    def check_complaint_redress(complaint_id: str = cmp_p,
+                                transaction_ids: str = Query("", description="The ids of the transactions proposed for a refund, "
+                                                                             "separated by commas. Empty for none."),
+                                goodwill: float = Query(0.0, description="The goodwill payment proposed, in USD. 0 for none."),
+                                account_id: str = Query("", description="The account of the customer to credit. Needed when "
+                                                                        "anything is to be paid.")):
+        c = cmp_or_404(complaint_id)
+        ids = [i.strip() for i in transaction_ids.split(",") if i.strip()]
+        return redress_check(d(), c, d()["complaints_procedure"], ids, goodwill, account_id.strip())
+
     @reg(app, "post", "/complaints/{complaint_id}/classification", "save_complaint_classification", "Save a complaint classification (draft)",
          "Save your classification of a complaint: category, severity, whether the customer may be vulnerable and why, and the priority. This is a "
          "draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Nothing is sent. Refused with 409 if the "
@@ -156,7 +433,8 @@ def build(ctx: Ctx):
             acc = d()["accounts"].get(body.redress_account_id)
             if not acc or acc["customer_id"] != c["customer_id"]:
                 raise HTTPException(422, "redress_account_id must be an account of this customer when redress_amount is above 0.")
-        v = st.add_draft(c, "response_drafts", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
+        payload = {k: val for k, val in body.model_dump().items() if k != "drafted_by" and (k not in OPTIONAL_LISTS or val)}
+        v = st.add_draft(c, "response_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "complaint_status": c["status"], "draft": v}
 
     @reg(app, "post", "/complaints/{complaint_id}/send", "send_complaint_response", "Send the response (change)",

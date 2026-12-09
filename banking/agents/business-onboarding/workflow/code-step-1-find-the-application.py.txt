@@ -1,0 +1,22 @@
+# Business Onboarding, Code step 1: the one application id in the message. The same text as find_application_id in step.py.
+import re
+
+APPLICATION_ID = r"\bONB-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_application_id(message):
+    """The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the desk's message or the published form as JSON. A document id (OND-1004-01) is
+    not an application id. No id, or two different ids, stops the run."""
+    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one account opening application by its id, for example ONB-1004. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.application_id'''
+print(find_application_id(message), end="")
