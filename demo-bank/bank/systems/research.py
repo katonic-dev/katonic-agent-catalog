@@ -6,6 +6,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
+from .research_ratios import check_report, work_out_ratios
 
 KEY = "research"
 TITLE = "Equity research data"
@@ -18,6 +19,16 @@ class SourcedFigure(BaseModel):
     unit: str = Field("USD million", description="The unit, for example USD million, cents or percent.")
     source_id: str = Field(..., min_length=1, description="Where it came from: a filing id such as FIL-6104, or consensus, or prices.")
     source_note: str = Field("", description="Where in the source, for example the restatement table in the half-year results.")
+    line: str = Field("", description="Optional. Which figure of the source it is, so that the system can check it: for a filing or the "
+                      "consensus one of revenue, operating_profit, profit_after_tax, eps_cents, dps_cents, net_debt (consensus also "
+                      "eps_low_cents, eps_high_cents); for ratios a measure as work_out_research_ratios names it, for example "
+                      "revenue_growth or price_to_earnings; for prices one of open, high, low, close, change_pct.")
+    period: str = Field("", description="With line: the period, for example FY2025 or H1 2026, or for prices the date, YYYY-MM-DD.")
+
+
+class Quote(BaseModel):
+    source_id: str = Field(..., min_length=1, description="The filing the words are from, for example FIL-6104.")
+    words: str = Field(..., min_length=1, description="The words, exactly as the filing gives them.")
 
 
 class Report(BaseModel):
@@ -25,6 +36,7 @@ class Report(BaseModel):
     report: str = Field(..., min_length=1, description="The report, in plain sentences.")
     figures: list[SourcedFigure] = Field(default_factory=list, description="Every figure used in the report, each with its source.")
     points_to_check: list[str] = Field(..., min_length=1, description="What the analyst must check before the report is used, each in one plain sentence.")
+    quotes: list[Quote] = Field(default_factory=list, description="Optional. The words of the filings the report quotes, each with its filing.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -97,10 +109,29 @@ def build(ctx: Ctx):
         co_or_404(company_id)
         return d()["research_estimates"][company_id]
 
+    @reg(app, "get", "/companies/{company_id}/ratios", "work_out_research_ratios", "Work out a company's ratios (reads only)",
+         "Work out the ratios of one company from what its filings state, so that no ratio is worked out by hand. For each period, "
+         "each figure is the one of the latest filing that gives it, so a restated figure replaces the one first published "
+         "(figures_used gives both, and restated lists each). measures gives, each with its period, value, unit, working and "
+         "sources: the growth of revenue, operating profit, profit after tax, earnings per share and dividend per share over the "
+         "same period of the year before; revenue growth without an amount a filing moves into a period; the operating margin of "
+         "each period; at the latest close the market value, the price to earnings and the dividend yield of the latest full year, "
+         "the enterprise value (with the net debt of the latest date a filing gives) and enterprise value to operating profit; and "
+         "for the consensus the growth it implies over the latest full year, how far it lies from a filing's outlook range, and "
+         "the price to earnings on its earnings per share. Percentages and ratios are to one decimal place, rounded half up. A "
+         "measure that has no meaning, such as a price to earnings on a loss or on a consensus older than the latest filing, has "
+         "value null and a reason. sentences says the same in plain words. It reads only and changes nothing.")
+    def work_out_research_ratios(company_id: str = co_p):
+        co_or_404(company_id)
+        return work_out_ratios(d(), company_id)
+
     @reg(app, "post", "/companies/{company_id}/report", "save_research_report", "Save a research report (draft)",
          "Save your research report on a company: the report, every figure used with its source, and the points the analyst must check. At least one point "
          "to check is required. A source that names a filing must be a filing of this company. This is a draft: stored with who wrote it, a timestamp and a "
-         "version number, earlier versions kept. Nothing is published.")
+         "version number, earlier versions kept. Nothing is published. When a figure gives its line and period, every figure must, and each is "
+         "checked: a filing's figure against what that filing gives, a ratio against work_out_research_ratios, a consensus figure against the "
+         "consensus and a price against the prices. Each quote must be in its filing letter for letter. A figure or a quote that fails is "
+         "refused with 422 and a sentence that names it, and nothing is saved.")
     def save_research_report(body: Report, company_id: str = co_p):
         c = co_or_404(company_id)
         for fig in body.figures:
@@ -108,7 +139,15 @@ def build(ctx: Ctx):
                 f = d()["research_filings"].get(fig.source_id.upper())
                 if not f or f["company_id"] != company_id:
                     raise HTTPException(422, f"Source {fig.source_id} is not a filing of {company_id}. Use list_company_filings to find the ids.")
-        v = st.add_draft(c, "reports", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
+        checked = bool(body.quotes) or any(fig.line.strip() for fig in body.figures)
+        if checked:
+            check_report(d(), company_id, body.figures, body.quotes)
+        payload = {k: val for k, val in body.model_dump().items() if k not in ("drafted_by", "quotes")}
+        if checked:
+            payload["quotes"] = [q.model_dump() for q in body.quotes]
+        else:
+            payload["figures"] = [{k: val for k, val in fig.items() if k not in ("line", "period")} for fig in payload["figures"]]
+        v = st.add_draft(c, "reports", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "company_id": company_id, "draft": v}
 
     return app
