@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 from typing import Literal
 
-from fastapi import Path, Query, Request
+from fastapi import HTTPException, Path, Query, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
@@ -87,6 +87,23 @@ def build(ctx: Ctx):
     def get_news_article(request: Request, article_id: str = art_p):
         a = art_or_404(article_id)
         return {**a, "page_url": f"{_origin(request)}/pages/{article_id}"}
+
+    @reg(app, "get", "/article-reads", "read_news_articles", "Read several articles in full",
+         "Read the articles whose ids you give, each in full with its page_url, in the order given and each once. An id the "
+         "archive does not hold is listed under not_held. Give no id and the list is empty. It reads only and changes nothing.")
+    def read_news_articles(request: Request,
+                           ids: str = Query("", description="Article ids separated by commas, for example ART-6001,ART-6002. At most 50.")):
+        wanted = []
+        for i in ids.replace(" ", ",").split(","):
+            i = i.strip().upper()
+            if i and i not in wanted:
+                wanted.append(i)
+        if len(wanted) > 50:
+            raise HTTPException(422, "Give at most 50 article ids. Nothing was read.")
+        origin = _origin(request)
+        held = [i for i in wanted if i in d()["news_articles"]]
+        return listing([{**d()["news_articles"][i], "page_url": f"{origin}/pages/{i}"} for i in held],
+                       not_held=[i for i in wanted if i not in held])
 
     @reg(app, "post", "/screenings", "save_media_screening_summary", "Save a media screening summary (draft)",
          "Save the findings of an adverse media screening of one subject: the subject's name, the customer id if there is one, "
