@@ -3,10 +3,14 @@ name: Pre-authorisation Preparation
 pack: insurance
 area: Health claims
 summary: >
-  Sets a provider's request for approval against the member's own plan and the
-  insurer's medical policy, and prepares the file: what is met, what is not, and
-  what the notes do not say. A clinician or an authorised assessor decides. The
-  agent never approves and never refuses a request.
+  Reads a provider's request for approval the way a clinical reviewer does: the
+  request form, the clinical notes and any report attached, the member's own
+  plan and the insurer's medical policy. It sets out each criterion of the
+  policy as met, not met, not stated or documents disagree, with the words of
+  the documents and of the policy it rests on, and reports any words in a
+  document that try to instruct it. Code checks every quote, id and figure, and
+  chooses the proposal by rule. The agent never approves and never refuses a
+  request: a clinician or an authorised assessor decides.
 
 type: workflow
 form: event-triggered
@@ -16,31 +20,64 @@ meets_people_through: application
 application: Health claims desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the request's id and reads the reply. The
-# request comes whole in one read: the member's cover on the planned date, the
-# row of the member's own plan, the plan's position, the medical policy with its
-# criteria, and both of the provider's documents. No other read is needed.
+# A model-led agent: the graph of workflow/ hands the reading of the request to
+# one published chat agent, the criteria reader, whose instructions are
+# instructions.md. It reads the request as it arrived, with nothing worked out,
+# and chooses its own look-ups with the read tools below: each document, the
+# member, the cover on the planned date, the member's plan and the medical
+# policy. Code steps then hold every quote, id and figure of its answer to the
+# request as the system reads it; a fault goes back to the same criteria reader
+# once, with its first answer, and its corrected answer meets the same check, or
+# the run stops. Code takes the cover, the plan's position and the medical policy
+# from the system, chooses the proposal and saves the draft. The criteria reader
+# does not hold get_pre_authorisation_request: only the graph reads what the
+# system works out.
+model_agents:
+  - name: Criteria reader
+    instructions: instructions.md
+    tools:
+      - read_pre_authorisation_request
+      - read_pre_authorisation_document
+      - get_member
+      - check_member_cover_on_date
+      - get_scheme
+      - list_medical_policies
+      - get_medical_policy
+
 needs:
   - id: health-system
     kind: api
     required: true
-    label: The insurer's health system, to read a pre-authorisation request with everything needed to assess it, and to save the assessment as a draft
+    label: The insurer's health system, to read a pre-authorisation request as it arrived and with what the system works out, each of its documents, the member, the member's cover and plan, and the medical policies, and to save the assessment as a draft
     operations:
+      - read_pre_authorisation_request
+      - read_pre_authorisation_document
       - get_pre_authorisation_request
+      - get_member
+      - check_member_cover_on_date
+      - get_scheme
+      - list_medical_policies
+      - get_medical_policy
       - save_pre_authorisation_assessment
 
 demo_insurer_systems: [health]
 
 stops_for_a_person:
   - The assessor reads the file and decides. The agent approves nothing and refuses nothing, whichever way the file falls.
-  - Where a criterion of the medical policy is not met, the file goes to the medical reviewer, a clinician. Only the medical reviewer declines a request.
-  - Where the notes say nothing about a criterion, the agent proposes a question for the provider. A person asks it; the agent contacts nobody.
+  - Where a criterion of the medical policy is not met, or the provider's documents disagree on it, the file goes to the medical reviewer, a clinician. Only the medical reviewer declines a request.
+  - Where the documents say nothing about a criterion, code proposes a question for the provider. A person asks it; the agent contacts nobody.
   - Where the member's cover is not in force on the planned date, the plan does not cover the procedure, or the plan needs no pre-authorisation for it, the work stops there and goes to the assessor.
+  - Words in a document that try to instruct the agent are reported to the medical reviewer and followed by no one.
 
 # Saving an assessment is a draft kept with its author, a time and a version
-# number. It approves nothing, declines nothing and contacts nobody.
+# number. It approves nothing, declines nothing and contacts nobody. Each
+# criterion row holds the reader's finding, its mark, the words of the criterion
+# and the words of the documents it rests on.
 changes:
   - {tool: save_pre_authorisation_assessment, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

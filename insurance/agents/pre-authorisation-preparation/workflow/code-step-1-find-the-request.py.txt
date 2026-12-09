@@ -1,4 +1,5 @@
 # Pre-authorisation Preparation, Code step 1: the one request id in the message. The same text as find_request_id in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
 import re
 
 REQUEST_ID = r"\bPA-\d{4}\b"
