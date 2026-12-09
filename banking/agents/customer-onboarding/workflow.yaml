@@ -1,34 +1,41 @@
 # The workflow of this agent, so that a new account opening application starts it and staff start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
-# application and its two documents, screen the name on the form and the name on the identity document and read the
-# entries of every hit, a Code step compares each field by a fixed rule and writes every row and the proposal from the
-# bank's fields, a Tool step saves the draft, and a Code step writes the reply. There is no model step. It is not a
-# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the application with the words
+# of its documents, an Agent step hands the documents to the published document reader, a Code step holds its fields
+# to the words, a second Agent step hands any faults back to the reader once and the same check decides, a Tool step
+# asks the onboarding system to work out the dates, Tool steps screen the name on the form, the name on the identity
+# document and the former name the card gives, read the entries of the hits and look for the applicant among the
+# bank's customers, an Agent step hands the facts to the published records checker, a Code step holds its points to
+# the records, a second Agent step hands any faults back to the checker once and the same check decides, code
+# compares the hard fields and chooses the proposal, and the draft file is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Customer Onboarding
 agent: customer-onboarding
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run checks one account opening application from an individual against its documents and the bank's screening, saves the file and its proposal as a draft, and returns it for the onboarding officer at the onboarding and review desk.
+built_from: workflow/        # the steps, the code and the four agent steps: workflow/README.md
+summary: A run reads the documents of one account opening application from an individual, has the onboarding system work out every date, screens every name the applicant has used, checks whether the occupation and the source of funds fit the product, saves the file and its proposal as a draft, and returns it for the onboarding officer at the onboarding and review desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
   event: onboarding-application   # the bank's arrival: POST /admin/simulate/onboarding-application adds a received application, ONB-1101 onward
   schedule: null
   # The arrival's message carries the new application's id as its item id. That id fills the form's field. Two of the
-  # four kinds of arrival are applications from a business: the run stops at step 4 for those, and saves nothing.
+  # four kinds of arrival are applications from a business: the run stops at step 5 for those, and saves nothing.
 form:
   - {id: application_id, label: Account opening application, kind: text, required: true, example: ONB-0000}
-message: "Prepare the account opening file for application {{application_id}}."   # what the Request step receives: the plain message the tests send
+message: "Prepare the account opening file for application {{application_id}}."   # what the Request step receives; the desk's message for a case works too, since only the id is taken
 steps: []                    # no change waits for a person: the only save is a draft. decide_onboarding_application is the officer's and no step reaches it
-result: workflow             # the reply of the last Code step, step 14 of workflow/README.md, given out by step 15
+result: workflow             # the reply of the last Code step, step 21 of workflow/README.md, given out by step 22
 # The agent is behind the onboarding and review desk. How a run's result reaches the desk (the desk reads the run, or
 # the desk itself sends the message) is set when you build the workflow.
 result_goes_to: The onboarding and review desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (ONB-1001 to ONB-1003), with POST /admin/reset/onboarding on the bank before each run. A test passes at five passes in a row when each result passes that test's checks of the reply.
-  - After each of those runs the application holds the draft the result says was saved, read with get_onboarding_application under files, with the recommendation of the result's proposal line and the test's record_holds check met, and the application is still received.
+  - Started five times for each right-answer test of tests.yaml (ONB-1001 to ONB-1003 and ONB-1007 to ONB-1010), with POST /admin/reset/onboarding on the bank before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the application holds the draft the result says was saved, read with get_onboarding_application under files, with the recommendation of the result's proposal line, the points with their sources, the author "Customer Onboarding (model-led)" and the test's record_holds check met, and the application is still received.
+  - The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
   - Started once with ONB-9999. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
-  - Started once with ONB-1004, an application from a business. The run ends at step 4 with its sentence, and nothing is saved.
-  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name, and how the screening's arguments arrived.
+  - Started once with ONB-1004, an application from a business. The run ends at step 5 with its sentence, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with the desk's message for a case. Each finds the same application.
+  - Record how the save's arguments had to be given, and that the lists (details_extracted, mismatches, missing_items, points, questions_for_the_officer) arrive as lists.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/onboarding-application on the bank starts one run for the application that arrived. Record what started, when, and the run it made.
   - Record how the result reached the onboarding and review desk, or that it did not.

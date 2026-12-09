@@ -1,0 +1,277 @@
+# Customer Onboarding, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts, the dates to work out and the names to screen. The same text as checked_application and final_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+IDENTITY = "identity_document"
+ADDRESS = "proof_of_address"
+DOCUMENT_NAMES = {IDENTITY: "Identity document", ADDRESS: "Proof of address"}
+REQUIRED = {IDENTITY: ("full name", "date of birth", "nationality", "document number", "date of expiry"),
+            ADDRESS: ("full name", "address", "document date")}
+OPTIONAL = {IDENTITY: ("date of issue", "place of birth", "former name"), ADDRESS: ()}
+OTHER_FIELDS = ("full name",)
+DATE_FIELDS = ("date of birth", "date of expiry", "date of issue", "document date")
+NOT_SHOWN = "not shown"
+MISFIT_KINDS = ("name", "date", "address", "number", "scan", "instruction", "other")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """18 APR 1990, 12 August 2026, 12 Aug 2026 or 2026-08-12 as 2026-08-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from an individual with at least one of the two documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "individual":
+        raise SystemExit("%s is an application from a %s. This workflow prepares the file of an application from an individual. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds neither an identity document nor a proof of address, so there is no document to check. "
+                         "Ask the applicant for both. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _passages(item, held, aid, what, kinds=None):
+    """The notes or the things that do not fit, each held to its document's words."""
+    out, faults = [], []
+    for note in item if isinstance(item, list) else []:
+        note = note if isinstance(note, dict) else {}
+        did = _bare(note.get("document")).upper()
+        kind = _bare(note.get("kind")).lower()
+        if did not in held:
+            faults.append("a %s names %s, which is not a document of %s" % (what, did or "no document", aid))
+        elif not _in(note.get("quote"), held[did]["text"]):
+            faults.append("the quote of a %s on %s is not in the document" % (what, did))
+        elif not _plain(note.get("note")):
+            faults.append("a %s on %s says nothing" % (what, did))
+        elif kinds is not None and kind not in kinds:
+            faults.append("the kind of a %s on %s is %s, which is not one of %s" % (what, did, kind or "empty", ", ".join(kinds)))
+        else:
+            row = {"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])}
+            if kinds is not None:
+                row["kind"] = kind
+            out.append(row)
+    return out, faults
+
+
+def reading_faults(application, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once; every field is one its document's kind gives; every quote is in its document; every value stands in its
+    quote; every date is a date; every field the bank compares is given, or given as not shown; every note and every
+    thing that does not fit quotes its document. Gives the checked facts or None, and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    application = _loaded(application)
+    try:
+        answer = parse_answer(answer, "The reading of the documents")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = application["application_id"]
+    held = {d["document_id"]: d for d in application["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", aid))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        doc = held[did]
+        kind, text = doc.get("kind"), doc["text"]
+        allowed = REQUIRED.get(kind, ()) + OPTIONAL.get(kind, ()) if kind in REQUIRED else OTHER_FIELDS
+        fields, named = [], set()
+        for f in item.get("fields") if isinstance(item.get("fields"), list) else []:
+            f = f if isinstance(f, dict) else {}
+            name, value, quote = _bare(f.get("field")).lower(), _plain(f.get("value")), f.get("quote") or ""
+            if name not in allowed:
+                faults.append("%s is not a field of a %s (%s)" % (name or "a field with no name", str(kind).replace("_", " "), did))
+                continue
+            if name in named and name != "former name":
+                faults.append("%s gives the %s twice" % (did, name))
+                continue
+            named.add(name)
+            if value.lower() == NOT_SHOWN:
+                if name not in REQUIRED.get(kind, ()):
+                    faults.append("%s gives the %s as not shown: leave out a field the document does not show" % (did, name))
+                    continue
+                fields.append({"field": name, "value": NOT_SHOWN, "quote": "", "date": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for the %s of %s is not in the document" % (name, did))
+                continue
+            if not value or value not in _plain(quote):
+                faults.append("the %s given for %s, %s, does not stand in its quote" % (name, did, value or "empty"))
+                continue
+            iso = read_date(value) if name in DATE_FIELDS else ""
+            if name in DATE_FIELDS and not iso:
+                faults.append("the %s of %s, %s, is not a date as the document writes it" % (name, did, value))
+                continue
+            fields.append({"field": name, "value": value, "quote": _bare(quote), "date": iso or ""})
+        lacking = [n for n in REQUIRED.get(kind, ()) if n not in named]
+        if lacking:
+            faults.append("%s gives no %s (give a field the document does not show as not shown)" % (did, "; ".join(lacking)))
+        docs.append({"document": did, "kind": str(kind).replace("_", " "), "title": doc.get("title", ""), "fields": fields})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    notes, more = _passages(answer.get("notes"), held, aid, "note")
+    misfits, other = _passages(answer.get("misfits"), held, aid, "thing that does not fit", MISFIT_KINDS)
+    faults += more + other
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    order = {d["document_id"]: n for n, d in enumerate(application["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+    return {"application_id": aid, "documents": docs, "notes": notes, "misfits": misfits}, []
+
+
+def check_reading(application, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    application = _loaded(application)
+    facts, faults = reading_faults(application, answer)
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused%s, so nothing was saved: %s."
+                         % (application["application_id"], " after a second reading" if again else "", "; ".join(faults)))
+    return facts
+
+
+def _field(doc, name):
+    """The first value of a field the reader gave for a document, "" when it gave none or gave it as not shown."""
+    for f in (doc or {}).get("fields") or []:
+        if f["field"] == name and f["value"] != NOT_SHOWN:
+            return f
+    return None
+
+
+def _value(doc, name, iso=False):
+    f = _field(doc, name)
+    return (f["date"] if iso else f["value"]) if f else ""
+
+
+def _read_docs(facts):
+    """The reader's documents by the kind the bank requires: the first of each kind, None where none was received."""
+    out = {IDENTITY: None, ADDRESS: None}
+    for d in facts["documents"]:
+        kind = d["kind"].replace(" ", "_")
+        if kind in out and out[kind] is None:
+            out[kind] = d
+    return out
+
+
+def final_reading(application, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run.
+    Adds the form, the dates for the onboarding system to work out and the names to screen: the name on the form, the
+    name on the identity document and the other name the card gives (or the card's name again where it gives none)."""
+    application = _loaded(application)
+    facts, faults = reading_faults(application, first)
+    if faults:
+        facts = check_reading(application, second, again=True)
+    form = application["form"]
+    docs = _read_docs(facts)
+    card = docs[IDENTITY]
+    dates = []
+    for kind, names in ((IDENTITY, ("date of birth", "date of issue", "date of expiry")), (ADDRESS, ("document date",))):
+        for name in names:
+            iso = _value(docs[kind], name, iso=True)
+            if iso:
+                dates.append({"document_id": docs[kind]["document"], "what": name, "date": iso})
+    on_card = {"name": _value(card, "full name") or form.get("full_name") or "",
+               "date_of_birth": _value(card, "date of birth", iso=True) or form.get("date_of_birth") or "",
+               "country": _value(card, "nationality") or form.get("nationality") or ""}
+    former = [f["value"] for f in (card or {}).get("fields") or [] if f["field"] == "former name"]
+    facts.update(form={k.replace("_", " "): v for k, v in form.items()}, dates=dates,
+                 form_name=form.get("full_name") or "", form_date_of_birth=form.get("date_of_birth") or "",
+                 form_country=form.get("nationality") or "", document_name=on_card["name"],
+                 document_date_of_birth=on_card["date_of_birth"], document_country=on_card["country"],
+                 other_name=former[0] if former else on_card["name"], other_date_of_birth=on_card["date_of_birth"],
+                 other_country=on_card["country"], former_names=former)
+    return facts
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = checked_application({{n_read_onboarding_application}}, "$n_find_the_application.result")
+first = r'''$n_document_reader.text'''
+second = r'''$n_document_reader_second_reading.text'''
+print(json.dumps(final_reading(application, first, second)), end="")
