@@ -1,0 +1,21 @@
+# Benefit Eligibility Assessment, Code step 4: print the message the records and rules checker is handed. The same text as checker_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checker_message(checked):
+    """The message the records and rules checker is handed: the application form and the facts that were held."""
+    checked = _loaded(checked)
+    if not isinstance(checked, dict) or not checked.get("message"):
+        raise SystemExit("The facts of the evidence were not handed on. %s" % NOTHING)
+    return checked["message"]
+
+
+print(checker_message(r'''$n_check_the_facts.result'''), end="")
