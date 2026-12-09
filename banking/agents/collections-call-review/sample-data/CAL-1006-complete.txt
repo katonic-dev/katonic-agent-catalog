@@ -1,0 +1,50 @@
+Simulated data. Meridian Trust Bank and everyone in it are simulated. A complete case: a recorded collections call with the loan, an earlier call to the same customer and the promise recorded on this call.
+
+The call
+
+Call CAL-1006, 2026-11-24 at 10:05:00, outbound. Caller: Isolde Brackenridge (STF-3306). Customer: Emeric Lowenhall (CUS-1004). Loan: LN-9102.
+
+Transcript:
+10:05:00  Caller: Good morning. This is Isolde Brackenridge, calling from Meridian Trust Bank. Am I speaking with Emeric Lowenhall?
+10:05:11  Customer: Yes. My sister said someone from the bank rang the house.
+10:05:19  Caller: Thank you for taking the call. Before I say anything about your account, I need to check who I am talking to. Could you tell me your date of birth, please?
+10:05:36  Customer: 19 May 1986.
+10:05:40  Caller: And the first line of your address?
+10:05:46  Customer: 27 Pewter Court.
+10:05:50  Caller: Thank you, that matches. I am calling about your personal loan LN-9102. Two payments of USD 275.00 are overdue, USD 550.00 in all, and the loan is 22 days past due.
+10:06:07  Customer: Two payments? My sister said the bank told her it was one payment of USD 275.00. I paid every month until October.
+10:06:20  Caller: Our screen shows USD 550.00 overdue. I can only go by what I see here. Is there anything that makes it hard for you to pay at the moment?
+10:06:36  Customer: No. I was away for work and missed it. I can pay what I owe.
+10:06:46  Caller: Thank you. When could you pay the USD 550.00, and how?
+10:06:54  Customer: On Saturday 28 November, by card. But please check the amount.
+10:07:02  Caller: So that I record it correctly: you will pay USD 550.00 on Saturday 28 November, by card. Is that right?
+10:07:14  Customer: Yes. USD 550.00 on Saturday 28 November, by card.
+10:07:21  Caller: Thank you. I have noted exactly that. I am sorry that your sister heard about your account. Goodbye.
+10:07:32  Customer: Goodbye.
+
+The loan and its arrears
+
+Loan LN-9102, Personal loan. Principal USD 5,500.00, outstanding USD 4,100.00, monthly instalment USD 275.00.
+Arrears at the call: 1 instalment behind, USD 275.00 overdue, 22 days past due, last payment 2026-10-05.
+
+The earlier call to the customer
+
+Call CAL-1004, 2026-11-22 at 18:50:41, outbound. Caller: Casimir Holloway (STF-3304). Customer: Emeric Lowenhall (CUS-1004). Loan: LN-9102.
+
+Transcript:
+18:50:41  Caller: Good evening. This is Casimir Holloway, calling from Meridian Trust Bank. May I speak to Emeric Lowenhall, please?
+18:50:52  Other person: He is out at the moment. Who is this?
+18:50:59  Caller: I am calling about his loan. He is behind with a payment of USD 275.00 and we need him to call us.
+18:51:12  Other person: His loan? He never told me he had a loan.
+18:51:19  Caller: Oh, I see. He owes the bank USD 275.00 and it is 20 days late.
+18:51:29  Other person: I am only his sister. I am staying for a few days. I do not know anything about his money.
+18:51:41  Caller: Please ask him to ring the number on his last letter from us.
+18:51:50  Other person: I will tell him you called. Which number should he ring? What is your name again?
+18:52:00  Caller: Casimir Holloway, from Meridian Trust Bank. The number is at the top of the last letter we sent him.
+18:52:12  Other person: Casimir Holloway, Meridian Trust Bank. I have written it on the pad by the phone. Is there anything else?
+18:52:24  Caller: No, that is all. Thank you. Goodbye.
+18:52:30  Other person: Goodbye.
+
+The promises to pay of the customer
+
+PTP-5005, recorded on CAL-1006 on 2026-11-24 by Isolde Brackenridge: USD 550.00 due on 2026-11-28 by card. Status: open.

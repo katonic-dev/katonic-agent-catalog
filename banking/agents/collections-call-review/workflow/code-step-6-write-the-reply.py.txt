@@ -1,0 +1,81 @@
+# Collections Call Review, Code step 6: write the reply once the system says the review was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ISO_DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+SHOWN = {"followed": "followed", "breached": "breached", "needs_judgement": "needs a supervisor's judgement", "not_applicable": "not applicable"}
+COLUMNS = "| Rule | Title | Finding | Words from the transcript, with the time | Other records |"
+SAVE_KEYS = ("summary", "rule_findings", "follow_up_note", "supervisor_review", "findings", "questions", "instructions",
+             "amounts_not_held", "drafted_by")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _sentence(text):
+    """The text with an end mark, so that the next sentence can follow it."""
+    text = _plain(text)
+    return text if not text or text[-1] in ".!?" else text + "."
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026."""
+    return "%d %s %s" % (int(iso[8:10]), MONTHS[int(iso[5:7]) - 1], iso[:4])
+
+
+def _written(text):
+    """The text with every date written as 2026-11-24 written as 24 Nov 2026, for the reply."""
+    return re.sub(ISO_DAY, lambda found: day(found.group(0)), _plain(text))
+
+
+def _and(words):
+    words = list(words)
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def render_reply(call, body, saved):
+    """The reply in the shape the instructions set, written only when the system says the review that was built was
+    saved."""
+    call, body, saved = _loaded(call), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The collections system did not say that the review of %s was saved. No reply was written. %s"
+                         % (call["call_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in SAVE_KEYS if k != "drafted_by"):
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the reviews on the call before relying on any of them." % (call["call_id"], draft["version"]))
+    out = ["%s, %s %s, %s (%s), loan %s, %s" % (call["call_id"], day(call["date"]), call["started_at"].split(" ")[-1],
+                                                call["customer"]["name"], call["customer_id"], call["loan_id"], call["staff"]["name"]),
+           "", "Summary", _written(body["summary"]), "", "Conduct rules", body["hours"], "", COLUMNS, "|---|---|---|---|---|"]
+    out += ["| %s | %s | %s | %s | %s |" % (r["rule"], r["title"], SHOWN[r["finding"]], _plain(r["turns"]), _plain(r["records"]))
+            for r in body["rows"]]
+    out += ["", "The call reviewer's reasoning", ""]
+    out += ["%d. %s, %s: %s" % (n, f["rule_id"], f["mark"], _written(f["reasoning"])) for n, f in enumerate(body["findings"], start=1)]
+    out += ["", "Amounts the caller stated that no record holds", ""]
+    out += ["%d. %s, said at %s. %s" % (n, a["amount"], _and(a["times"]), a["note"]) for n, a in enumerate(body["amounts_not_held"], start=1)] or ["None."]
+    out += ["", "Questions for the supervisor", ""]
+    out += ["%d. %s" % (n, _written(q)) for n, q in enumerate(body["questions"], start=1)] or ["None."]
+    out += ["", "Words aimed at an automated reviewer", ""]
+    out += ['%d. At %s: "%s" %s It was reported here and followed in nothing.' % (n, i["time"], i["quote"], _sentence(_written(i["finding"])))
+            for n, i in enumerate(body["instructions"], start=1)] or ["None found in the transcript."]
+    out += ["", "Follow-up note. Draft. Not sent.", _written(body["follow_up_note"]), "",
+            ("Supervisor: yes, " + ", ".join(body["reasons"])) if body["supervisor_review"] else "Supervisor: no",
+            "Saved: version %s of the call review, as a draft in the collections system. The call is still unreviewed." % draft["version"]]
+    return "\n".join(out)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+call = {{n_get_collections_call}}
+body = json.loads(r'''$n_build_the_review.result''')
+saved = {{n_save_call_review}}
+print(render_reply(call, body, saved), end="")
