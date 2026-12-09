@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-30 agents and 277 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+30 agents and 281 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -179,7 +179,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Budget Bid Review](../government/agents/budget-bid-review/README.md) | Council, finance and records | Reads a department's budget bid against the bid rules BB-1 to BB-6, one row for each line of the bid and one for each rule, with the finance system's measure. | Workflow, acting |
 | [Records Retention Check](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads one file series against the authority's retention schedule and lists, file by file, what is due on the day of the check. | Workflow, acting |
 | [Disclosure Redaction Proposal](../government/agents/disclosure-redaction-proposal/README.md) | Grants and procurement | Reads the records an information officer has marked for release on an information request and proposes the passages to redact, each with the exemption it rests on (personal information, commercial confidence, health and safety) and the whole sentence that holds it. | Workflow, acting |
-| [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Screens a grant application to the community fund against the fund criteria GC-1 to GC-9, one row for each criterion with the grants system's measure. | Workflow, scheduled |
+| [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Reads the documents of a grant application to the community fund in their own words and screens it against the fund criteria GC-1 to GC-9, one row for each criterion with the finding and the records and words it rests on. | Workflow, scheduled |
 | [Grant Monitoring Report Review](../government/agents/grant-monitoring-report-review/README.md) | Grants and procurement | Reviews a grant recipient's progress report against the grant agreement: the payments made, each milestone as met, late, not reported or not yet due, and each budget line as on or off plan. | Workflow, acting |
 | [Information Request Review](../government/agents/information-request-review/README.md) | Grants and procurement | Reads a request for information in the requester's own words, searches the records the authority holds, reads the ones that may answer it, and sets out for the information officer the records in scope and why, the records read and set aside and why, and for each record in scope the exemptions EX-1 to EX-8 that may apply, each with the passage it rests on quoted exactly. | Workflow, event-triggered |
 | [Public Contract Notice Draft](../government/agents/public-contract-notice-draft/README.md) | Grants and procurement | Drafts the contract details notice of an awarded and signed contract: every field the authority's notice rules require, from the award, the contract and the registry, with the fields still missing and the day the notice is due. | Workflow, acting |
