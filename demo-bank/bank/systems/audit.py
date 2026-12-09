@@ -1,6 +1,7 @@
 """Audit: control tests against the technology policy, the records an auditor reads as evidence, and the reads and the
 draft of regulatory change: the regulator's publications as published, the bank's policy library, and a digest of new
-publications read against the policies, saved as a draft for the compliance officer."""
+publications read against the policies, saved as a draft for the compliance officer. Supplier assessments against the
+standard MTB-STD-041 are in audit_suppliers.py."""
 
 from __future__ import annotations
 
@@ -11,11 +12,13 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
 from ..seed_reg import REGULATOR_NAME
+from . import audit_suppliers
 
 KEY = "audit"
 TITLE = "Audit evidence"
 LINE = ("Control tests against policy MTB-POL-033, with the tickets, change records, access reviews and recovery tests an auditor reads as "
-        "evidence. Also the regulator's publications as published and the bank's policy library, for regulatory change.")
+        "evidence. Also the regulator's publications as published and the bank's policy library, for regulatory change, and supplier "
+        "assessments against MTB-STD-041 with the documents each supplier sent.")
 END_MARKS = " .,;:!?\"'“”‘’"
 
 
@@ -86,8 +89,10 @@ class RegulatoryDigest(BaseModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE,
-                      description="This system holds control tests of the technology policy MTB-POL-033 and the records used as evidence. "
-                                  "It gathers evidence. It never concludes whether a control passed.")
+                      description="This system holds control tests of the technology policy MTB-POL-033 and the records used as evidence, "
+                                  "and supplier assessments against the standard MTB-STD-041 with the documents each supplier sent. "
+                                  "It gathers evidence and saves drafts. It never concludes whether a control passed, and it "
+                                  "never approves a supplier.")
     st = ctx.store
     d = lambda: st.data
     test_p = Path(..., description="Control test id, for example CTL-1001.")
@@ -351,4 +356,5 @@ def build(ctx: Ctx):
                 "filed": "nothing: the digest is a draft for the compliance officer, who decides", "policies_changed": "none",
                 "draft": v}
 
+    audit_suppliers.register(app, ctx)
     return app

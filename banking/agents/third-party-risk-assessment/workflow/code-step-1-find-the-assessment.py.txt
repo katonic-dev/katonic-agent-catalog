@@ -1,0 +1,20 @@
+# Third-Party Risk Assessment, Code step 1: the one supplier assessment id in the message. The same text as find_assessment_id in step.py.
+import re
+
+ASSESSMENT_ID = r"\bTPA-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_assessment_id(message):
+    """The one supplier assessment id the message names. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(ASSESSMENT_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one supplier assessment by its id, for example TPA-3001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.assessment_id'''
+print(find_assessment_id(message), end="")

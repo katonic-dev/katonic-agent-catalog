@@ -29,7 +29,9 @@ EXPECTED = {
     "collections": {"list_collections_calls", "get_collections_call", "get_conduct_rules", "save_call_review", "mark_call_reviewed"},
     "audit": {"list_control_tests", "get_control_test", "search_tickets", "get_ticket", "list_change_records", "get_change_record",
               "list_access_reviews", "get_access_review", "list_recovery_tests", "get_recovery_test", "save_evidence_pack",
-              "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest"},
+              "list_regulator_publications", "search_policy_library", "get_policy", "save_regulatory_digest",
+              "get_supplier_assessment", "get_supplier", "list_supplier_evidence", "get_supplier_document",
+              "get_supplier_requirements", "work_out_supplier_dates", "save_supplier_assessment"},
 }
 
 
@@ -97,8 +99,8 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 15
-    assert len(seen) == len(set(seen)) == 135
+    assert counts["onboarding"] == 15 and counts["complaints"] == 11 and counts["collections"] == 5 and counts["audit"] == 22
+    assert len(seen) == len(set(seen)) == 142
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]

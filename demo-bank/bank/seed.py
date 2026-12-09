@@ -26,6 +26,7 @@ from .seed_recon import RULES as RECON_RULES, build_recon
 from .seed_reg import build_publications
 from .seed_pay import PURPOSE_CODES, RULES, build_payments
 from .seed_screening_text import build_contacts as build_screening_contacts, build_file_notes
+from .seed_suppliers import build_suppliers
 from .seed_scen1 import (add_ids, build_aml, build_cards, build_contacts, build_loans_and_exposure,
                          build_screening)
 
@@ -74,7 +75,7 @@ def build_all(today: date) -> dict:
         "kyc_reviews": kyc_reviews, "kyc_documents": kyc_docs,
         "complaints": complaints, "complaints_procedure": PROCEDURE,
         "collections_calls": build_calls(customers, today), "conduct_rules": CONDUCT_RULES,
-        **build_audit(today),
+        **build_audit(today), **build_suppliers(today),
         **build_itops(today), **build_legacy(today), **build_funds(today, customers, accounts, tb.rows),
         **build_crm(today), **build_finance(today), **build_research(today),
     }
