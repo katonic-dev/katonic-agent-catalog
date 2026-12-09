@@ -1,0 +1,67 @@
+# Client Meeting Brief, Code step 2: hold the read to the meeting asked for, stop for a meeting held or past, and print the client's id and the search word. The same text as checked_meeting in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from decimal import Decimal
+
+NOTHING = "No brief was prepared and nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MEETING_KEYS = ("meeting_id", "customer_id", "date", "time", "relationship_manager", "purpose", "attendees", "location",
+                "status", "read_on", "client")
+SKIPPED_WORDS = ("the",)
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break and no run of spaces."""
+    return " ".join(str(value if value is not None else "").split())
+
+
+def _words(code):
+    """A field's code in words: business_loan_small as business loan small."""
+    return _plain(str(code).replace("_", " "))
+
+
+def when(stamp):
+    """2026-11-25 as 25 Nov 2026."""
+    stamp = str(stamp)
+    return "%d %s %s" % (int(stamp[8:10]), MONTHS[int(stamp[5:7]) - 1], stamp[:4])
+
+
+def search_word(meeting):
+    """The word the press archive is searched for: a person's family name, or a company's first distinctive word. Every
+    article that names the client in full holds it, so one search finds them all."""
+    words = _plain(meeting["client"]["name"]).split()
+    if meeting["client"].get("type") == "individual":
+        return words[-1]
+    return next((w for w in words if w.lower() not in SKIPPED_WORDS), words[0])
+
+
+def checked_meeting(meeting, asked_for=""):
+    """The read of the meeting, held to the meeting asked for: the client's id and the search word, or a stop."""
+    meeting = _loaded(meeting)
+    if not isinstance(meeting, dict) or not meeting.get("meeting_id"):
+        raise SystemExit("The client meeting was not read. %s" % NOTHING)
+    mid = meeting["meeting_id"]
+    if asked_for and mid != asked_for:
+        raise SystemExit("The message names %s and the meeting that was read is %s. %s" % (asked_for, mid, NOTHING))
+    missing = [key for key in MEETING_KEYS if key not in meeting]
+    if missing:
+        raise SystemExit("The read of %s does not hold %s, so the brief cannot be written from it. %s" % (mid, ", ".join(missing), NOTHING))
+    client = meeting["client"] or {}
+    if client.get("customer_id") != meeting["customer_id"] or not client.get("name"):
+        raise SystemExit("The read of %s does not give its client's record. %s" % (mid, NOTHING))
+    if meeting["status"] == "held":
+        raise SystemExit("%s was held on %s, so it needs no brief. %s" % (mid, when(meeting["date"]), NOTHING))
+    if meeting["date"] < meeting["read_on"]:
+        raise SystemExit("%s is dated %s, before the bank's date of reading, %s, and its status is %s, not held. %s"
+                         % (mid, when(meeting["date"]), when(meeting["read_on"]), _words(meeting["status"]), NOTHING))
+    return {"customer_id": meeting["customer_id"], "search_text": search_word(meeting)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+meeting = {{n_get_client_meeting}}
+print(json.dumps(checked_meeting(meeting, "$n_find_the_meeting.result")), end="")
