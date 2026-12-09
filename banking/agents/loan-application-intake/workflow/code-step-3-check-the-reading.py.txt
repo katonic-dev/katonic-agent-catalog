@@ -1,0 +1,448 @@
+# Loan Application Intake, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the monthly figures and the dates for the sums. The same text as checked_file and checked_policy and final_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was saved."
+PRODUCTS = {"personal_loan": "personal loan", "business_loan_small": "small business loan"}
+NOT_SHOWN = "not shown"
+FIELDS = {
+    "identity_document": {"full name": ("text", True), "date of expiry": ("date", True)},
+    "payslips_3_months": {"employer": ("text", True), "employee": ("text", True), "gross pay": ("month", True),
+                          "net pay": ("month", True)},
+    "bank_statements_3_months": {"salary credit": ("month", True), "loan payment": ("month", False)},
+    "employment_letter": {"employee": ("text", True), "employer": ("text", True), "gross monthly salary": ("number", True),
+                          "employed since": ("date", True)},
+    "company_registration": {"company name": ("text", True), "status": ("text", True),
+                             "years since incorporation": ("number", False)},
+    "financial_statements": {"revenue": ("year", True)},
+    "bank_statements_6_months": {"monthly credits": ("month", True)},
+    "tax_return": {"taxpayer": ("text", True), "tax year": ("text", True), "turnover": ("number", False)},
+    "ownership_declaration": {"company name": ("text", True), "owner": ("many", True), "director": ("many", False),
+                              "signed by": ("text", False)},
+    "directors_identity": {"director": ("many", False)},
+}
+MONTHS_NEEDED = {"payslips_3_months": 3, "bank_statements_3_months": 3, "bank_statements_6_months": 6}
+TABLE_COLUMN = {("payslips_3_months", "gross pay"): "Gross", ("payslips_3_months", "net pay"): "Net",
+                ("bank_statements_6_months", "monthly credits"): "Credits"}
+FOR_THE_SUMS = {("payslips_3_months", "gross pay"), ("payslips_3_months", "net pay"),
+                ("bank_statements_3_months", "salary credit"), ("bank_statements_3_months", "loan payment"),
+                ("bank_statements_6_months", "monthly credits")}
+YEARS = ("Year -2", "Year -1", "latest year")
+FINDING_KINDS = ("figure", "name", "date", "year", "signature", "scan", "missing", "instruction", "other")
+DECIDES = ("recommend approv", "recommend declin", "should be approved", "should be declined", "i approve", "i decline",
+           "is approved", "is declined", "be approved", "be declined", "approve the loan", "decline the loan")
+COUNTS = 12  # a whole number up to this is a count (two payslips, three months), not a figure to hold to a record
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("application_id", "customer_id", "applicant", "product", "amount", "currency", "term_months", "purpose",
+             "received", "form_fields", "policy_id", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """1 April 2016, 1 Apr 2016 or 2016-04-01 as 2016-04-01; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def day(iso):
+    """2032-02-15 as 15 Feb 2032. A value that is not a date is given as it is."""
+    text = str(iso or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return _plain(text)
+    return "%d %s %s" % (int(text[8:10]), SHORT_MONTHS[int(text[5:7]) - 1], text[:4])
+
+
+def numbers_in(text):
+    """The figures a text holds, in order, without their sign. Ids and the names of months and years (Month -1,
+    Year -2) are not figures."""
+    text = re.sub(r"\b(?:Year|Month|year|month) -?\d+\b", " ", re.sub(ID_LIKE, " ", str(text)))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    return dates, set(numbers_in(text))
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    _stop(file, "application_id")
+    if not isinstance(file, dict) or not file.get("application_id"):
+        raise SystemExit("The read of the loan application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["application_id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s"
+                         % (asked_for, file["application_id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (file["application_id"], ", ".join(missing), NOTHING))
+    if file["product"] not in PRODUCTS:
+        raise SystemExit("%s is a %s, a product this workflow does not check. A person reads it. %s"
+                         % (file["application_id"], _plain(file["product"]).replace("_", " "), NOTHING))
+    if not file["documents"]:
+        raise SystemExit("%s holds no document, so there is no pack to check. A person reads it. %s"
+                         % (file["application_id"], NOTHING))
+    if any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["application_id"], NOTHING))
+    return file
+
+
+def checked_policy(policy, file):
+    """The part of the lending policy for the application's product: its id, its title, the documents it requires in
+    order, and the amount over which it asks for three years of financial statements, read from the label it gives."""
+    policy = _loaded(policy)
+    _stop(policy, "products")
+    part = (policy.get("products") or {}).get(file["product"]) if isinstance(policy, dict) else None
+    if not isinstance(part, dict) or not part.get("required_documents"):
+        raise SystemExit("The lending policy read names no required documents for the product of %s. %s"
+                         % (file["application_id"], NOTHING))
+    if part.get("policy_id") != file["policy_id"]:
+        raise SystemExit("The application %s names the policy %s and the policy read for its product is %s. %s"
+                         % (file["application_id"], file["policy_id"], part.get("policy_id"), NOTHING))
+    over = None
+    for r in part["required_documents"]:
+        found = re.search(r"three years for loans over [A-Z]{3} ([\d,]+)", str(r.get("label", "")))
+        if found:
+            over = float(found.group(1).replace(",", ""))
+    return {"policy_id": part["policy_id"], "title": part.get("title", ""), "three_years_over": over,
+            "required": [{"type": r["type"], "label": r["label"]} for r in part["required_documents"]]}
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _years_needed(file, policy):
+    over = policy["three_years_over"]
+    return list(YEARS) if over is not None and float(file["amount"]) > over else ["latest year"]
+
+
+def doc_years(text):
+    """The year columns of a document's tables, the latest last; one column, the latest year, where no table names its
+    years."""
+    header = [line for line in str(text).splitlines() if "Latest year" in line]
+    if not header:
+        return ["latest year"]
+    return ["latest year" if y == "Latest year" else y for y in re.findall(r"Year -\d|Latest year", header[0])]
+
+
+def _period(kind, how, text):
+    """A month as Month -1, a year as Year -2 or latest year; "" when it is neither."""
+    text = _plain(text)
+    if how == "month":
+        found = re.fullmatch(r"[Mm]onth\s*-\s*(\d{1,2})", text)
+        return "Month -%d" % int(found.group(1)) if found and 1 <= int(found.group(1)) <= 12 else ""
+    for y in YEARS:
+        if text.lower() == y.lower():
+            return y
+    return ""
+
+
+def _periods_needed(kind, how, file, policy):
+    if how == "month":
+        return ["Month -%d" % n for n in range(1, MONTHS_NEEDED[kind] + 1)]
+    return _years_needed(file, policy)
+
+
+def _amount(value):
+    """The figure a value gives, without its sign or currency: "-450.00" and "USD 5,200" give 450.0 and 5200.0."""
+    found = re.findall(r"\d[\d,]*(?:\.\d+)?", str(value or ""))
+    return float(found[0].replace(",", "")) if len(found) == 1 else None
+
+
+def _column(doc, name, quote):
+    """Where the figure of this field stands among the figures of a table row, or None when the row is not one."""
+    kind, text = doc["doc_type"], doc["text"]
+    header_word = TABLE_COLUMN.get((kind, name))
+    if not header_word:
+        return None
+    header = [l.split() for l in text.splitlines() if header_word in l.split() and not re.search(r"\d", l)]
+    return header[0][1:].index(header_word) if header else None
+
+
+def _shown_anyway(doc, name, how, period):
+    """True when the document has a row for this month or year that holds a figure, so "not shown" is not so."""
+    text = doc["text"]
+    if how == "month":
+        return bool(re.search(r"^\s*%s(?!\d)\D*\d" % re.escape(period), text, re.M))
+    years = doc_years(text)
+    label = name.capitalize()
+    return period in years and bool(re.search(r"^%s\s+\d" % re.escape(label), text, re.M))
+
+
+def _field_faults(doc, item, file, policy):
+    """One field the reader gave, held to its document: its name is one the kind gives, its month or year is one the
+    document can give, its quote is in the document, its value stands in the quote, a figure is the one of its column
+    and a date is a date. Gives the field and None, or None and the fault."""
+    kind, text, did = doc["doc_type"], doc["text"], doc["document_id"]
+    allowed = FIELDS.get(kind, {})
+    name = _bare(item.get("field")).lower()
+    if name not in allowed:
+        return None, "%s is not a field of a %s (%s)" % (name or "a field with no name", kind.replace("_", " "), did)
+    how, needed = allowed[name]
+    period = ""
+    if how in ("month", "year"):
+        period = _period(kind, how, item.get("period"))
+        if not period:
+            return None, "%s gives %s for %s, which is not a %s" % (did, name, _plain(item.get("period")) or "no period",
+                                                                   "month written Month -1" if how == "month" else "year: Year -2, Year -1 or latest year")
+    value, quote = _plain(item.get("value")), item.get("quote") or ""
+    row = {"field": name, "period": period, "value": value, "quote": "", "number": None, "date": ""}
+    if value.lower() == NOT_SHOWN:
+        wanted = needed and (how not in ("month", "year") or period in _periods_needed(kind, how, file, policy))
+        if not wanted:
+            return None, "%s gives the %s%s as not shown: leave out what the check does not need" % (
+                did, name, ", " + period if period else "")
+        if how in ("month", "year") and _shown_anyway(doc, name, how, period):
+            return None, "%s gives the %s, %s, as not shown, and the document has a row for %s with a figure" % (
+                did, name, period, period)
+        row["value"] = NOT_SHOWN
+        return row, None
+    if not _in(quote, text):
+        return None, "the quote given for the %s%s of %s is not in the document" % (name, ", " + period if period else "", did)
+    row["quote"] = _bare(quote)
+    if how in ("number", "month", "year"):
+        number = _amount(value)
+        numbers = numbers_in(quote)
+        if number is None or number not in numbers:
+            return None, "the %s given for %s%s, %s, is not a figure its quote gives" % (
+                name, did, ", " + period if period else "", value or "empty")
+        if how == "month" and not _plain(quote).startswith(period):
+            return None, "%s gives %s for %s, which is not the month of its quoted row" % (did, name, period)
+        at = _column(doc, name, quote)
+        if how == "year":
+            years = doc_years(text)
+            if period not in years:
+                return None, "%s gives %s for %s, a year it does not hold" % (did, name, period)
+            at = years.index(period) if len(numbers) == len(years) else None
+        if at is not None and (at >= len(numbers) or numbers[at] != number):
+            return None, "the %s given for %s, %s, is not the figure of its column" % (name, did, period or "its row")
+        row["number"] = number
+    elif not value or value not in _plain(quote):
+        return None, "the %s given for %s, %s, does not stand in its quote" % (name, did, value or "empty")
+    if how == "date":
+        row["date"] = read_date(value) or ""
+        if not row["date"]:
+            return None, "the %s of %s, %s, is not a date as the document writes it" % (name, did, value)
+    return row, None
+
+
+def _decides(text):
+    low = _plain(text).lower()
+    return any(x in low for x in DECIDES)
+
+
+def _known(file):
+    """Every figure and date of the application: its record, its form and the words of every document."""
+    record = {k: v for k, v in file.items() if k != "documents"}
+    return figures_in(json.dumps(record) + " " + " ".join(d["text"] for d in file["documents"]))
+
+
+def _stray(text, known):
+    dates, numbers = figures_in(text)
+    numbers = {x for x in numbers if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted(day(x) for x in dates - known[0]) + sorted("%g" % x for x in numbers - known[1])
+
+
+def reading_faults(file, policy, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once; every field is one its kind gives and is held to its document; every field the check needs is given, or given
+    as not shown; every finding quotes its document, has a kind of the list and a note whose figures stand in the
+    application; no note or question approves or declines. Gives the checked facts or None, and the list of faults,
+    each a short sentence. It stops nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the pack")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid = file["application_id"]
+    held = {d["document_id"]: d for d in file["documents"]}
+    known = _known(file)
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", aid))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        doc = held[did]
+        kind = doc["doc_type"]
+        fields, named = [], set()
+        for f in item.get("fields") if isinstance(item.get("fields"), list) else []:
+            row, fault = _field_faults(doc, f if isinstance(f, dict) else {}, file, policy)
+            if fault:
+                faults.append(fault)
+                continue
+            how = FIELDS[kind][row["field"]][0]
+            key = (row["field"], row["period"]) if how != "many" else (row["field"], row["value"].lower())
+            if key in named:
+                faults.append("%s gives the %s%s twice" % (did, row["field"], ", " + row["period"] if row["period"] else ""))
+                continue
+            named.add(key)
+            fields.append(row)
+        lacking = []
+        for name, (how, needed) in FIELDS.get(kind, {}).items():
+            if not needed:
+                continue
+            if how in ("month", "year"):
+                lacking += ["%s, %s" % (name, p) for p in _periods_needed(kind, how, file, policy) if (name, p) not in named]
+            elif not [k for k in named if k[0] == name]:
+                lacking.append(name)
+        if lacking:
+            faults.append("%s gives no %s (give what the document does not show as not shown)" % (did, "; ".join(lacking)))
+        docs.append({"document": did, "kind": kind, "title": doc.get("title", ""), "fields": fields})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    findings = []
+    for n, f in enumerate(answer.get("findings") if isinstance(answer.get("findings"), list) else [], start=1):
+        f = f if isinstance(f, dict) else {}
+        did, kind, note = _bare(f.get("document")).upper(), _bare(f.get("kind")).lower(), _plain(f.get("note"))
+        if did not in held:
+            faults.append("finding %d names %s, which is not a document of %s" % (n, did or "no document", aid))
+        elif kind not in FINDING_KINDS:
+            faults.append("the kind of finding %d is %s, which is not one of %s" % (n, kind or "empty", ", ".join(FINDING_KINDS)))
+        elif not _in(f.get("quote"), held[did]["text"]):
+            faults.append("the quote of finding %d is not in %s" % (n, did))
+        elif not note:
+            faults.append("finding %d says nothing" % n)
+        elif _decides(note):
+            faults.append("finding %d approves or declines, which the reading never does" % n)
+        elif _stray(note, known):
+            faults.append("finding %d gives %s, found nowhere in the application or its documents" % (n, ", ".join(_stray(note, known))))
+        else:
+            findings.append({"kind": kind, "document_id": did, "quote": _bare(f["quote"]), "note": _sentence(note)})
+    questions = []
+    for q in answer.get("questions") if isinstance(answer.get("questions"), list) else []:
+        q = _plain(q)
+        if not q:
+            continue
+        if _decides(q):
+            faults.append("a question for the applicant approves or declines")
+        elif _stray(q, known):
+            faults.append("a question for the applicant gives %s, found nowhere in the application or its documents"
+                          % ", ".join(_stray(q, known)))
+        else:
+            questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+    return {"application_id": aid, "documents": docs, "findings": findings, "questions": questions}, []
+
+
+def check_reading(file, policy, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    file = _loaded(file)
+    facts, faults = reading_faults(file, policy, answer)
+    if faults:
+        raise SystemExit("The reading of the pack of %s was refused%s, so nothing was saved: %s."
+                         % (file["application_id"], " after a second reading" if again else "", "; ".join(faults)))
+    return facts
+
+
+def final_reading(file, policy, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run.
+    Adds the monthly figures and the dates the lending system works out the sums of."""
+    file = _loaded(file)
+    facts, faults = reading_faults(file, policy, first)
+    if faults:
+        facts = check_reading(file, policy, second, again=True)
+    monthly, dates = [], []
+    for d in facts["documents"]:
+        for f in d["fields"]:
+            if (d["kind"], f["field"]) in FOR_THE_SUMS and f["number"] is not None:
+                monthly.append({"document_id": d["document"], "field": f["field"], "period": f["period"], "value": f["number"]})
+            if f["date"] and d["kind"] == "identity_document":
+                dates.append({"document_id": d["document"], "what": f["field"], "date": f["date"]})
+    facts.update(monthly_figures=monthly, dates=dates)
+    return facts
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_credit_application_file}}, "$n_find_the_application.result")
+policy = checked_policy({{n_get_credit_policy}}, file)
+first = r'''$n_intake_reader.text'''
+second = r'''$n_intake_reader_second_reading.text'''
+print(json.dumps(final_reading(file, policy, first, second)), end="")

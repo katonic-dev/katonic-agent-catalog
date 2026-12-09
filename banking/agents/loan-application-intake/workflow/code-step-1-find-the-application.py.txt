@@ -1,0 +1,26 @@
+# Loan Application Intake, Code step 1: the one application id in the message. The same text as find_application_id in step.py.
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+APPLICATION_ID = r"\bLAP-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_application_id(message):
+    """The one application id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the desk's message or the published form as JSON. No id, or two different ids,
+    stops the run."""
+    found = sorted({x.upper() for x in re.findall(APPLICATION_ID, str(message or ""), re.I)})
+    if not found and re.search(r"\b(?:approve|decline|approval)\b", str(message or ""), re.I):
+        raise SystemExit("This workflow cannot approve or decline a loan or tell the applicant a decision: the loan "
+                         "officer decides. Nothing was read or saved.")
+    if len(found) != 1:
+        raise SystemExit("The message must name one loan application by its id, for example LAP-8002. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.application_id'''
+print(find_application_id(message), end="")
