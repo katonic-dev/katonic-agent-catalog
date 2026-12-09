@@ -16,7 +16,7 @@ The agents of [the government pack](../government/README.md) are built against t
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
 | licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 44 |
-| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 with its reply standards | 50 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 with its reply standards | 73 |
 | benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 12 |
 | grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 19 |
 | procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 17 |
@@ -101,6 +101,14 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft; it refuses a quote not in the item and an id the authority does not hold. Nothing is filed.
 - The right answers of the nineteen items are kept with the seed (`seed_cases_post.right_answers`) and served by no operation.
 - Arrival: `post-item` (PST-7370 onwards, three rotating templates).
+
+### Cases: review files
+
+- `get_review_file` gives a file's cover and the list of its pages with no text; `get_review_page` and `read_review_pages` give the text as filed. None of them marks a page or says whether it belongs on the file.
+- `work_out_review_figures` takes the events a reader found, each with its page and the date as the page writes it, and gives each date read, the events in date order, the day the request counts as received, the due date 20 working days after, the working days left, the gaps the records team logged, the registry's flag and every id not held. It reads only.
+- The save is a draft; it refuses a page the file does not hold and a quote that is not on a page the row cites. Nothing is decided.
+- The right answers of the six files are kept with the seed (`seed_cases_review.right_answers`) and served by no operation.
+- Arrival: `review-file-ready` (RVF-9470 onwards, three rotating templates).
 
 ### Benefits
 
@@ -226,6 +234,7 @@ These routes need the key.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/post-item` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "post-item", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.

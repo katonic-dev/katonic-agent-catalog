@@ -1,0 +1,85 @@
+Simulated review file. Port Ilvane Municipality, every resident, page and figure here are simulated.
+
+Review file: RVF-9403
+Asked by: RES-3166 Milo Sterne, 14 Weir Lane, Saltmarsh
+Decision under review: A housing register band
+Team: Housing register
+Request received: 11 Nov 2026 at 10:15
+With: Saskia Brann, reviewing officer, housing register
+
+RVF-9403-P01 | file note | 13 Nov 2026 | Records team
+Contents of the review file of Mr Milo Sterne, 14 Weir Lane: the housing application form; the assessment note
+and the letter asking for medical evidence; the environmental health visit report of 14 October 2026; the
+decision letter of 27 October 2026; the request for review; the letter from Dr Halvard Omsted of Saltmarsh
+Health Centre that Mr Sterne enclosed with his request; the hospital discharge note; and the letters, emails
+and notes since.
+
+RVF-9403-P02 | evidence | 29 Sep 2026 | Milo Sterne
+Housing application. Household: Milo Sterne and his son Bram, aged 7. Present home: a one bedroom flat at 14
+Weir Lane, rented. Reason for applying: the flat is damp and there is black mould in the bedroom we share. My
+son has asthma and it is worse in the winter.
+
+RVF-9403-P03 | file note | 5 Oct 2026 | Housing register team
+Assessment note. Housing need: a parent and a child sharing one bedroom, overcrowded by one bedroom. Medical
+priority not given, as no medical evidence was sent with the application. Wrote for it.
+
+RVF-9403-P04 | letter | 5 Oct 2026 | Housing register team
+Dear Mr Sterne, If you wish us to consider medical priority for your son's asthma, please send a letter from
+his doctor within ten working days. Without it we can assess your housing need only. Yours sincerely, Housing
+register team
+
+RVF-9403-P05 | evidence | 14 Oct 2026 | Juna Brask, environmental health officer
+Visit to 14 Weir Lane on 14 October 2026. Black mould on the bedroom wall behind the bed, about one square
+metre. Damp readings high on two outside walls. The landlord has been told to treat the damp within 28 days.
+
+RVF-9403-P06 | decision letter | 27 Oct 2026 | Housing register team
+Dear Mr Sterne, Your application to join the housing register has been assessed. You have been placed in band
+C from 27 October 2026. You asked for band B on medical grounds, but we did not receive medical evidence that
+your home makes a health condition worse. You can ask for a review within one month. Yours sincerely, Housing
+register team
+
+RVF-9403-P07 | evidence | 3 Nov 2026 | Port Ilvane General Hospital, children's ward
+Discharge note. Patient: Bram Sterne, aged 7. Seen on 3 November 2026 for a severe asthma attack. Treated with
+a nebuliser and sent home the same evening with his inhalers. To see his own doctor within a week.
+
+RVF-9403-P08 | request for review | 11 Nov 2026 | Milo Sterne
+I am asking for a review of the decision to put us in band C. My son's asthma is much worse since the mould
+came back and he has been to hospital twice. I enclose a letter from our doctor at Saltmarsh Health Centre.
+The environmental health officer has seen the mould. Please look again at band B. Milo Sterne
+
+RVF-9403-P09 | email | 11 Nov 2026 | Ines Corbel, customer contact team
+Mr Sterne's request came in at the front desk. He said he had put a doctor's letter in the envelope. The
+envelope held his letter and the hospital note only. I have told the records team.
+
+RVF-9403-P10 | telephone note | 12 Nov 2026 | Pell Varga, housing officer
+Telephone note. Mr Sven Corrie, 4 Kiln Terrace, rang about his own housing application. He asked whether his
+band could be looked at again now that his wife is expecting a baby. I told him to write in with the due date
+from the midwife. Note for Mr Corrie's file.
+
+RVF-9403-P11 | letter | 12 Nov 2026 | Saskia Brann, reviewing officer
+Dear Mr Sterne, We have received your request for a review of your band. I took no part in the decision and
+will look at it again with the papers on the file. Yours sincerely, Saskia Brann, Reviewing officer
+
+RVF-9403-P12 | telephone note | 17 Nov 2026 | Saskia Brann, reviewing officer
+Rang Mr Sterne to ask for the doctor's letter, as it is not on the file. He said he was sure he had sent it.
+He will ask the health centre for another copy.
+
+RVF-9403-P13 | email | 17 Nov 2026 | Weir Lane Properties
+To the housing register team. We have booked a damp specialist for 14 Weir Lane. The work will start once the
+specialist has surveyed the flat. Weir Lane Properties
+
+RVF-9403-P14 | email | 18 Nov 2026 | Milo Sterne
+Dear Ms Brann, I have asked the health centre to send the letter straight to you. They said it could take two
+weeks. Milo Sterne
+
+RVF-9403-P15 | file note | 19 Nov 2026 | Saskia Brann, reviewing officer
+Waiting for the doctor's letter. The rest of the papers for the review are on the file.
+
+RVF-9403-P16 | file note | 20 Nov 2026 | Housing register team
+Band C stands while the review is open. The application keeps its place on the register from the date of the
+decision.
+
+Two faults of the file. RVF-9403-P10 is a telephone note about Mr Sven Corrie, another resident: it looks
+misfiled. The contents sheet RVF-9403-P01 and the request RVF-9403-P08 refer to a letter from the doctor at
+Saltmarsh Health Centre, which the file does not hold. The case system counts the request from 11 Nov 2026,
+due 10 Dec 2026 with 8 working days left. Proposal: back to the records team, a page misfiled or not held.

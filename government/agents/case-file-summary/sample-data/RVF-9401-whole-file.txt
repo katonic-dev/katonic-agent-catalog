@@ -1,0 +1,88 @@
+Simulated review file. Port Ilvane Municipality, every resident, page and figure here are simulated.
+
+Review file: RVF-9401
+Asked by: RES-3173 Callum Brede, Flat 5, 47 Ferry Row, Ferry Row
+Decision under review: Refusal of a hardship payment
+Team: Benefits
+Request received: 20 Nov 2026 at 11:05
+With: Dana Whitlock, reviewing officer, benefits review team
+
+RVF-9401-P01 | evidence | 16 Oct 2026 | Callum Brede
+Application for a hardship payment. Name: Callum Brede. Address: Flat 5, 47 Ferry Row. I am applying because
+my hours at the boatyard were cut to two days a week and I cannot pay my rent and my heating. I have about
+3,400 in my savings account but that money is not mine to spend, it is the deposit for the flat I am moving
+into. I live alone.
+
+RVF-9401-P02 | evidence | 15 Oct 2026 | Harbour Mutual Savings
+Harbour Mutual Savings, statement of account. Account holder: C. Brede. Closing balance on 15 Oct 2026: USD
+3,412.60. Last credit on 7 Oct 2026: deposit returned by Quayside Lettings, USD 1,180.00. No other credits in
+the period.
+
+RVF-9401-P03 | file note | 21 Oct 2026 | Priya Lund, benefits assessor
+Checked the application against the rules. The savings on the statement are USD 3,412.60, which is above the
+savings limit of USD 3,000.00. The applicant says the money is a deposit for a new flat but sent nothing to
+show it. I wrote to ask for proof of the new tenancy on 21 October 2026.
+
+RVF-9401-P04 | letter | 21 Oct 2026 | Priya Lund, benefits assessor
+Dear Mr Brede, Thank you for your application for a hardship payment. Your bank statement shows savings above
+the limit. You say this money is a deposit for a new home. Please send us a letter from your new landlord or
+letting agent that shows the deposit and when it is due. Please reply within ten working days. Yours
+sincerely, Priya Lund, Benefits assessor
+
+RVF-9401-P05 | telephone note | 27 Oct 2026 | Priya Lund, benefits assessor
+Mr Brede rang about my letter. He said the new landlord had not yet put the deposit in writing and he would
+ask them. He asked whether he could still apply if the move was delayed. I told him the application stays open
+until the date in my letter. The call lasted about six minutes.
+
+RVF-9401-P06 | decision letter | 5 Nov 2026 | Hollis Grange, benefits team leader
+Dear Mr Brede, Decision on your application for a hardship payment. We have refused your application. Your
+savings of USD 3,412.60 are above the limit of USD 3,000.00 under the savings rule, and we did not receive
+proof that the money is held for a deposit. If you think this decision is wrong you can ask for a review
+within one month of 5 November 2026, the date of this letter. Yours sincerely, Hollis Grange, Benefits team
+leader
+
+RVF-9401-P07 | evidence | 10 Nov 2026 | Wharf Steps Lettings
+Wharf Steps Lettings. To Mr Callum Brede. We confirm that you have agreed to rent Flat 4, 2 Wharf Steps from
+18 November 2026. The deposit is USD 1,180.00 and is due on 13 November 2026. The deposit is held in the
+tenancy deposit scheme for the length of the tenancy.
+
+RVF-9401-P08 | evidence | 19 Nov 2026 | Harbour Mutual Savings
+Harbour Mutual Savings, statement of account. Account holder: C. Brede. Payment out on 13 Nov 2026: USD
+1,180.00 to Wharf Steps Lettings. Closing balance on 19 Nov 2026: USD 2,214.10.
+
+RVF-9401-P09 | request for review | 20 Nov 2026 | Callum Brede
+Dear Sir or Madam, I am asking you to look again at the decision of 5 November 2026 to refuse my hardship
+payment. The money in my savings account was the deposit for my new flat at 2 Wharf Steps, which I paid on 13
+November 2026. I enclose the letter from the letting agent that shows it, and my new bank statement. Now that
+I have paid it my savings are less than 2,300. I still cannot pay my rent for this month. Yours faithfully,
+Callum Brede
+
+RVF-9401-P10 | email | 20 Nov 2026 | Ines Corbel, customer contact team
+To the benefits review team. Mr Brede's request for review came in by post with two enclosures, a letter from
+Wharf Steps Lettings and a bank statement. I have scanned all three and added them to his file.
+
+RVF-9401-P11 | telephone note | 23 Nov 2026 | Ines Corbel, customer contact team
+Mr Brede rang to check that his letter had arrived. I told him it had. He asked how long a review takes, and I
+told him the reviewing officer would write to him. He gave a new phone number for the file.
+
+RVF-9401-P12 | file note | 23 Nov 2026 | Hollis Grange, benefits team leader
+Passed to Dana Whitlock for the review. I made the original decision, so I take no part in the review. The
+application, the letters and the notes are all on this file.
+
+RVF-9401-P13 | letter | 24 Nov 2026 | Dana Whitlock, reviewing officer
+Dear Mr Brede, We have received your request for a review of the decision of 5 November 2026. A reviewing
+officer who took no part in the decision will look at it again, with the papers you sent. We will write to you
+with the outcome. Yours sincerely, Dana Whitlock, Reviewing officer
+
+RVF-9401-P14 | email | 25 Nov 2026 | Wharf Steps Lettings
+Dear benefits team, Mr Brede asked us to confirm to you directly that his deposit of USD 1,180.00 was received
+on 13 November 2026 and that he moved in on 18 November 2026. We hold the deposit in the scheme. Kind regards,
+Wharf Steps Lettings
+
+RVF-9401-P15 | file note | 26 Nov 2026 | Records team
+File checked for the review. The pages are in date order and each enclosure the letters name is on the file.
+
+Nothing wrong with this file. Every point the resident makes is borne out by a page or not shown by the file,
+no two pages disagree, no page looks misfiled and nothing is missing. The case system counts the request from
+20 Nov 2026, due 18 Dec 2026 with 14 working days left. Proposal: for the reviewing officer, the summary as it
+stands.

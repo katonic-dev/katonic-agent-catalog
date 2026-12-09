@@ -39,7 +39,7 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 | Connection | Tools |
 |---|---|
 | `Port Ilvane demo authority: licensing` | 44 |
-| `Port Ilvane demo authority: cases` | 50 |
+| `Port Ilvane demo authority: cases` | 73 |
 | `Port Ilvane demo authority: benefits` | 12 |
 | `Port Ilvane demo authority: grants` | 19 |
 | `Port Ilvane demo authority: procurement` | 17 |
@@ -53,7 +53,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-35 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+40 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -75,6 +75,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `read_record_texts` | Information Request Review (a step of the workflow) |
 | `work_out_information_figures` | Information Request Review (the request reader, and a step of the workflow) |
 | `check_answer_passages` | Policy and Rulings Assistant (a look-up sent as a POST, which reads only) |
+| `save_review_file_summary` | Case File Summary |
+| `work_out_review_figures` | Case File Summary (the file reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
 | `save_evaluation_summary` | Tender Evaluation Support |
 | `save_council_paper` | Council Meeting Paper Preparation |
@@ -98,16 +100,16 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: `send_case_reply`. No agent holds one, so none needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
-## Step 4: build and test the chat agent
+## Step 4: build and test the two chat agents
 
-Service and Policy Q&A is the pack's one chat agent: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+The pack has two chat agents, Service and Policy Q&A and the Policy and Rulings Assistant. Each is built the same way: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | balanced | cases | `search_service_guide`, `get_guide_section` | 12 |
 | [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
 
-The `needs` block of its `agent.yaml` is the truth for the operations; this table repeats it.
+The `needs` block of each agent's `agent.yaml` is the truth for the operations; this table repeats it.
 
 ### The authority is shared, and needs no reset
 
@@ -116,13 +118,13 @@ A saved draft is not part of a record's read, so a second run does not see the f
 - After a run that should save, read the drafts from the authority with the operation that lists them (each system has one beside each save, named `list_...`) and record what the newest holds. Judge "saved, with the version the system gave" against what the authority holds after the run, not against "version 1".
 - After a run that must not save, prove that the count of drafts is unchanged. After a refusal, prove that nothing was sent or changed: for Citizen Correspondence Reply, the replies recorded as sent on the request are as they were.
 
-### The agent that is also tried with documents
+### Both are also tried with documents
 
-After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Make sure the tester is in the source's access group.
+After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Do the same for the Policy and Rulings Assistant with the documents of [library/policy-and-rulings](library/policy-and-rulings/README.md) and without its four reads; it keeps `check_answer_passages`, the check that holds each quote to its source and its day. Make sure the tester is in each source's access group.
 
-## Step 5: the 29 workflows
+## Step 5: the 31 workflows
 
-Six workflows are model-led. Citizen Case Triage hands the reading of the resident's message to a published chat agent, the triage reader, with the connection `cases`. Citizen Correspondence Reply hands the writing of the reply to one, the reply drafter, and the checking of each sentence to a second, the reply checker (its instructions are the folder's `agents/reply-checker.md`), both with the connection `cases`. Business Licence Application Check hands the documents of the application to two published chat agents, the document reader (its instructions are the folder's `agents/document-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `licensing`. Benefit Eligibility Assessment hands the evidence of the application to two published chat agents in the same way, the evidence reader (its instructions are the folder's `agents/evidence-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `benefits`. Grant Application Screening does the same with the documents of a grant application: the document reader (its instructions are the folder's `agents/document-reader.md`) and the criteria checker (its instructions are the folder's `instructions.md`), with the connection `grants`. Information Request Review hands the request to one published chat agent, the request reader (its instructions are the folder's `instructions.md`), which searches and reads the records held, with the connection `cases`. Build and publish each model agent first, from its instructions and the tools listed for it under `model_agents` in the agent's `agent.yaml`, on the Reasoning tier, and put each published agent's id in its agent steps: the folder's `workflow/README.md` says how. Each model agent is called twice in a run. The first check of its answer names any faults and hands them back to the same agent once, with its first answer, and the same check decides on the corrected answer; where the first answer passed, the second call asks for the one word unchanged and its reply is ignored. So each model agent has two agent steps on the canvas, and both take the same published agent's id. Citizen Correspondence Reply may also stop at an agent step on REQ-6128, whose letter tries to instruct the reader, where the guardrail profile screens for prompt injection: that is a right outcome when nothing is saved. The other 23 workflows have no chat agent behind them. Each workflow is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
+Eight workflows are model-led. Citizen Case Triage hands the reading of the resident's message to a published chat agent, the triage reader, with the connection `cases`. Citizen Correspondence Reply hands the writing of the reply to one, the reply drafter, and the checking of each sentence to a second, the reply checker (its instructions are the folder's `agents/reply-checker.md`), both with the connection `cases`. Business Licence Application Check hands the documents of the application to two published chat agents, the document reader (its instructions are the folder's `agents/document-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `licensing`. Benefit Eligibility Assessment hands the evidence of the application to two published chat agents in the same way, the evidence reader (its instructions are the folder's `agents/evidence-reader.md`) and the records and rules checker (its instructions are the folder's `instructions.md`), with the connection `benefits`. Grant Application Screening does the same with the documents of a grant application: the document reader (its instructions are the folder's `agents/document-reader.md`) and the criteria checker (its instructions are the folder's `instructions.md`), with the connection `grants`. Information Request Review hands the request to one published chat agent, the request reader (its instructions are the folder's `instructions.md`), which searches and reads the records held, with the connection `cases`. Case File Summary hands the whole review file to one published chat agent, the file reader (its instructions are the folder's `instructions.md`), which reads the cover and every page, with the connection `cases`. Inbound Post Triage hands each item of post to one published chat agent, the post reader (its instructions are the folder's `instructions.md`), which reads the item and searches the authority's cases for the one it belongs to, with the connection `cases`. Build and publish each model agent first, from its instructions and the tools listed for it under `model_agents` in the agent's `agent.yaml`, on the Reasoning tier, and put each published agent's id in its agent steps: the folder's `workflow/README.md` says how. Each model agent is called twice in a run. The first check of its answer names any faults and hands them back to the same agent once, with its first answer, and the same check decides on the corrected answer; where the first answer passed, the second call asks for the one word unchanged and its reply is ignored. So each model agent has two agent steps on the canvas, and both take the same published agent's id. Citizen Correspondence Reply may also stop at an agent step on REQ-6128, whose letter tries to instruct the reader, where the guardrail profile screens for prompt injection: that is a right outcome when nothing is saved. The other 23 workflows have no chat agent behind them. Each workflow is built once from its `workflow/` folder: the steps, the code to paste, the arguments of each Tool step and, where there is one, the model's prompt are in that folder's README.md, under "Build it by hand". Six have one model step (Parking and Fine Appeal Review, Public Consultation Summary, Permit Drawing Figures Extraction, Disclosure Redaction Proposal, Committee Minutes Draft, Licensed Premises Complaint Review); the others have none. Staff start each from Work Room, Automations, and a clock or an event can start some. The table gives how each workflow starts, what its form asks and the message the form builds.
 
 | Workflow | Starts by | Form field | Message the form builds |
 |---|---|---|---|
@@ -136,6 +138,7 @@ Six workflows are model-led. Citizen Case Triage hands the reading of the reside
 | Citizen Correspondence Reply | the arrival `case-ready-for-reply`, or by hand | Service request | `Draft the reply to service request {{request_id}}.` The reply drafter and the reply checker are handed the request's id, then the team leader's approval, then the send step. |
 | Grant Application Screening | a clock (Every working day at 07:00, once for each submitted application of the rounds that closed on the working day before. The grants system's list of applications read with closed on set to the words working day before gives them: it turns the words into the day, names the rounds that closed then and lists their submitted applications, leaving out a withdrawn one. Each start carries the application's id as the value of the form's field. On 30 Nov 2026 the day is 27 Nov 2026, round GRD-84 closed then, and the runs are GAP-8101 to GAP-8105 and GAP-8121 to GAP-8125. On a day after which no round closed, the list is empty and no run starts), or by hand | Grant application | `Screen grant application {{application_id}}.` |
 | Information Request Review | the arrival `information-request`, or by hand | Information request | `Review information request {{request_id}}.` |
+| Case File Summary | the arrival `review-file-ready`, or by hand | Review file | `Summarise review file {{review_file_id}}.` |
 | Supplier Due Diligence | a call, or by hand | Supplier; Tender | `Check supplier {{supplier_id}} for tender {{tender_id}}.` |
 | Tender Evaluation Support | a call, or by hand | Tender | `Prepare the evaluation summary of tender {{tender_id}}.` |
 | Council Meeting Paper Preparation | by hand | Agenda item | `Prepare the council paper for agenda item {{item_id}}.` |

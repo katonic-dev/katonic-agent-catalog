@@ -29,11 +29,16 @@ ALL_OPS = {
     "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft",
     # the inbox (cases_inbox)
     "list_inbound_messages", "get_inbound_message", "work_out_message_routes", "list_message_triages",
-    "save_message_triage", "search_case_residents", "get_case_resident", "search_case_premises", "get_case_premises"}
+    "save_message_triage", "search_case_residents", "get_case_resident", "search_case_premises", "get_case_premises",
+    # the review files (cases_review)
+    "list_review_files", "get_review_file", "get_review_page", "read_review_pages", "get_review_rules",
+    "work_out_review_figures", "list_review_file_summaries", "save_review_file_summary"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
-          "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage"}
+          "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
+          "save_review_file_summary"}
 CHANGES = {"send_case_reply"}
-READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures"}
+READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
+         "work_out_review_figures"}
 
 
 def get(client, path, status=200):
