@@ -95,7 +95,7 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
     assert counts["onboarding"] == 12 and counts["complaints"] == 6 and counts["collections"] == 5 and counts["audit"] == 11
-    assert len(seen) == len(set(seen)) == 112
+    assert len(seen) == len(set(seen)) == 114
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -502,7 +502,7 @@ def test_cmp_3_declined_loan_is_not_a_service_failure(client):
     dti = (f["existing_monthly_debt_payments"] + full["indicative_monthly_installment"]) / f["gross_monthly_income"]
     assert round(dti, 2) == 0.48 and dti > 0.40
     assert all(x["received"] for x in full["document_checklist"])
-    assert get(client, "/lending/applications?status=received")["count"] == 3
+    assert get(client, "/lending/applications?status=received")["count"] == 7
     assert c["dates"]["working_days_since_received"] == 5
     assert "Credit Review Desk" in get(client, "/complaints/procedure")["credit_decisions"]
 

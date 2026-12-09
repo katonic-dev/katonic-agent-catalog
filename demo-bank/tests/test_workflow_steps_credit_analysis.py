@@ -224,7 +224,7 @@ def test_ca_the_reply_of_the_film_case(client):
     assert lines[-1].startswith("Proposal: refer to the credit officer. Every ratio MTB-POL-031 names is in order")
     assert lines[-1].endswith("The credit officer decides.")
     assert "Analysis for the credit officer:" in lines and "Questions for the applicant:" in lines
-    assert "—" not in reply and "approve" not in lines[-1].lower()
+    assert "\u2014" not in reply and "approve" not in lines[-1].lower()
 
 
 def test_ca_lap_8001_gives_debt_to_income(client):
