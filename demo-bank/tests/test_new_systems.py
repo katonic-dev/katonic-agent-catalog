@@ -30,12 +30,13 @@ EXPECTED = {
                "get_legacy_program", "save_legacy_documentation", "save_converted_program"},
     "funds": {"list_funds", "get_fund_fact_sheet", "get_member", "get_member_holdings", "list_contribution_batches", "get_contribution_batch",
               "get_transfer_form", "get_processing_procedure", "save_batch_result", "post_contribution_batch"},
-    "crm": {"list_client_meetings", "get_client_meeting", "get_client_holdings", "list_client_interactions", "save_meeting_brief"},
+    "crm": {"list_client_meetings", "get_client_meeting", "get_client_holdings", "list_client_interactions", "save_meeting_brief",
+            "read_client_meeting", "work_out_meeting_figures"},
     "finance": {"list_finance_tables", "describe_finance_table", "run_finance_query", "save_finance_commentary"},
     "research": {"list_research_companies", "list_company_filings", "get_company_filing", "get_price_history", "get_consensus_estimates",
                  "save_research_report"},
 }
-VERBS = {"list", "get", "save", "post", "describe", "run"}
+VERBS = {"list", "get", "save", "post", "describe", "run", "read", "work"}
 
 GET_PATHS = ["/itops/incidents", "/itops/incidents/INC-7001", "/itops/metrics?service=payment-service", "/itops/dashboards/DASH-1001",
              "/itops/changes", "/itops/runbooks/payment-service", "/legacy/tables", "/legacy/tables/ACMAST", "/legacy/procedures",
@@ -115,9 +116,9 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 10, "crm": 5, "finance": 4, "research": 6}
-    assert sum(counts[s] for s in NEW) == 41
-    assert len(seen) == len(set(seen)) == 198
+    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 10, "crm": 7, "finance": 4, "research": 6}
+    assert sum(counts[s] for s in NEW) == 43
+    assert len(seen) == len(set(seen)) == 201
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):
@@ -167,7 +168,7 @@ def test_landing_page_lists_all_nineteen_systems(client):
     assert "incident, contribution-batch, client-meeting" in text
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_incidents"] == 3 and counts["legacy_programs"] == 4 and counts["received_contribution_batches"] == 2
-    assert counts["upcoming_client_meetings"] == 4 and counts["finance_tables"] == 5 and counts["research_companies"] == 3
+    assert counts["upcoming_client_meetings"] == 9 and counts["finance_tables"] == 5 and counts["research_companies"] == 3
 
 
 # ---------------------------------------------------------------- itops
@@ -647,7 +648,7 @@ def test_tomorrows_meetings_for_one_manager(client):
     assert all(r["date"] == TOMORROW and r["status"] == "scheduled" for r in rows)
     assert len(get(client, "/crm/meetings", params={"date": TOMORROW})["items"]) == 4
     assert [r["meeting_id"] for r in get(client, "/crm/meetings", params={"relationship_manager": "bertil ashgrove-nye"})["items"]] == ["MTG-1004"]
-    assert len(get(client, "/crm/meetings")["items"]) == 6 and get(client, "/crm/meetings", params={"date": "2030-01-01"})["count"] == 0
+    assert len(get(client, "/crm/meetings")["items"]) == 14 and get(client, "/crm/meetings", params={"date": "2030-01-01"})["count"] == 0
     one = get(client, "/crm/meetings/MTG-1001")
     assert one["client"]["name"] == "Valdis Orrenmoor" and one["relationship_manager"] == "Sunniva Haldane-Rook" and one["briefs"] == []
     assert client.get("/crm/meetings/MTG-9", headers=H).status_code == 404
@@ -1094,6 +1095,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "nineteen systems" in readme and "198 operations" in readme and "thirteen" not in readme.lower()
+    assert "nineteen systems" in readme and "201 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme

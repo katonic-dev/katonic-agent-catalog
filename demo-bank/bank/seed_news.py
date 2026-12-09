@@ -1,8 +1,10 @@
 """Seed data, part 6: a simulated press archive for adverse media screening.
 
-Two simulated outlets. 25 articles with fixed ids. The groups are: adverse coverage of people and companies that are
+Two simulated outlets. 28 articles with fixed ids. The groups are: adverse coverage of people and companies that are
 in the data (ART-6001 to 6006), namesakes who are plainly someone else (6007 to 6011), neutral or good news about
-customers (6012 to 6015) and unrelated noise (6016 to 6025). SCENARIOS.md has a table per subject.
+customers (6012 to 6015), unrelated noise (6016 to 6025) and three articles for the client meeting briefs (6026 to
+6028): a practice that shares part of a client's name, a client under his former name, and a client's cafe that she
+told the bank she had closed. SCENARIOS.md has a table per subject.
 """
 
 from __future__ import annotations
@@ -119,6 +121,22 @@ ARTICLES = [
     ("ART-6025", DAILY, 188, "Banking", "Aldoria Commerce Bank opens a representative office in Port Ilvane",
      "Aldoria Commerce Bank has opened a representative office in Port Ilvane. The office will help Aldoria firms "
      "that trade with Meridia. It will not take deposits."),
+    # For the client meeting briefs of MTG-1007 to MTG-1009: a practice that shares part of a client's name, an
+    # article under a client's former name, and an article that does not agree with what a client told the bank.
+    ("ART-6026", DAILY, 9, "Health", "Health board fines Orchard Lane Dental Studio over its records",
+     "Orchard Lane Dental Studio, a two-chair practice on Kingfisher Parade in Tallowby, has been fined USD 12,000 by the "
+     "regional health board. Inspectors found gaps in its records of how instruments were cleaned between patients.\n\n"
+     "The studio's owner, Dr Imogen Pellwright, said the records have been put right. The studio is not part of any group "
+     "and has no other practice."),
+    ("ART-6027", COURIER, 30, "Courts", "Boat repairer ordered to pay a timber supplier",
+     "A court in Port Ilvane has ordered Emeric Lowenthal, who lives on Pewter Court in the city, to pay USD 18,400 to a "
+     "timber supplier for wood delivered to his boat repair yard and never paid for.\n\n"
+     "Mr Lowenthal told the court the wood was the wrong grade. His lawyer said he will appeal. The yard on the east "
+     "side of the harbour stays open."),
+    ("ART-6028", DAILY, 12, "Food", "Saltpan Road cafe reopens after a refit",
+     "The cafe on Saltpan Road in Tallowby has reopened after a refit over the summer. Its owner, Katrin Elsdottir-Vance, "
+     "says she runs it with two part-time staff and plans to open in the evenings from next month.\n\n"
+     "The cafe first opened six years ago and seats about forty."),
 ]
 
 
