@@ -28,11 +28,13 @@ ALL_OPS = {
     "get_inspection_due_list", "list_inspection_due_lists", "save_inspection_due_list",
     "get_premises_complaints", "list_complaint_reviews", "save_complaint_review",
     "get_licence_application_file", "get_application_document", "get_business_record", "list_money_owed_records",
-    "list_person_licences", "list_premises_inspections", "work_out_licence_figures"}
+    "list_person_licences", "list_premises_inspections", "work_out_licence_figures",
+    "get_permit_application_file", "get_permit_sheet", "get_permit_document", "get_permit_objection", "get_permit_premises",
+    "get_building_rule_matters", "work_out_permit_figures"}
 DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save_inspection_follow_up", "save_renewal_list",
           "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures",
           "save_inspection_due_list", "save_complaint_review"}
-SUMS = {"work_out_licence_figures"}  # a POST that works out figures from a body and saves nothing
+SUMS = {"work_out_licence_figures", "work_out_permit_figures"}  # a POST that works out figures from a body and saves nothing
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
@@ -256,7 +258,7 @@ def test_a_new_licence_application_arrives_from_three_rotating_templates(client,
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert counts["licence applications awaiting check"] == 12
-    assert counts["building permit applications awaiting review"] == 8
+    assert counts["building permit applications awaiting review"] == 16
     assert counts["inspection reports"] == 13 and counts["licences issued"] == 14
 
 

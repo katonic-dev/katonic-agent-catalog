@@ -10,6 +10,7 @@ from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
 CASES = ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]
+READ_CASES = [f"BPA-{n}" for n in range(5321, 5329)]  # the cases a reader of the words finds: test_licensing_permit_file.py
 ROWS = ["BR-1", "BR-2", "BR-3", "BR-4", "BR-5", "BR-6", "BR-7", "BR-8", "BR-9"]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "licensing-permits.md"
 
@@ -49,7 +50,7 @@ def test_the_rules_and_the_zone_limits(client):
 
 def test_the_list_and_a_search(client):
     every = get(client, "/building-permit-applications")
-    assert [a["id"] for a in every["items"]] == CASES[:5] + ["BPA-5310", "BPA-5311", "BPA-5312"]
+    assert [a["id"] for a in every["items"]] == CASES[:5] + ["BPA-5310", "BPA-5311", "BPA-5312"] + READ_CASES
     assert all(a["drafts_on_file"] == {"building_permit_reviews": 0} for a in every["items"])
     assert [a["id"] for a in get(client, "/building-permit-applications?q=pontoon porch")["items"]] == ["BPA-5304", "BPA-5312"]
     assert get(client, "/building-permit-applications?q=zebra")["count"] == 0
