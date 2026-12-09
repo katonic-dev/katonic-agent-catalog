@@ -9,7 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from . import lending_credit
+from . import lending_credit, lending_intake
 
 KEY = "lending"
 TITLE = "Lending"
@@ -27,6 +27,21 @@ class Figure(BaseModel):
     source_document_id: str = Field(..., description=SOURCE_HELP)
 
 
+class ChecklistRow(BaseModel):
+    document_type: str = Field(..., min_length=1, description="A type from the policy's required documents, for example tax_return.")
+    document_id: str = Field("", description="The document of this application that meets it, for example DOC-8304, or empty when none was received.")
+    mark: Literal["in order", "missing", "differs"] = Field(..., description="in order, missing or differs.")
+    note: str = Field("", description="Why, in plain words.")
+
+
+class IntakeFinding(BaseModel):
+    kind: str = Field(..., min_length=1, description="What the finding is about, in plain words, for example figure, name, "
+                                                     "year, signature, scan or instruction.")
+    document_id: str = Field(..., min_length=1, description="The document of this application the words are taken from, for example DOC-8104.")
+    quote: str = Field(..., min_length=1, description="The words, copied exactly as the document gives them.")
+    note: str = Field(..., min_length=1, description="What the words show, in plain sentences.")
+
+
 class MissingItems(BaseModel):
     missing_items: list[str] = Field(default_factory=list, description="Required document types that are missing. Each is a type from the "
                                      "application's document checklist. For personal_loan: identity_document, payslips_3_months, "
@@ -36,6 +51,13 @@ class MissingItems(BaseModel):
     extracted_figures: list[Figure] = Field(default_factory=list, description="Figures read from the documents and from the application form. "
                                             "Each has a name, a value with its unit and a source: a document id or FORM.")
     notes: str = Field("", description="Anything else, for example a figure that differs between sources.")
+    checklist: list[ChecklistRow] = Field(default_factory=list, description="Optional. One row for each document the policy "
+                                          "requires for the product, in the policy's order, with its mark and why.")
+    findings: list[IntakeFinding] = Field(default_factory=list, description="Optional. What a reader of the documents found "
+                                          "that the loan officer should read, each with the words it rests on. A quote "
+                                          "that is not in its document is refused with 422 and nothing is saved.")
+    questions_for_the_applicant: list[str] = Field(default_factory=list, description="Optional. Questions the loan officer "
+                                                   "may put to the applicant. Nothing is sent.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -161,12 +183,26 @@ def build(ctx: Ctx):
          "Save the list of missing documents and the figures you extracted. Missing items are document types from the application's "
          "checklist (for example tax_return). Each figure has a name, a value with its unit and a source: a document id of this "
          "application (for example DOC-8203) or FORM when the figure is on the application form. This is a draft: stored with who wrote "
-         "it, a timestamp and a version number, earlier versions kept. Nothing is sent to the applicant.")
+         "it, a timestamp and a version number, earlier versions kept. Nothing is sent to the applicant. The draft may also hold "
+         "the checklist (one row for each required document with its mark: in order, missing or differs), what a reader of the "
+         "documents found, each with the words it rests on, and questions for the applicant; a quote that is not in its document "
+         "is refused with 422 and nothing is saved.")
     def save_missing_items(body: MissingItems, application_id: str = app_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "missing_items_drafts", {"missing_items": body.missing_items,
-                                                     "extracted_figures": [f.model_dump() for f in body.extracted_figures],
-                                                     "notes": body.notes}, body.drafted_by)
+        held = d()["application_docs"].get(application_id, {})
+        plain = lambda t: " ".join(str(t).split()).strip(" .,;:!?\"'")
+        wrong = [f"{f.document_id} does not hold the words \"{plain(f.quote)}\"" if f.document_id in held else
+                 f"{f.document_id} is not a document of {application_id}"
+                 for f in body.findings if f.document_id not in held or plain(f.quote) not in " ".join(held[f.document_id]["text"].split())]
+        if wrong or any(not plain(f.quote) for f in body.findings):
+            raise HTTPException(422, "The list of missing items was not saved: " + ("; ".join(wrong) or "a quote is empty") + ".")
+        record = {"missing_items": body.missing_items, "extracted_figures": [f.model_dump() for f in body.extracted_figures],
+                  "notes": body.notes}
+        if body.checklist or body.findings or body.questions_for_the_applicant:
+            record["checklist"] = [r.model_dump() for r in body.checklist]
+            record["findings"] = [f.model_dump() for f in body.findings]
+            record["questions_for_the_applicant"] = list(body.questions_for_the_applicant)
+        v = st.add_draft(a, "missing_items_drafts", record, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     @reg(app, "post", "/applications/{application_id}/credit-memo", "save_credit_memo", "Save a credit memo (draft)",
@@ -234,4 +270,5 @@ def build(ctx: Ctx):
         return {"applied": True, "kind": "draft", "draft": v}
 
     lending_credit.register(app, ctx)
+    lending_intake.register(app, ctx)
     return app
