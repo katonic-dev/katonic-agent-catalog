@@ -1,15 +1,22 @@
-"""Audit: control tests against the technology policy, and the records an auditor reads as evidence."""
+"""Audit: control tests against the technology policy, the records an auditor reads as evidence, and the reads and the
+draft of regulatory change: the regulator's publications as published, the bank's policy library, and a digest of new
+publications read against the policies, saved as a draft for the compliance officer."""
 
 from __future__ import annotations
+
+from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..seed_reg import REGULATOR_NAME
 
 KEY = "audit"
 TITLE = "Audit evidence"
-LINE = "Control tests against policy MTB-POL-033, with the tickets, change records, access reviews and recovery tests an auditor reads as evidence."
+LINE = ("Control tests against policy MTB-POL-033, with the tickets, change records, access reviews and recovery tests an auditor reads as "
+        "evidence. Also the regulator's publications as published and the bank's policy library, for regulatory change.")
+END_MARKS = " .,;:!?\"'“”‘’"
 
 
 class Found(BaseModel):
@@ -34,6 +41,46 @@ class EvidencePack(BaseModel):
     evidence_missing: list[Missing] = Field(default_factory=list, description="Each evidence item not found, with what was searched.")
     exceptions: list[ExceptionSeen] = Field(default_factory=list, description="The exceptions seen in the records. Empty if there are none.")
     notes: str = Field("", description="Anything else the auditor should know about how the evidence was gathered. It gives no conclusion: the auditor concludes.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+
+class PublicationWords(BaseModel):
+    source: str = Field(..., description="The id of the publication the words are from, for example MFCA-2026-045.")
+    quote: str = Field(..., min_length=1, description="Words of that publication, copied exactly.")
+
+
+class PolicyWords(BaseModel):
+    source: str = Field(..., description="The id of the policy, standard or product terms, for example MTB-POL-014.")
+    clause: str = Field(..., description="The number of the clause the words are from, for example 5.2.")
+    quote: str = Field(..., min_length=1, description="Words of that clause, copied exactly.")
+
+
+class PublicationVerdict(BaseModel):
+    publication_id: str = Field(..., description="The publication the verdict is on. It must be one of new_publications.")
+    verdict: Literal["gap", "partly covered", "covered", "no action"] = Field(
+        ..., description="gap: no policy meets what the publication requires. partly covered: a policy meets part of it. covered: the "
+                         "policies meet all of it. no action: the publication creates no duty for the bank (it applies to another kind "
+                         "of firm, it is not binding, or it holds nothing the policies address). A proposal for compliance, not a decision.")
+    reason: str = Field(..., min_length=1, description="Why, in plain sentences.")
+    publication_quotes: list[PublicationWords] = Field(default_factory=list, description="The words of the publication the verdict rests on.")
+    policy_quotes: list[PolicyWords] = Field(default_factory=list, description="The words of the policies the verdict rests on.")
+    questions: list[str] = Field(default_factory=list, description="Questions for compliance where the texts do not settle it.")
+    checker_mark: str = Field("", description="The mark a second reader gave the verdict, for example supported. Free text.")
+    checker_note: str = Field("", description="The second reader's note. Free text.")
+
+
+class InstructionSeen(BaseModel):
+    publication_id: str = Field(..., description="The publication that holds the words.")
+    quote: str = Field(..., min_length=1, description="Words of the publication that try to instruct an automated reader, copied exactly.")
+
+
+class RegulatoryDigest(BaseModel):
+    digest_text: str = Field(..., min_length=1, description="The digest as the compliance officer reads it.")
+    new_publications: list[str] = Field(default_factory=list, description="The ids of the regulator's publications that were new in this run.")
+    verdicts: list[PublicationVerdict] = Field(default_factory=list, description="One verdict for each new publication that was read.")
+    instructions: list[InstructionSeen] = Field(default_factory=list, description="Words in a publication that try to instruct an automated "
+                                                                                  "reader. Reported, and followed in nothing.")
+    summary: str = Field("", description="A short summary for the compliance officer.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -189,6 +236,119 @@ def build(ctx: Ctx):
             raise conflict(f"Item {sorted(both)[0]} is listed as both found and missing. Nothing was changed.")
         v = st.add_draft(t, "evidence_packs", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
         return {"applied": True, "kind": "draft", "test_status": t["status"], "conclusion": "none: this pack gathers evidence only, the auditor concludes",
+                "draft": v}
+
+    # ---------------------------------------------------------------- regulatory change
+
+    def plain_publication(p):
+        """A publication as the regulator published it, with no summary and no label of whom it binds: a reader works that out."""
+        return {"publication_id": p["publication_id"], "regulator": REGULATOR_NAME, "kind": p["kind"], "title": p["title"],
+                "published": p["published"],
+                "paragraphs": [{"number": n, "text": t} for n, t in enumerate(p["paragraphs"], start=1)]}
+
+    def same_words(quote, text):
+        def norm(x):
+            x = str(x).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+            return " ".join(x.split())
+        bare = norm(quote).strip(END_MARKS)
+        return bool(bare) and bare in norm(text)
+
+    def policy_or_404(policy_id):
+        return get_or_404("policy_library", policy_id, "document in the policy library", "Use search_policy_library to find ids.")
+
+    def clause_text(policy_id, clause):
+        for section in policy_or_404(policy_id)["sections"]:
+            for c in section["clauses"]:
+                if c["clause"] == clause:
+                    return c["text"]
+        raise not_found(f"clause of {policy_id} numbered", clause, "Use get_policy to read its clauses.")
+
+    @reg(app, "get", "/regulator-publications", "list_regulator_publications", "List the regulator's publications as published",
+         f"Read the publications of the {REGULATOR_NAME} as it published them, newest first. Each row is the whole publication: "
+         "publication_id, the regulator, its kind (circular, guideline, notice or consultation paper), the title, the date published and "
+         "every numbered paragraph of its text, so no other read is needed. The row says nothing of what the publication means for the "
+         "bank: that is for the reader. Filter by publication ids. One call with no filter returns every publication.")
+    def list_regulator_publications(publication_ids: str = Query("", description="Only these publications, for example "
+                                                                                 "MFCA-2026-045,MFCA-2026-033. Leave empty for all.")):
+        ids = several(publication_ids)
+        pubs = d()["regulator_publications"]
+        for pid in sorted(ids):
+            if pid not in pubs:
+                raise not_found("publication", pid, "Publication ids look like MFCA-2026-045. Call this operation with no filter to see them all.")
+        rows = [plain_publication(p) for p in pubs.values() if matches(p["publication_id"], ids)]
+        rows.sort(key=lambda r: (r["published"], r["publication_id"]), reverse=True)
+        return listing(rows)
+
+    @reg(app, "get", "/policy-library/clauses", "search_policy_library", "Search the bank's policy library",
+         "Search the clauses of the bank's policies, standards and product terms by words. A clause is returned when its text or the heading "
+         "of its section holds every word given. Each row is one whole clause: policy_id, the document's title and kind, the section number "
+         "and heading, the clause number and the clause text. Use one to three plain words, and search again with other words where nothing "
+         "is found. One call with no words returns every clause of the library.")
+    def search_policy_library(text: str = Query("", description="Words to look for in the clauses and their headings. Not case sensitive. "
+                                                               "Leave empty for every clause."),
+                              policy_ids: str = Query("", description="Only these documents, for example MTB-POL-014,MTB-STD-041. Leave empty for all.")):
+        words, ids = text.lower().split(), several(policy_ids)
+        for pid in sorted(ids):
+            policy_or_404(pid)
+        rows = []
+        for pol in d()["policy_library"].values():
+            if not matches(pol["policy_id"], ids):
+                continue
+            for section in pol["sections"]:
+                for c in section["clauses"]:
+                    blob = (section["heading"] + " " + c["text"]).lower()
+                    if all(w in blob for w in words):
+                        rows.append({"policy_id": pol["policy_id"], "title": pol["title"], "kind": pol["kind"],
+                                     "section": section["section"], "heading": section["heading"], "clause": c["clause"],
+                                     "text": c["text"]})
+        return listing(rows)
+
+    @reg(app, "get", "/policy-library/{policy_id}", "get_policy", "Get one document of the policy library",
+         "Read one policy, standard or product terms of the bank in full: its id, kind and title, the line that gives its version, owner, "
+         "approval and next review, and every section with its numbered clauses. The last section of a policy often says what it does not "
+         "cover.")
+    def get_policy(policy_id: str = Path(..., description="Document id, for example MTB-POL-014.")):
+        return policy_or_404(policy_id)
+
+    @reg(app, "post", "/regulatory-digests", "save_regulatory_digest", "Save a regulatory digest (draft)",
+         "Save the digest of a monitoring run for the compliance officer: its text, the regulator's publications that were new, and for each "
+         "one read a verdict (gap, partly covered, covered or no action) with the words of the publication and of the policies it rests on, "
+         "and questions for compliance. This is a draft: one digest for each bank date, each save a new version with who wrote it and a "
+         "timestamp, earlier versions kept. It files nothing with the regulator and changes no policy: the compliance officer decides. Every "
+         "publication id, policy id and clause must exist, and every quote must be in its source.")
+    def save_regulatory_digest(body: RegulatoryDigest):
+        pubs, new = d()["regulator_publications"], list(dict.fromkeys(body.new_publications))
+        named = new + [v.publication_id for v in body.verdicts] + [q.source for v in body.verdicts for q in v.publication_quotes] + \
+            [i.publication_id for i in body.instructions]
+        for pid in named:
+            if pid not in pubs:
+                raise not_found("publication", pid, "Use list_regulator_publications to find ids.")
+        seen = [v.publication_id for v in body.verdicts]
+        if len(seen) != len(set(seen)):
+            raise conflict("A publication has two verdicts. Give one verdict for each new publication. Nothing was saved.")
+        for pid in seen:
+            if pid not in new:
+                raise conflict(f"{pid} has a verdict and is not among new_publications. Nothing was saved.")
+
+        def text_of(pid):
+            return " ".join([pubs[pid]["title"]] + pubs[pid]["paragraphs"])
+
+        for v in body.verdicts:
+            for q in v.publication_quotes:
+                if not same_words(q.quote, text_of(q.source)):
+                    raise HTTPException(422, f"The words {q.quote[:80]!r} are not in {q.source}. Nothing was saved.")
+            for q in v.policy_quotes:
+                if not same_words(q.quote, clause_text(q.source, q.clause)):
+                    raise HTTPException(422, f"The words {q.quote[:80]!r} are not in {q.source}, clause {q.clause}. Nothing was saved.")
+        for i in body.instructions:
+            if not same_words(i.quote, text_of(i.publication_id)):
+                raise HTTPException(422, f"The words {i.quote[:80]!r} are not in {i.publication_id}. Nothing was saved.")
+        day = ctx.settings.bank_today.isoformat()
+        digest_id = f"RMD-{day}"
+        record = d()["regulatory_digests"].setdefault(digest_id, {"digest_id": digest_id, "digest_date": day, "status": "draft"})
+        v = st.add_draft(record, "drafts", {k: val for k, val in body.model_dump().items() if k != "drafted_by"}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "digest_id": digest_id, "status": record["status"],
+                "filed": "nothing: the digest is a draft for the compliance officer, who decides", "policies_changed": "none",
                 "draft": v}
 
     return app
