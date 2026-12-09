@@ -29,7 +29,8 @@ EXPECTED = {
     "legacy": {"list_legacy_tables", "get_legacy_table", "list_stored_procedures", "get_stored_procedure", "list_legacy_programs",
                "get_legacy_program", "save_legacy_documentation", "save_converted_program"},
     "funds": {"list_funds", "get_fund_fact_sheet", "get_member", "get_member_holdings", "list_contribution_batches", "get_contribution_batch",
-              "get_transfer_form", "get_processing_procedure", "save_batch_result", "post_contribution_batch"},
+              "get_transfer_form", "get_processing_procedure", "save_batch_result", "post_contribution_batch", "get_funds_case",
+              "list_scheme_members", "get_funds_case_checks", "save_funds_case_check"},
     "crm": {"list_client_meetings", "get_client_meeting", "get_client_holdings", "list_client_interactions", "save_meeting_brief"},
     "finance": {"list_finance_tables", "describe_finance_table", "run_finance_query", "save_finance_commentary"},
     "research": {"list_research_companies", "list_company_filings", "get_company_filing", "get_price_history", "get_consensus_estimates",
@@ -115,9 +116,9 @@ def test_operations_per_system_and_unique_across_all_nineteen(client):
         seen += ids
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
-    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 10, "crm": 5, "finance": 4, "research": 6}
-    assert sum(counts[s] for s in NEW) == 41
-    assert len(seen) == len(set(seen)) == 198
+    assert {s: counts[s] for s in NEW} == {"itops": 8, "legacy": 8, "funds": 14, "crm": 5, "finance": 4, "research": 6}
+    assert sum(counts[s] for s in NEW) == 45
+    assert len(seen) == len(set(seen)) == 202
 
 
 def test_itops_and_legacy_have_no_operation_that_changes_a_system(client):
@@ -166,7 +167,7 @@ def test_landing_page_lists_all_nineteen_systems(client):
     assert text.count("<tr><td><b>") == 19 and "http://" not in text.replace("http://testserver", "") and "https://" not in text
     assert "incident, contribution-batch, client-meeting" in text
     counts = get(client, "/admin/state")["counts"]
-    assert counts["open_incidents"] == 3 and counts["legacy_programs"] == 4 and counts["received_contribution_batches"] == 2
+    assert counts["open_incidents"] == 3 and counts["legacy_programs"] == 4 and counts["received_contribution_batches"] == 6
     assert counts["upcoming_client_meetings"] == 4 and counts["finance_tables"] == 5 and counts["research_companies"] == 3
 
 
@@ -527,8 +528,10 @@ def test_members_who_are_customers_agree_with_the_core(client):
 
 def test_batches_clean_and_faulty(client):
     rows = get(client, "/funds/batches")["items"]
-    assert [(r["batch_id"], r["status"], r["row_count"]) for r in rows] == [("BAT-4001", "received", 5), ("BAT-4002", "received", 6), ("BAT-4003", "posted", 2)]
-    assert [r["batch_id"] for r in get(client, "/funds/batches?status=received")["items"]] == ["BAT-4001", "BAT-4002"]
+    assert [(r["batch_id"], r["status"], r["row_count"]) for r in rows] == [("BAT-4001", "received", 5), ("BAT-4002", "received", 6), ("BAT-4003", "posted", 2),
+                                                                         ("BAT-4004", "received", 5), ("BAT-4005", "received", 2), ("BAT-4006", "received", 3),
+                                                                         ("BAT-4007", "received", 2)]
+    assert [r["batch_id"] for r in get(client, "/funds/batches?status=received")["items"]] == ["BAT-4001", "BAT-4002", "BAT-4004", "BAT-4005", "BAT-4006", "BAT-4007"]
     assert [r["batch_id"] for r in get(client, "/funds/batches?status=posted")["items"]] == ["BAT-4003"]
     members = {mid: 1 for mid in ("MEM-5001", "MEM-5002", "MEM-5003", "MEM-5004", "MEM-5005", "MEM-5006", "MEM-5007", "MEM-5008", "MEM-5009")}
     clean = get(client, "/funds/batches/BAT-4001")
@@ -1094,6 +1097,6 @@ def test_scenarios_file_has_a_section_per_new_system_with_every_right_answer():
                    "MTG-1003", "2,743,079", "2,666,664", "338,325", "1,348,295", "1,388,881", "headcount", "FIL-6104", "398.9", "RSC-6003", "incident, contribution-batch"):
         assert needle in text, needle
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "nineteen systems" in readme and "198 operations" in readme and "thirteen" not in readme.lower()
+    assert "nineteen systems" in readme and "202 operations" in readme and "thirteen" not in readme.lower()
     for s in NEW:
         assert f"`/{s}`" in readme
