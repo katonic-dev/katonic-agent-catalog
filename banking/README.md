@@ -20,7 +20,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | 3 | [Adverse Media Screening](agents/adverse-media-screening/README.md) | Searches the sources the bank names and summarises what it finds, each point with its link | Autonomous | Returns its summary to whoever asked |
 | 4 | [Fraud Case Summary](agents/fraud-case-summary/README.md) | Gathers the transactions, earlier contacts and notes for a flagged card or payment and drafts the case summary | Workflow, event-triggered | Fraud desk |
 | | **Onboarding and know your customer** | | | |
-| 5 | [Customer Onboarding](agents/customer-onboarding/README.md) | Reads an applicant's documents, checks them against the application and the screening service, and prepares the account-opening file | Workflow, event-triggered | Onboarding and review desk |
+| 5 | [Customer Onboarding](agents/customer-onboarding/README.md) | Reads an applicant's identity document and proof of address as documents, screens every name the applicant has used, says whether occupation and source of funds fit the product, and prepares the account opening file | Model-led workflow, event-triggered | Onboarding and review desk |
 | 6 | [Business Onboarding](agents/business-onboarding/README.md) | Reads the registry extract, draws the ownership chain, lists directors and owners for screening, and prepares the file | Multi-agent, pipeline | Onboarding and review desk |
 | 7 | [Periodic Review](agents/periodic-review/README.md) | Compares what the bank holds with fresh documents and a fresh screening, and drafts the refreshed profile with every change marked | Workflow, scheduled | Onboarding and review desk |
 | | **Lending** | | | |
@@ -31,13 +31,13 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | | **Customer service** | | | |
 | 12 | [Banking Support](agents/banking-support/README.md) | Drafts the reply to a customer's question from the bank's documents and the customer's own records | Conversational, acting | Chat |
 | 13 | [Card Servicing](agents/card-servicing/README.md) | For a member of staff on a call: card status, recent transactions and open disputes, and the block, replacement or dispute request prepared | Conversational, acting | Card servicing screen |
-| 14 | [Complaint Handling](agents/complaint-handling/README.md) | Classifies a complaint, gathers the customer's history, and drafts the response and the log entry | Workflow, event-triggered | Complaints desk |
+| 14 | [Complaint Handling](agents/complaint-handling/README.md) | Reads a complaint as it was received, checks each matter against the customer's records, and drafts the response sentence by sentence, each with its source. A third agent checks every sentence | Model-led workflow, event-triggered | Complaints desk |
 | | **Payments operations** | | | |
 | 15 | [Payment Investigation](agents/payment-investigation/README.md) | Reads the query in the sender's own words, traces the payment and its messages, says which bank rule applies, and drafts the reply, each sentence with its source | Model-led workflow, event-triggered | Payments desk |
 | 16 | [Payment Exception Repair](agents/payment-exception-repair/README.md) | Reads a held payment and the reason it stopped, and proposes the correction with the rule it relied on | Workflow, event-triggered | Payments desk |
 | 17 | [Reconciliation Break](agents/reconciliation-break/README.md) | Gathers both sides of an unmatched item and proposes the match or the adjusting entry with the evidence | Workflow, scheduled | Reconciliation desk |
 | | **Compliance and audit** | | | |
-| 18 | [Regulatory Monitoring](agents/regulatory-monitoring/README.md) | Reads the regulators' publication feeds on a clock and writes a digest of what is new. The desk then drafts a gap analysis against the bank's policies | Workflow, scheduled | Regulatory change desk |
+| 18 | [Regulatory Monitoring](agents/regulatory-monitoring/README.md) | Reads the regulators' publication feeds on a clock, reads each new publication in full against the bank's policy library, and gives a verdict on each with both texts quoted | Model-led workflow, scheduled | Regulatory change desk |
 | 19 | [Policy and Procedures Assistant](agents/policy-and-procedures-assistant/README.md) | Answers staff questions from the bank's own policies and procedures, citing the document | Conversational, answering | Chat |
 | 20 | [Audit Evidence](agents/audit-evidence/README.md) | Collects the evidence a control test plan names and lists what is missing | Workflow, scheduled | Sent to the auditor |
 | 27 | [Third-Party Risk Assessment](agents/third-party-risk-assessment/README.md) | Reads a supplier's questionnaire and evidence, and drafts the assessment against the bank's requirements | Workflow, event-triggered | Third-party risk desk |
