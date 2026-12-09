@@ -1,0 +1,470 @@
+# Business Onboarding, Code step 7: take the drafter's first answer where it passed, else the second held to the same check, and print the chain, the system's sums, the names the bank requires screened and the specialist's message. The same text as final_chain in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:ONB-\d{4}|OND-\d{4}-\d{2}|WL-\d{4})$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was saved."
+EXTRACT = "company_registry_extract"
+ARTICLES = "constitutional_documents"
+DECLARATION = "ownership_declaration"
+DOCUMENT_NAMES = {EXTRACT: "Company registry extract", ARTICLES: "Articles of association", DECLARATION: "Ownership declaration"}
+NOT_SHOWN = "not shown"
+KINDS = ("person", "company")
+CHAIN_TOPICS = ("chain", "gap", "instruction", "other")
+ACCENTS = {"a": "àáâãäåā", "c": "çćč", "e": "èéêëēė", "i": "ìíîïī", "n": "ñń", "o": "òóôõöøō", "u": "ùúûüū", "y": "ýÿ",
+           "s": "šś", "z": "žźż"}
+DECIDES = ("recommend approv", "recommend declin", "should be approved", "should be declined", "i approve", "i decline",
+           "is approved", "is declined", "be approved", "be declined", "open the account", "account is open",
+           "account can be opened", "be opened", "has been opened", "is cleared", "clear the hit", "is not the same person",
+           "is the same person", "is a true match", "is a false positive")
+COUNTS = 12  # a whole number up to this is a count (two chains, three names), not a figure to hold to a record
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+READ_KEYS = ("application_id", "kind", "status", "applicant", "product", "received", "form", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def _pct(value):
+    """A percent as the system gives it, without a trailing .0: 33.0 as 33, 12.5 as 12.5."""
+    return "%g" % float(value)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def day(iso):
+    """2026-11-24 as 24 Nov 2026. A value that is not a date is given as it is."""
+    text = str(iso or "")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", text):
+        return _plain(text)
+    return "%d %s %s" % (int(text[8:10]), SHORT_MONTHS[int(text[5:7]) - 1], text[:4])
+
+
+def numbers_in(text):
+    """The figures a text holds, in order. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)]
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    return dates, set(numbers_in(text))
+
+
+def _stray(text, known):
+    """The dates and the figures of a sentence that stand in none of the known texts. A whole number up to twelve is
+    taken as a count and is not held."""
+    dates_known, numbers_known = figures_in(" ".join(known))
+    said_dates, said_numbers = figures_in(text)
+    said_numbers = {x for x in said_numbers if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted(day(x) for x in said_dates - dates_known) + sorted("%g" % x for x in said_numbers - numbers_known)
+
+
+def _folded(text):
+    """Letters without accents, in lower case."""
+    out = str(text or "").lower()
+    for plain, marked in ACCENTS.items():
+        for letter in marked:
+            out = out.replace(letter, plain)
+    return out
+
+
+def _key(name):
+    """A name as the checks compare it: capital letters, accents and runs of spaces do not count."""
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", _folded(name)).split())
+
+
+def _named(name, text):
+    """True when the name stands in the text letter for letter as whole words: Ulverston is not in Ulverstone."""
+    return bool(name) and re.search(r"(?<!\w)%s(?!\w)" % re.escape(_plain(name)), _plain(text)) is not None
+
+
+def _decides(text):
+    low = _plain(text).lower()
+    return any(x in low for x in DECIDES)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_application(application, asked_for=""):
+    """The read of the application as it was received, held to the application asked for, to the parts the file is
+    written from and to an application from a business with at least one of the documents the bank requires."""
+    application = _loaded(application)
+    _stop(application, "application_id")
+    if not isinstance(application, dict) or not application.get("application_id"):
+        raise SystemExit("The read of the application did not come back as one account opening application. %s" % NOTHING)
+    aid = application["application_id"]
+    if asked_for and aid != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, aid, NOTHING))
+    missing = [k for k in READ_KEYS if k not in application]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the file is written from. %s" % (aid, ", ".join(missing), NOTHING))
+    if application["kind"] != "business":
+        raise SystemExit("%s is an application from an %s. This workflow prepares the file of an application from a business. %s"
+                         % (aid, application["kind"], NOTHING))
+    if any(not d.get("text") for d in application["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s" % (aid, NOTHING))
+    if not [d for d in application["documents"] if d.get("kind") in DOCUMENT_NAMES]:
+        raise SystemExit("%s holds none of the documents the bank requires of a business, so there is no document to check. "
+                         "Ask the applicant for them. %s" % (aid, NOTHING))
+    return application
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _percent(value):
+    """A share given as 30, "30", "30 percent" or "30%" as a number; None when it is not one between 0 and 100."""
+    found = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(?:percent|%)?", _plain(value))
+    number = float(found.group(1)) if found else None
+    return number if number is not None and 0 < number <= 100 else None
+
+
+def _plain_keys(value):
+    if isinstance(value, dict):
+        return {str(k).replace("_", " "): _plain_keys(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_plain_keys(v) for v in value]
+    return value
+
+
+def _of_kind(facts, kind):
+    """The reader's document of one kind the bank requires: the first received, None where none was."""
+    for d in facts["documents"]:
+        if d["kind"].replace(" ", "_") == kind:
+            return d
+    return None
+
+
+def _values(doc, name):
+    """Every field of one name the reader gave for a document, leaving out a field given as not shown."""
+    return [f for f in (doc or {}).get("fields") or [] if f["field"] == name and f["value"] != NOT_SHOWN]
+
+
+def _checked_facts(facts, application):
+    facts = _loaded(facts)
+    if not isinstance(facts, dict) or facts.get("application_id") != application["application_id"] or "message" not in facts:
+        raise SystemExit("The facts of the documents of %s were not handed on. %s" % (application["application_id"], NOTHING))
+    return facts
+
+
+def _top(application):
+    """The applicant company: the name the form gives."""
+    return application["form"].get("company_name") or application["applicant"]
+
+
+def _shares(shares, application):
+    shares = _loaded(shares)
+    _stop(shares, "owners")
+    if not isinstance(shares, dict) or shares.get("application_id") != application["application_id"] \
+            or not isinstance(shares.get("owners"), list):
+        raise SystemExit("The shares worked out are not those of %s. %s" % (application["application_id"], NOTHING))
+    return shares
+
+
+def _records(application):
+    """The text of each record of the application a point may name or quote: the form and every document."""
+    a, out = application, {}
+    out[a["application_id"]] = " ".join(str(v) for v in a["form"].values()) + " " + " ".join(
+        str(a.get(k, "")) for k in ("applicant", "product", "received", "channel"))
+    for d in a["documents"]:
+        out[d["document_id"]] = d["text"]
+    return out
+
+
+def _points(items, topics, records, known, aid, what):
+    """Points held to the records: a topic of the list, words, at least one source and only well formed ids the run
+    holds, every quote in the record it names, no figure that stands in no quote, record or sum, and nothing that
+    decides. Gives the points and the faults."""
+    points, faults = [], []
+    for n, item in enumerate(items if isinstance(items, list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        topic, point, name, here = _bare(item.get("topic")).lower(), _plain(item.get("point")), "%s %d" % (what, n), []
+        if topic not in topics:
+            here.append("the topic of %s is %s, which is not one of %s" % (name, _plain(item.get("topic")) or "empty", ", ".join(topics)))
+        if not point:
+            here.append("%s says nothing" % name)
+        elif _decides(point):
+            here.append("%s approves, declines, opens an account or settles a hit, which the file never does" % name)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % name)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (name, s))
+            elif s not in records:
+                here.append("%s names %s, which the run does not hold for %s" % (name, s, aid))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            sid = _bare(q.get("source")).upper()
+            if sid not in records:
+                here.append("%s quotes %s, which the run does not hold for %s" % (name, sid or "no record", aid))
+            elif not _in(q.get("words"), records[sid]):
+                here.append("a quote of %s is not in %s" % (name, sid))
+            else:
+                quotes.append({"source_id": sid, "words": _bare(q["words"])})
+        if not here:
+            stray = _stray(point, [q["words"] for q in quotes] + [records.get(s, "") for s in sources] + known)
+            if stray:
+                here.append("%s gives %s, found in no quote, record or sum it names" % (name, ", ".join(stray)))
+        if here:
+            faults += here
+            continue
+        points.append({"topic": topic, "point": _sentence(point), "sources": sources, "quotes": quotes})
+    return points, faults
+
+
+def _registered(facts):
+    """The shareholders of the applicant company as the registry extract gives them, or as the declaration gives them
+    where no extract was read."""
+    doc = _of_kind(facts, EXTRACT) or _of_kind(facts, DECLARATION)
+    return doc, _values(doc, "shareholder")
+
+
+def chain_faults(application, facts, shares, answer):
+    """The drafter's chain held to the documents and to the onboarding system's sums: the application is the one read;
+    every link names a holder, a kind of the list, a company held (the applicant or a company that is itself an owner),
+    a share and a document of the application, and its quote is in that document and gives the holder, the kind and
+    the share; every shareholder of the registry extract has its link; every company owner has links of its own or a
+    gap, and not both; the beneficial owners are the people whose share in all reaches the bank's threshold in the
+    system's sums; every point and every gap rests on records and gives no figure that stands nowhere. Gives the chain
+    or None, and the list of faults, each a short sentence. It stops nothing on a fault of the answer: the caller
+    decides. Sums of another application stop the run."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    shares = _shares(shares, application)
+    try:
+        answer = parse_answer(answer, "The ownership chain")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid, top = application["application_id"], _top(application)
+    held = {d["document_id"]: d for d in application["documents"]}
+    records = _records(application)
+    faults = []
+    if _bare(answer.get("application")).upper() != aid:
+        faults.append("the chain is for %s, not %s" % (_plain(answer.get("application")) or "no application", aid))
+    given = answer.get("links")
+    if not isinstance(given, list) or not given:
+        faults.append("the chain must give its links as a list")
+        given = []
+    links, pairs = [], set()
+    for n, x in enumerate(given, start=1):
+        x = x if isinstance(x, dict) else {}
+        owner, kind, holds = _plain(x.get("owner")), _bare(x.get("kind")).lower(), _plain(x.get("holds"))
+        share, did, quote = _percent(x.get("percent")), _bare(x.get("document")).upper(), x.get("quote") or ""
+        name = "link %d (%s)" % (n, owner or "no holder")
+        if not owner or not holds:
+            faults.append("%s names no holder or no company held" % name)
+        elif kind not in KINDS:
+            faults.append("the kind of %s is %s, which is not person or company" % (name, kind or "empty"))
+        elif share is None:
+            faults.append("the share of %s, %s, is not a percent between 0 and 100" % (name, _plain(x.get("percent")) or "empty"))
+        elif did not in held:
+            faults.append("%s names %s, which is not a document of %s" % (name, did or "no document", aid))
+        elif not _in(quote, held[did]["text"]):
+            faults.append("the quote of %s is not in %s" % (name, did))
+        elif not _named(owner, quote) or kind not in _plain(quote).lower() or share not in numbers_in(quote):
+            faults.append("the quote of %s does not give the holder, the kind and the share as the link gives them" % name)
+        elif not _in(holds, held[did]["text"]):
+            faults.append("%s says it holds shares of %s, which %s does not name" % (name, holds, did))
+        elif (_key(owner), _key(holds)) in pairs:
+            faults.append("%s holds shares of %s twice in the chain" % (owner, holds))
+        else:
+            pairs.add((_key(owner), _key(holds)))
+            links.append({"owner": owner, "kind": kind, "holds": holds, "percent": share, "document": did,
+                          "quote": _bare(quote)})
+    companies = {_key(x["owner"]): x["owner"] for x in links if x["kind"] == "company"}
+    for x in links:
+        if _key(x["holds"]) != _key(top) and _key(x["holds"]) not in companies:
+            faults.append("%s holds shares of %s, which is neither %s nor a company owner of the chain" % (x["owner"], x["holds"], top))
+    doc, registered = _registered(facts)
+    for r in registered:
+        if not [x for x in links if _key(x["holds"]) == _key(top) and _key(x["owner"]) == _key(r["value"]) and x["percent"] == r["percent"]]:
+            faults.append("%s gives %s %s percent of %s, and no link gives it" % (doc["document"], r["value"], _pct(r["percent"]), top))
+    gaps = []
+    for n, g in enumerate(answer.get("gaps") if isinstance(answer.get("gaps"), list) else [], start=1):
+        g = g if isinstance(g, dict) else {}
+        company = _plain(g.get("company"))
+        if _key(company) not in companies:
+            faults.append("gap %d names %s, which is not a company owner of the chain" % (n, company or "no company"))
+            continue
+        if [x for x in links if _key(x["holds"]) == _key(company)]:
+            faults.append("gap %d says no document shows who owns %s, and the chain gives links of its owners" % (n, company))
+            continue
+        made, more = _points([dict(g, topic="gap")], CHAIN_TOPICS, records, [json.dumps(shares)], aid, "gap")
+        if more:
+            faults += [f.replace("gap 1", "gap %d" % n) for f in more]
+            continue
+        gaps.append(dict(made[0], company=companies[_key(company)]))
+    for key, company in companies.items():
+        if not [x for x in links if _key(x["holds"]) == key] and key not in {_key(g["company"]) for g in gaps}:
+            faults.append("%s is a company owner whose owners no link gives and no gap names" % company)
+    named = answer.get("owners") if isinstance(answer.get("owners"), list) else None
+    if named is None:
+        faults.append("the chain must name its beneficial owners as a list, empty when there is none")
+        named = []
+    owners = {_key(o): _plain(o) for o in named if _plain(o)}
+    system = {_key(o["owner"]): o for o in shares["owners"] if o.get("kind") == "person"}
+    for key, name in owners.items():
+        if key not in system:
+            faults.append("%s is named a beneficial owner, and the system's sums give no person of that name" % name)
+        elif not system[key]["at_or_above_threshold"]:
+            faults.append("%s is named a beneficial owner, and the system's sums give %s %s percent in all, below the "
+                          "threshold of %s percent" % (name, name, _pct(system[key]["share_percent"]), _pct(shares["threshold_percent"])))
+    for key, o in system.items():
+        if o["at_or_above_threshold"] and key not in owners:
+            faults.append("the system's sums give %s %s percent in all, at or above the threshold of %s percent, and the "
+                          "chain does not name %s a beneficial owner" % (o["owner"], _pct(o["share_percent"]),
+                                                                       _pct(shares["threshold_percent"]), o["owner"]))
+    points, more = _points(answer.get("points") or [], CHAIN_TOPICS, records, [json.dumps(shares)], aid, "point")
+    faults += more
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"links": links, "gaps": gaps, "owners": [system[k]["owner"] for k in owners], "points": points}, []
+
+
+def _passed(check):
+    check = _loaded(check)
+    if not isinstance(check, dict) or not isinstance(check.get("passed"), bool):
+        raise SystemExit("The first check of the chain was not handed on. %s" % NOTHING)
+    return check["passed"]
+
+
+def specialist_message(application, facts, chain):
+    """The message the screening specialist is handed: the application, the facts the reader took off the documents,
+    the chain with the system's sums and the documents of the application. No screening: the specialist chooses whom
+    to screen."""
+    a = _loaded(application)
+    shares = chain["shares"]
+    given = {"application": {"id": a["application_id"], "applicant": a["applicant"], "product": a["product"],
+                             "received": a["received"], "form": facts["form"]},
+             "facts of the documents": [{"document": d["document"], "kind": d["kind"], "title": d["title"],
+                                         "fields": [_plain_keys({k: v for k, v in f.items() if k != "date" and v != ""})
+                                                    for f in d["fields"]]} for d in facts["documents"]],
+             "ownership chain": [{"holder": x["owner"], "kind": x["kind"], "holds shares of": x["holds"],
+                                  "percent": x["percent"], "document": x["document"]} for x in chain["links"]],
+             "shares worked out by the onboarding system": [o["sentence"] for o in shares["owners"]]
+                                                           + [u["sentence"] for u in shares.get("untraced") or []],
+             "beneficial owners": chain["owners"],
+             "documents": [{"document": d["document_id"], "kind": str(d["kind"]).replace("_", " "), "title": d["title"]}
+                           for d in a["documents"]],
+             "misfits": facts["misfits"]}
+    return ("Screen the names of business application %s for the onboarding officer and weigh every hit. The "
+            "application as received, the facts the registry reader took off the company's documents (each held to the "
+            "document's words), the ownership chain with the shares the onboarding system worked out, and the documents "
+            "of the application are in this JSON object:\n%s" % (a["application_id"], json.dumps(given, ensure_ascii=False)))
+
+
+def required_names(application, facts, chain):
+    """Every name the bank requires screened: the company, every director the form or a document names, every owner
+    whose share in all reaches the threshold in the system's sums, and every former name a document gives."""
+    out = [{"name": _top(application), "role": "company"}]
+    names = [n for n in application["form"].get("directors") or []]
+    for kind in (EXTRACT, ARTICLES):
+        names += [f["value"] for f in _values(_of_kind(facts, kind), "director")]
+    out += [{"name": _plain(n), "role": "director"} for n in names]
+    out += [{"name": o["owner"], "role": "owner"} for o in chain["shares"]["owners"] if o["at_or_above_threshold"]]
+    out += [{"name": f["value"], "role": "former name"} for d in facts["documents"] for f in _values(d, "former name")]
+    seen, kept = set(), []
+    for x in out:
+        if _key(x["name"]) not in seen:
+            seen.add(_key(x["name"]))
+            kept.append(x)
+    return kept
+
+
+def final_chain(application, facts, check, first, second, shares):
+    """The drafter's chain the rest of the graph uses: the first answer where its first check passed, else the second,
+    each held to the same check with the sums of its own links. A fault stops the run. Adds the system's sums, the
+    names the bank requires screened and the specialist's message."""
+    application = checked_application(application)
+    facts = _checked_facts(facts, application)
+    again = not _passed(check)
+    chain, faults = chain_faults(application, facts, shares, second if again else first)
+    if faults:
+        raise SystemExit("The ownership chain of %s was refused%s, so nothing was saved: %s."
+                         % (application["application_id"], " after a second reading" if again else "", "; ".join(faults)))
+    chain.update(application_id=application["application_id"], shares=_shares(shares, application))
+    chain["required"] = required_names(application, facts, chain)
+    chain["message"] = specialist_message(application, facts, chain)
+    return chain
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+application = {{n_read_onboarding_application}}
+facts = r'''$n_check_the_reading.result'''
+check = r'''$n_check_the_first_chain.result'''
+first = r'''$n_ownership_chain_drafter.text'''
+second = r'''$n_ownership_chain_drafter_second_reading.text'''
+shares = {{n_work_out_the_shares}}
+print(json.dumps(final_chain(application, facts, check, first, second, shares)), end="")
