@@ -9,7 +9,7 @@ from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
-from . import lending_credit, lending_intake
+from . import lending_credit, lending_documents, lending_intake
 
 KEY = "lending"
 TITLE = "Lending"
@@ -113,8 +113,29 @@ class Difference(BaseModel):
     clause: str = Field("", description="Clause number in the contract.")
 
 
+class DocumentFinding(BaseModel):
+    kind: Literal["term", "bearing", "schedule", "instruction"] = Field(..., description=(
+        "term: what a document says about an approved term; bearing: a clause that bears on a term without stating "
+        "it; schedule: the instalments of a repayment schedule against the principal; instruction: words in a "
+        "document aimed at an automated reader."))
+    term: str = Field("", description="The approved term, in plain words, for example interest rate.")
+    status: Literal["matches", "differs", "silent"] = Field(..., description=(
+        "matches, differs, or silent when no document of the loan states the term."))
+    document_id: str = Field("", description="The document of this loan the words are taken from, for example DOC-901405. "
+                                             "Empty for a term no document states.")
+    clause: str = Field("", description="The clause the words stand in, for example 6(b).")
+    quote: str = Field("", description="The words, copied exactly as the document gives them. A quote that is not in its "
+                                       "document is refused with 422 and nothing is saved.")
+    note: str = Field("", description="What the words show, in plain sentences.")
+
+
 class Differences(BaseModel):
     differences: list[Difference] = Field(..., description="Every place where the contract differs from the approved terms.")
+    findings: list[DocumentFinding] = Field(default_factory=list, description=(
+        "Optional. What a reader of the documents found, term by term, each with the words it rests on."))
+    documents_read: list[str] = Field(default_factory=list, description="Optional. The ids of the documents read.")
+    questions_for_the_officer: list[str] = Field(default_factory=list, description=(
+        "Optional. Questions for the loan operations officer. Nothing is sent."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
@@ -255,7 +276,10 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/loans/{loan_id}/document-differences", "save_document_differences", "Save contract differences (draft)",
          "Save the places where the signed contract differs from the approved terms, each with both values, the document and the clause. "
-         "This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. Refused with 409 when the "
+         "This is a draft: stored with who wrote it, a timestamp and a version number, earlier versions kept. The draft may also hold "
+         "what a reader of the documents found, term by term, each with its document, clause and quote, the ids of the documents "
+         "read and questions for the loan operations officer; a quote that is not in its document is refused with 422 and nothing "
+         "is saved. It releases no funds and changes no document. Refused with 409 when the "
          "loan's funds were already released (funds_released_on in the approved terms): its document check is closed.")
     def save_document_differences(body: Differences, loan_id: str = loan_p):
         loan_or_404(loan_id)
@@ -265,10 +289,24 @@ def build(ctx: Ctx):
             month = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")[day.month - 1]
             raise conflict(f"The funds of {loan_id} were released on {day.day} {month} {day.year}. Its document check is closed, so no "
                            "draft of differences can be saved. Nothing was saved.")
+        held = d()["loan_docs"].get(loan_id, {})
+        plain = lambda t: " ".join(str(t).split()).strip(" .,;:!?\"'")
+        wrong = [f"{f.document_id} does not hold the words \"{plain(f.quote)}\"" if f.document_id in held else
+                 f"{f.document_id} is not a document of {loan_id}"
+                 for f in body.findings if plain(f.quote) and (f.document_id not in held or
+                                                                plain(f.quote) not in " ".join(held[f.document_id]["text"].split()))]
+        wrong += [f"{x} is not a document of {loan_id}" for x in body.documents_read if x not in held]
+        if wrong:
+            raise HTTPException(422, "The list of differences was not saved: " + "; ".join(wrong) + ".")
+        record = {"differences": [x.model_dump() for x in body.differences]}
+        if body.findings or body.documents_read or body.questions_for_the_officer:
+            record.update(findings=[f.model_dump() for f in body.findings], documents_read=list(body.documents_read),
+                          questions_for_the_officer=list(body.questions_for_the_officer))
         item = d()["document_differences"].setdefault(loan_id, {"loan_id": loan_id})
-        v = st.add_draft(item, "drafts", {"differences": [x.model_dump() for x in body.differences]}, body.drafted_by)
+        v = st.add_draft(item, "drafts", record, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     lending_credit.register(app, ctx)
     lending_intake.register(app, ctx)
+    lending_documents.register(app, ctx)
     return app
