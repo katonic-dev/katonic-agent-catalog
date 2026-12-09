@@ -1,0 +1,46 @@
+# Sanctions Alert Review, Code step 6: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+HEADING = "Draft review. For the compliance officer. Not decided."
+COLUMNS = "| # | Field | Customer's record | List entry | Source | Mark | Reason and what to check |"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(alert, entry, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    alert, entry, body, saved = _loaded(alert), _loaded(entry), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The screening system did not say that the review of %s was saved. No reply was written. %s"
+                         % (alert["alert_id"], (saved or {}).get("detail", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in ("recommendation", "reasons", "field_comparison", "drafted_by")):
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was written. "
+                         "Read the recommendations on the alert before relying on any of them." % (alert["alert_id"], draft["version"]))
+    reasons = body["reasons"][len(body["summary"]) - 1:]
+    out = ["Summary"] + body["summary"] + [
+        "Saved: the review is saved in the screening system as draft version %s. The alert stays %s; nothing was closed."
+        % (draft["version"], saved.get("alert_status") or alert["status"]),
+        "", HEADING, "", COLUMNS, "|---|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s | %s |" % (n, r["field"], _plain(r["customer_value"]), _plain(r["list_value"]), r["source"],
+                                                      r["mark"], _plain(r["reason"]))
+            for n, r in enumerate(body["table"], start=1)]
+    return "\n".join(out + ["", "Recommendation: %s. %s" % (body["recommendation"], " ".join(reasons))])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+alert = {{n_get_screening_alert}}
+entry = {{n_get_watchlist_entry}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_record_alert_recommendation}}
+print(render_reply(alert, entry, body, saved), end="")

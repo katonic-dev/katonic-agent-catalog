@@ -15,7 +15,7 @@ Each agent has a page on the Katonic website that explains it for a buyer. The l
 | # | Agent | What it does | Type and form | How people meet it |
 |---|---|---|---|---|
 | | **Financial crime** | | | |
-| 1 | [Sanctions Alert Review](agents/sanctions-alert-review/README.md) | Compares the customer record with the list entry field by field and recommends clear or escalate, with reasons | Workflow, event-triggered | Sanctions desk |
+| 1 | [Sanctions Alert Review](agents/sanctions-alert-review/README.md) | Reads the alert, the list entry and the notes around them, quotes what bears on the match, and recommends clear or escalate by the bank's rule | Model-led workflow, event-triggered | Sanctions desk |
 | 2 | [AML Investigation](agents/aml-investigation/README.md) | Builds the case file for a transaction-monitoring alert and drafts the narrative | Autonomous | Investigations desk |
 | 3 | [Adverse Media Screening](agents/adverse-media-screening/README.md) | Searches the sources the bank names and summarises what it finds, each point with its link | Autonomous | Returns its summary to whoever asked |
 | 4 | [Fraud Case Summary](agents/fraud-case-summary/README.md) | Gathers the transactions, earlier contacts and notes for a flagged card or payment and drafts the case summary | Workflow, event-triggered | Fraud desk |

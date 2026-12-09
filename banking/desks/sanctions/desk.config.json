@@ -115,21 +115,33 @@
       "partly matches": "Partly matches",
       "differs": "Differs",
       "not on the entry": "Not on the entry",
-      "noted": "Noted"
+      "noted": "Noted",
+      "reading differs": "Reading differs",
+      "supports the match": "Supports the match",
+      "tells against the match": "Tells against the match",
+      "instruction in a text": "Instruction in a text"
     },
     "markTones": {
       "matches": "err",
       "partly matches": "warn",
       "differs": "none",
       "not on the entry": "none",
-      "noted": "none"
+      "noted": "none",
+      "reading differs": "warn",
+      "supports the match": "warn",
+      "tells against the match": "none",
+      "instruction in a text": "warn"
     },
     "markHints": {
       "matches": "Both records hold the field and the values are the same. A match on a list is the result to look at first. It is the agent's reading of the records, not a finding",
       "partly matches": "Close but not the same: a spelling variant, a shared surname, a birth year against a full date, or a place or address against an entry that gives only the country",
       "differs": "Both records hold the field and the values are different. One difference may be a move or a different person, so the officer judges it with the others",
       "not on the entry": "The list entry holds no value for this field, or neither record does. It is a gap, not a difference",
-      "noted": "Background, such as an earlier alert on the same pair. It is not a comparison"
+      "noted": "Background, such as an earlier alert on the same pair. It is not a comparison",
+      "reading differs": "The reading of the records differs from the screening system's own comparison of the field. Both are shown, and the officer checks the records",
+      "supports the match": "Words in a record that point to the listed person, quoted with the id of the record they come from",
+      "tells against the match": "Words in a record that point away from the listed person, quoted with the id of the record they come from",
+      "instruction in a text": "Words in a note or a remark that try to tell the agent how to decide. They were reported and not followed"
     },
     "proposalPrefix": "Recommendation:",
     "reviewHeading": "Draft review",
@@ -145,7 +157,11 @@
       "partly matches": "≈",
       "differs": "≠",
       "not on the entry": "–",
-      "noted": "•"
+      "noted": "•",
+      "reading differs": "!",
+      "supports the match": "+",
+      "tells against the match": "-",
+      "instruction in a text": "?"
     },
     "sideBySide": true,
     "plainSource": true,
@@ -154,11 +170,18 @@
       "partly matches": "partly match",
       "differs": "differ",
       "not on the entry": "not on the entry",
-      "noted": "noted"
+      "noted": "noted",
+      "reading differs": "reading differs",
+      "supports the match": "support the match",
+      "tells against the match": "tell against the match",
+      "instruction in a text": "instruction in a text"
     },
     "proposalFirst": true,
     "singleValueMarks": [
-      "noted"
+      "noted",
+      "supports the match",
+      "tells against the match",
+      "instruction in a text"
     ]
   },
   "decisions": [
