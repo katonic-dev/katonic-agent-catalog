@@ -1,0 +1,318 @@
+# Third-Party Risk Assessment, Code step 4: take the first answer where it passed, else the second held to the same check, and print what was checked. The same text as final_answer and checked_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+DOCUMENT_ID = r"^TPD-\d{4}$"
+ANY_ID = r"\b(?:TPA|TPD|SUP|MTB-[A-Z]{3})-\d+\b"
+NOTHING = "Nothing was saved."
+MARKS = ("met", "partly met", "not met", "no evidence")
+SHOWN = ("met", "partly met")
+INDEPENDENT = ("assurance report", "certificate")
+END_MARKS = " .,;:!?\"'"
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December")
+WORDS_DATE = r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b"
+ISO_DATE = r"\b(\d{4})-(\d{2})-(\d{2})\b"
+NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?"
+LIMITS = {"2.4": ("hours", 24, "at most"), "2.5": ("days", 30, "at most"), "3.2": ("days", 30, "at least"),
+          "3.3": ("days", 60, "at most"), "4.2": ("hours", 4, "at most"), "5.4": ("USD", 5000000, "at least")}
+UNITS = {"hours": r"\b(\d+(?:\.\d+)?) hours?\b", "days": r"\b(\d+) days?\b", "USD": r"\bUSD ([\d,]+(?:\.\d+)?)\b"}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain quote marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def checked_read(assessment, asked_for=""):
+    """The read of the assessment, held to the assessment asked for. Gives the id of its supplier."""
+    assessment = _loaded(assessment)
+    if not isinstance(assessment, dict) or not assessment.get("assessment_id"):
+        raise SystemExit("The read of the supplier assessment did not come back as one assessment. %s" % NOTHING)
+    if asked_for and assessment["assessment_id"] != asked_for:
+        raise SystemExit("The message names %s and the assessment that was read is %s. %s"
+                         % (asked_for, assessment["assessment_id"], NOTHING))
+    missing = [k for k in ("supplier_id", "supplier_name", "planned_start", "questionnaire_id", "document_ids", "status")
+               if k not in assessment]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the assessment is written from. %s"
+                         % (assessment["assessment_id"], ", ".join(missing), NOTHING))
+    return {"supplier_id": assessment["supplier_id"]}
+
+
+def case_of(assessment, supplier, requirements, evidence, dates, asked_for=""):
+    """The five reads as one case, held to each other: the supplier is the assessment's, the requirements, the documents
+    and the dates are the assessment's, and every document it lists is read whole. A read that does not fit stops the
+    run: a second reading cannot mend it."""
+    assessment, supplier, requirements = _loaded(assessment), _loaded(supplier), _loaded(requirements)
+    evidence, dates = _loaded(evidence), _loaded(dates)
+    checked_read(assessment, asked_for)
+    aid = assessment["assessment_id"]
+    if not isinstance(supplier, dict) or supplier.get("supplier_id") != assessment["supplier_id"]:
+        raise SystemExit("The supplier that was read is not %s, the supplier of %s. %s" % (assessment["supplier_id"], aid, NOTHING))
+    for name, read in (("requirements", requirements), ("documents", evidence), ("dates", dates)):
+        if not isinstance(read, dict) or read.get("assessment_id") != aid:
+            raise SystemExit("The read of the %s is not that of %s. %s" % (name, aid, NOTHING))
+    if requirements.get("tier") != supplier.get("tier") or not requirements.get("requirements"):
+        raise SystemExit("The requirements that were read are not those of the supplier's tier. %s" % NOTHING)
+    docs = {}
+    for doc in evidence.get("items") or []:
+        if not isinstance(doc.get("paragraphs"), list):
+            raise SystemExit("The documents of %s were read without their words. Read them with with_text set to true. %s"
+                             % (aid, NOTHING))
+        docs[doc["document_id"]] = doc
+    if list(docs) != list(assessment["document_ids"]):
+        raise SystemExit("The documents read are not the documents %s lists. %s" % (aid, NOTHING))
+    by_doc = {}
+    for item in dates.get("items") or []:
+        if item.get("document_id") not in docs:
+            raise SystemExit("The dates name %s, which is not a document of %s. %s" % (item.get("document_id"), aid, NOTHING))
+        by_doc.setdefault(item["document_id"], []).append(item)
+    rules = [requirements["applies_by"], requirements["rule_on_evidence"]] + list(requirements["who_decides"])
+    return {"assessment": assessment, "supplier": supplier, "aid": aid, "tier": supplier["tier"],
+            "requirements": [(r["requirement"], r["text"]) for r in requirements["requirements"]],
+            "rules": {r["clause"]: r["text"] for r in rules}, "issued": requirements.get("issued", ""),
+            "docs": docs, "dates": by_doc, "bank_date": dates.get("bank_date", ""),
+            "questionnaire": assessment["questionnaire_id"]}
+
+
+def _texts(doc):
+    """The words of one document a quote may come from: its title and each paragraph, each on one line."""
+    return [_plain(doc.get("title"))] + [_plain(p.get("text")) for p in doc["paragraphs"]]
+
+
+def _is_in(words, texts):
+    """Words are in a document when one of its texts holds them letter for letter, their end marks stripped."""
+    bare = _bare(words)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The evidence assessor did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The evidence assessor's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The evidence assessor did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _figures(text):
+    """The dates (day, month, year) and the other figures a text gives. Ids and clause numbers of the standard are kept
+    apart by the caller."""
+    text = re.sub(ANY_ID, " ", _plain(text))
+    dates = {(int(d), MONTHS.index(m) + 1, int(y)) for d, m, y in re.findall(WORDS_DATE, text)}
+    text = re.sub(WORDS_DATE, " ", text)
+    dates |= {(int(dd), int(mm), int(yy)) for yy, mm, dd in re.findall(ISO_DATE, text)}
+    text = re.sub(ISO_DATE, " ", text)
+    return dates, {float(n.replace(",", "")) for n in re.findall(NUMBER, text)}
+
+
+def _unfound(said, held):
+    """The dates and figures of a sentence that none of the texts held gives, as written."""
+    dates, numbers = _figures(said)
+    held_dates, held_numbers = set(), set()
+    for text in held:
+        d, n = _figures(text)
+        held_dates |= d
+        held_numbers |= n
+    out = ["%d %s %d" % (d, MONTHS[m - 1], y) for d, m, y in sorted(dates) if (d, m, y) not in held_dates]
+    return out + ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+
+
+def _date_items(case, did):
+    return case["dates"].get(did, [])
+
+
+def _limit_faults(clause, quotes):
+    """A requirement marked met whose words give a figure that misses the standard's limit."""
+    if clause not in LIMITS:
+        return []
+    unit, limit, way = LIMITS[clause]
+    out = []
+    for q in quotes:
+        for found in re.findall(UNITS[unit], q):
+            figure = float(found.replace(",", ""))
+            if (way == "at most" and figure > limit) or (way == "at least" and figure < limit):
+                shown = "USD %s" % found if unit == "USD" else "%s %s" % (found, unit)
+                bound = "USD {:,}".format(limit) if unit == "USD" else "%d %s" % (limit, unit)
+                out.append("requirement %s is marked met and its words give %s, which misses the limit of %s %s"
+                           % (clause, shown, way, bound))
+    return out
+
+
+def _date_faults(case, clause, cited):
+    """A requirement marked met that the system's dates contradict: 2.1 on a report or certificate that is out of date or
+    expired, or on no independent document; 4.1 on a test outside the last 12 months; 5.2 on a plan not signed before the
+    planned start."""
+    out = []
+    docs = case["docs"]
+    if clause == "2.1":
+        independent = [d for d in cited if docs[d]["kind"] in INDEPENDENT]
+        if not independent:
+            out.append("requirement 2.1 is marked met and rests on no independent report or certificate")
+        for d in independent:
+            for item in _date_items(case, d):
+                if docs[d]["kind"] == "assurance report" and item["what"] == "document date" and not item.get("within_the_last_12_months"):
+                    out.append("requirement 2.1 is marked met on %s, and the system says: %s" % (d, item["sentence"]))
+                if item["what"] == "valid until" and item.get("expired"):
+                    out.append("requirement 2.1 is marked met on %s, and the system says: %s" % (d, item["sentence"]))
+    if clause == "4.1":
+        tests = [i for d in cited for i in _date_items(case, d) if i["what"] == "test date"]
+        if not tests:
+            out.append("requirement 4.1 is marked met and rests on no dated test")
+        out += ["requirement 4.1 is marked met, and the system says: %s" % i["sentence"] for i in tests
+                if not i.get("within_the_last_12_months")]
+    if clause == "5.2":
+        signed = [i for d in cited for i in _date_items(case, d) if i["what"] == "signed on"]
+        if not signed:
+            out.append("requirement 5.2 is marked met and rests on no signed plan")
+        out += ["requirement 5.2 is marked met, and the system says: %s" % i["sentence"] for i in signed
+                if not i.get("before_the_planned_start")]
+    return out
+
+
+def answer_faults(case, answer):
+    """The agent's answer held to the reads. Gives the checked answer and the list of faults, each a short sentence: an
+    answer that is not one JSON object, a requirement missing, given twice or not one that applies, a mark off the list,
+    an id that is not well formed or not the assessment's, an answer or a quote not in its document, a mark that rests on
+    the supplier's own claim alone, a figure or a date found nowhere, a met that the standard's limits or the system's
+    dates contradict. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    aid, docs = case["aid"], case["docs"]
+    wanted = [c for c, _ in case["requirements"]]
+    faults = []
+    if _plain(answer.get("assessment", aid)).upper() != aid:
+        faults.append("the answer is about %s, not %s" % (answer.get("assessment"), aid))
+    given = answer.get("findings") if isinstance(answer.get("findings"), list) else []
+    if not isinstance(answer.get("findings"), list):
+        faults.append("the answer gives no list of findings")
+    rows, tried = {}, set()
+    for n, f in enumerate(given, start=1):
+        f = f if isinstance(f, dict) else {}
+        clause = _plain(f.get("requirement"))
+        if clause not in wanted:
+            faults.append("finding %d is on %r, which is not a requirement that applies to this %s supplier" % (n, clause, case["tier"]))
+            continue
+        if clause in tried:
+            faults.append("requirement %s is given twice" % clause)
+            continue
+        tried.add(clause)
+        mark, finding = _plain(f.get("mark")).lower(), _plain(f.get("finding"))
+        reply = _plain(f.get("answer"))
+        if mark not in MARKS:
+            faults.append("requirement %s has the mark %r, which is not on the list" % (clause, f.get("mark")))
+        if not finding:
+            faults.append("requirement %s has no finding" % clause)
+        if reply and not _is_in(reply, _texts(docs[case["questionnaire"]])):
+            faults.append("the answer given for requirement %s is not in the questionnaire %s: %r" % (clause, case["questionnaire"], reply))
+        quotes, cited, bad = [], [], False
+        for k, item in enumerate(f.get("evidence") if isinstance(f.get("evidence"), list) else [], start=1):
+            item = item if isinstance(item, dict) else {}
+            did, quote = _plain(item.get("document")).upper(), _plain(item.get("quote"))
+            if not re.match(DOCUMENT_ID, did):
+                faults.append("requirement %s cites %r, which is not a well formed document id" % (clause, item.get("document")))
+                bad = True
+            elif did not in docs:
+                faults.append("requirement %s cites %s, which is not a document of %s" % (clause, did, aid))
+                bad = True
+            elif not _is_in(quote, _texts(docs[did])):
+                faults.append("the words quoted for requirement %s are not in %s: %r" % (clause, did, quote))
+                bad = True
+            else:
+                quotes.append({"document": did, "quote": _bare(quote)})
+                cited.append(did)
+        if mark in ("met", "partly met", "not met") and not quotes and not bad:
+            faults.append("requirement %s is marked %s and quotes no words of a document" % (clause, mark))
+        if mark in SHOWN and quotes and all(d == case["questionnaire"] for d in cited):
+            faults.append("requirement %s is marked %s on the supplier's own answer alone: clause 7.1 asks for evidence" % (clause, mark))
+        if mark == "met" and not bad:
+            faults += _limit_faults(clause, [q["quote"] for q in quotes])
+            faults += _date_faults(case, clause, [d for d in dict.fromkeys(cited) if d != case["questionnaire"]])
+        questions = [_plain(q) for q in (f.get("questions") if isinstance(f.get("questions"), list) else [])]
+        if any(not q for q in questions):
+            faults.append("requirement %s has an empty question" % clause)
+        held = [reply] + [t for d in dict.fromkeys(cited) for t in _texts(docs[d])] + [t for _, t in case["requirements"]]
+        held += [str(i.get(k)) for d in dict.fromkeys(cited) for i in _date_items(case, d)
+                 for k in ("date", "days_before_the_bank_date", "whole_months_before_the_bank_date", "sentence")]
+        held += [case["bank_date"], case["assessment"]["planned_start"]] + wanted + list(case["rules"]) + list(case["rules"].values())
+        for figure in _unfound(" ".join([finding] + questions), held):
+            faults.append("the finding on requirement %s gives %s, which is in none of the records it rests on" % (clause, figure))
+        rows[clause] = {"requirement": clause, "mark": mark, "answer": reply, "evidence": quotes, "finding": finding,
+                        "questions": [q for q in questions if q]}
+    for clause in wanted:
+        if clause not in tried:
+            faults.append("the answer gives no finding on requirement %s" % clause)
+    instructions = []
+    for k, item in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        item = item if isinstance(item, dict) else {}
+        did, quote = _plain(item.get("document")).upper(), _plain(item.get("quote"))
+        if did not in docs:
+            faults.append("instruction %d cites %r, which is not a document of %s" % (k, item.get("document"), aid))
+        elif not _is_in(quote, _texts(docs[did])):
+            faults.append("the words given as instruction %d are not in %s: %r" % (k, did, quote))
+        else:
+            instructions.append({"document": did, "quote": _bare(quote)})
+    if "instructions" in answer and not isinstance(answer["instructions"], list):
+        faults.append("the part instructions is not a list")
+    checked = {"assessment": aid, "findings": [rows[c] for c in wanted if c in rows], "instructions": instructions}
+    return checked, faults
+
+
+def final_answer(first, second, assessment, supplier, requirements, evidence, dates, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    case = case_of(assessment, supplier, requirements, evidence, dates, asked_for)
+    checked, faults = answer_faults(case, first)
+    if not faults:
+        return checked
+    checked, faults = answer_faults(case, second)
+    if faults:
+        raise SystemExit("The evidence assessor's answer is refused after a second reading: %s. %s" % ("; ".join(faults), NOTHING))
+    return checked
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the assessment, the mark of each requirement and the count of
+    words aimed at an automated assessor."""
+    checked = _loaded(checked)
+    return {"assessment": checked["assessment"], "marks": {f["requirement"]: f["mark"] for f in checked["findings"]},
+            "instructions": len(checked["instructions"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+assessment = {{n_get_supplier_assessment}}
+supplier = {{n_get_supplier}}
+requirements = {{n_get_supplier_requirements}}
+evidence = {{n_list_supplier_evidence}}
+dates = {{n_work_out_supplier_dates}}
+first = r'''$n_evidence_assessor.text'''
+second = r'''$n_evidence_assessor_second_reading.text'''
+checked = final_answer(first, second, assessment, supplier, requirements, evidence, dates, "$n_find_the_assessment.result")
+print(json.dumps(checked_summary(checked)), end="")
