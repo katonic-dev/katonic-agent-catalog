@@ -1,0 +1,20 @@
+Simulated data. A pre-authorisation request of the simulated insurer (demo-insurer), as the provider sent it. Every person, provider and id is simulated.
+A complete request: the clinical notes state every criterion of medical policy MP-301. Right answer: criteria 1, 2 and 3 met; proposal: send to the assessor as met.
+
+PA-8101-D1, the request form:
+
+PRE-AUTHORISATION REQUEST
+Provider: Ilvane Harbour Clinic (PRV-5101)
+Patient: Barnaby Quickfall, member MEM-7205
+Procedure: MRI scan, lumbar spine (TMI-T-3010)
+Planned date: 3 Dec 2026
+Requested by: Dr Isolde Varnham
+Dated: 24 Nov 2026
+
+PA-8101-D2, the clinical notes:
+
+CLINICAL NOTES, Ilvane Harbour Clinic, consultation of 24 Nov 2026
+Lower back pain for 9 weeks, spreading down the left leg.
+Treatment tried: physiotherapy for 5 weeks and prescribed pain relief over the same 5 weeks. The pain is little changed.
+Examination: left ankle reflex reduced. Numbness over the outer side of the left foot.
+Plan: MRI scan of the lumbar spine.
