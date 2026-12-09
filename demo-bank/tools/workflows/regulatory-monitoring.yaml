@@ -3,19 +3,22 @@
 # Node ids are the placeholders the Code steps use: n_<the step>.
 #
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
-# the tail every constant and function those reach, unchanged. An HTTP step's and a compare_last step's output is
-# pasted whole as {{n_<step>}}, as a Tool step's is; a Code step's printed text is "$n_<step>.result".
+# the tail every constant and function those reach, unchanged. An HTTP step's, a compare_last step's and a Tool step's
+# output is pasted whole as {{n_<step>}}; a Code step's printed text is "$n_<step>.result", and its printed JSON is
+# reached field by field as $n_<step>.json.<field> in a Tool step's arguments or an agent step's message. An agent step
+# hands part of the job to a published chat agent: here the publication reader, whose instructions are the folder's
+# instructions.md, and the verdict checker, whose instructions are agents/verdict-checker.md. A Code step reads an
+# agent's reply as $n_<step>.text.
 #
-# This workflow reads no system of the bank, so it has no Tool step and no connection. It has two kinds of step the
-# script does not write and that the other banking workflows do not have: an HTTP step (kind: http), which fetches one
-# feed address with no sign-in, and a compare_last step (kind: compare_last), which keeps the value it was given at the
-# last run under its key and says which lines are new. Each carries here the keys a canvas needs for it (method, url,
-# timeout_seconds; key, value), as the canvas this agent was first built from gave them. The feed addresses are the
-# live regulators'. To test, point each at the simulated bank's test feed of one series: /feeds/<series>/fca.xml and
-# /feeds/<series>/ecb.xml.
+# Three steps are of kinds the script does not write: an HTTP step (kind: http), which fetches one feed address with no
+# sign-in, and a compare_last step (kind: compare_last), which keeps the value it was given at the last run under its
+# key and says which lines are new. Each carries here the keys a canvas needs for it (method, url, timeout_seconds; key,
+# value). The FCA and ECB addresses are the live regulators'. To test, point each at the simulated bank's test feed of
+# one series: /feeds/<series>/fca.xml and /feeds/<series>/ecb.xml. The third feed is the simulated regulator's own,
+# /regulator/feed.xml on the simulated bank: put your bank's address in place of YOUR-DEMO-BANK.
 
 name: Regulatory Monitoring Daily Sweep
-connection: null
+connection: audit
 result: $n_write_the_digest.result
 nodes:
   - id: n_fetch_fca
@@ -58,15 +61,126 @@ nodes:
     title: "ECB: compare with the last copy"
     key: feed_b
     value: $n_tidy_ecb.result
+  - id: n_fetch_mfca
+    kind: http
+    title: Fetch the MFCA feed
+    method: GET
+    url: https://YOUR-DEMO-BANK/regulator/feed.xml
+    timeout_seconds: 30
+  - id: n_tidy_mfca
+    kind: code
+    title: "MFCA: one line per publication"
+    file: code-step-3-tidy-the-mfca-feed.py.txt
+    does: one line per publication of the feed of the Meridia Financial Conduct Authority (simulated), or UNREADABLE
+    runs: [tidy_feed]
+    tail: |
+      fetched = {{n_fetch_mfca}}
+      print(tidy_feed(fetched), end="")
+  - id: n_compare_mfca
+    kind: compare_last
+    title: "MFCA: compare with the last copy"
+    key: feed_c
+    value: $n_tidy_mfca.result
+  - id: n_list_regulator_publications
+    kind: tool
+    title: Read the regulator's publications
+    args: {}
+  - id: n_search_policy_library
+    kind: tool
+    title: Read the policy library
+    args: {}
+  - id: n_find_what_is_new
+    kind: code
+    title: Find what is new
+    file: code-step-4-find-what-is-new.py.txt
+    does: the new publications of the Meridia regulator, held to the read of its publications, and the reader's task
+    runs: [what_is_new]
+    tail: |
+      lines = r'''$n_tidy_mfca.result'''
+      compared = {{n_compare_mfca}}
+      publications = {{n_list_regulator_publications}}
+      print(json.dumps(what_is_new(lines, compared, publications)), end="")
+  - id: n_publication_reader
+    kind: agent
+    title: Publication reader
+    display_name: Publication reader
+    message: $n_find_what_is_new.json.task
+    timeout_s: 300
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-5-check-the-first-answer.py.txt
+    does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [case_of, first_answer_check]
+    tail: |
+      case = case_of({{n_list_regulator_publications}}, {{n_search_policy_library}}, r'''$n_find_what_is_new.result''')
+      answer = r'''$n_publication_reader.text'''
+      print(json.dumps(first_answer_check(case, answer)), end="")
+  - id: n_publication_reader_second_reading
+    kind: agent
+    title: Publication reader, second reading
+    display_name: Publication reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_hand_on_the_verdicts
+    kind: code
+    title: Hand on the verdicts
+    file: code-step-6-hand-on-the-verdicts.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the verdicts for the checker
+    runs: [case_of, final_answer, verdicts_for_checker]
+    tail: |
+      case = case_of({{n_list_regulator_publications}}, {{n_search_policy_library}}, r'''$n_find_what_is_new.result''')
+      answer = final_answer(case, r'''$n_publication_reader.text''', r'''$n_publication_reader_second_reading.text''')
+      print(json.dumps(verdicts_for_checker(case, answer)), end="")
+  - id: n_verdict_checker
+    kind: agent
+    title: Verdict checker
+    display_name: Verdict checker
+    message: "Check each verdict on the new publications of the regulator against the records. The verdicts: $n_hand_on_the_verdicts.result"
+    timeout_s: 300
+  - id: n_check_the_first_marks
+    kind: code
+    title: Check the first marks
+    file: code-step-7-check-the-first-marks.py.txt
+    does: run the whole check on the checker's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [case_of, final_answer, first_marks_check]
+    tail: |
+      case = case_of({{n_list_regulator_publications}}, {{n_search_policy_library}}, r'''$n_find_what_is_new.result''')
+      answer = final_answer(case, r'''$n_publication_reader.text''', r'''$n_publication_reader_second_reading.text''')
+      marks = r'''$n_verdict_checker.text'''
+      print(json.dumps(first_marks_check(case, answer, marks)), end="")
+  - id: n_verdict_checker_second_reading
+    kind: agent
+    title: Verdict checker, second reading
+    display_name: Verdict checker
+    message: $n_check_the_first_marks.json.message
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-8-build-the-draft.py.txt
+    does: take the answers each check passed, hold both to the reads again, write the digest and print every field of the save
+    runs: [case_of, final_answer, final_marks, check_all, save_body]
+    tail: |
+      case = case_of({{n_list_regulator_publications}}, {{n_search_policy_library}}, r'''$n_find_what_is_new.result''')
+      answer = final_answer(case, r'''$n_publication_reader.text''', r'''$n_publication_reader_second_reading.text''')
+      marks = final_marks(case, answer, r'''$n_verdict_checker.text''', r'''$n_verdict_checker_second_reading.text''')
+      feeds = [r'''$n_tidy_fca.result''', {{n_compare_fca}}, r'''$n_tidy_ecb.result''', {{n_compare_ecb}},
+               r'''$n_tidy_mfca.result''', {{n_compare_mfca}}]
+      print(json.dumps(save_body(case, check_all(case, answer, marks), *feeds)), end="")
+  - id: n_save_regulatory_digest
+    kind: tool
+    title: Save the digest
+    args: {digest_text: $n_build_the_draft.json.digest_text, new_publications: $n_build_the_draft.json.new_publications,
+           verdicts: $n_build_the_draft.json.verdicts, instructions: $n_build_the_draft.json.instructions,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_digest
     kind: code
     title: Write the digest
-    file: code-step-3-write-the-digest.py.txt
-    does: write the digest from the lines of each feed and what each comparison reports as added
+    file: code-step-9-write-the-digest.py.txt
+    does: write what the compliance officer reads once the system says the digest was saved
     runs: [render_digest]
     tail: |
-      fca_lines = r'''$n_tidy_fca.result'''
-      fca_compared = {{n_compare_fca}}
-      ecb_lines = r'''$n_tidy_ecb.result'''
-      ecb_compared = {{n_compare_ecb}}
-      print(render_digest(fca_lines, fca_compared, ecb_lines, ecb_compared), end="")
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_regulatory_digest}}
+      print(render_digest(body, saved), end="")
