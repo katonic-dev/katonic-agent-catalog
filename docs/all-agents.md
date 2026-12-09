@@ -21,7 +21,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Banking
 
-30 agents and 313 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
+30 agents and 333 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -53,7 +53,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Third-Party Risk Assessment](../banking/agents/third-party-risk-assessment/README.md) | Risk and compliance | Reads a supplier's evidence the way a third-party risk analyst does. | Workflow, event-triggered |
 | [Incident Response](../banking/agents/incident-response/README.md) | Technology | For an open incident, gathers the dashboards and metrics, the recent changes and the incident's own tickets, and drafts the first assessment for the engineer on call. | Multi-agent, manager |
 | [Legacy System Explainer](../banking/agents/legacy-system-explainer/README.md) | Technology | Explains the tables, keys, codes, stored procedures and batch programs of the bank's old core system from the system's own catalog and source, shows the lines it relies on, and drafts the documentation nobody wrote. | Conversational, answering |
-| [Mainframe Modernisation](../banking/agents/mainframe-modernisation/README.md) | Technology | Converts a program, or a batch of programs, of the bank's old system in four fixed stages. | Multi-agent, pipeline |
+| [Mainframe Modernisation](../banking/agents/mainframe-modernisation/README.md) | Technology | Converts one program of the bank's old system to Python in fixed stages. | Workflow, pipeline |
 | [Post-Incident Review](../banking/agents/post-incident-review/README.md) | Technology | Given a closed incident, plans its own investigation across the IT operations records, stops when it has a root cause the records support or has shown that they cannot settle it, and drafts the review. | Autonomous |
 
 ## Insurance
