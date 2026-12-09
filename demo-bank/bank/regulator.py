@@ -72,7 +72,7 @@ def make_router(ctx: Ctx) -> APIRouter:
         if not p:
             return HTMLResponse("<!doctype html><title>Not found</title><p>No publication with this id.</p>", status_code=404)
         paras = "".join(f'<p id="p{n}"><b>{n}.</b> {html.escape(t)}</p>' for n, t in enumerate(p["paragraphs"], start=1))
-        status = "Binding on banks." if p["binding"] else "Consultation. Not yet binding."
+        status = f"Binding on {p.get('binding_on', 'banks')}." if p["binding"] else "Consultation. Not yet binding."
         page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
                 f"<title>{html.escape(p['title'])}</title>"

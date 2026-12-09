@@ -529,7 +529,7 @@ def test_policy_clauses_the_publications_are_marked_against():
 
 def test_simulated_publication_appears_in_the_feed(client, store):
     seen = []
-    for n in range(5):
+    for n in range(9):
         r = post(client, "/admin/simulate/regulator-publication", {})
         assert r["event_type"] == "regulator-publication" and r["system"] == "regulator"
         assert r["item_id"] in r["message"] and "simulated" in r["message"].lower()
@@ -539,9 +539,9 @@ def test_simulated_publication_appears_in_the_feed(client, store):
         assert items[0].find("guid").text == r["item_id"] or items[0].find("guid").text in seen
         assert r["item_id"] in [it.find("guid").text for it in items]
         assert client.get(f"/regulator/publications/{r['item_id']}").status_code == 200
-    assert len(set(seen)) == 5
+    assert len(set(seen)) == 9
     titles = [store.data["regulator_publications"][i]["title"] for i in seen]
-    assert len(set(titles[:4])) == 4 and titles[4] == titles[0]
+    assert len(set(titles[:8])) == 8 and titles[8] == titles[0]
 
 
 # ---------------------------------------------------------------- events
