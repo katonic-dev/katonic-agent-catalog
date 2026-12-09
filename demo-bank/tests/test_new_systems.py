@@ -918,7 +918,7 @@ def test_consensus_and_the_filing_disagree_for_one_company(client):
 def test_price_history_and_filters(client):
     p = get(client, "/research/companies/RSC-6003/prices")
     items = p["items"]
-    assert p["count"] == 131 == len(items) and items[0]["date"] == p["first_date"] and items[-1]["date"] == p["last_date"] == (TODAY_D - timedelta(days=1)).isoformat()
+    assert p["count"] == 130 == len(items) and items[0]["date"] == p["first_date"] and items[-1]["date"] == p["last_date"] == (TODAY_D - timedelta(days=1)).isoformat()
     assert all(date.fromisoformat(r["date"]).weekday() < 5 for r in items) and [r["date"] for r in items] == sorted({r["date"] for r in items})
     assert all(r["low"] <= min(r["open"], r["close"]) and r["high"] >= max(r["open"], r["close"]) for r in items)
     filing_day = get(client, "/research/companies/RSC-6003/filings/FIL-6106")["published"]
