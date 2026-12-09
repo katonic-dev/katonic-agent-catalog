@@ -24,6 +24,7 @@ from .seed_onb import REQUIREMENTS, build_onboarding, build_reviews
 from .seed_recon import RULES as RECON_RULES, build_recon
 from .seed_reg import build_publications
 from .seed_pay import PURPOSE_CODES, RULES, build_payments
+from .seed_screening_text import build_contacts as build_screening_contacts, build_file_notes
 from .seed_scen1 import (add_ids, build_aml, build_cards, build_contacts, build_loans_and_exposure,
                          build_screening)
 
@@ -35,6 +36,7 @@ def build_all(today: date) -> dict:
     accounts = build_accounts(customers, rng, today)
     tb = build_background_transactions(customers, accounts, rng, today)
     contacts = build_contacts(customers, today)
+    contacts.update(build_screening_contacts(today))
     loans, exposure = build_loans_and_exposure(customers, today)
     cards, card_txns, disputes = build_cards(customers, accounts, today)
     watchlist, scr_alerts = build_screening(customers, today)
@@ -54,6 +56,7 @@ def build_all(today: date) -> dict:
         "banks": build_banks(), "customers": customers, "accounts": accounts, "transactions": tb.rows,
         "contacts": contacts, "loans": loans, "exposure": exposure, "cards": cards, "card_transactions": card_txns,
         "disputes": disputes, "card_replacements": {}, "watchlist": watchlist, "screening_alerts": scr_alerts,
+        "customer_file_notes": build_file_notes(today),
         "aml_rules": aml_rules, "counterparties": counterparties, "monitoring_alerts": tma_alerts, "cases": cases,
         "payments": payments, "investigations": investigations, "repairs": repairs, "payment_rules": RULES,
         "purpose_codes": PURPOSE_CODES, "applications": applications, "application_docs": app_docs,
