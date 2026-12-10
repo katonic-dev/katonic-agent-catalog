@@ -272,7 +272,7 @@ def answer_faults(answer, enquiry_read, requests_read, guide_read):
         numbers.append(number)
         words, kind = _plain(q.get("words")), _flat(q.get("kind"))
         constituent, consent = _plain(q.get("constituent")).upper(), _flat(q.get("consent"))
-        answered, not_shown = _flat(q.get("answered")), _plain(q.get("not_shown"))
+        answered, notshown = _flat(q.get("answered")), _plain(q.get("notshown"))
         if not words:
             faults.append("%s gives no words of the member" % name)
         elif not quote_in(texts[mid], words):
@@ -314,14 +314,14 @@ def answer_faults(answer, enquiry_read, requests_read, guide_read):
             faults.append("%s is about a constituent's case and names no constituent" % name)
         elif consent:
             faults.append("%s names no constituent and gives a consent" % name)
-        if answered == "not answered" and not not_shown:
+        if answered == "not answered" and not notshown:
             faults.append("%s is not answered and says nothing of what the records do not show" % name)
         if answered == "answered" and not records and not policy:
             faults.append("%s is answered and cites no record or section" % name)
-        figures("what the records do not show for %s" % name, not_shown, " ".join(where))
+        figures("what the records do not show for %s" % name, notshown, " ".join(where))
         questions.append({"number": number, "words": words, "kind": kind, "constituent": constituent,
                           "consent": consent if constituent else "", "records": records, "policy": policy,
-                          "answered": answered, "not_shown": not_shown})
+                          "answered": answered, "notshown": notshown})
     if "questions" in answer and not questions:
         faults.append("the answer gives no question of the member")
     if numbers and numbers != list(range(1, len(numbers) + 1)):
@@ -531,8 +531,8 @@ def draft_body(checked, figures, enquiry_read, requests_read):
             rows.append(_row("Question %d, consent of %s" % (n, q["constituent"]), said,
                              ", ".join([q["constituent"]] + ([c["record"]] if c.get("record") else [])
                                        + [o["record"] for o in c.get("for_other_members") or []]), standing))
-        if q["not_shown"]:
-            rows.append(_row("Question %d, not shown" % n, q["not_shown"], "-", "not shown"))
+        if q["notshown"]:
+            rows.append(_row("Question %d, not shown" % n, q["notshown"], "-", "not shown"))
     for rid, f in facts.items():
         if f.get("in_ward") is False:
             rows.append(_row("Another ward (MEP-4)", "%s is in the %s ward, not the member's ward of %s. Under MEP-4 the "

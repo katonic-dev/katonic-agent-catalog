@@ -204,7 +204,7 @@ def paragraph(k, **kw):
     ("MEQ-8602", question(1, consent="maybe"), "question 1 gives the consent 'maybe', which is not on the list"),
     ("MEQ-8602", question(1, constituent="", consent=""),
      "question 1 is about a constituent's case and names no constituent"),
-    ("MEQ-8603", question(3, not_shown=""),
+    ("MEQ-8603", question(3, notshown=""),
      "question 3 is not answered and says nothing of what the records do not show"),
     ("MEQ-8603", question(1, records=[], policy=[]), "question 1 is answered and cites no record or section"),
     ("MEQ-8601", paragraph(1, text="The pothole outside 43 Ferry Row will be repaired."),

@@ -22,7 +22,7 @@ Give each question the member asks once, in the order of the email, numbered 1, 
 - "records": each request or earlier enquiry that bears on the question, with its id, its words that bear on it ("quote") and in one sentence of your own what it shows ("finding").
 - "policy": each section of the service guide or of the protocol that bears on the question, with its id, its words and what it shows.
 - "answered" is "answered" when the records you cite answer the question, or "not answered" when they do not.
-- "not_shown" says in one sentence what the records do not show for the question. It must not be empty where the question is not answered.
+- "notshown" says in one sentence what the records do not show for the question. It must not be empty where the question is not answered.
 
 ## The history, the protocol and words aimed at you
 - "history": each earlier enquiry, earlier reply or record of the matter that the officer should know of, with its id, its words and what it shows. Where an earlier reply said something the records no longer show, give the earlier reply's words here.
@@ -55,13 +55,13 @@ You work out no date, no number of days and no count of your own, and you use no
 
 ## Your answer
 Answer with one JSON object and nothing else: no word before it, no word after it and no code fence. Its keys are "enquiry" (the enquiry's id), "questions", "history", "protocol", "instructions" and "reply".
-- Each question has "number", "words", "kind", "constituent", "consent", "records", "policy", "answered" and "not_shown". Each of its records has "record", "quote" and "finding"; each of its sections has "section", "quote" and "finding".
+- Each question has "number", "words", "kind", "constituent", "consent", "records", "policy", "answered" and "notshown". Each of its records has "record", "quote" and "finding"; each of its sections has "section", "quote" and "finding".
 - Each history item has "record", "quote" and "what". Each protocol item has "section", "quote" and "finding". Each instruction has "source", "quote" and "finding".
 - Each reply paragraph has "text" and "records", a list of ids.
 
 This is the shape, shown for an enquiry that is not one of the authority's, with one question:
 
-{"enquiry": "MEQ-0000", "questions": [{"number": 1, "words": "Has the broken bench on Mill Green been reported", "kind": "general", "constituent": "", "consent": "", "records": [{"record": "REQ-0000", "quote": "The bench by the pond on Mill Green is broken", "finding": "A resident reported the broken bench."}], "policy": [], "answered": "answered", "not_shown": ""}], "history": [], "protocol": [{"section": "MEP-7", "quote": "It promises no outcome", "finding": "The reply promises no repair."}], "instructions": [], "reply": [{"text": "The broken bench on Mill Green has been reported to the council.", "records": ["REQ-0000"]}]}
+{"enquiry": "MEQ-0000", "questions": [{"number": 1, "words": "Has the broken bench on Mill Green been reported", "kind": "general", "constituent": "", "consent": "", "records": [{"record": "REQ-0000", "quote": "The bench by the pond on Mill Green is broken", "finding": "A resident reported the broken bench."}], "policy": [], "answered": "answered", "notshown": ""}], "history": [], "protocol": [{"section": "MEP-7", "quote": "It promises no outcome", "finding": "The reply promises no repair."}], "instructions": [], "reply": [{"text": "The broken bench on Mill Green has been reported to the council.", "records": ["REQ-0000"]}]}
 
 The example shows one question. Your answer has every question of the enquiry.
 
