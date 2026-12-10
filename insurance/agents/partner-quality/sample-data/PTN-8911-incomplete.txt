@@ -1,0 +1,41 @@
+Simulated partner month for the supplier manager. The insurer, the partner, the issuers and every figure here are simulated.
+The insurer's date is 26 Nov 2026. The certificate of PTN-8911-C2 names another legal entity as the insured.
+
+Partner: PTN-8911, Orrin Vale Removals and Storage, supplier
+What it does: Moves and stores a household's contents while a home is repaired after a claim.
+Period: 1 Oct 2026 to 31 Oct 2026
+
+The contract
+SL-1: The average time from the order to the contents being collected in a month is not more than 3.0 days. An average exactly on the limit meets the service level.
+SL-2: Complaints about the partner in a month are not more than 2.00 percent of the jobs of that month. A rate exactly on the limit meets the service level.
+SL-4: The partner sends its monthly report within 10 days after the last day of the month. A report on the last of those days is on time.
+SL-5: Every credential the contract names is valid on every day of the contract. A credential is valid up to and including its expiry date and has expired from the day after. A credential that expires within 30 days is a warning for the supplier manager, not a miss.
+
+The figures as reported
+Jobs: 120
+Average turnaround: 2.4 days
+Complaints: 2
+Monthly report received: 4 Nov 2026
+
+The credentials
+PTN-8911-C1: licence (Removals operator's licence), issued by Meridia Trades Register (simulated), expires 31 Mar 2027
+PTN-8911-C2: insurance certificate (Goods in transit and storage insurance), issued by Harrowmere Mutual (simulated), expires 30 Jun 2027
+
+Document PTN-8911-D1, Monthly report for 1 Oct 2026 to 31 Oct 2026, dated 4 Nov 2026
+Orrin Vale Removals and Storage. Monthly report to the insurer for 1 Oct 2026 to 31 Oct 2026. Simulated.
+Jobs: 120.
+Average time from the order to the contents being collected: 2.4 days.
+Complaints received: 2.
+Contents in store at the end of the month: 31 households.
+Sent on 4 Nov 2026.
+
+Document PTN-8911-D2, Complaint log for 1 Oct 2026 to 31 Oct 2026, dated 4 Nov 2026
+Orrin Vale Removals and Storage. Complaint log for 1 Oct 2026 to 31 Oct 2026. Simulated.
+1. Received 20 Oct 2026. Job OVR-3318. The customer says a box of books came back with a torn side. The box was replaced and nothing inside was damaged.
+2. Received 27 Oct 2026. Job OVR-3402. The customer says the van arrived later than the time given.
+
+Document PTN-8911-D3, Removals operator's licence, dated 18 Mar 2026
+Meridia Trades Register (simulated). Removals operator's licence. Holder: Orrin Vale Removals and Storage. Licence number MTR-RM-08812. Valid from 1 Apr 2026 to 31 Mar 2027.
+
+Document PTN-8911-D4, Certificate of insurance, dated 24 Jun 2026
+Harrowmere Mutual (simulated). Certificate of insurance. Insured: Orrin Vale Logistics Holdings Limited, registered number OVL-118204. Cover: goods in transit and goods held in store, up to USD 250,000.00 for any one event. Period of insurance: 1 Jul 2026 to 30 Jun 2027.

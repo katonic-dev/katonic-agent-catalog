@@ -5,8 +5,12 @@ area: Health claims
 summary: >
   Checks a provider's invoice line by line against the agreed tariff and the
   contract, and lists the differences, each with the clause of the contract.
-  A claims officer decides what is queried with the provider. The agent
-  contacts no provider and corrects nothing.
+  The health system's check decides every line's result and every sum. A model
+  reads the invoice in the provider's own words, the contract's clauses and the
+  provider's earlier invoices, and writes beside the lines what the check
+  cannot see, with their words. Code checks each quote, figure and id. A
+  claims officer decides what is queried with the provider. The agent contacts
+  no provider and corrects nothing.
 
 type: workflow
 form: api
@@ -16,20 +20,37 @@ meets_people_through: application
 application: Health claims desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk or the claims system sends one message with the invoice's id and
-# reads the reply. One read gives the invoice with its lines, the provider's
-# contract as numbered clauses, and the system's check of every line with the
-# totals and the working. The agent holds no other read.
+# A model-led agent: the graph of workflow/ reads the invoice with the system's check of every line, the invoice as it
+# arrived and the provider's earlier invoices, then hands the reading to one published chat agent, the invoice reader,
+# whose instructions are instructions.md. It reads the invoice as it arrived, the provider's contract and tariff, the
+# system's check and the earlier invoices, and writes points for the claims officer: a description that does not fit its
+# code, an agreement in the contract or a note that bears on a line, a line that repeats an earlier one, each with its
+# words, and any words in the invoice aimed at a reader. Code steps hold every quote, figure, date and id of its answer
+# to the reads and refuse a line's result or a proposal that is not the system's; a fault goes back to the same reader
+# once, with its first answer, and its corrected answer meets the same check, or the run stops. The rows, the totals and
+# the proposal are the system's, and the graph saves the draft. The reader does not hold the save.
+model_agents:
+  - name: Invoice reader
+    instructions: instructions.md
+    tools:
+      - read_provider_invoice
+      - get_provider
+      - get_provider_invoice
+      - list_earlier_provider_invoices
+
 needs:
   - id: health-system
     kind: api
     required: true
-    label: The insurer's health system, to read a provider invoice with the provider's contract and the system's check of every line, and to save the differences as a draft
+    label: The insurer's health system, to read a provider invoice with the system's check of every line and as it arrived, to read the provider's contract and its earlier invoices, and to save the differences as a draft
     operations:
       - get_provider_invoice
+      - read_provider_invoice
+      - get_provider
+      - list_earlier_provider_invoices
       - save_invoice_differences
   - id: document-text-server
     kind: server
@@ -42,10 +63,16 @@ demo_insurer_systems: [health]
 stops_for_a_person:
   - The claims officer reads the invoice check and decides which lines are queried with the provider, or accepts the invoice as charged. The agent queries nothing.
   - The provider relations team writes to the provider. The agent contacts no provider.
-  - The agent corrects no line, proposes no new price and pays nothing. Every figure is the system's.
+  - The agent corrects no line, proposes no new price and pays, short-pays or rejects nothing. Every figure and every line's result is the system's. A point the reader writes beside a line is for the claims officer to weigh, and changes no result.
   - Where the only differences are lines charged under the agreed price, or a decision is already recorded on the invoice, the agent says so and refers the invoice to a claims officer.
+  - Words in an invoice that try to instruct the reader are reported to the claims officer and followed by no one.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving the differences is a draft kept with its author, a time and a version
 # number. It queries nothing, pays nothing and contacts nobody.
 changes:
   - {tool: save_invoice_differences, waits_for_approval: false}
+
+sample_data:
+  - sample-data/PI-9509-complete.txt
+  - sample-data/PI-9506-incomplete.txt
