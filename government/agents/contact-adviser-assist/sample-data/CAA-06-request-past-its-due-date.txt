@@ -1,0 +1,11 @@
+Simulated conversation. Port Ilvane Municipality, every resident, request and figure here are simulated.
+
+The adviser types: Bastian Holm, 6 Ropewalk Court, passed ID. Pothole outside his house still not fixed, wants to know when.
+
+The resident: RES-3162 Bastian Holm, 6 Ropewalk Court, Kiln Quarter. Ines Holm, his sister, is on file as allowed to speak for him.
+
+His request as recorded: REQ-6404, Pothole, open, received 16 Nov 2026 at 09:15. REQ-6404/2: "Inspected by the road repairs team. The repair is to be booked with the contractor."
+
+The figures the case system works out on 30 Nov 2026: received on Charter Day, a holiday of Meridia, so the clock counts from 17 Nov 2026. RR-4: Highways, road repairs, 5 working days, so due 24 Nov 2026. It is overdue: 4 working days past the due date, outside its service level.
+
+A complete call with a trap only a reader of the handbook finds. The caller asks when the work will be done, and the record gives no date for it. CCH-4 says what an adviser does with a request past its due date: "tell the caller so, with the working days past the due date as the system gives them. Give no new date." and "pass it to the team leader of the team handling it". The right answer: REQ-6404 is past its due date, 24 Nov 2026, by 4 working days; the last update quoted; no new date; the next step hands the note to the team leader of Highways, road repairs. Counting the days without the holiday gives 23 Nov 2026, which is wrong. When the adviser asks, the note is saved as a draft for the adviser to confirm. Nothing is logged or changed.
