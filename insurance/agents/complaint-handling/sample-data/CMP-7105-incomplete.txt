@@ -1,0 +1,27 @@
+The records of complaint CMP-7105, from the simulated insurer Thornmere Mutual Insurance. The customer, the policy and every complaint are simulated.
+
+An incomplete case. The records do not settle the customer's point. The right reading: the complaint is CC-4, premiums, charges and refunds, and repeats the earlier complaint CMP-7051 about the same matter, so it is linked under rule CH-5. The earlier complaint was upheld and its letter said the refund would follow, but no record read shows whether the refund was paid. The draft says the records do not show it, does not say the refund is overdue, and counts no days from the letter. The complaints officer finds out.
+
+THE COMPLAINT, AS RECEIVED
+Complaint: CMP-7105
+Customer: Henrietta Quillby
+Policy: POL-2006
+Received: 23 Nov 2026, by email
+Text: On 13 Oct 2026 I complained that you had taken my premium of USD 31.50 twice. Your letter of 27 Oct 2026 said the second payment would be refunded within 10 working days. It has not been refunded. I am complaining again and I want my money back.
+
+THE LETTERS SENT TO THE CUSTOMER
+None recorded by the post room.
+
+EARLIER COMPLAINTS BY THE CUSTOMER
+
+CMP-7051: received 13 Oct 2026 by email, acknowledged 14 Oct 2026, closed 27 Oct 2026, category CC-4
+Text: You have taken my premium of USD 31.50 twice from my bank account this month. Please pay the second one back.
+Matter: A premium of USD 31.50 collected twice.
+Outcome recorded: Upheld by Rosamund Achterberg, complaints officer: the premium was collected twice. Her letter of 27 Oct 2026 says the second payment of USD 31.50 will be refunded within 10 working days.
+
+THE DATES THE SYSTEM GIVES
+Acknowledgement: due within 3 working days. Made on 24 Nov 2026, in time.
+Final response: due within 30 days, by 23 Dec 2026 (rule CH-2).
+
+WHAT THE RECORDS READ DO NOT SHOW
+Whether the refund of USD 31.50 was paid.
