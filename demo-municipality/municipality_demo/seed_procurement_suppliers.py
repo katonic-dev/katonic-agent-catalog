@@ -148,10 +148,10 @@ def contract_records(today: date) -> list[dict]:
         con("CON-9321", "Repainting of the market hall 2025", "BUS-2163", 64000.0, 440, 330, [
             (1, "scaffold and preparation", 400, 400), (2, "painting", 360, 361), (3, "close-out", 330, 330)],
             tender="TND-9111"),
-        con("CON-9323", "Library catalogue screens 2025", "BUS-2164", 58000.0, 360, 251, [
+        con("CON-9323", "Library catalogue screens 2025", "BUS-2164", 58000.0, 360, 250, [
             (1, "delivery of the screens", 330, 330), (2, "installation", 290, None), (3, "acceptance", 260, None)],
             status="terminated",
-            termination={"terminated_on": d_ago(today, 251), "for_supplier_default": True,
+            termination={"terminated_on": d_ago(today, 250), "for_supplier_default": True,
                          "reason_recorded": "terminated for the supplier's default: the screens delivered failed the "
                                             "acceptance tests twice"}),
     ]
@@ -163,10 +163,11 @@ def build_suppliers(today: date) -> dict:
         "pr_compliance_documents": {r["id"]: r for r in compliance_records(today)},
         "pr_contracts": {r["id"]: r for r in contract_records(today)},
         "pr_due_diligence_rules": {rid: {"id": rid, "title": title, "rule": text} for rid, title, text in DUE_DILIGENCE_RULES},
-        "pr_supplier_registrations": {bid: {"supplier_id": bid, "registered_name": name, "registered_number": number}
-                                      for bid, (name, number) in REGISTRATIONS.items()},
-        "pr_award_plans": {tid: {"tender_id": tid, "award_planned_on": d_ago(today, -n)}
-                           for tid, n in AWARD_PLANNED_IN_DAYS.items()},
+        # Lists, not keyed by id: the supplier and the tender are records of their own sets.
+        "pr_supplier_registrations": [{"supplier_id": bid, "registered_name": name, "registered_number": number}
+                                      for bid, (name, number) in REGISTRATIONS.items()],
+        "pr_award_plans": [{"tender_id": tid, "award_planned_on": d_ago(today, -n)}
+                           for tid, n in AWARD_PLANNED_IN_DAYS.items()],
         "pr_due_diligence_checks": {},
     }
 

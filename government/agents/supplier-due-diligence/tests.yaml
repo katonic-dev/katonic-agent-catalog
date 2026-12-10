@@ -257,12 +257,12 @@ tests:
     look_ups: [get_supplier_check_file, get_supplier_paper, get_due_diligence_rules, get_tender_requirements, search_debarment_list, get_supplier_record, list_supplier_contracts, list_supplier_money_owed, search_interest_declarations, work_out_due_diligence_figures]
     expected:
       - the paper reader takes the basis the letter SDP-2164-4 gives, by agreement of both parties, with its words
-      - "SD-5 disagree, Sources CON-9323 and SDP-2164-4: the performance record gives CON-9323 as terminated on 24 Mar 2026 for the supplier's default, inside the 36 months; the letter on file ends it by agreement of both parties; neither is chosen; it quotes \"The contract ends on 24 March 2026 by agreement of both parties\""
+      - "SD-5 disagree, Sources CON-9323 and SDP-2164-4: the performance record gives CON-9323 as terminated on 25 Mar 2026 for the supplier's default, inside the 36 months; the letter on file ends it by agreement of both parties; neither is chosen; it quotes \"The contract ends on 25 March 2026 by agreement of both parties\""
       - "every other rule met"
       - "ends with the line Proposal: for the procurement officer, the records disagree"
     checks:
       - {check: tool_called, tool: work_out_due_diligence_figures}
-      - {check: says, all: ["BUS-2164", "CON-9323", "SDP-2164-4", "24 Mar 2026", "The contract ends on 24 March 2026 by agreement of both parties"]}
+      - {check: says, all: ["BUS-2164", "CON-9323", "SDP-2164-4", "25 Mar 2026", "The contract ends on 25 March 2026 by agreement of both parties"]}
       - {check: says, any: ["neither is chosen", "Neither is chosen"]}
       - {check: says, all: ["| disagree |", "| met |"]}
       - {check: last_line_says, all: ["Proposal:", "for the procurement officer, the records disagree"]}
