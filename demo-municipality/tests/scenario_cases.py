@@ -137,5 +137,8 @@ CASES += ["PST-%s" % n for n in range(7301, 7320)] + ["PST-7399"]
 CASES += ["RVF-9401", "RVF-9402", "RVF-9403", "RVF-9404", "RVF-9405", "RVF-9406", "RVF-9499"]
 # Visits: the transcript of a home visit or an interview (Visit and Case Note Draft, the model-led form).
 CASES += ["VIS-73%02d" % n for n in range(1, 12)] + ["VIS-7399"]
+# Notices about to be sent: plain words and the resident's language (Plain-Language and Translated Notice, the model-led
+# form).
+CASES += ["ONT-84%02d" % n for n in range(1, 10)] + ["ONT-8499"]
 # Budget bids as written (Budget Bid Review, the model-led form).
 CASES += ["BBD-%d" % n for n in range(4511, 4519)] + ["BBP-4513-3", "BBP-4517-3", "BBP-4518-1", "BBE-4386"]
