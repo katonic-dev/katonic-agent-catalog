@@ -1,0 +1,92 @@
+Simulated housing application. Port Ilvane Municipality, every resident, household, document and figure here are simulated.
+
+Housing application: HRA-4301
+Applicant: RES-3190
+Household the form lists: 5
+Household income a month: USD 3,400.00
+Savings: USD 2,100.00
+Bedrooms in the current home: 2
+Priority claimed: overcrowding
+Applied: 26 Nov 2026
+
+==== HRD-4301-1: Application form
+
+APPLICATION TO JOIN THE HOUSING REGISTER
+Port Ilvane Municipality, housing team
+
+Application reference: HRA-4301
+Date received: 26 November 2026
+
+About you
+Name: Dalia Brook
+Date of birth: 19 September 1977
+Current address: 13 Harbour Steps, Old Harbour, Port Ilvane
+Bedrooms in your current home: 2
+Living in Port Ilvane since: 30 July 2009
+How you are connected to Port Ilvane: I live here.
+
+Who will live in the new home
+1. Dalia Brook, applicant, born 19 September 1977
+2. Tomas Brook, partner, born 13 July 1985
+3. Mia Brook, child, born 28 October 2017
+4. Otto Brook, child, born 13 May 2014
+5. Lina Brook, child, born 4 September 2011
+
+Money
+Household income per month: USD 3,400.00
+Savings: USD 2,100.00
+
+Priority you are claiming: overcrowding
+
+In your own words
+Why do you need to move? Five of us share a two-bedroom flat. The three children sleep in one room.
+Who lives with you now? My partner Tomas and our three children, Mia, Otto and Lina.
+Does anyone in your household have health or access needs? No.
+Anything else you want to tell us: We have applied before and withdrew while my partner was out of work.
+
+Declaration: I confirm that the information on this form is true.
+Signed: Dalia Brook
+
+==== HRD-4301-2: Passport
+
+MERIDIA
+PASSPORT
+
+Name: Dalia Brook
+Date of birth: 19 September 1977
+Passport number: P2190-1610
+Date of issue: 31 October 2026
+Date of expiry: 30 October 2036
+
+==== HRD-4301-3: Tenancy agreement
+
+TENANCY AGREEMENT
+
+Agreement reference: T-4301-2025
+Landlord: Quayside Homes, 2 Custom House Quay, Old Harbour, Port Ilvane
+Tenant: Dalia Brook
+The home: 13 Harbour Steps, Old Harbour, Port Ilvane
+Bedrooms: 2
+The tenancy begins on 26 October 2025 and runs from month to month.
+Rent: USD 1,190.00 a month, paid in advance on the first day of each month.
+
+Signed for the landlord: Quayside Homes
+Signed by the tenant: Dalia Brook
+
+==== HRD-4301-4: Payslips for two months
+
+PAYSLIPS
+
+Employer: Kiln Quarter Bakeries, 11 Furnace Row, Kiln Quarter, Port Ilvane
+Employee: Dalia Brook
+Pay frequency: monthly
+
+Payslip 1
+Date paid: 10 November 2026
+Gross pay: USD 4,250.00
+Net pay: USD 3,400.00
+
+Payslip 2
+Date paid: 11 October 2026
+Gross pay: USD 4,250.00
+Net pay: USD 3,400.00
