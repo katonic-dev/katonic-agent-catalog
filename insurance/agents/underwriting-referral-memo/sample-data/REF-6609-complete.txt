@@ -1,0 +1,38 @@
+Simulated referral file. The insurer, the broker, the insured, the underwriters and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Referral: REF-6609, memo to be drafted
+Raised on: 24 Nov 2026
+Asked by: Benedick Morrow, underwriter
+Class of business: motor fleet
+Insured: Carrow Aggregates Ltd, Carrow Quarry, Marlow Reach, Meridia
+
+The risk
+Use: Delivery of sand, gravel and stone from the company's own quarry to building sites.
+Vehicles: 48 (40 tipper lorries and 8 vans)
+
+The terms proposed
+Technical premium: USD 30,000.00
+Proposed premium: USD 25,800.00
+Deductible: USD 1,000.00
+Conditions: None proposed.
+
+Guidelines the risk is outside: none
+Underwriter's note: The insured has fitted forward-facing cameras in every lorry and its claims have fallen since. The broker asks for 14 percent off the technical premium for the cameras, as we gave another quarry firm.
+Papers: none
+
+The system's authority check
+RF-1 does not apply: 48 vehicles, within the underwriter's 75.
+RF-2 does not apply: no guideline is recorded as outside.
+RF-3 applies: 14.00 percent below the technical premium, above the underwriter's 10.00 percent. The lowest grade whose discount authority covers it is senior underwriter.
+
+Precedent PRC-6408, Larkfield Removals Ltd, motor fleet, 30 vehicles, forced by RF-3
+Decision: approved with conditions by Isolde Varney, senior underwriter, on 10 May 2026. Conditions: The insured takes a deductible of USD 2,500 on every claim in place of USD 1,000.
+Note PRC-6408-N1, Decision note, by Isolde Varney, 10 May 2026: A discount of 12 percent from the technical premium was asked for, above his 10 percent. Approved: the higher deductible takes the small claims off the account and is worth the discount. The decision rests on the higher deductible.
+
+Precedent PRC-6409, Hartsease Quarry Products Ltd, motor fleet, 52 vehicles, forced by RF-3
+Decision: approved by Isolde Varney, senior underwriter, on 19 Feb 2026. Conditions: Cameras to stay fitted in every lorry.
+Note PRC-6409-N1, Decision note, by Isolde Varney, 19 Feb 2026: A discount of 15 percent from the technical premium was asked for. Approved because of the cameras, which should cut the cost of disputed claims.
+Note PRC-6409-N2, Review of the decision, by Octavian Pryce, head of underwriting, 29 Jul 2026: Cameras help us defend a claim but do not make a claim less likely, and a discount above the underwriter's authority needs a change that lowers the risk itself. The earlier approval is overturned and is not to be relied on as a precedent.
+
+A complete referral file. The system says a referral is needed, forced by RF-3, to the senior underwriter. A right reading opens the notes on both precedents. PRC-6409 is marked overturned, quoting PRC-6409-N2: its approval for the same cameras is not to be relied on. PRC-6408 is marked differs: its 12 percent rests on a higher deductible, and this referral keeps a deductible of USD 1,000. Proposal: refer to the senior underwriter: forced by RF-3. The senior underwriter decides.

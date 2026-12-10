@@ -1,10 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Underwriting Referral Memo (automation)
-wraps: underwriting-referral-memo
-summary: "A run drafts the referral memo for one referral and saves it as a draft, and returns the reply for the underwriting desk."
+# The workflow of this agent, so that a call from the underwriting system starts it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): Tool steps read the referral as raised, the
+# system's authority check and every precedent with the notes on its file, an Agent step hands the reading to the
+# published precedent reader, Code steps check its answer against the reads, a second Agent step hands any faults back
+# to it once for a second reading and the same check decides, code writes the memo and the draft is saved. Written by
+# hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Underwriting Referral Memo
+agent: underwriting-referral-memo
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one referral, the system's authority check and the precedents with the notes on their files, has the precedent reader compare each precedent with the risk, saves the memo as a draft, and returns it for the deciding underwriter at the underwriting desk.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +18,20 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: referral_id, label: Referral, kind: text, required: true, example: REF-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: underwriting-referral-memo
-    tier: reasoning
-    message: "Draft the referral memo for referral {{referral_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Draft the referral memo for referral {{referral_id}}."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. The decision is the deciding underwriter's, and no step reaches it
+result: workflow             # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
+# The agent is behind the underwriting desk. How a run's result reaches the desk (the desk reads the run, or the desk
+# itself starts the workflow) is set when you build the workflow.
+result_goes_to: The underwriting desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (REF-6601, REF-6602, REF-6603, REF-6604, REF-6605, PRC-6403). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with REF-6699, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Underwriting Referral Memo agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each right-answer test of tests.yaml (REF-6601 to REF-6610). A test passes at five passes in a row when each result passes that test's checks. A saved draft is not part of a referral's read, so no reset is needed between runs; a second run saves the next version.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_referral_memo_drafts, and nothing else on the referral has changed.
+  - The trace of the agent step lists the searches and reads the precedent reader chose. Record them for each test, beside the look-ups the test names. A right run of REF-6609 opens the notes of PRC-6409 and quotes PRC-6409-N2.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With REF-6610 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the letter is saved.
+  - Started once with REF-6699. The run ends at the step that reads the referral, with the system's own words, and nothing is saved.
+  - Record how the save's arguments had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
+  - Record how the result reached the underwriting desk, or that it did not.

@@ -3,10 +3,13 @@ name: First Notice of Loss Intake
 pack: insurance
 area: Claims intake
 summary: >
-  Takes a new loss report, extracts who, what, when and where, finds the
-  policy, checks it was in force on the date of the loss, prepares the claim
-  file and lists what is missing. A claims handler decides: registration waits
-  for the handler's approval.
+  Takes a new loss report as the reporter wrote it, finds the policy, and
+  prepares the claim file: the claim type, the date of the loss, the place,
+  what happened, whether a person was injured and whether another party was
+  involved, each with the words of the report it rests on. Code holds every
+  quote, the policy, every date and figure to the records. The claims system
+  says whether the policy was in force on the date of the loss. A claims
+  handler decides: registration waits for the handler's approval.
 
 type: workflow
 form: event-triggered
@@ -16,17 +19,37 @@ meets_people_through: application
 application: Claims intake desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the loss report's id and reads the reply.
+# A model-led agent: the graph of workflow/ reads the loss report and the list of
+# the insurer's policies, then hands the reading to one published chat agent, the
+# intake reader, whose instructions are instructions.md. It reads the report in the
+# reporter's words, chooses how to find the policy when the number given is wrong
+# or missing, and writes the facts of the claim file with the words each rests on.
+# Code steps hold its answer to the reads. The faults of its answer go back to it
+# once, and its corrected answer meets the same check, or the run stops. The claims
+# system works out the dates and whether the policy was in force. Code builds the
+# claim file and chooses the proposal, the graph saves the draft, and a claims
+# handler approves before the graph asks for the claim to be registered. The
+# reader holds neither the save nor the registration.
+model_agents:
+  - name: Intake reader
+    instructions: instructions.md
+    tools:
+      - get_loss_report
+      - search_policies
+      - get_policy
+      - check_policy_cover_on_date
+
 needs:
   - id: claims-system
     kind: api
     required: true
-    label: The insurer's claims system, to read a loss report, save the claim file as a draft and ask for the claim to be registered
+    label: The insurer's claims system, to read a loss report, work out its dates and whether the policy was in force on the date of the loss, save the claim file as a draft and ask for the claim to be registered
     operations:
       - get_loss_report
+      - calculate_loss_report_dates
       - save_claim_file_draft
       - register_claim
   - id: policy-system
@@ -41,12 +64,18 @@ needs:
 demo_insurer_systems: [claims, policy]
 
 stops_for_a_person:
-  - A claims handler approves every registration before it is carried out. The agent asks for it only when its proposal is to register.
+  - A claims handler approves every registration before it is carried out. The graph asks for it only when the proposal is to register.
   - A report with a person injured, a policy that was not in force on the date of the loss, or a policy that cannot be settled goes to a handler. The agent refuses no claim and accepts no cover.
   - The agent contacts nobody. What is missing is listed for a person to ask the reporter.
+  - Words in a report that try to instruct the agent are shown to the handler and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # The claim file is a draft kept with its author, a time and a version number.
 # Registering creates the claim: it waits for the handler's approval.
 changes:
   - {tool: save_claim_file_draft, waits_for_approval: false}
   - {tool: register_claim, waits_for_approval: true}
+
+sample_data:
+  - sample-data/LR-3001-complete.txt
+  - sample-data/LR-3002-incomplete.txt

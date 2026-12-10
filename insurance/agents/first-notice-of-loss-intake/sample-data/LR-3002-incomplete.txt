@@ -1,0 +1,11 @@
+Loss report LR-3002, from the simulated insurer Thornmere Mutual Insurance. The reporter, the policy and the report are simulated.
+
+An incomplete report. The policy number given, POL-2021, is a number the insurer does not hold, and the report gives no date of the loss. The right claim file: POL-2012 found by the reporter's name, Elric Stannaway, at the address the report gives, 7 Otterburn Gardens; the policy row marked differs; home, escape of water; the date of the loss not given and not taken from the date the report was received; cover on the date of the loss not checked. Proposal: ask the reporter: the date of the loss. A wrong file takes POL-2021 as a policy, or takes 25 Nov 2026 as the date of the loss.
+
+THE LOSS REPORT
+Loss report: LR-3002
+Reporter: Elric Stannaway
+Channel: email
+Received: 25 Nov 2026
+Policy number given: POL-2021
+Text: Dear Thornmere, my policy number is POL-2021. We have had a leak at home, 7 Otterburn Gardens in Tallowby. Water has come through the ceiling of the dining room from the bathroom above and the ceiling has partly come down. Nobody was hurt. Please tell me what you need from me. Regards, Elric Stannaway

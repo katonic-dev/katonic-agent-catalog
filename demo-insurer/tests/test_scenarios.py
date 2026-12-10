@@ -56,7 +56,7 @@ def test_cover_for_the_four_loss_reports(client):
 
 def test_a_search_finds_a_holder_with_one_word_misspelt_and_lists_all_with_no_text(client):
     assert [p["policy_id"] for p in get(client, "/policy/policies?text=Elrick Stannaway")["items"]] == ["POL-2012"]
-    assert get(client, "/policy/policies")["count"] == 29
+    assert get(client, "/policy/policies")["count"] == 30
 
 
 def test_the_wordings_and_the_one_endorsement(client):
@@ -180,12 +180,15 @@ FILE = {"policy_id": "POL-2011", "claim_type": "motor_own_damage", "loss_date": 
         "cover_in_force_on_loss_date": "yes", "missing_items": [], "proposal": "register"}
 
 
-def test_the_four_loss_reports(client):
+def test_the_loss_reports(client):
     reports = {r["loss_report_id"]: r for r in get(client, "/claims/loss-reports")["items"]}
-    assert list(reports) == ["LR-3001", "LR-3002", "LR-3003", "LR-3004"]
+    assert list(reports) == ["LR-3001", "LR-3002", "LR-3003", "LR-3004", "LR-3005", "LR-3006", "LR-3007", "LR-3008", "LR-3009"]
     assert reports["LR-3002"]["policy_number_given"] == "POL-2021" and "date" not in reports["LR-3002"]["text"].lower()
     assert "25 Nov 2026" in reports["LR-3001"]["text"] and "24 Nov 2026" in reports["LR-3003"]["text"]
     assert "taken to hospital" in reports["LR-3004"]["text"]
+    assert reports["LR-3006"]["policy_number_given"] is None and "address" in reports["LR-3006"]["text"]
+    holders = [p["policy_id"] for p in get(client, "/policy/policies")["items"] if p["holder"] == "Barnaby Quenell"]
+    assert holders == ["POL-2023", "POL-2031"]
 
 
 def test_a_claim_file_is_a_draft_and_registers_nothing(client, store):
