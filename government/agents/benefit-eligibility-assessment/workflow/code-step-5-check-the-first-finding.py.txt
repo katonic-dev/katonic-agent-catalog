@@ -331,8 +331,8 @@ def finding_faults(file, checked, answer, figures, first=False):
                 here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
         unsupported = rule == "EL-6" and mark == "missing" and "met" in sums.get(rule, ({},))[0] and not quotes
         if not here and unsupported and first:
-            here.append("EL-6 is marked missing, but the system's figures hold income evidence in date: %s Mark it met, "
-                        "or quote the words of that document that show it is in another person's name" % _sentence(sums[rule][1]))
+            here.append("EL-6 is marked missing, but the system's figures hold income evidence in date: %s Mark EL-6 met, with that document as "
+                        "its source and no quote, unless the document names a person other than the applicant as the one paid" % _sentence(sums[rule][1]))
         if here:
             faults += here
             rows[rule] = None
