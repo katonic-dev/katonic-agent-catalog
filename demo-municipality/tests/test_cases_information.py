@@ -9,6 +9,7 @@ from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
 CASES = ["FOI-6301", "FOI-6302", "FOI-6303", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6307", "FOI-6399"]
+REDACTION = ["FOI-6321", "FOI-6322", "FOI-6323", "FOI-6324"]  # open requests of the redaction part (seed_cases_redaction)
 SCEN = Path(__file__).resolve().parent.parent / "scenarios"
 
 
@@ -47,7 +48,7 @@ def test_the_rules_the_list_and_the_plain_read(client):
     rules = get(client, "/information-rules")
     assert [r["id"] for r in rules["items"]] == ["IR-1", "IR-2", "IR-3", "IR-4"]
     assert [e["id"] for e in rules["exemptions"] if e["qualified"]] == ["EX-2", "EX-3", "EX-4"]
-    assert [r["id"] for r in get(client, "/information-requests?status=open")["items"]] == CASES[:7]
+    assert [r["id"] for r in get(client, "/information-requests?status=open")["items"]] == CASES[:7] + REDACTION
     assert [r["id"] for r in get(client, "/information-requests?q=ferry zebra")["items"]] == ["FOI-6303"]
     r = get(client, "/information-requests/FOI-6301")
     assert r["id"] == "FOI-6301" and r["drafts_on_file"] == {"information_request_reviews": 0}
@@ -193,7 +194,7 @@ def test_a_new_information_request_arrives_from_three_rotating_templates(client,
 
 
 def test_the_count_on_the_landing_page(client):
-    assert client.get("/admin/state", headers=H).json()["counts"]["information requests open"] == 7
+    assert client.get("/admin/state", headers=H).json()["counts"]["information requests open"] == 7 + len(REDACTION)
 
 
 def test_no_sentence_holds_a_field_name(client, store):
