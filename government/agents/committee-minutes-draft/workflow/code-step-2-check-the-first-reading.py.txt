@@ -1,0 +1,289 @@
+# Committee Minutes Draft, Code step 2: run the whole check on the drafter's first answer, and print whether it passed, its faults and the message of the second reading. The same text as the_meeting and first_reading_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+SOURCE_ID = r"(?:MTT-\d{4}-\d{2}|MCN-\d{4}|MAG-\d{4}|MAT-\d{4}|MVR-\d{4}|MST-\d{2})"
+OUTCOMES = ("resolved", "deferred", "withdrawn", "no decision")
+KINDS = ("motion", "amendment", "substantive")
+RESULTS = ("carried", "lost", "withdrawn")
+NOTHING = "Nothing was saved."
+QUOTE_ENDS = " .,;:!?\"'"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
+          "and copy the words exactly as they are written. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _bare(quote):
+    return _plain(quote).strip(QUOTE_ENDS)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def read_answer(text, who="the minutes drafter"):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("%s did not answer with one JSON object. %s" % (who.capitalize(), NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of %s is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("%s did not answer with one JSON object. %s" % (who.capitalize(), NOTHING))
+    return answer
+
+
+def the_meeting(read, asked_for=""):
+    """The meeting with its records, held to the one asked for: the agenda, the attendance sheet, the vote record, the
+    clerk's notes and the transcript, each with its words. A read that does not fit stops the run: a second reading
+    cannot mend it."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("id"):
+        raise SystemExit("The read of the meeting did not come back as one meeting. %s" % NOTHING)
+    mid = str(read["id"]).upper()
+    if asked_for and mid != str(asked_for).strip().upper():
+        raise SystemExit("The message names %s and the meeting that was read is %s. %s" % (asked_for, mid, NOTHING))
+    agenda, att, votes = read.get("agenda") or {}, read.get("attendance") or {}, read.get("vote_record") or {}
+    lacks = [x for x, ok in (("its agenda", agenda.get("items")), ("its attendance sheet", att.get("members")),
+                             ("its vote record", votes.get("id"))) if not ok]
+    if lacks:
+        raise SystemExit("The read of %s lacks %s. %s" % (mid, " and ".join(lacks), NOTHING))
+    records = [agenda, att, votes] + ([read["notes"]] if read.get("notes") else []) + list(read.get("transcript") or [])
+    texts = {}
+    for r in records:
+        if "text" not in r:
+            raise SystemExit("The read of %s does not hold the words of %s: read it with its texts. %s"
+                             % (mid, r.get("id"), NOTHING))
+        texts[r["id"]] = _plain(r["text"])
+    names = list(dict.fromkeys(att["members"] + att.get("present", []) + att.get("apologies", [])))
+    return {"id": mid, "committee": _plain(read.get("committee")), "held": _plain(read.get("held_written_out")),
+            "chair": _plain(read.get("chair")),
+            "items": {str(i["number"]): {"title": _plain(i["title"]), "exempt": i.get("exempt_paragraph")}
+                      for i in agenda["items"]},
+            "order": [i["number"] for i in agenda["items"]], "agenda": agenda["id"], "attendance": att["id"],
+            "vote_record": votes["id"], "notes": (read.get("notes") or {}).get("id"),
+            "transcript": [t["id"] for t in read.get("transcript") or []],
+            "members": list(att["members"]), "present": list(att.get("present", [])),
+            "apologies": list(att.get("apologies", [])), "names": names, "texts": texts}
+
+
+def _in_words(meet, source, quote):
+    bare = _bare(quote)
+    return bool(bare) and bare in meet["texts"].get(source, "")
+
+
+def _surnames(meet):
+    return [n.split()[-1] for n in meet["names"] if n.split()]
+
+
+def reading_faults(answer, meet):
+    """The drafter's answer held to the records of the meeting. Gives the checked reading and the list of faults, each a
+    short sentence: an answer that is not one JSON object, another meeting, an agenda item left out, given twice or not
+    on the agenda, an order taken that is not the agenda's items, an outcome, a kind of motion or a result off the list,
+    a quote not in the record it cites or holding three dots, a source that is not a record of the meeting, a person
+    named who is not signed in as present or not a member, an amendment with no substantive motion after it, a
+    withdrawn item with no withdrawn motion, a point of discussion that names a member, words given for exempt business,
+    exempt business not marked, a difference whose sources are not a transcript turn and a record of the clerk, a
+    question that is not a question. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer, "the minutes drafter")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    mid = meet["id"]
+    faults = []
+    surnames = _surnames(meet)
+
+    def listed(value, label):
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % label)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def quoted(name, x, kinds=None):
+        """A quote with its source, held to the words of the record it cites."""
+        x = x if isinstance(x, dict) else {}
+        source = _plain(x.get("source")).upper()
+        raw = str(x.get("quote") or "")
+        bare = _bare(raw)
+        if not re.fullmatch(SOURCE_ID, source) or source not in meet["texts"]:
+            faults.append("%s cites %r, which is not a record of %s" % (name, x.get("source"), mid))
+            source = ""
+        elif kinds and not any(source.startswith(k) for k in kinds):
+            faults.append("%s cites %s, which is not a %s" % (name, source, " or ".join(kinds)))
+        if not bare:
+            faults.append("%s quotes no words" % name)
+        elif "..." in raw or "…" in raw:
+            faults.append("the quote of %s holds three dots: a quote is one unbroken run of words" % name)
+        elif source and not _in_words(meet, source, bare):
+            faults.append("the quote of %s is not in the words of %s: %r" % (name, source, bare))
+        return {"quote": bare, "source": source}
+
+    def person(name, value, member=True):
+        who = _plain(value)
+        if not who:
+            faults.append("%s names no one" % name)
+        elif who in meet["apologies"]:
+            faults.append("%s is %s, who sent apologies and was not at the meeting" % (name, who))
+        elif who not in meet["present"]:
+            faults.append("%s is %r, who is not on the attendance sheet as written" % (name, who))
+        elif member and who not in meet["members"]:
+            faults.append("%s is %s, who is not a member of the committee" % (name, who))
+        return who
+
+    if _plain(answer.get("meeting", mid)).upper() != mid:
+        faults.append("the answer is about %s, not %s" % (answer.get("meeting"), mid))
+    order = answer.get("order_taken")
+    if not isinstance(order, list) or sorted(o for o in order if isinstance(o, int)) != sorted(meet["order"]) \
+            or len(order) != len(meet["order"]):
+        faults.append("the order taken %s is not the agenda's items %s, each once" % (order, meet["order"]))
+        order = list(meet["order"])
+    items = {}
+    for k, x in enumerate(listed(answer.get("items"), "items"), start=1):
+        n = x.get("item")
+        label = "item %s" % n
+        if not isinstance(n, int) or isinstance(n, bool) or str(n) not in meet["items"]:
+            faults.append("item %d of the answer is %r, which is not an item of the agenda" % (k, n))
+            continue
+        if n in items:
+            faults.append("%s is given twice" % label)
+            continue
+        outcome = _plain(x.get("outcome")).lower()
+        if outcome not in OUTCOMES:
+            faults.append("the outcome of %s is %r, which is not on the list" % (label, x.get("outcome")))
+        exempt = bool(meet["items"][str(n)]["exempt"])
+        if bool(x.get("exempt")) != exempt:
+            faults.append("%s is %s on the agenda, and the answer marks it %s" % (
+                label, "exempt" if exempt else "not exempt", "exempt" if x.get("exempt") else "not exempt"))
+        decision = None
+        if x.get("decision"):
+            decision = quoted("the decision of %s" % label, x["decision"])
+        elif outcome in ("resolved", "deferred"):
+            faults.append("%s is %s and the answer quotes no decision" % (label, outcome))
+        motions = []
+        for j, mo in enumerate(listed(x.get("motions") or [], "motions"), start=1):
+            name = "motion %d of %s" % (j, label)
+            kind = _plain(mo.get("kind")).lower()
+            result = _plain(mo.get("result")).lower()
+            if kind not in KINDS:
+                faults.append("%s is of the kind %r, which is not on the list" % (name, mo.get("kind")))
+            if result not in RESULTS:
+                faults.append("%s has the result %r, which is not on the list" % (name, mo.get("result")))
+            vote = mo.get("vote")
+            if result == "withdrawn":
+                if vote:
+                    faults.append("%s was withdrawn and the answer gives it a vote" % name)
+                vote = None
+            elif vote is not None:
+                ok = isinstance(vote, dict) and all(isinstance(vote.get(f), int) and not isinstance(vote.get(f), bool)
+                                                    and vote.get(f) >= 0 for f in ("for", "against", "abstain"))
+                if not ok:
+                    faults.append("the vote of %s is not three whole numbers for, against and abstain" % name)
+                    vote = None
+                else:
+                    vote = {f: vote[f] for f in ("for", "against", "abstain")}
+            motions.append({"kind": kind, "mover": person("the mover of %s" % name, mo.get("mover")),
+                            "seconder": person("the seconder of %s" % name, mo.get("seconder")), "result": result,
+                            "vote": vote, **quoted(name, mo)})
+        kinds = [m["kind"] for m in motions]
+        if "amendment" in kinds and "substantive" not in kinds[kinds.index("amendment"):]:
+            faults.append("%s has an amendment and no substantive motion after it" % label)
+        if outcome == "withdrawn" and "withdrawn" not in [m["result"] for m in motions]:
+            faults.append("%s is withdrawn and the answer gives no withdrawn motion with its mover and seconder"
+                          % label)
+        declarations = []
+        for j, dx in enumerate(listed(x.get("declarations") or [], "declarations"), start=1):
+            name = "declaration %d of %s" % (j, label)
+            declarations.append({"member": person("the member of %s" % name, dx.get("member")),
+                                 "left_the_room": bool(dx.get("left_the_room")), **quoted(name, dx)})
+        discussion = []
+        for j, p in enumerate(listed(x.get("discussion") or [], "points of discussion"), start=1):
+            name = "point %d of the discussion of %s" % (j, label)
+            q = quoted(name, p)
+            named = [s for s in surnames if re.search(r"\b%s\b" % re.escape(s), q["quote"])]
+            if named:
+                faults.append("%s names %s: no view is attributed to a named member" % (name, ", ".join(named)))
+            discussion.append(q)
+        if exempt and discussion:
+            faults.append("%s is exempt business and the answer gives its discussion: only the decision is minuted"
+                          % label)
+        actions = [quoted("action %d of %s" % (j, label), a)
+                   for j, a in enumerate(listed(x.get("actions") or [], "actions"), start=1)]
+        items[n] = {"item": n, "outcome": outcome, "decision": decision, "motions": motions,
+                    "declarations": declarations, "discussion": discussion, "actions": actions, "exempt": exempt}
+    left = [str(n) for n in meet["order"] if n not in items]
+    if left:
+        faults.append("the answer does not account for item %s: every agenda item is minuted once" % ", ".join(left))
+    differences = []
+    for k, x in enumerate(listed(answer.get("differences"), "differences"), start=1):
+        name = "difference %d" % k
+        if str(x.get("item")) not in meet["items"]:
+            faults.append("%s is about %r, which is not an item of the agenda" % (name, x.get("item")))
+        t = quoted("the transcript side of %s" % name, x.get("transcript"), ["MTT-"])
+        r = quoted("the record side of %s" % name, x.get("record"), ["MVR-", "MCN-", "MAT-"])
+        question = _plain(x.get("question"))
+        if not question.endswith("?"):
+            faults.append("%s gives no question for the committee clerk" % name)
+        differences.append({"item": x.get("item"), "transcript": t, "record": r, "question": question})
+    instructions = [quoted("instruction %d" % k, x)
+                    for k, x in enumerate(listed(answer.get("instructions"), "words that try to instruct"), start=1)]
+    told = {(i["source"]) for i in instructions if i["source"].startswith("MTT-")}
+    for n, it in items.items():
+        for q in ([it["decision"]] if it["decision"] else []) + it["discussion"] + it["actions"]:
+            if q["source"] in told:
+                faults.append("item %d rests on %s, whose words try to instruct their reader" % (n, q["source"]))
+    return {"meeting": mid, "order_taken": order, "items": [items[n] for n in meet["order"] if n in items],
+            "differences": differences, "instructions": instructions}, faults
+
+
+def drafter_task(meet):
+    """The message the minutes drafter was handed, word for word, as its agent step gives it."""
+    return "Draft the minutes of meeting %s from its records." % _loaded(meet)["id"]
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_reading_check(answer, meet):
+    """The first check of the drafter's answer. A fault of the answer does not stop the run: it is named and handed
+    back for a second reading."""
+    meet = _loaded(meet)
+    _, faults = reading_faults(answer, meet)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(drafter_task(meet), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+meet = the_meeting({{n_get_meeting_record}}, "$n_find_the_meeting.result")
+answer = r'''$n_minutes_drafter.text'''
+print(json.dumps(first_reading_check(answer, meet)), end="")
