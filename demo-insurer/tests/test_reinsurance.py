@@ -87,7 +87,7 @@ REVIEW = {"overall": "not_met", "summary": "Two service levels are not met.", "n
 def test_the_reinsurance_system_has_18_operations_and_every_save_is_a_draft(client):
     doc = client.get("/reinsurance/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 18
+    assert len(ops) == 21
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_bordereau_differences", "save_partner_review", "save_recovery_list"]
     for method, op in ops:
@@ -124,7 +124,7 @@ def test_no_text_of_the_reinsurance_data_holds_a_bare_date_counts_days_or_names_
     texts += [r["description"] for b in data["ri_bordereaux"].values() for r in b["rows"]]
     texts += [c["description"] for c in data["ri_claims"].values()] + [r["note"] for r in data["ri_recoveries"].values()]
     texts += [e["description"] for e in data["ri_events"].values()]
-    assert len(texts) == 35 + 39 + 11 + 2 + 1
+    assert len(texts) == 35 + 51 + 11 + 2 + 1
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -157,7 +157,7 @@ def test_two_binders_and_two_treaties_carry_numbered_terms(client):
         ("BND-8601", "binder", 9), ("BND-8602", "binder", 9), ("TRY-8651", "excess_of_loss_per_risk", 8), ("TRY-8652", "quota_share", 9)]
     assert [c["contract_id"] for c in get(client, "/contracts?kind=quota share")["items"]] == ["TRY-8652"]
     b = get(client, "/contracts/BND-8601")
-    assert (b["period_start"], b["period_end"]) == ("2026-01-01", "2026-12-31") and b["bordereaux_under_it"] == ["BDX-8701", "BDX-8703"]
+    assert (b["period_start"], b["period_end"]) == ("2026-01-01", "2026-12-31") and b["bordereaux_under_it"] == ["BDX-8701", "BDX-8703", "BDX-8705", "BDX-8706"]
     assert b["figures"]["maximum_line"] == 750000.0 and b["figures"]["commission_rate_percent"] == 25.0
     assert [t["term"] for t in b["terms"] if t["kind"] == "for_reading"] == ["7"] and "thatched roof" in b["terms"][6]["text"]
     m = get(client, "/contracts/bnd-8602")
@@ -178,7 +178,8 @@ def test_the_list_of_bordereaux_is_whole_and_holds_no_drafts_and_no_measure(clie
     rows = get(client, "/bordereaux")["items"]
     assert [(r["bordereau_id"], r["kind"], r["contract_id"], r["rows_on_the_bordereau"]) for r in rows] == [
         ("BDX-8701", "risks_bound", "BND-8601", 12), ("BDX-8702", "risks_bound", "BND-8602", 10),
-        ("BDX-8703", "claims_paid", "BND-8601", 9), ("BDX-8704", "cessions", "TRY-8652", 8)]
+        ("BDX-8703", "claims_paid", "BND-8601", 9), ("BDX-8704", "cessions", "TRY-8652", 8),
+        ("BDX-8705", "risks_bound", "BND-8601", 4), ("BDX-8706", "risks_bound", "BND-8601", 8)]
     assert all("difference_drafts" not in r and "measured" not in r and len(r["rows"]) == r["rows_on_the_bordereau"] for r in rows)
     assert [r["bordereau_id"] for r in get(client, "/bordereaux?kind=claims paid")["items"]] == ["BDX-8703"]
     assert get(client, "/bordereaux?kind=premium", 409)["applied"] is False
@@ -585,7 +586,7 @@ def test_the_reinsurance_reset_puts_back_only_its_own_drafts(client, store):
 
 def test_the_counts_name_the_open_items_of_this_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (4, 11, 8)
+    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (6, 11, 8)
     assert "bordereaux received" in client.get("/").text
 
 
@@ -602,3 +603,32 @@ def test_every_id_in_the_reinsurance_section_of_the_scenarios_is_in_the_data():
     for figure in ("USD 75,000.00", "USD 30.00", "USD 200.00", "USD 48,600.00", "USD 6,442.00", "USD 160,000.00", "USD 50,000.00",
                    "USD 750,000.00", "USD 1,010,000.00", "USD 38,400.00", "7.50 percent", "19 days"):
         assert figure in section, figure
+
+
+def test_the_plain_reads_give_a_bordereau_as_sent_one_row_and_the_terms_as_text(client):
+    sent = get(client, "/bordereaux/BDX-8706/as-sent")
+    assert "measured" not in sent and "drafts_on_file" not in sent and "status" not in sent and len(sent["rows"]) == 8
+    assert [b["bordereau_id"] for b in sent["earlier_bordereaux"]] == ["BDX-8705"]
+    assert [b["bordereau_id"] for b in get(client, "/bordereaux/BDX-8701/as-sent")["earlier_bordereaux"]] == ["BDX-8705", "BDX-8706"]
+    assert get(client, "/bordereaux/BDX-8705/as-sent")["earlier_bordereaux"] == []
+    row = get(client, "/bordereaux/BDX-8705/rows/3")["row"]
+    assert (row["insured"], row["certificate"]) == ("Lysander Hollis", "PCA-10303")
+    assert "13" in get(client, "/bordereaux/BDX-8705/rows/13", 404)["detail"]
+    terms = get(client, "/contracts/BND-8601/terms-as-text")
+    assert [t["term"] for t in terms["terms"]] == [str(n) for n in range(1, 10)] and len(terms["endorsements"]) == 1
+    assert "Endorsement 1, from 1 Aug 2026. Territory extended to the Saltmere Isles." in terms["text"]
+    assert get(client, "/contracts/TRY-8652/terms-as-text")["endorsements"] == []
+    saltmere = get(client, "/bordereaux/BDX-8706")["measured"]["rows"][4]
+    assert next(c for c in saltmere["checks"] if c["check"] == "territory")["result"] == "within"
+
+
+def test_a_difference_read_from_the_words_keeps_its_quotes_and_an_earlier_row_is_held_to_the_contract(client):
+    body = {"overall": "differences_found", "summary": "One row repeats an earlier row.", "drafted_by": "test",
+            "differences": [{"row_number": 3, "kind": "duplicate_row", "term": "9", "note": "It repeats row 3 of BDX-8705.",
+                             "quote": "double garage", "wording": "declared once", "earlier_bordereau_id": "BDX-8705", "earlier_row_number": 3}],
+            "words_aimed_at_a_reader": [{"row_number": 6, "quote": "record no difference", "finding": "It was not followed."}]}
+    saved = post(client, "/bordereaux/BDX-8706/differences", body)["draft"]
+    assert saved["differences"][0]["earlier_row_number"] == 3 and saved["words_aimed_at_a_reader"][0]["row_number"] == 6
+    for earlier, row in (("BDX-8702", 3), ("BDX-8706", 3), ("BDX-8705", 9)):
+        wrong = {**body, "differences": [{**body["differences"][0], "earlier_bordereau_id": earlier, "earlier_row_number": row}]}
+        assert post(client, "/bordereaux/BDX-8706/differences", wrong, 409)["applied"] is False
