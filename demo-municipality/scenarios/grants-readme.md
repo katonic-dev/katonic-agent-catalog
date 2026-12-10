@@ -10,4 +10,6 @@
 - The amount applied for is kept apart from the amount awarded, which stays empty until the grants panel decides. The save is a draft; nothing awards a grant.
 - GC-9 never counts against the applicant: a declared staff member on the round's panel stands as `keep off the panel`, one not on it as `recorded`.
 - The clock run calls `list_grant_applications` with `closed_on` "working day before": it lists the submitted applications of the rounds that closed that day, never a withdrawn one.
-- No arrival: the screening starts on the clock.
+- No arrival for a screening: it starts on the clock.
+- A grant claim (GCL-) is read raw with its papers (GCP-) as text, its agreement section by section with its sections on costs, and the claims paid before (GCE-), through `get_grant_claim_file`, `get_grant_claim_paper`, `get_grant_agreement_sections` and `list_earlier_grant_claims`. `work_out_claim_figures` works out sums, tax, dates, papers used before or on two lines, timesheet hours, the budget, the schedule and the form's total from what a reader found, and saves nothing. A check row's quotes must stand in their paper or section, and an id in its source must be held for the claim.
+- Arrival: `grant-claim` (GCL-8570 onwards, three rotating templates).
