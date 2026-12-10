@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 391 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 399 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -88,7 +88,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Risk Profiling](../insurance/agents/risk-profiling/README.md) | Product and pricing | Answers a question on portfolio exposure by running one structured query on the exposure warehouse, and shows the query as run, in the system's own words, with the rows and the total. | Conversational, answering |
 | [Bordereaux Check](../insurance/agents/bordereaux-check/README.md) | Reinsurance and finance | When a bordereau comes in, checks every row against the numbered terms of its binder or treaty and lists the differences for the reinsurance accountant. | Workflow, event-triggered |
 | [Treaty Recovery](../insurance/agents/treaty-recovery/README.md) | Reinsurance and finance | Lists the paid claims that reach a treaty's attachment point with no recovery raised, or with too little raised, for a period or for the claims named, each with the term and the system's working. | Workflow, scheduled |
-| [Partner Quality](../insurance/agents/partner-quality/README.md) | Reinsurance and partners | Reviews the insurer's partners (claims administrators, repair networks and suppliers) against their contracts. | Workflow, scheduled |
+| [Partner Quality](../insurance/agents/partner-quality/README.md) | Reinsurance and partners | Reviews one of the insurer's partners (a claims administrator, a repair network or a supplier) against its contract each month. | Workflow, scheduled |
 | [Renewal Review](../insurance/agents/renewal-review/README.md) | Underwriting | Before a policy's period ends, reads the renewal the way an underwriting assistant does: the expiring terms, the claims of the period, and the broker's letters and the claim notes on the renewal's file. | Workflow, scheduled |
 | [Risk Appetite Check](../insurance/agents/risk-appetite-check/README.md) | Underwriting | Says in a sentence where a described risk stands against the insurer's appetite statement: within appetite, outside appetite, or to be referred, with the numbered rule that says so, quoted. | Conversational, answering |
 | [Underwriting Referral Memo](../insurance/agents/underwriting-referral-memo/README.md) | Underwriting | Drafts the referral memo for a risk an underwriter has raised. | Workflow, API |
