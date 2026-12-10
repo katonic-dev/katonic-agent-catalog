@@ -19,6 +19,8 @@ CASES: list[str] = [
     "BUS-2125", "BUS-2126", "BUS-2127", "BUS-2130", "RES-3131", "RES-3141", "OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510",
 ]
 
+CASES += [f"PPA-{n:02d}" for n in range(1, 11)] + ["ZR-3", "ZR-5", "ZR-9", "PG-1", "PG-9"]  # Permit Pre-Application Adviser
+
 # Group 2: citizen services (cases and benefits).
 CASES += [
     # Citizen Case Triage
@@ -78,6 +80,9 @@ CASES += [
     # Records Classification and Retention
     "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4606", "FSR-4607", "FSR-4608", "FSR-4699", "RCF-4623",
     "RCF-4632", "RCF-4641", "RCF-4661", "RCF-4663", "RCF-4665", "RCF-4671", "RCF-4672", "RCF-4681", "RCF-4682", "RCF-4683",
+    # Legacy Record to Data
+    "LGR-4701", "LGR-4702", "LGR-4703", "LGR-4704", "LGR-4705", "LGR-4706", "LGR-4707", "LGR-4708", "LGR-4709", "LGR-4799",
+    "LGR-4703-P03", "LGR-4705-P03", "P/1988/0107",
 ]
 
 # Code Enforcement Case File
@@ -137,5 +142,8 @@ CASES += ["PST-%s" % n for n in range(7301, 7320)] + ["PST-7399"]
 CASES += ["RVF-9401", "RVF-9402", "RVF-9403", "RVF-9404", "RVF-9405", "RVF-9406", "RVF-9499"]
 # Visits: the transcript of a home visit or an interview (Visit and Case Note Draft, the model-led form).
 CASES += ["VIS-73%02d" % n for n in range(1, 12)] + ["VIS-7399"]
+# Notices about to be sent: plain words and the resident's language (Plain-Language and Translated Notice, the model-led
+# form).
+CASES += ["ONT-84%02d" % n for n in range(1, 10)] + ["ONT-8499"]
 # Budget bids as written (Budget Bid Review, the model-led form).
 CASES += ["BBD-%d" % n for n in range(4511, 4519)] + ["BBP-4513-3", "BBP-4517-3", "BBP-4518-1", "BBE-4386"]

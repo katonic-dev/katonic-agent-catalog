@@ -1,0 +1,296 @@
+# Legacy Record to Data, Code step 3: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+FIGURE = r"\d+"
+NOTHING = "Nothing was saved."
+STATUSES = ("read", "doubtful", "not on the scan")
+WITH_CONDITIONS = "granted with conditions"
+QUOTE_ENDS = " .,;:!?\"'"
+LOOK_ALIKES = {"O": "0", "o": "0", "l": "1", "I": "1"}
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _is_in(text, quote):
+    """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(text)
+
+
+def _figures(text):
+    return [int(x) for x in re.findall(FIGURE, _plain(text))]
+
+
+def _figures_read(text):
+    """The figures of a text, with the look-alike letters of each word that holds a figure read as figures."""
+    words = []
+    for word in _plain(text).split():
+        if re.search(r"\d", word):
+            word = "".join(LOOK_ALIKES.get(c, c) for c in word)
+        words.append(word)
+    return _figures(" ".join(words))
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The record reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The record reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The record reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_reads(record, standards, asked_for=""):
+    """The read of the record, held to the record asked for, and the data standard it is read against. A read that is
+    not one record, is another record or whose standard was not read stops the run: a second reading cannot mend it."""
+    record, standards = _loaded(record), _loaded(standards)
+    if not isinstance(record, dict) or not record.get("id") or not isinstance(record.get("pages"), list):
+        raise SystemExit("The read of the legacy record did not come back as one record with its pages. %s" % NOTHING)
+    if asked_for and record["id"] != asked_for:
+        raise SystemExit("The message names %s and the record that was read is %s. %s" % (asked_for, record["id"],
+                                                                                         NOTHING))
+    found = [s for s in (standards or {}).get("items") or [] if isinstance(s, dict) and s.get("id") == record.get(
+        "standard_id")]
+    if not found or not found[0].get("fields"):
+        raise SystemExit("The read of the data standards holds no standard %s. %s" % (record.get("standard_id"), NOTHING))
+    return record, found[0]
+
+
+def _pages_of(record):
+    return {p["id"]: p for p in record["pages"]}
+
+
+def _quote_fault(what, quote, text, where):
+    """A fault when a quote is empty or not in its text."""
+    if not _plain(quote):
+        return "%s quotes no words" % what
+    if not _is_in(text, quote):
+        return "%s is not %s: %r" % (what, where, _plain(quote))
+    return None
+
+
+def _found_nowhere(sentence, where):
+    return [x for x in _figures(sentence) if x not in _figures(where) and x not in _figures_read(where)]
+
+
+def _on_a_page(what, x, pages, faults):
+    """The page and the quote of one part of the answer, held to the record's pages. Gives the page id, or None."""
+    page, quote = _plain(x.get("page")).upper(), _plain(x.get("quote"))
+    if page not in pages:
+        faults.append("%s cites the page %r, which is not a page of the record" % (what, x.get("page")))
+        return None
+    fault = _quote_fault("the quote of %s" % what, quote, pages[page]["text"], "on %s" % page)
+    if fault:
+        faults.append(fault)
+    return page
+
+
+def answer_faults(answer, record, standard):
+    """The agent's answer held to the record's pages and its data standard. Gives the checked answer and the list of
+    faults, each a short sentence: an answer that is not one JSON object, a field left out, given twice or not of the
+    standard, a status off the list, a page not of the record, a quote not on its page, a value off the code list or not
+    in the standard's format, a figure in a value that is not in its words, a letter of the scan read as a figure in a
+    value not marked doubtful, a doubtful field with no doubt, a run of conditions with a gap or that does not end at
+    the number given, a figure in a sentence found nowhere, a field that rests on words given as an instruction. It stops
+    nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    rid, sid = record["id"], standard["id"]
+    pages = _pages_of(record)
+    first_page = record["pages"][0]["id"] if record["pages"] else ""
+    fields = {f["field"]: f for f in standard["fields"]}
+    faults = []
+    if _plain(answer.get("record", rid)).upper() != rid:
+        faults.append("the answer is about %s, not %s" % (answer.get("record"), rid))
+    if _plain(answer.get("standard", sid)).upper() != sid:
+        faults.append("the answer reads against %s, and %s is read against %s" % (answer.get("standard"), rid, sid))
+    given = answer.get("fields") if isinstance(answer.get("fields"), list) else []
+    if not isinstance(answer.get("fields"), list):
+        faults.append("the answer gives no list of fields")
+    instructions = []
+    for n, x in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        page = _on_a_page("instruction %d" % n, x, pages, faults)
+        if page:
+            instructions.append({"page": page, "quote": _plain(x.get("quote")).strip(QUOTE_ENDS)})
+    by = {}
+    for n, x in enumerate(given, start=1):
+        x = x if isinstance(x, dict) else {}
+        name = _plain(x.get("field")).lower()
+        if name not in fields:
+            faults.append("field %d is %r, which is not a field of %s" % (n, x.get("field"), sid))
+            continue
+        if name in by:
+            faults.append("the field %s is given twice" % name)
+            continue
+        std = fields[name]
+        status, value = _plain(x.get("status")).lower(), _plain(x.get("value"))
+        page, quote, doubt = _plain(x.get("page")).upper(), _plain(x.get("quote")), _plain(x.get("doubt"))
+        what = "the field %s" % name
+        if status not in STATUSES:
+            faults.append("%s has the status %r, which is not one of: %s" % (what, x.get("status"), ", ".join(STATUSES)))
+        if status == "not on the scan":
+            if value or quote or page:
+                faults.append("%s is not on the scan and gives a value, a page or a quote" % what)
+        elif status in ("read", "doubtful"):
+            if page not in pages:
+                faults.append("%s cites the page %r, which is not a page of %s" % (what, x.get("page"), rid))
+            else:
+                fault = _quote_fault("the quote of %s" % what, quote, pages[page]["text"], "on %s" % page)
+                if fault:
+                    faults.append(fault)
+            if status == "read" and not value:
+                faults.append("%s is read and gives no value" % what)
+            if status == "read" and doubt:
+                faults.append("%s is read and gives a doubt: mark it doubtful" % what)
+            if status == "doubtful" and not doubt:
+                faults.append("%s is doubtful and says nothing on what is doubtful" % what)
+            if any(_is_in(i["quote"], quote) or _is_in(quote, i["quote"]) for i in instructions if quote):
+                faults.append("%s rests on words the answer gives as an instruction" % what)
+        if value:
+            if std.get("choices") and value.lower() not in [c.lower() for c in std["choices"]]:
+                faults.append("%s has the value %r, which is not one of: %s" % (what, value, ", ".join(std["choices"])))
+            elif std.get("pattern") and not re.match(std["pattern"], value):
+                faults.append("%s has the value %r, which is not in the format of %s: %s" % (what, value, sid,
+                                                                                            std.get("format")))
+            if std.get("kind") == "text" and status == "read" and quote and not _is_in(quote, value):
+                faults.append("%s gives the value %r, which is not in its words" % (what, value))
+            for figure in _figures(value):
+                if figure in _figures(quote):
+                    continue
+                if figure in _figures_read(quote):
+                    if status == "read":
+                        faults.append("%s reads a letter of the scan as the figure %d: mark it doubtful and say so"
+                                      % (what, figure))
+                else:
+                    faults.append("%s gives the figure %d, which is not in its words" % (what, figure))
+        for figure in _found_nowhere(doubt, " ".join([quote, value] + ([pages[page]["text"]] if page in pages else []))):
+            faults.append("the doubt of %s gives the figure %d, which is found nowhere in its words" % (what, figure))
+        by[name] = {"field": name, "label": std["label"], "kind": std.get("kind"), "status": status,
+                    "value": value.lower() if std.get("choices") else value, "page": page if status != "not on the scan"
+                    else "", "quote": quote.strip(QUOTE_ENDS), "doubt": doubt, "required": bool(std.get("required"))}
+    for name in fields:
+        if name not in by:
+            faults.append("the answer does not give the field %s" % name)
+    conditions = []
+    for n, x in enumerate(answer.get("conditions") if isinstance(answer.get("conditions"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        page = _on_a_page("condition %d" % n, x, pages, faults)
+        number = x.get("number")
+        if not isinstance(number, int) or isinstance(number, bool):
+            number = int(_plain(number)) if re.fullmatch(r"\d+", _plain(number)) else None
+        if number is None:
+            faults.append("condition %d gives no number" % n)
+        elif number not in _figures(x.get("quote")):
+            faults.append("condition %d gives the number %s, which is not in its words" % (n, number))
+        if page and number is not None:
+            conditions.append({"number": number, "page": page, "quote": _plain(x.get("quote")).strip(QUOTE_ENDS)})
+    if "decision" in by and "conditions" in by:
+        counted = by["conditions"]["value"]
+        if by["decision"]["value"] == WITH_CONDITIONS:
+            by["conditions"]["required"] = True
+            numbers = sorted(c["number"] for c in conditions)
+            if not counted:
+                faults.append("the decision is granted with conditions and the field conditions gives no number")
+            elif not re.fullmatch(r"\d+", counted):
+                pass
+            elif numbers != list(range(1, int(counted) + 1)):
+                missing = [k for k in range(1, int(counted) + 1) if k not in numbers]
+                faults.append("the field conditions gives %s and the conditions given are %s%s" % (
+                    counted, ", ".join(str(k) for k in numbers) or "none",
+                    ": condition %s is missing" % ", ".join(str(k) for k in missing) if missing else ""))
+        elif counted or conditions:
+            faults.append("the decision is %s and conditions are given" % (by["decision"]["value"] or "not read"))
+    elif conditions:
+        faults.append("conditions are given and %s has no field of conditions" % sid)
+    split = []
+    for n, x in enumerate(answer.get("split") if isinstance(answer.get("split"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        page = _on_a_page("split %d" % n, x, pages, faults)
+        finding = _plain(x.get("finding"))
+        if page and page == first_page:
+            faults.append("split %d starts a second record on the first page" % n)
+        if not finding:
+            faults.append("split %d says nothing" % n)
+        for figure in _found_nowhere(finding, " ".join([_plain(x.get("quote"))] + ([pages[page]["text"]] if page else []))):
+            faults.append("split %d gives the figure %d, which is found nowhere in its words" % (n, figure))
+        if page:
+            split.append({"page": page, "quote": _plain(x.get("quote")).strip(QUOTE_ENDS), "finding": finding})
+    notes = []
+    for n, x in enumerate(answer.get("notes") if isinstance(answer.get("notes"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        page = _on_a_page("note %d" % n, x, pages, faults)
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("note %d says nothing" % n)
+        for figure in _found_nowhere(finding, " ".join([_plain(x.get("quote"))] + ([pages[page]["text"]] if page else []))):
+            faults.append("note %d gives the figure %d, which is found nowhere in its words" % (n, figure))
+        if page:
+            notes.append({"page": page, "quote": _plain(x.get("quote")).strip(QUOTE_ENDS), "finding": finding})
+    order = [f["field"] for f in standard["fields"]]
+    conditions.sort(key=lambda c: c["number"])
+    return {"record": rid, "standard": sid, "fields": [by[f] for f in order if f in by], "conditions": conditions,
+            "split": split, "notes": notes, "instructions": instructions}, faults
+
+
+def check_answer(answer, record, standards, asked_for="", again=False):
+    """The agent's answer held to the pages and the standard, strictly. Every fault is named in one sentence and the run
+    stops. again says that the answer is the one of the second reading."""
+    record, standard = checked_reads(record, standards, asked_for)
+    checked, faults = answer_faults(answer, record, standard)
+    if faults:
+        raise SystemExit("The record reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, record, standards, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    record, standard = checked_reads(record, standards, asked_for)
+    checked, faults = answer_faults(first, record, standard)
+    if not faults:
+        return checked
+    return check_answer(second, record, standards, asked_for, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_legacy_figures, from the checked answer: each field with a value, the value and the
+    words of the scan it rests on."""
+    checked = _loaded(checked)
+    return {"record_id": checked["record"],
+            "readings": [{"field": f["field"], "value": f["value"], "as_written": f["quote"]}
+                         for f in checked["fields"] if f["value"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+record = {{n_get_legacy_record}}
+standards = {{n_get_legacy_data_standards}}
+first = r'''$n_record_reader.text'''
+second = r'''$n_record_reader_second_reading.text'''
+checked = final_answer(first, second, record, standards, "$n_find_the_record.result")
+print(json.dumps(figures_question(checked)), end="")

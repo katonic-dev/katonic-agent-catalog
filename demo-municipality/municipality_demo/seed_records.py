@@ -14,6 +14,7 @@ from __future__ import annotations
 from datetime import date
 
 from . import seed_records_files  # the schedule as text, FSR-4606 to FSR-4608 and the sample of every file
+from . import seed_records_legacy  # the legacy records as read off their scans, the data standards and the modern register
 from .seed_registry import months_back
 
 SCHEDULE = [
@@ -72,7 +73,7 @@ def build_records(today: date) -> dict:
     return {"rc_series": {r["id"]: r for r in series},
             "rc_schedule": {i: {"id": i, "title": t, "keep_years": n, "counted_from": start, "then": then}
                             for i, t, n, start, then in SCHEDULE + seed_records_files.MORE_CLASSES},
-            **seed_records_files.build_samples(today, series)}
+            **seed_records_files.build_samples(today, series), **seed_records_legacy.build_legacy(today)}
 
 
 def counts(d: dict) -> dict:

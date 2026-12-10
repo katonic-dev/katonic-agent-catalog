@@ -53,17 +53,21 @@ ALL_OPS = {
     "work_out_redaction_figures", "list_redaction_drafts", "save_redaction_draft",
     # the member enquiries (cases_member_enquiries)
     "get_member_enquiry", "list_earlier_member_enquiries", "get_member_enquiry_protocol",
-    "work_out_member_enquiry_figures", "list_member_enquiry_briefings", "save_member_enquiry_briefing"}
+    "work_out_member_enquiry_figures", "list_member_enquiry_briefings", "save_member_enquiry_briefing",
+    # the notices about to be sent (cases_notices)
+    "get_outgoing_notice", "get_resident_language", "get_plain_language_standard", "work_out_notice_figures",
+    "list_plain_notice_drafts", "save_plain_notice_draft"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
           "save_review_file_summary", "save_post_triage", "save_request_draft", "save_visit_note_draft",
-          "save_redaction_draft", "save_member_enquiry_briefing"}
+          "save_redaction_draft", "save_member_enquiry_briefing",
+          "save_plain_notice_draft"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
          "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures",
          "work_out_complaint_theme_figures", "check_request_answer", "work_out_visit_note_figures",
          "read_record_pages", "work_out_redaction_figures",
-         "work_out_member_enquiry_figures"}
+         "work_out_member_enquiry_figures", "work_out_notice_figures"}
 
 
 def get(client, path, status=200):
