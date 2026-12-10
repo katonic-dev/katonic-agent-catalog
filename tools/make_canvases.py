@@ -79,8 +79,6 @@ PACKS = {
     "insurance": {"system": "insurer", "left_out": {
         "investigation-case-file": "its workflow.yaml is missing, so there is no form for the Request step, and its "
                                    "step 4 is a step of the kind Agent that calls the published chat agent",
-        "treaty-recovery": "step 5 (save_recovery_list) gives its arguments as `$<step 4>.json`, one step's whole "
-                           "JSON, and the table does not name the fields the builder must be given one by one",
     }},
     "banking": {"system": "bank", "spec": "demo-bank/tools/workflows"},
     "manufacturing": {"system": "manufacturer"},

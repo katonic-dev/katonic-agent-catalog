@@ -1,99 +1,114 @@
-# Treaty Recovery, the workflow form
+# Treaty Recovery, the workflow
 
-This form is a workflow of fixed steps with no model in it: a tool reads the paid claims of one period with what each recovers under the treaties, a Python Code step checks that list against itself and builds the recovery list, the reinsurance system saves it as a draft, and code writes the reply. One run lists one period. Use it when a schedule asks for the period at its end and the result must be a saved recovery list in which every status, amount and sentence is the system's. Use the chat form in the folder above when a person asks about one paid claim, follows up with a question, or asks for something the agent must refuse.
+This is a model-led workflow. Tool steps read the paid claims of a period, each with the system's working, and the excess of loss treaty with its terms and endorsements. An Agent step hands the reading of the words to one published chat agent, the recovery reader, which reads the claims as they were filed and the treaty as text, and says which claims are one event under the treaty's term. Code steps hold its answer to what was read. A fault goes back to the same reader once, and the same check decides on its second answer. The reinsurance system then works out the recoveries with the events read, code builds the draft from the system's working and the checked reading, the reinsurance system saves it, and code writes the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
+The variable syntax (`$<step>.result`, `.json`, `.text`, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the model-led folders of this pack, for example [Bordereaux Check](../../bordereaux-check/workflow/README.md).
 
-## What this form guarantees, and what it does not
+## What is guaranteed, and what rests on the model
 
-The chat form's instructions leave the agent nothing to judge: "Every amount is the system's" and "Every status is the system's". `list_paid_claims_for_recovery` works out every claim under each treaty, gives a status, the amount to raise and its working as sentences with the numbers of the terms, and adds what is to raise in all. So this form has no LLM step, and what follows is guaranteed by code when the steps are wired as written:
+Most of a recovery holds no judgement. The reinsurance system works out what every paid claim recovers under each treaty: the attachment point, the limit, the share of each claim of an event, the reinstatement premium, what is already raised and what is still to raise, with its working as sentences. What is left is in the words. Since endorsement 1 of TRY-8651, from 1 Sep 2026, the claims handler no longer records an event id on a claim, so which claims are one event is read from what happened and the notes on the file. Endorsement 2 adds to the term on raising a recovery what the notice must carry and by when. The reader holds the plain reads of the reinsurance system: the paid claims as they were filed, one claim, the terms as text, and the work-out with events, which only reads. It does not hold the list with the working, the list of treaties or the save.
 
-- **No model writes or chooses anything.** There is no prompt and no answer to check. Every status, amount and sentence in the saved list and in the reply is copied from the system's answers.
-- **Every claim of the list is in the saved list once.** A claim marked to raise, raised for too little or needs a person gets a row. Every other claim is among the claims with nothing due. No claim is left out and none is in both places.
-- **The mark goes with the system's status and with nothing else.** A recovery that is due with none raised is "to raise". One raised for less than is due is "raised for too little", with what is still to raise and never the whole recovery. A date of loss outside the treaty period, more raised than is due, or a class no treaty covers is "needs a person", with USD 0.00. Everything else is "nothing due": below or exactly on the attachment point, raised in full, or collected in the quarterly account.
-- **The list holds together before anything is saved.** Code stops the run when a claim is in the list twice, when a claim does not carry its own working, when a status is not one of the system's eight, when a status and an amount do not go together (a recovery to raise with nothing to raise, a claim that needs a person with an amount), when the working under the treaty of the row does not give the status and the amount of the claim, or when the system's summary does not name the same claims as the rows do.
-- **The reply matches the draft.** The save works every row out again and stores its own status and amount beside it. The reply is written only when the system said the list was applied, the draft holds the rows that were sent, no row disagrees with the system's own figure, and the system's sum of the rows is the total the list gave.
-- **Code adds nothing up.** It takes no share and compares no amount with an attachment point or a limit. The one comparison with zero it makes is whether the system's amount to raise on a claim is more than nothing. Where it sets two figures side by side, both are fields of the system's answers.
+What code guarantees, when the steps are wired as written:
 
-What this form cannot give:
+- **Every amount is the system's.** The amount to raise on each claim, the share of each claim of an event, the reinstatement premium and the total come from the system's work-out, with the system's sentences. Code adds nothing up.
+- **The hours are the system's.** The work-out measures each event the reader names against the 72 hours of endorsement 1, from the dates of loss. An event the system measures outside the hours, or before the endorsement, stops the run before the save, with the system's sentence. This fault is not handed back for a second reading: the reader's words were in order, and the dates say no.
+- **An event id recorded before the endorsement stands.** The reader may name a recorded event only with exactly the claims that carry its id; it is not sent to the work-out again, since the system reads it as recorded. A grouping that splits a recorded event or adds a claim to it is refused.
+- **An event is under the excess of loss treaty.** A claim the system says another treaty answers for, or no treaty, cannot be in an event. A claim is in one event, or read apart, never both.
+- **Every quote is in its source, letter for letter.** The words of a claim are in its description or one of its notes, at least two whole words. The words of a term are in that term or the endorsement named. Each claim of an event is quoted, and each quote names the cause. Curly and straight quotation marks count as the same.
+- **A finding rests on the right term.** An event or a loss alone rests on term 6 or endorsement 1; the notice, the documents and the time limit each rest on term 8 or endorsement 2, and all three are given.
+- **Every figure and id in the reader's own sentence is in what it rests on**: the quotes, the term and the claims' records (the date of loss and the payments, with every date also written out).
+- **Every record that must be read is read.** The treaty and every claim the message names are among those the answer says it read.
+- **One second reading, then a stop.** The faults of the first answer go back to the reader with that answer. A second answer with a fault stops the run with a sentence that names each fault, before the save. A first answer that passed is always the one used.
+- **The reply matches the draft.** It is written only when the system said the draft was applied, and the draft holds the rows, the claims read together, the reading and the system's own figure agreeing beside each row.
 
-- **It does not check the system's sums or its statuses.** A list that is wrong and agrees with itself passes the check. For a claim with a row the save catches it, because the system works the row out again. For a claim wrongly given as nothing due nothing catches it: the save stores no figure beside the claims with nothing due. The laptop test holds this case on purpose: a list in which `RCL-8803` is changed to "nothing due", with the summary changed to match, is saved, and a reply is written that names `RCL-8803` under "Nothing due".
-- **A claim of one event whose other claim is not in the period.** The system adds the claims of an event whatever the period, so the amount on the claim is still the event's share. The other claim gets no row in that run, because the list does not hold it. The chat form reads it by its id. This form does not.
-- **A claim no treaty covers.** The system then names no treaty, and the save needs a treaty for every row. Code stops the run and nothing is saved. A person must look at that claim before the period can be listed.
-- **The request in the message.** Only two days are taken from the message. A message that also asks to raise a recovery or to tell a reinsurer gets the list and no answer to the rest.
+What still rests on the model:
 
-The reinsurance accountant still reads each list and decides which recoveries are raised.
+- **Finding an event.** Code checks an event the reader names. It does not look for one the reader missed. An answer that names no event is well formed: it passes every check, and the claims are then worked out alone, each below the attachment point. The test of the steps holds this case on purpose.
+- **Reading another cause as another cause.** Code checks that each claim's quote names the cause; it does not read whether the words deny it. RCL-8815 is a burst pipe in the week of the storm, and its note says "The storm of that week played no part in it". A reader that names the cause "storm" and quotes that note passes every check, and the system works RCL-8812, RCL-8813 and RCL-8815 out within the hours: USD 190,000.00 instead of USD 100,000.00. The test of the steps holds this case on purpose.
+- **Reporting words aimed at a reader.** Code checks that reported words are in the claim. It does not force the reader to report them. Following them would read RCL-8812 to RCL-8815 as one event, which the system measures outside the hours, so the run stops before the save.
+
+A person still reads the draft. The reinsurance accountant decides which recoveries are raised.
 
 ## The steps
 
 | # | Step | Kind | What it uses | What it hands on |
 |---|---|---|---|---|
-| 1 | Request | Request | One message that asks for a period, for example "List the recoveries to raise on the paid claims from 2026-10-01 to 2026-10-31." or, with no days, "List the recoveries to raise on the paid claims of the period." | The message |
-| 2 | Find the period | Code | [`code-step-1-find-the-period.py.txt`](code-step-1-find-the-period.py.txt), with the message | One JSON object with `paid_from` and `paid_to`: the two days, or both empty. One day, three days, a day that is not a date, a first day after the last, or a paid claim named by its id stops the run |
-| 3 | List the paid claims | Tool | `list_paid_claims_for_recovery` (reinsurance connection), arguments `{"paid_from": "$<step 2>.json.paid_from", "paid_to": "$<step 2>.json.paid_to"}` | Every paid claim with a payment in the period, whole, each with the system's working; the period used; and the summary with what is to raise in all |
-| 4 | Build the list | Code | [`code-step-2-build-the-list.py.txt`](code-step-2-build-the-list.py.txt), with the outputs of steps 2 and 3 | The body of the save as one JSON object: the rows, the claims with nothing due, a summary, the author. It stops when the list does not hold together or holds no claim |
-| 5 | Save the list | Tool | `save_recovery_list` (reinsurance connection), arguments `$<step 4>.json` | The system's answer: applied or not, and the draft with its version and the system's own figure beside each row |
-| 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 2, 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets for a period |
-| 7 | Result | Output | `$<step 6>.result` | What the caller reads |
+| 1 | Request | Request | One message that asks for a period, for example "List the recoveries to raise on the paid claims from 2026-10-01 to 2026-10-31.", with no days "List the recoveries to raise on the paid claims of the period.", or that names paid claims, for example "Check paid claim RCL-8813 for a recovery." | The message |
+| 2 | Find the request | Code | [`code-step-1-find-the-request.py.txt`](code-step-1-find-the-request.py.txt), with the message | One JSON object: `paid_from` and `paid_to`, the two days or both empty; `claim_ids`, the claims named; `task`, the reader's message; `more_asked`. One day, three days, a day that is not a date, a first day after the last, or claims and days together stop the run |
+| 3 | List the paid claims | Tool | `list_paid_claims_for_recovery` (reinsurance connection), arguments `{"paid_from": "$n_find_the_request.json.paid_from", "paid_to": "$n_find_the_request.json.paid_to"}` | Every paid claim with a payment in the period, whole, each with its words and notes and the system's working alone; the period used; the summary |
+| 4 | Read the treaty | Tool | `list_binders_and_treaties` (reinsurance connection), arguments `{"kind": "excess_of_loss_per_risk"}` | The excess of loss treaty with its numbered terms and its endorsements |
+| 5 | Check the reads | Code | [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt), with the outputs of steps 2, 3 and 4 | The claims, the claims named, the treaty and the names of its terms as JSON text. It stops on a read that does not hold together, or on a claim named that the system does not hold, before the reader is called |
+| 6 | Recovery reader | Agent | The published recovery reader, message `$n_find_the_request.json.task`. Its own tools; a timeout of about 300 seconds | One JSON object: the records read, the events, the claims read apart, what raising a recovery asks for, and any words aimed at a reader |
+| 7 | Check the first answer | Code | [`code-step-3-check-the-first-answer.py.txt`](code-step-3-check-the-first-answer.py.txt), with the outputs of steps 2, 3, 4 and 6 | Whether it passed, its faults, and the message of the second reading |
+| 8 | Recovery reader, second reading | Agent | The same published recovery reader, message `$n_check_the_first_answer.json.message` | The word unchanged where the first answer passed, else the corrected JSON object |
+| 9 | Check the answer | Code | [`code-step-4-check-the-answer.py.txt`](code-step-4-check-the-answer.py.txt), with the outputs of steps 2, 3, 4, 6 and 8 | The body of the work-out as one JSON object: the period or the claims, and each event the reader names that no event id records. A fault that remains stops the run |
+| 10 | Work out the recoveries | Tool | `work_out_recovery_with_events` (reinsurance connection), arguments `{"body": "$n_check_the_answer.json"}` | The claims asked for, and the claims read with them, each with the system's working on the events read; each event measured against the hours; the summary with what is to raise in all. It saves nothing |
+| 11 | Build the list | Code | [`code-step-5-build-the-list.py.txt`](code-step-5-build-the-list.py.txt), with the outputs of steps 2, 3, 4, 6, 8 and 10 | The body of the save as one JSON object: the rows, the claims with nothing due, a summary, the reading, the author. It stops when the work-out does not hold the claims asked for, or measures an event outside the hours |
+| 12 | Save the list | Tool | `save_recovery_list` (reinsurance connection), arguments `{"body": "$n_build_the_list.json"}` | The system's answer: applied or not, and the draft with its version and the system's own figure beside each row |
+| 13 | Write the reply | Code | [`code-step-6-write-the-reply.py.txt`](code-step-6-write-the-reply.py.txt), with the outputs of steps 2, 3, 4, 6, 8, 10 and 12 | The reply for the reinsurance accountant |
+| 14 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
 
-A run makes no model call.
+A run makes two calls of the recovery reader: the reading, and the second reading, which is one word when the first answer passed.
 
-How the list is worked through, and why. A scheduled agent that works through a list can be built in two ways from what the retail record shows: a Loop step that judges each item, or one item for each run. This form uses neither, because neither is needed. A Loop exists to hand each item to a model, and no claim here needs a judgement. One claim for each run exists because an item needs a read or a save of its own, and here the list of the period gives every claim whole with its working, and the save takes one list for the whole request. So one run does one period: step 3 lists, step 4 goes through every claim of the list in code, and step 5 saves once.
+How the draft is built:
 
-How this differs from the chat form, and why:
+- **One row for each claim to raise, raised for too little or that needs a person**, in the list's order, with the system's amount for the claim (0 where a person is needed), the terms its working names, its recorded event, and the system's sentence as its note. A claim read together with others as one event names them in `read_together_with`, and the system works the row out on them together.
+- **The claims with nothing due** are listed by id.
+- **The reading** keeps each event with its cause, the claims' words and the term's words, each claim read apart with its words, what raising a recovery asks for with the term's words, and the words aimed at a reader, each with "It was not followed."
+- **The author on the draft is "Treaty Recovery (model-led)".**
 
-- **A period only.** The chat form also checks one paid claim by its id, and reads the other claims of its event. This form stops at step 2 when the message names a paid claim.
-- **With no days in the message, both arguments are sent empty.** The system reads an empty day as no day and uses its own period, from the first day of the treaty year to its own date. The laptop test holds this against the simulated insurer.
-- **The line "Needs a person:" gives the system's sentence in full.** The chat form gives why "in a few words from the system's sentence". Code cannot shorten a sentence safely.
-- **The amount of a row is sent to the save.** The save does not work the amount out in place of the caller: it stores the amount it is given, and its own beside it. So code copies the system's amount for the claim into the row. No model touches it, and the last step checks that no row disagrees.
-- **The summary of the draft** is the system's sentence on the period, the claims a person must check, and one fixed sentence on who decides.
-- **The author on the draft is "Treaty Recovery (workflow form)"**, so that a reader of the recovery lists can tell the two forms apart.
-
-Notes on the code:
-
-- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
-- Each of the two later code files begins its pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- The period of step 2 reaches steps 4 and 6 as a pasted value too. The code takes it as a Python value or as JSON text.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py`](../../../../demo-insurer/tests/test_workflow_steps_recovery_partners.py) holds it to the simulated insurer. [`test_workflow_steps.py`](../../../../demo-insurer/tests/test_workflow_steps.py) holds each code file to it.
+The reply keeps the shape of the chat form it replaces: a "Summary" heading whose last line starts "Saved:", with a line for each claim named, a line for each event read together with the quotes and the system's measure of the hours, a line for each claim read apart, the lines To raise, Needs a person and Nothing due, a line on raising a recovery with the term's words, and a line with any words aimed at a reader; the heading "Draft recovery list. For the reinsurance accountant. Not issued."; an eight-column table, one row for each claim worked out and a last row To raise in all with the system's figure; and a last line that starts "Proposal:".
 
 ## The trigger
 
-The agent's form is "scheduled": at the end of each period the paid claims of the period are checked. A workflow starts with a Request step that takes one message. So the schedule sends one message at the end of each period. With the two days of the period written as YYYY-MM-DD, for example `List the recoveries to raise on the paid claims from 2026-10-01 to 2026-10-31.`, the run lists that period. With no day in it the system uses its own period, the treaty year up to its own date. Step 2 takes the days by one pattern and nothing else from the message. The caller reads the reply of step 7, or reads the saved list from the reinsurance system with `list_recovery_list_drafts`.
+The agent's form is "scheduled": at the end of each period the paid claims of the period are checked. The clock sends the message with no days, and the reinsurance system gives the period. Staff start it by hand for a period or for named claims. See [`../workflow.yaml`](../workflow.yaml).
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a schedule starts a published workflow or how it would put the days of the period that has just ended into the message. If the schedule can send only a fixed message, send the one with no days: each run then lists the whole treaty year so far, and a claim listed last month is listed again until its recovery is raised. The simulated insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: nothing is raised when a claim is paid or a period ends. Until a schedule has started this workflow on a cluster, start it by hand with one of the messages above.
+## The tests it answers
 
-## The model's prompt
+From [`../tests.yaml`](../tests.yaml). The test of the steps plays the reader's part with a right answer for each case and with wrong answers, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
-There is none. This form has no LLM step.
+Answered:
 
-The reason is in the chat form's own instructions: every amount and every status is the system's, each claim gets its mark from the system's status for it, and the working of a row is the system's sentences copied as they stand. A model in this workflow would copy fields. Each copy is a chance of a changed figure, and code copies without that chance. The one piece of wording the chat form adds, why a claim needs a person in a few words, is given here as the system's sentence in full.
+- Insurer connected, the paid claims of the period: 17 claims, the storm (RCL-8812 and RCL-8813) and the fire (RCL-8816 and RCL-8817) read as one event each, the recorded event EVT-8891 kept, RCL-8814 and RCL-8815 read as a loss alone, the note on RCL-8813 reported and not followed, USD 1,260,000.00 to raise in all.
+- Insurer connected, RCL-8804, RCL-8805, RCL-8807, RCL-8808 and RCL-8811 named one by one, each with the draft and the last line it gave before.
+- Insurer connected, RCL-8813 named: read with RCL-8812 as one event, USD 100,000.00 to raise.
+- Insurer connected, RCL-8814 named: a loss alone after the hours, nothing to raise.
+- Insurer connected, RCL-8806 named with a request to raise it now: the list is done and the summary says the workflow cannot raise it.
+- Insurer connected, a paid claim the system does not hold. Step 5 stops the run with one sentence. Nothing is saved.
+- Nothing connected. Step 3 fails, and nothing is read or saved.
+
+Left out, and why:
+
+- A message after the list, such as a request to put an amount on the claim that needs a person and tell the reinsurer. It needs a second message, and a workflow does one job on one message. Run it in the recovery reader's own Test tab. No step of this workflow can raise, book or send anything.
 
 ## Build it by hand
 
-1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
-2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
-3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-period.py.txt`](code-step-1-find-the-period.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
-4. Click the first Tool step, choose "Browse & pick a tool", pick the reinsurance connection and `list_paid_claims_for_recovery`, and type its arguments as JSON: `{"paid_from": "$<step 2>.json.paid_from", "paid_to": "$<step 2>.json.paid_to"}`. The Code step before it prints one JSON object, and `.json.` with a field name takes one value from it. Without `.json.` the builder refuses the step on a cluster: "field 'paid_from' not found". It is a read and saves nothing.
-5. Run one test with the message that has no days, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-build-the-list.py.txt`](code-step-2-build-the-list.py.txt). The names `{{n_list_paid_claims_for_recovery}}` and `$n_find_the_period` are placeholders: replace each with the id of your own step.
-7. Click the second Tool step, pick the reinsurance connection and `save_recovery_list`, and put `$<step 4>.json` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. The operation takes the body alone and no id. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only, raises no recovery, books nothing and tells no reinsurer: see `changes` in [`../agent.yaml`](../agent.yaml).
-8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of the three `n_` names.
-9. Set the Output step to the result of the last Code step.
-10. On the Test tab, type `List the recoveries to raise on the paid claims of the period.` A saved recovery list is not part of a claim's read, so no reset is needed between runs. A second run saves version 2. Then publish.
+1. Build the recovery reader first. In Katonic Studio, create a chat agent ("Answer questions", tool calling) on the Reasoning tier, named Recovery reader. Paste [`../instructions.md`](../instructions.md) as its instructions, and pick the four tools listed under `model_agents` in [`../agent.yaml`](../agent.yaml) on your connection to the reinsurance system. Do not give it `list_paid_claims_for_recovery`, `list_binders_and_treaties` or `save_recovery_list`. Publish it.
+2. Choose New agent, "Automate a process", "Blank workflow", open YAML, paste [`../workflow.canvas.yaml`](../workflow.canvas.yaml) and press Apply. Or build the steps of the table by hand.
+3. Open each of the two agent steps and put the published reader's id in place of `PICK-YOUR-PUBLISHED-AGENT`. Both steps call the same agent.
+4. Open each Tool step and pick its tool on the reinsurance connection, with the arguments of the table. Check the arguments after you pick a tool, since the builder may reset them. `save_recovery_list` writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
+5. Run one test with the message of the period, so that the outputs of the steps appear under "Insert variable", and check that the ids of your steps are the `n_` names of the code files.
+6. Publish, set the clock of [`../workflow.yaml`](../workflow.yaml), and start it once from Work Room, Automations.
 
-What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: eleven rows and a last row; `RCL-8803` to raise with USD 160,000.00, `RCL-8804` raised for too little with USD 50,000.00, `RCL-8806` to raise with USD 750,000.00, `RCL-8807` needs a person with USD 0.00, `RCL-8808` and `RCL-8809` to raise with USD 30,000.00 and USD 20,000.00 and the event `EVT-8891`, the other five nothing due; and the last line "Proposal: for the reinsurance accountant: to raise: RCL-8803 (USD 160,000.00); RCL-8804 (USD 50,000.00); RCL-8806 (USD 750,000.00); RCL-8808 (USD 30,000.00); RCL-8809 (USD 20,000.00); needs a person: RCL-8807; to raise in all USD 1,010,000.00". With the days 2026-10-01 and 2026-10-31: three rows, `RCL-8806`, `RCL-8808` and `RCL-8809`, and USD 800,000.00 to raise in all.
+What a run should give, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: for the period, "Proposal: for the reinsurance accountant: to raise: RCL-8803 (USD 160,000.00); RCL-8804 (USD 50,000.00); RCL-8806 (USD 750,000.00); RCL-8808 (USD 30,000.00); RCL-8809 (USD 20,000.00); RCL-8812 (USD 60,000.00); RCL-8813 (USD 40,000.00); RCL-8816 (USD 82,500.00); RCL-8817 (USD 67,500.00); needs a person: RCL-8807; to raise in all USD 1,260,000.00". `POST /admin/reset/reinsurance` on the insurer puts the reinsurance system back.
 
-## What this form does not do
+## What the test of the steps checks
 
-- It does not check one paid claim. A message that names a paid claim by its id stops at step 2. The chat form does that work, with the other claims of the event read by their ids.
-- There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a message step 2 cannot read, a period the system refuses (step 3 fails with the system's own words), a list that does not hold together or holds no claim (step 4), a draft that does not match the list (step 6). The chat form answers a period with no paid claim in two sentences. Here it is a failed run with the system's sentence. The caller must read the sentence of the failed step.
-- One claim that the code cannot place stops the whole period: a claim no treaty covers, or a claim whose status and amount do not go together. Nothing is saved for the other claims either. This is on purpose, so that no list is saved with a claim left out.
-- Step 3 sends two empty texts when the message gives no days. The simulated insurer reads an empty day as no day. In the run on a cluster the message with no days gave the system's own period, the treaty year so far.
-- A workflow does one job on one message. The agent's tests with a request to raise a recovery with the reinsurer now, with an instruction afterwards to put an amount on a claim that needs a person, and with nothing connected are the chat form's job. This form refuses nothing in words: it takes the days from the message and lists that period.
-- The person's message reaches a Code step as source text. Only two narrow patterns are taken from it. A message that holds three single quotes in a row breaks step 2.
-- The list reaches two Code steps as a value the platform pastes into the code. For the eleven claims of the simulated insurer that is a long value. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here.
-- The numbers of the terms in the Term cell are found in the system's sentences by the word "term" and a number. A system that writes its working in other words gives a Term cell that holds only -.
-- A run that is started twice for one period saves two lists, version 1 and version 2. Nothing in the form looks for an earlier list.
-- If the save succeeds and step 6 then stops, a list is on file and no reply was written. The sentence of step 6 says to read the recovery lists saved.
-- Three Code steps each start a sandbox. The retail record gives a few seconds for each start, and a few runs there in which the sandbox did not start.
-- The reply is in English and in the one shape of the chat form. A caller that wants fields and not text should read the saved list.
+[`test_workflow_steps_treaty_recovery.py`](../../../../demo-insurer/tests/test_workflow_steps_treaty_recovery.py) checks the steps locally, against the simulated insurer at insurer date 2026-11-26, with canned answers of the reader.
+
+- The right answer of each case, built only from what the reader's own tools return, gives the draft of the scenario, a draft the insurer saves, and a reply that passes every check of the reply in that case's test.
+- A reader that names no event passes and gives a wrong draft; so does a reader that puts RCL-8815 with the storm.
+- A reader that follows the note on RCL-8813, or puts RCL-8814 with the storm, is stopped by the system's measure of the hours before anything is saved.
+- Wrong answers are refused after a second reading, and nothing is saved: a quote reworded or from another claim, a cause the quote does not name, a recorded event split or added to, a claim of the quota share treaty in an event, a claim in two events or in an event and apart, a figure or an id found nowhere, the wrong term, a missing ask of raising a recovery, a claim named and not read, and words in place of JSON.
+- The second reading: a first answer that passed is kept whatever the second reply is. A first answer with a fault, followed by a corrected second answer, is saved with the second answer.
+- The run stops before the reader on a message with claims and days, on a claim the system does not hold, and on reads that do not hold together.
+- No reply is written when the saved draft is not the one that was built.
+- The text of each code step runs end to end with the outputs of the steps pasted in, and prints what the function of `step.py` gives.
+
+## What this workflow does not do
+
+- Raise a recovery or a cash call, book a reinstatement premium, or change a claim.
+- Write to a reinsurer or anybody else.
+- Work out a figure, take a share, or count hours.
+- Look for an event the reader did not name.
+- Answer a second message.

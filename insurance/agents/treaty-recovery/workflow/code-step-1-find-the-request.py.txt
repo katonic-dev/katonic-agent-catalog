@@ -1,0 +1,50 @@
+# Treaty Recovery, Code step 1: the period or the claims the message asks for. The same text as find_request in step.py.
+import json
+import re
+from datetime import date
+
+DAY = r"\b\d{4}-\d{2}-\d{2}\b"
+CLAIM_ID = r"\bRCL-\d{4}\b"
+MORE_ASKED = r"\b(?:raise (?:it|them|the recovery|a recovery|a cash call)|book|tell|write to|send|notify)\b"
+NOTHING = "Nothing was checked or saved."
+
+
+def _and(ids):
+    ids = list(ids)
+    return ids[0] if len(ids) == 1 else "%s and %s" % (", ".join(ids[:-1]), ids[-1])
+
+
+def find_request(message):
+    """What the message asks for: the paid claims it names by id, or a period given as two days written YYYY-MM-DD,
+    or, with neither, the system's own period. A message that names claims reads the treaty year so far, so that the
+    claims of an event around them can be read too. One day, three days, a day that is not a date, a first day after
+    the last, or claims and days together stop the run. task is the message the recovery reader is handed, and
+    more_asked says that the message also asks for something no step does, such as raising the recovery."""
+    text = message or ""
+    more = bool(re.search(MORE_ASKED, text, re.IGNORECASE))
+    claims, days = sorted(set(re.findall(CLAIM_ID, text))), re.findall(DAY, text)
+    if claims and days:
+        raise SystemExit("The message names %s and gives the days %s. Ask for paid claims or for a period, not both. %s"
+                         % (", ".join(claims), ", ".join(days), NOTHING))
+    if claims:
+        task = "Check paid claim%s %s for a recovery." % ("s" if len(claims) > 1 else "", _and(claims))
+        return {"paid_from": "", "paid_to": "", "claim_ids": claims, "task": task, "more_asked": more}
+    if not days:
+        return {"paid_from": "", "paid_to": "", "claim_ids": [], "task": "List the recoveries to raise on the paid claims of the period.",
+                "more_asked": more}
+    if len(days) != 2:
+        raise SystemExit("The message must give the first and the last day of the period as YYYY-MM-DD, or no day at all. "
+                         "It gives %s. %s" % (", ".join(days), NOTHING))
+    for day in days:
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            raise SystemExit("%s is not a date. %s" % (day, NOTHING))
+    if days[0] > days[1]:
+        raise SystemExit("The first day of the period, %s, is after the last, %s. %s" % (days[0], days[1], NOTHING))
+    return {"paid_from": days[0], "paid_to": days[1], "claim_ids": [],
+            "task": "List the recoveries to raise on the paid claims from %s to %s." % (days[0], days[1]), "more_asked": more}
+
+
+message = r'''$trigger.message'''
+print(json.dumps(find_request(message)), end="")
