@@ -43,6 +43,7 @@ ALL_OPS |= {"get_programme_due_list", "list_papers_since_inspection", "read_pape
 ALL_OPS |= {"list_renewal_month", "get_renewal_file", "get_renewal_file_part", "get_renewal_business", "get_renewal_rules_text", "read_renewal_files", "work_out_renewal_figures", "list_renewal_notice_drafts", "save_renewal_notices"}
 SUMS |= {"read_renewal_files", "work_out_renewal_figures"}; DRAFTS |= {"save_renewal_notices"}  # the renewal files, for a reader
 from municipality_demo.systems.licensing_complaint_file import OPERATIONS as COMPLAINT_FILE_OPS; ALL_OPS |= COMPLAINT_FILE_OPS; SUMS |= {"read_premises_file_texts", "work_out_complaint_figures"}  # the premises licences as written, for a reader of the complaints
+from municipality_demo.systems.licensing_preapp import OPERATIONS as PREAPP_OPS; ALL_OPS |= PREAPP_OPS; SUMS |= {"work_out_preapp_figures"}; DRAFTS |= {"save_preapp_note"}  # questions asked before an application
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
