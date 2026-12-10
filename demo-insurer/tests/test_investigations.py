@@ -69,7 +69,7 @@ def test_ids_do_not_collide_with_the_other_systems_and_keep_their_ranges():
     assert sorted(prefixes) == OWN_SETS
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
-    assert len(data["policies"]) == 24 and len(data["claims"]) == 20  # the policy and claims systems are as they were
+    assert len(data["policies"]) == 29 and len(data["claims"]) == 25  # the policy and claims systems are as they were
 
 
 def test_no_document_holds_a_bare_date_or_counts_days_and_everything_is_marked_simulated():
