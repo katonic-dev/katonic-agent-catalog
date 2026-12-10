@@ -84,4 +84,6 @@ def meeting_records(today: date) -> list[dict]:
 
 
 def build_minutes(today: date) -> dict:
-    return {"cn_meetings": {r["id"]: r for r in meeting_records(today)}}
+    from .seed_council_minutes_record import build_minutes_record, more_meetings
+    meetings = {r["id"]: r for r in meeting_records(today) + more_meetings(today)}
+    return {"cn_meetings": meetings, **build_minutes_record(today, meetings)}

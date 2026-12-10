@@ -1,0 +1,56 @@
+Simulated visit transcript. Port Ilvane Municipality, every resident, turn and figure here are simulated.
+
+Visit: VIS-7301
+Case: RVF-9401
+Resident: RES-3173 Callum Brede
+Kind: home visit
+Place: Flat 4, 2 Wharf Steps
+Held on: 26 Nov 2026 at 10:05
+Officer: Dana Whitlock, reviewing officer
+Recorded by: the officer's recorder, transcribed by the case system
+
+VIS-7301-T01 | 00:00:20 | Officer, Dana Whitlock
+Recording started. Home visit to Mr Callum Brede at Flat 4, 2 Wharf Steps. I am Dana Whitlock, the reviewing
+officer for his review.
+
+VIS-7301-T02 | 00:00:40 | Resident, Callum Brede
+Come in. Sorry about the boxes, I have only just moved in.
+
+VIS-7301-T03 | 00:01:00 | Officer, Dana Whitlock
+Grim weather out there. The ferry was not running.
+
+VIS-7301-T04 | 00:01:20 | Resident, Callum Brede
+It has been like that all month.
+
+VIS-7301-T05 | 00:01:40 | Officer, Dana Whitlock
+I am here for your review of the hardship payment decision. I want to hear from you how things stand with the
+rent and the deposit.
+
+VIS-7301-T06 | 00:02:00 | Resident, Callum Brede
+The deposit was the 1,180 I paid Wharf Steps Lettings. That is why my savings looked high. The rent here is
+more than I can find this month.
+
+VIS-7301-T07 | 00:02:20 | Officer, Dana Whitlock
+I can see the tenancy agreement on the side there, and the flat is mostly still in boxes.
+
+VIS-7301-T08 | 00:02:40 | Resident, Callum Brede
+My hours at the boatyard are still two days a week. I have asked for more but there is nothing until the
+spring.
+
+VIS-7301-T09 | 00:03:00 | Officer, Dana Whitlock
+Can I share what you have told me with Wharf Steps Lettings if I need to check the deposit with them?
+
+VIS-7301-T10 | 00:03:20 | Resident, Callum Brede
+Yes, that is fine, you can talk to them.
+
+VIS-7301-T11 | 00:03:40 | Officer, Dana Whitlock
+Could you send me a copy of the tenancy agreement? Within five working days if you can.
+
+VIS-7301-T12 | 00:04:00 | Resident, Callum Brede
+Yes, I will send it.
+
+VIS-7301-T13 | 00:04:20 | Officer, Dana Whitlock
+And I will write to you with what happens next within five working days.
+
+VIS-7301-T14 | 00:04:40 | Officer, Dana Whitlock
+So to sum up: you will send the tenancy agreement, and I will write to you. Recording stopped.

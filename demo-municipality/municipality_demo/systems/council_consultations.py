@@ -121,7 +121,8 @@ def register(app, ctx: Ctx) -> None:
     @reg(app, "get", "/consultations/{consultation_id}/summaries", "list_consultation_summaries",
          "List the summaries saved on a consultation",
          "Read every summary saved on one consultation, oldest first, each with its version number, who wrote it and when, "
-         "its rows (theme, count, responses, example), its proposal and its summary lines. A saved summary is a draft for "
+         "its rows (theme, count, responses, example; or, for a summary saved from a reading, part, what the responses "
+         "show, quote, source, standing), its proposal and its summary lines. A saved summary is a draft for "
          "the engagement lead, not a published result. With none saved the list is empty and a sentence says so. An id the "
          "system does not hold answers 404 with the id written out.")
     def list_consultation_summaries(consultation_id: str = cst_p):

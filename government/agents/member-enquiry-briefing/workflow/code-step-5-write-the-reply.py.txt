@@ -1,0 +1,49 @@
+# Member Enquiry Briefing, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Member Enquiry Briefing (model-led)"
+HEADING = "Draft briefing for the officer. Nothing is sent to the member and no case is changed."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(enquiry_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    enquiry_read, body, saved = _loaded(enquiry_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The case system did not say that the briefing on %s was saved. No reply was written."
+                         % enquiry_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "reply_paragraphs", "proposal", "summary")) \
+            or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved briefing on %s, version %s, does not hold the briefing that was built. No reply was "
+                         "written. Read the briefings saved on the enquiry before relying on any of them."
+                         % (enquiry_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the briefing is saved as a draft. Nothing is sent to the member and no case is changed."
+        % draft["version"], "", HEADING, "", "| # | Part | What the records show | The words | Source | Standing |",
+        "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = "; ".join('"%s"' % _plain(q) for q in r["quotes"]) if r.get("quotes") else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["part"], r["what_the_records_show"], words, r["source"],
+                                                         r["standing"]))
+    out += ["", "The draft reply, for %s to check and send:" % _plain(enquiry_read.get("officer")), ""]
+    out += ["%d. %s (%s)" % (n, p["text"], p["sources"]) for n, p in enumerate(body["reply_paragraphs"], start=1)]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+enquiry_read = {{n_get_member_enquiry}}
+body = r'''$n_build_the_draft.result'''
+saved = {{n_save_member_enquiry_briefing}}
+print(render_reply(enquiry_read, body, saved), end="")
