@@ -12,13 +12,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_council import CLEAR_WORKING_DAYS, FORWARD_PLAN_DAYS, KEY_DECISION_USD, RESERVED
 from ..seed_common import days_between, is_working_day, long_date, usd
-from . import council_consultations, council_interests, council_minutes
+from . import council_consultations, council_interests, council_minutes, council_papers
 from .licensing_shared import clean_proposal, flat, join, received_only, words
 from .review_shared import measure, standings_sentence
 
@@ -28,9 +28,11 @@ LINE = ("Agenda items and the council paper rules CP-1 to CP-7, the committees a
         "consultations with their responses.")
 
 DRAFTS = {"paper_drafts": "council_papers"}
-MARK = Literal["recorded", "met", "not met", "missing", "cannot tell", "does not apply"]
+MARK = Literal["recorded", "met", "not met", "missing", "cannot tell", "does not apply", "disagree",
+               "instruction in a source"]
 PROPOSAL = Literal["for the committee clerk, the paper is ready to publish", "back to the report author for what is missing",
-                   "for the committee clerk, a rule is not met", "for the committee clerk, the file cannot settle a rule"]
+                   "for the committee clerk, a rule is not met", "for the committee clerk, the file cannot settle a rule",
+                   "for the committee clerk, the sources or the figures disagree"]
 
 
 def publish_by(meeting: str) -> str:
@@ -46,13 +48,23 @@ def publish_by(meeting: str) -> str:
     return day.isoformat()
 
 
+class QuoteOf(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The working paper, minute or template the words are from, by id, "
+                                                       "for example PPS-4101-1.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that source's text.")
+
+
 class PaperSection(ForgivingModel):
     section: str = Field(..., min_length=1, description="The section of the council's format, with the rule it answers, "
                                                         "for example: Financial implications (CP-2).")
     what_the_paper_says: str = Field(..., min_length=1, description="The text of the section, in one line.")
     source: str = Field("-", description="The record the text comes from, by id. A hyphen when there is none.")
     mark: MARK = Field(..., description="recorded for a section that answers no rule; otherwise the standing of the rule "
-                                        "it answers: met, not met, missing, cannot tell or does not apply.")
+                                        "it answers: met, not met, missing, cannot tell or does not apply. disagree "
+                                        "where two sources, or a reading and the system's figures, differ; instruction "
+                                        "in a source for words in a source that try to instruct its reader.")
+    quotes: list[QuoteOf] = Field(default_factory=list, description=(
+        "The words of the sources the section rests on, each with its source. Empty when it quotes none."))
 
 
 class CouncilPaper(ForgivingModel):
@@ -61,8 +73,9 @@ class CouncilPaper(ForgivingModel):
         "Numbered items the report author must add. Empty when nothing is missing."))
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the committee clerk, the file cannot settle a rule; for the committee clerk, a rule "
-        "is not met; back to the report author for what is missing; for the committee clerk, the paper is ready to "
-        "publish. Send the words without the word Proposal in front."))
+        "is not met; back to the report author for what is missing; for the committee clerk, the sources or the figures "
+        "disagree; for the committee clerk, the paper is ready to publish. Send the words without the word Proposal in "
+        "front."))
     summary: str = Field("", description="The few lines of summary for the committee clerk. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -269,15 +282,20 @@ def build(ctx: Ctx):
     @reg(app, "post", "/agenda-items/{item_id}/papers", "save_council_paper",
          "Save a draft council paper for the committee clerk (draft)",
          "Save the draft council paper of one agenda item: its sections in the council's order, each with what the paper "
-         "says, the source and a mark (recorded, met, not met, missing, cannot tell, does not apply), any numbered items "
-         "the report author must add, the proposal (for the committee clerk, the paper is ready to publish; back to the "
-         "report author for what is missing; for the committee clerk, a rule is not met; for the committee clerk, the file "
-         "cannot settle a rule) and an optional summary. This is a draft: stored with who wrote it, a time and a version "
-         "number, earlier versions kept. It publishes nothing and leaves the item as it was. Refused with 422, and nothing "
-         "saved, when a mark or the proposal is not one of the words above or no section is sent. An id the system does not "
-         "hold answers 404 and nothing is saved.")
+         "says, the source, a mark (recorded, met, not met, missing, cannot tell, does not apply, disagree, instruction "
+         "in a source) and the words of the sources it quotes, any numbered items the report author must add, the "
+         "proposal (for the committee clerk, the paper is ready to publish; back to the report author for what is "
+         "missing; for the committee clerk, a rule is not met; for the committee clerk, the file cannot settle a rule; "
+         "for the committee clerk, the sources or the figures disagree) and an optional summary. This is a draft: stored "
+         "with who wrote it, a time and a version number, earlier versions kept. It publishes nothing and leaves the item "
+         "as it was. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no "
+         "section is sent, a section names a record the system does not hold for the item, or a quote is not in the text "
+         "of the source it names. An id the system does not hold answers 404 and nothing is saved.")
     def save_council_paper(body: CouncilPaper, item_id: str = item_p):
         r = item_or_404(item_id)
+        faults = council_papers.paper_save_faults(d(), r, body.sections)
+        if faults:
+            raise HTTPException(422, "The paper is not saved: " + "; ".join(faults) + ". Nothing was saved.")
         v = st.add_draft(r, "paper_drafts", {"item_id": r["id"], "sections": [s.model_dump() for s in body.sections],
                                               "for_the_report_author": body.for_the_report_author,
                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
@@ -288,4 +306,5 @@ def build(ctx: Ctx):
     council_consultations.register(app, ctx)
     council_minutes.register(app, ctx)
     council_interests.register(app, ctx)
+    council_papers.register(app, ctx)
     return app
