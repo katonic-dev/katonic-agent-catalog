@@ -140,8 +140,8 @@ def draft_body(checked, figures, enquiry_read, requests_read):
             rows.append(_row("Question %d, consent of %s" % (n, q["constituent"]), said,
                              ", ".join([q["constituent"]] + ([c["record"]] if c.get("record") else [])
                                        + [o["record"] for o in c.get("for_other_members") or []]), standing))
-        if q["not_shown"]:
-            rows.append(_row("Question %d, not shown" % n, q["not_shown"], "-", "not shown"))
+        if q["notshown"]:
+            rows.append(_row("Question %d, not shown" % n, q["notshown"], "-", "not shown"))
     for rid, f in facts.items():
         if f.get("in_ward") is False:
             rows.append(_row("Another ward (MEP-4)", "%s is in the %s ward, not the member's ward of %s. Under MEP-4 the "

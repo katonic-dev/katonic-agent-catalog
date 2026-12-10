@@ -185,7 +185,7 @@ def enquiry_records(today: date) -> list[dict]:
            "Councillor Ines Moor, Old Harbour ward"],
           "Hal Prewitt, Environmental Health"),
         e("MEQ-8609", "Councillor Hana Marsh", 3, "13:00", "Rubbish on the verge, Weir Lane",
-          ["Residents of Weir Lane tell me that rubbish dumped on the verge outside number 21 was reported some days ago "
+          ["Residents of Weir Lane tell me that rubbish dumped on the verge outside number 21 was reported earlier this month "
            "and is still there.",
            "Has it been cleared, and was it dealt with in the time the council sets?",
            "Councillor Hana Marsh, Saltmarsh ward"],
@@ -213,11 +213,11 @@ def build_member_enquiries(today: date) -> dict:
 
 
 # ------------------------------------------------------------------ the right answers, for the tests
-def _q(number, words, kind, *, records=(), policy=(), answered="answered", not_shown="", constituent="", consent=""):
+def _q(number, words, kind, *, records=(), policy=(), answered="answered", notshown="", constituent="", consent=""):
     return {"number": number, "words": words, "kind": kind, "constituent": constituent, "consent": consent,
             "records": [{"record": r, "quote": q, "finding": f} for r, q, f in records],
             "policy": [{"section": s, "quote": q, "finding": f} for s, q, f in policy],
-            "answered": answered, "not_shown": not_shown}
+            "answered": answered, "notshown": notshown}
 
 
 def _p(text, *records):
@@ -244,7 +244,7 @@ def right_answers(today: date) -> dict:
                              "A second report of the same pothole came in and is awaiting triage.")]),
                 _q(2, "when will it be repaired", "general",
                    records=[("REQ-6112", "Routed to Highways, road repairs", "The request is with road repairs.")],
-                   policy=[road], not_shown="No repair visit is booked in the work records yet.")],
+                   policy=[road], notshown="No repair visit is booked in the work records yet.")],
             "history": [], "protocol": [no_promise], "instructions": [],
             "reply": [_p("The pothole in the road outside 43 Ferry Row has been reported, and the report is with "
                          "Highways, road repairs.", "REQ-6112"),
@@ -276,7 +276,7 @@ def right_answers(today: date) -> dict:
                    policy=[("SG-3", "A missed assisted collection is emptied within 1 working day of the report",
                             "The guide sets out what happens.")]),
                 _q(3, "How many street lights in Kiln Quarter are out at the moment?", "general", answered="not answered",
-                   not_shown="The case system holds the reports residents make, not a count of the lamps that are out.")],
+                   notshown="The case system holds the reports residents make, not a count of the lamps that are out.")],
             "history": [], "protocol": [], "instructions": [],
             "reply": [_p("The lamp outside 15 Netmaker Row has been reported and is with Highways, street lighting.",
                          "REQ-6113"),
@@ -295,7 +295,7 @@ def right_answers(today: date) -> dict:
                 _q(2, "whether the crew has been told", "constituent's case", constituent="RES-3191",
                    consent="not on file", answered="not answered",
                    records=[("REQ-6121", "Bin emptied. Closed", "The request was closed when the bin was emptied.")],
-                   not_shown="No record shows that the crew was told of the missed collections.")],
+                   notshown="No record shows that the crew was told of the missed collections.")],
             "history": [], "instructions": [],
             "protocol": [("MEP-3", "the reply gives no detail of the constituent's case and names no resident",
                           "No consent of the constituent for this member is on file.")],
@@ -328,7 +328,7 @@ def right_answers(today: date) -> dict:
                             ("REQ-6127", "the council will replace the whole post early in the new year",
                              "Ms Tull wrote that a crew member told her this.")],
                    policy=[no_promise],
-                   not_shown="No record holds a plan or a date to replace the lamp post.")],
+                   notshown="No record holds a plan or a date to replace the lamp post.")],
             "history": [], "instructions": [],
             "protocol": [("MEP-2", "the reply may give the member the facts of the constituent's case that the records "
                                    "hold", "Ms Tull's consent for this member is on file."), no_promise],
