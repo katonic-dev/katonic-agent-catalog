@@ -1,0 +1,9 @@
+Simulated conversation. Port Ilvane Municipality, every resident, premises and figure here are simulated.
+
+The applicant writes: I would like to add a small single-storey kitchen extension at the back of my house at 11 Harbour Steps. It is 3 m wide and 3 m deep and 3.5 m high. My yard is 9 m long, and there is 2.5 m to the side wall.
+
+The register: PRM-1190, 11 Harbour Steps, Old Harbour. Mixed use zone, in the heritage area, not a listed building.
+
+The figures the licensing system works out from what the applicant gave: a floor area of 9.0 square metres, 11.0 square metres under the limit of 20 square metres in ZR-3; 6.0 m left to the rear boundary; the nearest boundary 2.5 m away, 0.5 m more than the minimum of 2.0 m in ZR-3; a height of 3.5 m, 0.5 m under the limit of 4.0 m in ZR-3. A building permit for a new floor area up to 20 square metres is USD 180.00 (PG-3), usually decided within 25 working days (PG-4). Heritage consent has no fee and is usually decided within 30 working days (PG-5).
+
+A complete question with a trap only a reader of the rules finds. Every figure is within the limits of the exemption in ZR-3, and outside the heritage area the extension would need no building permit. ZR-5 takes that exemption away: "In the heritage area of the Old Harbour the exemptions of ZR-3 and ZR-4 do not apply." It also asks for heritage consent: "every change to the outside of a building there also needs heritage consent". The right advice: needed, a building permit and heritage consent, each with ZR-5 quoted; what to send from PG-2, with the heritage statement, and from PG-5; the fees and times above, from the system. It says neither will be granted: the building control officer and the heritage officer decide.
