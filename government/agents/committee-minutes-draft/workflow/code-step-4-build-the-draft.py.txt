@@ -162,7 +162,7 @@ def reading_faults(answer, meet):
 
     if _plain(answer.get("meeting", mid)).upper() != mid:
         faults.append("the answer is about %s, not %s" % (answer.get("meeting"), mid))
-    order = answer.get("order_taken")
+    order = answer.get("order")
     if not isinstance(order, list) or sorted(o for o in order if isinstance(o, int)) != sorted(meet["order"]) \
             or len(order) != len(meet["order"]):
         faults.append("the order taken %s is not the agenda's items %s, each once" % (order, meet["order"]))
@@ -224,7 +224,7 @@ def reading_faults(answer, meet):
         for j, dx in enumerate(listed(x.get("declarations") or [], "declarations"), start=1):
             name = "declaration %d of %s" % (j, label)
             declarations.append({"member": person("the member of %s" % name, dx.get("member")),
-                                 "left_the_room": bool(dx.get("left_the_room")), **quoted(name, dx)})
+                                 "left_the_room": bool(dx.get("left")), **quoted(name, dx)})
         discussion = []
         for j, p in enumerate(listed(x.get("discussion") or [], "points of discussion"), start=1):
             name = "point %d of the discussion of %s" % (j, label)

@@ -171,7 +171,7 @@ def test_cm_wrong_readings_are_refused_before_anything_is_saved(authority):
     a["items"].append(item(wrong(), 1))
     refused(a, "item 1 is given twice")
     a = wrong()
-    a["order_taken"] = [1, 2, 3, 4]
+    a["order"] = [1, 2, 3, 4]
     refused(a, "is not the agenda's items")
     a = wrong()
     item(a, 1)["outcome"] = "approved"
