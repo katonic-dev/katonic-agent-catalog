@@ -1,0 +1,95 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the claim reader, whose instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
+
+name: Grant Claim and Expense Check
+connection: grants system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_claim
+    kind: code
+    title: Find the claim
+    file: code-step-1-find-the-claim.py.txt
+    does: the one claim id in the message
+    runs: [find_claim_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.claim_id: read both.
+      message = r'''$trigger.message $trigger.claim_id'''
+      print(find_claim_id(message), end="")
+  - id: n_get_grant_claim_file
+    kind: tool
+    title: Read the claim, its papers and its agreement
+    args: {claim_id: $n_find_the_claim.result, with_text: true, with_agreement: true, with_earlier: true}
+  - id: n_claim_reader
+    kind: agent
+    title: Claim reader
+    display_name: Claim reader
+    message: Check grant claim $n_find_the_claim.result against its grant agreement.
+    timeout_s: 300
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [first_check]
+    tail: |
+      file = {{n_get_grant_claim_file}}
+      answer = r'''$n_claim_reader.text'''
+      print(json.dumps(first_check(file, answer, "$n_find_the_claim.result")), end="")
+  - id: n_claim_reader_second_reading
+    kind: agent
+    title: Claim reader, second reading
+    display_name: Claim reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same strict check, and print it with the question for the figures
+    runs: [final_answer, figures_question]
+    tail: |
+      file = {{n_get_grant_claim_file}}
+      first = r'''$n_claim_reader.text'''
+      second = r'''$n_claim_reader_second_reading.text'''
+      checked = final_answer(file, first, second, "$n_find_the_claim.result")
+      ask = {"ask_" + key: value for key, value in figures_question(checked).items()}
+      print(json.dumps(dict(checked, **ask)), end="")
+  - id: n_work_out_claim_figures
+    kind: tool
+    title: Work out the figures
+    args: {claim_id: $n_find_the_claim.result, lines: $n_check_the_answer.json.ask_lines}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: write the rows and the questions from the checked answer and the system's figures, choose the proposal and print every field of the save
+    runs: [checked_file, draft_body]
+    tail: |
+      file = checked_file({{n_get_grant_claim_file}}, "$n_find_the_claim.result")
+      checked = r'''$n_check_the_answer.result'''
+      figures = {{n_work_out_claim_figures}}
+      print(json.dumps(draft_body(file, checked, figures)), end="")
+  - id: n_save_claim_check
+    kind: tool
+    title: Save the draft
+    args: {claim_id: $n_find_the_claim.result, rows: $n_build_the_draft.json.rows,
+           questions: $n_build_the_draft.json.questions, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-5-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      file = {{n_get_grant_claim_file}}
+      body = r'''$n_build_the_draft.result'''
+      saved = {{n_save_claim_check}}
+      print(render_reply(file, body, saved), end="")
