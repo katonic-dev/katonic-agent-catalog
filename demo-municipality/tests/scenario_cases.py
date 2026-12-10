@@ -92,7 +92,7 @@ CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"
 CASES += ["2025", "2024", "2023", "2026", "2019"]
 
 # Ombudsman Enquiry Response Pack
-CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8199"]
+CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8105", "OEQ-8106", "OEQ-8107", "OEQ-8199"]
 
 # Grant Monitoring Report Review
 CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8499"]

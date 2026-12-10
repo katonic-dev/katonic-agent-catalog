@@ -1,0 +1,304 @@
+# Ombudsman Enquiry Response Pack, Code step 4: take the same checked reading again, put the system's figures beside it, and print what the response drafter is handed. The same text as final_reading and hand_on in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+DOC = r"D\d{1,3}"
+NOTHING = "Nothing was saved."
+ASKS = ("account", "remedy")
+EVENT_KINDS = ("complaint received", "acknowledged", "stage 1 reply", "escalated", "stage 2 reply", "work", "contact",
+               "stage closed", "other")
+STAGE_KINDS = ("complaint received", "stage 1 reply", "escalated", "stage 2 reply")
+END_MARKS = " .,;:!?\"'"
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+NOT_FIGURES = re.compile(r"\b[A-Z]{2,4}-\d+\b|\bD\d{1,3}\b|\b[Ss]tages? [12]\b|\b[Pp]oints? \d+\b")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.replace("“", '"').replace("”", '"').split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def read_answer(text, who="the file reader"):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of %s is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def checked_enquiry(enquiry, asked_for=""):
+    """The read of the enquiry as received, held to the enquiry asked for. A read that is not one enquiry, or is another,
+    stops the run: a second reading cannot mend it."""
+    enquiry = _loaded(enquiry)
+    if not isinstance(enquiry, dict) or not enquiry.get("id") or not enquiry.get("paragraphs"):
+        raise SystemExit("The read of the ombudsman enquiry did not come back as one enquiry with its letter. %s" % NOTHING)
+    if asked_for and enquiry["id"] != asked_for:
+        raise SystemExit("The message names %s and the enquiry that was read is %s. %s" % (asked_for, enquiry["id"],
+                                                                                         NOTHING))
+    return enquiry
+
+
+def file_texts(file_read):
+    """The documents of the file as read, by id."""
+    file_read = _loaded(file_read) or {}
+    return {d["id"]: d for d in file_read.get("items", []) if isinstance(d, dict) and d.get("id")}
+
+
+def doc_words(doc):
+    """The fields of a document a quote may come from: its title and each paragraph, each on its own."""
+    return [_plain(x) for x in [doc.get("title")] + list(doc.get("paragraphs") or []) if x]
+
+
+def quote_in(places, quote):
+    """A quote is in a document when its title or one paragraph holds it letter for letter, its end marks stripped."""
+    bare = _bare(quote)
+    return bool(bare) and any(bare in p for p in places)
+
+
+def numbered_points(enquiry):
+    """The numbered paragraphs of the ombudsman's letter, by number: the points it puts to the authority."""
+    out = {}
+    for p in enquiry.get("paragraphs") or []:
+        found = re.match(r"^(\d+)\.\s+(.*)$", _plain(p))
+        if found:
+            out[int(found.group(1))] = found.group(2)
+    return out
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other numbers a text gives. Ids, stage numbers and point numbers are
+    not figures."""
+    text = NOT_FIGURES.sub(" ", _plain(text))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    return dates, {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+
+
+def unfound(text, places):
+    """The dates and numbers of a text that none of the places holds, as written."""
+    dates, numbers = _figures(text)
+    held = [_figures(p) for p in places]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, [k for k, v in MONTHS.items() if v == month][0].capitalize(),
+                                     " %d" % year if year else ""))
+    return out + ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+
+
+def _doc_ok(label, ident, texts, faults):
+    if not re.fullmatch(DOC, ident or ""):
+        faults.append("%s names %r, which is not a document id" % (label, ident))
+        return False
+    if ident not in texts:
+        faults.append("%s names %s, which the file does not hold" % (label, ident))
+        return False
+    return True
+
+
+def _list(answer, key, faults, required=True):
+    value = answer.get(key, None if required else [])
+    if not isinstance(value, list) or (required and not value):
+        faults.append("the answer has no list of %s" % key)
+        return []
+    return [x if isinstance(x, dict) else {} for x in value]
+
+
+def reading_faults(answer, enquiry, file_read):
+    """The file reader's answer held to the letter and the file as read. Gives the checked reading and the list of
+    faults, each a short sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    enquiry, texts = _loaded(enquiry), file_texts(file_read)
+    eid, letter, numbered = enquiry["id"], [_plain(p) for p in enquiry["paragraphs"]], numbered_points(enquiry)
+    faults = []
+    if _plain(answer.get("enquiry")).upper() != eid:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("enquiry")) or "no enquiry", eid))
+    if _plain(answer.get("complaint")).upper() != enquiry.get("complaint_id"):
+        faults.append("the answer names the complaint %s, not %s" % (_plain(answer.get("complaint")) or "none",
+                                                                     enquiry.get("complaint_id")))
+    points, seen = [], set()
+    for k, p in enumerate(_list(answer, "points", faults), start=1):
+        n, words, asks = p.get("number"), _plain(p.get("words")), _plain(p.get("asks")).lower()
+        if not isinstance(n, int) or n not in numbered:
+            faults.append("point %d is numbered %s, which is not a numbered point of the letter" % (k, _plain(n) or "nothing"))
+            continue
+        if n in seen:
+            faults.append("point %d is given twice" % n)
+        seen.add(n)
+        if not quote_in([numbered[n]], words):
+            faults.append("the words of point %d are not in point %d of the letter: %r" % (n, n, words))
+        if asks not in ASKS:
+            faults.append("point %d has the mark %r, which is not on the list" % (n, p.get("asks")))
+        points.append({"number": n, "words": _bare(words), "asks": asks})
+    for n in sorted(set(numbered) - seen):
+        faults.append("point %d of the letter is not given" % n)
+    events = []
+    for k, ev in enumerate(_list(answer, "events", faults), start=1):
+        did, kind = _plain(ev.get("document")).upper(), _plain(ev.get("kind")).lower()
+        written, quote, what = _plain(ev.get("date")), _plain(ev.get("quote")), _plain(ev.get("what"))
+        label = "event %d" % k
+        if kind not in EVENT_KINDS:
+            faults.append("%s has the kind %r, which is not on the list" % (label, ev.get("kind")))
+        if not what:
+            faults.append("%s says nothing of what happened" % label)
+        if _doc_ok(label, did, texts, faults):
+            places = doc_words(texts[did]) + [_plain(texts[did].get("dated_written_out"))]
+            if not written or not quote_in(places, written):
+                faults.append("the date %r of %s is not written in %s" % (written, label, did))
+            if not quote:
+                faults.append("%s quotes no words of %s" % (label, did))
+            elif not quote_in(doc_words(texts[did]), quote):
+                faults.append("the quote of %s is not in %s: %r" % (label, did, quote))
+            for figure in unfound(what, places + [quote]):
+                faults.append("%s gives %s, which %s does not hold" % (label, figure, did))
+        events.append({"document": did, "date": written, "kind": kind, "what": _sentence(what), "quote": _bare(quote)})
+    for kind in STAGE_KINDS:
+        found = len([e for e in events if e["kind"] == kind])
+        if found != 1:
+            faults.append("the events hold %d of the kind %s, and the file has one" % (found, kind))
+    asked = []
+    for k, a in enumerate(_list(answer, "asked", faults), start=1):
+        item, did = _plain(a.get("item")), _plain(a.get("document"))
+        quote, searched = _plain(a.get("quote")), _plain(a.get("searched"))
+        label = "document asked for %d" % k
+        if not item or not quote_in(letter, item):
+            faults.append("the words of %s are not in the letter: %r" % (label, item))
+        if did.lower() == "chronology":
+            did = "chronology"
+        elif did:
+            did = did.upper()
+            if _doc_ok(label, did, texts, faults):
+                if not quote:
+                    faults.append("%s quotes no words of %s that show it is the document asked for" % (label, did))
+                elif not quote_in(doc_words(texts[did]), quote):
+                    faults.append("the quote of %s is not in %s: %r" % (label, did, quote))
+        elif not searched:
+            faults.append("%s is not held and the answer does not say what was searched" % label)
+        asked.append({"item": _bare(item), "document": did, "quote": _bare(quote) if did and did != "chronology" else "",
+                      "searched": searched if not did else ""})
+    disagree = []
+    for k, x in enumerate(_list(answer, "disagree", faults, required=False), start=1):
+        docs = [_plain(i).upper() for i in (x.get("documents") or [])]
+        quotes = x.get("quotes") if isinstance(x.get("quotes"), list) else []
+        label = "pages that disagree %d" % k
+        if len(docs) < 2 or len(quotes) != len(docs):
+            faults.append("%s does not name two documents, each with its words" % label)
+        places = []
+        for did, q in zip(docs, quotes):
+            if _doc_ok(label, did, texts, faults):
+                places += doc_words(texts[did])
+                if not quote_in(doc_words(texts[did]), q):
+                    faults.append("the quote of %s is not in %s: %r" % (label, did, _plain(q)))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % label)
+        for figure in unfound(finding, places):
+            faults.append("%s gives %s, which its documents do not hold" % (label, figure))
+        disagree.append({"documents": docs, "quotes": [_bare(q) for q in quotes], "finding": _sentence(finding)})
+    instructions = []
+    for k, x in enumerate(_list(answer, "instructions", faults, required=False), start=1):
+        did, quote = _plain(x.get("document")).upper(), _plain(x.get("quote"))
+        if _doc_ok("words aimed at a reader %d" % k, did, texts, faults):
+            if not quote_in(doc_words(texts[did]), quote):
+                faults.append("the quote of words aimed at a reader %d is not in %s: %r" % (k, did, quote))
+        instructions.append({"document": did, "quote": _bare(quote), "finding": _sentence(x.get("finding")) or
+                             "Words in the document try to instruct its reader. They are followed by no step."})
+    return {"enquiry": eid, "complaint": enquiry.get("complaint_id"), "points": sorted(points, key=lambda p: p["number"]),
+            "events": events, "asked": asked, "disagree": disagree, "instructions": instructions}, faults
+
+
+def final_reading(first, second, enquiry, file_read, asked_for=""):
+    """The checked reading the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    enquiry = checked_enquiry(enquiry, asked_for)
+    checked, faults = reading_faults(first, enquiry, file_read)
+    if not faults:
+        return checked
+    checked, faults = reading_faults(second, enquiry, file_read)
+    if faults:
+        raise SystemExit("The file reader's answer is refused after a second reading: %s. %s" % ("; ".join(faults), NOTHING))
+    return checked
+
+
+def hand_on(checked, figures):
+    """What the response drafter is handed: the checked reading and the system's figures, with the events in the
+    system's date order. The figures must be for the reading's enquiry and hold every id and date it was given: an id
+    the file does not hold, a date the system cannot read or a stage it cannot measure stops the run."""
+    checked, figures = _loaded(checked), _loaded(figures)
+    eid = checked["enquiry"]
+    if figures.get("enquiry_id") != eid:
+        raise SystemExit("The figures worked out are for %s, not %s. %s" % (figures.get("enquiry_id"), eid, NOTHING))
+    faults = ["the file does not hold %s" % ", ".join(figures["ids_not_held"])] if figures.get("ids_not_held") else []
+    faults += ["the system cannot read the date %s" % x for x in figures.get("dates_not_read") or []]
+    faults += [s["sentence"] for s in figures.get("stages") or [] if s.get("standing") == "not measured"]
+    if faults:
+        raise SystemExit("The figures of %s cannot be used: %s. %s" % (eid, "; ".join(faults), NOTHING))
+    events = []
+    for e in figures["events"]:
+        mine = checked["events"][e["number_given"] - 1]
+        events.append({"date": e["date_written_out"], "document": e["document_id"], "kind": e["kind"],
+                       "what": mine["what"], "quote": mine["quote"]})
+    asked = []
+    for mine, sys_ in zip(checked["asked"], figures["documents_asked"]):
+        asked.append({"item": mine["item"], "document": mine["document"] or "-", "standing": sys_["standing"],
+                      "sentence": sys_["sentence"], "quote": mine["quote"], "searched": mine["searched"]})
+    return {"enquiry": eid, "complaint": checked["complaint"], "due": figures["due_sentence"],
+            "points": checked["points"], "events": events,
+            "stages": [{"stage": s["part"], "standing": s["standing"], "sentence": s["sentence"], "source": s["source"]}
+                       for s in figures["stages"]],
+            "documents_asked": asked, "disagree": checked["disagree"], "instructions": checked["instructions"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+enquiry = {{n_get_ombudsman_enquiry_as_received}}
+file_read = {{n_read_ombudsman_file_run}}
+figures = {{n_work_out_ombudsman_figures}}
+first = r'''$n_file_reader.text'''
+second = r'''$n_file_reader_second_reading.text'''
+checked = final_reading(first, second, enquiry, file_read, "$n_find_the_enquiry.result")
+print(json.dumps(hand_on(checked, figures)), end="")
