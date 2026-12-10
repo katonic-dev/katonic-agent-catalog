@@ -32,6 +32,7 @@ CASES += [
     "PAY-7201", "PAY-7202", "PAY-7203", "PAY-7205",
     # Service and Policy Q&A
     "SG-1", "SG-2", "SG-4", "SG-7", "SG-8", "SG-13", "SG-21", "SG-22", "SG-23", "SG-25", "SG-26", "SG-27",
+    "PSN-4101", "PSN-4102", "PSN-4103", "PSN-4104", "PSN-4105", "PSN-4106", "PSN-4107", "REQ-6404", "REQ-6405", "SG-30",
     # Arrivals and the register
     "REQ-6170", "HAA-7170", "RES-3197", "RES-3187", "RES-3184", "RES-3181",
 ]
