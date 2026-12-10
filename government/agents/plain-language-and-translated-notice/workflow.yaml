@@ -1,0 +1,33 @@
+# The workflow of this agent, so that an officer starts it from Work Room, Automations with the notice's id before the
+# notice is sent. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the notice with every
+# paragraph, a second asks the case system for its dates, amounts, the language on record and its reading measures, an
+# Agent step hands the writing to the published notice writer, Code steps hold its answer to the notice and the figures,
+# a second Agent step hands any faults back to it once for a second reading and the same check decides, a Tool step asks
+# the case system to measure the two versions, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: Plain-Language and Translated Notice
+agent: plain-language-and-translated-notice
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one notice the authority is about to send, writes it in plain English and in the language the resident reads, gives for every fact the words of the notice and of each version that hold it, with the written forms, days and reading measures the case system works out, saves both versions as a draft and returns them for the officer named on the notice to read and send.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: notice_id, label: Notice, kind: text, required: true, example: ONT-0000}
+message: "Write the plain-language and translated versions of notice {{notice_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same notice.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (ONT-8401 to ONT-8409). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the drafts saved on a notice, and the notice is as it was. Nothing is sent.
+  - The trace of the agent step lists the look-ups the notice writer chose. Record whether it read the plain-language standard and the language on record, and whether it sent a version to be measured.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed. The checks that every figure of the notice is in each version, that a date in the translation is in a form the system gives, and that a row's words are in its version as written are the ones most likely to send an answer back.
+  - With ONT-8405 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the sentence in the notice is saved.
+  - With ONT-8406, record whether the first answer kept the right of review written in the last paragraph, or the check sent it back for the figures it left out.
+  - Have a reader of each language read the translations of ONT-8401, ONT-8402 and ONT-8403 beside the notice, and record any meaning changed. Code holds the figures and the references, not the meaning.
+  - Started with ONT-8499. The run ends at the step that reads the notice, with the system's own words, and nothing is saved.
+  - The reply's table can run to twenty rows, and both versions follow it. Record how it reads in Work Room, and whether text written right to left shows as written.

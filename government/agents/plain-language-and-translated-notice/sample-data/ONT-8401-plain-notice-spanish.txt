@@ -1,0 +1,22 @@
+Simulated notice, not sent. Port Ilvane Municipality, every resident, paragraph and figure here are simulated.
+
+Notice: ONT-8401
+Title: Reminder: council tax unpaid
+Resident: RES-3151 Lotte Ferrier
+Language on record: Spanish
+Service: council tax
+Officer: Halle Brandt, revenues officer
+Notice date: 1 Dec 2026
+Status: draft, not sent
+
+ONT-8401-P01 | Date and reference
+Date: 1 December 2026. Our reference: ONT-8401. Council tax account: CTA-40712.
+
+ONT-8401-P02 | About this notice
+Notwithstanding previous correspondence in respect of the above-mentioned account, our records indicate that an amount of USD 412.60 in respect of council tax for the property at 12 Furnace Row, Kiln Quarter remains outstanding and unpaid as at the date of this notice, and the authority is accordingly required to issue this reminder to the liable person.
+
+ONT-8401-P03 | What you must do
+You are required to make payment of the outstanding amount in full on or before 22 December 2026, failing which the authority may, without further notice, apply to the magistrates' court for a liability order, in which event additional costs of USD 85.00 may be added to the account.
+
+ONT-8401-P04 | Your right of appeal
+Should you consider that you are not the liable person, or that the amount shown is incorrect, you may appeal in writing to the Revenues Appeals Team, Civic Centre, 1 Harbour Square, Port Ilvane, within 28 days of the date of this notice, stating the grounds of your appeal.

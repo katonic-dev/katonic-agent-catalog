@@ -73,7 +73,8 @@ nodes:
     does: print the message the records and rules checker is handed
     runs: [checker_message]
     tail: |
-      print(checker_message(r'''$n_check_the_facts.result'''), end="")
+      figures = {{n_work_out_assistance_figures}}
+      print(checker_message(r'''$n_check_the_facts.result''', figures), end="")
   - id: n_records_and_rules_checker
     kind: agent
     title: Records and rules checker
