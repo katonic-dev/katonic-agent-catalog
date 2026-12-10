@@ -139,6 +139,21 @@ def build_policies(today: date) -> dict:
         _motor("POL-2013", "Ludovic Harrowell", "19 Tanners Row, Port Ilvane, Meridia", "Orrin Bay 1.6 saloon, 2018", "PI-5570-M", 8200, 400, 190,
                status="cancelled", note="Cancelled for non-payment of the premium."),
         _motor("POL-2014", "Ansel Whitlocke", "52 Beacon Hill, Marlow Reach, Meridia", "Vesper Lane 2.0 estate, 2022", "MR-8842-P", 17800, 300, 130),
+        # The five policies of the settlement claims CLM-4011 to CLM-4015. POL-2015 carries a sub-limit in an
+        # endorsement that the wording does not hold. The claims system applies an endorsement's limit_amount only to a
+        # line a reader names under that endorsement.
+        _home("POL-2015", "Isolde Farrowmere", "4 Kestrel Mews, Tallowby, Meridia", 330000, 46000, 300, 200,
+              endorsements=[{"endorsement_id": "END-2015-1", "title": "Outbuildings limit", "_effective_ago": 200,
+                             "limit_amount": 1000.0,
+                             "text": "The most we pay for loss or damage to a shed, greenhouse, summer house or other outbuilding in "
+                                     "the grounds of the home is USD 1,000 for any one claim. This endorsement changes the wording "
+                                     "for this policy."}]),
+        _home("POL-2016", "Caspian Holloway", "18 Saddlers Walk, Marlow Reach, Meridia", 276000, 39000, 300, 160),
+        _home("POL-2017", "Ottoline Pembrey", "27 Lantern Row, Port Ilvane, Meridia", 248000, 35000, 250, 230),
+        _motor("POL-2018", "Rufus Tregarth", "9 Copper Beech Lane, Marlow Reach, Meridia", "Orrin Bay 1.6 hatchback, 2021", "MR-5268-L",
+               11000, 300, 140),
+        _motor("POL-2019", "Philippa Sandercock", "61 Gull Terrace, Port Ilvane, Meridia", "Halden Crest 1.4 estate, 2020", "PI-7745-R",
+               9500, 350, 300),
     ]
     policies = {}
     for row in rows:
