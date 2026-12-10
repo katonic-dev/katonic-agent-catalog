@@ -73,7 +73,7 @@ def test_operation_ids_per_new_system_and_total(client):
             for item in doc["paths"].values():
                 for op in item.values():
                     assert op["description"].strip() and len(op["description"]) > 60
-    assert len(seen) == len(set(seen)) == 94
+    assert len(seen) == len(set(seen)) == 97
 
 
 def test_landing_page_lists_new_systems_and_the_regulator(client):
@@ -91,7 +91,7 @@ def test_landing_page_lists_new_systems_and_the_regulator(client):
 
 def test_new_data_links_to_existing_records(store):
     d = store.data
-    assert len(d["news_articles"]) == 28 and len(d["regulator_publications"]) == 6
+    assert len(d["news_articles"]) == 30 and len(d["regulator_publications"]) == 6
     for c in d["fraud_cases"].values():
         assert c["customer_id"] in d["customers"] and c["account_id"] in d["accounts"]
         assert d["accounts"][c["account_id"]]["customer_id"] == c["customer_id"]
@@ -112,7 +112,7 @@ def test_new_data_links_to_existing_records(store):
             e = d["recon_ledger"].get(eid) or d["recon_statement"][eid]
             assert e["account_id"] == b["account_id"]
     assert store.counts()["open_fraud_cases"] == 9 and store.counts()["open_reconciliation_breaks"] == 10
-    assert store.counts()["news_articles"] == 28 and store.counts()["regulator_publications"] == 6
+    assert store.counts()["news_articles"] == 30 and store.counts()["regulator_publications"] == 6
 
 
 def test_data_has_no_real_countries_and_only_simulated_outlets(store):
@@ -363,7 +363,7 @@ def ids(client, text, **q):
 
 
 def test_news_search_is_newest_first_and_filters(client):
-    assert get(client, "/news/articles?limit=100")["total_matches"] == 28
+    assert get(client, "/news/articles?limit=100")["total_matches"] == 30
     assert ids(client, "Orrenmoor") == ["ART-6002", "ART-6001"]
     assert ids(client, "orrenmoor valdis") == ["ART-6002", "ART-6001"]
     assert ids(client, "Karn Harbour") == ["ART-6004", "ART-6003"]

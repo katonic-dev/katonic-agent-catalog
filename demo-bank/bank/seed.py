@@ -9,6 +9,7 @@ from .config import SEED
 from .seed_base import (build_accounts, build_background_transactions, build_banks, build_customers,
                         finalise_balances)
 from .seed_aud import build_audit
+from .seed_aml_text import add_reader_alerts
 from .seed_crm import build_crm
 from .seed_finance import build_finance
 from .seed_funds import build_funds
@@ -28,6 +29,7 @@ from .seed_reg import build_publications
 from .seed_pay import PURPOSE_CODES, RULES, build_payments
 from .seed_screening_text import build_contacts as build_screening_contacts, build_file_notes
 from .seed_suppliers import build_suppliers
+from .seed_support import add_fee_questions
 from .seed_scen1 import (add_ids, build_aml, build_cards, build_contacts, build_loans_and_exposure,
                          build_screening)
 
@@ -56,7 +58,9 @@ def build_all(today: date) -> dict:
     add_complaints_for_a_reader(today, customers, accounts, tb, complaints)
     onb_apps, onb_docs = build_onboarding(today)
     kyc_reviews, kyc_docs = build_reviews(customers, today)
+    add_reader_alerts(accounts, tb, aml_rules, counterparties, tma_alerts, today)  # TMA-3005 and TMA-3006, read by a reader
     finalise_balances(accounts, tb.rows, rng)
+    add_fee_questions(today, accounts, tb)
     calls = build_calls(customers, today)
     return {
         "banks": build_banks(), "customers": customers, "accounts": accounts, "transactions": tb.rows,

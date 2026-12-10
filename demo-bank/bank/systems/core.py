@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..store import now_iso
+from .core_checks import FeeFigure, Passage, check_note, register_core_checks
 
 KEY = "core"
 TITLE = "Core banking"
@@ -20,6 +21,13 @@ class ContactNote(BaseModel):
     subject: str = Field(..., min_length=1, description="Short subject line.")
     summary: str = Field(..., min_length=1, description="What was said or noted, in plain sentences.")
     drafted_by: str = Field("agent", description="Who wrote the note. Free text. Default is agent.")
+    citations: list[Passage] = Field(default_factory=list, description="Optional. The passages the note cites, each with its source (a document "
+                                     "code such as MTB-PRD-051 or a contact id of this customer), the clause where it is a document, and the words. "
+                                     "Each must be in its source letter for letter.")
+    figures: list[FeeFigure] = Field(default_factory=list, description="Optional. The fee and payment sums the note states, each with the account, "
+                                     "the period and the measure, as work_out_account_fees gives them. Each must equal what it gives.")
+    record_ids: list[str] = Field(default_factory=list, description="Optional. The ids of the records the note rests on: this customer's id, "
+                                  "accounts, transactions and contacts, and document codes. Each must be held by the bank.")
 
 
 def build(ctx: Ctx):
@@ -128,10 +136,14 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/customers/{customer_id}/contacts", "add_contact_note", "Add a contact note (draft)",
          "Write a note to the customer's contact history. This is a draft record: it carries who wrote it, a timestamp and a "
-         "version number, and nothing else changes. Returns applied true and the stored note.")
+         "version number, and nothing else changes. Returns applied true and the stored note. A draft reply may also give "
+         "the passages it cites, the fee sums it states and the ids it rests on (citations, figures, record_ids): it is then "
+         "refused with 422, and nothing is saved, when a passage is not in its source letter for letter, an id is not a record "
+         "of this customer the bank holds, or a figure differs from what work_out_account_fees gives. The refusal says which.")
     def add_contact_note(body: ContactNote, customer_id: str = cust_id):
         if customer_id not in d()["customers"]:
             raise not_found("customer", customer_id, "Use search_customers to find the id.")
+        check_note(d(), customer_id, body.citations, body.figures, body.record_ids, bank_date())
         with st.lock:
             cid = st.next_free("contact", 5100, d()["contacts"], lambda n: f"CNT-{n}")
             version = 1 + sum(1 for c in d()["contacts"].values()
@@ -140,8 +152,15 @@ def build(ctx: Ctx):
                    "date": ctx.settings.bank_today.isoformat(), "direction": "internal", "subject": body.subject,
                    "summary": body.summary, "recorded_by": body.drafted_by, "drafted_by": body.drafted_by,
                    "drafted_at": now_iso(), "version": version}
+            if body.citations:
+                rec["citations"] = [p.model_dump() for p in body.citations]
+            if body.figures:
+                rec["figures"] = [f.model_dump() for f in body.figures]
+            if body.record_ids:
+                rec["record_ids"] = [x.strip().upper() for x in body.record_ids]
             d()["contacts"][cid] = rec
             st.save()
         return {"applied": True, "kind": "draft", "contact": rec}
 
+    register_core_checks(app, ctx)
     return app
