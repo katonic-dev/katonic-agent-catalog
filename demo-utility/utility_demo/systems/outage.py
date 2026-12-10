@@ -266,6 +266,7 @@ def build(ctx: Ctx):
             cause = x.get("cause_recorded_by_crew")
             found.append({"outage_id": x["id"], "kind": x["kind"], "status": x["status"], "start": x["start"], "end": x["end"],
                           "days_before_this_outage": n, "cause_recorded_by_the_crew_of_that_outage": cause,
+                          "crew_report_of_that_outage": x.get("crew_report"),
                           "sentence": (f"{x['id']} on {device_id} started on {long_time(x['start'])}, {_plural(n, 'day')} before "
                                        f"this outage, and is {x['status']}. "
                                        + (f"The cause recorded by the crew of {x['id']}: {cause} That is the record of {x['id']}, "
@@ -913,6 +914,47 @@ def build(ctx: Ctx):
     def get_outage_triage(outage_id: str = out_p):
         o = outage_or_404(outage_id)
         return {**received(o), "calls": calls_of(o), "added_by_the_utility": triage_of(o)}
+
+    @reg(app, "get", "/outages/{outage_id}/devices/{device_id}/history", "get_device_history",
+         "Get the history of one network device before an outage",
+         "Read what the records hold on one device of the electricity network before one outage: the device (id, kind, place "
+         "and feeder) and its path up to the breaker at the substation, nearest first; device_events, the control system's events "
+         "on the device and on its path from 60 minutes before the outage's first call onward (from its start when no call is "
+         "recorded; an event exactly 60 minutes before is included), each with its id, the device, the time with the time written "
+         "out, the kind, the control system's text and the minutes before that first call; and earlier_outages, the outages on "
+         "the same device whose start is within the 90 days before this outage's start (exactly 90 days is included), each with "
+         "its id, title, status, start and end, the days before this outage, the cause its own crew recorded and its crew's "
+         "report. It does not group calls, count customers or judge a device. The device is chosen by the caller: any device of "
+         "the network model. A water main or zone is not a device of the electricity network and the control system does not "
+         "watch it. An outage or a device the system does not hold answers 404 with the id written out. It reads only.")
+    def get_device_history(outage_id: str = out_p,
+                           device_id: str = Path(..., description="The device's id, for example REC-1999 or TX-699.")):
+        o = outage_or_404(outage_id)
+        dev_id = device_id.strip().upper()
+        dev = devices().get(dev_id)
+        if dev is None:
+            raise not_found("network device", dev_id, "The network model holds no device of the electricity network with that "
+                            "id. Nothing else was looked up and nothing was saved.")
+        calls = calls_of(o)
+        first = calls[0]["received_at"] if calls else o["start"]
+        since = shift(first, -LOOK_BACK_MINUTES)
+        path = upstream_path(d(), dev_id)
+        evs = []
+        for e in sorted((e for e in d()["ou_device_events"].values() if e["device_id"] in path and e["at"] >= since),
+                        key=lambda e: (e["at"], e["id"])):
+            evs.append({**e, "at_written_out": long_time(e["at"]),
+                        "on": "the device itself" if e["device_id"] == dev_id else "a device on its path",
+                        "minutes_before_the_first_call": minutes_between(e["at"], first)})
+        earlier = [{"outage_id": x["outage_id"], "title": d()["ou_outages"][x["outage_id"]]["title"], "status": x["status"],
+                    "start": x["start"], "start_written_out": long_time(x["start"]), "end": x["end"],
+                    "days_before_this_outage": x["days_before_this_outage"],
+                    "cause_recorded_by_the_crew_of_that_outage": x["cause_recorded_by_the_crew_of_that_outage"],
+                    "crew_report_of_that_outage": x["crew_report_of_that_outage"]} for x in earlier_outages(o, dev_id)]
+        return {"outage_id": o["id"], "device": {k: dev.get(k) for k in ("id", "kind", "place", "feeder_id")},
+                "path_to_the_substation": path, "first_call_at": first, "device_events_looked_at_from": since,
+                "device_events": evs, "earlier_outages": earlier,
+                "sentence": (f"From {long_time(since)} onward, {_plural(len(evs), 'device event')} on {dev_id} and its path; "
+                             f"{_plural(len(earlier), 'earlier outage')} on {dev_id} in the 90 days before {o['id']}.")}
 
     @reg(app, "get", "/outages/{outage_id}/triages", "list_outage_triages", "List the triages saved on an outage",
          "Read every triage saved on one outage, oldest first, each with its version number, who wrote it and when, its rows "
