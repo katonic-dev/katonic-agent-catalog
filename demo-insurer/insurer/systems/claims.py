@@ -9,6 +9,7 @@ from fastapi import Path, Query
 from pydantic import BaseModel, Field, model_validator
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
+from ..letter_checks import check_letter
 from ..seed_claims import CLAIM_TYPES
 from ..seed_policy import cover_on, long_date
 
@@ -239,10 +240,20 @@ class SettlementDraft(SettlementRequest):
     drafted_by: str = DRAFTED_BY
 
 
+class QuotedClause(ForgivingModel):
+    clause: str = Field(..., min_length=1, description="The number of the clause of the policy wording, for example 2.2.")
+    words: str = Field(..., min_length=1, description="The clause's words exactly as the letter gives them: the wording's own words "
+                                                      "in an English letter, the translation in a letter in another language.")
+
+
 class Letter(ForgivingModel):
     template_id: Literal["TPL-ACK", "TPL-MISSING", "TPL-DECLINE"] = Field(..., description="The letter template used.")
     language: str = Field("English", description="The language the letter is written in.")
     letter_text: str = Field(..., min_length=1, description="The whole letter, as it would be sent.")
+    clauses_quoted: list[QuotedClause] = Field(default_factory=list, description="Each clause of the policy wording the letter "
+                                               "quotes, with its number and its words as the letter gives them. Send an empty list "
+                                               "when the letter quotes no clause: a letter sent with this list is checked against "
+                                               "the records before it is saved.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -788,14 +799,27 @@ def build(ctx: Ctx):
     @reg(app, "post", "/claims/{claim_id}/letters", "save_claim_letter", "Save a letter to the claimant (draft)",
          "Save a letter to the claimant, made from one of the letter templates. This is a draft: stored with who wrote it, a time and "
          "a version number. It sends nothing. Refused with 409 for the decline template when no adjuster's decision to decline is "
-         "recorded on the claim (rule HG-6).")
+         "recorded on the claim (rule HG-6). Sent with clauses_quoted (an empty list where the letter quotes no clause), the letter "
+         "is checked against the claim's records before anything is saved: refused with 409 when a clause quoted is not a clause "
+         "of the policy wording, or a decline letter quotes a clause the decision does not rest on; refused with 422, with a "
+         "sentence for each fault, when the letter does not name the claim, carries a policy number or an id the claim's records "
+         "do not hold, a date or a figure that is in no record of the claim, a clause in words that are not the wording's own "
+         "letter for letter, or a closing paragraph that is not the template's own as the last paragraph before the sign-off. A "
+         "letter in another language is checked for its ids, its dates and figures in digits and its clause numbers.")
     def save_claim_letter(body: Letter, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
         if body.template_id == "TPL-DECLINE" and (c.get("decision") or {}).get("decision") != "declined":
             raise conflict(f"No adjuster's decision to decline is recorded on {claim_id}. Under rule HG-6 a letter that declines a claim "
                            "is written only after that decision is recorded. Nothing was saved.")
-        v = st.add_draft(c, "letter_drafts", {"template_id": body.template_id, "language": body.language,
-                                              "letter_text": body.letter_text}, body.drafted_by)
+        payload = {"template_id": body.template_id, "language": body.language, "letter_text": body.letter_text}
+        if "clauses_quoted" in body.model_fields_set:  # a letter saved without the list is stored exactly as before
+            policy = d()["policies"].get(c["policy_id"]) or {}
+            claim_file = {k: v for k, v in full_claim(c).items() if k not in ("drafts_on_file", "read_on")}
+            quoted = [x.model_dump() for x in body.clauses_quoted]
+            checked = check_letter(claim_file, d()["letter_templates"][body.template_id], d()["letter_templates"],
+                                   d()["wordings"].get(policy.get("wording_id")), body.language, body.letter_text, quoted)
+            payload.update({"clauses_quoted": quoted, "checked_against_the_records": checked})
+        v = st.add_draft(c, "letter_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     # ------------------------------------------------------------ claims: changes, each for a named person

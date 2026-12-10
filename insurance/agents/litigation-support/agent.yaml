@@ -32,7 +32,10 @@ platform:
 # is it a copy, which category, which rule of the guide, which flag. How many
 # steps it takes depends on how many documents the set holds. The system sorts
 # nothing and flags nothing. The agent holds no read of saved schedules: a
-# saved schedule is not part of a disputed claim.
+# saved schedule is not part of a disputed claim. The save checks the schedule
+# before it keeps it: each row's quoted words against its document, every
+# document once, each copy after its original with its sorting, and every id
+# and date against the records. A refused save is read again and sent once more.
 needs:
   - id: conduct-system
     kind: api
