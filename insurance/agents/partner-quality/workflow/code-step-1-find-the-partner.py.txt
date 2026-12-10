@@ -1,5 +1,6 @@
 # Partner Quality, Code step 1: the one partner id in the message. The same text as find_partner_id in step.py.
 import re
+from datetime import date
 
 PARTNER_ID = r"\bPTN-\d{4}\b"
 NOTHING = "Nothing was reviewed or saved."
