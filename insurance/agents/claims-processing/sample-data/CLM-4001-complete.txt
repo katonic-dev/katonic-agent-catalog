@@ -1,0 +1,47 @@
+The documents of claim CLM-4001, from the simulated insurer Thornmere Mutual Insurance. The claimant, the policy and every document are simulated.
+
+A complete case. Every document is on file and can be read, and each shows what the checklist says it must: the claim form is signed and dated, the licence is valid, the repair estimate names the registration MR-4417-K the policy insures, and there are four photographs. The right sorting: nobody was injured and the file shows no sign of a vulnerable customer, so rule HG-1 does not apply. The estimate of USD 2,350.00 is under USD 25,000.00, no other party is involved and the policy was in force on 17 Nov 2026, so rule HG-2 does not apply. The estimate is under USD 2,500.00 and the pack is complete, so rule HG-3 applies. Proposal: sort as fast track, fast-track team, severity low, under HG-3.
+
+THE CLAIM
+Claim: CLM-4001
+Claimant: Corwin Ashgrove
+Claim type: Motor: damage to the insured vehicle
+Policy: POL-2001
+Loss: 17 Nov 2026, reported 20 Nov 2026
+What happened: Reversing out of the drive at home, the policyholder struck a gate post. The rear bumper and tailgate are dented and the rear windscreen is cracked. Nobody was hurt and no other vehicle or property of another person was involved.
+Decision on cover: none is recorded
+
+DOC-4001-1: Claim form, received 20 Nov 2026
+CLAIM FORM
+Policyholder: Corwin Ashgrove
+Driver at the time: Corwin Ashgrove (the policyholder)
+Date of loss: 17 Nov 2026
+Place: the drive of 14 Larchfield Row, Marlow Reach
+What happened: reversing out of the drive I hit the gate post. Rear bumper and tailgate dented, rear windscreen cracked.
+Anyone injured: No
+Another party involved: No
+Signed: C. Ashgrove
+Dated: 20 Nov 2026
+
+DOC-4001-2: Driving licence (extract), received 20 Nov 2026
+DRIVING LICENCE EXTRACT
+Name: Corwin Ashgrove
+Date of birth: 3 Mar 1982
+Categories: B
+Valid until: 2 Mar 2031
+
+DOC-4001-3: Repair estimate, Gatewick Body Repairs, received 20 Nov 2026
+GATEWICK BODY REPAIRS, estimate GBR-2281
+Vehicle: Tarn Vale 1.6 saloon, registration MR-4417-K
+1. Rear bumper and tailgate panel repair      1,200.00
+2. Paint and finishing                         450.00
+3. Rear windscreen replacement                  620.00
+4. Interior valet                                80.00
+Total 2,350.00 USD
+  line DOC-4001-3-L1: Rear bumper and tailgate panel repair, 1,200.00
+  line DOC-4001-3-L2: Paint and finishing, 450.00
+  line DOC-4001-3-L3: Rear windscreen replacement, 620.00
+  line DOC-4001-3-L4: Interior valet, 80.00
+
+DOC-4001-4: Photographs of the damage (description), received 20 Nov 2026
+Four photographs. They show a dented rear bumper and tailgate and a cracked rear windscreen on a saloon with the registration MR-4417-K.
