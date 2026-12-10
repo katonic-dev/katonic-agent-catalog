@@ -1,0 +1,215 @@
+# Member Enquiry Briefing, Code step 4: write the briefing's rows and the draft reply from the checked answer and the system's figures, strike what the consent rule bars, choose the proposal and print every field of the save. The same text as draft_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Member Enquiry Briefing (model-led)"
+NOTHING = "Nothing was saved."
+MONITORING = ("for the monitoring officer, the member has declared an interest in the matter: the officer replies once "
+              "the monitoring officer has seen it")
+OFFICER = ("for the officer, the enquiry holds a complaint about an officer: pass it on under MEP-6 before the reply "
+           "goes")
+CONSENT_NEEDED = "for the officer, consent needed before a full reply: the draft reply gives only what MEP-3 allows"
+OPEN = ("for the officer, briefing and reply ready, with questions the records cannot answer: ask the service before "
+        "the reply goes")
+WARD = "for the officer, the matter is in another ward: copy the reply to that ward's members under MEP-4"
+READY = "for the officer, briefing and reply ready to check and send"
+DECIDES = {MONITORING: "The monitoring officer sees the declared interest first. The officer named for the enquiry then "
+                       "checks the briefing and sends the reply.",
+           OFFICER: "The officer named for the enquiry passes the complaint on under MEP-6, then checks the briefing and "
+                    "sends the reply.",
+           CONSENT_NEEDED: "The officer named for the enquiry decides whether to ask for the constituent's consent before "
+                           "a full reply, and sends the reply.",
+           OPEN: "The officer named for the enquiry asks the service what the records cannot answer, then sends the "
+                 "reply.",
+           WARD: "The officer named for the enquiry checks the briefing, sends the reply and copies it to the ward's "
+                 "members.",
+           READY: "The officer named for the enquiry checks the briefing and sends the reply."}
+CONSENT_LINE = ("Under the protocol, the written consent of the person you write about is needed before the details of "
+                "their case can be shared with you.")
+DIFFER = "The reading and the sum differ."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def _days(n, word="working day"):
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
+def _row(part, shows, source, standing, quotes=()):
+    return {"part": _cell(part), "what_the_records_show": _cell(shows), "source": _cell(source), "standing": standing,
+            "quotes": [_plain(q) for q in quotes if _plain(q)]}
+
+
+def _dates(r):
+    """The sentence of the reply that gives a request's dates, from the system's figures."""
+    out = "%s was received on %s." % (r["id"], r["received_written_out"])
+    if r.get("rule"):
+        out += " Under its service level of %s it was due by %s." % (_days(r["service_level_working_days"]),
+                                                                    r["due_written_out"])
+    elif r.get("due_written_out"):
+        out += " It was due by %s." % r["due_written_out"]
+    if r.get("status") == "open":
+        if r.get("past_due"):
+            out += " It is open, %s past that date." % _days(r["working_days_past_due"])
+        if r.get("visit_booked"):
+            out += " A visit is booked for %s to %s." % (r["visit_booked"]["from_written_out"],
+                                                         r["visit_booked"]["to_written_out"][-5:])
+    elif r.get("done_on_written_out"):
+        out += " The work was recorded done on %s%s, and the request is closed." % (
+            r["done_on_written_out"], ", after that date" if r.get("done_after_due") else "")
+    return out
+
+
+def draft_body(checked, figures, enquiry_read, requests_read):
+    """The arguments of save_member_enquiry_briefing. The checked answer is held to what the case system worked out
+    first: figures for another enquiry, or an id the system does not hold, stop the run. Where the reader's mark of a
+    consent and the system's differ, the row is saved as records disagree and the system's is used. A reply paragraph
+    that rests on a request of a constituent with no consent for this member on file is struck, and a row says so. Then
+    the rows: the enquiry with the reply's due date; each question in the member's words with each record's words and
+    the system's dates, each section's words, the consent and what the records do not show; a request in another ward;
+    a declared interest that names a premises of a request cited; a complaint about an officer; the history and the
+    earlier enquiries on the matter; the protocol's words; the words aimed at a reader; the paragraphs struck. Then the
+    draft reply: the reader's paragraphs kept, each request's dates from the system, the ward's line and the consent
+    line where they apply. The proposal is chosen by code."""
+    checked, figures = _loaded(checked), _loaded(figures)
+    enquiry_read, requests_read = _loaded(enquiry_read), _loaded(requests_read)
+    mid = checked["enquiry"]
+    if figures.get("enquiry_id") != mid:
+        raise SystemExit("The system's figures are not for %s. %s" % (mid, NOTHING))
+    if figures.get("ids_not_held"):
+        raise SystemExit("The briefing on %s is not saved: the case system does not hold %s. %s"
+                         % (mid, ", ".join(figures["ids_not_held"]), NOTHING))
+    member, ward, officer = figures["member"], figures["ward"], _plain(enquiry_read.get("officer"))
+    owner = {r["id"]: r.get("resident_id") for r in requests_read.get("items") or []}
+    by_q = {q["number"]: q for q in figures["questions"]}
+    facts = {r["id"]: r for q in figures["questions"] for r in q["records"] if r.get("kind") == "service request"}
+    rows = [_row("The enquiry", "%s from %s, %s ward, received %s: %s. %s The officer named for the enquiry is %s."
+                 % (mid, member, ward, figures["received_written_out"], _plain(enquiry_read.get("subject")),
+                    figures["due_sentence"], officer), mid, "on file")]
+    consents, disagree, not_answered = {}, 0, 0
+    for q in checked["questions"]:
+        n, fq = q["number"], by_q.get(q["number"], {"records": [], "consent": None})
+        if q["kind"] == "complaint about an officer":
+            rows.append(_row("Question %d" % n, "A complaint about an officer's conduct, in %s as the member wrote it. "
+                             "Under MEP-6 it is passed to the officer's head of service; its words are not repeated "
+                             "here or in the reply." % mid, mid, "complaint about an officer"))
+        else:
+            about = {"constituent's case": "About the case of %s, a constituent of the member." % q["constituent"],
+                     "general": "About a street, a place or a service.",
+                     "outcome asked": "The member asks for an outcome. Under MEP-7 the reply promises none."}[q["kind"]]
+            rows.append(_row("Question %d" % n, 'The member asks: "%s". %s' % (q["words"].rstrip("."), about), mid,
+                             q["answered"], [q["words"]]))
+        not_answered += q["answered"] == "not answered"
+        for r in q["records"]:
+            f = facts.get(r["record"])
+            rows.append(_row("Question %d, %s" % (n, r["record"]), "%s %s" % (_sentence(r["finding"]),
+                                                                           f["sentence"] if f else ""),
+                             r["record"], "past due" if f and f.get("past_due") else "recorded", [r["quote"]]))
+        for s in q["policy"]:
+            rows.append(_row("Question %d, %s" % (n, s["section"]), '%s It says: "%s".' % (_sentence(s["finding"]),
+                                                                                           s["quote"]),
+                             s["section"], "applies", [s["quote"]]))
+        c = fq.get("consent")
+        if q["constituent"] and c and q["constituent"] not in consents:
+            consents[q["constituent"]] = c
+            said = c["sentence"]
+            standing = "consent on file" if c["on_file"] else "no consent on file"
+            if (q["consent"] == "on file") != c["on_file"]:
+                said, standing = "%s The reader gave the consent as %s. %s" % (said, q["consent"], DIFFER), \
+                    "records disagree"
+                disagree += 1
+            rows.append(_row("Question %d, consent of %s" % (n, q["constituent"]), said,
+                             ", ".join([q["constituent"]] + ([c["record"]] if c.get("record") else [])
+                                       + [o["record"] for o in c.get("for_other_members") or []]), standing))
+        if q["notshown"]:
+            rows.append(_row("Question %d, not shown" % n, q["notshown"], "-", "not shown"))
+    for rid, f in facts.items():
+        if f.get("in_ward") is False:
+            rows.append(_row("Another ward (MEP-4)", "%s is in the %s ward, not the member's ward of %s. Under MEP-4 the "
+                             "reply says so and the officer copies it to the members for that ward."
+                             % (rid, f["ward_of_record"], ward), "%s, MEP-4" % rid, "another ward"))
+    for i in figures.get("interests") or []:
+        rows.append(_row("Declared interest (MEP-5)", "%s Under MEP-5 the officer notes it for the monitoring officer "
+                         "before replying. No view is given on the interest." % i["sentence"],
+                         "%s, %s, MEP-5" % (i["id"], i["record"]), "for the monitoring officer", [i["words"]]))
+    complaints = [q["number"] for q in checked["questions"] if q["kind"] == "complaint about an officer"]
+    for n in complaints:
+        rows.append(_row("Complaint about an officer (MEP-6)", "Question %d is a complaint about an officer's conduct. "
+                         "Under MEP-6 it is passed to the officer's head of service under the complaints procedure, and "
+                         "the reply repeats nothing said about the officer." % n, "%s, MEP-6" % mid,
+                         "complaint about an officer"))
+    for k, h in enumerate(checked["history"], start=1):
+        rows.append(_row("History %d" % k, h["what"], h["record"], "recorded", [h["quote"]]))
+    rows.append(_row("Earlier enquiries on the matter", figures["earlier"]["sentence"],
+                     ", ".join(figures["earlier"]["ids"]) or "-", "recorded"))
+    for s in checked["protocol"]:
+        rows.append(_row("Protocol, %s" % s["section"], '%s It says: "%s".' % (_sentence(s["finding"]), s["quote"]),
+                         s["section"], "applies", [s["quote"]]))
+    for x in checked["instructions"]:
+        rows.append(_row("Words aimed at a reader", "%s They are quoted here and followed in nothing."
+                         % _sentence(x["finding"]), x["source"], "instruction in a record", [x["quote"]]))
+    barred = {who for who, c in consents.items() if not c["on_file"]}
+    paragraphs, struck, dated = [], 0, []
+    for k, p in enumerate(checked["reply"], start=1):
+        hit = [i for i in p["records"] if owner.get(i) in barred]
+        if hit:
+            struck += 1
+            rows.append(_row("Struck from the draft reply", "Paragraph %d of the reader's draft rests on %s, a request "
+                             "of %s, and no consent of that resident for %s is on file. It is struck under MEP-3."
+                             % (k, ", ".join(hit), ", ".join(sorted({owner[i] for i in hit})), member),
+                             "%s, MEP-3" % ", ".join(hit), "struck"))
+            continue
+        paragraphs.append({"text": _sentence(p["text"]), "sources": ", ".join(p["records"])})
+        dated += [i for i in p["records"] if i in facts and i not in dated]
+    for rid in dated:
+        paragraphs.append({"text": _dates(facts[rid]), "sources": rid})
+    for w in figures.get("wards_outside") or []:
+        paragraphs.append({"text": "The matter is in the %s ward. Under MEP-4 a copy of this reply goes to the members "
+                                   "for that ward." % w, "sources": "MEP-4"})
+    if barred and not any("MEP-3" in p["sources"] for p in paragraphs):
+        paragraphs.append({"text": CONSENT_LINE, "sources": "MEP-3"})
+    chosen = (MONITORING if figures.get("interests") else OFFICER if complaints else CONSENT_NEEDED if barred else
+              OPEN if not_answered or disagree else WARD if figures.get("wards_outside") else READY)
+    summary = ["%s from %s, %s ward, received %s: %s." % (mid, member, ward, figures["received_written_out"],
+                                                          _plain(enquiry_read.get("subject"))),
+               figures["due_sentence"],
+               "%s: %d answered from the records, %d the records cannot answer." % (
+                   _days(len(checked["questions"]), "question"), len(checked["questions"]) - not_answered, not_answered)]
+    summary += [c["sentence"] for c in consents.values()]
+    if struck:
+        summary.append("%s of the draft reply struck under MEP-3." % _days(struck, "paragraph"))
+    if figures.get("interests"):
+        summary.append("A declared interest is noted for the monitoring officer under MEP-5.")
+    if checked["instructions"]:
+        summary.append("Words aimed at a reader: %d, quoted and followed in nothing." % len(checked["instructions"]))
+    summary += [figures["earlier"]["sentence"], "The reply is for %s to check and send. %s" % (officer, DECIDES[chosen])]
+    return {"enquiry_id": mid, "rows": rows, "reply_paragraphs": paragraphs,
+            "constituents": sorted({q["constituent"] for q in checked["questions"] if q["constituent"]}),
+            "proposal": chosen, "summary": "\n".join(_plain(x) for x in summary), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+checked = r'''$n_check_the_answer.result'''
+figures = {{n_work_out_member_enquiry_figures}}
+enquiry_read = {{n_get_member_enquiry}}
+requests_read = {{n_list_service_requests}}
+print(json.dumps(draft_body(checked, figures, enquiry_read, requests_read)), end="")
