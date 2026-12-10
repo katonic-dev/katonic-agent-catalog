@@ -113,6 +113,9 @@ CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4705", "AGD-4706"
 # Licensed Premises Complaint Review
 CASES += ["PLN-5901", "PLN-5902", "PLN-5903", "PLN-5904", "PLN-5999"]
 
+# Grant Claim and Expense Check
+CASES += ["GCL-85%02d" % n for n in range(1, 12)] + ["GCL-8599", "GCE-8483", "GCE-8484"]
+
 # The area files whose systems are built: every case id each one names must be on the page.
 BUILT_AREAS: list[str] = ["01-permits-and-licensing.md", "02-citizen-services.md", "03-grants-and-procurement.md"]
 
