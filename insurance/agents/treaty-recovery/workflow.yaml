@@ -10,13 +10,14 @@ built_from: workflow/        # the steps, the code and the agent steps: workflow
 summary: A run reads the paid claims of the period with the system's working, has their words read for the claims that are one event under the treaty, has the system work out the recoveries with those events, saves the recovery list as a draft, and returns it for the reinsurance accountant.
 trigger:
   kind: clock
-  also_by_hand: true         # staff start it from Work Room, Automations; the message is always the same
+  also_by_hand: true         # staff start it from Work Room, Automations, with the form
   event: null
   schedule:
-    in_words: "On the first working day of each month, once, for the paid claims of the period that has ended. The start carries nothing: the reinsurance system gives the period."
+    in_words: "On the first working day of each month, once, for the paid claims of the period that has ended. Each start carries the request of the form, word for word: the reinsurance system gives the period."
     cron: "0 6 1 * *"
-form: []                     # the start carries nothing: the message is always the same
-message: "List the recoveries to raise on the paid claims of the period."   # what the Request step receives: the plain message the tests send
+form:
+  - {id: request, label: Request, kind: text, required: true, example: "List the recoveries to raise on the paid claims of the period."}
+message: "{{request}}"   # what the Request step receives: the plain message the tests send. The clock sends the example, word for word
 steps: []                    # no change waits for a person: the only save is a draft. Raising a recovery is the accountant's, and no step reaches it
 result: workflow             # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
 checks_on_a_cluster:

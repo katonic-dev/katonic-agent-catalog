@@ -16,7 +16,11 @@ nodes:
   title: Request
   kind: in
   config:
-    inputs: []
+    inputs:
+    - id: request
+      type: text
+      label: Request, for example List the recoveries to raise on the paid claims of the period.
+      required: true
   position:
     x: 120
     y: 240
