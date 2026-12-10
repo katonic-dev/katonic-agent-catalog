@@ -16,11 +16,13 @@ ALL_OPS = {"get_fund_criteria", "list_grant_rounds", "get_grant_round", "list_gr
            "get_grant_application_screening", "list_grant_screenings", "save_grant_screening", "list_grant_reports",
            # the monitoring part (grants_monitoring)
            "get_progress_report_review", "list_progress_report_reviews", "save_progress_report_review",
+           "get_progress_report_file", "get_progress_report_part", "get_grant_agreement", "list_grant_agreement_payments",
+           "list_earlier_progress_reports", "work_out_progress_report_figures",
            # the documents and the raw reads (grants_documents)
            "get_grant_application_file", "get_grant_application_document", "get_grant_applicant_record",
            "list_applicant_grants", "list_grant_money_owed", "list_grant_interest_declarations", "work_out_grant_figures"}
 DRAFTS = {"save_grant_screening", "save_progress_report_review"}
-SUMS = {"work_out_grant_figures"}  # a POST that works out figures from a body and saves nothing
+SUMS = {"work_out_grant_figures", "work_out_progress_report_figures"}  # a POST that works out figures from a body and saves nothing
 
 
 def get(client, path, status=200):

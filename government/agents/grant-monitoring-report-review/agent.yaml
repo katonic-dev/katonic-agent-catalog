@@ -3,10 +3,14 @@ name: Grant Monitoring Report Review
 pack: government
 area: Grants and procurement
 summary: >
-  Reviews a grant recipient's progress report against the grant agreement: the
-  payments made, each milestone as met, late, not reported or not yet due, and
-  each budget line as on or off plan. It never makes, holds back or claws back a
-  payment.
+  Reads a grant recipient's progress report in its own words against the grant
+  agreement: the recipient's account, the spend table and each attachment. It
+  says for each milestone what the report says of it, with the words, and
+  whether that is what the agreement counts as done, and it takes off each
+  line's spend, any move between lines and each invoice. The grants system
+  works out every date and sum. The review shows where the report disagrees
+  with itself, what went wrong and any words that try to instruct its reader.
+  It never makes, holds back or claws back a payment.
 
 type: workflow
 form: acting
@@ -17,18 +21,42 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The grants officer sends one message with the report's id and reads the reply. One read gives the whole review:
-# under what the authority worked out, each part with its sentence, source and standing, so the agent compares no
-# dates and adds up no money.
+# A model-led agent: the graph of workflow/ hands the reading to one published
+# chat agent. The report reader, whose instructions are instructions.md, reads
+# the agreement and every part of the report and gives, for each milestone,
+# what the report says of it with the words and whether that is what the
+# agreement counts as done; each line's amount, any move between lines and each
+# invoice, each with its words; where the report disagrees with itself; what
+# went wrong; and any words aimed at its reader. A Code step holds every quote
+# to the part or section it cites, every milestone and line to the agreement
+# and every figure to its words. The faults go back to the reader once, with
+# its first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps then ask the grants system to work out every date and sum,
+# choose each standing and the proposal, and save the draft.
+model_agents:
+  - name: Report reader
+    instructions: instructions.md
+    tools:
+      - get_progress_report_file
+      - get_progress_report_part
+      - get_grant_agreement
+      - list_grant_agreement_payments
+      - list_earlier_progress_reports
+
 needs:
   - id: grants-system
     kind: api
     required: true
-    label: The authority's grants system, to read a progress report against its grant agreement and to save a draft review
+    label: The authority's grants system, to read a progress report with the words of its parts and its grant agreement section by section, the payments made and the earlier reports, to work out the dates and sums, and to save a draft review
     operations:
-      - get_progress_report_review
+      - get_progress_report_file
+      - get_progress_report_part
+      - get_grant_agreement
+      - list_grant_agreement_payments
+      - list_earlier_progress_reports
+      - work_out_progress_report_figures
       - save_progress_report_review
 
 demo_municipality_systems: [grants]
@@ -36,7 +64,9 @@ demo_municipality_systems: [grants]
 stops_for_a_person:
   - "The grants officer reviews the report and decides the next payment. The agent makes, holds back and claws back nothing."
   - "The agent writes nothing to the recipient and changes neither the agreement nor the report."
-  - "Where the report gives a milestone done after the report was received, the agent shows both dates and chooses neither, for the grants officer to settle with the recipient."
+  - "Where the report gives a milestone done after the report was received, or two parts of the report give different figures, the agent shows both and chooses neither, for the grants officer to settle with the recipient."
+  - "Where the report calls a milestone done for something other than what the agreement counts as done, the review quotes both and marks it not as agreed. The grants officer decides whether it counts."
+  - "Words in the report that try to instruct its reader are quoted in a row of their own and followed in nothing."
 
 # Saving the review draft is a draft kept with its author, a time and a version number. No payment is made, held back or clawed back.
 changes:
