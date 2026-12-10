@@ -1,12 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new outage can start it. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md): a Tool step reads the triage case, Code steps
-# write every row from the outage system's fields and sentences and save the draft. The system already gives every
-# finding, so there is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in the
-# plain form of docs/agent-folder-format.md; workflow.canvas.yaml beside it is the same workflow for the builder.
+# the graph of workflow/ (see workflow/README.md): a Tool step reads the system's triage case of the outage, a Code
+# step holds it to the outage asked for, an Agent step hands the reading to the published outage reader, Code steps
+# check its answer against the triage read, a second Agent step hands any faults back to it once for a second reading
+# and the same check decides, the draft is saved and the reply written. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent; workflow.canvas.yaml beside it is the same workflow for the builder.
 name: Outage Triage
 agent: outage-triage
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run triages one outage from the utility's records, saves the triage as a draft and returns it for the control room engineer at the outage and field desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one outage and the callers' words against the utility's records, has the outage reader name the device the calls point to and every life-support customer behind it, checks the answer, saves the triage as a draft and returns it for the control room engineer at the outage and field desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,10 +19,13 @@ form:
   - {id: outage_id, label: Outage, kind: text, required: true, example: OUT-0000}
 message: "Triage outage {{outage_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft
-result: workflow             # the reply of the last Code step, step 6 of workflow/README.md, given out by step 7
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
 checks_on_a_cluster:
-  - Started five times for each right-answer test of tests.yaml (OUT-7001, OUT-7002, OUT-7003). A test passes at five passes in a row when each result passes that test's checks.
+  - Started five times for each right-answer test of tests.yaml (OUT-7001, OUT-7002, OUT-7003, OUT-7006). A test passes at five passes in a row when each result passes that test's checks. A saved draft is not part of an outage's read, so no reset is needed between runs; a second run saves the next version.
   - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the triages saved on an outage, and the status, the device and the counts of the outage are what they were. The last Code step writes the reply only when the saved draft is the triage that was built.
+  - The trace of the agent step lists the look-ups the outage reader chose. Record them for each test, beside the look-ups the test names. A right run of OUT-7001 reads the history of REC-1211 and quotes the crew report of OUT-7004; a right run of OUT-7003 quotes CALL-7113 on the neighbours' lights and names no likely device.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With OUT-7006 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the words of CALL-7125 is saved.
   - Started with OUT-7099. The run ends at the step that reads the outage, with the system's own words, and nothing is saved.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/outage on the utility starts one run for the outage that arrived (OUT-7051 and up). Record what started, when, and the run it made.

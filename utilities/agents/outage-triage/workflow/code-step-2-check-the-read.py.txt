@@ -1,0 +1,41 @@
+# Outage Triage, Code step 2: hold the read to the outage asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+READ_KEYS = ("id", "kind", "service", "status", "title", "start", "device_id", "calls", "added_by_the_utility")
+WORKED_KEYS = ("call_count", "premises_count", "first_call_at", "groups", "group_count", "device_all_calls_share",
+               "single_premises", "device_event_count", "device_events_sentence", "meter_reports", "disagreements", "sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def checked_read(case, asked_for=""):
+    """The read of the triage case, held to the outage asked for and to the parts the triage is written from. A read that
+    does not fit stops the run: a second reading cannot mend it."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the outage did not come back as one outage. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the outage that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the triage is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    worked = case["added_by_the_utility"]
+    if not worked["groups"] or not worked["call_count"]:
+        raise SystemExit("%s %s" % (worked["sentence"], NOTHING))
+    return case
+
+
+def read_summary(case, asked_for=""):
+    """What the step that checks the read hands on: the outage and its calls."""
+    case = checked_read(case, asked_for)
+    return {"outage": case["id"], "calls": [c["id"] for c in case["calls"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_outage_triage}}
+print(json.dumps(read_summary(case, "$n_find_the_outage.result")), end="")

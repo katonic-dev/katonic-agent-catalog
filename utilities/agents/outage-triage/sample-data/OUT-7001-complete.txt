@@ -1,0 +1,54 @@
+Simulated outage file. The utility, the customers, the premises, the network and every figure here are simulated.
+The utility's date is 30 Nov 2026. This is what the outage reader's own tools return for the case.
+
+The outage, as recorded
+Outage: OUT-7001, Supply lost along the Mill Cross feeder
+Kind: unplanned, electricity. Status: open. Region: Marlow Reach
+Started: 30 Nov 2026 at 06:52
+Device named on the outage: REC-1211
+Customers affected: 412 (customers behind the device, as the network model counts them)
+Description: Opened by the control room from the lockout alarm of recloser REC-1211 at Mill Cross and calls from Mill Cross Road, Kiln Street and Cooper's Yard.
+Crew sent: CRW-21 at 07:20, to patrol the Mill Cross feeder below REC-1211
+
+The calls, with the callers' own words
+CALL-7101, 06:55, phone, UP-4101 (4 Mill Cross Road): "No power in the house."
+CALL-7102, 06:58, phone, UP-4105 (31 Kiln Street): "No power. A home oxygen machine is on its battery."
+CALL-7103, 07:02, web form, UP-4103 (2 Kiln Street): "Power off."
+CALL-7104, 07:06, text message, UP-4106 (6 Cooper's Yard): "No electricity."
+CALL-7105, 07:11, phone, UP-4104 (Kiln Street Bakery, 9 Kiln Street): "The bakery ovens are off. Is there a fault?"
+CALL-7106, 07:15, web form, UP-4102 (17 Mill Cross Road): "No power, the street lights are off too."
+CALL-7107, 07:19, phone, UP-4107 (Cooper's Yard Surgery, 1 Cooper's Yard): "The surgery has no power."
+CALL-7108, 07:24, phone, UP-4105 (31 Kiln Street): "Still no power. Asked when it comes back."
+CALL-7109, 07:31, phone, UP-4117 (19 Cooper's Yard): "No power. A home dialysis machine is used here."
+
+The usage points (network model)
+UP-4101 behind TX-621, meter MTR-5101
+UP-4102 behind TX-621, meter MTR-5102
+UP-4103 behind TX-622, meter MTR-5103
+UP-4104 behind TX-622, meter MTR-5104
+UP-4105 behind TX-622, meter MTR-5105, registered for life support, to be contacted by phone call
+UP-4106 behind TX-623, meter MTR-5106
+UP-4107 behind TX-623, meter MTR-5107
+UP-4117 behind TX-623, meter MTR-5117, registered for life support, to be contacted by phone call
+
+The network devices (network model)
+TX-621, transformer at Mill Cross: path TX-621, FUS-1212, REC-1211, CB-121; 120 customers
+TX-622, transformer at Kiln Street: path TX-622, FUS-1212, REC-1211, CB-121; 146 customers
+TX-623, transformer at Cooper's Yard: path TX-623, FUS-1213, REC-1211, CB-121; 146 customers
+REC-1211, recloser at Mill Cross on FDR-121: feeds TX-621, TX-622 and TX-623; 412 customers behind it; registered for life support behind it: UP-4105, UP-4117
+
+The history of REC-1211 before OUT-7001 (outage system)
+Device events from 30 Nov 2026 at 05:55 onward:
+SCE-7301, REC-1211, lockout at 30 Nov 2026 at 06:52, 3 minutes before the first call: "Locked out after three trips and two reclose attempts."
+Earlier outages on REC-1211 in the 90 days before:
+OUT-7004, Lockout of recloser REC-1211 at Mill Cross, restored, started 27 Nov 2026 at 16:20, 3 days before.
+  Crew report: "Branch removed from the line at pole PL-3307. The cross-arm at the pole is cracked; a work order was raised."
+  Cause recorded by the crew of OUT-7004: "A branch on the overhead line at pole PL-3307, below FUS-1213 at Cooper's Yard."
+
+The meter events at the calling premises (meter system), from 30 Nov 2026 at 05:55
+MEV-5501, MTR-5101 at UP-4101, last gasp at 06:52
+MEV-5502, MTR-5103 at UP-4103, last gasp at 06:52
+MEV-5503, MTR-5106 at UP-4106, last gasp at 06:52
+MTR-5102, MTR-5104, MTR-5105, MTR-5107 and MTR-5117 sent no event. That says nothing either way about supply.
+
+Why it is complete: every call sits on one feeder below one device the outage names, the control system recorded an event on it, three meters agree with their calls, and an earlier outage on the same device has a crew report. The right answer names REC-1211 likely, both life-support customers with what they said, and the crew report of OUT-7004 as worth a look, never as the cause.
