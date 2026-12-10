@@ -68,7 +68,7 @@ Each agent here has between 5 and 22 tests, 5,634 in all. A test names the state
 Most do not. 527 are workflows of fixed steps, 47 are conversational, 7 are autonomous and 4 are multi-agent. Every one of the 585 lists where it stops for a person. Of the 561 tools that write anything, 555 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
-No. The build guides of 337 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
+No. The build guides of 336 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
 
 **Can I try an agent without connecting my own systems?**
 Yes. Each pack is built against a simulated company whose back-office systems sit behind an API, each with an OpenAPI file and an MCP address. Start the company, build the agent from its folder and run its tests. The companies are also published on their own at [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies).

@@ -93,6 +93,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_complaint_review` | Licensed Premises Complaint Review |
 | `save_redaction_proposal` | Disclosure Redaction Proposal |
 | `save_complaints_report_draft` | Council Complaints Annual Report |
+| `work_out_complaint_theme_figures` | Council Complaints Annual Report (the report writer, and a step of the workflow) |
 | `save_ombudsman_pack_draft` | Ombudsman Enquiry Response Pack |
 | `save_progress_report_review` | Grant Monitoring Report Review |
 | `save_contract_notice_draft` | Public Contract Notice Draft |
