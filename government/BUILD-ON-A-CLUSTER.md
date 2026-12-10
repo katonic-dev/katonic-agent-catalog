@@ -77,6 +77,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `read_record_texts` | Information Request Review (a step of the workflow) |
 | `work_out_information_figures` | Information Request Review (the request reader, and a step of the workflow) |
 | `check_answer_passages` | Policy and Rulings Assistant (a look-up sent as a POST, which reads only) |
+| `save_request_draft` | Service and Policy Q&A |
+| `check_request_answer` | Service and Policy Q&A (a look-up sent as a POST, which reads only) |
 | `save_review_file_summary` | Case File Summary |
 | `work_out_review_figures` | Case File Summary (the file reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
@@ -121,7 +123,7 @@ The pack has two chat agents, Service and Policy Q&A and the Policy and Rulings 
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
-| [Service and Policy Q&A](agents/service-and-policy-qa/) | balanced | cases | `search_service_guide`, `get_guide_section` | 12 |
+| [Service and Policy Q&A](agents/service-and-policy-qa/) | reasoning | cases | `search_service_guide`, `get_guide_section`, `list_signed_in_requests`, `get_signed_in_request`, `list_new_request_needs`, `check_request_answer`, `save_request_draft` | 22 |
 | [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
 
 The `needs` block of each agent's `agent.yaml` is the truth for the operations; this table repeats it.
@@ -135,7 +137,7 @@ A saved draft is not part of a record's read, so a second run does not see the f
 
 ### Both are also tried with documents
 
-After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two reads. Do the same for the Policy and Rulings Assistant with the documents of [library/policy-and-rulings](library/policy-and-rulings/README.md) and without its four reads; it keeps `check_answer_passages`, the check that holds each quote to its source and its day. Make sure the tester is in each source's access group.
+After Service and Policy Q&A passes with the sections read as numbered records, run the same tests once more as an unpublished draft with the documents of [library/service-guide](library/service-guide/README.md) in a knowledge source and without the two guide reads; it keeps `check_request_answer` and the four other operations of the resident portal. Do the same for the Policy and Rulings Assistant with the documents of [library/policy-and-rulings](library/policy-and-rulings/README.md) and without its four reads; it keeps `check_answer_passages`, the check that holds each quote to its source and its day. Make sure the tester is in each source's access group.
 
 ## Step 5: the 31 workflows
 
