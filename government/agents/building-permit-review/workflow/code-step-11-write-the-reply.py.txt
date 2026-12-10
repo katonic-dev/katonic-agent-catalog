@@ -1,0 +1,312 @@
+# Building Permit Review, Code step 11: write the reply once the system says the draft was saved. The same text as checked_file and final_summary and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+AUTHOR = "Building Permit Review (model-led)"
+NOTHING = "Nothing was prepared or saved."
+HEADING = "Draft building permit review. For the building control officer. Not issued."
+ALL_MET = "for the building control officer to decide, every rule met"
+NOT_MET = "back to the applicant, the drawings do not meet the rules"
+DISAGREE = "for the building control officer, the records disagree"
+SILENT = "for the building control officer, the rules do not cover it"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+DECIDING = re.compile(r"\b(?:grant\w*|refus\w*|approv\w*|reject\w*|recommend\w*|should|ought|advis\w*|suggest\w*"
+                      r"|propos\w*|issu\w*|uphold\w*|upheld|dismiss\w*|accept\w*)\b", re.I)
+FILE_KEYS = ("id", "status", "submitted_written_out", "applicant_id", "applicant_name", "work_described", "work_kind",
+             "premises_id", "premises_address", "site_described", "adjoining_premises_named_by_the_applicant",
+             "form_figures", "floor_areas", "dwellings", "figures_to_find", "sheets", "documents", "objections")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its sheets, documents and objections, held to the application
+    asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the building permit application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    texts = file["sheets"] + file["documents"] + file["objections"]
+    if not file["sheets"] or any(not x.get("text") for x in texts):
+        raise SystemExit("The read of %s does not give the words of every sheet, document and objection: read it with the "
+                         "words. %s" % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _premises(figures):
+    return figures.get("premises") or None
+
+
+def _site(file):
+    return file["site_described"] or file["id"]
+
+
+def _handed(handed):
+    handed = _loaded(handed)
+    if not isinstance(handed, dict) or not handed.get("message"):
+        raise SystemExit("The findings were not handed on to the review writer. %s" % NOTHING)
+    return handed
+
+
+def summary_faults(file, handed, answer):
+    """The writer's answer held to the findings it was handed: the application is the one read; five to ten
+    sentences; every sentence rests on at least one id it was handed; no sentence decides, proposes or weighs; every
+    figure and date in a sentence stands in what it was handed. Gives the sentences, or None, and the list of faults."""
+    file, handed = _loaded(file), _handed(handed)
+    try:
+        answer = parse_answer(answer, "The summary of the review")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    given = json.loads(handed["message"].split("\n", 1)[1])
+    ids = {r["id"] for r in given["rows"]} | {r["id"].split()[0] for r in given["rows"]} | {m["id"] for m in given["matters"]}
+    ids |= {f["id"] for f in given["figures"]} | {m["objection"] for m in given["matters"]} | {file["id"]}
+    ids |= {s for r in given["rows"] for s in r["sources"]}
+    known = figures_in(handed["message"])
+    faults, out = [], []
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the summary is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given_sentences = answer.get("sentences") if isinstance(answer.get("sentences"), list) else []
+    if not 5 <= len(given_sentences) <= 10:
+        faults.append("the summary gives %d sentences, not five to ten" % len(given_sentences))
+    for n, item in enumerate(given_sentences, start=1):
+        item = item if isinstance(item, dict) else {}
+        text = _plain(item.get("sentence"))
+        rests = [_bare(x).upper() if not _bare(x).upper().startswith("BR-8 ") else _bare(x)[:4].upper() + _bare(x)[4:].lower()
+                 for x in item.get("rests") or [] if _bare(x)] if isinstance(item.get("rests"), list) else []
+        if not text:
+            faults.append("sentence %d is empty" % n)
+            continue
+        if not rests:
+            faults.append("sentence %d rests on no id" % n)
+        stray = [x for x in rests if x not in ids]
+        if stray:
+            faults.append("sentence %d rests on %s, which is not among the findings" % (n, ", ".join(stray)))
+        said = DECIDING.findall(text)
+        if said:
+            faults.append("sentence %d says %s: the summary decides, proposes and weighs nothing" % (n, said[0].lower()))
+        d, m = figures_in(text)
+        if d - known[0] or m - known[1]:
+            faults.append("sentence %d gives %s, found in none of the findings" % (
+                n, ", ".join(sorted(_written(x) for x in d - known[0]) + sorted("%g" % x for x in m - known[1]))))
+        out.append({"sentence": _sentence(text), "rests_on": list(dict.fromkeys(rests))})
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"application_id": file["id"], "sentences": out}, []
+
+
+def check_summary(file, handed, answer, again=False):
+    """The writer's answer held to the findings, strictly. Any fault stops the run before anything is saved."""
+    file = _loaded(file)
+    found, faults = summary_faults(file, handed, answer)
+    if faults:
+        raise SystemExit("The summary of the review of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return found
+
+
+def final_summary(file, handed, first, second):
+    """The checked sentences of the first answer where it has no fault, else the second's. A fault of the second stops
+    the run."""
+    found, faults = summary_faults(file, handed, first)
+    if not faults:
+        return found
+    return check_summary(file, handed, second, again=True)
+
+
+def proposal(rows):
+    """The first of the four proposals that holds. A row marked does not apply changes none."""
+    marks = [r["mark"] for r in rows]
+    for mark, said in (("rules silent", SILENT), ("disagree", DISAGREE), ("not met", NOT_MET)):
+        if mark in marks:
+            return said
+    return ALL_MET
+
+
+def case_lines(file, figures):
+    """The application in two lines, from the read and the system's sums: written by code, before the writer's
+    sentences."""
+    prem = _premises(_loaded(figures))
+    first = "%s from %s %s: %s, %s, submitted %s; %s." % (
+        file["id"], file["applicant_id"], file["applicant_name"] or "", _plain(file["work_described"]).rstrip("."),
+        file["work_kind"], file["submitted_written_out"], file["status"])
+    where = ("Premises %s, %s: %s, %s." % (prem["id"], file["premises_address"], prem["zone"],
+                                          "in the heritage area" if prem["heritage_area"] else "not in the heritage area")
+             if prem else "The registry holds no premises for %s." % _site(file))
+    return [_plain(first), _plain(where)]
+
+
+def summary_lines(file, figures, summary):
+    """The summary: the application by code, then each sentence of the writer with the ids it rests on."""
+    return case_lines(file, figures) + ["%s [%s]" % (s["sentence"], ", ".join(s["rests_on"])) for s in summary["sentences"]]
+
+
+def save_body(file, checked, finding, handed, summary, figures):
+    """The arguments of save_building_permit_review: the application's id, which the tool puts in the path, then each
+    field of the body by itself. A row's quotes and a matter's words of the drawings are sent only where there are any.
+    The summary sentences, the matters and the questions are always sent, and the system keeps each only where it holds
+    any."""
+    file, finding, handed = _loaded(file), _loaded(finding), _handed(handed)
+    rows = []
+    for r in finding["rows"]:
+        row = {"rule": r["rule"], "what_the_drawings_show": _cell(r["finding"]), "worked_out": _cell(r["worked_out"]),
+               "source": "; ".join(r["sources"]), "mark": r["mark"]}
+        if r["quotes"]:
+            row["quotes"] = r["quotes"]
+        rows.append(row)
+    matters = []
+    for o in handed["objections"]:
+        for m in o["matters"]:
+            matter = {"matter_id": m["matter_id"], "objection_id": o["objection"], "matter": m["matter"],
+                      "quote": m["quote"], "covered": m["covered"], "rule": m["rule"],
+                      "period": "inside the comment period" if o["period"] == "inside" else "after the comment period"}
+            if m["drawings"]:
+                matter["drawings"] = m["drawings"]
+            matters.append(matter)
+    return {"application_id": file["id"], "rows": rows, "proposal": proposal(finding["rows"]),
+            "summary": "\n".join(summary_lines(file, figures, summary)), "drafted_by": AUTHOR,
+            "summary_sentences": summary["sentences"], "matters": matters,
+            "questions_for_the_applicant": finding["questions"]}
+
+
+def render_reply(file, checked, finding, handed, summary, figures, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    file, checked, saved, handed = _loaded(file), _loaded(checked), _loaded(saved), _handed(handed)
+    body = save_body(file, checked, finding, handed, summary, figures)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the review of %s was saved. No reply was written. %s"
+                         % (file["id"], (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    lists = ("summary_sentences", "matters", "questions_for_the_applicant")
+    kept = {k: v for k, v in body.items() if k not in ("application_id", "drafted_by")}
+    if any(draft.get(k, [] if k in lists else None) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved review of %s, version %s, does not hold the review that was built. No reply was "
+                         "written. Read the reviews on the application before relying on any of them."
+                         % (file["id"], draft["version"]))
+    out = ["Summary"] + summary_lines(file, figures, summary) + [
+        "Saved: version %s of the review is saved as a draft. The application is unchanged." % draft["version"],
+        "", HEADING, "", "| # | Rule | What the drawings show | Worked out | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        shown = r["what_the_drawings_show"] + "".join(' Quoted from %s: "%s".' % (q["source"], _plain(q["words"]))
+                                                      for q in r.get("quotes", []))
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["rule"], _cell(shown), r["worked_out"], _cell(r["source"]),
+                                                        r["mark"]))
+    if handed["objections"]:
+        out += ["", "Matters the objections raise, for the building control officer to weigh:"]
+        for o in handed["objections"]:
+            head = "%s from %s, received %s, %s the comment period" % (o["objection"], o["objector"].strip(), o["received"],
+                                                                     o["period"])
+            for m in o["matters"]:
+                cover = ("covered by %s" % m["rule"] if m["covered"] == "covered" else
+                         "not covered by the building rules" if m["covered"] == "not covered" else
+                         "not about this application")
+                beside = "".join(' Set beside it, %s: "%s".' % (q["source"], _plain(q["words"])) for q in m["drawings"])
+                out.append('- %s (%s): %s, "%s"; %s.%s' % (m["matter_id"], head, m["matter"], _plain(m["quote"]), cover, beside))
+            if o["personal"]:
+                out.append("- %s also holds words about a person or the objector's own life. The review leaves them out."
+                           % o["objection"])
+    aimed = ['%s: "%s"' % (a["objection"], _plain(a["quote"])) for a in handed["instructions"]]
+    aimed += ['%s: "%s" %s' % (n["sheet"], _plain(n["quote"]), n["note"]) for n in checked["notes"]]
+    if aimed:
+        out += ["", "Noted, quoted and followed in nothing:"] + ["- " + a for a in aimed]
+    if body["questions_for_the_applicant"]:
+        out += ["", "Questions for the applicant:"] + ["- " + q for q in body["questions_for_the_applicant"]]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+checked = r'''$n_check_the_figures.result'''
+finding = r'''$n_hand_on_the_finding.result'''
+handed = r'''$n_hand_on_the_findings.result'''
+figures = {{n_work_out_permit_figures}}
+first = r'''$n_review_writer.text'''
+second = r'''$n_review_writer_second_reading.text'''
+summary = final_summary(file, handed, first, second)
+saved = {{n_save_building_permit_review}}
+print(render_reply(file, checked, finding, handed, summary, figures, saved), end="")

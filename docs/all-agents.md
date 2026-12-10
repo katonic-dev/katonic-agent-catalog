@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-33 agents and 330 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+33 agents and 335 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -188,7 +188,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Public Contract Notice Draft](../government/agents/public-contract-notice-draft/README.md) | Grants and procurement | Drafts the contract details notice of an awarded and signed contract: every field the authority's notice rules require, from the award, the contract and the registry, with the fields still missing and the day the notice is due. | Workflow, acting |
 | [Supplier Due Diligence](../government/agents/supplier-due-diligence/README.md) | Grants and procurement | Before an award, checks one supplier for one tender against the due diligence rules SD-1 to SD-7, one row for each rule with the procurement system's measure. | Workflow, API |
 | [Tender Evaluation Support](../government/agents/tender-evaluation-support/README.md) | Grants and procurement | For a tender whose evaluators' marks are in, sets out lot by lot each bid's weighted score and rank as the procurement system worked them out, and each finding against the evaluation rules TE-1 to TE-8. | Workflow, API |
-| [Building Permit Review](../government/agents/building-permit-review/README.md) | Licensing | Sets the figures of a building permit application's drawings against the authority's building rules BR-1 to BR-9, one row for each rule. | Workflow, event-triggered |
+| [Building Permit Review](../government/agents/building-permit-review/README.md) | Licensing | Reads the drawing sheets, the documents and the objections of a building permit application in their own words and checks it against the authority's building rules BR-1 to BR-9, one row for each rule with the finding, the system's sums and the records and words it rests on. | Workflow, event-triggered |
 | [Business Licence Application Check](../government/agents/business-licence-application-check/README.md) | Licensing | Reads the documents of a business licence application in their own words and checks the application against the authority's licence rules LR-1 to LR-9, one row for each rule with the finding and the records and words it rests on. | Workflow, event-triggered |
 | [Code Enforcement Case File](../government/agents/code-enforcement-case-file/README.md) | Licensing | For a reported violation, prepares the case file: the violation as reported, the premises and the business the registry holds there, the earlier violations of the same kind in 24 months, the inspections, the enforcement steps taken, the money owed and the options the enforcement policy lists for the next step, for the licensing manager. | Workflow, event-triggered |
 | [Inspection Report Review](../government/agents/inspection-report-review/README.md) | Licensing | For an inspection report of a food or building inspection, sets out each finding with what the report shows, the inspection standard item it falls under and the item's severity, the earlier findings of the same item at the same premises, and the one follow-up the licensing system works out from the follow-up table. | Workflow, scheduled |
