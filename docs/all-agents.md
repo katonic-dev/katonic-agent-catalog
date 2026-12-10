@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-30 agents and 281 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+30 agents and 286 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -184,7 +184,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Information Request Review](../government/agents/information-request-review/README.md) | Grants and procurement | Reads a request for information in the requester's own words, searches the records the authority holds, reads the ones that may answer it, and sets out for the information officer the records in scope and why, the records read and set aside and why, and for each record in scope the exemptions EX-1 to EX-8 that may apply, each with the passage it rests on quoted exactly. | Workflow, event-triggered |
 | [Public Contract Notice Draft](../government/agents/public-contract-notice-draft/README.md) | Grants and procurement | Drafts the contract details notice of an awarded and signed contract: every field the authority's notice rules require, from the award, the contract and the registry, with the fields still missing and the day the notice is due. | Workflow, acting |
 | [Supplier Due Diligence](../government/agents/supplier-due-diligence/README.md) | Grants and procurement | Before an award, checks one supplier for one tender against the due diligence rules SD-1 to SD-7, one row for each rule with the procurement system's measure. | Workflow, API |
-| [Tender Evaluation Support](../government/agents/tender-evaluation-support/README.md) | Grants and procurement | For a tender whose evaluators' marks are in, sets out lot by lot each bid's weighted score and rank as the procurement system worked them out, and each finding against the evaluation rules TE-1 to TE-8. | Workflow, API |
+| [Tender Evaluation Support](../government/agents/tender-evaluation-support/README.md) | Grants and procurement | Reads every bid of a tender whose evaluators' marks are in from its own papers: the form of tender, the pricing schedule, the method statement and the certificates. | Workflow, API |
 | [Building Permit Review](../government/agents/building-permit-review/README.md) | Licensing | Sets the figures of a building permit application's drawings against the authority's building rules BR-1 to BR-9, one row for each rule. | Workflow, event-triggered |
 | [Business Licence Application Check](../government/agents/business-licence-application-check/README.md) | Licensing | Reads the documents of a business licence application in their own words and checks the application against the authority's licence rules LR-1 to LR-9, one row for each rule with the finding and the records and words it rests on. | Workflow, event-triggered |
 | [Code Enforcement Case File](../government/agents/code-enforcement-case-file/README.md) | Licensing | For a reported violation, prepares the case file: the violation as reported, the premises and the business the registry holds there, the earlier violations of the same kind in 24 months, the inspections, the enforcement steps taken, the money owed and the options the enforcement policy lists for the next step, for the licensing manager. | Workflow, event-triggered |

@@ -74,6 +74,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `work_out_information_figures` | Information Request Review (the request reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
 | `save_evaluation_summary` | Tender Evaluation Support |
+| `work_out_tender_figures` | Tender Evaluation Support (the rules checker, and a step of the workflow) |
 | `save_council_paper` | Council Meeting Paper Preparation |
 | `save_appeal_recommendation` | Parking and Fine Appeal Review |
 | `save_housing_application_check` | Social Housing Application Check |

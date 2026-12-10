@@ -131,7 +131,7 @@ REQUIREMENTS = {
         ("delivery and fitting", "Deliver and fit the furniture floor by floor, outside office hours.",
          ["delivers and fits one floor each weekend, outside office hours.",
           "fits the furniture floor by floor in the evenings, after the offices close.",
-          "delivers floor by floor on Saturdays and takes away all packing the same day."]),
+          "delivers floor by floor at weekends and takes away all packing the same day."]),
     ],
     "LOT-9134-1": [
         ("frequency", "Clean every bus shelter on the authority's list once a week.",
