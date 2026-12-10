@@ -1,6 +1,6 @@
 ## Table row
 
-| licensing | /licensing | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 26 (10 licence applications, 5 building permits, 5 inspection reports, 6 licences and renewals) |
+| licensing | /licensing | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the words of their sheets, documents and objections, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 34 (10 licence applications, 13 building permits, 5 inspection reports, 6 licences and renewals) |
 
 ## Things to know
 
