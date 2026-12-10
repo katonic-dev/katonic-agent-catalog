@@ -26,30 +26,34 @@ platform:
 # and the handler's referral; the measurement behind the referral (the referral
 # names the indicators by id only); the earlier claims of every party; the
 # links of the claim; and the public notices for each person on the claim, one
-# read for each person. How many reads it makes depends on how many people the
-# claim names.
+# read for each person, as they were published, with no verdict: the agent sets
+# each notice beside the party's record itself. How many reads it makes depends
+# on how many people the claim names.
 needs:
   - id: investigations-system
     kind: api
     required: true
-    label: The insurer's investigations system, to read a referred claim with its parties, the measurement behind the referral, the parties' earlier claims, the links of the claim and the public notices for each person, and to save a draft case file
+    label: The insurer's investigations system, to read a referred claim with its parties, the measurement behind the referral, the parties' earlier claims, the links of the claim and the public notices for each person as they read, and to save a draft case file that the system checks first
     operations:
       - get_claim_for_checking
       - run_fraud_indicators
       - get_parties_earlier_claims
       - get_claim_links
-      - get_public_notices_for_party
+      - read_public_notices_naming_party
       - save_case_file
 
 demo_insurer_systems: [investigations]
 
 stops_for_a_person:
   - The investigator reads the case file and decides what a link, an earlier claim or a public notice means. The agent states what the records show, with the source of each fact, and makes no finding about any person.
-  - A public notice that names a person with a party's name is about that party only when the system says the name, the date of birth and the address agree. A notice about another person of the same name is shown as not about the party, with the reason.
+  - A public notice that names a person with a party's name is about that party only when the date of birth and the address the notice gives are the party's. A notice about another person of the same name, even at the party's address, is shown as not about the party, with the reason. The investigator decides what a notice means.
   - A party a link runs through, such as a witness or a repairer, is named as a fact of the records. The agent says nothing more about that party.
   - The agent declines, delays and pays nothing, changes no record and contacts nobody. A file with no links says so.
 
 # Saving a case file is a draft kept with its author, a time and a version
-# number. It changes nothing on the claim and contacts nobody.
+# number. It changes nothing on the claim and contacts nobody. The system checks
+# it before it keeps it: each row against the records of the claim, each quote
+# against its source letter for letter, each date, figure and id against the
+# records read; a refusal names the fault, and the agent corrects and saves again.
 changes:
   - {tool: save_case_file, waits_for_approval: false}

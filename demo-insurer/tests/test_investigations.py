@@ -43,10 +43,10 @@ def links(client, n):
 
 
 # ---------------------------------------------------------------- the service as a whole
-def test_the_system_has_27_operations_and_every_one_that_writes_is_a_draft(client):
+def test_the_system_has_28_operations_and_every_one_that_writes_is_a_draft(client):
     doc = client.get("/investigations/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 27
+    assert len(ops) == 28
     posts = sorted(op["operationId"] for method, op in ops if method != "get")
     assert posts == ["save_case_file", "save_fraud_referral", "save_leakage_finding", "work_out_leakage"]
     for method, op in ops:
@@ -77,7 +77,7 @@ def test_no_document_holds_a_bare_date_or_counts_days_and_everything_is_marked_s
     data = build_investigations(TODAY_D)
     texts = [doc["text"] for c in data["investigation_claims"].values() for doc in c["documents"]]
     texts += [n["text"] for n in data["public_notices"].values()]
-    assert len(texts) == 48
+    assert len(texts) == 54
     papers = [doc["text"] for c in data["leakage_claims"].values() for doc in c["documents"]]
     assert len(papers) == 44
     texts += papers
@@ -550,7 +550,7 @@ def test_a_fraud_referral_is_a_draft_with_the_systems_measurement_and_changes_no
     c = get(client, "/claims/CLM-6207")
     assert "fraud_referral_drafts" not in c and c["drafts_on_file"]["fraud_referral_drafts"] == 2
     assert "refer_to_the_investigations_desk" not in json.dumps(c) and "refer_to_the_investigations_desk" not in json.dumps(get(client, "/claims"))
-    assert [c["claim_id"] for c in get(client, "/flagged-claims")["items"]] == [f"CLM-630{n}" for n in range(1, 8)]
+    assert [c["claim_id"] for c in get(client, "/flagged-claims")["items"]] == [f"CLM-630{n}" for n in range(1, 10)]
     assert get(client, "/claims/CLM-6207/referrals")["items"][1]["drafted_by"] == "Fraud check"
     none = {"proposal": "no_referral_continue_handling", "reasons": "No indicator is met."}
     assert post(client, "/claims/CLM-6208/referrals", none)["draft"]["measured_by_the_system"]["indicators_met"] == []
@@ -573,7 +573,7 @@ def test_a_fraud_referral_is_refused_with_a_plain_sentence_and_nothing_saved(cli
 
 
 # ---------------------------------------------------------------- investigations: the five right answers
-def test_the_seven_referred_claims_carry_the_indicators_the_system_measures(client):
+def test_the_nine_referred_claims_carry_the_indicators_the_system_measures(client):
     rows = get(client, "/flagged-claims")["items"]
     assert [(c["claim_id"], c["claimant_party_id"], c["claimant"], c["loss_date"], c["estimate"], c["referral"]["indicators_met"],
              c["referral"]["referred_on"]) for c in rows] == [
@@ -583,7 +583,9 @@ def test_the_seven_referred_claims_carry_the_indicators_the_system_measures(clie
         ("CLM-6304", "PTY-3024", "Evander Pryce", "2026-11-15", 12125.0, ["FI-6"], "2026-11-17"),
         ("CLM-6305", "PTY-3025", "Leofric Tansley", "2026-11-20", 3900.0, ["FI-1"], "2026-11-22"),
         ("CLM-6306", "PTY-3026", "Wilhelmina Orrell", "2026-11-18", 2640.0, ["FI-5"], "2026-11-20"),
-        ("CLM-6307", "PTY-3027", "Cuthbert Lyle", "2026-11-13", 10560.0, ["FI-6"], "2026-11-15")]
+        ("CLM-6307", "PTY-3027", "Cuthbert Lyle", "2026-11-13", 10560.0, ["FI-6"], "2026-11-15"),
+        ("CLM-6308", "PTY-3035", "Ferdinand Hollis", "2026-11-17", 2260.0, ["FI-1"], "2026-11-19"),
+        ("CLM-6309", "PTY-3036", "Marisol Penwarden", "2026-11-19", 3480.0, ["FI-1"], "2026-11-21")]
     for c in rows:
         assert indicators(client, c["claim_id"][4:])[0]["indicators_met"] == c["referral"]["indicators_met"], c["claim_id"]
     measured = {n: indicators(client, n)[1] for n in (6301, 6302, 6303, 6304, 6305, 6306, 6307)}
@@ -670,7 +672,7 @@ def test_clm_6307_is_linked_only_through_its_witness_who_is_named_and_not_accuse
 
 # ---------------------------------------------------------------- investigations: searches
 def test_a_party_search_matches_any_word_and_lists_everyone_with_nothing_sent(client):
-    assert get(client, "/parties")["count"] == 38
+    assert get(client, "/parties")["count"] == 40
     assert [p["party_id"] for p in get(client, "/parties?text=Leofric Tansly")["items"]] == ["PTY-3025"]
     assert [p["party_id"] for p in get(client, "/parties?text=Whitmarsh")["items"]] == ["PTY-3002", "PTY-3003"]
     assert [p["party_id"] for p in get(client, "/parties?bank_account=DEMO-ACCT-7741")["items"]] == ["PTY-3006", "PTY-3007"]
@@ -679,8 +681,8 @@ def test_a_party_search_matches_any_word_and_lists_everyone_with_nothing_sent(cl
     assert [(c["claim_id"], c["role_of_the_party"]) for c in row["claims"]] == [("CLM-6031", "witness"), ("CLM-6307", "witness")]
 
 
-def test_the_public_notices_are_three_and_a_search_matches_any_word(client):
-    assert [n["notice_id"] for n in get(client, "/public-notices")["items"]] == ["PN-901", "PN-902", "PN-903"]
+def test_the_public_notices_are_four_and_a_search_matches_any_word(client):
+    assert [n["notice_id"] for n in get(client, "/public-notices")["items"]] == ["PN-901", "PN-902", "PN-903", "PN-904"]
     assert [n["notice_id"] for n in get(client, "/public-notices?text=Tansley Pryce")["items"]] == ["PN-901", "PN-902"]
     assert get(client, "/public-notices?text=Quarmby")["count"] == 0
     assert get(client, "/parties/PTY-3501/public-notices")["count"] == 0  # a firm
@@ -773,7 +775,7 @@ def test_putting_this_system_back_leaves_the_others_alone_and_the_other_way_roun
 def test_the_counts_name_the_open_items_of_this_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert (counts["closed_claims_in_the_leakage_review"], counts["claims_waiting_for_the_fraud_check"],
-            counts["claims_referred_to_investigations"]) == (13, 13, 7)
+            counts["claims_referred_to_investigations"]) == (13, 13, 9)
     assert "claims waiting for the fraud check" in client.get("/").text
 
 
