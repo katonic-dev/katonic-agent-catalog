@@ -1,0 +1,52 @@
+Simulated supplier papers. Port Ilvane Municipality, every business, resident, record and figure here are simulated.
+
+Supplier: BUS-2157 Pellmoor Contracting
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Bids on the tender: BID-9205
+Award planned: 21 Dec 2026
+
+==== SDP-2157-1: Tax clearance certificate
+
+TAX CLEARANCE CERTIFICATE
+
+Issued by: Meridia Revenue Office
+Certificate number: MRO-TC-2157
+Holder: Pellmoor Contracting Ltd
+Registered number: MC-421937
+Issued: 28 June 2026
+Valid until: 28 June 2027
+
+The holder has filed every return due and owed no tax on the day this certificate was issued.
+
+==== SDP-2157-2: Certificate of insurance
+
+CERTIFICATE OF INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Policy number: PL-2157-27
+Insured: Pellmoor Contracting Ltd
+Period of cover: 9 May 2026 to 9 May 2027
+
+Schedule of cover
+Public liability: USD 5,000,000 for any one event
+Employer's liability: USD 5,000,000 for any one event
+
+Exclusions
+Loss caused by war, or by nuclear or radioactive matter.
+
+This certificate is evidence of the policy only. The policy's own wording governs.
+
+==== SDP-2157-3: Supplier declaration
+
+SUPPLIER DECLARATION
+
+Legal name: Pellmoor Contracting Ltd
+Registered number: MC-421937
+Trading name: Pellmoor Contracting
+Former name: Pellmoor Groundworks Ltd, until 3 February 2026
+
+Beneficial owners
+Una Pellmoor, 100 per cent, identifier MPR 2158-8202
+
+We declare that the facts above are true on the day we sign, and we will tell the authority of any change.
+Signed for Pellmoor Contracting Ltd: a director
