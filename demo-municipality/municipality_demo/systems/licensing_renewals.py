@@ -90,6 +90,8 @@ class RenewalList(ForgivingModel):
 
 
 def register(app, ctx: Ctx) -> None:
+    from . import licensing_renewal_files
+    licensing_renewal_files.register(app, ctx)  # the renewal files, their raw reads, the figures and the draft notices
     st = ctx.store
 
     def d() -> dict:
