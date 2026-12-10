@@ -3,6 +3,8 @@
 import json
 
 NOTHING = "Nothing was prepared or saved."
+FIGURES_HANDED = ("The system's figures for these facts are in this JSON object. They are the system's figures: use "
+                  "them as they stand and ask the system for no other figures.")
 
 
 def _loaded(value):
@@ -10,12 +12,17 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def checker_message(checked):
-    """The message the criteria checker is handed: the application form and the facts that were held."""
-    checked = _loaded(checked)
+def checker_message(checked, figures=None):
+    """The message the criteria checker is handed: the application form and the facts that were held, then the system's
+    figures for those facts, as the system gave them, so that the checker works from the same figures as the check."""
+    checked, figures = _loaded(checked), _loaded(figures) if figures else None
     if not isinstance(checked, dict) or not checked.get("message"):
         raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
-    return checked["message"]
+    if not isinstance(figures, dict):
+        return checked["message"]
+    return "%s\n\n%s\n%s" % (checked["message"], FIGURES_HANDED, json.dumps(figures))
 
 
-print(checker_message(r'''$n_check_the_facts.result'''), end="")
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+figures = {{n_work_out_grant_figures}}
+print(checker_message(r'''$n_check_the_facts.result''', figures), end="")
