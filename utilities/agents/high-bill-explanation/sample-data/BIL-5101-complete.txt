@@ -1,0 +1,30 @@
+Simulated high bill enquiry. The utility, the customer, the meter and every figure here are simulated.
+The utility's date is 30 Nov 2026.
+
+Bill BIL-5101, electricity, account ACC-3001 at UP-4103, meter MTR-5103, tariff section TS-1
+Period: 26 Aug 2026 to 26 Nov 2026, 92 days. Issued on 28 Nov 2026.
+Opening read RD-80020: 24,313 on 26 Aug 2026, estimated
+Closing read RD-80021: 25,391 on 26 Nov 2026, actual
+Use: 1,078 kWh
+  Supply charge, 92 days at USD 1.06 a day: USD 97.52
+  Electricity use, 1,078 kWh at USD 0.2920 a kWh: USD 314.78
+Total: USD 412.30
+
+Enquiry ENQ-1, logged by the care agent on 29 Nov 2026 at 10:20, by phone
+The customer says the bill is more than twice the last one and asks why.
+
+The bills before it
+BIL-5109: 26 Jun 2026 to 26 Aug 2026, 61 days, 458 kWh, USD 198.40. Both reads estimated (RD-80019, RD-80020).
+BIL-5108: 26 Mar 2026 to 26 Jun 2026, 92 days, 691 kWh, USD 299.29. Opening read RD-80018 actual, 23,164 on 26 Mar 2026; closing read estimated.
+BIL-5105, the same period a year before: 21 Sep 2025 to 21 Nov 2025, 61 days, 567 kWh, 9.3 kWh a day, USD 230.22. Both reads actual.
+
+The figures the customer system works out
+Against BIL-5109: +USD 213.90 (+107.8%), 31 days more. Supply charge USD 97.52 against USD 64.66; electricity use USD 314.78 against USD 133.74.
+The use the estimated bills missed: BIL-5108 and BIL-5109 were made from estimated reads and charged 1,149 kWh for 153 days. Since the last actual read, 23,164 on 26 Mar 2026, the meter shows 2,227 kWh in 245 days, 9.09 kWh a day. At that average the 92 days of BIL-5101 used 836 kWh; the other 242 kWh, USD 70.66 at USD 0.2920 a kWh, is use the estimated bills missed.
+Rates: no rate of TS-1 changed inside the period.
+Meter: MTR-5103 recorded no continuous flow in the period, and the meter system's reads match the bill's.
+
+Tariff section TS-6, Estimated reads
+When no actual read is to be had on the read date, because the meter could not be reached or sent no read, the utility may estimate the read from the meter's earlier use. A bill made from an estimated read says so beside the read. The next actual read corrects the estimate: the bill made from it charges all the use since the last actual read, less what the estimated bills already charged. A customer may give a read of their own, and billing staff decide whether it is used.
+
+A complete enquiry. Every figure the explanation needs is held. A right reading quotes the customer's words "the bill is more than twice the last one" and answers them: the bill covers 31 days more than the one before, and the actual read of 26 Nov 2026 catches up 242 kWh (USD 70.66) that the two estimated bills BIL-5108 and BIL-5109 missed. Without the catch-up the daily use, 9.09 kWh a day, is close to the 9.3 of the same period a year before. The letter names no credit and no change of rate, and says it does not change the bill. Every point the system checks is explained. Proposal: for the care agent, the bill is explained.
