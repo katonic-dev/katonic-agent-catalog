@@ -2,7 +2,9 @@
 
 A booking names the premises, the business the booking officer names, the kind of inspection (food or building), the day
 it is booked for, the inspector and who booked it. The system reads the premises' licences, inspection reports and open
-violation reports for the brief. Nothing here moves a booking, serves a notice or records an inspection.
+violation reports for the brief. The papers of each premises, the follow-ups as recorded, the licence conditions as text
+and the right answer of each booking are in seed_licensing_briefs. Nothing here moves a booking, serves a notice or
+records an inspection.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago, long_date
+from .seed_licensing_briefs import build_briefs
 
 
 def _booking(today, bid, *, premises, business, kind, booked_for, inspector, booked_by, booked, purpose) -> dict:
@@ -31,11 +34,15 @@ def booking_records(today: date) -> list[dict]:
           booked_by="STF-402", booked=1, purpose="routine fire safety inspection"),
         b("INB-5705", premises="PRM-1145", business="BUS-2145", kind="building", booked_for=7, inspector="STF-406",
           booked_by="STF-402", booked=1, purpose="first fire safety inspection"),
+        b("INB-5706", premises="PRM-1130", business="BUS-2130", kind="food", booked_for=3, inspector="STF-405",
+          booked_by="STF-402", booked=1, purpose="re-inspection after the routine food inspection"),
+        b("INB-5707", premises="PRM-1139", business="BUS-2139", kind="food", booked_for=6, inspector="STF-405",
+          booked_by="STF-402", booked=1, purpose="routine food inspection"),
     ]
 
 
 def build_visits(today: date) -> dict:
-    return {"lc_inspection_bookings": {r["id"]: r for r in booking_records(today)}}
+    return {"lc_inspection_bookings": {r["id"]: r for r in booking_records(today)}, **build_briefs(today)}
 
 
 def counts(d: dict) -> dict:

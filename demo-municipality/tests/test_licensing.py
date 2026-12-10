@@ -31,10 +31,12 @@ ALL_OPS = {
     "list_person_licences", "list_premises_inspections", "work_out_licence_figures",
     "get_permit_application_file", "get_permit_sheet", "get_permit_document", "get_permit_objection", "get_permit_premises",
     "get_building_rule_matters", "work_out_permit_figures"}
+ALL_OPS |= {"get_inspection_booking_papers", "get_premises_paper", "read_premises_papers", "get_licence_conditions", "list_premises_follow_ups", "work_out_brief_figures"}
 DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save_inspection_follow_up", "save_renewal_list",
           "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures",
           "save_inspection_due_list", "save_complaint_review"}
 SUMS = {"work_out_licence_figures", "work_out_permit_figures"}  # a POST that works out figures from a body and saves nothing
+SUMS |= {"work_out_brief_figures"}
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
