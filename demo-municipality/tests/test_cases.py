@@ -41,14 +41,17 @@ ALL_OPS = {
     "get_authority_case", "get_case_business", "work_out_post_figures", "list_post_triages", "save_post_triage",
     # the legislation, policies and rulings (cases_rulings)
     "search_legal_sources", "get_legal_source", "list_source_versions", "list_ruling_treatment",
-    "check_answer_passages"}
+    "check_answer_passages",
+    # the resident portal (cases_portal)
+    "list_signed_in_requests", "get_signed_in_request", "list_new_request_needs", "check_request_answer",
+    "save_request_draft", "list_request_drafts"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
-          "save_review_file_summary", "save_post_triage"}
+          "save_review_file_summary", "save_post_triage", "save_request_draft"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
          "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures",
-         "work_out_complaint_theme_figures"}
+         "work_out_complaint_theme_figures", "check_request_answer"}
 
 
 def get(client, path, status=200):
@@ -102,10 +105,10 @@ def test_the_plain_read_answers_with_the_id_and_holds_nothing_worked_out(client)
 
 def test_the_list_and_a_search_that_matches_any_word(client):
     every = get(client, "/requests")
-    assert every["count"] == 19 and all("triage_drafts" not in r for r in every["items"])
-    assert [r["id"] for r in get(client, "/requests?q=pothole zebra")["items"]] == ["REQ-6105", "REQ-6112"]
+    assert every["count"] == 27 and all("triage_drafts" not in r for r in every["items"])
+    assert [r["id"] for r in get(client, "/requests?q=pothole zebra")["items"]] == ["REQ-6105", "REQ-6112", "REQ-6404"]
     assert [r["id"] for r in get(client, "/requests?address_id=PRM-1181")["items"]] == ["REQ-6105", "REQ-6112"]
-    assert get(client, "/requests?status=closed")["count"] == 6
+    assert get(client, "/requests?status=closed")["count"] == 8
     none = get(client, "/requests?q=zebra")
     assert none["count"] == 0 and none["sentence"] == ("Looked for: any of the words zebra. The case system holds no service "
                                                        "request that matches.")
@@ -274,7 +277,7 @@ def test_a_case_ready_for_a_reply_arrives_from_three_rotating_templates(client, 
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["service requests awaiting triage"] == 6 and counts["service requests open"] == 13
+    assert counts["service requests awaiting triage"] == 6 and counts["service requests open"] == 19
     assert counts["service guide sections"] == 40 and counts["inbound messages unsorted"] == 12
 
 
