@@ -44,14 +44,17 @@ ALL_OPS = {
     "check_answer_passages",
     # the resident portal (cases_portal)
     "list_signed_in_requests", "get_signed_in_request", "list_new_request_needs", "check_request_answer",
-    "save_request_draft", "list_request_drafts"}
+    "save_request_draft", "list_request_drafts",
+    # the visits (cases_visits)
+    "get_visit", "get_visit_turn", "get_case_note_standard", "list_case_notes", "work_out_visit_note_figures",
+    "list_visit_note_drafts", "save_visit_note_draft"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
-          "save_review_file_summary", "save_post_triage", "save_request_draft"}
+          "save_review_file_summary", "save_post_triage", "save_request_draft", "save_visit_note_draft"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
          "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures",
-         "work_out_complaint_theme_figures", "check_request_answer"}
+         "work_out_complaint_theme_figures", "check_request_answer", "work_out_visit_note_figures"}
 
 
 def get(client, path, status=200):

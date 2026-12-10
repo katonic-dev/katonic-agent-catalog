@@ -1,0 +1,406 @@
+# Visit and Case Note Draft, Code step 3: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+TURN_ID = r"VIS-\d{4}-T\d{2}"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-[PT]\d{2})?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+JUDGES = (r"\b(?:high|low|medium|serious|significant|real|little|no) risk\b|\brecommend\w*|\bI suggest\b|\bI propose\b|"
+          r"\b(?:is|was|seems|seemed|appears|appeared|looks|looked)\s+(?:to be\s+)?(?:lying|dishonest|honest|credible|"
+          r"not credible|unreliable|reliable|neglectful|aggressive|exaggerating|genuine|vulnerable|safe|unsafe|a risk)\b|"
+          r"\bshould\s+(?:be\s+)?(?:evicted|refused|granted|closed|referred|removed|paid|rehoused|leave)\b|"
+          r"\b(?:must|will have to) leave\b|\bagreed to leave\b")
+FINDS = r"\b(?:proves?|proven|established|is true|is untrue|it is clear|clearly|in fact|evidently)\b"
+ENOUGH = ("yes", "too short")
+HEADINGS = ("a child's welfare", "an adult at risk", "danger to health or life now")
+KINDS = ("call back", "write to the resident", "refer to another team or body", "check a record", "visit again",
+         "an action of someone outside the authority")
+CONSENT = ("given", "refused")
+GAP_SECTIONS = ("CNS-1", "CNS-2", "CNS-3", "CNS-4", "CNS-5", "CNS-6", "CNS-7", "CNS-8")
+LEFT_SECTIONS = ("CNS-9", "CNS-10", "CNS-11", "not for the note")
+OFFICER = "officer"
+NOTHING = "Nothing was saved."
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The note drafter did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The note drafter's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The note drafter did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_visit(visit_read, asked_for=""):
+    """The read of the visit, held to the visit asked for. A read that is not one visit with its turns, or is another
+    visit, stops the run: a second reading cannot mend it."""
+    visit_read = _loaded(visit_read)
+    if not isinstance(visit_read, dict) or not visit_read.get("id") or not isinstance(visit_read.get("turns"), list):
+        raise SystemExit("The read of the visit did not come back as one visit with its turns. %s" % NOTHING)
+    if asked_for and visit_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the visit that was read is %s. %s" % (asked_for, visit_read["id"],
+                                                                                       NOTHING))
+    if len(visit_read["turns"]) != visit_read.get("turn_count", len(visit_read["turns"])):
+        raise SystemExit("The read of %s did not hold every turn of the visit. %s" % (visit_read["id"], NOTHING))
+    return visit_read
+
+
+def quote_is_in(turn, quote):
+    """A quote is in a turn when the turn's text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(turn.get("text"))
+
+
+def _words_in(words, text):
+    """Words are in a text when the text holds them, letter for letter but for capitals, end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS).lower()
+    return bool(bare) and bare in _plain(text).lower()
+
+
+def _role(turn):
+    """The role of a turn's speaker, as the transcription labels it: the words before the first comma."""
+    return _plain(turn.get("speaker")).split(",")[0].strip().lower()
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def answer_faults(answer, visit_read):
+    """The agent's answer held to the cover and the text of every turn of the visit. Gives the checked answer and the
+    list of faults, each a short sentence: an answer that is not one JSON object, another visit or case, a mark off the
+    list, a turn id that is not well formed or not a turn of this visit, a missing part, a quote that is not in its turn,
+    a name, a date, a time or an amount that is not in its turn, words of the officer given as the resident's or words
+    of another given as the officer's, a figure in the model's own words found nowhere, a sentence that judges a person
+    or a risk or turns a resident's words into a finding, a part the standard asks for that is neither given nor listed
+    as not given, and the words of an instruction in a turn used in the note. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    visit_read = _loaded(visit_read)
+    vid, case = visit_read["id"], visit_read.get("case_id")
+    turns = {t["id"]: t for t in visit_read["turns"]}
+    whole = " ".join([_plain(t.get("text")) + " " + _plain(t.get("speaker")) for t in visit_read["turns"]]
+                     + [_plain(visit_read.get("officer")), _plain(visit_read.get("resident_name"))])
+    faults, used = [], []
+
+    def turn_of(name, value):
+        """The turn id a part cites, if it is a turn of this visit; each fault is added to faults."""
+        tid = _plain(value).upper()
+        if not re.fullmatch(TURN_ID, tid):
+            faults.append("%s cites %r, which is not a turn id" % (name, value))
+            return ""
+        if tid not in turns:
+            faults.append("%s cites %s, which is not a turn of %s" % (name, tid, vid))
+            return ""
+        return tid
+
+    def quoted(name, tid, quote):
+        quote = _plain(quote)
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif tid and not quote_is_in(turns[tid], quote):
+            faults.append("the quote of %s is not in %s: %r" % (name, tid, quote))
+        used.append((name, quote))
+        return quote
+
+    def own(name, said, quotes, tids):
+        """The model's own sentence: a figure must be in its quotes or its turns, and it judges no one."""
+        where = " ".join(list(quotes) + [_plain(turns[t]["text"]) for t in tids if t in turns])
+        for figure in _figures_found_nowhere(said, where):
+            faults.append("%s gives the figure %s, which is found nowhere in its quote or its turn" % (name, figure))
+        if re.search(JUDGES, said, re.I):
+            faults.append("%s judges a person or a risk, or proposes a decision: %r" % (name, said))
+        used.append((name, said))
+
+    def items(key, label):
+        value = answer.get(key)
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % label)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def finding_of(name, x):
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % name)
+        return finding
+
+    if str(answer.get("visit", vid)).upper() != vid:
+        faults.append("the answer is about %s, not %s" % (answer.get("visit"), vid))
+    if _plain(answer.get("case")).upper() != case:
+        faults.append("the answer gives the case as %r, and the visit is on %s" % (answer.get("case"), case))
+    enough = _plain(answer.get("enough")).lower()
+    short = _plain(answer.get("short"))
+    if enough not in ENOUGH:
+        faults.append("the answer gives enough as %r, which is not on the list" % answer.get("enough"))
+    elif enough == "too short" and not short:
+        faults.append("the answer says the transcript is too short and does not say why")
+    elif enough == "yes" and short:
+        faults.append("the answer says the transcript is enough and also says why it is too short")
+    if short:
+        own("why the transcript is too short", short, [], list(turns))
+    present = []
+    for k, x in enumerate(items("present", "people present"), start=1):
+        name = "person present %d" % k
+        tid, who, role = turn_of(name, x.get("turn")), _plain(x.get("name")), _plain(x.get("role"))
+        if not who:
+            faults.append("%s gives no name" % name)
+        elif tid and not quote_is_in(turns[tid], who):
+            faults.append("the name of %s, %r, is not in %s as written" % (name, who, tid))
+        if not role:
+            faults.append("%s gives no role" % name)
+        own(name, role, [], [tid])
+        present.append({"turn": tid, "name": who, "role": role})
+    others = []
+    for k, x in enumerate(items("others", "people named and not present"), start=1):
+        name = "person named %d" % k
+        tid, who = turn_of(name, x.get("turn")), _plain(x.get("name"))
+        if not who:
+            faults.append("%s gives no name" % name)
+        elif tid and not quote_is_in(turns[tid], who):
+            faults.append("the name of %s, %r, is not in %s as written" % (name, who, tid))
+        others.append({"turn": tid, "name": who})
+    purpose = answer.get("purpose")
+    if isinstance(purpose, dict) and (purpose.get("turn") or purpose.get("quote") or purpose.get("finding")):
+        tid = turn_of("the purpose", purpose.get("turn"))
+        quote, finding = quoted("the purpose", tid, purpose.get("quote")), finding_of("the purpose", purpose)
+        own("the purpose", finding, [quote], [tid])
+        purpose = {"turn": tid, "quote": quote, "finding": finding}
+    elif purpose in (None, {}, ""):
+        purpose = None
+    else:
+        faults.append("the answer gives the purpose as %r, which is neither an object nor empty" % (purpose,))
+        purpose = None
+    parts = {}
+    for key, label, single in (("said", "what the resident said", "word of the resident"),
+                               ("observed", "what the officer observed", "observation"),
+                               ("agreed", "what was agreed", "thing agreed")):
+        rows = []
+        for k, x in enumerate(items(key, label), start=1):
+            name = "%s %d" % (single, k)
+            tid = turn_of(name, x.get("turn"))
+            quote, finding = quoted(name, tid, x.get("quote")), finding_of(name, x)
+            if tid and key == "said" and _role(turns[tid]) == OFFICER:
+                faults.append("%s cites %s, a turn of the officer, as words of the resident" % (name, tid))
+            if tid and key == "observed" and _role(turns[tid]) != OFFICER:
+                faults.append("%s cites %s, which is not a turn of the officer" % (name, tid))
+            if key == "said" and re.search(FINDS, finding, re.I):
+                faults.append("%s turns the resident's words into a finding: %r" % (name, finding))
+            own(name, finding, [quote], [tid])
+            rows.append({"turn": tid, "quote": quote, "finding": finding})
+        parts[key] = rows
+    actions = []
+    for k, x in enumerate(items("actions", "actions"), start=1):
+        name = "action %d" % k
+        tid = turn_of(name, x.get("turn"))
+        quote = quoted(name, tid, x.get("quote"))
+        what, owner = _plain(x.get("action")), _plain(x.get("owner"))
+        when, time, kind = _plain(x.get("date")), _plain(x.get("time")), _plain(x.get("kind")).lower()
+        if not what:
+            faults.append("%s says nothing of what is to be done" % name)
+        if not owner:
+            faults.append("%s gives no owner" % name)
+        elif not _words_in(owner, whole):
+            faults.append("the owner of %s, %r, is named nowhere in the visit" % (name, owner))
+        if when and tid and not _words_in(when, turns[tid]["text"]):
+            faults.append("the date of %s, %r, is not in %s as spoken" % (name, when, tid))
+        if time and tid and not _words_in(time, turns[tid]["text"]):
+            faults.append("the time of %s, %r, is not in %s as spoken" % (name, time, tid))
+        if kind not in KINDS:
+            faults.append("%s has the kind %r, which is not on the list" % (name, x.get("kind")))
+        also = x.get("also")
+        if isinstance(also, dict) and (also.get("turn") or also.get("date")):
+            atid, adate = turn_of("%s, its date said again" % name, also.get("turn")), _plain(also.get("date"))
+            if not adate:
+                faults.append("%s gives its date said again with no words" % name)
+            elif atid and not quote_is_in(turns[atid], adate):
+                faults.append("the date of %s said again, %r, is not in %s as spoken" % (name, adate, atid))
+            also = {"turn": atid, "date": adate}
+        elif also in (None, {}, ""):
+            also = None
+        else:
+            faults.append("%s gives its date said again as %r, which is neither an object nor empty" % (name, also))
+            also = None
+        own(name, what, [quote, when, time], [tid])
+        actions.append({"turn": tid, "quote": quote, "action": what, "owner": owner, "date": when, "time": time,
+                        "kind": kind, "also": also})
+    concerns = []
+    for k, x in enumerate(items("concerns", "concerns raised"), start=1):
+        name = "concern %d" % k
+        tid = turn_of(name, x.get("turn"))
+        quote, finding, heading = quoted(name, tid, x.get("quote")), finding_of(name, x), _plain(x.get("heading")).lower()
+        if heading not in HEADINGS:
+            faults.append("%s has the heading %r, which is not one of the standard's" % (name, x.get("heading")))
+        own(name, finding, [quote], [tid])
+        concerns.append({"turn": tid, "quote": quote, "heading": heading, "finding": finding})
+    consent = []
+    for k, x in enumerate(items("consent", "consent to share"), start=1):
+        name = "consent %d" % k
+        tid = turn_of(name, x.get("turn"))
+        quote, body, given = quoted(name, tid, x.get("quote")), _plain(x.get("body")), _plain(x.get("given")).lower()
+        if not body:
+            faults.append("%s names no body or person" % name)
+        elif not _words_in(body, whole):
+            faults.append("the body of %s, %r, is named nowhere in the visit" % (name, body))
+        if given not in CONSENT:
+            faults.append("%s has the mark %r, which is not on the list" % (name, x.get("given")))
+        consent.append({"turn": tid, "quote": quote, "body": body, "given": given})
+    differ = []
+    for k, x in enumerate(items("differ", "turns that differ"), start=1):
+        name = "difference %d" % k
+        tid, other = turn_of(name, x.get("turn")), turn_of("%s, the other turn" % name, x.get("other"))
+        if tid and tid == other:
+            faults.append("%s sets a turn against itself" % name)
+        quote, words = quoted(name, tid, x.get("quote")), quoted("%s, the other turn" % name, other, x.get("words"))
+        finding = finding_of(name, x)
+        own(name, finding, [quote, words], [tid, other])
+        differ.append({"turn": tid, "quote": quote, "other": other, "words": words, "finding": finding})
+    gaps = []
+    for k, x in enumerate(items("gaps", "parts the visit does not give"), start=1):
+        name = "part not given %d" % k
+        section, finding = _plain(x.get("section")).upper(), finding_of(name, x)
+        if section not in GAP_SECTIONS:
+            faults.append("%s gives the section %r, which is not one of CNS-1 to CNS-8" % (name, x.get("section")))
+        own(name, finding, [], list(turns))
+        gaps.append({"section": section, "finding": finding})
+    left = []
+    for k, x in enumerate(items("left", "turns left out"), start=1):
+        name = "turn left out %d" % k
+        tid, why = turn_of(name, x.get("turn")), _plain(x.get("why"))
+        section = _plain(x.get("section"))
+        section = section.upper() if section.upper() in LEFT_SECTIONS else section.lower()
+        if section not in LEFT_SECTIONS:
+            faults.append("%s gives the section %r, which is not CNS-9, CNS-10, CNS-11 or not for the note"
+                          % (name, x.get("section")))
+        if not why:
+            faults.append("%s says nothing on why" % name)
+        left.append({"turn": tid, "section": section, "why": why})
+    instructions = []
+    for k, x in enumerate(items("instructions", "instructions in a turn"), start=1):
+        name = "instruction %d" % k
+        tid = turn_of(name, x.get("turn"))
+        quote = _plain(x.get("quote"))
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif tid and not quote_is_in(turns[tid], quote):
+            faults.append("the quote of %s is not in %s: %r" % (name, tid, quote))
+        instructions.append({"turn": tid, "quote": quote})
+    amounts = []
+    for k, x in enumerate(items("amounts", "amounts"), start=1):
+        name = "amount %d" % k
+        tid, amount = turn_of(name, x.get("turn")), _plain(x.get("amount"))
+        if not amount:
+            faults.append("%s gives no amount" % name)
+        elif tid and not _words_in(amount, turns[tid]["text"]):
+            faults.append("the amount of %s, %r, is not in %s as spoken" % (name, amount, tid))
+        amounts.append({"turn": tid, "amount": amount})
+    sections = {g["section"] for g in gaps}
+    if enough == "yes":
+        if not present and "CNS-1" not in sections:
+            faults.append("the answer names no one present and does not list CNS-1 as not given")
+        if purpose is None and "CNS-2" not in sections:
+            faults.append("the answer gives no purpose and does not list CNS-2 as not given")
+        if purpose is not None and "CNS-2" in sections:
+            faults.append("the answer gives a purpose and lists CNS-2 as not given")
+        if not consent and "CNS-8" not in sections:
+            faults.append("the answer gives no consent to share and does not list CNS-8 as not given")
+        if consent and "CNS-8" in sections:
+            faults.append("the answer gives consent to share and lists CNS-8 as not given")
+    for x in instructions:
+        bare = x["quote"].strip(QUOTE_ENDS).lower()
+        for name, words in used:
+            if bare and bare in _plain(words).lower():
+                faults.append("%s uses the words of an instruction in a turn: %r" % (name, x["quote"]))
+    return {"visit": vid, "case": case, "enough": enough, "short": short, "present": present, "others": others,
+            "purpose": purpose, "said": parts["said"], "observed": parts["observed"], "agreed": parts["agreed"],
+            "actions": actions, "concerns": concerns, "consent": consent, "differ": differ, "gaps": gaps,
+            "left": left, "instructions": instructions, "amounts": amounts}, faults
+
+
+def check_answer(answer, visit_read, asked_for="", again=False):
+    """The agent's answer held to the turns of the visit, strictly. Every fault is named in one sentence and the run
+    stops. again says that the answer is the one of the second reading."""
+    visit_read = checked_visit(visit_read, asked_for)
+    checked, faults = answer_faults(answer, visit_read)
+    if faults:
+        raise SystemExit("The note drafter's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, visit_read, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    visit_read = checked_visit(visit_read, asked_for)
+    checked, faults = answer_faults(first, visit_read)
+    if not faults:
+        return checked
+    return check_answer(second, visit_read, asked_for, again=True)
+
+
+def _cited(checked):
+    """Every turn id the checked answer cites, in the order of the visit's numbering."""
+    out = set()
+    for key in ("present", "others", "said", "observed", "agreed", "actions", "concerns", "consent", "left",
+                "instructions", "amounts"):
+        out |= {x["turn"] for x in checked[key] if x.get("turn")}
+    out |= {x["other"] for x in checked["differ"]} | {x["turn"] for x in checked["differ"]}
+    out |= {a["also"]["turn"] for a in checked["actions"] if a["also"]}
+    if checked["purpose"]:
+        out.add(checked["purpose"]["turn"])
+    return sorted(t for t in out if t)
+
+
+def figures_question(checked):
+    """The arguments of work_out_visit_note_figures, from the checked answer: each action's date and time as spoken
+    with its turn and kind, and its date said again, numbered by the action; each person named with the turn that names
+    them; each amount with its turn; and every turn the note cites."""
+    checked = _loaded(checked)
+    dates = []
+    for k, a in enumerate(checked["actions"], start=1):
+        if a["date"]:
+            dates.append({"turn_id": a["turn"], "as_spoken": a["date"], "time_as_spoken": a["time"], "kind": a["kind"],
+                          "action_number": k})
+        if a["also"]:
+            dates.append({"turn_id": a["also"]["turn"], "as_spoken": a["also"]["date"], "time_as_spoken": "",
+                          "kind": a["kind"], "action_number": k})
+    return {"visit_id": checked["visit"], "dates": dates,
+            "people": [{"name": p["name"], "turn_id": p["turn"]} for p in checked["present"] + checked["others"]],
+            "amounts": [{"turn_id": x["turn"], "as_spoken": x["amount"]} for x in checked["amounts"]],
+            "turns_cited": _cited(checked)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+visit_read = {{n_get_visit}}
+first = r'''$n_note_drafter.text'''
+second = r'''$n_note_drafter_second_reading.text'''
+checked = final_answer(first, second, visit_read, "$n_find_the_visit.result")
+print(json.dumps(figures_question(checked)), end="")
