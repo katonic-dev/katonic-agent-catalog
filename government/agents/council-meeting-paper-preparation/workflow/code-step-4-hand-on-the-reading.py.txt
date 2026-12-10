@@ -1,0 +1,22 @@
+# Council Meeting Paper Preparation, Code step 4: print the message the paper drafter is handed. The same text as drafter_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def drafter_message(checked, figures):
+    """The message the paper drafter is handed: one sentence, then the reading and the figures as one JSON object."""
+    checked, figures = _loaded(checked), _loaded(figures)
+    keep = {k: v for k, v in figures.items() if k != "demo_data"}
+    return ("Draft the council paper for agenda item %s. The reading of its working papers, held to their words, and "
+            "the figures the council system worked out follow as one JSON object.\n%s"
+            % (checked["item"], json.dumps({"item": checked["item"], "reading": checked["reading"], "figures": keep})))
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+print(drafter_message(r'''$n_check_the_reading.result''', {{n_work_out_paper_figures}}), end="")

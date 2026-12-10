@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-33 agents and 387 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+33 agents and 396 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -176,7 +176,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Service and Policy Q&A](../government/agents/service-and-policy-qa/README.md) | Citizen services | Answers a question from a resident or a member of staff about the city's services, fees and procedures, from the service guide's forty numbered sections only, with the section after every statement. | Conversational, answering |
 | [Social Housing Application Check](../government/agents/social-housing-application-check/README.md) | Citizen services | Reads an application to join the social housing register in its own words, the form's free-text answers, the identity document, the tenancy agreement or bill, payslips or benefit letters, a notice to quit, a medical letter and an employer's or landlord's letter, and checks it against the rules HR-1 to HR-6, one row for each rule with the finding and the records and words it rests on. | Workflow, acting |
 | [Committee Minutes Draft](../government/agents/committee-minutes-draft/README.md) | Council and democracy | Reads a committee meeting already held, the officer's notes of the discussion and the resolutions the committee clerk recorded, and drafts the minutes in the council's order. | Workflow, acting |
-| [Council Meeting Paper Preparation](../government/agents/council-meeting-paper-preparation/README.md) | Council and democracy | Reads an agenda item's file and drafts the committee paper in the council's format. | Workflow, acting |
+| [Council Meeting Paper Preparation](../government/agents/council-meeting-paper-preparation/README.md) | Council and democracy | Reads the working papers of one agenda item in their own words, the officer's briefing note, the consultation's result, the finance and legal comments and the equality screening, with the council's report template and the committee's earlier decisions as minuted, and drafts the committee paper section by section. | Workflow, acting |
 | [Councillor Interest Agenda Check](../government/agents/councillor-interest-agenda-check/README.md) | Council and democracy | Reads the agenda of a meeting to come against the register of members' interests, and lists each possible interest item by item for the monitoring officer, with the members who have no register entry. | Workflow, acting |
 | [Public Consultation Summary](../government/agents/public-consultation-summary/README.md) | Council and democracy | Reads the responses to a public consultation, groups them under the consultation's own themes and counts each, with one example sentence for every theme in the respondent's own words. | Workflow, acting |
 | [Budget Bid Review](../government/agents/budget-bid-review/README.md) | Council, finance and records | Reads a department's budget bid in its own words against the budget guidance: the business case, the cost table and each attachment. | Workflow, acting |

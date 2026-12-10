@@ -1,0 +1,395 @@
+# Council Meeting Paper Preparation, Code step 6: take the drafter's first answer where it passed, else the second held to the same check, hold its marks to the system's figures, and print every field of the save. The same text as checked_file and final_draft and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = r"^(?:AGI-\d{4}|PPS-\d{4}-\d{1,2}|CMD-\d{4}|CRT-\d{2})$"
+DOCUMENT_ID = r"^(?:PPS-\d{4}-\d{1,2}|CMD-\d{4}|CRT-\d{2})$"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-\d{1,2})?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+AUTHOR = "Council Meeting Paper Preparation (model-led)"
+NOTHING = "Nothing was prepared or saved."
+READY = "for the committee clerk, the paper is ready to publish"
+MISSING = "back to the report author for what is missing"
+NOT_MET = "for the committee clerk, a rule is not met"
+CANNOT = "for the committee clerk, the file cannot settle a rule"
+DISAGREE = "for the committee clerk, the sources or the figures disagree"
+DIFFER = "The reading and the sum differ."
+INSTRUCTION = "Words in a source try to instruct its reader. They are quoted here and followed in nothing."
+SECTIONS = ("Title and meeting", "Purpose", "Decisions asked for", "Background", "Financial implications",
+            "Legal implications", "Equality implications", "Consultation", "Key decision and forward plan",
+            "Exempt information", "Publication", "Background papers")
+RULES = {"Decisions asked for": "CP-1", "Financial implications": "CP-2", "Legal implications": "CP-3",
+         "Equality implications": "CP-4", "Key decision and forward plan": "CP-5", "Exempt information": "CP-6",
+         "Publication": "CP-7"}
+RULE_MARKS = ("met", "not met", "missing", "cannot tell", "does not apply", "disagree")
+OTHER_MARKS = ("recorded", "missing", "disagree")
+QUOTE_ENDS = " .,;:!?\"'"
+OWN_RECOMMENDATION = r"\brecommend\w*"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def checked_file(file, asked_for=""):
+    """The read of the item with its working papers, held to the item asked for and to the parts the checks use. A read
+    that is wrong stops the run: a second reading cannot mend it."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id") or not isinstance(file.get("sources"), list):
+        raise SystemExit("The read of the agenda item did not come back as one item with its working papers. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the item that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    lacking = [k for k in ("template", "committee_minutes") if k not in file]
+    lacking += ["the text of %s" % s.get("id") for s in file["sources"] if "text" not in s]
+    if lacking:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (file["id"], ", ".join(lacking), NOTHING))
+    return file
+
+
+def read_answer(text, who="the source reader"):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of %s is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif node is not None and not isinstance(node, bool):
+        yield str(node)
+
+
+def texts_of(file, figures=None):
+    """The text of every record a statement may rest on, by id: the item as the author keeps it (with the system's
+    figures, where they are given), each working paper, the report template and each minute of the committee."""
+    item = {k: v for k, v in file.items() if k not in ("sources", "template", "committee_minutes", "sentence")}
+    out = {file["id"]: " ".join(_plain(x) for x in list(_strings(item)) + list(_strings(figures or {})))}
+    for s in file["sources"]:
+        out[s["id"]] = _plain(s["text"])
+    template = file.get("template") or {}
+    if template.get("id"):
+        out[template["id"]] = _plain(template.get("text"))
+    for m in file.get("committee_minutes") or []:
+        out[m["id"]] = _plain(m.get("text"))
+    return out
+
+
+def quote_is_in(text, quote):
+    """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(text)
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def _echoes(text, quote, run=5):
+    """Whether a sentence holds a run of five words or more of a quote, in any case and with any marks between."""
+    said = " ".join(re.findall(r"[a-z0-9']+", _plain(text).lower()))
+    words = re.findall(r"[a-z0-9']+", _plain(quote).lower())
+    if len(words) < run:
+        return bool(words) and " ".join(words) in said
+    return any((" %s " % " ".join(words[n:n + run])) in " %s " % said for n in range(len(words) - run + 1))
+
+
+def _items(answer, key, label, faults):
+    value = answer.get(key)
+    if not isinstance(value, list):
+        faults.append("the answer has no list of %s" % label)
+        return []
+    return [x if isinstance(x, dict) else {} for x in value]
+
+
+def _briefing(file):
+    return next((s for s in file["sources"] if s["kind"] == "briefing note"), None)
+
+
+def draft_faults(file, checked, figures, answer):
+    """The paper drafter's answer held to the texts and the figures. Gives the parts the rest uses (each section with
+    its mark and sentences, the recommendations, the items for the report author) and the list of faults. It stops
+    nothing: the caller decides."""
+    checked, figures = _loaded(checked), _loaded(figures)
+    try:
+        answer = read_answer(answer, "the paper drafter")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    iid, texts = file["id"], texts_of(file, figures)
+    every = " ".join(texts.values())
+    told = [x["quote"] for x in checked["reading"]["instructions"]]
+    faults = []
+    if _plain(answer.get("item")).upper() != iid:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("item")) or "no item", iid))
+    sections = {}
+    for k, x in enumerate(_items(answer, "sections", "sections", faults), start=1):
+        section = _plain(x.get("section"))
+        name = "section %r" % section if section else "section %d" % k
+        if section not in SECTIONS:
+            faults.append("%s is not a section of the template" % name)
+            continue
+        if section in sections:
+            faults.append("%s is given twice" % name)
+            continue
+        mark = _plain(x.get("mark")).lower()
+        allowed = RULE_MARKS if section in RULES else OTHER_MARKS
+        if mark not in allowed:
+            faults.append("%s has the mark %r, which is not on its list" % (name, x.get("mark")))
+        sentences = []
+        given = x.get("sentences")
+        if not isinstance(given, list) or not given:
+            faults.append("%s has no sentence" % name)
+            given = []
+        for n, s in enumerate(given, start=1):
+            s = s if isinstance(s, dict) else {}
+            label = "sentence %d of %s" % (n, name)
+            text = _plain(s.get("text"))
+            if not text:
+                faults.append("%s is empty" % label)
+            sources = s.get("sources") if isinstance(s.get("sources"), list) else []
+            rids = []
+            for value in sources:
+                rid = _plain(value).upper()
+                if not re.match(RECORD_ID, rid):
+                    faults.append("%s names %r, which is not a record id" % (label, value))
+                elif rid not in texts:
+                    faults.append("%s names %s, which is not a record of %s" % (label, rid, iid))
+                else:
+                    rids.append(rid)
+            if not sources:
+                faults.append("%s rests on nothing: it names no source" % label)
+            quotes = []
+            for q in s.get("quotes") if isinstance(s.get("quotes"), list) else []:
+                q = q if isinstance(q, dict) else {"source": "", "words": q}
+                rid, words = _plain(q.get("source")).upper(), _plain(q.get("words"))
+                if rid not in rids:
+                    faults.append("a quote of %s names %s, which is not one of its sources" % (label, rid or "no source"))
+                elif not quote_is_in(texts[rid], words):
+                    faults.append('the words "%s" of %s are not in %s' % (words.strip(QUOTE_ENDS), label, rid))
+                else:
+                    quotes.append({"source": rid, "words": words})
+            where = " ".join([q["words"] for q in quotes] + [texts[r] for r in rids])
+            for figure in _figures_found_nowhere(text, where):
+                faults.append("%s gives the figure %s, which none of its sources holds" % (label, figure))
+            if re.search(OWN_RECOMMENDATION, text, re.I):
+                faults.append("%s makes a recommendation of its own: the recommendations are the briefing note's, in "
+                              "their own list" % label)
+            if any(_echoes(text, words) for words in told):
+                faults.append("%s uses the words of an instruction in a source" % label)
+            sentences.append({"text": text, "sources": rids, "quotes": quotes})
+        sections[section] = {"section": section, "mark": mark, "sentences": sentences}
+    for section in SECTIONS:
+        if section not in sections and not any(("section %r" % section) in f for f in faults):
+            faults.append("the answer has no section %s" % section)
+    briefing = _briefing(file)
+    asked = _plain(briefing["text"]).split("Recommendations:", 1)[-1] if briefing else ""
+    recommendations = []
+    for k, r in enumerate(_items(answer, "recommendations", "recommendations", faults), start=1):
+        label = "recommendation %d" % k
+        words, rid = _plain(r.get("words")), _plain(r.get("source")).upper()
+        if not briefing or rid != briefing["id"]:
+            faults.append("%s names %s: a recommendation is taken only from the briefing note%s"
+                          % (label, rid or "no source", " %s" % briefing["id"] if briefing else ""))
+        elif not quote_is_in(asked, words):
+            faults.append("%s is not one the briefing note makes in its words: %r" % (label, words))
+        recommendations.append({"source": rid, "words": words})
+    if not recommendations:
+        faults.append("the answer gives no recommendation")
+    author = []
+    given = answer.get("author")
+    if not isinstance(given, list):
+        faults.append("the answer has no list of items for the report author")
+        given = []
+    for k, a in enumerate(given, start=1):
+        text = _plain(a.get("text") if isinstance(a, dict) else a)
+        if not text:
+            faults.append("item %d for the report author is empty" % k)
+            continue
+        for figure in _figures_found_nowhere(text, every):
+            faults.append("item %d for the report author gives the figure %s, which is found nowhere" % (k, figure))
+        author.append(text)
+    return {"item": iid, "sections": sections, "recommendations": recommendations, "author": author}, faults
+
+
+def final_draft(file, checked, figures, first, second):
+    """The draft the rest of the graph uses: the first answer where it has no fault, else the second, held to the same
+    check. A fault of the second answer stops the run and nothing is saved."""
+    draft, faults = draft_faults(file, checked, figures, first)
+    if faults:
+        draft, faults = draft_faults(file, checked, figures, second)
+        if faults:
+            raise SystemExit("The paper drafter's answer is refused after a second reading: %s. %s"
+                             % ("; ".join(faults), NOTHING))
+    return draft
+
+
+def figures_allow(section, figures):
+    """The marks the system's figures leave open for a section, and the sentence that says why; None for a section the
+    figures do not touch."""
+    figures = _loaded(figures)
+    comments = figures.get("comments") or []
+
+    def current(kind):
+        return any(c.get("kind") == kind and c.get("on_current_version") for c in comments)
+
+    if section == "Publication":
+        if not figures.get("meeting_date"):
+            return ("cannot tell", "disagree"), figures["publication_sentence"]
+        return ("not met" if figures.get("publish_by_passed") else "met", "disagree"), figures["publication_sentence"]
+    if section == "Key decision and forward plan":
+        said = figures["forward_plan_sentence"]
+        if not figures.get("key_decision"):
+            return ("does not apply", "disagree"), said
+        if not figures.get("meeting_date"):
+            return ("cannot tell", "disagree"), said
+        if figures.get("days_on_forward_plan") is None:
+            return ("not met", "disagree"), said
+        return ("met" if figures.get("at_least_28_days") else "not met", "disagree"), said
+    if section == "Financial implications":
+        said = " ".join([figures["budget_sentence"]] + [c["sentence"] for c in comments
+                                                       if c.get("kind") == "finance comment"])
+        if not figures.get("costs"):
+            return ("does not apply", "missing", "disagree"), said
+        allowed = ["not met", "missing", "cannot tell", "disagree"]
+        if figures.get("within_budget") and current("finance comment"):
+            allowed.append("met")
+        return tuple(allowed), said
+    if section == "Legal implications":
+        said = " ".join(c["sentence"] for c in comments if c.get("kind") == "legal comment") or \
+            "No legal comment was given a version."
+        allowed = ["not met", "missing", "cannot tell", "disagree"] + (["met"] if current("legal comment") else [])
+        return tuple(allowed), said
+    return None
+
+
+def proposal(sections):
+    """The first proposal that holds: cannot tell; not met; missing; disagree; otherwise ready to publish. A section
+    recorded, met or that does not apply, and an instruction in a source, change none."""
+    marks = {s["mark"] for s in sections}
+    for mark, said in (("cannot tell", CANNOT), ("not met", NOT_MET), ("missing", MISSING), ("disagree", DISAGREE)):
+        if mark in marks:
+            return said
+    return READY
+
+
+def _row(section, says, quotes, sources, mark):
+    keep, seen = [], set()
+    for q in quotes:
+        key = (q["source"], q["words"])
+        if re.match(DOCUMENT_ID, q["source"]) and key not in seen:
+            seen.add(key)
+            keep.append({"source": q["source"], "words": _plain(q["words"]).strip(QUOTE_ENDS)})
+    return {"section": section, "what_the_paper_says": _cell(says), "source": _cell(", ".join(dict.fromkeys(sources))),
+            "mark": mark, "quotes": keep}
+
+
+def save_body(file, checked, draft, figures):
+    """The arguments of save_council_paper. The sections in the template's order, each with the drafter's sentences,
+    the sources they name and the words they quote. The decisions asked for begin with the briefing note's
+    recommendations, numbered. Where the drafter's mark is one the system's figures leave closed, the section is
+    marked disagree and shows both. Then a row for each two sources the reader found to disagree, and for each
+    instruction in a source. The proposal is chosen by code."""
+    checked, figures, draft = _loaded(checked), _loaded(figures), _loaded(draft)
+    iid = file["id"]
+    if figures.get("item_id") != iid:
+        raise SystemExit("The figures worked out are for %s, not %s. %s" % (figures.get("item_id"), iid, NOTHING))
+    if figures.get("ids_not_held"):
+        raise SystemExit("The paper of %s is not saved: the council system does not hold %s, or they are not papers of "
+                         "the item. %s" % (iid, ", ".join(figures["ids_not_held"]), NOTHING))
+    rows = []
+    for section in SECTIONS:
+        part = draft["sections"][section]
+        sentences = part["sentences"]
+        says = " ".join(_sentence(s["text"]) for s in sentences)
+        quotes = [q for s in sentences for q in s["quotes"]]
+        sources = [r for s in sentences for r in s["sources"]]
+        if section == "Decisions asked for":
+            asked = "; ".join("%d. %s" % (n, _plain(r["words"]).rstrip(".")) for n, r in
+                              enumerate(draft["recommendations"], start=1))
+            says = "The committee is asked to: %s. %s" % (asked, says)
+            quotes = [{"source": r["source"], "words": r["words"]} for r in draft["recommendations"]] + quotes
+            sources = [r["source"] for r in draft["recommendations"]] + sources
+        mark = part["mark"]
+        open_ = figures_allow(section, figures)
+        if open_ and mark not in open_[0]:
+            says = "%s The reading: %s. %s The figures: %s" % (DIFFER, mark, says, _sentence(open_[1]))
+            mark = "disagree"
+            sources = sources or [iid]
+        label = "%s (%s)" % (section, RULES[section]) if section in RULES else section
+        rows.append(_row(label, says, quotes, sources, mark))
+    for x in checked["reading"]["disagree"]:
+        rows.append(_row("Where the sources disagree", '%s %s says: "%s". %s says: "%s".' % (
+            _sentence(x["finding"]), x["source"], x["quote"], x["other"], x["words"]),
+            [{"source": x["source"], "words": x["quote"]}, {"source": x["other"], "words": x["words"]}],
+            [x["source"], x["other"]], "disagree"))
+    for x in checked["reading"]["instructions"]:
+        rows.append(_row("Instruction in a source", INSTRUCTION, [{"source": x["source"], "words": x["quote"]}],
+                         [x["source"]], "instruction in a source"))
+    author = ["%d. %s" % (n, _sentence(text)) for n, text in enumerate(draft["author"], start=1)]
+    chosen = proposal(rows)
+    open_rows = ["%s (%s)" % (r["section"], r["mark"]) for r in rows
+                 if r["mark"] not in ("recorded", "met", "does not apply", "instruction in a source")]
+    decides = {READY: "The committee clerk decides whether the paper is published.",
+               MISSING: "The report author adds what is missing; the committee clerk decides once it is in.",
+               NOT_MET: "The committee clerk decides how the item goes forward with the rule that is not met.",
+               CANNOT: "The committee clerk settles what the file cannot tell.",
+               DISAGREE: "The committee clerk settles where the sources or the figures disagree."}
+    summary = ["%s: %s, for the %s, meeting %s; %s." % (iid, _plain(file.get("title")).rstrip("."), file.get("committee"),
+                                                        figures.get("meeting_written_out"), file.get("status")),
+               "%d recommendation%s from the briefing note. Costs given: %s." % (
+                   len(draft["recommendations"]), "" if len(draft["recommendations"]) == 1 else "s",
+                   figures.get("total_written_out") if figures.get("costs") else "none"),
+               ("To settle: %s." % "; ".join(open_rows)) if open_rows else
+               "Every section is met, recorded or does not apply.",
+               decides[chosen]]
+    return {"item_id": iid, "sections": rows, "for_the_report_author": author, "proposal": chosen,
+            "summary": "\n".join(_plain(x) for x in summary), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+checked = r'''$n_check_the_reading.result'''
+figures = {{n_work_out_paper_figures}}
+first = r'''$n_paper_drafter.text'''
+second = r'''$n_paper_drafter_second_reading.text'''
+draft = final_draft(file, checked, figures, first, second)
+print(json.dumps(save_body(file, checked, draft, figures)), end="")

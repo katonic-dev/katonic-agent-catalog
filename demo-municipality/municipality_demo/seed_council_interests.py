@@ -76,5 +76,7 @@ def agenda_records(today: date) -> list[dict]:
 
 
 def build_interests(today: date) -> dict:
-    return {"cn_member_interests": {r["id"]: r for r in interest_records(today)},
-            "cn_agendas": {r["id"]: r for r in agenda_records(today)}}
+    from .seed_council_interest_papers import build_interest_papers, new_agenda_records, new_interest_records
+    return {"cn_member_interests": {r["id"]: r for r in interest_records(today) + new_interest_records(today)},
+            "cn_agendas": {r["id"]: r for r in agenda_records(today) + new_agenda_records(today)},
+            **build_interest_papers(today)}

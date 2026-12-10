@@ -1,0 +1,49 @@
+Simulated agenda papers and register entries. Port Ilvane Municipality, every person, record and figure here are simulated.
+
+Agenda: AGD-4707 Community Services Committee
+Meeting: 22 Dec 2026
+Members: Councillor Osric Blume, Councillor Pia Strand, Councillor Ada Merrow, Councillor Oren Vass
+
+==== AGP-4707-1: Winter fuel support scheme (item 1, report)
+
+Winter fuel support scheme. The committee is asked to approve a grant of USD 90,000 to the delivery partner set out in Appendix A, which will run the scheme from January.
+
+==== AGP-4707-1A: Appendix A, the delivery partner (item 1, appendix)
+
+Appendix A. Delivery partner: Northgate Neighbourhood Trust, a registered charity, chosen from three that applied.
+
+==== AGP-4707-2: Grant to an arts group in Kiln Quarter (item 2, report)
+
+Grant to an arts group in Kiln Quarter. A grant of USD 8,000 to the Kiln Quarter Arts Collective for a mural on the market hall.
+
+==== MIR-4803: register entry of Councillor Osric Blume (registered 15 Nov 2025)
+
+Trustee of the Ferry Row Youth Club.
+
+==== MIR-4804: register entry of Councillor Osric Blume (registered 15 Nov 2025)
+
+My home is in Ferry Row.
+
+==== MIR-4812: register entry of Councillor Ada Merrow (registered 5 Dec 2025)
+
+My home is in Northgate.
+
+==== MIR-4813: register entry of Councillor Pia Strand (registered 4 Jan 2026)
+
+My home is in Ferry Row.
+
+==== MIR-4814: register entry of Councillor Oren Vass (registered 25 Nov 2025)
+
+My home is in Old Harbour.
+
+==== MIR-4818: register entry of Councillor Pia Strand (registered 4 Jan 2026)
+
+Treasurer of Saltmarsh Rowing Club, until I stood down at the club's annual meeting.
+
+==== MIR-4819: register entry of Councillor Ada Merrow (registered 15 Mar 2026)
+
+Trustee of Northgate Neighbourhood Trust.
+
+==== MIR-4820: register entry of Councillor Oren Vass (registered 4 May 2026)
+
+Member of the Kiln Arts Society.
