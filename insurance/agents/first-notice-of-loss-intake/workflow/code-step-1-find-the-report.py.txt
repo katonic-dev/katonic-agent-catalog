@@ -1,0 +1,22 @@
+# First Notice of Loss Intake, Code step 1: the one loss report id in the message. The same text as find_report_id in step.py.
+import re
+from datetime import date
+
+REPORT_ID = r"\bLR-\d{4}\b"
+NOTHING = "Nothing was saved or registered."
+
+
+def find_report_id(message):
+    """The one loss report id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    form's field, the event's message or the desk's whole message. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(REPORT_ID, str(message or ""))))
+    if len(found) != 1:
+        raise SystemExit("The message must name one loss report by its id, for example LR-3001. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# The message and the form's field loss_report_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
+message = r'''$trigger.message $trigger.loss_report_id'''
+print(find_report_id(message), end="")

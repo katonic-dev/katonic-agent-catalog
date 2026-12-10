@@ -1,0 +1,384 @@
+# First Notice of Loss Intake, Code step 4: take the reader's answer that passed, and print the policy and the date of the loss the claims system works the dates out for. The same text as case_of and final_answer and for_the_dates in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+IDS = r"\b(?:POL|LR|CLM)-\d{4}\b"                       # an id of a policy, a loss report or a claim
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]{2,4})*-\d+(?:-[A-Z]?\d+)*\b"
+CLAIM_TYPES = {"motor, damage to the insured vehicle": "motor_own_damage", "motor, theft of the insured vehicle": "motor_theft",
+               "motor, accident involving another party": "motor_third_party", "home, escape of water": "home_escape_of_water",
+               "home, theft": "home_theft", "home, fire": "home_fire"}
+PRODUCTS = {"motor": "private_motor", "home": "home"}
+ORDER = ("claim type", "date of the loss", "place", "what happened", "a person injured", "another party involved")
+VALUES = {"claim type": tuple(CLAIM_TYPES) + ("not stated",), "place": ("given", "not given"), "what happened": ("given", "not given"),
+          "a person injured": ("yes", "no", "not stated"), "another party involved": ("yes", "no", "not stated")}
+NOT_GIVEN = ("not stated", "not given")                 # with these values an item quotes nothing
+BY_NUMBER = "the number given"
+BY_NAME = "found by name"
+CANNOT_TELL = "cannot tell which"
+NONE_FOUND = "none found"
+FINDINGS = (BY_NUMBER, BY_NAME, CANNOT_TELL, NONE_FOUND)
+BARRED = (" claim is refused", " claim is declined", " claim is rejected", " will not be paid", " cover is accepted",
+          " claim is accepted", " is registered", " been registered", " i have ", " i will ")   # words of a decision, after a space
+PROSE_LIMIT = 300
+NOTHING = "Nothing was saved or registered."
+END_MARKS = " .,;:!?\"'“”‘’"
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _empty(value):
+    """A part the answer leaves empty, written as nothing, "none" or a dash."""
+    return _plain(value).lower() in ("", "none", "-")
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def _name(value):
+    """A person's name for comparing: letter case and spacing set aside, nothing else."""
+    return _plain(value).casefold()
+
+
+def _words_of(value):
+    """The quotes of a part: a list of texts, or one text."""
+    if isinstance(value, list):
+        return [_bare(w.get("words") if isinstance(w, dict) else w) for w in value]
+    return [] if _empty(value) else [_bare(value)]
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, SHORT_MONTHS[day.month - 1], day.year)
+
+
+def check_reads(report, policies, asked_for=""):
+    """The two reads held to the report asked for: the report must be the one asked for, new and with a reporter and a
+    text, and the list of policies must have been read. Gives the report's id and its reporter."""
+    report, policies = _loaded(report), _loaded(policies)
+    if not isinstance(report, dict) or not report.get("loss_report_id"):
+        raise SystemExit("The loss report was not read. %s" % NOTHING)
+    rid = report["loss_report_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the loss report that was read is %s. %s" % (asked_for, rid, NOTHING))
+    if report.get("status") != "new" or report.get("claim_id"):
+        raise SystemExit("Loss report %s is not new: the claims system gives its status as %s%s, so no claim file was prepared. %s"
+                         % (rid, _plain(report.get("status")) or "none", " and its claim as %s" % report["claim_id"] if report.get("claim_id") else "", NOTHING))
+    if not _plain(report.get("reporter")) or not _plain(report.get("text")) or not report.get("received"):
+        raise SystemExit("Loss report %s holds no reporter, no text or no date received, so no claim file was prepared. %s" % (rid, NOTHING))
+    rows = policies.get("items") if isinstance(policies, dict) else None
+    if not isinstance(rows, list) or not rows or policies.get("searched_for"):
+        raise SystemExit("The list of the insurer's policies was not read whole, so no policy could be checked. %s" % NOTHING)
+    return {"loss_report_id": rid, "reporter": _plain(report["reporter"])}
+
+
+def case_of(report, policies, asked_for=""):
+    """The fixed reads of the graph as one case. Reads that do not belong together stop the run."""
+    check_reads(report, policies, asked_for)
+    report, policies = _loaded(report), _loaded(policies)
+    rows = {row["policy_id"]: row for row in policies["items"] if isinstance(row, dict) and row.get("policy_id")}
+    return {"report": report, "policies": rows}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of the intake reader is not one JSON object. %s" % NOTHING)
+    return answer
+
+
+def given_number(report):
+    """The policy number the reporter gave, as the report gives it, or empty."""
+    return _plain(report.get("policy_number_given"))
+
+
+def reporters_policies(case):
+    """The policies whose holder is the reporter, by id."""
+    reporter = _name(case["report"]["reporter"])
+    return [pid for pid, row in case["policies"].items() if _name(row.get("holder")) == reporter]
+
+
+def street_of(row):
+    """The house number and street of a policy's address: the part before the first comma."""
+    return _plain(row.get("address")).split(",")[0].strip()
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids are not figures."""
+    text = re.sub(ANY_ID, " ", _norm(text))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
+
+
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
+
+
+def _date_of(value):
+    """A date written as day, month and year in words, for example 25 Nov 2026, as YYYY-MM-DD; or None."""
+    found = WORDS_DATE.fullmatch(_bare(value))
+    if not found or not found.group(3):
+        return None
+    try:
+        return date(int(found.group(3)), MONTHS[found.group(2).lower()], int(found.group(1))).isoformat()
+    except ValueError:
+        return None
+
+
+def _stop_on_outcome(case, answer):
+    """The reader's own answer that it read nothing is its answer, not a fault a second reading mends."""
+    if _plain(answer.get("outcome")).lower() != "read":
+        raise SystemExit("The intake reader read nothing for loss report %s: %s %s"
+                         % (case["report"]["loss_report_id"], _plain(answer.get("note")) or "it gave no reason.", NOTHING))
+
+
+def _prose_faults(what, text, known, texts):
+    """What is wrong with one piece of the model's own words: its length, a code, a stored date, an id not read, words
+    of a decision, and a date or a figure that none of the texts it rests on holds."""
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name or a code with an underscore" % what)
+    if ISO_DATE.search(text):
+        faults.append("%s holds a date as the system stores it" % what)
+    for found in sorted(set(re.findall(IDS, text)) - known):
+        faults.append("%s names %s, which is not in what was read" % (what, found))
+    for words in BARRED:
+        if words in " " + text.lower():
+            faults.append('%s says "%s", and a claim file decides nothing' % (what, words.strip()))
+    for figure in _unfound(text, texts):
+        faults.append('%s gives "%s", which the words it rests on do not hold' % (what, figure))
+    return faults
+
+
+def _quote_faults(what, quotes, text):
+    """Each quote of a part held to the report's text, letter for letter, end marks stripped."""
+    faults = []
+    for words in quotes:
+        if not words:
+            faults.append("%s gives an empty quote" % what)
+        elif words not in text:
+            faults.append('the words "%s" of %s are not in the report' % (words, what))
+    return faults
+
+
+def _policy_faults(case, part, known, faults):
+    """The policy part of the answer held to the list of policies. Gives it as checked."""
+    report, policies = case["report"], case["policies"]
+    text, reporter, number = _norm(report["text"]), _plain(report["reporter"]), given_number(report)
+    mine = reporters_policies(case)
+    given, finding, pid = _plain(part.get("given")).upper(), _plain(part.get("finding")).lower(), _plain(part.get("policy")).upper()
+    pid = "" if _empty(pid) else pid
+    given = "" if _empty(given) else given
+    if given != number:
+        faults.append('the policy number given is "%s", and the report gives %s' % (given, number or "none"))
+    number_is_mine = number in mine
+    if finding not in FINDINGS:
+        faults.append('the finding on the policy is "%s", which is not one of: %s' % (finding, ", ".join(FINDINGS)))
+    elif finding in (BY_NUMBER, BY_NAME):
+        if pid not in policies:
+            faults.append("the policy %s is not a policy the insurer holds" % (pid or "(none)"))
+        elif _name(policies[pid].get("holder")) != _name(reporter):
+            faults.append("the holder of %s is %s, not the reporter, %s" % (pid, _plain(policies[pid].get("holder")), reporter))
+        elif finding == BY_NUMBER and pid != number:
+            faults.append("the policy %s is said to be found by the number given, and the number given is %s" % (pid, number or "none"))
+        elif finding == BY_NAME:
+            if number_is_mine:
+                faults.append("the number given, %s, is a policy of the reporter, so the finding is %s" % (number, BY_NUMBER))
+            elif len(mine) > 1 and street_of(policies[pid]) not in text:
+                faults.append("%d policies have the reporter, %s, as their holder (%s), and the report does not give the address of %s"
+                              % (len(mine), reporter, ", ".join(mine), pid))
+    else:
+        if pid:
+            faults.append('the finding on the policy is "%s" and still names the policy %s' % (finding, pid))
+        if number_is_mine:
+            faults.append("the number given, %s, is a policy of the reporter, so the finding is %s" % (number, BY_NUMBER))
+        elif finding == CANNOT_TELL:
+            named = [p for p in mine if street_of(policies[p]) in text]
+            if len(mine) < 2:
+                faults.append("the finding is %s, and %d policies have the reporter as their holder" % (CANNOT_TELL, len(mine)))
+            elif named:
+                faults.append("the finding is %s, and the report gives the address of %s" % (CANNOT_TELL, named[0]))
+        elif finding == NONE_FOUND and mine:
+            faults.append("the finding is %s, and the insurer holds %s with the reporter as holder" % (NONE_FOUND, ", ".join(mine)))
+    quotes = _words_of(part.get("words"))
+    faults += _quote_faults("the policy part", quotes, text)
+    note = _plain(part.get("note"))
+    if not note:
+        faults.append("the note on the policy is empty")
+    rows = [policies[p] for p in mine + ([number] if number in policies else []) + ([pid] if pid in policies else [])]
+    texts = quotes + [_plain(r.get("address")) for r in rows] + [str(len(mine))]
+    faults += _prose_faults("the note on the policy", note, known, texts)
+    return {"given": number, "finding": finding, "policy_id": pid if finding in (BY_NUMBER, BY_NAME) else "", "note": note,
+            "words": [q for q in quotes if q and q in text], "mine": mine}
+
+
+def _item_faults(case, row, known, faults):
+    """One item of the answer held to the report. Gives it as checked, or None when it cannot be read."""
+    report = case["report"]
+    text = _norm(report["text"])
+    item, value = _plain(row.get("item")).lower(), _plain(row.get("value"))
+    if item == "date of the loss":
+        value = value.lower() if value.lower() == "not given" else value
+        if value != "not given" and not _date_of(value):
+            faults.append('the date of the loss is "%s", which is neither a date written like 25 Nov 2026 nor the words not given' % value)
+            return None
+    else:
+        value = value.lower()
+        if value not in VALUES[item]:
+            faults.append('the item "%s" has the value "%s", which is not one of: %s' % (item, value, "; ".join(VALUES[item])))
+            return None
+    quotes, says = _words_of(row.get("words")), _plain(row.get("says"))
+    if value in NOT_GIVEN:
+        if quotes:
+            faults.append('the item "%s" is %s and still quotes the report' % (item, value))
+    else:
+        if not quotes and not (item == "another party involved" and value == "no"):
+            faults.append('the item "%s" is %s and quotes no words of the report' % (item, value))
+        if not says:
+            faults.append('the item "%s" says nothing in words of its own' % item)
+    faults += _quote_faults('the item "%s"' % item, quotes, text)
+    faults += _prose_faults('what the item "%s" says' % item, says, known, quotes)
+    iso = None
+    if item == "date of the loss" and value != "not given":
+        iso = _date_of(value)
+        if not any(_date_of(m.group(0)) == iso for q in quotes for m in WORDS_DATE.finditer(q)):
+            faults.append("the date of the loss, %s, is not in the words the item quotes" % value)
+        elif iso > report["received"]:
+            faults.append("the date of the loss, %s, is after the date the report was received, %s" % (long_date(iso), long_date(report["received"])))
+    return {"item": item, "value": value, "says": says, "words": [q for q in quotes if q and q in text], "date": iso}
+
+
+def answer_faults(case, answer):
+    """The reader's answer held to the case. Gives the reading (the policy and the six items as checked, and the words
+    that try to instruct) and the list of faults, each a short sentence. It stops nothing on a fault: the caller
+    decides. It stops the run only where the reader says it read nothing."""
+    try:
+        answer = parse_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    _stop_on_outcome(case, answer)
+    report, policies = case["report"], case["policies"]
+    rid, text = report["loss_report_id"], _norm(report["text"])
+    known = set(policies) | {rid} | ({given_number(report)} if given_number(report) else set())
+    faults = []
+    if _plain(answer.get("report")).upper() != rid:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("report")) or "no loss report", rid))
+    part = answer.get("policy")
+    if not isinstance(part, dict):
+        return None, faults + ["the answer gives no policy part"]
+    policy = _policy_faults(case, part, known, faults)
+    given = answer.get("items")
+    if not isinstance(given, list):
+        return None, faults + ["the answer gives no list of items"]
+    rows = [r for r in given if isinstance(r, dict)]
+    if len(rows) != len(given):
+        faults.append("an entry of items is not an object")
+    names = [_plain(r.get("item")).lower() for r in rows]
+    for item in ORDER:
+        if names.count(item) == 0:
+            faults.append('the item "%s" is missing' % item)
+        elif names.count(item) > 1:
+            faults.append('the item "%s" is given %d times' % (item, names.count(item)))
+    for item in sorted(set(names) - set(ORDER)):
+        faults.append('"%s" is not an item of the claim file' % item)
+    items = {}
+    for row in rows:
+        if _plain(row.get("item")).lower() in ORDER:
+            checked = _item_faults(case, row, known, faults)
+            if checked:
+                items[checked["item"]] = checked
+    kind, party = items.get("claim type", {}).get("value"), items.get("another party involved", {}).get("value")
+    if (kind == "motor, damage to the insured vehicle" and party == "yes") or (kind == "motor, accident involving another party" and party == "no"):
+        faults.append('the claim type "%s" does not go with the value "%s" for another party involved' % (kind, party))
+    if kind in CLAIM_TYPES and policy["policy_id"] in policies:
+        product = policies[policy["policy_id"]].get("product")
+        if PRODUCTS[kind.split(",")[0]] != product:
+            faults.append('the claim type "%s" does not go with %s, a %s policy' % (kind, policy["policy_id"], _plain(product).replace("_", " ")))
+    found = []
+    for item in answer.get("instructions") if isinstance(answer.get("instructions"), list) else []:
+        words = _bare(item.get("words") if isinstance(item, dict) else item)
+        if not words or words not in text:
+            faults.append('the words "%s" given as an instruction are not in the report' % words)
+        else:
+            found.append(words)
+    reading = {"loss_report_id": rid, "reporter": _plain(report["reporter"]), "policy": policy, "items": items,
+               "loss_date": items.get("date of the loss", {}).get("date"), "instructions": found}
+    return reading, faults
+
+
+def final_answer(case, first, second):
+    """The reading the rest of the graph uses: the first answer where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run, and nothing is saved."""
+    reading, faults = answer_faults(case, first)
+    if faults:
+        reading, faults = answer_faults(case, second)
+        if faults:
+            raise SystemExit("The reading of loss report %s was refused after a second reading: %s. %s"
+                             % (case["report"]["loss_report_id"], "; ".join(faults), NOTHING))
+    return reading
+
+
+def for_the_dates(reading):
+    """What the step that works out the dates is given: the report, the policy picked and the date of the loss the
+    report gives, each empty when there is none."""
+    return {"loss_report_id": reading["loss_report_id"], "policy_id": reading["policy"]["policy_id"], "loss_date": reading["loss_date"] or ""}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = case_of({{n_get_loss_report}}, {{n_search_policies}}, "$n_find_the_report.result")
+first = r'''$n_intake_reader.text'''
+second = r'''$n_intake_reader_second_reading.text'''
+reading = final_answer(case, first, second)
+print(json.dumps(for_the_dates(reading)), end="")
