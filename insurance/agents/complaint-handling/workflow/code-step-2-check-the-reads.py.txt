@@ -1,0 +1,89 @@
+# Complaint Handling, Code step 2: hold the complaint, the procedure and the letters to the complaint asked for, and stop on a closed complaint. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+RULE = {"acknowledgement": "CH-1", "final response": "CH-2", "vulnerable customer": "CH-3", "regulator or lawyer": "CH-4",
+        "repeat complaint": "CH-5", "not a complaint": "CH-6", "who decides": "CH-7"}
+ACKNOWLEDGEMENT = {"met": ("on time", "made"), "met_late": ("late", "made late"), "not_yet_due": ("on time", "due %s"),
+                   "due_today": ("due today", "due today"), "late": ("late", "late")}
+FINAL_RESPONSE = {"not_yet_due": "on time", "due_today": "due today", "late": "late"}
+OFFICER = {"complaints_officer": "complaints officer", "senior_complaints_officer": "senior complaints officer",
+           "policy_servicing": "policy servicing team"}
+NOTHING = "Nothing was prepared or saved."
+MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+               "December")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _words(code):
+    """A code of the system in plain words: in_force is written in force."""
+    return str(code if code is not None else "").replace("_", " ")
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTH_NAMES[day.month - 1][:3], day.year)
+
+
+def procedure_parts(procedure):
+    """The categories, the handling rules and who handles what, from the procedure that was read. Stops when a part
+    the graph names is not there."""
+    procedure = procedure if isinstance(procedure, dict) else {}
+    categories = {c["category_id"]: c for c in procedure.get("categories") or []
+                  if isinstance(c, dict) and c.get("category_id") and c.get("name") and c.get("text")}
+    rules = {r["rule_id"]: r for r in procedure.get("handling_rules") or [] if isinstance(r, dict) and r.get("rule_id") and r.get("text")}
+    who = procedure.get("who_handles") if isinstance(procedure.get("who_handles"), dict) else {}
+    missing = [rule for rule in RULE.values() if rule not in rules] + [role for role in OFFICER if not who.get(role)]
+    if not categories or missing:
+        raise SystemExit("The complaints procedure was not read with its categories, the rules %s and who handles what%s. %s"
+                         % (", ".join(RULE.values()), " (missing: %s)" % ", ".join(missing) if missing else "", NOTHING))
+    return categories, rules, who
+
+
+def earlier_complaints(complaint):
+    return [e for e in complaint.get("earlier_complaints_by_this_customer") or [] if isinstance(e, dict) and e.get("complaint_id")]
+
+
+def check_reads(complaint, procedure, letters, asked_for=""):
+    """Stop unless the complaint that was read is the one asked for, is open and came with the system's dates, the
+    procedure has its parts and the letters read are the letters to this customer. A closed complaint stops here,
+    before any model is asked. Gives the ids the later steps use."""
+    complaint, procedure, letters = _loaded(complaint), _loaded(procedure), _loaded(letters)
+    if not isinstance(complaint, dict) or not complaint.get("complaint_id"):
+        raise SystemExit("The complaint was not read. %s" % NOTHING)
+    complaint_id = complaint["complaint_id"]
+    if asked_for and complaint_id != asked_for:
+        raise SystemExit("The message names %s and the complaint that was read is %s. %s" % (asked_for, complaint_id, NOTHING))
+    if complaint.get("status") != "new":
+        closed_on = (complaint.get("closed") or {}).get("closed_on")
+        raise SystemExit("%s is %s%s. %s" % (complaint_id, _words(complaint.get("status")) or "not open",
+                                            ", on %s" % long_date(closed_on) if closed_on else "", NOTHING))
+    procedure_parts(procedure)
+    care, dates = complaint.get("customer_care_record"), complaint.get("deadlines")
+    if not all(complaint.get(k) for k in ("text", "customer", "received", "channel")) or not isinstance(care, dict) \
+            or not isinstance(care.get("vulnerable"), bool) or (care["vulnerable"] and not (care.get("reason") and care.get("recorded_on") and care.get("preferred_contact"))):
+        raise SystemExit("Complaint %s did not come with its text, its customer, its date received and the customer care record. %s" % (complaint_id, NOTHING))
+    ack, final = (dates or {}).get("acknowledgement") or {}, (dates or {}).get("final_response") or {}
+    wanted = RULE["vulnerable customer"] if care["vulnerable"] else RULE["final response"]
+    if (dates or {}).get("complaint_id") != complaint_id or ack.get("status") not in ACKNOWLEDGEMENT or final.get("status") not in FINAL_RESPONSE \
+            or not (ack.get("sentence") and ack.get("due_on") and final.get("sentence") and final.get("due_on")) \
+            or ack.get("rule_id") != RULE["acknowledgement"] or final.get("rule_id") != wanted \
+            or not isinstance(dates.get("public_holidays_in_the_count"), list):
+        raise SystemExit("The system's dates did not come with complaint %s as the graph reads them, so no date can be given. %s" % (complaint_id, NOTHING))
+    ids = [e["complaint_id"] for e in earlier_complaints(complaint)]
+    if len(ids) != len(set(ids)) or len(ids) != len(complaint.get("earlier_complaints_by_this_customer") or []):
+        raise SystemExit("Complaint %s lists an earlier complaint twice or without its id. %s" % (complaint_id, NOTHING))
+    items = letters.get("items") if isinstance(letters, dict) else None
+    if not isinstance(items, list) or letters.get("complaint_id") != complaint_id \
+            or any(not isinstance(x, dict) or not x.get("letter_id") or x.get("customer") != complaint["customer"] for x in items):
+        raise SystemExit("The letters read are not the letters sent to the customer of complaint %s. %s" % (complaint_id, NOTHING))
+    return {"complaint_id": complaint_id, "policy_id": complaint.get("policy_id"), "customer": complaint["customer"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+print(json.dumps(check_reads({{n_get_complaint}}, {{n_get_complaints_procedure}}, {{n_list_letters_sent_to_the_customer}}, "$n_find_the_complaint.result")), end="")
