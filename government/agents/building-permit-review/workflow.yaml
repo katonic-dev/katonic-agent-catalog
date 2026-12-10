@@ -1,10 +1,11 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a building permit application
-# that is submitted can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
-# system already measures every rule, so there is no model step. It is not a chat agent with a workflow that wraps it.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# that is submitted can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md). Four model
+# agents read and write in turn: the drawings reader, the zoning and rules checker, the objections reader and the review
+# writer. Code holds each answer to the records and writes the sums, the proposal and the reply. Written by hand in the
+# plain form of docs/agent-folder-format.md.
 name: Building Permit Review
 agent: building-permit-review
-built_from: workflow/         # the steps and the code: workflow/README.md
+built_from: workflow/         # the steps, the code and the four agents: workflow/README.md
 summary: A run reviews one building permit application against the building rules BR-1 to BR-9, saves the review as a draft and returns it for the building control officer at the licensing desk.
 trigger:
   kind: webhook
@@ -16,13 +17,15 @@ form:
   - {id: application_id, label: Building permit application, kind: text, required: true, example: BPA-0000}
 message: "Review building permit application {{application_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 23 of workflow/README.md
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (BPA-5301 to BPA-5305). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the reviews saved on a building permit application, and the status of the application is still awaiting review. The draft of BPA-5301 holds the row of its own that names RES-3131.
+  - Started five times for each right-answer test of tests.yaml (BPA-5301 to BPA-5305 and BPA-5321 to BPA-5328). A test passes at five passes in a row when each result passes that test's checks. Record each model agent's answer of every run, so that a reading that changes from run to run can be seen.
+  - A run makes eight agent calls, two for each of the four agents. Record how long each run took.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the reviews saved on a building permit application, and the status of the application is still awaiting review. The draft of BPA-5301 holds the matters of BPO-5301-1, from RES-3131.
   - Started with BPA-5399. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/building-permit-application on the authority starts one run for the application that arrived (BPA-5351 and up). Record what started, when, and the run it made.
   - Applications arrive from three templates in turn, each with its neighbour notice sent 28 days before it arrives, so the comment period has ended and BR-9 is met. The first (a timber garden room at 11 Heron Close) and the third (a loft conversion at 13 Heron Close) meet every rule and end with the proposal that every rule is met. The second (a two-storey rear extension at 16 Gatehouse Road) fails BR-1 (52.8%) and BR-4 (east side 1.2 m) and ends with the proposal back to the applicant. Those are the right answers for those applications, not faults of the run.
+  - A model answer that quotes words not in its sheet, document or objection, gives a figure no record holds, leaves a row out or decides in the summary, given twice, ends the run at the step that checks it, and nothing is saved.
   - Record how the result reached the licensing desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.

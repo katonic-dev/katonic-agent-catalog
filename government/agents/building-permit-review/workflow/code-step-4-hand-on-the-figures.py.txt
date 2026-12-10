@@ -1,0 +1,101 @@
+# Building Permit Review, Code step 4: print the message the zoning and rules checker is handed. The same text as checked_file and checker_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+FILE_KEYS = ("id", "status", "submitted_written_out", "applicant_id", "applicant_name", "work_described", "work_kind",
+             "premises_id", "premises_address", "site_described", "adjoining_premises_named_by_the_applicant",
+             "form_figures", "floor_areas", "dwellings", "figures_to_find", "sheets", "documents", "objections")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its sheets, documents and objections, held to the application
+    asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the building permit application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    texts = file["sheets"] + file["documents"] + file["objections"]
+    if not file["sheets"] or any(not x.get("text") for x in texts):
+        raise SystemExit("The read of %s does not give the words of every sheet, document and objection: read it with the "
+                         "words. %s" % (file["id"], NOTHING))
+    return file
+
+
+def _premises(figures):
+    return figures.get("premises") or None
+
+
+def expected_rows(figures):
+    """The rows of the review: one for each rule, and two for BR-8 in the heritage area, its materials and its height."""
+    prem = _premises(figures)
+    eight = ["BR-8 materials", "BR-8 height"] if prem and prem.get("heritage_area") else ["BR-8"]
+    return ["BR-1", "BR-2", "BR-3", "BR-4", "BR-5", "BR-6", "BR-7"] + eight + ["BR-9"]
+
+
+def _site(file):
+    return file["site_described"] or file["id"]
+
+
+def checker_message(file, checked, figures):
+    """The message the zoning and rules checker is handed: the application as received, the figures read off its
+    sheets, each held to the sheet's words, the notes on the sheets and the system's sums in its own sentences."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(checked, dict) or checked.get("application_id") != file["id"]:
+        raise SystemExit("The figures of the drawings were not handed on. %s" % NOTHING)
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    units = {f["id"]: "%s, %s" % (f["figure"], f["unit"]) for f in file["figures_to_find"]}
+    form = {"id": file["id"], "status": file["status"], "submitted": file["submitted_written_out"],
+            "applicant": "%s %s" % (file["applicant_id"], file["applicant_name"] or ""), "work": file["work_described"],
+            "kind": file["work_kind"],
+            "premises": ("%s, %s" % (file["premises_id"], file["premises_address"]) if file["premises_id"] else
+                         "none held; the site is %s" % _site(file)),
+            "floor": ["%s %s square metres%s" % (x["use"], x["sqm"], "" if x.get("residential") else ", not residential")
+                      for x in file["floor_areas"]],
+            "dwellings": file["dwellings"],
+            "sheets": [s["sheet"] for s in file["sheets"]],
+            "documents": ["%s %s" % (d["document_id"], d["document"]) for d in file["documents"]],
+            "objections": [o["objection_id"] for o in file["objections"]]}
+    read = [{"figure": f["figure"], "what": units[f["figure"]], "shown": f["shown"], "value": f.get("value"),
+             "sheet": f.get("sheet"), "words": f.get("quote")} for f in checked["figures"]]
+    sums = {"day": figures["day_of_the_review"],
+            "premises": figures.get("premises"),
+            "sentences": [_sentence(figures[k]["sentence"]) for k in ("coverage", "heights", "front_setback", "side_setback",
+                                                                       "parking", "comment_period") if figures.get(k)]
+            + ([_sentence(figures["heritage_heights"]["sentence"])] if figures.get("heritage_heights") else [])
+            + ([_sentence(figures["widths"]["sentence"])] if figures.get("widths") else [])
+            + [_sentence(o["sentence"]) for o in figures.get("objections") or []]}
+    given = {"application": form, "figures": read,
+             "widths": ([{"what": "the plot", "value": checked["plot"]["value"], "sheet": checked["plot"]["sheet"],
+                          "words": checked["plot"]["quote"]}] + [{"what": w["what"], "value": w["value"], "sheet": w["sheet"],
+                                                                 "words": w["quote"]} for w in checked["widths"]]
+                        if checked.get("plot") else []),
+             "notes": checked["notes"], "sums": sums, "rows": expected_rows(figures)}
+    return ("Check building permit application %s against the building rules BR-1 to BR-9. The application as received, "
+            "the figures read off its drawing sheets, each held to the sheet's words, and the system's sums are in this "
+            "JSON object:\n%s" % (file["id"], json.dumps(given, ensure_ascii=False)))
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+print(checker_message(file, r'''$n_check_the_figures.result''', {{n_work_out_permit_figures}}), end="")

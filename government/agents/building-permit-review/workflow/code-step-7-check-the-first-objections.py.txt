@@ -1,0 +1,226 @@
+# Building Permit Review, Code step 7: run the whole check of the matters on the objections reader's first answer, and print whether it passed, its faults and the message of its second reading. The same text as checked_file and first_objections_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was prepared or saved."
+RULE_TITLES = {"BR-1": "Plot coverage", "BR-2": "Height", "BR-3": "Front setback", "BR-4": "Side setbacks",
+               "BR-5": "Parking", "BR-6": "Fire escape stair", "BR-7": "Structural certificate",
+               "BR-8": "Heritage materials and height", "BR-9": "Neighbour notice and comment period"}
+COVERED = ("covered", "not covered", "not about this application")
+PERIODS = ("inside", "after")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the sheet, the document or the "
+          "objection again with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("id", "status", "submitted_written_out", "applicant_id", "applicant_name", "work_described", "work_kind",
+             "premises_id", "premises_address", "site_described", "adjoining_premises_named_by_the_applicant",
+             "form_figures", "floor_areas", "dwellings", "figures_to_find", "sheets", "documents", "objections")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in one paragraph of the text, letter for letter, with the end marks at either end
+    stripped. A quote with three dots, or one joined from two paragraphs, is not in the text."""
+    bare = _bare(quote)
+    if not bare or "..." in bare or "…" in bare:
+        return False
+    return any(bare in _plain(part) for part in str(text or "").split("\n"))
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its sheets, documents and objections, held to the application
+    asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the building permit application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    texts = file["sheets"] + file["documents"] + file["objections"]
+    if not file["sheets"] or any(not x.get("text") for x in texts):
+        raise SystemExit("The read of %s does not give the words of every sheet, document and objection: read it with the "
+                         "words. %s" % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _shown(value):
+    return value is True or str(value).strip().lower() in ("true", "yes")
+
+
+def _texts(file):
+    out = {s["sheet"]: s["text"] for s in file["sheets"]}
+    out.update({d["document_id"]: d["text"] for d in file["documents"]})
+    out.update({o["objection_id"]: o["text"] for o in file["objections"]})
+    return out
+
+
+def objections_task(file):
+    """The message the objections reader was handed, word for word, as its agent step gives it."""
+    return "Read the neighbour notice and the objections of building permit application %s." % _loaded(file)["id"]
+
+
+def objections_faults(file, answer, figures):
+    """The objections reader's answer held to the objections' words: the application is the one read; every objection
+    is answered once; its period is the one the system's dates give; each matter quotes the objection, says whether a
+    building rule covers it with one of the three words and names the rule only when one does; any words of a sheet or
+    document it sets beside a matter are in that sheet or document; words aimed at a reader are quoted from the
+    objection and are not given as a matter. Gives the objections with their matters numbered M-1 onward, or None, and
+    the list of faults."""
+    file, figures = _loaded(file), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The reading of the objections")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held = {o["objection_id"]: o for o in file["objections"]}
+    inside = {o["objection_id"]: o["inside_the_period"] for o in figures.get("objections") or []}
+    texts, faults, seen = _texts(file), [], {}
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    aimed = []
+    for item in answer.get("instructions") if isinstance(answer.get("instructions"), list) else []:
+        item = item if isinstance(item, dict) else {}
+        oid = _bare(item.get("objection")).upper()
+        if oid not in held:
+            faults.append("words aimed at a reader name %s, which is not an objection to %s" % (oid or "no objection", file["id"]))
+        elif not _in(item.get("quote"), held[oid]["text"]):
+            faults.append("the words aimed at a reader given for %s are not in it" % oid)
+        else:
+            aimed.append({"objection": oid, "quote": _bare(item["quote"])})
+    given = answer.get("objections")
+    if not isinstance(given, list):
+        faults.append("the reading must give the objections as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        oid = _bare(item.get("objection")).upper()
+        if oid not in held:
+            faults.append("%s is not an objection to %s" % (oid or "an objection with no id", file["id"]))
+            continue
+        if oid in seen:
+            faults.append("%s is answered twice" % oid)
+            continue
+        period = _bare(item.get("period")).lower()
+        if period not in PERIODS:
+            faults.append("the period of %s is %s, which is not inside or after" % (oid, _plain(item.get("period")) or "empty"))
+        elif oid in inside and (period == "inside") != inside[oid]:
+            faults.append("%s arrived %s the comment period by the system's dates, not %s" % (
+                oid, "inside" if inside[oid] else "after", period))
+        matters = []
+        given_matters = item.get("matters") if isinstance(item.get("matters"), list) else []
+        if not given_matters:
+            faults.append("%s names no matter" % oid)
+        for m in given_matters:
+            m = m if isinstance(m, dict) else {}
+            words, covered = m.get("quote") or "", _bare(m.get("covered")).lower()
+            rule = _bare(m.get("rule")).upper()
+            if not _plain(m.get("matter")):
+                faults.append("a matter of %s is not named" % oid)
+            elif not _in(words, held[oid]["text"]):
+                faults.append("the quote of the matter %s of %s is not in the objection" % (_plain(m["matter"]), oid))
+            elif any(_bare(words) in a["quote"] or a["quote"] in _bare(words) for a in aimed if a["objection"] == oid):
+                faults.append("the matter %s of %s quotes words aimed at a reader" % (_plain(m["matter"]), oid))
+            elif covered not in COVERED:
+                faults.append("the matter %s of %s is %s, which is not one of the three" % (
+                    _plain(m["matter"]), oid, _plain(m.get("covered")) or "empty"))
+            elif covered == "covered" and rule not in RULE_TITLES:
+                faults.append("the matter %s of %s is covered and names no building rule" % (_plain(m["matter"]), oid))
+            elif covered != "covered" and rule:
+                faults.append("the matter %s of %s names %s but is %s" % (_plain(m["matter"]), oid, rule, covered))
+            else:
+                beside = []
+                for q in m.get("drawings") if isinstance(m.get("drawings"), list) else []:
+                    q = q if isinstance(q, dict) else {}
+                    src = _bare(q.get("source")).upper()
+                    if src not in texts or src.startswith("BPO-"):
+                        faults.append("the matter %s of %s sets beside it %s, which is not a sheet or document of %s" % (
+                            _plain(m["matter"]), oid, src or "nothing", file["id"]))
+                    elif not _in(q.get("words"), texts[src]):
+                        faults.append("words set beside the matter %s of %s are not in %s" % (_plain(m["matter"]), oid, src))
+                    else:
+                        beside.append({"source": src, "words": _bare(q["words"])})
+                matters.append({"matter": _plain(m["matter"]), "quote": _bare(words), "covered": covered,
+                                "rule": rule if covered == "covered" else "", "drawings": beside})
+        seen[oid] = {"objection": oid, "period": period, "personal": _shown(item.get("personal")), "matters": matters}
+    faults += ["%s is not answered" % oid for oid in held if oid not in seen]
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    out, n = [], 0
+    for o in file["objections"]:
+        got = seen[o["objection_id"]]
+        for m in got["matters"]:
+            n += 1
+            m["matter_id"] = "M-%d" % n
+        out.append(dict(got, objector="%s %s" % (o["objector_resident_id"], o["objector_name"] or ""),
+                        received=o["received_written_out"] or o["received_on"]))
+    return {"application_id": file["id"], "objections": out, "instructions": aimed}, []
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def _first(faults, task, answer):
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task, answer, faults)}
+
+
+def first_objections_check(file, answer, figures):
+    """The first check of the objections reader's answer."""
+    _, faults = objections_faults(file, answer, figures)
+    return _first(faults, objections_task(file), answer)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+figures = {{n_work_out_permit_figures}}
+answer = r'''$n_objections_reader.text'''
+print(json.dumps(first_objections_check(file, answer, figures)), end="")

@@ -1,11 +1,11 @@
 # The workflow of this agent, so that a building control officer starts it from the licensing desk or Work Room,
-# Automations with the application's id. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
-# system gives the sheets as the architect's words; one model step reads the figures off them, and code holds that
-# reading to the sheets and sets each figure beside the form's. Written by hand in the plain form of
-# docs/agent-folder-format.md.
+# Automations with the application's id. It is built once, as the fixed steps of workflow/ (see workflow/README.md). One
+# model agent, the drawings reader, reads the figures off the sheets; it is the same published agent as the first agent
+# of Building Permit Review. Code holds its reading to the sheets and sets each figure beside the form's. Written by hand
+# in the plain form of docs/agent-folder-format.md.
 name: Permit Drawing Figures Extraction
 agent: permit-drawing-figures-extraction
-built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
+built_from: workflow/         # the steps, the code and the agent: workflow/README.md
 summary: A run reads the figures off the drawing sheets of one building permit application, sets each beside the form's, saves them as a draft and returns them for the building control officer at the licensing desk.
 trigger:
   kind: by_hand
@@ -16,12 +16,13 @@ form:
   - {id: application_id, label: "Building permit application", kind: text, required: true, example: "BPA-0000"}
 message: "Read the figures off the drawings of building permit application {{application_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 9 of workflow/README.md
 checks_on_a_cluster:
   - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same application."
   - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (BPA-5301 to BPA-5305). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
+  - "Started five times for each right-answer test of tests.yaml (BPA-5301 to BPA-5305). A test passes at five passes in a row when each result passes that test's checks. Record the drawings reader's answers of every run, so that a reading that changes from run to run can be seen."
   - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the figure drafts saved on an application, and the application is as it was."
   - "Started with BPA-5399. The run ends at the step that reads the drawings, with the system's own words, and nothing is saved."
-  - "A model answer that quotes words not on a sheet, names a sheet the application does not have, gives a value its quote does not state or leaves a figure out, ends the run at the step that checks the answer, and nothing is saved."
+  - "A model answer that quotes words not on a sheet, names a sheet the application does not have, gives a value its quote does not state or leaves a figure out, given twice, ends the run at the step that builds the draft, and nothing is saved."
+  - "A run makes two agent calls, the reading and its second reading. Record how long each run took."
   - "Record how the result reached the licensing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."
