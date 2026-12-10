@@ -39,7 +39,7 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 | Connection | Tools |
 |---|---|
 | `Port Ilvane demo authority: licensing` | 98 |
-| `Port Ilvane demo authority: cases` | 117 |
+| `Port Ilvane demo authority: cases` | 124 |
 | `Port Ilvane demo authority: benefits` | 12 |
 | `Port Ilvane demo authority: grants` | 32 |
 | `Port Ilvane demo authority: procurement` | 39 |
@@ -53,7 +53,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-82 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+84 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -83,6 +83,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `check_request_answer` | Service and Policy Q&A (a look-up sent as a POST, which reads only) |
 | `save_preapp_note` | Permit Pre-Application Adviser |
 | `work_out_preapp_figures` | Permit Pre-Application Adviser (a look-up sent as a POST, which reads only) |
+| `save_contact_note` | Contact Adviser Assist |
+| `work_out_contact_figures` | Contact Adviser Assist (a look-up sent as a POST, which reads only) |
 | `save_review_file_summary` | Case File Summary |
 | `work_out_review_figures` | Case File Summary (the file reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
@@ -142,15 +144,16 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 Tools that change a record: `send_case_reply`. No agent holds one, so none needs a "Requires approval" rule. `send_case_reply` is a step of one workflow, after that workflow's approval by the team leader.
 
-## Step 4: build and test the three chat agents
+## Step 4: build and test the four chat agents
 
-The pack has three chat agents: Service and Policy Q&A, the Policy and Rulings Assistant and the Permit Pre-Application Adviser. Each is built the same way: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
+The pack has four chat agents: Service and Policy Q&A, the Policy and Rulings Assistant, the Permit Pre-Application Adviser and Contact Adviser Assist. Each is built the same way: a blank chat agent with its name, a description of at most 160 characters, the whole of `instructions.md` proved the same byte for byte, the tier below; the "nothing connected" test on the draft with no tools, five runs; then exactly the operations below; publish to the development environment, in the Work Room, for the team; the other tests five runs each, a new conversation every run, every reply kept word for word with its tool calls; a test passes only at five passes in a row.
 
 | Agent | Tier | Connection | Operations to attach | Tests |
 |---|---|---|---|---|
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | reasoning | cases | `search_service_guide`, `get_guide_section`, `list_signed_in_requests`, `get_signed_in_request`, `list_new_request_needs`, `check_request_answer`, `save_request_draft` | 22 |
 | [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
 | [Permit Pre-Application Adviser](agents/permit-pre-application-adviser/) | reasoning | licensing | `find_preapp_premises`, `search_planning_sections`, `get_planning_section`, `work_out_preapp_figures`, `save_preapp_note` | 14 |
+| [Contact Adviser Assist](agents/contact-adviser-assist/) | reasoning | cases | `find_contact_resident`, `list_contact_requests`, `search_contact_guide`, `get_contact_section`, `list_new_request_needs`, `work_out_contact_figures`, `save_contact_note` | 13 |
 
 The `needs` block of each agent's `agent.yaml` is the truth for the operations; this table repeats it.
 
@@ -210,7 +213,7 @@ All 36 workflows are model-led. Citizen Case Triage hands the reading of the res
 
 For each workflow: started five times for each right-answer test of its `tests.yaml`, and once with the id the system does not hold, which ends the run at the read step with the system's own words. Its `workflow.yaml` lists what to check once it is built.
 
-Service and Policy Q&A, the Policy and Rulings Assistant and the Permit Pre-Application Adviser are chat agents and have no workflow.
+Service and Policy Q&A, the Policy and Rulings Assistant, the Permit Pre-Application Adviser and Contact Adviser Assist are chat agents and have no workflow.
 
 Things to know:
 

@@ -18,7 +18,7 @@ ORDER = ["registry", "licensing", "cases", "benefits", "grants", "procurement", 
 PART_FILES = {"grants": ["grants", "grants-monitoring", "grants-claims"],
               "council": ["council", "council-minutes", "council-interests"],
               "licensing": ["licensing", "licensing-permits", "licensing-inspections", "licensing-renewals", "licensing-enforcement", "licensing-visits", "licensing-drawings", "licensing-due", "licensing-premises", "licensing-preapp"],
-              "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release", "cases-redaction", "cases-complaints", "cases-ombudsman", "cases-inbox", "cases-post", "cases-review", "cases-visits", "cases-portal", "cases-member-enquiries", "cases-notices"],
+              "cases": ["cases", "cases-replies", "cases-guide", "cases-information", "cases-release", "cases-redaction", "cases-complaints", "cases-ombudsman", "cases-inbox", "cases-post", "cases-review", "cases-visits", "cases-portal", "cases-member-enquiries", "cases-notices", "cases-contact"],
               "procurement": ["procurement", "procurement-suppliers", "procurement-notices"],
               "records": ["records", "records-legacy"]}
 
