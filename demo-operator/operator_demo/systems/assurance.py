@@ -48,7 +48,7 @@ READ_PAST = "read past ticket {ticket} first, the system matched it on the same 
 FIRST_ALARM = "start from the first alarm on the ticket's equipment, {alarm}, raised {raised}"
 MARKS_REVIEW = Literal["recorded", "gap", "disagree", "not stated"]
 PROPOSAL_REVIEW = Literal["for the incident manager to check", "for the incident manager, with a cause the records do not show"]
-REVIEW_PART = Literal["cause", "decision", "gap", "ruled out"]
+REVIEW_PART = Literal["cause", "decision", "gap", "reason", "ruled out"]
 REVIEW_FINDING_MARK = Literal["", "stated", "suggested", "none", "disagree", "not recorded", "contradicted"]
 CAUSE_STATEMENT = Literal["The records show the cause:", "The records suggest a cause and do not confirm it:", "The records name no cause."]
 TICKET_STATUS = Literal["acknowledged", "rejected", "pending", "held", "inProgress", "cancelled", "closed", "resolved"]
@@ -191,9 +191,10 @@ class ReviewQuote(ForgivingModel):
 
 
 class ReviewFinding(Loose):
-    part: REVIEW_PART = Field(..., description="Which part of the review the finding belongs to: cause, decision, gap or ruled out.")
+    part: REVIEW_PART = Field(..., description="Which part of the review the finding belongs to: cause, decision, gap, reason (the reason a "
+                       "record gives for a wait counted as a gap) or ruled out.")
     mark: REVIEW_FINDING_MARK = Field("", description="For the cause: stated, suggested, none or disagree. For a gap: not recorded "
-                                      "or contradicted. Leave empty for a decision and for what the records rule out.")
+                                      "or contradicted. Leave empty for a decision, a reason and what the records rule out.")
     says: str = Field(..., min_length=1, description="The finding in one or two plain sentences.")
     quotes: list[ReviewQuote] = Field(default_factory=list, description="The words of the records the finding rests on.")
 
@@ -216,8 +217,8 @@ class IncidentReview(Loose):
                                       "to check; or for the incident manager, with a cause the records do not show, when the records "
                                       "do not state the cause.")
     findings: list[ReviewFinding] | None = Field(None, description="Optional. The findings the review rests on: the cause, the "
-                                                 "decisions, the gaps and what the records rule out, each with the words of its "
-                                                 "records. Leave out when the review has none to give.")
+                                                 "decisions, the gaps, the reasons for a gap and what the records rule out, each "
+                                                 "with the words of its records. Leave out when the review has none to give.")
     notes: str | None = Field(None, description="Optional. A note for the incident manager about the records, for example words in "
                               "a record that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
@@ -1227,8 +1228,8 @@ def build(ctx: Ctx):
          "Save the post-incident review prepared for the incident manager: the table rows (each with a time, what happened, the id "
          "of the source and one of the four marks: recorded, gap, disagree, not stated), the seven sections RV-1 to RV-7 as text, "
          "the cause statement, which is exactly one of the three sentences of the review format, and one of the two proposals. Two "
-         "parts are optional and are stored only when given: findings, each with its part of the review (cause, decision, gap or "
-         "ruled out), a mark, what it says and the words of its records; and notes for the incident manager. This "
+         "parts are optional and are stored only when given: findings, each with its part of the review (cause, decision, gap, "
+         "reason or ruled out), a mark, what it says and the words of its records; and notes for the incident manager. This "
          "is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It changes nothing else: not the "
          "incident, not a ticket. It sends the review to nobody. A choice may be written in plain words as in a reply; a closing "
          "full stop or colon and a leading 'Proposal:' make no difference. Refused with 422, with nothing saved, when a mark, a part, the "
