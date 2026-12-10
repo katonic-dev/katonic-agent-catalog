@@ -19,6 +19,8 @@ CASES: list[str] = [
     "BUS-2125", "BUS-2126", "BUS-2127", "BUS-2130", "RES-3131", "RES-3141", "OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510",
 ]
 
+CASES += [f"PPA-{n:02d}" for n in range(1, 11)] + ["ZR-3", "ZR-5", "ZR-9", "PG-1", "PG-9"]  # Permit Pre-Application Adviser
+
 # Group 2: citizen services (cases and benefits).
 CASES += [
     # Citizen Case Triage
