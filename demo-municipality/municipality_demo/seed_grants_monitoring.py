@@ -93,7 +93,7 @@ AGREEMENTS = {
                  [("workshop kitted out", 120, "the benches and tools for eight learners are in place"),
                   ("repair skills course run", 25, "24 residents have each completed all four sessions of the repair "
                                                    "skills course, as the attendance sheets show"),
-                  ("course handbook printed", -40, "the course handbook is printed and given to each learner")],
+                  ("course handbook printed", -42, "the course handbook is printed and given to each learner")],
                  [("tools and benches", 4500.0), ("tutor", 2500.0), ("handbook printing", 1000.0)],
                  [(170, 4000.0), (100, 2000.0)],
                  [(4000.0, "when this agreement is signed", []), (2000.0, "when M1 is done", ["M1"]),
