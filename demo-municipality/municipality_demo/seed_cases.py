@@ -22,6 +22,7 @@ from . import seed_cases_post  # the post room's items, the kinds of paper and t
 from . import seed_cases_rulings  # the legislation, policies and rulings
 from . import seed_cases_review  # the review files a reviewing officer reads (RVF-)
 from . import seed_cases_portal  # the resident portal's sessions (PSN-) and its residents' requests
+from . import seed_cases_redaction  # the redaction part read page by page, and three requests with a saved review
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -401,7 +402,7 @@ def build_cases(today: date) -> dict:
     view = {**register, "cs_requests": requests}
     for req in requests.values():
         _routed(view, req)
-    return {
+    data = {
         "cs_services": {code: {"service_code": code, "service_name": name, "group": group, "type": "realtime",
                                "metadata": True, "keywords": [],
                                "description": f"{name}, in the {group.lower()} group.",
@@ -424,7 +425,10 @@ def build_cases(today: date) -> dict:
         **seed_cases_rulings.build_rulings(today),  # the legislation, by-laws, policies and rulings
         **seed_cases_review.build_review(today),  # the review files, each with its pages
         **seed_cases_portal.build_portal(today),  # the resident portal's sessions
+        **seed_cases_redaction.build_redaction(today),  # the exemptions by section, the redaction guidance and lists
     }
+    seed_cases_redaction.add_to_information(data, today)  # three requests with their records page by page and a review
+    return data
 
 
 def counts(d: dict) -> dict:
