@@ -1,0 +1,156 @@
+# Treaty Recovery, Code step 2: hold the reads to the request. The same text as prepare in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+CLAIM_ID = r"\bRCL-\d{4}\b"
+TO_RAISE = "to raise"
+TOO_LITTLE = "raised for too little"
+NEEDS_A_PERSON = "needs a person"
+NOTHING_DUE = "nothing due"
+MARKS = {"recovery_to_raise": TO_RAISE, "recovery_raised_for_too_little": TOO_LITTLE,
+         "outside_the_treaty_period": NEEDS_A_PERSON, "recovery_raised_for_too_much": NEEDS_A_PERSON, "does_not_apply": NEEDS_A_PERSON,
+         "nothing_due": NOTHING_DUE, "recovery_raised_in_full": NOTHING_DUE, "collected_in_the_quarterly_account": NOTHING_DUE}
+EVENT_TERM = "6"            # the treaty's term on one event; an endorsement that amends it is read with it
+RAISING_TERM = "8"          # the treaty's term on raising a recovery
+NOTHING = "Nothing was checked or saved."
+NOT_SAVED = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _and(ids):
+    ids = list(ids)
+    return ids[0] if len(ids) == 1 else "%s and %s" % (", ".join(ids[:-1]), ids[-1])
+
+
+def treaty_of(recovery):
+    """The treaty of a claim's row: the one the system says answers, or else the one its sentence for the claim names."""
+    return recovery.get("treaty_that_answers") or (recovery.get("treaty_year") or {}).get("treaty_id")
+
+
+def line_of(recovery):
+    """The system's working for the claim under the treaty of its row."""
+    return next((x for x in recovery.get("under_each_treaty") or [] if isinstance(x, dict) and x.get("treaty_id") == treaty_of(recovery)), {})
+
+
+def checked_list(listed, request=None, what="paid claims of the period"):
+    """A list of paid claims with the system's working, as a Python value, or a stop. It must be the one for the
+    period asked for, and it must agree with itself: this is what a wrongly wired step, or a list cut short, would
+    break. The same check holds the system's work-out, which has the same shape."""
+    listed, request = _loaded(listed), _loaded(request) if request else {}
+    summary = listed.get("summary") if isinstance(listed, dict) else None
+    if not isinstance(summary, dict) or not isinstance(listed.get("items"), list) or not isinstance(listed.get("period"), dict) or not summary.get("sentence"):
+        raise SystemExit("The %s were not read. %s" % (what, NOT_SAVED))
+    used = listed["period"]
+    if (request.get("paid_from") or request.get("paid_to")) and (used.get("paid_from"), used.get("paid_to")) != (request.get("paid_from"), request.get("paid_to")):
+        raise SystemExit("The message gives the period %s to %s and the %s that were read are for %s to %s. %s"
+                         % (request.get("paid_from"), request.get("paid_to"), what, used.get("paid_from"), used.get("paid_to"), NOT_SAVED))
+    items = listed["items"]
+    if not items:
+        raise SystemExit("The list holds no paid claim. The system says: %s %s" % (summary["sentence"], NOTHING))
+    faults, ids = [], [c.get("claim_id") if isinstance(c, dict) else None for c in items]
+    if len(set(ids)) != len(ids) or not all(isinstance(i, str) and re.fullmatch(CLAIM_ID, i) for i in ids):
+        raise SystemExit("The %s were not accepted: a claim has no id of its own, or is in the list twice. %s" % (what, NOT_SAVED))
+    for claim in items:
+        cid, r = claim["claim_id"], claim.get("recovery") if isinstance(claim.get("recovery"), dict) else {}
+        line, mark = line_of(r), MARKS.get(r.get("status"))
+        amount = r.get("to_raise_on_this_claim")
+        if r.get("claim_id") != cid or not claim.get("insured") or not claim.get("description") or not _number(claim.get("paid_total")) or claim.get("paid_total") != r.get("paid_total"):
+            faults.append("%s does not carry its own working, its insured, its words and what was paid in all" % cid)
+        elif mark is None or not r.get("sentence") or not _number(amount) or r.get("needs_a_person") is not (mark == NEEDS_A_PERSON):
+            faults.append("%s has no status of the system's eight, no sentence, no amount to raise, or a status that does not go with whether a person is needed" % cid)
+        elif not treaty_of(r) or not line:
+            faults.append("%s names no treaty with a working for the claim" % cid)
+        elif line.get("status") != r["status"] or line.get("to_raise_on_this_claim") != amount or not line.get("working") or not _number(line.get("raised_so_far")):
+            faults.append("the working of %s under %s does not give the status and the amount of the claim" % (cid, treaty_of(r)))
+        elif (mark in (TO_RAISE, TOO_LITTLE)) is not (amount > 0):
+            faults.append("%s has the status %s and %s to raise: the two do not go together" % (cid, r["status"].replace("_", " "), usd(amount)))
+        elif (claim.get("event_id") or None) != ((line.get("event") or claim.get("event") or {}).get("event_id")):
+            faults.append("the event of %s is not the event of its working" % cid)
+    if not faults:
+        by_status = [(i, s.get("status")) for s in summary.get("by_status") or [] if isinstance(s, dict) for i in s.get("claims") or []]
+        if summary.get("claims") != len(items) or sorted(by_status) != sorted((c["claim_id"], c["recovery"]["status"]) for c in items):
+            faults.append("its summary does not count the claims of the list, each once with its status")
+        if summary.get("claims_with_something_to_raise") != [c["claim_id"] for c in items if c["recovery"]["to_raise_on_this_claim"] > 0]:
+            faults.append("its summary does not name the claims with something to raise")
+        if summary.get("claims_that_need_a_person") != [c["claim_id"] for c in items if c["recovery"]["needs_a_person"]]:
+            faults.append("its summary does not name the claims that need a person")
+        if not _number(summary.get("to_raise_in_all")):
+            faults.append("its summary gives no amount to raise in all")
+    if faults:
+        raise SystemExit("The %s were not accepted: %s. %s" % (what, "; ".join(faults), NOT_SAVED))
+    return listed
+
+
+def checked_treaty(treaties):
+    """The excess of loss treaty as it was read: its id, its term on one event and its term on raising a recovery,
+    each with the endorsements that amend it, by the name a reader gives them ("6", "endorsement 1")."""
+    treaties = _loaded(treaties)
+    items = treaties.get("items") if isinstance(treaties, dict) else None
+    xl = [t for t in items or [] if isinstance(t, dict) and t.get("kind") == "excess_of_loss_per_risk"]
+    if len(xl) != 1 or not xl[0].get("contract_id") or not isinstance(xl[0].get("terms"), list):
+        raise SystemExit("The excess of loss treaty was not read with its terms. %s" % NOT_SAVED)
+    t = xl[0]
+    texts = {str(x.get("term")): _plain(x.get("text")) for x in t["terms"] if isinstance(x, dict) and x.get("text")}
+    if EVENT_TERM not in texts or RAISING_TERM not in texts:
+        raise SystemExit("The terms of %s give no term %s on one event or no term %s on raising a recovery. %s"
+                         % (t["contract_id"], EVENT_TERM, RAISING_TERM, NOT_SAVED))
+    out = {"contract_id": t["contract_id"], "event": {EVENT_TERM: texts[EVENT_TERM]}, "raising": {RAISING_TERM: texts[RAISING_TERM]}}
+    for e in t.get("endorsements") or []:
+        part = {EVENT_TERM: "event", RAISING_TERM: "raising"}.get(str(e.get("amends_term")))
+        if part and e.get("text"):
+            out[part]["endorsement %s" % e.get("endorsement")] = _plain(e["text"])
+    return out
+
+
+def _claims_of(listed):
+    return {c["claim_id"]: c for c in listed["items"]}
+
+
+def prepare(listed, treaties, request):
+    """What the step that checks the reads hands on: the claims the reader may name, the claims the message names and
+    the treaty with the names of its terms on one event and on raising a recovery. A claim the message names that is
+    not among the paid claims read stops the run."""
+    request = _loaded(request)
+    listed, treaty = checked_list(listed, request), checked_treaty(treaties)
+    claims = _claims_of(listed)
+    missing = [i for i in request.get("claim_ids") or [] if i not in claims]
+    if missing:
+        raise SystemExit("The reinsurance system holds no paid claim %s with a payment from %s to %s. %s"
+                         % (_and(missing), long_date(listed["period"]["paid_from"]), long_date(listed["period"]["paid_to"]), NOTHING))
+    return {"claims": list(claims), "named": list(request.get("claim_ids") or []), "treaty": treaty["contract_id"],
+            "event_terms": list(treaty["event"]), "raising_terms": list(treaty["raising"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+request = r'''$n_find_the_request.result'''
+listed = {{n_list_paid_claims_for_recovery}}
+treaties = {{n_list_binders_and_treaties}}
+print(json.dumps(prepare(listed, treaties, request)), end="")
