@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 330 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 347 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -66,10 +66,10 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Coverage Check](../insurance/agents/coverage-check/README.md) | Claims assessment | Sets a loss against the policy wording: the clause that covers, the exclusions, the limits, the deductible, the conditions and the endorsements, each with its clause number, in the clause's own words and with the words of the file it rests on, and says where the wording is silent. | Workflow, API |
 | [Settlement Calculation](../insurance/agents/settlement-calculation/README.md) | Claims assessment | Reads the invoice and estimate lines of a claim against the documents behind them, the policy with its endorsements and the wording, and says for each line which cover, limit or exclusion applies, or that the adjuster must settle it first, quoting the words it rests on. | Workflow, API |
 | [Claim Pack Completeness](../insurance/agents/claim-pack-completeness/README.md) | Claims intake | Compares a claim's documents with the checklist for its claim type and lists what is missing, what cannot be read and what does not show what it must. | Workflow, event-triggered |
-| [Claim Summary](../insurance/agents/claim-summary/README.md) | Claims intake | Writes the summary an adjuster reads first: the loss, the policy and whether it was in force, the documents, the amounts, the people, recovery and the open points, each with its source. | Workflow, API |
+| [Claim Summary](../insurance/agents/claim-summary/README.md) | Claims intake | Writes the summary an adjuster reads first: the loss, the policy and whether it was in force, the documents, the amounts, the people, recovery and the open points, each in its own words with the words of the file it rests on. | Workflow, API |
 | [Claims Processing](../insurance/agents/claims-processing/README.md) | Claims intake | Sorts a new claim by the sorting rules of the insurer's claims handling guide so that it reaches the right team, with the rule and the reason. | Workflow, event-triggered |
 | [First Notice of Loss Intake](../insurance/agents/first-notice-of-loss-intake/README.md) | Claims intake | Takes a new loss report, extracts who, what, when and where, finds the policy, checks it was in force on the date of the loss, prepares the claim file and lists what is missing. | Workflow, event-triggered |
-| [Claims Leakage Review](../insurance/agents/claims-leakage-review/README.md) | Claims quality | Reviews closed claims against the insurer's numbered handling standards. | Workflow, scheduled |
+| [Claims Leakage Review](../insurance/agents/claims-leakage-review/README.md) | Claims quality | Reviews a closed claim against the insurer's numbered handling standards. | Workflow, scheduled |
 | [Complaint Handling](../insurance/agents/complaint-handling/README.md) | Compliance and conduct | Reads a new complaint in the customer's own words and tests what it says against the records: the claims on the policy, the letters sent to the customer, the earlier complaints and the complaints procedure. | Workflow, event-triggered |
 | [Compliance Audit](../insurance/agents/compliance-audit/README.md) | Compliance and conduct | Checks each file of an audit sample against the insurer's own numbered conduct rules and records what it checked, the rules that are met as well. | Workflow, scheduled |
 | [Litigation Support](../insurance/agents/litigation-support/README.md) | Compliance and conduct | For a disputed claim, sorts every document of the set into the insurer's numbered document categories and flags what may be privileged, with the numbered rule of the insurer's privilege guide, for the lawyers. | Autonomous |

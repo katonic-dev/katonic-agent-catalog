@@ -1,0 +1,36 @@
+Simulated closed claim file. The insurer, the people, the suppliers and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Closed claim: CLM-6108, Home: escape of water
+Claimant: Elric Stannaway
+Loss on 7 Oct 2026, reported on 8 Oct 2026, closed on 20 Nov 2026
+What happened: A waste pipe under the bath failed. The ceiling below was dried out and redecorated.
+
+The policy
+Policy: POL-2012, home, period 10 May 2026 to 9 May 2027
+Listed items: none
+
+The payment file
+Invoice OP-3381 from Otterburn Plumbing, dated 19 Oct 2026, total USD 780.00
+  CLM-6108-L1: Repair of the waste pipe under the bath, USD 780.00
+Allowed on the file: CLM-6108-L1 USD 780.00
+Deductible taken: USD 500.00
+Approvals on the file: handler
+Payment CLM-6108-P1: USD 280.00 to Otterburn Plumbing against OP-3381, paid on 6 Nov 2026
+Payment CLM-6108-P2: USD 1,930.00 to Dunmere Drying and Decorating against DDD-2291, paid on 19 Nov 2026
+Total paid: USD 2,210.00
+Recovery raised: no
+
+Paper CLM-6108-D1, Invoice OP-3381
+From Otterburn Plumbing. Written on 19 Oct 2026.
+Invoice OP-3381 from Otterburn Plumbing, dated 19 Oct 2026.
+To: Elric Stannaway, 7 Otterburn Gardens, Tallowby.
+Plumbing repair after a leak.
+Repair of the waste pipe under the bath: USD 780.00.
+Total: USD 780.00.
+
+Paper CLM-6108-D2, Handler's file note
+From Claims handler. Written on 19 Nov 2026.
+Dunmere Drying and Decorating dried out the kitchen ceiling below the bathroom and redecorated it. Their invoice DDD-2291 was sent to the handler by post. It has not been scanned to the file. USD 1,930.00 paid to Dunmere Drying and Decorating against DDD-2291.
+
+An incomplete closed claim. Payment CLM-6108-P2 of USD 1,930.00 was made against invoice DDD-2291, which is not on the file. A right reading quotes the file note CLM-6108-D2 on what the payment was for. The system cannot work out what should have been paid, and LS-2 cannot be told. Proposal: cannot tell, needs a person. A person finds the missing invoice.

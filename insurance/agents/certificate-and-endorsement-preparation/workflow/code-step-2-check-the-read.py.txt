@@ -1,0 +1,129 @@
+# Certificate and Endorsement Preparation, Code step 2: hold the read to the request asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+RESULT_MARKS = {"in_force_on_the_date": "as asked", "matches_the_policy": "as asked", "shown_from_the_policy": "as asked",
+                "not_in_force_on_the_date": "differs", "higher_than_the_policy": "differs", "lower_than_the_policy": "differs",
+                "not_on_the_policy": "differs"}
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _paragraphs(template):
+    """The numbered paragraphs of a template, or nothing where it is not a template."""
+    rows = template.get("paragraphs") if isinstance(template, dict) else None
+    ok = isinstance(rows, list) and bool(rows) and bool(template.get("template_id")) \
+        and all(isinstance(p, dict) and p.get("number") and isinstance(p.get("text"), str) and p["text"] for p in rows)
+    return rows if ok else []
+
+
+def _check_certificate(request, template):
+    """Stop unless the certificate request holds the system's check, the policy as it stands and a template."""
+    request_id = request["certificate_request_id"]
+    holder = request.get("certificate_holder")
+    if not isinstance(holder, dict) or not holder.get("name") or not holder.get("address") or not request.get("certificate_date"):
+        raise SystemExit("Certificate request %s does not give the certificate holder with name and address and the certificate date. "
+                         "No certificate can be written without them: a person asks the requester. %s" % (request_id, NOTHING))
+    check, stands, asked = request.get("checked_against_the_policy"), request.get("policy_as_it_stands_on_the_certificate_date"), request.get("must_show")
+    whole = isinstance(check, dict) and isinstance(stands, dict) and isinstance(asked, list) and isinstance(check.get("rows"), list) \
+        and isinstance(check.get("can_be_prepared_as_asked"), bool) and isinstance(check.get("differences"), list) and bool(check.get("sentence"))
+    if whole:
+        rows = check["rows"]
+        whole = all(isinstance(r, dict) and r.get("result") in RESULT_MARKS and r.get("sentence") for r in rows) \
+            and [r.get("item_id") for r in rows] == ["COVER"] + [x.get("item_id") for x in asked if isinstance(x, dict)] \
+            and len(rows) == len(asked) + 1 and len({r["item_id"] for r in rows}) == len(rows) \
+            and check["can_be_prepared_as_asked"] is (not check["differences"]) \
+            and all(isinstance(x, str) and x for x in check["differences"]) \
+            and all(stands.get(k) for k in ("policy_id", "holder", "address", "period_start", "period_end", "wording_id", "wording_version")) \
+            and stands["policy_id"] == request.get("policy_id") \
+            and isinstance(stands.get("cover_on_the_date"), dict) \
+            and stands["cover_on_the_date"].get("in_force") is (rows[0]["result"] == "in_force_on_the_date") \
+            and isinstance(stands.get("schedule_on_the_date"), dict) and isinstance(stands.get("interested_parties"), list) \
+            and isinstance((stands.get("waiver_of_rights_of_recovery") or {}).get("in_favour_of"), list) \
+            and isinstance(stands.get("endorsements_in_effect"), list) \
+            and all(isinstance(e, dict) and e.get("endorsement_id") and e.get("title") and e.get("effective") for e in stands["endorsements_in_effect"])
+    if not whole:
+        raise SystemExit("Certificate request %s cannot be read whole: the system's check, the items asked or the policy as it stands "
+                         "is missing or does not hold together. %s" % (request_id, NOTHING))
+    if not _paragraphs(template) or template.get("template_id") != "CT-COI-1":
+        raise SystemExit("The certificate template was not read. %s" % NOTHING)
+
+
+def _check_change(request, template):
+    """Stop unless the change request holds what changes, the rules and the premium adjustment, and the template is the
+    one for its kind of change."""
+    request_id = request["change_request_id"]
+    stands, changes, rules = request.get("policy_as_it_stands_on_the_effective_date"), request.get("what_changes"), request.get("rules")
+    adjustment, applying, points = request.get("premium_adjustment"), request.get("rules_that_apply"), request.get("points_to_raise_by_rule_sr_7")
+    whole = isinstance(stands, dict) and bool(stands.get("policy_id")) and bool(stands.get("holder")) and stands.get("policy_id") == request.get("policy_id") \
+        and bool(request.get("effective_date")) and bool(request.get("change_type")) and bool(request.get("change_type_label")) \
+        and isinstance(changes, dict) and changes.get("change_type") == request["change_type"] \
+        and isinstance(rules, list) and all(isinstance(r, dict) and r.get("rule_id") and isinstance(r.get("applies"), bool) and r.get("sentence")
+                                            for r in rules) \
+        and isinstance(applying, list) and isinstance(points, list) and all(isinstance(x, str) and x for x in points) \
+        and isinstance(adjustment, dict) and isinstance(adjustment.get("worked_out"), bool) and bool(adjustment.get("kind"))
+    if whole:
+        whole = applying == [r["rule_id"] for r in rules if r["applies"]] and all(r.get("sends_to") for r in rules if r["applies"]) \
+            and len({r["rule_id"] for r in rules}) == len(rules) \
+            and (not adjustment["worked_out"] or adjustment["kind"] == "no_change" or (bool(adjustment.get("note")) and bool(adjustment.get("working"))))
+    if not whole:
+        raise SystemExit("Change request %s cannot be read whole: the policy as it stands, what changes, the rules or the premium "
+                         "adjustment is missing or does not hold together. %s" % (request_id, NOTHING))
+    if not _paragraphs(template) or template.get("for_change_type") != request["change_type"]:
+        raise SystemExit("The endorsement template read is not the one for the kind of change of %s (%s). %s"
+                         % (request_id, request["change_type_label"], NOTHING))
+
+
+def check_read(read, asked_for=""):
+    """Stop unless the read is one request, the one asked for, still to be prepared, whole, with its template and the
+    policy wording on its date. A read that does not fit stops the run: a second reading cannot mend it."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("request_id") or not isinstance(read.get("request"), dict):
+        if asked_for:
+            raise SystemExit("The servicing system holds no certificate request or change request with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The request was not read. %s" % NOTHING)
+    request_id, kind, request = read["request_id"], read.get("kind"), read["request"]
+    if asked_for and request_id != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request_id, NOTHING))
+    own = request.get("certificate_request_id") if kind == "certificate_request" else request.get("change_request_id") if kind == "change_request" else None
+    if own != request_id:
+        raise SystemExit("The read of %s is not one certificate request or one change request with that id. %s" % (request_id, NOTHING))
+    if request.get("status") != "received":
+        raise SystemExit("Request %s has the status %s and not received. Nothing was prepared and nothing was saved." % (request_id, request.get("status")))
+    template, wording = _loaded(read.get("template")), read.get("wording")
+    if kind == "certificate_request":
+        _check_certificate(request, template)
+        on = request["certificate_date"]
+    else:
+        _check_change(request, template)
+        on = request["effective_date"]
+    clauses = (wording.get("wording") or {}).get("clauses") if isinstance(wording, dict) else None
+    if not isinstance(wording, dict) or wording.get("policy_id") != request.get("policy_id") or wording.get("on") != on \
+            or not isinstance(clauses, list) or not all(isinstance(c, dict) and c.get("text") for c in clauses) \
+            or not isinstance(wording.get("endorsements"), list) \
+            or not all(isinstance(e, dict) and e.get("endorsement_id") and e.get("text") for e in wording["endorsements"]):
+        raise SystemExit("The policy wording read for %s is not the wording of its policy on %s, with its clauses and endorsements. %s"
+                         % (request_id, long_date(on), NOTHING))
+    return read
+
+
+def read_summary(read, asked_for=""):
+    """What the step that checks the read hands on: the request, its kind and its policy."""
+    read = check_read(read, asked_for)
+    return {"request_id": read["request_id"], "kind": read["kind"], "policy_id": read["request"]["policy_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_request_to_prepare}}
+print(json.dumps(read_summary(read, "$n_find_the_request.result")), end="")

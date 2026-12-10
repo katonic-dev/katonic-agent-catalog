@@ -1,5 +1,6 @@
 # Claims Leakage Review, Code step 1: the one closed claim id in the message. The same text as find_claim_id in step.py.
 import re
+from datetime import date
 
 CLAIM_ID = r"\bCLM-\d{4}\b"
 NOTHING = "Nothing was reviewed or saved."
