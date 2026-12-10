@@ -3,7 +3,7 @@ scenarios/parking.md proved against the service, and every refusal."""
 from conftest import H
 
 GROUNDS = [f"GR-{n}" for n in range(1, 7)]
-APPEALS = ["PAP-4201", "PAP-4202", "PAP-4203", "PAP-4204", "PAP-4205", "PAP-4206"]
+APPEALS = [f"PAP-42{n:02d}" for n in range(1, 14)]  # PAP-4207 to PAP-4213: test_parking_file.py
 
 
 def get(client, path, status=200):
@@ -33,8 +33,8 @@ def body(mark="supported", proposal="for the appeals officer, cancel the notice:
 
 def test_the_grounds_the_notices_and_the_appeals(client):
     assert [g["id"] for g in get(client, "/appeal-grounds")["items"]] == GROUNDS + ["AP-1"]
-    assert [n["id"] for n in get(client, "/notices")["items"]] == [f"PCN-425{n}" for n in range(1, 7)]
-    assert [n["id"] for n in get(client, "/notices?q=Quay")["items"]] == ["PCN-4252"]
+    assert [n["id"] for n in get(client, "/notices")["items"]] == [f"PCN-42{n}" for n in range(51, 64)]
+    assert [n["id"] for n in get(client, "/notices?q=Quay")["items"]] == ["PCN-4252", "PCN-4260"]
     assert get(client, "/notices/PCN-4251")["issued_written_out"] == "21 Nov 2026 at 10:41"
     assert [a["id"] for a in get(client, "/appeals")["items"]] == APPEALS
     a = get(client, "/appeals/pap-4201")
