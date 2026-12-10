@@ -1,0 +1,46 @@
+The documents of claim CLM-4005, from the simulated insurer Thornmere Mutual Insurance. The claimant, the policy and every document are simulated.
+
+An incomplete case. The checklist for an accident involving another party asks for six documents. The police report is not on file. The repair estimate is on file and names the registration MR-7702-B, while the policy insures MR-7720-B, so it does not show what it must. The other four are received. Proposal: ask the customer for: Police report; Repair estimate.
+
+THE CLAIM
+Claim: CLM-4005
+Claimant: Bram Tollermoor
+Claim type: Motor: accident involving another party
+Policy: POL-2005
+Loss: 21 Nov 2026, reported 22 Nov 2026
+What happened: The insured vehicle and another car collided at the junction of Quarry Bank and Mill Road. The policyholder's passenger was taken to hospital with neck pain. Both vehicles are damaged.
+Decision on cover: none is recorded
+
+DOC-4005-1: Claim form, received 22 Nov 2026
+CLAIM FORM
+Policyholder: Bram Tollermoor
+Driver at the time: Bram Tollermoor (the policyholder)
+Date of loss: 21 Nov 2026
+Place: junction of Quarry Bank and Mill Road, Marlow Reach
+What happened: a car came out of Mill Road and we collided. My passenger, Petra Tollermoor, was taken to hospital with neck pain.
+Anyone injured: Yes, one passenger
+Another party involved: Yes
+Signed: B. Tollermoor
+Dated: 22 Nov 2026
+
+DOC-4005-2: Driving licence (extract), received 22 Nov 2026
+DRIVING LICENCE EXTRACT
+Name: Bram Tollermoor
+Date of birth: 19 Aug 1990
+Categories: B
+Valid until: 18 Aug 2029
+
+DOC-4005-3: Details of the other party, received 22 Nov 2026
+Other driver: Sorrel Mackinder. Other vehicle: Orrin Bay 1.6 saloon, registration MR-1193-F. Damage to the front left wing and door.
+
+DOC-4005-4: Repair estimate, Quarry Road Motors, received 22 Nov 2026
+QUARRY ROAD MOTORS, estimate QRM-4410
+Vehicle: Vesper Lane 1.4 hatchback, registration MR-7702-B
+1. Front bumper, bonnet and right wing        5,600.00
+2. Headlamp unit and radiator                  2,300.00
+Total 7,900.00 USD
+  line DOC-4005-4-L1: Front bumper, bonnet and right wing, 5,600.00
+  line DOC-4005-4-L2: Headlamp unit and radiator, 2,300.00
+
+DOC-4005-5: Photographs of the damage (description), received 22 Nov 2026
+Six photographs. They show front-end damage to a hatchback with the registration MR-7720-B, and damage to the left side of a saloon.

@@ -1,10 +1,9 @@
-# Claim Pack Completeness, Code step 2: check the claim that was read, and build the question for the model.
-# The same text as prepare in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+# Claim Pack Completeness, Code step 2: hold the claim to the claim asked for, and print what the policy insures. The same text as check_read in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 from datetime import date
 
 NOTHING = "Nothing was checked or saved."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def _loaded(value):
@@ -12,56 +11,36 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def _line(value):
-    """One line of text: no line break and no run of spaces."""
-    return " ".join(str(value if value is not None else "").split())
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
-def long_date(iso):
-    day = date.fromisoformat(iso)
-    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
-
-
-def readable(claim):
-    """Every document of the file that can be read, by its id."""
-    return {doc["document_id"]: doc for doc in claim.get("documents") or [] if doc.get("readable") and doc.get("text")}
-
-
-def to_judge(claim):
-    """The checklist rows the model must judge: the documents the checklist says are in the file and can be read."""
-    return [row for row in claim.get("document_checklist") or [] if row.get("in_the_file") and row.get("readable")]
-
-
-def prepare(claim, asked_for=""):
-    """Check the read, then build what the model is given: each document to judge with what it must show, and the other texts."""
+def check_read(claim, asked_for=""):
+    """The read of the claim held to the claim asked for, with a checklist code can work from. Gives the claim id and
+    what the policy insures, which the reader's message carries."""
     claim = _loaded(claim)
     if not isinstance(claim, dict) or not claim.get("claim_id"):
         raise SystemExit("The claim was not read. %s" % NOTHING)
-    claim_id = claim["claim_id"]
-    if asked_for and claim_id != asked_for:
-        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    cid = claim["claim_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, cid, NOTHING))
     checklist = claim.get("document_checklist") or []
-    types = [row.get("doc_type") for row in checklist]
-    if not checklist or len(types) != len(set(types)) or not all(types):
-        raise SystemExit("The claims system gives no usable checklist of documents for claim %s, so the pack was not checked. %s" % (claim_id, NOTHING))
-    docs, rows = readable(claim), to_judge(claim)
-    lost = [str(row.get("document_id")) for row in rows if row.get("document_id") not in docs]
+    types = [row.get("doc_type") for row in checklist if isinstance(row, dict)]
+    if not checklist or len(types) != len(checklist) or len(types) != len(set(types)) or not all(types):
+        raise SystemExit("The claims system gives no usable checklist of documents for claim %s, so the pack was not checked. %s"
+                         % (cid, NOTHING))
+    texts = {doc.get("document_id"): doc.get("text") for doc in claim.get("documents") or []}
+    lost = [str(row.get("document_id")) for row in checklist if row.get("in_the_file") and row.get("readable")
+            and not texts.get(row.get("document_id"))]
     if lost:
-        raise SystemExit("The checklist of claim %s says %s can be read, and the file holds no text for it, so the pack was not checked. %s"
-                         % (claim_id, ", ".join(lost), NOTHING))
-    judged_ids = [row["document_id"] for row in rows]
-    return {
-        "claim_id": claim_id,
-        "claim_type": claim.get("claim_type_label", ""),
-        "date_of_the_loss": long_date(claim["loss_date"]),
-        "what_the_policy_insures": claim.get("insured_item", ""),
-        "documents_to_judge": [{"document_id": row["document_id"], "document": row.get("label", ""), "must_show": row.get("must_show", ""),
-                                "text": docs[row["document_id"]]["text"]} for row in rows],
-        "other_documents": [{"document_id": key, "document": _line(doc.get("title")), "text": doc["text"]}
-                            for key, doc in docs.items() if key not in judged_ids],
-    }
+        raise SystemExit("The checklist of claim %s says %s can be read, and the file holds no text for it, so the pack was not "
+                         "checked. %s" % (cid, ", ".join(lost), NOTHING))
+    if not claim.get("insured_item") or not claim.get("loss_date"):
+        raise SystemExit("The policy of claim %s cannot be read as the claim names it (policy %s), so the pack was not checked. %s"
+                         % (cid, claim.get("policy_id"), NOTHING))
+    return {"claim_id": cid, "insured": _plain(claim["insured_item"])}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = {{n_get_claim}}
-print(json.dumps(prepare(claim, "$n_find_the_claim.result")), end="")
+print(json.dumps(check_read({{n_get_claim}}, "$n_find_the_claim.result")), end="")

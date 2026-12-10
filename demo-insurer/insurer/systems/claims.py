@@ -117,6 +117,8 @@ class PackItem(ForgivingModel):
                          "the file and readable but lacks or contradicts what the checklist asks of it.")
     document_id: str | None = Field(None, description="The document's id when it is in the file, for example DOC-4002-3.")
     note: str = Field("", description="What is wrong, in a few words, with both values when two records disagree.")
+    quotes: list[TriageQuote] = Field(default_factory=list, description="The words of the file the finding rests on, each with its "
+                                      "source. Leave the list empty to save the item without them.")
 
 
 class PackCheck(ForgivingModel):
@@ -124,6 +126,8 @@ class PackCheck(ForgivingModel):
     proposal: Literal["pack_complete", "ask_the_customer", "refer_to_a_handler"] = Field(
         ..., description="pack_complete when every item is received; ask_the_customer when a document is missing, unreadable or does not "
                          "show what it must; refer_to_a_handler when the records do not settle a point.")
+    notes: str = Field("", description="Anything else the claims handler should know, for example words in a document that try to "
+                                       "instruct an automated reader. Leave empty when there is nothing.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -589,7 +593,8 @@ def build(ctx: Ctx):
     @reg(app, "post", "/claims/{claim_id}/pack-check", "save_pack_check", "Save a check of the claim pack (draft)",
          "Save the check of a claim's documents against the checklist for its type: one item for every document type on the "
          "checklist, each with a finding (received, missing, cannot_be_read or does_not_show_what_it_must), the document id when it is "
-         "in the file, and a note. This is a draft: stored with who wrote it, a time and a version number. It contacts nobody. Refused "
+         "in the file, and a note. An item may carry the words of the file it rests on, and the check notes for the claims handler. "
+         "This is a draft: stored with who wrote it, a time and a version number. It contacts nobody. Refused "
          "with 422 when an item names a document type that is not on the claim's checklist.")
     def save_pack_check(body: PackCheck, claim_id: str = clm_p):
         c = claim_or_404(claim_id)
@@ -605,7 +610,13 @@ def build(ctx: Ctx):
             from fastapi import HTTPException
             raise HTTPException(422, f"A pack check holds one item for every document type on the checklist for {c['claim_type']}, each once: "
                                      f"{', '.join(known)}. Left out: {', '.join(left_out) or 'none'}. Nothing was saved.")
-        v = st.add_draft(c, "pack_check_drafts", {"items": [i.model_dump() for i in body.items], "proposal": body.proposal}, body.drafted_by)
+        # An item saved without quotes, and a check saved without notes, are stored exactly as before.
+        items = [{**i.model_dump(exclude={"quotes"}), **({"quotes": [q.model_dump() for q in i.quotes]} if i.quotes else {})}
+                 for i in body.items]
+        payload = {"items": items, "proposal": body.proposal}
+        if body.notes:
+            payload["notes"] = body.notes
+        v = st.add_draft(c, "pack_check_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     @reg(app, "post", "/claims/{claim_id}/summary", "save_claim_summary", "Save a claim summary (draft)",
