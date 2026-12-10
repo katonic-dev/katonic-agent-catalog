@@ -3,7 +3,8 @@
 Each workflow agent of the utilities pack has a folder utilities/agents/<agent>/workflow/ with step.py, the logic of
 its Code steps as plain Python. workflows/<agent>.yaml, next to this script, says for that agent which steps the workflow has
 in order, which functions of step.py each Code step runs, what the last lines of each Code step are (where it takes
-the outputs of other steps), the arguments of each Tool step, and the model step's prompt where there is one. From
+the outputs of other steps), the arguments of each Tool step, the model step's prompt where there is one, and each Agent step's message and
+the name it shows. From
 those two this script writes:
 
   workflow/code-step-N-<what>.py.txt   the text of each Code step, to paste into the builder: the constants and the
@@ -30,6 +31,7 @@ AGENTS = HERE.parents[1] / "utilities" / "agents"
 SPECS = HERE / "workflows"
 PASTE_LINE = "true, false, null = True, False, None   # a value pasted as JSON is then still Python"
 X_STEP = 260
+AGENT_ID = "PICK-YOUR-PUBLISHED-AGENT"   # the id of the published model agent, picked on your own cluster
 
 
 def load_spec() -> dict:
@@ -148,6 +150,13 @@ def canvas_text(agent: str, spec: dict, files: dict) -> str:
             out.append("      args: %s" % _quoted(json.dumps(node["args"], ensure_ascii=False)))
         elif kind == "llm":
             out += ["      tier: %s" % _quoted(node["tier"]), "      temperature: 0", "      prompt: |-"] + _block(node["prompt"], 8)
+        elif kind == "agent":
+            # A step that hands the reading to a published chat agent, the model agent of a model-led workflow. Its id is
+            # picked on your own cluster; a later Code step reads its reply as $n_<this step>.text.
+            out += ["      agent_id: %s" % _quoted(AGENT_ID), "      message: %s" % _quoted(node["message"]),
+                    "      display_name: %s" % _quoted(node["display_name"]), "      agent_type: \"chat\""]
+            if node.get("timeout_s"):
+                out.append("      timeout_s: %d" % int(node["timeout_s"]))
         elif kind in ("approval", "approve"):
             for key, value in node["config"].items():
                 out.append("      %s: %s" % (key, _quoted(value) if isinstance(value, str) else json.dumps(value)))
