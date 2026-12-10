@@ -27,6 +27,11 @@ def usd(amount: float) -> str:
     return f"USD {amount:,.2f}"
 
 
+class ClaimFileQuote(ForgivingModel):
+    item: str = Field(..., description="The item of the claim file the words are for, for example place or a person injured.")
+    words: str = Field(..., min_length=1, description="The words of the loss report, copied exactly as the report gives them.")
+
+
 class ClaimFileDraft(ForgivingModel):
     policy_id: str | None = Field(None, description="The policy the report belongs to, as the policy system gives it, for example "
                                   "POL-2011. Leave empty when no policy was found.")
@@ -46,6 +51,8 @@ class ClaimFileDraft(ForgivingModel):
     proposal: Literal["register", "ask_the_reporter", "refer_to_a_handler"] = Field(
         ..., description="register when nothing is missing and the policy was in force; ask_the_reporter when something is missing; "
                          "refer_to_a_handler when the policy was not in force, a person was injured, or the records do not settle a point.")
+    quotes: list[ClaimFileQuote] = Field(default_factory=list, description="The words of the loss report each item rests on, each "
+                                         "with its item. Leave the list empty to save the claim file without them.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -288,6 +295,47 @@ def build(ctx: Ctx):
         return {**{k: v for k, v in r.items() if k != "claim_file_drafts"}, "claim_file_drafts_on_file": len(r["claim_file_drafts"]),
                 "read_on": today().isoformat()}
 
+    @reg(app, "get", "/loss-reports/{loss_report_id}/dates", "calculate_loss_report_dates", "Work out the dates of a loss report",
+         "Work out, for one loss report, what a reader must not count for itself: the date the report was received, the days from "
+         "a date of the loss to that date (also in words, for example 2 days after the loss), whether that date is after the date "
+         "received, and whether a policy was in force on that date, with the reason in a sentence. Give the policy id and the date "
+         "of the loss that were read in the report; leave either empty when there is none, and the answer then says cover was not "
+         "checked and why. It saves nothing and changes nothing. Use these figures and count no days yourself.")
+    def calculate_loss_report_dates(loss_report_id: str = lr_p,
+                                    policy_id: str | None = Query(None, description="The policy of the report, for example POL-2011. "
+                                                                                     "Leave empty when no policy was found."),
+                                    loss_date: str | None = Query(None, description="The date of the loss the report gives, as "
+                                                                                    "YYYY-MM-DD. Leave empty when the report gives none.")):
+        from fastapi import HTTPException
+        r = report_or_404(loss_report_id)
+        policy_id, loss_date = (policy_id or "").strip() or None, (loss_date or "").strip() or None
+        policy = None
+        if policy_id:
+            policy = d()["policies"].get(policy_id)
+            if not policy:
+                raise not_found("policy", policy_id, "Find the policy with search_policies in the policy system, or leave the policy id empty.")
+        received = date.fromisoformat(r["received"])
+        out = {"loss_report_id": loss_report_id, "received": r["received"], "policy_id": policy_id, "loss_date": loss_date,
+               "days_from_loss_to_report": None, "reported": None, "loss_date_after_received": None}
+        if loss_date:
+            try:
+                loss = date.fromisoformat(loss_date)
+            except ValueError:
+                raise HTTPException(422, f"The date {loss_date} is not valid. Send it as YYYY-MM-DD, for example 2026-11-17. Nothing was worked out.")
+            days = (received - loss).days
+            out.update(days_from_loss_to_report=days, loss_date_after_received=days < 0,
+                       reported="on the same day as the loss" if days == 0 else
+                       f"{abs(days)} day{'' if abs(days) == 1 else 's'} {'after' if days > 0 else 'before'} the loss")
+        if policy and loss_date:
+            cover = cover_on(policy, loss_date)
+            out["cover_on_loss_date"] = {"checked": True, "in_force": cover["in_force"], "reason": cover["reason"]}
+        else:
+            why = " and ".join(w for w, missing in (("no policy was found", not policy), ("the report gives no date of the loss", not loss_date))
+                               if missing)
+            out["cover_on_loss_date"] = {"checked": False, "in_force": None,
+                                         "reason": f"Cover on the date of the loss was not checked: {why}."}
+        return {**out, "read_on": today().isoformat()}
+
     @reg(app, "get", "/loss-reports/{loss_report_id}/claim-file", "list_claim_file_drafts", "List the claim file drafts saved on a loss report",
          "Read every claim file draft saved on a loss report, each with its version number, who wrote it and when. A draft is "
          "somebody's proposal, not a fact of the report.")
@@ -298,14 +346,19 @@ def build(ctx: Ctx):
     @reg(app, "post", "/loss-reports/{loss_report_id}/claim-file", "save_claim_file_draft", "Save a claim file prepared from a loss report (draft)",
          "Save the claim file prepared from a loss report: the policy, the claim type, the date and place of the loss, what happened, "
          "whether a person was injured, whether another party was involved, whether the policy was in force on the date of the loss, "
-         "what is missing, and a proposal. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. "
+         "what is missing, and a proposal. It may carry the words of the report each item rests on. This is a draft: stored with who "
+         "wrote it, a time and a version number, earlier versions kept. "
          "It registers no claim and contacts nobody. Refused with 409 when the policy id is not a policy of the insurer.")
     def save_claim_file_draft(body: ClaimFileDraft, loss_report_id: str = lr_p):
         r = report_or_404(loss_report_id)
         if body.policy_id and body.policy_id not in d()["policies"]:
             raise conflict(f"The insurer holds no policy with the id {body.policy_id}. Find the policy with search_policies in the policy "
                            "system, or leave the policy id empty. Nothing was saved.")
-        v = st.add_draft(r, "claim_file_drafts", body.model_dump(exclude={"drafted_by"}), body.drafted_by)
+        # A claim file saved without quotes is stored exactly as before.
+        payload = body.model_dump(exclude={"drafted_by", "quotes"})
+        if body.quotes:
+            payload["quotes"] = [q.model_dump() for q in body.quotes]
+        v = st.add_draft(r, "claim_file_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     @reg(app, "post", "/loss-reports/{loss_report_id}/register", "register_claim", "Register a claim from a loss report (change)",
