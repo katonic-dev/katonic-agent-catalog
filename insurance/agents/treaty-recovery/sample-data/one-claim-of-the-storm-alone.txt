@@ -1,0 +1,11 @@
+Simulated paid claim of the simulated insurer Thornmere Mutual Insurance. Every name, place and figure is simulated.
+An incomplete case: one claim that names Storm Corwen, read without the claims around it and without the treaty.
+
+RCL-8814, Wexley Chandlery Stores, policy TMI-CP-0193, commercial property.
+Date of loss 19 Sep 2026. Paid USD 120,000.00 on 12 Nov 2026.
+What happened: Rain came in through a roof loosened in Storm Corwen and spoiled the stock in the upper store.
+
+What is missing: the other claims of the storm with their dates of loss, and the treaty's term on one event with its
+endorsement. From this claim alone no reader can tell whether it is one event with other claims. The workflow reads
+the claims of the period and the treaty before the reader is called: alone, the claim is USD 130,000.00 below the
+attachment point, and with the storm's first loss on 14 Sep 2026 it is 120 hours after it, outside the 72 hours.

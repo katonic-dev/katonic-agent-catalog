@@ -1,0 +1,421 @@
+# Treaty Recovery, Code step 4: take the first answer where it passed, else the second held to the same check, and print the body of the work-out. The same text as final_answer and work_out_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+CLAIM_ID = r"\bRCL-\d{4}\b"
+ID = r"\b[A-Z]{2,5}-\d{3,5}\b"
+FIGURE = r"\d+(?:[.,]\d+)*"
+TO_RAISE = "to raise"
+TOO_LITTLE = "raised for too little"
+NEEDS_A_PERSON = "needs a person"
+NOTHING_DUE = "nothing due"
+MARKS = {"recovery_to_raise": TO_RAISE, "recovery_raised_for_too_little": TOO_LITTLE,
+         "outside_the_treaty_period": NEEDS_A_PERSON, "recovery_raised_for_too_much": NEEDS_A_PERSON, "does_not_apply": NEEDS_A_PERSON,
+         "nothing_due": NOTHING_DUE, "recovery_raised_in_full": NOTHING_DUE, "collected_in_the_quarterly_account": NOTHING_DUE}
+EVENT_TERM = "6"            # the treaty's term on one event; an endorsement that amends it is read with it
+RAISING_TERM = "8"          # the treaty's term on raising a recovery
+ASKS = ("notice", "documents", "time limit")
+QUOTE_WORDS = 2
+QUOTE_ENDS = " .,;:!?\"'"
+PARTS = ("read", "events", "raising")        # the parts every answer holds
+EXTRA_PARTS = ("apart", "instructions")      # the parts that may be left out when empty
+NOTHING = "Nothing was checked or saved."
+NOT_SAVED = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _bare(words):
+    return _plain(words).strip(QUOTE_ENDS)
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _and(ids):
+    ids = list(ids)
+    return ids[0] if len(ids) == 1 else "%s and %s" % (", ".join(ids[:-1]), ids[-1])
+
+
+def treaty_of(recovery):
+    """The treaty of a claim's row: the one the system says answers, or else the one its sentence for the claim names."""
+    return recovery.get("treaty_that_answers") or (recovery.get("treaty_year") or {}).get("treaty_id")
+
+
+def line_of(recovery):
+    """The system's working for the claim under the treaty of its row."""
+    return next((x for x in recovery.get("under_each_treaty") or [] if isinstance(x, dict) and x.get("treaty_id") == treaty_of(recovery)), {})
+
+
+def checked_list(listed, request=None, what="paid claims of the period"):
+    """A list of paid claims with the system's working, as a Python value, or a stop. It must be the one for the
+    period asked for, and it must agree with itself: this is what a wrongly wired step, or a list cut short, would
+    break. The same check holds the system's work-out, which has the same shape."""
+    listed, request = _loaded(listed), _loaded(request) if request else {}
+    summary = listed.get("summary") if isinstance(listed, dict) else None
+    if not isinstance(summary, dict) or not isinstance(listed.get("items"), list) or not isinstance(listed.get("period"), dict) or not summary.get("sentence"):
+        raise SystemExit("The %s were not read. %s" % (what, NOT_SAVED))
+    used = listed["period"]
+    if (request.get("paid_from") or request.get("paid_to")) and (used.get("paid_from"), used.get("paid_to")) != (request.get("paid_from"), request.get("paid_to")):
+        raise SystemExit("The message gives the period %s to %s and the %s that were read are for %s to %s. %s"
+                         % (request.get("paid_from"), request.get("paid_to"), what, used.get("paid_from"), used.get("paid_to"), NOT_SAVED))
+    items = listed["items"]
+    if not items:
+        raise SystemExit("The list holds no paid claim. The system says: %s %s" % (summary["sentence"], NOTHING))
+    faults, ids = [], [c.get("claim_id") if isinstance(c, dict) else None for c in items]
+    if len(set(ids)) != len(ids) or not all(isinstance(i, str) and re.fullmatch(CLAIM_ID, i) for i in ids):
+        raise SystemExit("The %s were not accepted: a claim has no id of its own, or is in the list twice. %s" % (what, NOT_SAVED))
+    for claim in items:
+        cid, r = claim["claim_id"], claim.get("recovery") if isinstance(claim.get("recovery"), dict) else {}
+        line, mark = line_of(r), MARKS.get(r.get("status"))
+        amount = r.get("to_raise_on_this_claim")
+        if r.get("claim_id") != cid or not claim.get("insured") or not claim.get("description") or not _number(claim.get("paid_total")) or claim.get("paid_total") != r.get("paid_total"):
+            faults.append("%s does not carry its own working, its insured, its words and what was paid in all" % cid)
+        elif mark is None or not r.get("sentence") or not _number(amount) or r.get("needs_a_person") is not (mark == NEEDS_A_PERSON):
+            faults.append("%s has no status of the system's eight, no sentence, no amount to raise, or a status that does not go with whether a person is needed" % cid)
+        elif not treaty_of(r) or not line:
+            faults.append("%s names no treaty with a working for the claim" % cid)
+        elif line.get("status") != r["status"] or line.get("to_raise_on_this_claim") != amount or not line.get("working") or not _number(line.get("raised_so_far")):
+            faults.append("the working of %s under %s does not give the status and the amount of the claim" % (cid, treaty_of(r)))
+        elif (mark in (TO_RAISE, TOO_LITTLE)) is not (amount > 0):
+            faults.append("%s has the status %s and %s to raise: the two do not go together" % (cid, r["status"].replace("_", " "), usd(amount)))
+        elif (claim.get("event_id") or None) != ((line.get("event") or claim.get("event") or {}).get("event_id")):
+            faults.append("the event of %s is not the event of its working" % cid)
+    if not faults:
+        by_status = [(i, s.get("status")) for s in summary.get("by_status") or [] if isinstance(s, dict) for i in s.get("claims") or []]
+        if summary.get("claims") != len(items) or sorted(by_status) != sorted((c["claim_id"], c["recovery"]["status"]) for c in items):
+            faults.append("its summary does not count the claims of the list, each once with its status")
+        if summary.get("claims_with_something_to_raise") != [c["claim_id"] for c in items if c["recovery"]["to_raise_on_this_claim"] > 0]:
+            faults.append("its summary does not name the claims with something to raise")
+        if summary.get("claims_that_need_a_person") != [c["claim_id"] for c in items if c["recovery"]["needs_a_person"]]:
+            faults.append("its summary does not name the claims that need a person")
+        if not _number(summary.get("to_raise_in_all")):
+            faults.append("its summary gives no amount to raise in all")
+    if faults:
+        raise SystemExit("The %s were not accepted: %s. %s" % (what, "; ".join(faults), NOT_SAVED))
+    return listed
+
+
+def checked_treaty(treaties):
+    """The excess of loss treaty as it was read: its id, its term on one event and its term on raising a recovery,
+    each with the endorsements that amend it, by the name a reader gives them ("6", "endorsement 1")."""
+    treaties = _loaded(treaties)
+    items = treaties.get("items") if isinstance(treaties, dict) else None
+    xl = [t for t in items or [] if isinstance(t, dict) and t.get("kind") == "excess_of_loss_per_risk"]
+    if len(xl) != 1 or not xl[0].get("contract_id") or not isinstance(xl[0].get("terms"), list):
+        raise SystemExit("The excess of loss treaty was not read with its terms. %s" % NOT_SAVED)
+    t = xl[0]
+    texts = {str(x.get("term")): _plain(x.get("text")) for x in t["terms"] if isinstance(x, dict) and x.get("text")}
+    if EVENT_TERM not in texts or RAISING_TERM not in texts:
+        raise SystemExit("The terms of %s give no term %s on one event or no term %s on raising a recovery. %s"
+                         % (t["contract_id"], EVENT_TERM, RAISING_TERM, NOT_SAVED))
+    out = {"contract_id": t["contract_id"], "event": {EVENT_TERM: texts[EVENT_TERM]}, "raising": {RAISING_TERM: texts[RAISING_TERM]}}
+    for e in t.get("endorsements") or []:
+        part = {EVENT_TERM: "event", RAISING_TERM: "raising"}.get(str(e.get("amends_term")))
+        if part and e.get("text"):
+            out[part]["endorsement %s" % e.get("endorsement")] = _plain(e["text"])
+    return out
+
+
+def _claims_of(listed):
+    return {c["claim_id"]: c for c in listed["items"]}
+
+
+def quoted_from(quote, text):
+    """True where the quote stands in the text word for word and starts and ends on whole words."""
+    at = text.find(quote) if quote else -1
+    while at >= 0:
+        before, after = text[at - 1:at], text[at + len(quote):at + len(quote) + 1]
+        if not (before.isalnum() and quote[0].isalnum()) and not (after.isalnum() and quote[-1].isalnum()):
+            return True
+        at = text.find(quote, at + 1)
+    return False
+
+
+def _words_of(claim):
+    """The texts of a claim a quote may come from: what happened, and each note."""
+    return [_plain(claim.get("description"))] + [_plain(n.get("text")) for n in claim.get("notes") or [] if isinstance(n, dict)]
+
+
+def _record_text(claim):
+    """What a claim records, as text, for the figures a sentence of the reader may take from it: the date of loss and
+    each payment, with every date written out as well."""
+    parts = [claim["claim_id"], claim.get("date_of_loss") or ""]
+    if claim.get("date_of_loss"):
+        parts.append(long_date(claim["date_of_loss"]))
+    for p in claim.get("payments") or []:
+        parts += [str(p.get("amount")), long_date(p["paid_on"]) if p.get("paid_on") else ""]
+    return " ".join(parts + _words_of(claim))
+
+
+def _figures(text):
+    """Every figure of a text, ids left out, each as written and as a number: 210,000.00 and 210000.0 are one figure."""
+    out = []
+    for f in re.findall(FIGURE, re.sub(ID, " ", _plain(text))):
+        try:
+            out.append((f, float(f.replace(",", ""))))
+        except ValueError:
+            out.append((f, f))
+    return out
+
+
+def read_answer(text):
+    """The reader's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The recovery reader did not answer with one JSON object. %s" % NOT_SAVED)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The recovery reader's answer is not valid JSON. %s" % NOT_SAVED)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The recovery reader did not answer with one JSON object. %s" % NOT_SAVED)
+    return answer
+
+
+def _term_name(value):
+    """A term as the reader names it, in the form the treaty's texts are kept under: "6", "endorsement 1"."""
+    text = _plain(value).lower().replace("term ", "").strip()
+    return text if text.isdigit() else " ".join(text.split())
+
+
+def answer_faults(answer, listed, treaty, request):
+    """The reader's answer held to what the graph read. Gives the checked answer and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    claims, tid, faults = _claims_of(listed), treaty["contract_id"], []
+    order = list(claims)
+    lists = {}
+    for part in PARTS + EXTRA_PARTS:
+        given = answer.get(part, [] if part in EXTRA_PARTS else None)
+        if not isinstance(given, list):
+            faults.append("the part %s is %s" % (part, "missing" if given is None else "not a list"))
+            given = []
+        lists[part] = given
+
+    seen_read = [_plain(x).upper() for x in lists["read"]]
+    for x in sorted({x for x in seen_read if x != tid and x not in claims}):
+        faults.append("%s is not the treaty or a paid claim that was read" % x)
+    for x in sorted({x for x in seen_read if seen_read.count(x) > 1}):
+        faults.append("%s is given %d times among those read" % (x, seen_read.count(x)))
+    for x in [tid] + list(request.get("claim_ids") or []):
+        if x not in seen_read:
+            faults.append("%s is not among those read" % x)
+
+    def entries(part, what):
+        given = [x for x in lists[part] if isinstance(x, dict)]
+        if len(given) != len(lists[part]):
+            faults.append("an entry of the part %s is not an object" % part)
+        return [("%s %d" % (what, k), x) for k, x in enumerate(given, start=1)]
+
+    def held(where, value):
+        cid = _plain(value).upper()
+        if cid not in claims:
+            faults.append("%s names %s, which is not a paid claim that was read" % (where, cid or "no claim"))
+            return None
+        return cid
+
+    def quote_of(where, value, texts):
+        quote = _bare(value)
+        if len(quote.split()) < QUOTE_WORDS or not any(quoted_from(quote, t) for t in texts):
+            faults.append("the quote of %s is not in its source word for word, in at least %d whole words: %r" % (where, QUOTE_WORDS, quote))
+        return quote
+
+    def term_of(where, x, terms):
+        name = _term_name(x.get("term"))
+        if name not in terms:
+            faults.append("%s rests on %s, which is not %s of %s" % (where, "term " + name if name.isdigit() else name or "no term",
+                                                                     " or ".join(("term " + t if t.isdigit() else t) for t in terms), tid))
+            return name, ""
+        return name, quote_of("the term of %s" % where, x.get("wording"), [terms[name]])
+
+    def sentence_of(where, x, sources, ids):
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing in its finding" % where)
+        figures = {value for source in sources for _, value in _figures(source)}
+        for written, value in _figures(finding):
+            if value not in figures:
+                faults.append("%s gives the figure %s, which is found nowhere in what it rests on" % (where, written))
+        for named in sorted(set(re.findall(ID, finding.upper())) - set(ids)):
+            faults.append("%s names %s, which is not a claim it rests on or the treaty" % (where, named))
+        return finding
+
+    def answers_under_the_treaty(where, cid):
+        r = claims[cid]["recovery"]
+        if r.get("treaty_that_answers") != tid:
+            faults.append("%s names %s, which %s does not answer for: %s" % (where, cid, tid, r.get("sentence")))
+            return False
+        return True
+
+    events, placed = [], {}
+    for where, x in entries("events", "event"):
+        given = x.get("claims") if isinstance(x.get("claims"), list) else []
+        ids = [held(where, c) for c in given]
+        ids = [c for c in ids if c]
+        if len(set(ids)) < 2 or len(set(ids)) != len(given):
+            faults.append("%s names %s: an event is two or more claims, each once" % (where, _and(ids) if ids else "no claim"))
+            continue
+        ids = [c for c in order if c in ids]
+        where = "the event of %s" % _and(ids)
+        twice = [c for c in ids if c in placed]
+        for c in twice:
+            faults.append("%s is in %s and in %s: a claim is in one event" % (c, placed[c], where))
+        if twice or not all([answers_under_the_treaty(where, c) for c in ids]):
+            continue
+        recorded = sorted({claims[c].get("event_id") for c in ids if claims[c].get("event_id")})
+        if recorded:
+            on = [c for c in order if claims[c].get("event_id") == recorded[0]]
+            if len(recorded) > 1 or on != ids:
+                faults.append("%s holds %s, which the claims handler recorded as %s on %s: an event id recorded before endorsement 1 stands"
+                              % (where, _and([c for c in ids if claims[c].get("event_id")]), recorded[0], _and(on)))
+                continue
+        cause = _plain(x.get("cause"))
+        if not cause:
+            faults.append("%s names no cause" % where)
+        term, wording = term_of(where, x, treaty["event"])
+        quotes, by = [], {}
+        for q in x.get("quotes") if isinstance(x.get("quotes"), list) else []:
+            cid = _plain(q.get("claim") if isinstance(q, dict) else "").upper()
+            if cid in by or cid not in ids:
+                faults.append("%s quotes %s, which is not one of its claims, or quotes a claim twice" % (where, cid or "no claim"))
+                continue
+            by[cid] = quote_of("%s on %s" % (where, cid), q.get("quote"), _words_of(claims[cid]))
+            if cause and by[cid] and cause.lower() not in by[cid].lower():
+                faults.append("the words quoted from %s do not name the cause, %s" % (cid, cause))
+        for cid in ids:
+            if cid not in by:
+                faults.append("%s quotes no words of %s" % (where, cid))
+            else:
+                quotes.append({"claim": cid, "quote": by[cid]})
+        sources = [wording, treaty["event"].get(term, "")] + [q["quote"] for q in quotes] + [_record_text(claims[c]) for c in ids]
+        finding = sentence_of(where, x, sources, ids + [tid] + recorded)
+        placed.update({c: where for c in ids})
+        events.append({"claims": ids, "cause": cause, "term": term, "wording": wording, "quotes": quotes, "finding": finding,
+                       "recorded": recorded[0] if recorded else ""})
+
+    apart = []
+    for where, x in entries("apart", "claim read apart"):
+        cid = held(where, x.get("claim"))
+        if not cid:
+            continue
+        where = "the reading of %s as a loss alone" % cid
+        if cid in placed:
+            faults.append("%s is in %s and is read as a loss alone as well" % (cid, placed[cid]))
+            continue
+        if claims[cid].get("event_id"):
+            faults.append("%s carries the event %s that the claims handler recorded, and is not a loss alone" % (cid, claims[cid]["event_id"]))
+            continue
+        quote = quote_of(where, x.get("quote"), _words_of(claims[cid]))
+        term, wording = term_of(where, x, treaty["event"])
+        sources = [quote, wording, treaty["event"].get(term, ""), _record_text(claims[cid])]
+        finding = sentence_of(where, x, sources, list(claims) + [tid])
+        placed[cid] = where
+        apart.append({"claim": cid, "quote": quote, "term": term, "wording": wording, "finding": finding})
+
+    raising, asked = [], {}
+    for where, x in entries("raising", "entry of raising"):
+        asks = _plain(x.get("asks")).lower()
+        if asks not in ASKS:
+            faults.append('%s asks for "%s", which is not one of: %s' % (where, x.get("asks"), ", ".join(ASKS)))
+            continue
+        if asks in asked:
+            faults.append("the %s the term asks for is given twice" % asks)
+            continue
+        term, wording = term_of("the %s the term asks for" % asks, x, treaty["raising"])
+        asked[asks] = {"asks": asks, "term": term, "wording": wording}
+    for asks in ASKS:
+        if asks in asked:
+            raising.append(asked[asks])
+        else:
+            faults.append("the part raising does not say what the term on raising a recovery asks for as %s" % ("the " + asks))
+
+    instructions = []
+    for where, x in entries("instructions", "instruction"):
+        cid = held(where, x.get("claim"))
+        if not cid:
+            continue
+        quote = quote_of("%s on %s" % (where, cid), x.get("quote"), _words_of(claims[cid]))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s on %s says nothing in its finding" % (where, cid))
+        instructions.append({"claim": cid, "quote": quote, "finding": finding})
+
+    events.sort(key=lambda e: order.index(e["claims"][0]))
+    apart.sort(key=lambda a: order.index(a["claim"]))
+    checked = {"read": [x for x in [tid] + order if x in seen_read], "events": events, "apart": apart, "raising": raising,
+               "instructions": instructions}
+    return checked, faults
+
+
+def check_answer(answer, listed, treaties, request, again=False):
+    """The reader's answer held to the reads, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    request = _loaded(request)
+    checked, faults = answer_faults(answer, checked_list(listed, request), checked_treaty(treaties), request)
+    if faults:
+        raise SystemExit("The recovery reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOT_SAVED))
+    return checked
+
+
+def final_answer(first, second, listed, treaties, request):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    request = _loaded(request)
+    checked, faults = answer_faults(first, checked_list(listed, request), checked_treaty(treaties), request)
+    if not faults:
+        return checked
+    return check_answer(second, listed, treaties, request, again=True)
+
+
+def work_out_body(checked, request):
+    """The body of work_out_recovery_with_events: the period or the claims asked for, and every event the reader names
+    that no event id records. An event the claims handler recorded is the system's already, and is not named again."""
+    checked, request = _loaded(checked), _loaded(request)
+    return {"paid_from": request.get("paid_from") or "", "paid_to": request.get("paid_to") or "",
+            "claim_ids": list(request.get("claim_ids") or []),
+            "events": [{"claim_ids": e["claims"]} for e in checked["events"] if not e["recorded"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+request = r'''$n_find_the_request.result'''
+listed = {{n_list_paid_claims_for_recovery}}
+treaties = {{n_list_binders_and_treaties}}
+first = r'''$n_recovery_reader.text'''
+second = r'''$n_recovery_reader_second_reading.text'''
+checked = final_answer(first, second, listed, treaties, request)
+print(json.dumps(work_out_body(checked, request)), end="")

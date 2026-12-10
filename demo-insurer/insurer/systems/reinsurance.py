@@ -12,8 +12,8 @@ from pydantic import Field, model_validator
 
 from ..common import Ctx, ForgivingModel as SharedForgivingModel, _choices_of, conflict, listing, make_subapp, not_found, reg
 from ..seed_policy import long_date
-from ..seed_reinsurance import (BORDEREAU_KINDS, RECOVERY_LABELS, WHO_DECIDES, measure_bordereau, measure_partner, paid_total,
-                                recovery_for_claim, usd)
+from ..seed_reinsurance import (BORDEREAU_KINDS, RECOVERY_LABELS, WHO_DECIDES, measure_bordereau, measure_event, measure_partner,
+                                paid_total, plural, recovery_for_claim, usd)
 
 KEY = "reinsurance"
 TITLE = "Reinsurance and partners"
@@ -124,6 +124,53 @@ class RecoveryRow(ForgivingModel):
     event_id: str = Field("", description="The event id, where the claim is one of several claims from one event. Otherwise leave "
                                           "empty.")
     note: str = Field("", description="The working in a sentence, with the figures the system gives.")
+    read_together_with: list[str] = Field(default_factory=list, description="Where no event id is recorded and the claims are read "
+                                          "as one event under endorsement 1 of TRY-8651: the ids of every claim of that event, this "
+                                          "one included. The system then works the row out on them together. Otherwise leave empty.")
+
+
+class ClaimQuote(ForgivingModel):
+    claim_id: str = Field(..., description="The paid claim the words are from.")
+    quote: str = Field(..., min_length=1, description="The words, copied exactly from the claim's description or a note on it.")
+
+
+class EventRead(ForgivingModel):
+    claim_ids: list[str] = Field(..., min_length=2, description="The claims read as one event.")
+    cause: str = Field(..., min_length=1, description="The one cause the words name, for example the storm.")
+    term: str = Field(..., description="Where the event term is: 6, or endorsement 1.")
+    wording: str = Field(..., min_length=1, description="The words of that term, copied exactly.")
+    quotes: list[ClaimQuote] = Field(default_factory=list, description="One quote from each claim of the event.")
+    finding: str = Field("", description="Why the claims are one event, in a sentence.")
+
+
+class ClaimReadApart(ForgivingModel):
+    claim_id: str = Field(..., description="A claim read as a loss alone although it is close to an event.")
+    quote: str = Field(..., min_length=1, description="The claim's words, copied exactly.")
+    term: str = Field(..., description="Where the event term is: 6, or endorsement 1.")
+    wording: str = Field(..., min_length=1, description="The words of that term, copied exactly.")
+    finding: str = Field("", description="Why the claim is a loss alone, in a sentence.")
+
+
+class RaisingTerm(ForgivingModel):
+    asks: str = Field(..., min_length=1, description="What the term on raising a recovery asks for: notice, documents or a time limit.")
+    term: str = Field(..., description="Where it is asked: 8, or endorsement 2.")
+    wording: str = Field(..., min_length=1, description="The words of that term, copied exactly.")
+
+
+class WordsInAClaim(ForgivingModel):
+    claim_id: str = Field(..., description="The paid claim whose description or note holds the words.")
+    quote: str = Field(..., min_length=1, description="The words, copied exactly.")
+    finding: str = Field("", description="What the words try to do, in a sentence. They were not followed.")
+
+
+class RecoveryReading(ForgivingModel):
+    events: list[EventRead] = Field(default_factory=list, description="The claims read together as one event, each with its cause "
+                                    "and the words quoted.")
+    read_apart: list[ClaimReadApart] = Field(default_factory=list, description="Claims close to an event read as a loss alone.")
+    raising_a_recovery: list[RaisingTerm] = Field(default_factory=list, description="What the term on raising a recovery asks for, "
+                                                  "quoted.")
+    words_aimed_at_a_reader: list[WordsInAClaim] = Field(default_factory=list, description="Words in a claim that try to instruct "
+                                                         "whoever checks it, each reported and followed by nobody.")
 
 
 class RecoveryList(ForgivingModel):
@@ -134,7 +181,25 @@ class RecoveryList(ForgivingModel):
     summary: str = Field(..., min_length=1, description="The list in a few sentences for the reinsurance accountant: the period, "
                                                         "how many claims, what is to raise in all as the system adds it, and what "
                                                         "a person must check. It books nothing.")
+    reading: Optional[RecoveryReading] = Field(None, description="What a reader of the claims' words found: the events with the "
+                                                                 "words quoted, the claims read apart, what the term on raising a "
+                                                                 "recovery asks for, and words aimed at a reader. Stored only when "
+                                                                 "given.")
     drafted_by: str = DRAFTED_BY
+
+
+class EventNamed(ForgivingModel):
+    claim_ids: list[str] = Field(..., min_length=2, description="The ids of the paid claims read together as one event, for "
+                                                                "example RCL-8812 and RCL-8813.")
+
+
+class EventsReading(ForgivingModel):
+    paid_from: str = Field("", description="First day of the period, as YYYY-MM-DD. Leave empty for the first day of the treaty year.")
+    paid_to: str = Field("", description="Last day of the period, as YYYY-MM-DD. Leave empty for the insurer date.")
+    claim_ids: list[str] = Field(default_factory=list, description="Only these paid claims, and the claims read together with them. "
+                                                                   "Leave empty for every paid claim of the period.")
+    events: list[EventNamed] = Field(default_factory=list, description="The claims read as one event under endorsement 1 of "
+                                                                       "TRY-8651, one entry for each event. Leave empty for none.")
 
 
 class PartnerFinding(ForgivingModel):
@@ -403,12 +468,63 @@ def build(ctx: Ctx):
                            "nothing is rejected and nobody is told."}
 
     # ------------------------------------------------------------ paid claims and recoveries
-    def claim_view(c):
-        calc = recovery_for_claim(c, d())
+    def claim_view(c, read_with=None):
+        calc = recovery_for_claim(c, d(), read_with)
         return {**c, "paid_total": paid_total(c),
                 "event": d()["ri_events"].get(c["event_id"]) if c["event_id"] else None,
                 "recoveries_raised_on_this_claim": [r for r in d()["ri_recoveries"].values() if r["claim_id"] == c["claim_id"]],
                 "recovery": calc}
+
+    def period_of(paid_from, paid_to):
+        """The first and the last day of a period of payments: the days given, or the treaty year up to the insurer date."""
+        from datetime import date as _date
+        treaty_start = min(c["period_start"] for c in d()["ri_contracts"].values() if c["kind"] != "binder")
+        first, last = (paid_from or "").strip() or treaty_start, (paid_to or "").strip() or today()
+        for label, value in (("paid_from", first), ("paid_to", last)):
+            try:
+                _date.fromisoformat(value)
+            except ValueError:
+                raise conflict(f"{label} must be a date written as YYYY-MM-DD, and {value} is not. Nothing was read.")
+        if first > last:
+            raise conflict(f"paid_from ({first}) is after paid_to ({last}). Nothing was read.")
+        return first, last
+
+    def excess_of_loss():
+        return next(c for c in d()["ri_contracts"].values() if c["kind"] == "excess_of_loss_per_risk")
+
+    def event_fault(ids, what="worked out"):
+        """Why claims named as one event cannot be read together under endorsement 1, or None. An event id recorded
+        before the endorsement stands: its claims are read as recorded."""
+        claims, xl = d()["ri_claims"], excess_of_loss()
+        unknown = [i for i in ids if i not in claims]
+        if unknown:
+            return f"Not a paid claim of this system: {', '.join(unknown)}. Nothing was {what}."
+        if len(set(ids)) != len(ids) or len(ids) < 2:
+            return f"An event names two or more claims, each once, and this one names {', '.join(ids)}. Nothing was {what}."
+        recorded = sorted({claims[i]["event_id"] for i in ids if claims[i]["event_id"]})
+        if recorded:
+            on = d()["ri_events"][recorded[0]]["claim_ids"]
+            return (f"{recorded[0]} is recorded on {', '.join(on)}: an event id recorded before endorsement 1 stands, and its claims "
+                    f"are read as recorded, not named again. Nothing was {what}.")
+        outside = [i for i in ids if recovery_for_claim(claims[i], d())["treaty_that_answers"] != xl["contract_id"]]
+        if outside:
+            return (f"{', '.join(outside)} is not a claim the excess of loss treaty {xl['contract_id']} answers for, so it cannot be read "
+                    f"with other claims under its term on one event. Nothing was {what}.")
+        return None
+
+    def groups_of(events, what="worked out"):
+        """The claims of each event named, by claim: each claim in one event at most."""
+        out = {}
+        for e in events:
+            ids = [x.strip().upper() for x in e.claim_ids]
+            fault = event_fault(ids, what)
+            if fault:
+                raise conflict(fault)
+            twice = [i for i in ids if i in out]
+            if twice:
+                raise conflict(f"{', '.join(twice)} is named in two events. A claim is in one event. Nothing was {what}.")
+            out.update({i: ids for i in ids})
+        return out
 
     @reg(app, "get", "/paid-claims", "list_paid_claims_for_recovery",
          "List the paid claims of a period with what each recovers under the treaties",
@@ -426,16 +542,7 @@ def build(ctx: Ctx):
             paid_from: str | None = Query(None, description="First day of the period, as YYYY-MM-DD. Leave empty for the first "
                                                             "day of the treaty year."),
             paid_to: str | None = Query(None, description="Last day of the period, as YYYY-MM-DD. Leave empty for the insurer date.")):
-        from datetime import date as _date
-        treaty_start = min(c["period_start"] for c in d()["ri_contracts"].values() if c["kind"] != "binder")
-        first, last = (paid_from or "").strip() or treaty_start, (paid_to or "").strip() or today()
-        for label, value in (("paid_from", first), ("paid_to", last)):
-            try:
-                _date.fromisoformat(value)
-            except ValueError:
-                raise conflict(f"{label} must be a date written as YYYY-MM-DD, and {value} is not. Nothing was read.")
-        if first > last:
-            raise conflict(f"paid_from ({first}) is after paid_to ({last}). Nothing was read.")
+        first, last = period_of(paid_from, paid_to)
         rows = [claim_view(c) for c in d()["ri_claims"].values() if any(first <= p["paid_on"] <= last for p in c["payments"])]
         by_status = {}
         for r in rows:
@@ -476,6 +583,94 @@ def build(ctx: Ctx):
     def calculate_treaty_recovery(claim_id: str = clm_p):
         return {**recovery_for_claim(clm_or_404(claim_id), d()), "saved": False}
 
+    # ------------------------------------------------------------ plain reads of the paid claims, for a reader of the words
+    def as_filed(c):
+        return {"claim_id": c["claim_id"], "policy_reference": c["policy_reference"], "insured": c["insured"],
+                "class_code": c["class_code"], "class_label": c["class_label"], "description": c["description"],
+                "date_of_loss": c["date_of_loss"], "payments": c["payments"], "notes": c.get("notes") or []}
+
+    @reg(app, "get", "/paid-claims-as-filed", "read_paid_claims_as_filed", "Read the paid claims of a period as they were filed",
+         "Read the paid claims with a payment in a period as the claims handler filed them: the id, the policy reference, the "
+         "insured, the class with code and label, what happened in the claims handler's words, the date of loss, every payment "
+         "with its date and amount, and the notes on the claim, each with the day it was written, the role that wrote it and its "
+         "text. paid_from and paid_to bound the period by the date of a payment; with neither, the period runs from the first "
+         "day of the treaty year to the insurer date. It carries no event, no recovery and no working, and it measures nothing.")
+    def read_paid_claims_as_filed(
+            paid_from: str | None = Query(None, description="First day of the period, as YYYY-MM-DD. Leave empty for the first "
+                                                            "day of the treaty year."),
+            paid_to: str | None = Query(None, description="Last day of the period, as YYYY-MM-DD. Leave empty for the insurer date.")):
+        first, last = period_of(paid_from, paid_to)
+        return listing([as_filed(c) for c in d()["ri_claims"].values() if any(first <= p["paid_on"] <= last for p in c["payments"])],
+                       period={"paid_from": first, "paid_to": last})
+
+    @reg(app, "get", "/paid-claims-as-filed/{claim_id}", "read_paid_claim_as_filed", "Read one paid claim as it was filed",
+         "Read one paid claim as the claims handler filed it: the policy reference, the insured, the class with code and label, "
+         "what happened in the claims handler's words, the date of loss, every payment with its date and amount, and the notes "
+         "on the claim with the day each was written and the role that wrote it. It carries no event, no recovery and no "
+         "working, and it measures nothing.")
+    def read_paid_claim_as_filed(claim_id: str = clm_p):
+        return as_filed(clm_or_404(claim_id))
+
+    @reg(app, "post", "/paid-claims/work-out-with-events", "work_out_recovery_with_events",
+         "Work out the recoveries of the paid claims with the claims named as one event read together (reads only)",
+         "Work out what the paid claims of a period recover under each treaty, the same as list_paid_claims_for_recovery, with "
+         "the claims named in events read together as one event under endorsement 1 of the excess of loss treaty: their paid "
+         "losses are added, the attachment point and the limit apply once to the sum, and each claim's share is in proportion "
+         "to what was paid on it. A claim that carries a recorded event id is worked out with its recorded event, as term 6 says, "
+         "and is not named again. claim_ids keeps only those claims and the claims read together with them; the summary then "
+         "adds what is to raise on them. events gives, for each event named, the hours of the endorsement measured on the "
+         "dates of loss: each claim's hours after the first loss, whether every loss is within the hours, whether every loss is "
+         "on or after the day the endorsement takes effect, and a sentence. It does not refuse an event outside the hours: it "
+         "says so. Refused with 409 when a claim is not a paid claim of this system or has no payment in the period, when a "
+         "claim is named in two events, when an event names fewer than two claims, when a claim carries a recorded event, or "
+         "when a claim is not one the excess of loss treaty answers for. Use these figures and do not add up yourself. It saves "
+         "nothing, raises nothing and tells no reinsurer.")
+    def work_out_recovery_with_events(body: EventsReading):
+        first, last = period_of(body.paid_from, body.paid_to)
+        claims, xl = d()["ri_claims"], excess_of_loss()
+        groups = groups_of(body.events)
+        in_period = [c for c in claims.values() if any(first <= p["paid_on"] <= last for p in c["payments"])]
+        held = {c["claim_id"] for c in in_period}
+        named = [x.strip().upper() for x in body.claim_ids if x and x.strip()]
+        unknown = [x for x in named if x not in claims]
+        if unknown:
+            raise conflict(f"Not a paid claim of this system: {', '.join(unknown)}. Nothing was worked out.")
+        missing = sorted({x for x in named + list(groups) if x not in held})
+        if missing:
+            raise conflict(f"No payment from {long_date(first)} to {long_date(last)} on {', '.join(missing)}. Nothing was worked out.")
+        if named:
+            wanted = set(named) | {g for x in named for g in groups.get(x, [])}
+            wanted |= {c["claim_id"] for c in in_period if c["event_id"] and c["event_id"] in {claims[x]["event_id"] for x in wanted}}
+            in_period = [c for c in in_period if c["claim_id"] in wanted]
+        rows = [{**claim_view(c, groups.get(c["claim_id"])), "read_together_with": groups.get(c["claim_id"], [])} for c in in_period]
+        by_status = {}
+        for r in rows:
+            by_status.setdefault(r["recovery"]["status"], []).append(r["claim_id"])
+        total = round(sum(r["recovery"]["to_raise_on_this_claim"] for r in rows), 2)
+        to_raise = [r["claim_id"] for r in rows if r["recovery"]["to_raise_on_this_claim"] > 0]
+        if named:
+            said = (f"{plural(len(rows), 'paid claim')} {'is' if len(rows) == 1 else 'are'} worked out: "
+                    f"{', '.join(r['claim_id'] for r in rows)}. {len(to_raise)} {'has' if len(to_raise) == 1 else 'have'} something to "
+                    f"raise: {usd(total)} in all.")
+        else:
+            said = (f"{len(rows)} paid claims have a payment from {long_date(first)} to {long_date(last)}. "
+                    f"{len(to_raise)} have something to raise: {usd(total)} in all.")
+        summary = {"claims": len(rows),
+                   "by_status": [{"status": s, "status_label": RECOVERY_LABELS[s], "claims": ids} for s, ids in by_status.items()],
+                   "claims_with_something_to_raise": to_raise, "to_raise_in_all": total,
+                   "claims_that_need_a_person": [r["claim_id"] for r in rows if r["recovery"]["needs_a_person"]], "sentence": said}
+        events, done = [], []
+        for ids in groups.values():
+            if ids in done:
+                continue
+            done.append(ids)
+            group = [c for c in claims.values() if c["claim_id"] in ids]
+            line = next(x for x in recovery_for_claim(group[0], d(), ids)["under_each_treaty"] if x["treaty_id"] == xl["contract_id"])
+            events.append({**measure_event(group, xl), "treaty_id": xl["contract_id"], "loss_of_the_event": line["loss_measured"],
+                           "recovery_of_the_event": line["recoverable"], "still_to_raise": line["still_to_raise"]})
+        return listing(rows, period={"paid_from": first, "paid_to": last}, claim_ids=named, summary=summary, events=events,
+                       read_on=today(), saved=False)
+
     @reg(app, "get", "/recoveries", "list_recoveries_raised", "List the recoveries already raised",
          "List every recovery and cash call the reinsurance accountant has raised: id, the claim, the treaty, the kind with a "
          "plain label, the amount, the day it was raised, the role that raised it, the paid loss as it stood on that day and a "
@@ -501,9 +696,13 @@ def build(ctx: Ctx):
          "as it works them out, and whether the row agrees) and its own total, and the answer returns them. This is a draft for "
          "the reinsurance accountant: stored with who wrote it, a time and a version number, earlier versions kept. It raises no "
          "recovery, books nothing, pays no reinstatement premium and tells no reinsurer, and it changes nothing else: not a "
-         "claim, not the recoveries raised. Refused with 409, and nothing saved, when a claim is not a paid claim of this system, "
-         "when a treaty is not one of the two treaties, when the same claim and treaty are given twice, or when a claim is both in "
-         "a row and among the claims with nothing due.")
+         "claim, not the recoveries raised. A row of a claim read together with others as one event under endorsement 1 of "
+         "TRY-8651 names them in read_together_with, and the system then works the row out on them together; reading keeps what "
+         "a reader of the claims' words found, with the words quoted. These are stored only when given. Refused with 409, and "
+         "nothing saved, when a claim is not a paid claim of this system, when a treaty is not one of the two treaties, when the "
+         "same claim and treaty are given twice, when a claim is both in a row and among the claims with nothing due, or when "
+         "claims read together cannot be one event: a recorded event, a claim the excess of loss treaty does not answer for, or a "
+         "loss outside the hours of the endorsement.")
     def save_recovery_list(body: RecoveryList):
         claims, contracts = d()["ri_claims"], d()["ri_contracts"]
         treaties = [k for k, c in contracts.items() if c["kind"] != "binder"]
@@ -518,12 +717,27 @@ def build(ctx: Ctx):
             if (cid, tid) in seen:
                 raise conflict(f"{cid} under {tid} is given twice. Each claim has one row for a treaty. Nothing was saved.")
             seen.append((cid, tid))
-            line = next(x for x in recovery_for_claim(claims[cid], d())["under_each_treaty"] if x["treaty_id"] == tid)
-            rows.append({**r.model_dump(), "claim_id": cid, "treaty_id": tid, "event_id": r.event_id.strip().upper() or None,
+            group = [x.strip().upper() for x in r.read_together_with if x and x.strip()]
+            if group:
+                fault = event_fault(group, "saved")
+                if not fault and cid not in group:
+                    fault = f"{cid} is read together with {', '.join(group)}, which does not name it. Nothing was saved."
+                if not fault:
+                    hours = measure_event([claims[i] for i in group], excess_of_loss())
+                    if not (hours["within_the_hours"] and hours["from_the_endorsement"]):
+                        fault = f"{', '.join(group)} cannot be read as one event: {hours['sentence']} Nothing was saved."
+                if fault:
+                    raise conflict(fault)
+            line = next(x for x in recovery_for_claim(claims[cid], d(), group or None)["under_each_treaty"] if x["treaty_id"] == tid)
+            sent = r.model_dump()
+            sent.pop("read_together_with")
+            rows.append({**sent, "claim_id": cid, "treaty_id": tid, "event_id": r.event_id.strip().upper() or None,
                          "amount_to_raise": round(r.amount_to_raise, 2),
                          "worked_out_by_the_system": {"status": line["status"], "status_label": line["status_label"],
                                                       "to_raise_on_this_claim": line["to_raise_on_this_claim"],
                                                       "agrees": round(r.amount_to_raise, 2) == line["to_raise_on_this_claim"]}})
+            if group:
+                rows[-1]["read_together_with"] = group
         nothing = [x.strip().upper() for x in body.claims_with_nothing_due if x and x.strip()]
         unknown = [x for x in nothing if x not in claims]
         if unknown:
@@ -538,6 +752,14 @@ def build(ctx: Ctx):
                                                sum(r["worked_out_by_the_system"]["to_raise_on_this_claim"] for r in rows), 2),
                                            "rows_that_do_not_agree": [f"{r['claim_id']} {r['treaty_id']}" for r in rows
                                                                       if not r["worked_out_by_the_system"]["agrees"]]}}
+        if body.reading is not None:
+            reading = body.reading
+            named = [i for e in reading.events for i in e.claim_ids] + [q.claim_id for e in reading.events for q in e.quotes]
+            named += [x.claim_id for x in reading.read_apart] + [x.claim_id for x in reading.words_aimed_at_a_reader]
+            unknown = sorted({i.strip().upper() for i in named} - set(claims))
+            if unknown:
+                raise conflict(f"The reading names {', '.join(unknown)}, which is not a paid claim of this system. Nothing was saved.")
+            payload["reading"] = reading.model_dump()
         v = st.add_draft(d()["ri_recovery_lists"]["RLIST-8800"], "drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": "The recovery list is saved as a draft. No recovery is raised, nothing is booked and no reinsurer is told."}
