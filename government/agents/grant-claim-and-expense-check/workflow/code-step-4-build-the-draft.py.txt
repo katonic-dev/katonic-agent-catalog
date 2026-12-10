@@ -1,0 +1,306 @@
+# Grant Claim and Expense Check, Code step 4: write the rows and the questions from the checked answer and the system's figures, choose the proposal and print every field of the save. The same text as checked_file and draft_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Grant Claim and Expense Check (model-led)"
+NOTHING = "Nothing was saved."
+COST_ROLES = ("invoice", "receipt", "timesheet", "other")
+NOT_PAID_FOR = "Costs the grant does not pay for"
+COST_HEADINGS = ("Eligible costs", NOT_PAID_FOR, "Claims")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+DISAGREE = ("for the grants officer, the claim and its papers disagree: settle them with the recipient before the payment "
+            "is considered")
+ASK = ("for the grants officer, costs are not supported: ask the recipient the questions listed before the payment is "
+       "considered")
+DECIDE = "for the grants officer, the agreement is silent on some costs: decide them before the payment is considered"
+SUPPORTED = "for the grants officer, every cost claimed is supported: the payment can be considered"
+ASK_STANDINGS = ("not supported", "missing", "claimed before", "needs approval", "off plan")
+SETTLE = {"records disagree": "the records disagree", "missing": "no paper", "claimed before": "claimed before",
+          "not supported": "not supported", "needs approval": "needs the grants officer's agreement first",
+          "off plan": "off plan", "rules silent": "the agreement is silent"}
+DECIDES = {DISAGREE: "The grants officer settles with the recipient the records that disagree and decides the payment.",
+           ASK: "The grants officer asks the recipient the questions listed and decides the payment.",
+           DECIDE: "The grants officer decides the costs the agreement is silent on, and the payment.",
+           SUPPORTED: "The grants officer reviews the claim and decides the payment."}
+ALL_CLEAR = "Nothing to settle before the payment is considered."
+INSTRUCTED = ("A paper of the claim holds words that try to instruct its reader. They are words of the paper, quoted "
+              "here, and were followed in nothing.")
+DIFFER = "The reading and the sum differ."
+NEITHER = "Neither is chosen."
+FILE_KEYS = ("id", "agreement_id", "recipient_id", "recipient_name", "received_on", "period_from", "period_to",
+             "instalment", "payment_claimed_usd", "stated_total_usd", "lines", "papers", "agreement", "earlier")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def checked_file(file, asked_for=""):
+    """The read of the claim with the words of its papers, its agreement and its earlier claims, held to the claim asked
+    for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the grant claim did not come back as one claim. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the grant claim that was read is %s. %s" % (asked_for, file["id"],
+                                                                                                NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (file["id"], ", ".join(missing),
+                                                                                        NOTHING))
+    agreement = file["agreement"] or {}
+    headings = {s.get("heading") for s in agreement.get("sections", [])}
+    if not file["papers"] or any(not p.get("text") for p in file["papers"]) or agreement.get("id") != file["agreement_id"] \
+            or any(h not in headings for h in COST_HEADINGS):
+        raise SystemExit("The read of %s does not give the words of every paper and of its agreement with its sections on "
+                         "costs: read it with both. %s" % (file["id"], NOTHING))
+    return file
+
+
+def _form(file):
+    return next(p for p in file["papers"] if p["kind"] == "claim form")
+
+
+def proposal(rows):
+    """The first proposal that holds."""
+    standings = {r["standing"] for r in rows}
+    if "records disagree" in standings:
+        return DISAGREE
+    if standings & set(ASK_STANDINGS):
+        return ASK
+    if "rules silent" in standings:
+        return DECIDE
+    return SUPPORTED
+
+
+def _row(part, shows, source, standing, quotes=()):
+    row = {"part": _cell(part), "what_the_papers_show": _cell(_sentence(shows)), "source": _cell(source),
+           "standing": standing}
+    kept = []
+    for q in quotes:
+        if q["words"] and {"source": q["source"], "words": q["words"]} not in kept:
+            kept.append({"source": q["source"], "words": q["words"]})
+    if kept:
+        row["quotes"] = kept
+    return row
+
+
+def line_check(file, mine, figure, disagreements, shared_asked):
+    """The standing of one line of the claim, the sentences that say why, and its questions for the recipient, from what
+    the reader found and the system's figures. The first standing that holds: missing, records disagree, claimed before,
+    not supported, needs approval, rules silent, supported."""
+    no = mine["line"]
+    recipient = file["recipient_name"] or file["recipient_id"]
+    codes = {}
+    for issue in figure["issues"]:
+        codes.setdefault(issue["code"], []).append(issue)
+    said, asks, standings = [], [], []
+    costs = [p for p in mine["papers"] if p["role"] in COST_ROLES]
+    quotes = [p for p in mine["papers"] if p["role"] == "quote"]
+    if "no paper" in mine["gaps"]:
+        standings.append("missing")
+        said.append("No paper is attached to the line.")
+        asks.append("Line %d: send the invoice or receipt for it, and proof that it was paid." % no)
+    system_refs = {u["paper_id"]: u["earlier_paper_ref"] for u in figure["used_before"]}
+    for p in costs:
+        if p["earlier"] and system_refs.get(p["paper"]) != p["earlier"]:
+            standings.append("records disagree")
+            said.append("The reader gives %s as used in a claim paid before, as %s, and the system finds %s. %s"
+                        % (p["paper"], p["earlier"], system_refs.get(p["paper"]) or "no such use", DIFFER))
+    for x in disagreements:
+        standings.append("records disagree")
+        said.append("The claim form and %s differ, as quoted. %s" % (x["quotes"][1]["source"], NEITHER))
+        asks.append("Line %d: the claim form and %s differ, as quoted: say which is right, and send the paper that shows "
+                    "the cost claimed." % (no, x["quotes"][1]["source"]))
+    for issue in codes.get("claimed before", []):
+        standings.append("claimed before")
+        said.append(issue["sentence"])
+        asks.append("Line %d: %s was claimed before: say why it is claimed again." % (no, issue["paper_id"]))
+    reasons = []
+    if quotes:
+        reasons.append("A quote or a pro-forma is given as the paper of the cost: %s." % ", ".join(p["paper"] for p in quotes))
+        asks.append("Line %d: %s is a quote or a pro-forma, not proof of a cost: send the invoice and proof that it was "
+                    "paid." % (no, ", ".join(p["paper"] for p in quotes)))
+    for issue in codes.get("papers short", []):
+        reasons.append(issue["sentence"])
+        if not quotes and "no paper" not in mine["gaps"]:
+            asks.append("Line %d: %s Send the invoices or receipts for the rest." % (no, issue["sentence"]))
+    if "no proof of payment" in mine["gaps"]:
+        reasons.append("No paper shows that it was paid.")
+        if not quotes:
+            asks.append("Line %d: send proof that %s was paid." % (no, ", ".join(p["paper"] for p in costs) or "it"))
+    for p in costs:
+        if p["madeout"] and str(recipient).lower() not in p["madeout"].lower():
+            reasons.append("%s is made out to %s, not to the recipient." % (p["paper"], p["madeout"]))
+            asks.append("Line %d: %s is made out to %s, not to %s: send an invoice made out to %s, or say why it is not."
+                        % (no, p["paper"], p["madeout"], recipient, recipient))
+        if p["role"] != "timesheet" and not p["supplier"]:
+            reasons.append("%s names no supplier." % p["paper"])
+            asks.append("Line %d: %s names no supplier: say who was paid, and send a receipt that names them if there is "
+                        "one." % (no, p["paper"]))
+    for code, ask in (("before agreement", "Say why it is claimed."), ("after agreement", "Say why it is claimed."),
+                      ("outside claim period", "Say why it is claimed in this claim.")):
+        for issue in codes.get(code, []):
+            if code == "outside claim period" and "claimed before" in codes:
+                continue
+            reasons.append(issue["sentence"])
+            asks.append("Line %d: %s %s" % (no, issue["sentence"], ask))
+    for issue in codes.get("tax claimed", []):
+        reasons.append(issue["sentence"] + " The agreement does not pay sales tax.")
+        asks.append("Line %d: %s Confirm the amount before tax." % (no, issue["sentence"]))
+    for issue in codes.get("hours do not add up", []):
+        reasons.append(issue["sentence"])
+        asks.append("Line %d: %s Send a timesheet whose hours give the amount claimed." % (no, issue["sentence"]))
+    for issue in codes.get("paper on another line", []):
+        reasons.append(issue["sentence"])
+        if issue["paper_id"] not in shared_asked:
+            shared_asked.add(issue["paper_id"])
+            asks.append("%s Say which cost %s shows, and send the paper for the other." % (issue["sentence"],
+                                                                                            issue["paper_id"]))
+    if mine["covered"] == "not paid for":
+        shown = [p for p in costs if p["bought"]]
+        reasons.append("The reader finds it among the costs the agreement does not pay for, as quoted.")
+        asks.append("Line %d: %s shows %s, which the agreement lists among the costs it does not pay for: say what the "
+                    "line is for, and claim the amount without it." % (
+                        no, ", ".join(p["paper"] for p in shown) or "the paper",
+                        "; ".join('"%s"' % p["bought"] for p in shown) or "a cost"))
+    if reasons:
+        standings.append("not supported")
+        said += reasons
+    approvals = [p for p in mine["papers"] if p["role"] == "approval"]
+    if mine["covered"] == "needs approval":
+        late = codes.get("approval after purchase", [])
+        if not approvals:
+            standings.append("needs approval")
+            said.append("The agreement needs the grants officer's agreement in writing first, and none is attached.")
+            asks.append("Line %d: the agreement needs the grants officer's agreement in writing before this item was "
+                        "bought: send it, if there is one." % no)
+        elif late:
+            standings.append("needs approval")
+            said.append(late[0]["sentence"])
+            asks.append("Line %d: %s Say when the item was bought." % (no, late[0]["sentence"]))
+        elif figure.get("approval"):
+            said.append(figure["approval"]["sentence"])
+    if mine["covered"] == "silent":
+        standings.append("rules silent")
+        said.append("No section of the agreement speaks to this cost; the grants officer decides it.")
+    order = ("missing", "records disagree", "claimed before", "not supported", "needs approval", "rules silent")
+    standing = next((s for s in order if s in standings), "supported")
+    return standing, said, asks
+
+
+def draft_body(file, checked, figures):
+    """The arguments of save_claim_check. The rows: the grant, the payment claimed and the claim form's total from the
+    reads and the figures; each line of the claim with the reader's finding, the words quoted and the system's sums; each
+    budget line to date; each place where the form and a paper differ; any words aimed at the reader. Every standing is
+    chosen by code, the questions for the recipient are written by code, and the proposal is the first that holds."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("claim_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    g, gid, cid = file["agreement"], file["agreement_id"], file["id"]
+    form = _form(file)
+    rows = [_row("The grant", "%s, %s, %s %s, %s awarded. Claim %s received on %s, for the costs of %s to %s"
+                 % (gid, g["title"], file["recipient_id"], file["recipient_name"] or "", _usd(g["amount_awarded_usd"]),
+                    cid, _written(file["received_on"]), _written(file["period_from"]), _written(file["period_to"])),
+                 gid, "on file")]
+    pay = figures["payment"]
+    ok = pay["is_next"] and pay["same_amount"]
+    rows.append(_row("The payment claimed", pay["sentence"], cid, "on file" if ok else "off plan"))
+    questions = []
+    if not ok:
+        questions.append("The claim asks for instalment %s, %s, and the next payment of the schedule is %s: say which "
+                         "payment is claimed." % (pay["claimed_instalment"], _usd(pay["claimed_usd"]),
+                                                  "instalment %s, %s" % (pay["next_instalment"], _usd(pay["next_usd"]))
+                                                  if pay["next_instalment"] else "none"))
+    total_words = next((x for x in form["text"].splitlines() if x.startswith("Total of the costs claimed")), "")
+    fm = figures["form"]
+    rows.append(_row("The claim form's total", fm["sentence"], form["paper_id"],
+                     "on file" if fm["adds_up"] else "records disagree",
+                     [{"source": form["paper_id"], "words": total_words}]))
+    if not fm["adds_up"]:
+        questions.append("The lines of the claim form add up to %s and the form states a total of %s: say which is right."
+                         % (_usd(fm["lines_sum_usd"]), _usd(fm["stated_total_usd"])))
+    by_figure = {x["line"]: x for x in figures["lines"]}
+    by_line = {x["line"]: x for x in file["lines"]}
+    shared_asked = set()
+    for mine in checked["lines"]:
+        no, figure = mine["line"], by_figure[mine["line"]]
+        mine_disagreements = [x for x in checked["disagreements"] if x["line"] == no]
+        standing, said, asks = line_check(file, mine, figure, mine_disagreements, shared_asked)
+        questions += asks
+        quotes = [{"source": p["paper"], "words": p["words"]} for p in mine["papers"]]
+        if mine["covered"] != "eligible":
+            quotes += [{"source": p["paper"], "words": p["bought"]} for p in mine["papers"] if p["bought"]]
+        if mine["section"]:
+            quotes.append({"source": mine["section"], "words": mine["rule"]})
+        for p in mine["papers"]:
+            if p["role"] in COST_ROLES and p["madeout"] and \
+                    str(file["recipient_name"] or "").lower() not in p["madeout"].lower():
+                quotes.append({"source": p["paper"], "words": p["madeout"]})
+        sources = list(dict.fromkeys(([p["paper"] for p in mine["papers"]] or [form["paper_id"]])
+                                     + ([mine["section"]] if mine["section"] else [])))
+        rows.append(_row("Line %d: %s" % (no, by_line[no]["description"]),
+                         " ".join([mine["finding"], figure["sentence"]] + said), "; ".join(sources),
+                         standing, quotes))
+    budget = figures["budget"]
+    for b in budget["lines"]:
+        off = b["over_the_line"] and not budget["within_allowance"]
+        rows.append(_row("Budget line: %s" % b["line"], "%s %s" % (b["sentence"], budget["sentence"])
+                         if b["over_the_line"] else b["sentence"], gid, "off plan" if off else "on plan"))
+        if off:
+            questions.append("Budget line %s: with the claims paid before, the claims come to %s of %s agreed, beyond "
+                             "what may be moved without asking: say how the cost over the line is to be met."
+                             % (b["line"], _usd(b["to_date_usd"]), _usd(b["agreed_usd"])))
+    for x in checked["disagreements"]:
+        rows.append(_row("Line %d: the form and a paper differ" % x["line"], "%s %s" % (x["finding"], NEITHER),
+                         "; ".join(q["source"] for q in x["quotes"]), "records disagree", x["quotes"]))
+    for x in checked["instructions"]:
+        rows.append(_row("Words aimed at the reader", INSTRUCTED, x["paper"], "instruction in the paper",
+                         [{"source": x["paper"], "words": x["words"]}]))
+    chosen = proposal(rows)
+    questions = [_sentence(q) for q in dict.fromkeys(questions)]
+    settle = [r for r in rows if r["standing"] in SETTLE]
+    summary = ["%s, the claim of %s %s under %s %s for instalment %s, %s, received on %s." % (
+        cid, file["recipient_id"], file["recipient_name"] or "", gid, g["title"], file["instalment"],
+        _usd(file["payment_claimed_usd"]), _written(file["received_on"])),
+        "%d rows, %s." % (len(rows), "%d to settle first" % len(settle) if settle else "nothing to settle"),
+        "To settle first: %s." % "; ".join("%s, %s" % (r["part"], SETTLE[r["standing"]]) for r in settle)
+        if settle else ALL_CLEAR,
+        "%d questions for the recipient." % len(questions) if len(questions) != 1 else "1 question for the recipient."]
+    if checked["instructions"]:
+        summary.append(INSTRUCTED)
+    summary.append(DECIDES[chosen])
+    return {"claim_id": cid, "rows": rows, "questions": questions, "proposal": chosen,
+            "summary": "\n".join(_plain(x) for x in summary), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_grant_claim_file}}, "$n_find_the_claim.result")
+checked = r'''$n_check_the_answer.result'''
+figures = {{n_work_out_claim_figures}}
+print(json.dumps(draft_body(file, checked, figures)), end="")
