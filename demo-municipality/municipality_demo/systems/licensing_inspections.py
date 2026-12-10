@@ -13,22 +13,39 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
-from ..seed_common import MONTHS, add_working_days, is_working_day, long_date
-from ..seed_registry import name_of, premises_of, staff_of
+from ..seed_common import MONTHS, add_working_days, is_working_day, long_date, whole_months_between
+from ..seed_licensing_inspections import as_filed_of
+from ..seed_registry import business_of_premises, name_of, premises_of, staff_of
 from .licensing_shared import clean_proposal, flat, join, received_only, same_date_months_before
 
 DRAFTS = {"follow_up_drafts": "inspection_follow_ups"}
 MANAGER = {"food": "environmental health manager", "building": "building control officer"}
 PROPOSAL = Literal["for the environmental health manager, every finding has a follow-up",
                    "for the environmental health manager, a finding to settle first",
+                   "for the environmental health manager, nothing was found",
                    "for the building control officer, every finding has a follow-up",
-                   "for the building control officer, a finding to settle first"]
+                   "for the building control officer, a finding to settle first",
+                   "for the building control officer, nothing was found"]
 FIXED_FOLLOW_UPS = ("no action", "advice letter", "for the environmental health manager to consider a notice",
-                    "for the building control officer to consider a notice", "standard silent", "records disagree")
+                    "for the building control officer to consider a notice", "standard silent", "records disagree",
+                    "not a finding")
+ROW_MARKS = ("finding", "no item covers it", "readings differ", "disagree", "cause in the report",
+             "instruction in the report", "nothing found")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _plain(text) -> str:
+    return " ".join(str(text or "").replace("’", "'").replace("‘", "'").split())
+
+
+def words_in_part(part: dict | None, quote: str) -> bool:
+    """Words are in a part of a report as filed when one of its lines holds them letter for letter, end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(part) and bool(bare) and any(bare in _plain(line) for line in [part.get("title")] + part.get("lines", []))
 
 
 class FollowUpRow(ForgivingModel):
@@ -60,13 +77,29 @@ class FollowUpRow(ForgivingModel):
         raise ValueError("the proposed follow-up must be one of: " + "; ".join(FIXED_FOLLOW_UPS[:2]) +
                          "; re-inspection by <date>; " + "; ".join(FIXED_FOLLOW_UPS[2:]) + ". Nothing was saved.")
 
+    mark: str = Field("", description="Optional. What the row is: " + "; ".join(ROW_MARKS) + ". Empty is taken as a "
+                                      "finding.")
+    part: str = Field("-", description="Optional. The part of the report as filed the quote is taken from, for example N2. "
+                                       "A hyphen when the row quotes nothing.")
+    quote: str = Field("", description="Optional. The words of that part the row rests on, copied exactly. Empty when the "
+                                       "row quotes nothing.")
+
+    @field_validator("mark", mode="before")
+    @classmethod
+    def _a_mark_of_the_list(cls, value):
+        text = flat(value)
+        if text and text not in ROW_MARKS:
+            raise ValueError("the mark must be one of: " + "; ".join(ROW_MARKS) + ". Nothing was saved.")
+        return text
+
 
 class InspectionFollowUp(ForgivingModel):
     rows: list[FollowUpRow] = Field(..., min_length=1, description="One row for each finding, in the order of the report.")
     proposal: PROPOSAL = Field(..., description=(
         "For a food report, for the environmental health manager; for a building report, for the building control officer. "
-        "a finding to settle first when any finding is standard silent or records disagree; every finding has a follow-up "
-        "otherwise. Send the words without the word Proposal in front."))
+        "a finding to settle first when any finding is standard silent or records disagree; nothing was found when the "
+        "report records no finding; every finding has a follow-up otherwise. Send the words without the word Proposal in "
+        "front."))
     summary: str = Field("", description="The few lines of summary for the manager. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
@@ -74,6 +107,35 @@ class InspectionFollowUp(ForgivingModel):
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class FiguresReading(ForgivingModel):
+    reading_c: float = Field(..., description="The reading in °C as the words give it, for example 11.2.")
+    part: str = Field(..., description="The part of the report the reading is in, for example N1 or L1.")
+    words: str = Field("", description="The words of that part that give the reading, copied exactly.")
+
+
+class FiguresEarlier(ForgivingModel):
+    report_id: str = Field(..., description="An earlier report of the same premises that holds the same item, for example "
+                                            "INR-5470.")
+    part: str = Field("", description="The part of that report the words are in, for example N1.")
+    words: str = Field("", description="The words of that part that show the same item, copied exactly.")
+
+
+class FiguresFinding(ForgivingModel):
+    finding: int = Field(..., ge=1, description="The finding's number, from 1 in the order of the report.")
+    item: str | None = Field(None, description="The item of the inspection standard the finding falls under, for example "
+                                               "IS-3. Leave empty when no item covers it.")
+    readings: list[FiguresReading] = Field(default_factory=list, description="Every temperature reading the report gives "
+                                                                             "for the finding, from the notes and the log.")
+    put_right: bool = Field(False, description="Whether the report says the finding was put right during the inspection.")
+    earlier: list[FiguresEarlier] = Field(default_factory=list, description="The earlier reports of the premises that the "
+                                                                            "reader says hold the same item.")
+
+
+class FiguresQuestion(ForgivingModel):
+    findings: list[FiguresFinding] = Field(default_factory=list, description=(
+        "The findings the reader proposes, in the order of the report. An empty list when the report records no finding."))
 
 
 def read_date(text: str) -> str | None:
@@ -315,12 +377,249 @@ def register(app, ctx: Ctx) -> None:
          "officer to consider a notice; standard silent; records disagree), then the proposal (for the environmental health "
          "manager or the building control officer: every finding has a follow-up, or a finding to settle first) and an "
          "optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions "
-         "kept. It changes nothing else: no notice is served, no letter sent and no visit booked. Refused with 422, and "
-         "nothing saved, when a follow-up or the proposal is not one of the words above or no row is sent. An id the system "
-         "does not hold answers 404 and nothing is saved.")
+         "kept. It changes nothing else: no notice is served, no letter sent and no visit booked. A row may also carry a mark "
+         "(" + "; ".join(ROW_MARKS) + "), the part of the report as filed it quotes (for example N2) and the words of that "
+         "part, copied exactly; a note that is not a finding takes the follow-up not a finding. Refused with 422, and "
+         "nothing saved, when a follow-up, a mark or the proposal is not one of the words above, no row is sent, a row "
+         "cites a part the report does not hold, or a quote is not in the part it cites. An id the system does not hold "
+         "answers 404 and nothing is saved.")
     def save_inspection_follow_up(body: InspectionFollowUp, report_id: str = inr_p):
         r = report_or_404(report_id)
+        parts = {p["part"]: p for p in as_filed_of(d(), r["id"]) or []}
+        faults = []
+        for n, row in enumerate(body.rows, start=1):
+            if not row.quote.strip():
+                continue
+            part = parts.get(row.part.strip().upper())
+            if part is None:
+                faults.append(f"row {n} cites the part {row.part}, which {r['id']} does not hold")
+            elif not words_in_part(part, row.quote):
+                faults.append(f"the quote of row {n} is not in part {part['part']} of {r['id']}")
+        if faults:
+            raise HTTPException(422, "The follow-up is not saved: " + "; ".join(faults) + ". Nothing was saved.")
         v = st.add_draft(r, "follow_up_drafts", {"report_id": r["id"], "rows": [x.model_dump() for x in body.rows],
                                                  "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "report_id": r["id"], "draft": v,
                 "message": f"Follow-up version {v['version']} is saved on {r['id']} as a draft. The report itself is unchanged."}
+
+    # ------------------------------------------------------------ the raw reads of a reader of the notes
+    # A reader of an inspection report reads the notes as the inspector filed them and sets out the findings itself.
+    # These serve the report as filed, one part, the earlier reports of a premises and the premises with its licences.
+    # None of them splits, matches or measures a finding.
+    part_p = Path(..., description="The part of the report as filed, for example N1, L1, P1 or H1.")
+
+    def header(r: dict) -> dict:
+        inspector = staff_of(d(), r.get("inspector_id")) or {}
+        prem = premises_of(d(), r.get("premises_id")) or {}
+        return {"id": r["id"], "kind": r.get("kind"), "premises_id": r.get("premises_id"),
+                "premises_address": prem.get("address"), "business_id": r.get("business_id"),
+                "business_name": name_of(d(), r.get("business_id")),
+                "inspector": {"id": inspector.get("id"), "name": inspector.get("name"), "role": inspector.get("role")},
+                "inspected_on": r["inspected_on"], "inspected_written_out": long_date(r["inspected_on"]),
+                "filed_on": r["filed_on"], "filed_written_out": long_date(r["filed_on"]), "purpose": r.get("purpose")}
+
+    def parts_of(r: dict) -> list[dict]:
+        return [{**p, "lines": list(p["lines"])} for p in as_filed_of(d(), r["id"]) or []]
+
+    @reg(app, "get", "/inspection-reports/{report_id}/as-filed", "get_inspection_report_as_filed",
+         "Get one inspection report as the inspector filed it",
+         "Read one inspection report as the inspector filed it: id, kind (food or building), the premises with its "
+         "address, the business with its name, the inspector by id, name and role, the inspection date and the filing "
+         "date (each also written out) and the purpose; then the list of its parts in the order filed, each with its id "
+         "(N1, N2 for the inspector's notes, area by area; L1 for the probe log or the measurement sheet; P1 for the "
+         "captions of the photographs; H1 for a paper the operator handed over), its kind, its title and its lines, each "
+         "as written, in the inspector's own words and shorthand. Nothing is split, filed under an item or measured here: "
+         "setting out the findings is the reader's work. Saved follow-ups are not part of this read: drafts_on_file only "
+         "counts them. An id the system does not hold answers 404 with the id written out. It reads only.")
+    def get_inspection_report_as_filed(report_id: str = inr_p):
+        r = report_or_404(report_id)
+        parts = parts_of(r)
+        return {**header(r), "parts": parts, "drafts_on_file": received_only(r, DRAFTS)["drafts_on_file"],
+                "sentence": (f"{r['id']}, a {r.get('kind')} inspection of {r.get('premises_id')} on "
+                             f"{long_date(r['inspected_on'])}, filed {long_date(r['filed_on'])}: {len(parts)} "
+                             f"part{'' if len(parts) == 1 else 's'}, " + ", ".join(p["part"] for p in parts) + ".")}
+
+    @reg(app, "get", "/inspection-reports/{report_id}/parts/{part}", "get_inspection_report_part",
+         "Get one part of an inspection report as filed",
+         "Read one part of an inspection report as the inspector filed it: the report's id, the part's id, kind and title "
+         "and its lines, each as written. A quote is taken from one line. A report the system does not hold, or a part "
+         "the report does not hold, answers 404 with the id written out. It reads only.")
+    def get_inspection_report_part(report_id: str = inr_p, part: str = part_p):
+        r = report_or_404(report_id)
+        found = next((p for p in parts_of(r) if p["part"] == part.strip().upper()), None)
+        if found is None:
+            raise not_found("part", f"{part} of {r['id']}", f"{r['id']} holds the parts "
+                            + ", ".join(p["part"] for p in parts_of(r)) + ". Nothing was saved.")
+        return {"report_id": r["id"], **found}
+
+    @reg(app, "get", "/inspection-premises/{premises_id}", "get_inspected_premises",
+         "Get one premises with its businesses and licences as the authority records them",
+         "Read one premises as the licensing system records it, for a reader of an inspection report: id, address, "
+         "district and zone; the businesses the registry holds there with their names and activities; the licences "
+         "issued at the premises with their kind, holder, status and expiry date; and the dates of the inspection reports "
+         "held, latest first. Nothing about any finding is worked out here. An id the register does not hold answers 404 "
+         "with the id written out. It reads only.")
+    def get_inspected_premises(premises_id: str = Path(..., description="The premises id, for example PRM-1130.")):
+        p = premises_of(d(), premises_id.strip().upper())
+        if p is None:
+            raise not_found("premises", premises_id, "The register holds no premises with that id. Nothing was saved.")
+        lics = [{"id": x["id"], "kind": x.get("kind"), "business_id": x.get("business_id"),
+                 "holder_name": x.get("holder_name"), "status": x.get("status"), "expires_on": x.get("expires_on"),
+                 "expires_written_out": long_date(x["expires_on"]) if x.get("expires_on") else None}
+                for x in d().get("lc_licences", {}).values() if x.get("premises_id") == p["id"]]
+        reports = sorted([x for x in d().get("lc_inspection_reports", {}).values() if x.get("premises_id") == p["id"]],
+                         key=lambda x: x["inspected_on"], reverse=True)
+        return {"id": p["id"], "address": p.get("address"), "district": p.get("district"), "zone": p.get("zone"),
+                "businesses": [{"id": b["id"], "name": b.get("trading_name"), "activity": b.get("activity")}
+                               for b in business_of_premises(d(), p["id"])],
+                "licences": lics,
+                "inspection_reports": [{"id": x["id"], "kind": x.get("kind"), "inspected_on": x["inspected_on"],
+                                        "inspected_written_out": long_date(x["inspected_on"])} for x in reports],
+                "sentence": f"{p['id']}, {p.get('address')}: {len(lics)} licence{'' if len(lics) == 1 else 's'} "
+                            f"held, {len(reports)} inspection report{'' if len(reports) == 1 else 's'}."}
+
+    # ------------------------------------------------------------ the figures of the findings a reader proposes
+    def reading_side(limit: dict, value: float) -> tuple[bool, str]:
+        if "most_c" in limit:
+            meets = value <= limit["most_c"]
+            return meets, (f"{value:.1f} °C is at or below the limit of {limit['most_c']:.1f} °C" if meets else
+                           f"{value:.1f} °C is above the limit of {limit['most_c']:.1f} °C")
+        meets = value >= limit["least_c"]
+        return meets, (f"{value:.1f} °C is at or above the limit of {limit['least_c']:.1f} °C" if meets else
+                       f"{value:.1f} °C is below the limit of {limit['least_c']:.1f} °C")
+
+    def no_follow_up(base: dict, sentence: str) -> dict:
+        return {**base, "item_words": None, "severity": None, "readings_differ": False, "earlier_inside_the_window": 0,
+                "repeat": None, "follow_up_rule": None, "follow_up": "standard silent", "re_inspection_by": None,
+                "re_inspection_by_written_out": None, "sentence": sentence}
+
+    def figures_of(r: dict, q: FiguresFinding, parts: dict, not_held: list, parts_not_held: list, other_kind: list):
+        std = d().get("lc_inspection_standard", {})
+        manager = MANAGER.get(r.get("kind"), "manager")
+        start = same_date_months_before(r["inspected_on"], 24)
+        item_id = (q.item or "").strip().upper() or None
+        readings = []
+        for x in q.readings:
+            pid = x.part.strip().upper()
+            part = parts.get(pid)
+            if part is None and f"{r['id']} {pid}" not in parts_not_held:
+                parts_not_held.append(f"{r['id']} {pid}")
+            readings.append({"reading_c": float(x.reading_c), "part": pid, "part_kind": (part or {}).get("kind"),
+                             "words_found": words_in_part(part, x.words)})
+        earlier = []
+        for e in q.earlier:
+            eid = e.report_id.strip().upper()
+            er = d().get("lc_inspection_reports", {}).get(eid)
+            if er is None:
+                not_held.append(eid)
+                earlier.append({"report_id": eid, "held": False})
+                continue
+            eparts = {p["part"]: p for p in as_filed_of(d(), eid) or []}
+            before = er["inspected_on"] < r["inspected_on"]
+            earlier.append({"report_id": eid, "held": True, "same_premises": er.get("premises_id") == r.get("premises_id"),
+                            "before_this_inspection": before, "inspected_on": er["inspected_on"],
+                            "inspected_written_out": long_date(er["inspected_on"]),
+                            "months_before": whole_months_between(er["inspected_on"], r["inspected_on"]) if before else None,
+                            "inside_the_window": before and er["inspected_on"] >= start, "part": e.part.strip().upper(),
+                            "words_found": words_in_part(eparts.get(e.part.strip().upper()), e.words)})
+        base = {"finding": q.finding, "standard_item": item_id, "readings": readings, "earlier": earlier,
+                "repeat_window_starts": start, "repeat_window_starts_written_out": long_date(start)}
+        if item_id is None:
+            return no_follow_up(base, "No item of the inspection standard covers this finding, so the standard gives no "
+                                      "severity and no follow-up.")
+        item = std.get(item_id)
+        if item is None:
+            not_held.append(item_id)
+            return no_follow_up(base, f"The inspection standard holds no item {item_id}.")
+        if item.get("kind") != r.get("kind"):
+            other_kind.append(f"{item_id} is a {item.get('kind')} item and {r['id']} is a {r.get('kind')} report")
+        good = [e for e in earlier if e.get("held") and e.get("same_premises") and e.get("before_this_inspection")]
+        inside = [e for e in good if e["inside_the_window"]]
+        repeat = bool(inside)
+        if good:
+            listed = "; ".join(f"{e['report_id']} on {e['inspected_written_out']}, {e['months_before']} "
+                               f"month{'' if e['months_before'] == 1 else 's'} before, "
+                               f"{'inside' if e['inside_the_window'] else 'before'} the window" for e in good)
+            rep = (f"Earlier reports named with {item_id} here: {listed}. The window of 24 months starts on "
+                   f"{long_date(start)}, so this {'is' if repeat else 'is not'} a repeat.")
+        else:
+            rep = f"No earlier report is named with {item_id}, so this is not a repeat."
+        common = {**base, "item_words": item.get("item"), "earlier_inside_the_window": len(inside), "repeat": repeat}
+        limit = item.get("reading_limit")
+        values = sorted({x["reading_c"] for x in readings})
+        if len(values) > 1:
+            said = "; ".join(f"{x['part']}, the {x['part_kind'] or 'part'}, gives {x['reading_c']:.1f} °C" for x in readings)
+            return {**common, "severity": None, "readings_differ": True, "follow_up_rule": None,
+                    "follow_up": "records disagree", "re_inspection_by": None, "re_inspection_by_written_out": None,
+                    "sentence": f"{item_id}. {said}. The readings disagree; neither is chosen and no severity is applied."}
+        reading_text = ""
+        if limit and values:
+            meets, side = reading_side(limit, values[0])
+            if meets:
+                exact = values[0] == limit.get("most_c", limit.get("least_c"))
+                return {**common, "severity": "meets the item", "readings_differ": False, "follow_up_rule": "FU-1",
+                        "follow_up": "no action", "re_inspection_by": None, "re_inspection_by_written_out": None,
+                        "sentence": (f"{item_id}: {side}{', exactly on the limit,' if exact else ''} so the reading meets "
+                                     "the item. FU-1: no action.")}
+            reading_text = f" {side}."
+        elif values:
+            reading_text = f" {item_id} sets no reading limit, so the reading is shown and not measured."
+        severity, due = item["severity"], None
+        if severity == "critical":
+            rule, follow = "FU-5", f"for the {manager} to consider a notice"
+        elif severity == "major":
+            if repeat:
+                rule, follow = "FU-5", f"for the {manager} to consider a notice"
+            else:
+                due = add_working_days(r["inspected_on"], 10)
+                rule, follow = "FU-4", f"re-inspection by {long_date(due)}"
+        elif repeat:
+            due = add_working_days(r["inspected_on"], 15)
+            rule, follow = "FU-3", f"re-inspection by {long_date(due)}"
+        elif q.put_right:
+            rule, follow = "FU-1", "no action"
+        else:
+            rule, follow = "FU-2", "advice letter"
+        put = " Put right during the inspection." if q.put_right else ""
+        counted = (f" The last date is {10 if rule == 'FU-4' else 15} working days after the inspection on "
+                   f"{long_date(r['inspected_on'])}." if due else "")
+        return {**common, "severity": severity, "readings_differ": False, "follow_up_rule": rule, "follow_up": follow,
+                "re_inspection_by": due, "re_inspection_by_written_out": long_date(due) if due else None,
+                "sentence": f"{item_id}, {severity}.{reading_text}{put} {rep} {rule}: {follow}.{counted}"}
+
+    @reg(app, "post", "/inspection-reports/{report_id}/figures", "work_out_inspection_figures",
+         "Work out the figures of the findings a reader proposes for an inspection report (reads only)",
+         "Given the findings a reader proposes for one inspection report (for each, the item of the inspection standard it "
+         "puts it under or none, each temperature reading with the part and the words that give it, whether it was put "
+         "right during the inspection, and the earlier reports of the premises it says hold the same item, each with a "
+         "part and its words), work out by the standard and the follow-up table, for each finding: each reading against "
+         "the item's limit (a reading exactly on the limit meets it); where two readings differ, both readings with the "
+         "part that gives each, no severity and the follow-up records disagree; the item's words and severity; the first "
+         "day of the window of 24 months (FU-6) and, for each earlier report named, whether it is held, at the same "
+         "premises and before this inspection, its date, the whole months before this inspection, whether it is inside "
+         "the window and whether the words given are in the part given; the count inside the window and whether this is a "
+         "repeat; the follow-up rule FU-1 to FU-5 and the follow-up in the words of the table, with the last date of a "
+         "re-inspection (10 or 15 working days after the inspection date, the holidays of Meridia passed over); and a "
+         "sentence. A finding with no item has the follow-up standard silent. For the report: for whom the follow-up "
+         "is, every id given that the system does not hold, every part given that the report does not hold, and every "
+         "item of another kind than the report. It matches nothing and proposes nothing: it finds no finding and no "
+         "earlier report of its own. It serves no notice, books no visit and saves nothing. A report the system does not "
+         "hold answers 404 with the id written out.")
+    def work_out_inspection_figures(body: FiguresQuestion, report_id: str = inr_p):
+        r = report_or_404(report_id)
+        parts = {p["part"]: p for p in as_filed_of(d(), r["id"]) or []}
+        not_held: list[str] = []
+        parts_not_held: list[str] = []
+        other_kind: list[str] = []
+        measures = [figures_of(r, q, parts, not_held, parts_not_held, other_kind) for q in body.findings]
+        settle = [m["finding"] for m in measures if m["follow_up"] in ("standard silent", "records disagree")]
+        not_held = list(dict.fromkeys(not_held))
+        said = ((f"{len(measures)} finding{'' if len(measures) == 1 else 's'} proposed. "
+                 + (f"To settle first (standard silent or records disagree): finding {join([str(n) for n in settle])}."
+                    if settle else "Every finding has a follow-up.")) if measures else
+                "No finding is proposed, so there is nothing to follow up.")
+        return {"report_id": r["id"], "kind": r.get("kind"), "for_whom": f"the {MANAGER.get(r.get('kind'), 'manager')}",
+                "inspected_written_out": long_date(r["inspected_on"]), "findings": measures,
+                "findings_to_settle_first": settle, "ids_not_held": not_held, "parts_not_held": parts_not_held,
+                "items_of_another_kind": other_kind,
+                "sentence": said + (f" Not held: {join(not_held)}." if not_held else "")}

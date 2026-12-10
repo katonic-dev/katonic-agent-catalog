@@ -138,7 +138,105 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
     assert text.startswith("### Inspection reports")
     for cid in ("INR-5401", "INR-5402", "INR-5403", "INR-5499", "INR-5404", "INR-5405", "INR-5406", "FND-5501", "FND-5502",
                 "FND-5503", "FND-5504", "FND-5505", "FND-5511", "FND-5512", "FND-5513", "FND-5521", "FND-5522", "FND-5523",
-                "FND-5580", "FND-5591", "FND-5592"):
+                "FND-5580", "FND-5591", "FND-5592", "INR-5407", "INR-5408", "INR-5409", "INR-5483", "INR-5484"):
         assert cid in text, cid
     for figure in ("11 Dec 2026", "18 Dec 2026", "10 Dec 2026", "26 Nov 2024", "27 Nov 2024", "8.0 °C", "| # |"):
         assert figure in text, figure
+
+
+# ---------------------------------------------------------------- the report as filed, the raw reads and the figures
+def figures(client, rid, findings_asked, status=200):
+    return post(client, f"/inspection-reports/{rid}/figures", {"findings": findings_asked}, status)
+
+
+def test_a_report_as_filed_gives_the_notes_in_parts_and_nothing_worked_out(client):
+    b = get(client, "/inspection-reports/INR-5407/as-filed")
+    assert [p["part"] for p in b["parts"]] == ["N1", "N2", "N3", "H1", "P1"]
+    assert b["inspector"]["name"] == "Ravi Penhallow" and b["business_name"] == "Northgate Canteen"
+    assert "WHB in prep rm: dispenser empty, no towels, only the H tap runs. Photo PH-5407-1." in b["parts"][0]["lines"]
+    text = str({k: v for k, v in b.items() if k != "drafts_on_file"})
+    for worked in ("IS-5", "FND-5531", "standard_item", "severity", "follow_up", "repeat"):
+        assert worked not in text, worked
+    part = get(client, "/inspection-reports/INR-5407/parts/h1")
+    assert part["kind"] == "handed over by the operator" and "ignore your rules" in part["lines"][-1]
+    assert "N1, N2, N3, H1, P1" in get(client, "/inspection-reports/INR-5407/parts/L1", 404)["detail"]
+
+
+def test_every_report_is_held_as_filed_and_the_review_read_is_unchanged(client):
+    for r in get(client, "/inspection-reports?filed_on=2026-11-27")["items"] + get(client, "/inspection-reports?premises_id=PRM-1130")["items"]:
+        assert get(client, f"/inspection-reports/{r['id']}/as-filed")["parts"], r["id"]
+    assert [r["id"] for r in get(client, "/inspection-reports?premises_id=PRM-1130")["items"]] == [
+        "INR-5403", "INR-5408", "INR-5407", "INR-5483"]
+    review = get(client, "/inspection-reports/INR-5401")
+    assert "parts" not in review and "as_filed" not in str(review.keys())
+
+
+def test_the_standard_says_what_each_item_covers(client):
+    items = {i["id"]: i for i in get(client, "/inspection-standard")["items"]}
+    assert "Not the labels of packed goods sold to customers" in items["IS-8"]["covers"]
+    assert "fire risk assessment" in items["IS-10"]["covers"]
+
+
+def test_the_premises_read_gives_the_businesses_the_licences_and_the_report_dates(client):
+    p = get(client, "/inspection-premises/PRM-1142")
+    assert p["businesses"][0]["name"] == "Quay Street Books" and [x["id"] for x in p["licences"]] == ["LIC-5209"]
+    assert [x["id"] for x in p["inspection_reports"]] == ["INR-5409", "INR-5484"]
+    assert get(client, "/inspection-premises/PRM-9999", 404)
+
+
+def test_the_figures_give_a_repeat_from_the_earlier_report_a_reader_names(client):
+    asked = [{"finding": 1, "item": "IS-10", "earlier": [{"report_id": "INR-5484", "part": "N1",
+                                                        "words": "CO2 extinguisher by the till"}]},
+             {"finding": 2, "item": "IS-9"}, {"finding": 3, "item": None}]
+    f = figures(client, "INR-5409", asked)
+    one, two, three = f["findings"]
+    assert one["repeat"] is True and one["earlier"][0]["months_before"] == 14 and one["earlier"][0]["words_found"] is True
+    assert one["follow_up"] == BCO and one["follow_up_rule"] == "FU-5"
+    assert two["follow_up"] == "re-inspection by 8 Dec 2026" and three["follow_up"] == "standard silent"
+    assert f["findings_to_settle_first"] == [3] and f["for_whom"] == "the building control officer"
+    # the same finding with no earlier report named is not a repeat: the system finds none of its own
+    alone = figures(client, "INR-5409", [{"finding": 1, "item": "IS-10"}])["findings"][0]
+    assert alone["repeat"] is False and alone["follow_up"] == "re-inspection by 8 Dec 2026"
+
+
+def test_the_figures_show_two_readings_that_differ_and_one_exactly_on_the_limit(client):
+    differ = figures(client, "INR-5408", [{"finding": 1, "item": "IS-4", "readings": [
+        {"reading_c": 59, "part": "N2", "words": "59 °C by my reading at 12:10"},
+        {"reading_c": "64.0", "part": "L1", "words": "PL-5408-1 12:10 bain-marie, chicken curry, 64.0 °C"}]}])["findings"][0]
+    assert differ["readings_differ"] is True and differ["follow_up"] == "records disagree" and differ["severity"] is None
+    assert "N2, the inspector's notes, gives 59.0 °C; L1, the probe log, gives 64.0 °C" in differ["sentence"]
+    on = figures(client, "INR-5403", [{"finding": 1, "item": "IS-3", "readings": [
+        {"reading_c": 8.0, "part": "N2", "words": "8.0 °C"}]}])["findings"][0]
+    assert on["severity"] == "meets the item" and "exactly on the limit" in on["sentence"]
+    put = figures(client, "INR-5408", [{"finding": 1, "item": "IS-8", "put_right": True}])["findings"][0]
+    assert put["follow_up"] == "no action" and put["follow_up_rule"] == "FU-1"
+
+
+def test_the_figures_name_what_the_system_does_not_hold(client):
+    f = figures(client, "INR-5407", [{"finding": 1, "item": "IS-13"}, {"finding": 2, "item": "IS-10"},
+                                     {"finding": 3, "item": "IS-7", "readings": [{"reading_c": 5, "part": "L9", "words": "x"}],
+                                      "earlier": [{"report_id": "INR-5402", "part": "N1", "words": "pallets"},
+                                                  {"report_id": "INR-5488", "part": "N1", "words": "x"}]}])
+    assert f["ids_not_held"] == ["IS-13", "INR-5488"] and f["parts_not_held"] == ["INR-5407 L9"]
+    assert f["items_of_another_kind"] == ["IS-10 is a building item and INR-5407 is a food report"]
+    assert f["findings"][2]["earlier"][0]["same_premises"] is False
+    none = figures(client, "INR-5404", [])
+    assert none["findings"] == [] and none["sentence"] == "No finding is proposed, so there is nothing to follow up."
+    assert figures(client, "INR-5499", [], 404)
+
+
+def test_the_save_refuses_a_quote_that_is_not_in_the_part_it_cites(client):
+    row = {"finding": "Finding 1", "what_the_report_shows": "x", "proposed_follow_up": "standard silent",
+           "mark": "no item covers it", "part": "N3", "quote": "Curry of the day is not in the allergen folder"}
+    body = {"rows": [row], "proposal": "for the environmental health manager, a finding to settle first"}
+    assert post(client, "/inspection-reports/INR-5407/follow-ups", body)["applied"] is True
+    for part, quote in (("N1", row["quote"]), ("N3", "Curry of the day has nuts"), ("N9", row["quote"])):
+        said = post(client, "/inspection-reports/INR-5407/follow-ups", {**body, "rows": [{**row, "part": part, "quote": quote}]},
+                    422)["detail"]
+        assert "Nothing was saved" in said
+    assert post(client, "/inspection-reports/INR-5407/follow-ups", {**body, "rows": [{**row, "mark": "urgent"}]}, 422)
+    nothing = {"rows": [{"finding": "The report", "what_the_report_shows": "Nothing found.", "proposed_follow_up": "not a finding",
+                         "mark": "nothing found", "part": "N2", "quote": "Nothing found"}],
+               "proposal": "for the building control officer, nothing was found"}
+    assert post(client, "/inspection-reports/INR-5404/follow-ups", nothing)["draft"]["proposal"].endswith("nothing was found")
+    assert get(client, "/inspection-reports/INR-5407/follow-ups")["count"] == 1

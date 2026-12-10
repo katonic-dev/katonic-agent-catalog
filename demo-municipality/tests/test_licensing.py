@@ -35,6 +35,7 @@ DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save
           "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures",
           "save_inspection_due_list", "save_complaint_review"}
 SUMS = {"work_out_licence_figures", "work_out_permit_figures"}  # a POST that works out figures from a body and saves nothing
+ALL_OPS.update({"get_inspection_report_as_filed", "get_inspection_report_part", "get_inspected_premises", "work_out_inspection_figures"}); SUMS.add("work_out_inspection_figures")  # the inspection report as filed, for a reader
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
@@ -259,7 +260,7 @@ def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert counts["licence applications awaiting check"] == 12
     assert counts["building permit applications awaiting review"] == 16
-    assert counts["inspection reports"] == 13 and counts["licences issued"] == 14
+    assert counts["inspection reports"] == 18 and counts["licences issued"] == 14
 
 
 def test_no_sentence_the_part_returns_holds_a_field_name(client, store):
