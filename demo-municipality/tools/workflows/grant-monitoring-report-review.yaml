@@ -5,7 +5,8 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the report reader, whose instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Grant Monitoring Report Review
 connection: grants system
@@ -16,37 +17,81 @@ nodes:
     title: Find the report
     file: code-step-1-find-the-report.py.txt
     does: the one progress report id in the message
-    runs: [find_id]
+    runs: [find_report_id]
     tail: |
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.report_id: read both.
       message = r'''$trigger.message $trigger.report_id'''
-      print(find_id(message), end="")
-  - id: n_get_progress_report_review
+      print(find_report_id(message), end="")
+  - id: n_get_progress_report_file
     kind: tool
-    title: Read the report
-    args: {report_id: $n_find_the_report.result}
-  - id: n_build_the_review
+    title: Read the report and its agreement
+    args: {report_id: $n_find_the_report.result, with_text: true, with_agreement: true}
+  - id: n_report_reader
+    kind: agent
+    title: Report reader
+    display_name: Report reader
+    message: Read progress report $n_find_the_report.result against its grant agreement.
+    timeout_s: 300
+  - id: n_check_the_first_answer
     kind: code
-    title: Build the review
-    file: code-step-2-build-the-review.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [first_check]
     tail: |
-      case = {{n_get_progress_report_review}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_report.result"))), end="")
+      file = {{n_get_progress_report_file}}
+      answer = r'''$n_report_reader.text'''
+      print(json.dumps(first_check(file, answer, "$n_find_the_report.result")), end="")
+  - id: n_report_reader_second_reading
+    kind: agent
+    title: Report reader, second reading
+    display_name: Report reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same strict check, and print it with the question for the figures
+    runs: [final_answer, figures_question]
+    tail: |
+      file = {{n_get_progress_report_file}}
+      first = r'''$n_report_reader.text'''
+      second = r'''$n_report_reader_second_reading.text'''
+      checked = final_answer(file, first, second, "$n_find_the_report.result")
+      ask = {"ask_" + key: value for key, value in figures_question(checked).items()}
+      print(json.dumps(dict(checked, **ask)), end="")
+  - id: n_work_out_progress_report_figures
+    kind: tool
+    title: Work out the figures
+    args: {report_id: $n_find_the_report.result, milestones: $n_check_the_answer.json.ask_milestones,
+           lines: $n_check_the_answer.json.ask_lines, stated_total_usd: $n_check_the_answer.json.ask_stated_total_usd,
+           moves: $n_check_the_answer.json.ask_moves, invoices: $n_check_the_answer.json.ask_invoices}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: write the rows from the checked answer and the system's figures, choose the proposal and print every field of the save
+    runs: [checked_file, draft_body]
+    tail: |
+      file = checked_file({{n_get_progress_report_file}}, "$n_find_the_report.result")
+      checked = r'''$n_check_the_answer.result'''
+      figures = {{n_work_out_progress_report_figures}}
+      print(json.dumps(draft_body(file, checked, figures)), end="")
   - id: n_save_progress_report_review
     kind: tool
     title: Save the draft
-    args: {report_id: $n_find_the_report.result, rows: $n_build_the_review.json.rows,
-           proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary,
-           drafted_by: $n_build_the_review.json.drafted_by}
+    args: {report_id: $n_find_the_report.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
-      case = {{n_get_progress_report_review}}
+      file = {{n_get_progress_report_file}}
+      body = r'''$n_build_the_draft.result'''
       saved = {{n_save_progress_report_review}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, body, saved), end="")

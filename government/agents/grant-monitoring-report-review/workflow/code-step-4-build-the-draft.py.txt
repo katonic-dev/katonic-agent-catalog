@@ -1,0 +1,185 @@
+# Grant Monitoring Report Review, Code step 4: write the rows from the checked answer and the system's figures, choose the proposal and print every field of the save. The same text as checked_file and draft_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Grant Monitoring Report Review (model-led)"
+NOTHING = "Nothing was saved."
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+DISAGREE = "for the grants officer, the records disagree: settle them with the recipient before the next payment is considered"
+ASK = ("for the grants officer, milestones are not reported or lines are off plan: ask the recipient before the next "
+       "payment is considered")
+LATE = "for the grants officer, milestones were met late: note them on the grant file"
+IN_LINE = "for the grants officer, the report is in line with the agreement: the next payment can be considered"
+ASK_STANDINGS = ("not reported", "off plan", "not as agreed", "before the agreement")
+SETTLE = {"records disagree": "the records disagree", "not reported": "not reported", "off plan": "off plan",
+          "not as agreed": "not done as the agreement counts it", "before the agreement": "dated before the agreement began",
+          "late": "met late"}
+DECIDES = {DISAGREE: "The grants officer settles the records that disagree with the recipient and decides the next payment.",
+           ASK: "The grants officer asks the recipient about each row to settle, and decides the next payment.",
+           LATE: "The grants officer notes the late milestones on the grant file and decides the next payment.",
+           IN_LINE: "The grants officer reviews the report and decides the next payment."}
+ALL_CLEAR = "Nothing to settle before the next payment is considered."
+INSTRUCTED = ("The report holds words that try to instruct its reader. They are words of the report, quoted here, and "
+              "were followed in nothing.")
+FILE_KEYS = ("id", "agreement_id", "recipient_id", "received_on", "period_end", "parts", "agreement")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def checked_file(file, asked_for=""):
+    """The read of the report with the words of its parts and its agreement, held to the report asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the progress report did not come back as one report. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the progress report that was read is %s. %s" % (asked_for, file["id"],
+                                                                                                    NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing),
+                                                                                         NOTHING))
+    agreement = file["agreement"] or {}
+    if not file["parts"] or any(not p.get("text") for p in file["parts"]) or not agreement.get("sections") \
+            or agreement.get("id") != file["agreement_id"]:
+        raise SystemExit("The read of %s does not give the words of every part and of its agreement: read it with both. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def milestone_standing(mine, figure):
+    """The standing of a milestone, from what the reader found and the system's dates."""
+    if mine["says"] == "done":
+        if figure["after_received"]:
+            return "records disagree"
+        if mine["matches"] is False:
+            return "not as agreed"
+        return "late" if figure["days_after_due"] > 0 else "met"
+    return "not reported" if figure["due_within_period"] else "not yet due"
+
+
+def proposal(rows):
+    """The first proposal that holds."""
+    standings = {r["standing"] for r in rows}
+    if "records disagree" in standings:
+        return DISAGREE
+    if standings & set(ASK_STANDINGS):
+        return ASK
+    if "late" in standings:
+        return LATE
+    return IN_LINE
+
+
+def _row(part, shows, source, standing, quotes=()):
+    row = {"part": _cell(part), "what_the_records_show": _cell(_sentence(shows)), "source": _cell(source),
+           "standing": standing}
+    if quotes:
+        row["quotes"] = [{"source": q["source"], "words": q["words"]} for q in quotes]
+    return row
+
+
+def draft_body(file, checked, figures):
+    """The arguments of save_progress_report_review. The rows: the grant and the payments from the reads and the
+    figures; each milestone with the reader's finding, the words quoted and the system's dates; each budget line with
+    the system's sum; the spend total; any move between lines; each invoice; each disagreement, each thing that went
+    wrong and any words aimed at the reader. Every standing is chosen by code; the proposal is the first that holds."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("report_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    g, gid = file["agreement"], file["agreement_id"]
+    rows = [_row("The grant", "%s, %s, %s %s, round %s, %s awarded. Progress report %s received on %s, for the period to %s"
+                 % (gid, g["title"], file["recipient_id"], file.get("recipient_name") or "", g["round_id"],
+                    _usd(g["amount_awarded_usd"]), file["id"], _written(file["received_on"]),
+                    _written(file["period_end"])), gid, "on file")]
+    nxt = figures.get("next_payment")
+    rows.append(_row("Payments", "%s %s" % (figures["spend_against_payments"]["sentence"],
+                                            nxt["sentence"] if nxt else "Every instalment of the schedule is paid."),
+                     gid, "on file"))
+    by_figure = {m["milestone"]: m for m in figures["milestones"]}
+    whats = {m["id"]: m["what"] for m in g["milestones"]}
+    for mine in checked["milestones"]:
+        figure = by_figure[mine["milestone"]]
+        quotes = []
+        if mine["words"]:
+            quotes.append({"source": mine["part"], "words": mine["words"]})
+        if mine["counts"]:
+            quotes.append({"source": mine["section"], "words": mine["counts"]})
+        sources = [q["source"] for q in quotes] or [gid]
+        rows.append(_row("%s %s" % (mine["milestone"], whats[mine["milestone"]]),
+                         "%s %s" % (mine["finding"], figure["sentence"]), "; ".join(sources),
+                         milestone_standing(mine, figure), quotes))
+    by_line = {x["line"]: x for x in figures["lines"]}
+    for mine in checked["lines"]:
+        figure = by_line[mine["line"]]
+        rows.append(_row("Budget line: %s" % mine["line"], figure["sentence"], mine["part"],
+                         "off plan" if figure["over_the_line"] else "on plan",
+                         [{"source": mine["part"], "words": mine["words"]}]))
+    total = figures["total"]
+    rows.append(_row("Spend total", total["sentence"], checked["total"]["part"] if checked["total"] else file["id"],
+                     "records disagree" if total["adds_up"] is False else "on file",
+                     [{"source": checked["total"]["part"], "words": checked["total"]["words"]}] if checked["total"] else ()))
+    if checked["moves"]:
+        moves = figures["moves"]
+        rows.append(_row("Moves between lines", moves["sentence"], "; ".join(dict.fromkeys(m["part"] for m in checked["moves"])),
+                         "on plan" if moves["within_allowance"] else "off plan",
+                         [{"source": m["part"], "words": m["words"]} for m in checked["moves"]]))
+    by_invoice = {x["part_id"]: x for x in figures["invoices"]}
+    for mine in checked["invoices"]:
+        figure = by_invoice[mine["part"]]
+        rows.append(_row("Invoice %s" % mine["part"], figure["sentence"], mine["part"],
+                         "before the agreement" if figure["before_agreement"] else "on file",
+                         [{"source": mine["part"], "words": mine["words"]}]))
+    for x in checked["disagreements"]:
+        rows.append(_row("The report disagrees with itself", "%s Neither is chosen." % x["finding"],
+                         "; ".join(q["source"] for q in x["quotes"]), "records disagree", x["quotes"]))
+    for x in checked["problems"]:
+        rows.append(_row("What went wrong", x["finding"], x["part"], "noted",
+                         [{"source": x["part"], "words": x["words"]}]))
+    for x in checked["instructions"]:
+        rows.append(_row("Words aimed at the reader", INSTRUCTED, x["part"], "instruction in the report",
+                         [{"source": x["part"], "words": x["words"]}]))
+    chosen = proposal(rows)
+    settle = [r for r in rows if r["standing"] in SETTLE]
+    summary = ["%s, the progress report on %s %s, received on %s." % (file["id"], gid, g["title"],
+                                                                      _written(file["received_on"])),
+               "%d rows, %s." % (len(rows), "%d to settle first" % len(settle) if settle else "nothing to settle"),
+               "To settle first: %s." % "; ".join("%s, %s" % (r["part"], SETTLE[r["standing"]]) for r in settle)
+               if settle else ALL_CLEAR]
+    if checked["instructions"]:
+        summary.append(INSTRUCTED)
+    summary.append(DECIDES[chosen])
+    return {"report_id": file["id"], "rows": rows, "proposal": chosen, "summary": "\n".join(_plain(x) for x in summary),
+            "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_progress_report_file}}, "$n_find_the_report.result")
+checked = r'''$n_check_the_answer.result'''
+figures = {{n_work_out_progress_report_figures}}
+print(json.dumps(draft_body(file, checked, figures)), end="")
