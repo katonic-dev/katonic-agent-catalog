@@ -1,14 +1,17 @@
 id: licence-renewal-and-lapse-check
-name: Licence Renewal and Lapse Check
+name: Licence Renewal Outreach
 pack: government
 area: Licensing
 summary: >
   For a month, lists the licences that expire in it and the licences already
-  expired and not renewed, and sets out for each the renewal, the conditions,
-  the money owed, the inspection, the holder against the registry's owner and
-  the last days the licensing system works out, with the one action the
-  renewal rules give. It prepares the renewal list for the licensing officer.
-  It renews nothing, records no lapse and sends no reminder.
+  expired and not renewed, each with the one action the renewal rules give, as
+  the licensing system works it out. Then, for each licence that is lapsing or
+  has lapsed and has a renewal file, one agent reads the file and says why the
+  licence has not been renewed, quoting what it rests on, and a second drafts
+  the notice to the business from the checked finding and the system's
+  figures. Code holds every quote, id, amount and date to the files and the
+  figures, and refuses a notice where none should go. The licensing officer
+  approves every notice. It sends, renews, lapses and waives nothing.
 
 type: workflow
 form: scheduled
@@ -19,29 +22,64 @@ application: Licensing desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the drafting to
 
-# The desk, or the workflow's trigger, sends one message with the
-# month and reads the reply. One read gives the whole month: every issued
-# licence that expires in it and every licence already expired with no renewal
-# received and no lapse recorded, each with the licence as issued and under
-# what the authority worked out the holder and the registry's owner and whether
-# they match, the last day to renew, the last day of the grace period, whether
-# it has lapsed and from which day, the late fee, each condition, the money owed
-# with the days past due, the last food inspection and whether one is needed
-# before expiry, the action and its rule, and what the records show as
-# sentences. The read of one licence gives the same row, for a single licence
-# asked by hand. So the agent holds no operation of the registry and does not
-# read the renewal rules or the licence as issued apart.
+# A model-led agent. The graph of workflow/ reads the month's renewal list with
+# every renewal rule worked out, as before, and code writes the list. Then it
+# reads, in one fixed read, the renewal files of the licences on the list with
+# no renewal received, and hands those that have a file, as one batch, to one
+# published chat agent, the renewal investigator, whose instructions are
+# instructions.md. It chooses its own look-ups with the read tools below: each
+# reminder as sent and what came back, the business's letters and emails in its
+# own words, phone notes, payment lines, the business as the registry holds it,
+# and the rules. Code steps hold every id, mark and quote of its answer to the
+# files read. The system works out the figures from what it found. A second
+# agent, the notice drafter, whose instructions are agents/notice-drafter.md, is
+# handed the checked findings and the figures and drafts each notice sentence by
+# sentence. Code steps hold each sentence to the finding, the rules and the
+# figures, and refuse a notice where the finding says none should go. The faults
+# of each answer go back to the agent that made them once, with its first
+# answer, and its corrected answer meets the same check, or the run stops. Code
+# then chooses each licence's proposal and the list's, and saves both drafts.
+# Neither agent holds an operation that saves, sends or changes anything.
+model_agents:
+  - name: Renewal investigator
+    instructions: instructions.md
+    tools:
+      - list_renewal_month
+      - get_renewal_file
+      - get_renewal_file_part
+      - get_renewal_business
+      - get_renewal_rules_text
+      - get_licence
+      - work_out_renewal_figures
+  - name: Notice drafter
+    instructions: agents/notice-drafter.md
+    tools:
+      - get_renewal_file
+      - get_renewal_file_part
+      - get_renewal_business
+      - get_renewal_rules_text
+      - work_out_renewal_figures
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read the renewal list of a month or the renewal of one licence with every renewal rule worked out, and to save a draft renewal list
+    label: The authority's licensing system, to read the renewal list of a month with every renewal rule worked out, to read the renewal file of each licence with the business as the registry holds it and the rules as text, to work out the dates and sums of a renewal, and to save a draft renewal list and draft notices
     operations:
       - list_licences_for_renewal
       - get_licence_renewal
+      - read_renewal_files
+      - list_renewal_month
+      - get_renewal_file
+      - get_renewal_file_part
+      - get_renewal_business
+      - get_renewal_rules_text
+      - get_licence
+      - work_out_renewal_figures
       - save_renewal_list
+      - save_renewal_notices
 
 demo_municipality_systems: [licensing]
 
@@ -49,9 +87,14 @@ stops_for_a_person:
   - The licensing officer decides each action. Only the licensing officer renews a licence, records a lapse, sends a reminder, asks for money or conditions, or books an inspection. The agent does none of these.
   - Where the holder named on a licence and the registry's owner differ, the agent shows both after their records and chooses neither. The licensing officer settles which stands.
   - A licence that has lapsed is proposed to the licensing officer, who records the lapse. The agent records nothing.
+  - The licensing officer approves every notice before it is sent. The agent sends, renews, lapses and waives nothing.
+  - Where the file shows that the holder has died or that the business has closed, no notice is drafted. The licensing officer is asked what, if anything, is written.
+  - Where the business's account and the record differ, such as a reminder the record shows sent and the business says it never had, the notice sets out both and chooses neither.
+  - A question the renewal rules do not answer, and remarks about a member of staff, go to the licensing officer. Remarks are never repeated in a notice.
 
-# Saving a renewal list is a draft kept with its author, a time and a version
-# number. It renews no licence, records no lapse, sends no reminder and books no
-# inspection.
+# Saving a renewal list, and saving the draft notices of a month, are drafts kept
+# with their author, a time and a version number. They renew no licence, record
+# no lapse, send no reminder or notice and book no inspection.
 changes:
   - {tool: save_renewal_list, waits_for_approval: false}
+  - {tool: save_renewal_notices, waits_for_approval: false}
