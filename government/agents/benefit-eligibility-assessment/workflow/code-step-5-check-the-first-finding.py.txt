@@ -330,10 +330,13 @@ def finding_faults(file, checked, answer, figures, first=False):
             stray = sorted(_written(x) for x in _stray_dates(said_dates, dates)) + sorted("%g" % x for x in said_numbers - numbers)
             if stray:
                 here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
-        unsupported = rule == "EL-6" and mark == "missing" and "met" in sums.get(rule, ({},))[0] and not quotes
+        in_date = {str(e.get("document_id")) for e in (figures.get("evidence") or {}).get("items") or []
+                   if e.get("income_evidence") and e.get("on_or_after_the_earliest_date")}
+        unsupported = (rule == "EL-6" and mark == "missing" and "met" in sums.get(rule, ({},))[0]
+                       and not any(q["source"] in in_date for q in quotes))
         if not here and unsupported and first:
             here.append("EL-6 is marked missing, but the system's figures hold income evidence in date: %s Mark EL-6 met, with that document as "
-                        "its source and no quote, unless the document names a person other than the applicant as the one paid" % _sentence(sums[rule][1]))
+                        "its source and no quote, unless that document names a person other than the applicant as the one paid: then quote those words of it" % _sentence(sums[rule][1]))
         if here:
             faults += here
             rows[rule] = None
