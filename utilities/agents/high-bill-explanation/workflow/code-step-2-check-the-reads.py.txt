@@ -1,0 +1,74 @@
+# High Bill Explanation, Code step 2: hold the two reads to the bill asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+MARKS = ("explained", "worth a look", "disagree", "cannot be told")
+POINTS = ("days in the period", "the reads", "the use", "the rates", "the meter", "the same period a year before")
+READ_KEYS = ("id", "account_id", "usage_point_id", "meter_id", "service", "tariff_section_id", "total_usd", "enquiries", "reads",
+             "lines", "added_by_the_utility")
+WORKED_KEYS = ("this_bill", "against_the_bill_before", "against_the_same_period_a_year_before", "estimated_reads", "rates",
+               "meter_flags", "points_worked_out", "overall_standing", "points_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def checked_read(case, asked_for=""):
+    """The read of the bill's comparison, held to the bill asked for and to the parts the checks are made from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the bill did not come back as one bill. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the bill that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in (case.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the checks are made from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    worked = case["added_by_the_utility"]
+    given = [p.get("what_changed") for p in worked["points_worked_out"]]
+    wrong = ["%s (%s)" % (p.get("what_changed"), p.get("standing")) for p in worked["points_worked_out"]
+             if p.get("standing") not in MARKS or not p.get("sentence")]
+    if wrong or given != list(POINTS) or worked["overall_standing"] not in MARKS:
+        raise SystemExit("The read of %s does not give the six points of the comparison, each with a standing in the words of "
+                         "the marks: %s. %s" % (case["id"], ", ".join(wrong) or ", ".join(str(g) for g in given), NOTHING))
+    return case
+
+
+def checked_sections(case, sections):
+    """The read of the tariff sections: every section, each once with its text, the bill's own among them. By id."""
+    sections = _loaded(sections)
+    items = sections.get("items") if isinstance(sections, dict) else sections
+    if not isinstance(items, list):
+        raise SystemExit("The read of the tariff sections did not come back as a list. %s" % NOTHING)
+    by_id = {}
+    for item in items:
+        if not isinstance(item, dict) or not item.get("id") or not _plain(item.get("text")) or item["id"] in by_id:
+            raise SystemExit("The read of the tariff sections gives a section with no id or no text, or one twice. %s" % NOTHING)
+        by_id[item["id"]] = item
+    if case["tariff_section_id"] not in by_id:
+        raise SystemExit("The read of the tariff sections does not hold %s, the section %s names. %s"
+                         % (case["tariff_section_id"], case["id"], NOTHING))
+    return by_id
+
+
+def read_summary(case, sections, asked_for=""):
+    """What the step that checks the reads hands on: the bill, its tariff section and the sections read."""
+    case = checked_read(case, asked_for)
+    by_id = checked_sections(case, sections)
+    return {"bill_id": case["id"], "tariff_section_id": case["tariff_section_id"], "sections": list(by_id)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+case = {{n_get_bill_comparison}}
+sections = {{n_search_tariff_sections}}
+print(json.dumps(read_summary(case, sections, "$n_find_the_bill.result")), end="")
