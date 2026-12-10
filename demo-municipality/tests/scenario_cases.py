@@ -98,7 +98,7 @@ CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8199"]
 CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8499"]
 
 # Public Contract Notice Draft
-CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"]
+CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"] + ["AWD-94%d" % n for n in range(11, 18)]
 
 # Councillor Interest Agenda Check
 CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4799"]
