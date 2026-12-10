@@ -1,0 +1,66 @@
+# Licence Renewal Outreach, Code step 9: write the reply once the system says both drafts were saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Licence Renewal Outreach"
+HEADING = "Draft renewal list. For the licensing officer. Not issued."
+FILES_HEADING = "Renewal files read. For the licensing officer, who approves every notice before it is sent."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _checked_save(saved, what, month):
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the %s of %s was saved. No reply was written. %s"
+                         % (what, month, (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    return draft
+
+
+def render_reply(listing, body, saved_list, saved_notices):
+    """The reply, written only when the system says both drafts that were built were saved: the summary, the renewal
+    list, then for each licence of the batch the finding, the figures, the notice or the question, and its proposal."""
+    listing, body = _loaded(listing), _loaded(body)
+    saved_list, saved_notices = _loaded(saved_list), _loaded(saved_notices)
+    month = body["month"]
+    draft = _checked_save(saved_list, "renewal list", month)
+    kept = {k: body[k] for k in ("month", "rows", "proposal", "summary")}
+    if any(draft.get(k) != v for k, v in kept.items()) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved renewal list of %s, version %s, does not hold the renewal list that was built. No reply was "
+                         "written. Read the renewal lists of the month before relying on any of them." % (month, draft["version"]))
+    notes = _checked_save(saved_notices, "draft notices", month)
+    if notes.get("notices") != body["notices"] or notes.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved draft notices of %s, version %s, do not hold the notices that were built. No reply was "
+                         "written. Read the draft notices of the month before relying on any of them." % (month, notes["version"]))
+    out = ["Summary"] + body["summary"].split("\n") + [
+        "Saved: version %s of the renewal list is saved as a draft, with version %s of the draft notices. No licence was "
+        "renewed, no lapse recorded and no notice sent." % (draft["version"], notes["version"]),
+        "", HEADING, "", "| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |",
+        "|---|---|---|---|---|---|---|"]
+    out += ["| %d | %s | %s | %s | %s | %s | %s |" % (n, r["licence"], r["holder_and_kind"], r["expires"], r["last_day_of_grace"],
+                                                     r["what_the_records_show"], r["proposed_action"]) for n, r in enumerate(body["rows"], start=1)]
+    out += ["", FILES_HEADING]
+    if not body["notices"]:
+        out += ["", "No licence on the list is lapsing or lapsed with a renewal file."]
+    for e in body["notices"]:
+        out += ["", "%s: %s. Proposal for this licence: %s." % (e["licence_id"], e["reason"], e["proposal"])]
+        for r in e["rows"]:
+            out.append("- %s: %s%s (%s)" % (r["part"], r["what_the_file_shows"], ' "%s"' % r["quote"] if r["quote"] else "",
+                                            r["source"]))
+        if e["send"] == "yes":
+            out += ["Draft notice to %s, for the licensing officer to approve:" % e["address"]]
+            out += ["> " + paragraph for paragraph in e["notice_text"].split("\n\n")]
+        else:
+            out.append("Question for the licensing officer: %s" % e["question_for_the_officer"])
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_licences_for_renewal}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved_list = {{n_save_renewal_list}}
+saved_notices = {{n_save_renewal_notices}}
+print(render_reply(listing, body, saved_list, saved_notices), end="")

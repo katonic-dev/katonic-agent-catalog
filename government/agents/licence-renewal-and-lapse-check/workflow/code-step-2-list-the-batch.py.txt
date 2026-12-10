@@ -1,0 +1,61 @@
+# Licence Renewal Outreach, Code step 2: check the read of the list and print the licences on it with no renewal received, for the read of their files. The same text as checked_read and batch_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was saved."
+ACTIONS = ("the licence has lapsed, for the licensing officer", "records disagree", "ask for the money owed",
+           "ask for the outstanding conditions", "book an inspection", "send a late reminder, in the grace period",
+           "send a renewal reminder", "renewal in hand")
+READ_KEYS = ("month", "day_of_the_check", "items", "records_to_settle_first", "sentence")
+WORKED_KEYS = ("business_name", "holder_name", "registry_owner", "holder_and_owner_match", "expires_written_out",
+               "grace_period_last_day_written_out", "lapsed", "lapsed_from_written_out", "late_fee_usd", "action_worked_out",
+               "what_the_records_show")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, straight quotes and apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def checked_read(listing, asked_for=""):
+    """The read of the month's renewal list, held to the month asked for and to the parts the list is written from. A
+    month with no licence on its list stops with the system's sentence."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not listing.get("month"):
+        raise SystemExit("The read of the renewal list did not come back as the list of one month. %s" % NOTHING)
+    if asked_for and listing["month"] != asked_for:
+        raise SystemExit("The message names %s and the list that was read is of %s. %s" % (asked_for, listing["month"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in listing]
+    missing += sorted({k for item in listing.get("items") or [] for k in WORKED_KEYS if k not in (item.get("added_by_the_authority") or {})})
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the list is written from. %s" % (listing["month"], ", ".join(missing), NOTHING))
+    if not listing["items"]:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NOTHING))
+    odd = [i["id"] for i in listing["items"] if i["added_by_the_authority"]["action_worked_out"] not in ACTIONS]
+    if odd:
+        raise SystemExit("The read of %s gives an action the list does not know for %s. %s" % (listing["month"], ", ".join(odd), NOTHING))
+    return listing
+
+
+def batch_question(listing):
+    """The arguments of read_renewal_files: every licence of the list with no renewal received, lapsing or lapsed."""
+    listing = _loaded(listing)
+    return {"licence_ids": [i["id"] for i in listing["items"] if not i.get("renewal_received")]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_licences_for_renewal}}
+print(json.dumps(batch_question(checked_read(listing, "$n_find_the_month.result"))), end="")
