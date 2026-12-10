@@ -46,6 +46,7 @@ stops_for_a_person:
   - Where the records do not give something the template says the letter must include, the agent leaves it out, says so and refers the letter to a handler. It fills no gap.
 
 # Saving a letter is a draft kept with its author, a time, a version number
-# and its language. It sends nothing and changes no status.
+# and its language. It sends nothing and changes no status. Sent with the
+# clauses it quotes, the letter is checked against the claim's records first.
 changes:
   - {tool: save_claim_letter, waits_for_approval: false}
