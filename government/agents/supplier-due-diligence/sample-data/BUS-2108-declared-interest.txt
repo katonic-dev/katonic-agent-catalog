@@ -1,0 +1,97 @@
+Simulated supplier papers. Port Ilvane Municipality, every business, resident, record and figure here are simulated.
+
+Supplier: BUS-2108 Northgate Civil Works
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Bids on the tender: BID-9201, BID-9206
+Award planned: 21 Dec 2026
+
+==== SDP-2108-1: Tax clearance certificate
+
+TAX CLEARANCE CERTIFICATE
+
+Issued by: Meridia Revenue Office
+Certificate number: MRO-TC-2108
+Holder: Northgate Civil Works Ltd
+Registered number: MC-310874
+Issued: 30 March 2026
+Valid until: 30 March 2027
+
+The holder has filed every return due and owed no tax on the day this certificate was issued.
+
+==== SDP-2108-2: Certificate of insurance
+
+CERTIFICATE OF INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Policy number: PL-2108-27
+Insured: Northgate Civil Works Ltd
+Period of cover: 14 January 2026 to 14 January 2027
+
+Schedule of cover
+Public liability: USD 10,000,000 for any one event
+Employer's liability: USD 5,000,000 for any one event
+
+Exclusions
+Loss caused by war, or by nuclear or radioactive matter.
+
+This certificate is evidence of the policy only. The policy's own wording governs.
+
+==== SDP-2108-3: Supplier declaration
+
+SUPPLIER DECLARATION
+
+Legal name: Northgate Civil Works Ltd
+Registered number: MC-310874
+Trading name: Northgate Civil Works
+Former names: none
+
+Beneficial owners
+Dov Halleran, 60 per cent, identifier MPR 4471-0926
+Nessa Halleran, 40 per cent, identifier MPR 5520-1987
+
+We declare that the facts above are true on the day we sign, and we will tell the authority of any change.
+Signed for Northgate Civil Works Ltd: a director
+
+==== SDP-2108-4: Notice of a late milestone
+
+NOTICE OF A LATE MILESTONE
+
+From: Port Ilvane Municipality, contract manager
+To: Northgate Civil Works Ltd
+Date: 18 December 2024
+Contract: CON-9301, Northgate road resurfacing 2024
+
+Milestone 2, first section, was due on 10 December 2024 and was delivered on 18 December 2024, after its due date.
+
+==== SDP-2108-5: Notice of a late milestone
+
+NOTICE OF A LATE MILESTONE
+
+From: Port Ilvane Municipality, contract manager
+To: Northgate Civil Works Ltd
+Date: 17 August 2025
+Contract: CON-9301, Northgate road resurfacing 2024
+
+Milestone 5, third section, was due on 7 August 2025 and was delivered on 17 August 2025, after its due date.
+
+==== SDP-2108-6: Certificate of completion
+
+CERTIFICATE OF COMPLETION
+
+From: Port Ilvane Municipality, contract manager
+To: Northgate Civil Works Ltd
+Date: 6 October 2025
+Contract: CON-9301, Northgate road resurfacing 2024
+
+The works under the contract were completed on 6 October 2025.
+
+==== SDP-2108-7: Certificate of completion
+
+CERTIFICATE OF COMPLETION
+
+From: Port Ilvane Municipality, contract manager
+To: Northgate Civil Works Ltd
+Date: 25 March 2026
+Contract: CON-9302, Quay Street resurfacing 2025
+
+The works under the contract were completed on 25 March 2026.

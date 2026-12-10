@@ -12,11 +12,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date
+from ..seed_procurement_papers import papers_of
 from ..seed_procurement_suppliers import REVENUE_OFFICE
 from ..seed_registry import business_of, money_owed_by, owed_measure, resident_of
 from .licensing_shared import clean_proposal, join, same_date_months_before
@@ -39,6 +40,12 @@ def _usd0(x) -> str:
     return f"USD {x:,.0f}"
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The supplier's paper the words are taken from, by id, for example "
+                                                       "SDP-2108-2.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from the paper.")
+
+
 class CheckRow(ForgivingModel):
     check: str = Field(..., min_length=1, description=(
         "The rule or check the row is about, its id and a few words, for example: SD-1 debarment; SD-7 declared interests."))
@@ -52,6 +59,9 @@ class CheckRow(ForgivingModel):
         "not counted; declared interest when a declaration's identifier matches a beneficial owner's; not a match when the "
         "names are the same and the identifiers differ; disagree when two records give different facts and neither is "
         "chosen; rules silent when the rules hold nothing for the case."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the supplier's papers the row rests on, each with the paper's id. Each must be in that "
+        "paper, word for word."))
 
 
 class DueDiligenceCheck(ForgivingModel):
@@ -64,6 +74,8 @@ class DueDiligenceCheck(ForgivingModel):
         "rule not met); for the procurement officer, nothing found. Send the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the procurement officer. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+    questions_for_the_supplier: list[str] = Field(default_factory=list, description=(
+        "Optional. The questions the procurement officer may put to the supplier, where a paper is missing or unclear."))
 
     @field_validator("proposal", mode="before")
     @classmethod
@@ -412,18 +424,31 @@ def register(app, ctx: Ctx) -> None:
          "rules silent), the proposal (for the procurement officer, nothing found; for the procurement officer, a finding to "
          "weigh; for the procurement manager, an active debarment entry; for the procurement officer, a declared interest to "
          "manage; for the procurement officer, the records disagree; for the procurement manager, the rules do not cover it) "
-         "and an optional summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions "
-         "kept. It changes nothing else: the supplier, its bids and the debarment list stay as they were, and no supplier is "
-         "excluded or cleared. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above "
-         "or no row is sent. A supplier or a tender not held answers 404 and nothing is saved.")
+         "and an optional summary. A row may carry the words of the supplier's papers it rests on (quotes, each with the "
+         "paper's id), and the check may carry questions for the supplier. This is a draft: stored with who wrote it, a "
+         "time and a version number, earlier versions kept. It changes nothing else: the supplier, its bids and the "
+         "debarment list stay as they were, and no supplier is excluded or cleared. Refused with 422, and nothing saved, "
+         "when a mark or the proposal is not one of the words above, no row is sent, or a quote is not in the paper it "
+         "names. A supplier or a tender not held answers 404 and nothing is saved.")
     def save_due_diligence(body: DueDiligenceCheck, supplier_id: str = sup_p):
         b = supplier_or_404(supplier_id)
         t = tender_or_404(body.tender_id)
+        texts = {x["paper_id"]: " ".join(x["text"].split()) for x in papers_of(d(), b["id"], st.settings.municipality_today)}
+        wrong = [f"{q.source} is not a paper of {b['id']}" if q.source.strip().upper() not in texts else
+                 f"the words given for {q.source.strip().upper()} are not in it"
+                 for r in body.rows for q in r.quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        if wrong:
+            raise HTTPException(422, "The check was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
         checks = d().setdefault("pr_due_diligence_checks", {})
         holder = checks.setdefault(f"{b['id']}|{t['id']}", {"supplier_id": b["id"], "tender_id": t["id"]})
-        v = st.add_draft(holder, "check_drafts", {"supplier_id": b["id"], "tender_id": t["id"],
-                                                  "rows": [r.model_dump() for r in body.rows], "proposal": body.proposal,
-                                                  "summary": body.summary}, body.drafted_by)
+        draft = {"supplier_id": b["id"], "tender_id": t["id"],
+                 "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows],
+                 "proposal": body.proposal, "summary": body.summary}
+        if body.questions_for_the_supplier:
+            draft["questions_for_the_supplier"] = body.questions_for_the_supplier
+        v = st.add_draft(holder, "check_drafts", draft, body.drafted_by)
         return {"applied": True, "kind": "draft", "supplier_id": b["id"], "tender_id": t["id"], "draft": v,
                 "message": (f"Due diligence check version {v['version']} is saved on {b['id']} for {t['id']} as a draft. "
                             "Nothing else changed; no supplier was excluded or cleared.")}
