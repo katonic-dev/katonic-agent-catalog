@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_parking_file
 from .seed_common import at, d_ago, d_ahead
 
 APPEAL_DAYS = 28
@@ -36,12 +37,15 @@ RESTRICTIONS = {
     "Rope Walk": ("a loading bay", ("07:00", "19:00"), None, HIGHER),
     "Marsh Road": ("pay and display bays with a stay of at most 2 hours", ("08:00", "18:00"), None, LOWER),
     "Furnace Row": ("a single yellow line", ("08:00", "18:30"), None, HIGHER),
+    "Chandler Street": ("pay by phone bays, location 4410", ("08:00", "18:00"), None, LOWER),
+    "Bell Street": ("a single yellow line", ("08:00", "18:30"), None, HIGHER),
 }
 CONTRAVENTIONS = {
     "C12": ("parked in a residents' permit bay without a valid permit", HIGHER),
     "C01": ("parked on a single yellow line during the restricted hours", HIGHER),
     "C25": ("parked in a loading bay during the restricted hours without loading", HIGHER),
     "C30": ("parked for longer than the time allowed", LOWER),
+    "C11": ("parked in a pay by phone bay without a session for the vehicle", LOWER),
 }
 
 
@@ -129,11 +133,17 @@ def keeper_records(today: date) -> list[dict]:
 
 
 def build_parking(today: date) -> dict:
-    return {"pk_notices": {r["id"]: r for r in notice_records(today)},
-            "pk_appeals": {r["id"]: r for r in appeal_records(today)},
+    # The appeals a reader is needed for, and every appeal as written with the records a reader reads, are in
+    # seed_parking_file.
+    notices = notice_records(today) + seed_parking_file.more_notices(today)
+    appeals = appeal_records(today) + seed_parking_file.more_appeals(today)
+    return {"pk_notices": {r["id"]: r for r in notices},
+            "pk_appeals": {r["id"]: r for r in appeals},
             "pk_grounds": {i: {"id": i, "title": t, "ground": text} for i, t, text in GROUNDS + [TIME_RULE]},
-            "pk_permits": {r["id"]: r for r in permit_records(today)},
-            "pk_surveys": survey_records(today), "pk_theft_reports": [], "pk_keepers": keeper_records(today)}
+            "pk_permits": {r["id"]: r for r in permit_records(today) + [seed_parking_file.blue_badge(today)]},
+            "pk_surveys": survey_records(today) + seed_parking_file.more_surveys(today), "pk_theft_reports": [],
+            "pk_keepers": keeper_records(today) + seed_parking_file.more_keepers(today),
+            **seed_parking_file.build_file(today, notices, appeals)}
 
 
 def counts(d: dict) -> dict:
