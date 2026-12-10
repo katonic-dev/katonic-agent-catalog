@@ -1,18 +1,22 @@
 # Claims Processing, Code step 1: the one claim id in the message. The same text as find_claim_id in step.py.
 import re
+from datetime import date
 
 CLAIM_ID = r"\bCLM-\d{4}\b"
 NOTHING = "Nothing was sorted or saved."
 
 
 def find_claim_id(message):
-    """The one claim id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(re.findall(CLAIM_ID, message or "")))
+    """The one claim id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the form's
+    field or the desk's whole message. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CLAIM_ID, str(message or ""))))
     if len(found) != 1:
         raise SystemExit("The message must name one claim by its id, for example CLM-4001. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
     return found[0]
 
 
-message = r'''$trigger.message'''
+# The message and the form's field claim_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
+message = r'''$trigger.message $trigger.claim_id'''
 print(find_claim_id(message), end="")
