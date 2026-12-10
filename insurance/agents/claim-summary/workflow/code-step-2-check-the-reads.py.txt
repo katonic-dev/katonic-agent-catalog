@@ -1,28 +1,17 @@
-# Claim Summary, Code step 2: check the claim, the policy and the handling guide that were read, and print what the
-# model is given. The same text as prepare in step.py.
+# Claim Summary, Code step 2: hold the claim, its policy, the handling guide, the dates and the amounts to the claim asked for. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 from datetime import date
 
 SIGNS_START = "Signs of a vulnerable customer:"
-SIGNS_RULE, RECOVERY_RULE = "HG-1", "HG-7"
-RECORD = "claim record"
+SIGNS_RULE = "HG-1"
+RECOVERY_RULE = "HG-7"
 NOTHING = "Nothing was checked or saved."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def _loaded(value):
     """A step's output as a Python value. Some steps hand it on as JSON text."""
     return json.loads(value) if isinstance(value, str) else value
-
-
-def long_date(iso):
-    day = date.fromisoformat(iso)
-    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
-
-
-def yes_no(value):
-    return "yes" if value else "no"
 
 
 def signs_of(guide):
@@ -34,65 +23,36 @@ def signs_of(guide):
     return [sign.strip().rstrip(".") for sign in text.split(SIGNS_START, 1)[1].split(";") if sign.strip()]
 
 
-def checked_reads(claim, policy, guide, asked_for=""):
-    """The three reads as Python values, or a stop: the policy must be the claim's and the guide must hold both rules."""
-    claim, policy, guide = _loaded(claim), _loaded(policy), _loaded(guide)
+def check_reads(claim, policy, guide, dates, amounts, asked_for=""):
+    """The five reads held to the claim asked for: each must be the record the claim names. Gives the ids the later
+    steps use."""
+    claim, policy, guide, dates, amounts = (_loaded(x) for x in (claim, policy, guide, dates, amounts))
     if not isinstance(claim, dict) or not claim.get("claim_id"):
         raise SystemExit("The claim was not read. %s" % NOTHING)
-    claim_id = claim["claim_id"]
-    if asked_for and claim_id != asked_for:
-        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    cid = claim["claim_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, cid, NOTHING))
     cover = claim.get("cover_on_loss_date")
     if not isinstance(policy, dict) or policy.get("policy_id") != claim.get("policy_id") or not isinstance(cover, dict) \
             or cover.get("in_force") not in (True, False) or not cover.get("reason"):
         raise SystemExit("The policy of claim %s cannot be read as the claim names it (policy %s), so no summary was written. %s"
-                         % (claim_id, claim.get("policy_id"), NOTHING))
+                         % (cid, claim.get("policy_id"), NOTHING))
     ids = [doc.get("document_id") for doc in claim.get("documents", [])]
     if len(ids) != len(set(ids)) or not isinstance(claim.get("document_checklist"), list):
-        raise SystemExit("The file of claim %s cannot be read as one list of documents with its checklist. %s" % (claim_id, NOTHING))
+        raise SystemExit("The file of claim %s cannot be read as one list of documents with its checklist. %s" % (cid, NOTHING))
     rule = guide.get("recovery_rule") if isinstance(guide, dict) else None
     if not signs_of(guide) or not isinstance(rule, dict) or rule.get("rule_id") != RECOVERY_RULE or not rule.get("text"):
         raise SystemExit("The claims handling guide was not read with the signs of a vulnerable customer in rule %s and with rule %s on recovery. %s"
                          % (SIGNS_RULE, RECOVERY_RULE, NOTHING))
-    return claim, policy, guide
-
-
-def note_labels(claim):
-    """A handler's note has no id. Each is named by its date and who wrote it, and by its place when two share both."""
-    labels = []
-    for n, note in enumerate(claim.get("notes", []), start=1):
-        label = "the note of %s by %s" % (long_date(note["date"]), note.get("by", "a handler"))
-        labels.append("%s, note %d" % (label, n) if any(x.startswith(label) for x in labels) else label)
-    return labels
-
-
-def record_values(claim, policy):
-    """What the claim record and the policy give for the four things a document may name."""
-    values = {"the policyholder": claim.get("claimant"), "the date of the loss": long_date(claim["loss_date"]),
-              "the registration of the insured vehicle": claim.get("insured_vehicle_registration"),
-              "the address of the insured home": (policy.get("schedule") or {}).get("insured_home")}
-    return {what: value for what, value in values.items() if value}
-
-
-def prepare(claim, policy, guide, asked_for=""):
-    """Check the three reads, then build what the model is given: the records to read, each under the name it must
-    be cited by, what the record gives for the policyholder, the vehicle or home and the date, and the two rules.
-    It is not given the checklist, the amounts or the cover: code writes those rows from the system's fields."""
-    claim, policy, guide = checked_reads(claim, policy, guide, asked_for)
-    return {
-        "claim_id": claim["claim_id"], "claim_type": claim.get("claim_type_label", ""),
-        "the_record_gives": record_values(claim, policy),
-        "claim_record": {"source": RECORD, "text": claim.get("description", "")},
-        "handlers_notes": [{"source": label, "text": note.get("text", "")} for label, note in zip(note_labels(claim), claim.get("notes", []))],
-        "documents": [{"document_id": doc["document_id"], "title": doc.get("title", ""), "can_be_read": yes_no(doc.get("readable", True)),
-                       "text": doc.get("text", "") if doc.get("readable", True) else ""} for doc in claim.get("documents", [])],
-        "signs_of_a_vulnerable_customer": {"rule_id": SIGNS_RULE, "signs": signs_of(guide)},
-        "recovery_rule": {"rule_id": RECOVERY_RULE, "text": guide["recovery_rule"]["text"]},
-    }
+    if not isinstance(dates, dict) or dates.get("claim_id") != cid or dates.get("days_from_loss_to_report") != claim.get("days_from_loss_to_report") \
+            or dates.get("cover_on_loss_date") != {"in_force": cover["in_force"], "reason": cover["reason"]}:
+        raise SystemExit("The dates of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    with_lines = [doc["document_id"] for doc in claim.get("documents", []) if doc.get("lines")]
+    if not isinstance(amounts, dict) or amounts.get("claim_id") != cid or amounts.get("estimate") != claim.get("estimate") \
+            or [d.get("document_id") for d in amounts.get("documents") or []] != with_lines:
+        raise SystemExit("The amounts of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    return {"claim_id": cid, "policy_id": policy["policy_id"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-claim = {{n_get_claim}}
-policy = {{n_get_policy}}
-guide = {{n_get_claims_handling_guide}}
-print(json.dumps(prepare(claim, policy, guide, "$n_find_the_claim.result")), end="")
+print(json.dumps(check_reads({{n_get_claim}}, {{n_get_policy}}, {{n_get_claims_handling_guide}}, {{n_calculate_claim_dates}}, {{n_calculate_claim_amounts}}, "$n_find_the_claim.result")), end="")

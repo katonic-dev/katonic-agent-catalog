@@ -49,6 +49,17 @@ class ComplaintResponse(ForgivingModel):
     log_entry: str = Field(..., min_length=1, description="The entry for the complaints log, in a few sentences: who, about what, "
                                                           "the policy and the claim, the category, the dates the system gives, who "
                                                           "it goes to and why.")
+    points: list[dict] = Field(default_factory=list, description="Optional. The points of the complaint as read against the "
+                               "records, one object each: the customer's words, what the records show, a mark (supported, "
+                               "contradicted or not in the records) and the records it rests on. Stored with the draft for the "
+                               "complaints officer. Leave empty to save without them.")
+    statements: list[dict] = Field(default_factory=list, description="Optional. The statements of the draft response, one object "
+                                   "each, with the records each rests on and the verdict of the check where there is one. Leave "
+                                   "empty to save without them.")
+    words_aimed_at_a_reader: list[dict] = Field(default_factory=list, description="Optional. Words in the complaint or the records "
+                                                "that are written to an automated reader rather than to the insurer, each with "
+                                                "where it was found and the words as written. They are reported to the complaints "
+                                                "officer and not acted on. Leave empty when there are none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -232,6 +243,60 @@ def build(ctx: Ctx):
     def get_complaint(complaint_id: str = cmp_p):
         return complaint_view(cmp_or_404(complaint_id))
 
+    def as_received(c):
+        return {k: c[k] for k in ("complaint_id", "status", "channel", "received", "customer", "policy_id", "claim_id", "text")}
+
+    @reg(app, "get", "/complaints/{complaint_id}/as-received", "get_complaint_as_received", "Get a complaint as it was received",
+         "Read one complaint as it came in: the id, the status (new or closed), the channel, the date received, the customer, the "
+         "policy and the claim it names where it names one, and the text as the customer wrote or said it. Nothing is added: no "
+         "dates worked out, no customer care record, no policy, no claims and no earlier complaints. To test what the customer says, "
+         "read the records it concerns: list_claims_on_the_complaint_policy, list_letters_sent_to_the_customer, "
+         "list_earlier_complaints_by_the_customer and calculate_complaint_deadlines.")
+    def get_complaint_as_received(complaint_id: str = cmp_p):
+        return {**as_received(cmp_or_404(complaint_id)), "read_on": today()}
+
+    @reg(app, "get", "/complaints/{complaint_id}/claims", "list_claims_on_the_complaint_policy",
+         "List the claims on the policy a complaint concerns",
+         "Read every claim on the policy of one complaint, as the claims system holds it now: the claim id, what it is for, the "
+         "description, the dates of loss and report, the status, the team, the estimate, the adjuster's decision with who made it, "
+         "the date, the reason and the clause where one is recorded, the notes, each letter sent on the claim with its date and "
+         "title, and each payment with its date and amount. An empty payments list means no payment is recorded on the claim. "
+         "Empty when the complaint names no policy. It saves nothing.")
+    def list_claims_on_the_complaint_policy(complaint_id: str = cmp_p):
+        c = cmp_or_404(complaint_id)
+        rows = [{"claim_id": k["claim_id"], "claim_is_for": k["claim_type_label"], "description": k["description"],
+                 "date_of_loss": k["loss_date"], "date_reported": k["reported_date"], "status": k["status"],
+                 "handling_team": k.get("handling_team"), "estimate": k["estimate"], "decision": k.get("decision"),
+                 "notes": k.get("notes", []), "letters_sent": [dict(x) for x in k.get("letters_sent", [])],
+                 "payments": [dict(x) for x in k.get("payments", [])]}
+                for k in d()["claims"].values() if c["policy_id"] and k["policy_id"] == c["policy_id"]]
+        return listing(rows, complaint_id=c["complaint_id"], policy_id=c["policy_id"], read_on=today())
+
+    @reg(app, "get", "/complaints/{complaint_id}/letters", "list_letters_sent_to_the_customer",
+         "List the letters sent to the customer of a complaint",
+         "Read every letter the post room records as sent to the customer of one complaint by the policy servicing team or the "
+         "complaints team, oldest first: the letter id, the date sent, who sent it, the address, how it was sent, the policy it is "
+         "about, the title and the text as it was sent. Letters on a claim are on the claim: list_claims_on_the_complaint_policy "
+         "gives them. An empty list means the post room records no such letter. It saves nothing.")
+    def list_letters_sent_to_the_customer(complaint_id: str = cmp_p):
+        c = cmp_or_404(complaint_id)
+        rows = sorted((dict(x) for x in d()["cd_letters"].values() if x["customer"] == c["customer"]),
+                      key=lambda x: (x["sent_on"], x["letter_id"]))
+        return listing(rows, complaint_id=c["complaint_id"], customer=c["customer"], read_on=today())
+
+    @reg(app, "get", "/complaints/{complaint_id}/earlier", "list_earlier_complaints_by_the_customer",
+         "List the earlier complaints by the customer of a complaint",
+         "Read every complaint by the same customer received before this one, open or closed, oldest first, each as it was "
+         "received: the id, the status, the channel, the date received, the policy, the claim and the text. For a closed complaint "
+         "it adds the category, the matter and the outcome a complaints officer recorded. Whether an earlier complaint is about the "
+         "same matter is for the reader to judge from the words. It saves nothing.")
+    def list_earlier_complaints_by_the_customer(complaint_id: str = cmp_p):
+        c = cmp_or_404(complaint_id)
+        rows = [{**as_received(o), "acknowledged_on": o.get("acknowledged_on"), "closed": o.get("closed")}
+                for o in sorted(d()["cd_complaints"].values(), key=lambda o: (o["received"], o["complaint_id"]))
+                if o["customer"] == c["customer"] and o["complaint_id"] != c["complaint_id"] and o["received"] < c["received"]]
+        return listing(rows, complaint_id=c["complaint_id"], customer=c["customer"], read_on=today())
+
     @reg(app, "get", "/complaints/{complaint_id}/deadlines", "calculate_complaint_deadlines",
          "Work out the acknowledgement and final response dates of a complaint",
          "Work out the dates of one complaint against the handling rules. acknowledgement gives the limit in working days, the date "
@@ -307,9 +372,11 @@ def build(ctx: Ctx):
                       "final_response_rule": dates["final_response"]["rule_id"],
                       "final_response_due_on": dates["final_response"]["due_on"],
                       "customer_marked_vulnerable": dates["customer_marked_vulnerable"]}
-        payload = {**body.model_dump(exclude={"drafted_by", "category_id", "rules_that_apply", "linked_complaint_id"}),
+        extra = ("points", "statements", "words_aimed_at_a_reader")
+        payload = {**body.model_dump(exclude={"drafted_by", "category_id", "rules_that_apply", "linked_complaint_id", *extra}),
                    "category_id": category or None, "rules_that_apply": rules, "linked_complaint_id": linked or None,
                    "goes_to": COMPLAINT_ROLES[body.route_to], "dates_worked_out_by_the_system": worked}
+        payload.update({name: getattr(body, name) for name in extra if getattr(body, name)})
         v = st.add_draft(c, "response_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"The response and the log entry are saved on {complaint_id} as a draft. Nothing is sent and the "

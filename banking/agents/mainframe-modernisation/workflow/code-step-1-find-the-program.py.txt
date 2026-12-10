@@ -1,0 +1,50 @@
+# Mainframe Modernisation, Code step 1: the one program of the old system the message names. The same text as find_program in step.py.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def find_program(message, listing):
+    """The one program of the old system the message names, as a whole word, from the list of its programs. A message
+    that names none, or more than one, stops the run: a run converts one program."""
+    listing = _loaded(listing)
+    _stop(listing, "items")
+    names = [p["program_name"] for p in (listing.get("items") or [])] if isinstance(listing, dict) else []
+    if not names:
+        raise SystemExit("The list of the old system's programs did not come back. %s" % NOTHING)
+    found = [n for n in names if re.search(r"(?<![A-Z0-9-])%s(?![A-Z0-9-])" % re.escape(n), str(message or ""), re.I)]
+    if len(found) != 1:
+        raise SystemExit("The message must name one program of the old system to convert, for example %s. It names %s. "
+                         "A run converts one program: start one run for each. The programs are %s. %s"
+                         % (names[0], _and(found) if found else "none", _and(names), NOTHING))
+    return found[0]
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_legacy_programs}}
+# The message and the form's field reach the step on the next line: both are read. A message of many lines is
+# held whole by the three quotes, so this comment names neither placeholder.
+message = r'''$trigger.message $trigger.program_name'''
+print(find_program(message, listing), end="")

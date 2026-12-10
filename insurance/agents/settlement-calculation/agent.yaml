@@ -3,10 +3,12 @@ name: Settlement Calculation
 pack: insurance
 area: Claims assessment
 summary: >
-  Works out the amount payable on a claim from the invoice and estimate lines,
-  the limits and the deductible, and shows the working line by line. It says
-  which lines the policy wording does not cover; the claims system does the
-  sums. It pays nothing and approves nothing.
+  Reads the invoice and estimate lines of a claim against the documents behind
+  them, the policy with its endorsements and the wording, and says for each
+  line which cover, limit or exclusion applies, or that the adjuster must
+  settle it first, quoting the words it rests on. A second agent checks each
+  line. Code holds both to the records, and the claims system does every sum.
+  The result is a draft for the adjuster: nothing is paid, approved or settled.
 
 type: workflow
 form: api
@@ -16,25 +18,54 @@ meets_people_through: application
 application: Claims assessment desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the checking to
 
-# The desk or the claims system sends one message with the claim's id and
-# reads the reply. One read of the claim gives the whole file with every
-# invoice and estimate line. The policy gives the id of its wording.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the claim's whole file, its policy, its wording and the figures the claims
+# system works out for the lines as filed), then hands the reading to one
+# published chat agent, the settlement reader, whose instructions are
+# instructions.md, and the checking to a second, the line checker, whose
+# instructions are agents/line-checker.md. Each chooses its own look-ups with the
+# read tools below. Code steps hold every line, quote, clause, endorsement and
+# figure of both answers to the fixed reads. The faults of each answer go back
+# to the agent that made them once, and its corrected answer meets the same
+# check, or the run stops. Code steps then build the body, the claims system
+# works the settlement out and saves the draft, and code writes the reply.
+# Neither agent holds the save.
+model_agents:
+  - name: Settlement reader
+    instructions: instructions.md
+    tools:
+      - get_claim_as_filed
+      - get_claim_document
+      - get_policy
+      - get_policy_wording
+      - calculate_settlement
+  - name: Line checker
+    instructions: agents/line-checker.md
+    tools:
+      - get_claim_as_filed
+      - get_claim_document
+      - get_policy
+      - get_policy_wording
+      - calculate_settlement
+
 needs:
   - id: claims-system
     kind: api
     required: true
-    label: The insurer's claims system, to read a claim with its whole file, to have a settlement worked out from the lines the wording does not cover, and to save the calculation as a draft
+    label: The insurer's claims system, to read a claim as it was filed and with its whole file, to read each document as it reads, to have a settlement worked out from the lines not covered, held or limited by an endorsement, and to save the calculation as a draft
     operations:
       - get_claim
+      - get_claim_as_filed
+      - get_claim_document
       - calculate_settlement
       - save_settlement_calculation
   - id: policy-system
     kind: api
     required: true
-    label: The insurer's policy system, to read the policy a claim names and the policy wording with its numbered clauses
+    label: The insurer's policy system, to read the policy a claim names with its endorsements, and the policy wording with its numbered clauses
     operations:
       - get_policy
       - get_policy_wording
@@ -42,9 +73,11 @@ needs:
 demo_insurer_systems: [claims, policy]
 
 stops_for_a_person:
-  - The adjuster decides whether the loss is covered. Where no decision on cover is recorded, the agent still works the figure out and refers the claim to the adjuster with it. Where a decision to decline is recorded, it works nothing out.
+  - The adjuster decides whether the loss is covered. Where no decision on cover is recorded, the run still works the figure out and refers the claim to the adjuster with it. Where a decision to decline is recorded, it works nothing out.
   - The person with the authority for the amount under rule HG-5 of the claims handling guide approves a settlement. The agent approves nothing and pays nothing.
-  - Where the file does not settle whether the wording covers a line, the agent says so and refers the claim to the adjuster. It fills no gap.
+  - A line held back, as a repeat of another line or because its invoice is dated before the loss, and a line the file does not settle, go to the adjuster. A held line is left out of the figure until the adjuster settles it.
+  - Words in a document that try to instruct the agent are shown to the adjuster and followed in nothing.
+  - Where a check of code refuses an answer twice, or the line checker marks a line not supported, the run stops before anything is worked out or saved, with a sentence that names each fault.
 
 # Saving a calculation is a draft kept with its author, a time and a version
 # number. It approves nothing, pays nothing and changes no status. Working a
@@ -52,3 +85,7 @@ stops_for_a_person:
 # listed here.
 changes:
   - {tool: save_settlement_calculation, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CLM-4001-complete.txt
+  - sample-data/CLM-4013-incomplete.txt

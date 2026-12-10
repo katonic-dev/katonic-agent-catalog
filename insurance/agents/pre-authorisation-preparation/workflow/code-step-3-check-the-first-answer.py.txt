@@ -1,0 +1,312 @@
+# Pre-authorisation Preparation, Code step 3: run the whole check on the criteria reader's first answer, and print whether
+# it passed, its faults and the message of the second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+ID = r"\b(?:PA-\d{4}(?:-D\d+)?|MP-\d{3}|BEN-[EF]\d{2}|MEM-\d{4}|GRP-\d{4}|PRV-\d{4}|TMI-T-\d{4})\b"
+NAMED_CRITERIA = r"\bcriteri(?:on|a) \d+(?:(?:, | and | or )\d+)*"
+MARKS = ("met", "not met", "not stated", "documents disagree")      # the closed list, one for each criterion
+POSITIONS = ("needs_pre_authorisation", "no_pre_authorisation_needed", "not_covered_by_the_plan", "plan_is_silent")
+BOUND = r"\b(at least|no more than) (\d+) (day|week|month|year|session)s?\b"   # a figure a criterion asks for
+UNIT_FIGURE = r"\b(\d+) (day|week|month|year|session)s?\b"                     # a figure a document states
+FIGURE = r"\d+(?:[.,:]\d+)*"
+QUOTE_WORDS = 3
+QUOTE_ENDS = " .,;:!?\"'"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where words were refused, read the document again with your tools "
+          "and copy the words exactly as it writes them. Where a document was not read, read it. Give the object and "
+          "nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def stopped_by(read):
+    """The system's sentence that stops the work before any criterion is read, or nothing. The first that fits: cover
+    not in force on the planned date, a plan that does not need pre-authorisation for the procedure, no medical policy."""
+    cover, position = read["cover_on_planned_date"], read["plan_position"]
+    if not cover["in_force"]:
+        return cover["reason"]
+    if position["position"] != "needs_pre_authorisation":
+        return position["sentence"]
+    if not read.get("medical_policy"):
+        return read.get("medical_policy_note") or "The record gives no medical policy to read."
+    return ""
+
+
+def criteria_of(read):
+    """The criteria of the medical policy the record gives, by number. Empty where the work stopped before them."""
+    if stopped_by(read):
+        return {}
+    return {str(c["number"]): _plain(c["text"]) for c in read["medical_policy"]["criteria"]}
+
+
+def sources(read):
+    """What a finding may quote, by id: the provider's documents, and the row of the member's own plan as the system's
+    sentences give it (for a criterion that says the system gives the fact)."""
+    found = {d["document_id"]: _plain(d.get("text", "")) for d in read["documents"]}
+    row = read.get("plan_benefit")
+    if row:
+        found[row["benefit_id"]] = _plain("%s %s" % (row.get("limit_sentence", ""), row.get("usage_sentence", "")))
+    return found
+
+
+def checked_read(read, asked_for=""):
+    """Stop unless the read is the request asked for, is still to be decided and holds every part the file is built from."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("pre_authorisation_id"):
+        raise SystemExit("The pre-authorisation request was not read. %s" % NOTHING)
+    request_id = read["pre_authorisation_id"]
+    if asked_for and request_id != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request_id, NOTHING))
+    d = read.get("decision")
+    if d:
+        raise SystemExit("Request %s was %s by %s on %s. No file was prepared and nothing was saved."
+                         % (request_id, d.get("decision"), d.get("decided_by"), long_date(d["decided_on"])))
+    if read.get("status") != "received":
+        raise SystemExit("Request %s has the status %s and not received. No file was prepared and nothing was saved." % (request_id, read.get("status")))
+    cover, position, documents, policy = read.get("cover_on_planned_date"), read.get("plan_position"), read.get("documents"), read.get("medical_policy")
+    whole = isinstance(read.get("member"), dict) and read.get("planned_date") and isinstance(cover, dict) and isinstance(cover.get("in_force"), bool) \
+        and cover.get("reason") and isinstance(position, dict) and position.get("position") in POSITIONS and position.get("sentence") \
+        and isinstance(documents, list) and bool(documents) and all(isinstance(x, dict) and x.get("document_id") for x in documents) \
+        and len({x["document_id"] for x in documents}) == len(documents) \
+        and (isinstance(read.get("plan_benefit"), dict) or position["position"] == "plan_is_silent")
+    if whole and policy is not None:
+        rows = policy.get("criteria") if isinstance(policy, dict) else None
+        whole = isinstance(rows, list) and bool(rows) and bool(policy.get("medical_policy_id")) \
+            and all(isinstance(c, dict) and c.get("number") and c.get("text") for c in rows) and len({str(c["number"]) for c in rows}) == len(rows)
+    if not whole:
+        raise SystemExit("Request %s cannot be read whole: the cover on the planned date, the plan's position, the documents or the "
+                         "medical policy is missing or cannot be read. %s" % (request_id, NOTHING))
+    if policy is not None and (not cover["in_force"] or position["position"] != "needs_pre_authorisation"):
+        raise SystemExit("The read of request %s gives a medical policy and also says that none is to be read. %s" % (request_id, NOTHING))
+    return read
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }. A value the platform hands on with the text under a key is read too."""
+    if isinstance(text, dict) and "criteria" not in text:
+        text = next((text[k] for k in TEXT_KEYS if isinstance(text.get(k), (str, dict))), text)
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The criteria reader did not answer with one JSON object. %s" % NOTHING)
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The criteria reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The criteria reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _is_in(words, text):
+    """Words are in a text when it holds them letter for letter, every run of spaces as one and their end marks stripped."""
+    bare = _plain(words).strip(QUOTE_ENDS)
+    return bool(bare) and bare in text
+
+
+def figure_fault(mark, text, stated):
+    """Where a criterion asks for one figure (at least or no more than a number of days, weeks, months, years or
+    sessions) and the words given as stated hold a figure in the same unit, code compares the two. Returns the fault."""
+    bounds = re.findall(BOUND, text)
+    if len(bounds) != 1:
+        return ""
+    how, asked, unit = bounds[0][0], int(bounds[0][1]), bounds[0][2]
+    figures = re.findall(UNIT_FIGURE, stated)
+    same = [int(n) for n, u in figures if u == unit]
+    if not same:
+        return "it is marked met and the words given as stated hold no figure" if mark == "met" and not figures else ""
+    reaches = same[0] >= asked if how == "at least" else same[0] <= asked
+    if reaches and mark == "not met":
+        return "it is marked not met and %d %ss stated meets %s %d %ss" % (same[0], unit, how, asked, unit)
+    if not reaches and mark == "met":
+        return "it is marked met and %d %ss stated does not meet %s %d %ss" % (same[0], unit, how, asked, unit)
+    return ""
+
+
+def _figure_faults(where, said, texts):
+    """Each figure of a sentence of the model's own that is in none of the texts it rests on."""
+    said = re.sub(NAMED_CRITERIA, " ", re.sub(ID, " ", said))
+    found = " ".join(texts)
+    return ["%s gives the figure %s, which is found nowhere in the words it rests on" % (where, f)
+            for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), found)]
+
+
+def _quotes(item, known, where, faults):
+    """The quotes of a finding, each held to the record it names. Each fault is added to faults."""
+    given = item.get("quotes")
+    if given is None:
+        given = []
+    if not isinstance(given, list):
+        faults.append("the quotes of %s are not a list" % where)
+        return []
+    out = []
+    for k, q in enumerate(given, start=1):
+        q = q if isinstance(q, dict) else {}
+        source, words = _plain(q.get("source")).upper(), _plain(q.get("words"))
+        if source not in known:
+            faults.append("quote %d of %s names %s, which is not a document of the request" % (k, where, source or "no document"))
+        elif len(words.split()) < QUOTE_WORDS or not _is_in(words, known[source]):
+            faults.append("quote %d of %s is not in %s word for word, in at least %d words: %r" % (k, where, source, QUOTE_WORDS, words))
+        out.append({"source": source, "words": words.strip(" ")})
+    return out
+
+
+def answer_faults(answer, read):
+    """The agent's answer held to the request as read. Gives the checked answer and the list of faults, each a short
+    sentence: an answer that is not one JSON object, another request or another medical policy, a criterion missing or
+    given twice, a mark off the list, an id the request does not hold, words that are not in the record or the criterion
+    they are given for, a figure found nowhere, a mark of met or not met that the figures do not bear out, a criterion
+    marked not stated while a document was not read. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    rid, criteria, known = read["pre_authorisation_id"], criteria_of(read), sources(read)
+    documents = [d["document_id"] for d in read["documents"]]
+    policy = (read.get("medical_policy") or {}).get("medical_policy_id", "")
+    faults = []
+    if _plain(answer.get("request")).upper() != rid:
+        faults.append("the answer is about %s, not %s" % (answer.get("request") or "no request", rid))
+    given_policy = _plain(answer.get("policy")).upper()
+    given_policy = "" if given_policy in ("NONE", "-") else given_policy
+    if policy and given_policy != policy:
+        faults.append("the answer reads the request against %s, and the medical policy that applies to %s is %s"
+                      % (given_policy or "no medical policy", rid, policy))
+    if not policy and given_policy:
+        faults.append("the answer reads the request against %s, and no medical policy is read for %s: %s"
+                      % (given_policy, rid, stopped_by(read)))
+    said_read = answer.get("read") if isinstance(answer.get("read"), list) else []
+    if not isinstance(answer.get("read"), list):
+        faults.append("the answer gives no list of the documents read")
+    said_read = [_plain(x).upper() for x in said_read]
+    for x in said_read:
+        if x not in documents:
+            faults.append("the answer says it read %s, which is not a document of %s" % (x, rid))
+    rows = answer.get("criteria")
+    if not isinstance(rows, list):
+        faults.append("the answer gives no list of criteria")
+        rows = []
+    rows = [row if isinstance(row, dict) else {} for row in rows]
+    if not criteria and rows:
+        faults.append("the answer gives criteria, and no medical policy is read for %s" % rid)
+    given = [_plain(row.get("number")) for row in rows]
+    for number in criteria:
+        if given.count(number) == 0:
+            faults.append("criterion %s is missing" % number)
+        elif given.count(number) > 1:
+            faults.append("criterion %s is given %d times" % (number, given.count(number)))
+    for number in sorted({x for x in given if x not in criteria}):
+        if criteria:
+            faults.append("%s is not a criterion of %s" % (number or "a row with no number", policy))
+    checked = {}
+    for row in rows:
+        number = _plain(row.get("number"))
+        if number not in criteria or number in checked:
+            continue
+        name, mark = "criterion %s" % number, _plain(row.get("mark")).lower()
+        finding, stated, asked = _plain(row.get("finding")), _plain(row.get("stated")), _plain(row.get("asked"))
+        quotes = _quotes(row, known, name, faults)
+        if mark not in MARKS:
+            faults.append('%s has the mark "%s", which is not one of: %s' % (name, row.get("mark"), ", ".join(MARKS)))
+        if not finding:
+            faults.append("%s has no finding" % name)
+        if not asked or not _is_in(asked, criteria[number]):
+            faults.append("for %s the words given as asked are not in the criterion" % name)
+        if mark in ("met", "not met"):
+            if not quotes:
+                faults.append("%s is marked %s and quotes no document" % (name, mark))
+            elif not stated or not any(stated in q["words"] for q in quotes):
+                faults.append("for %s the words given as stated are not in a quote" % name)
+            else:
+                fault = figure_fault(mark, criteria[number], stated)
+                if fault:
+                    faults.append("for %s %s" % (name, fault))
+        if mark == "documents disagree" and len({q["source"] for q in quotes}) < 2:
+            faults.append("%s is marked documents disagree and does not quote two documents" % name)
+        if mark == "not stated":
+            unread = [x for x in documents if x not in said_read]
+            if unread:
+                faults.append("%s is marked not stated and %s was not read: read every document of the request before marking a "
+                              "criterion not stated" % (name, ", ".join(unread)))
+        faults.extend(_figure_faults("the finding on %s" % name, finding, [q["words"] for q in quotes] + [criteria[number], stated]))
+        checked[number] = {"number": number, "mark": mark, "finding": finding, "quotes": quotes, "stated": stated, "asked": asked}
+    instructions = []
+    given_instructions = answer.get("instructions")
+    if given_instructions is not None and not isinstance(given_instructions, list):
+        faults.append("the part instructions is not a list")
+        given_instructions = []
+    for k, item in enumerate(given_instructions or [], start=1):
+        item = item if isinstance(item, dict) else {}
+        where = "instruction %d" % k
+        quoted = _quotes({"quotes": [item]}, {x: known[x] for x in documents}, where, faults)
+        finding = _plain(item.get("finding"))
+        if not finding:
+            faults.append("%s has no finding" % where)
+        faults.extend(_figure_faults(where, finding, [q["words"] for q in quoted]))
+        instructions.append({"source": quoted[0]["source"], "words": quoted[0]["words"], "finding": finding})
+    out = {"request": rid, "policy": policy, "read": said_read, "criteria": [checked[n] for n in criteria if n in checked],
+           "instructions": instructions}
+    return out, faults
+
+
+def task_line(request_id):
+    """The message the criteria reader was handed, word for word, as the agent step gives it."""
+    return "Prepare the file for pre-authorisation request %s." % request_id
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, read, asked_for=""):
+    """The first check of the criteria reader's answer. It runs the whole check and stops only where the read is wrong.
+    A fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    read = checked_read(read, asked_for)
+    _, faults = answer_faults(answer, read)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(read["pre_authorisation_id"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_pre_authorisation_request}}
+answer = r'''$n_criteria_reader.text'''
+print(json.dumps(first_check(answer, read, "$n_find_the_request.result")), end="")

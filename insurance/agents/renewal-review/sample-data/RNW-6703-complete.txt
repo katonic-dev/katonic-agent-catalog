@@ -1,0 +1,29 @@
+Simulated renewal file. The insurer, the broker, the insured and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Renewal: RNW-6703, review due
+Policy: CPL-6803, commercial property
+Insured: Hartsease Garden Tools Ltd, Hartsease Works, Spade Lane, Tallowby, Meridia
+Broker: Tallowby Commercial Brokers, Tallowby
+Period: 30 Dec 2025 to 29 Dec 2026
+Premium for the period: USD 7,500.00
+
+The schedule
+Insured item: Warehouse for garden tools.
+Construction class: A
+Sprinklers: yes
+Total sum insured: USD 1,100,000.00
+Deductible: USD 5,000.00
+
+Claims of the period, as the claims record holds them
+CCL-6904, loss on 28 Feb 2026, Fork-lift truck struck a roller door, closed, paid USD 1,500.00, reserve USD 0.00
+
+Letter RNW-6703-L1, Letter from the broker
+From Tallowby Commercial Brokers, Tallowby. Written on 29 Jun 2026.
+Hartsease Garden Tools Ltd, CPL-6803. We write to tell you of a change at the insured premises. Half of the warehouse is now let to a tenant, a tyre fitter, who stores car and van tyres there. The insured keeps the other half for garden tools. Please note this on the policy.
+
+Note RNW-6703-N1, Claim note on CCL-6904
+From the commercial claims team. Written on 14 Mar 2026.
+A fork-lift truck struck the roller door at the loading bay. The door was repaired and USD 1,500.00 paid. File closed.
+
+A complete renewal file. The system works out the loss ratio, 20.00 percent, which is not above the limit of 70.00 percent. A right reading quotes RNW-6703-L1, which says half of the warehouse is now let to a tyre fitter, and marks it RN-2, a change of occupancy. The claim note repeats what the claims record holds and is not reported. Proposal: survey before terms. A person orders the survey, and the underwriter decides the terms.

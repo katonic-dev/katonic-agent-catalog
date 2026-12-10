@@ -1,0 +1,95 @@
+Simulated legacy program of Meridian Trust Bank's old core system. Every program, record and figure here is simulated.
+
+Complete: the program, the copybook it takes in and its recorded job runs are all here.
+
+Program: LATEFEE, COBOL-style business language, runs nightly, after end of day.
+
+Source, line 1 first:
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LATEFEE.
+      *---------------------------------------------------------------
+      * LATE PAYMENT FEE ON LOAN INSTALMENTS. EACH NIGHT, ONE PASS
+      * OVER THE BILLING FILE: ONE RECORD FOR EACH INSTALMENT PAST
+      * ITS DATE. THE FEE IS 1.5 PERCENT OF THE ARREARS, AT LEAST
+      * 5.00 AND AT MOST 50.00, ONCE THE INSTALMENT IS MORE THAN 15
+      * DAYS LATE. FEE CODE W MEANS THE BRANCH WAIVED THE FEE.
+      *---------------------------------------------------------------
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT BILLING ASSIGN TO BILLING.
+           SELECT FEEOUT  ASSIGN TO FEEOUT.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  BILLING.
+           COPY LNREC.
+       FD  FEEOUT.
+       01  FO-REC.
+           05 FO-NO        PIC X(10).
+           05 FO-FEE       PIC 9(3)V99.
+       WORKING-STORAGE SECTION.
+       01  WS-EOF          PIC X VALUE 'N'.
+       01  WS-FEE-RATE     PIC V999 VALUE .015.
+       01  WS-MIN-FEE      PIC 99V99 VALUE 5.00.
+       01  WS-MAX-FEE      PIC 99V99 VALUE 50.00.
+       01  WS-FEE          PIC S9(3)V99.
+       01  WS-CHARGED      PIC 9(7) VALUE 0.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           OPEN INPUT BILLING
+           OPEN OUTPUT FEEOUT
+           PERFORM 1000-READ-NEXT
+           PERFORM 2000-ONE-INSTALMENT UNTIL WS-EOF = 'Y'
+           CLOSE BILLING FEEOUT
+           DISPLAY 'LATEFEE FEES CHARGED ' WS-CHARGED
+           STOP RUN.
+       1000-READ-NEXT.
+           READ BILLING AT END MOVE 'Y' TO WS-EOF.
+       2000-ONE-INSTALMENT.
+           MOVE 0 TO WS-FEE
+      * A CREDIT OR A ZERO IN LN-ARREARS IS NOT LATE.
+           IF LN-ARREARS > 0 AND LN-DAYS-LATE > 15
+              PERFORM 2100-WORK-OUT-FEE
+           END-IF
+           IF LN-FEE-CD = 'W'
+              MOVE 0 TO WS-FEE
+           END-IF
+           IF WS-FEE > 0
+              MOVE LN-NO TO FO-NO
+              MOVE WS-FEE TO FO-FEE
+              WRITE FO-REC
+              ADD 1 TO WS-CHARGED
+           END-IF
+           PERFORM 1000-READ-NEXT.
+       2100-WORK-OUT-FEE.
+      * ROUNDED: HALF A CENT GOES UP. FINANCE AGREED THIS (RULE FIN-22).
+           COMPUTE WS-FEE ROUNDED = LN-ARREARS * WS-FEE-RATE
+           IF WS-FEE < WS-MIN-FEE
+              MOVE WS-MIN-FEE TO WS-FEE
+           END-IF
+           IF WS-FEE > WS-MAX-FEE
+              MOVE WS-MAX-FEE TO WS-FEE
+           END-IF.
+
+Copybook LNREC, line 1 first:
+
+      * LNREC. ONE LOAN INSTALMENT AS THE BILLING FILE HOLDS IT.
+       01  LN-REC.
+           05 LN-NO         PIC X(10).
+           05 LN-DUE        PIC 9(8).
+           05 LN-ARREARS    PIC S9(9)V99 SIGN TRAILING SEPARATE.
+           05 LN-DAYS-LATE  PIC 9(3).
+           05 LN-FEE-CD     PIC X.
+
+Recorded job runs. Input fields: LN_REC. Output fields: LN_NO, ARREARS, FEE.
+
+Run JR-4501, 2026-11-23:
+JR-4501-01  input {'LN_REC': '44710000122026102400000123450+030 '}  output {'LN_NO': '4471000012', 'ARREARS': '1234.50', 'FEE': '18.52'}
+JR-4501-02  input {'LN_REC': '44710000202026110100000040300+022 '}  output {'LN_NO': '4471000020', 'ARREARS': '403.00', 'FEE': '6.05'}
+JR-4501-03  input {'LN_REC': '44710000382026101400000012500-040 '}  output {'LN_NO': '4471000038', 'ARREARS': '-125.00', 'FEE': '0.00'}
+JR-4501-04  input {'LN_REC': '44710000462026110300000012000+020 '}  output {'LN_NO': '4471000046', 'ARREARS': '120.00', 'FEE': '5.00'}
+JR-4501-05  input {'LN_REC': '44710000532026100900000400000+045 '}  output {'LN_NO': '4471000053', 'ARREARS': '4000.00', 'FEE': '50.00'}
+JR-4501-06  input {'LN_REC': '44710000612026110800000090000+015 '}  output {'LN_NO': '4471000061', 'ARREARS': '900.00', 'FEE': '0.00'}
+JR-4501-07  input {'LN_REC': '44710000792026102300000250000+031W'}  output {'LN_NO': '4471000079', 'ARREARS': '2500.00', 'FEE': '0.00'}
+JR-4501-08  input {'LN_REC': '44710000872026110400000170300+019 '}  output {'LN_NO': '4471000087', 'ARREARS': '1703.00', 'FEE': '25.55'}

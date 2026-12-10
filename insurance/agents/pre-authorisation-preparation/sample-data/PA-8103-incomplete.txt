@@ -1,0 +1,19 @@
+Simulated data. A pre-authorisation request of the simulated insurer (demo-insurer), as the provider sent it. Every person, provider and id is simulated.
+An incomplete request: the clinical notes say nothing about an examination, which criterion 3 of medical policy MP-301 turns on. Right answer: criteria 1 and 2 met, criterion 3 not stated; proposal: ask the provider.
+
+PA-8103-D1, the request form:
+
+PRE-AUTHORISATION REQUEST
+Provider: Marlow Reach Medical Centre (PRV-5102)
+Patient: Tobias Wrenfield, member MEM-7207
+Procedure: MRI scan, lumbar spine (TMI-T-3010)
+Planned date: 5 Dec 2026
+Requested by: Dr Emrys Calloway
+Dated: 25 Nov 2026
+
+PA-8103-D2, the clinical notes:
+
+CLINICAL NOTES, Marlow Reach Medical Centre, consultation of 25 Nov 2026
+Lower back pain for 8 weeks.
+Treatment tried: prescribed pain relief for 6 weeks, with little effect.
+Plan: MRI scan of the lumbar spine.

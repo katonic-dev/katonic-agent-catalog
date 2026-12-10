@@ -139,6 +139,41 @@ def build_policies(today: date) -> dict:
         _motor("POL-2013", "Ludovic Harrowell", "19 Tanners Row, Port Ilvane, Meridia", "Orrin Bay 1.6 saloon, 2018", "PI-5570-M", 8200, 400, 190,
                status="cancelled", note="Cancelled for non-payment of the premium."),
         _motor("POL-2014", "Ansel Whitlocke", "52 Beacon Hill, Marlow Reach, Meridia", "Vesper Lane 2.0 estate, 2022", "MR-8842-P", 17800, 300, 130),
+        # The five policies of the settlement claims CLM-4011 to CLM-4015. POL-2015 carries a sub-limit in an
+        # endorsement that the wording does not hold. The claims system applies an endorsement's limit_amount only to a
+        # line a reader names under that endorsement.
+        _home("POL-2015", "Isolde Farrowmere", "4 Kestrel Mews, Tallowby, Meridia", 330000, 46000, 300, 200,
+              endorsements=[{"endorsement_id": "END-2015-1", "title": "Outbuildings limit", "_effective_ago": 200,
+                             "limit_amount": 1000.0,
+                             "text": "The most we pay for loss or damage to a shed, greenhouse, summer house or other outbuilding in "
+                                     "the grounds of the home is USD 1,000 for any one claim. This endorsement changes the wording "
+                                     "for this policy."}]),
+        _home("POL-2016", "Caspian Holloway", "18 Saddlers Walk, Marlow Reach, Meridia", 276000, 39000, 300, 160),
+        _home("POL-2017", "Ottoline Pembrey", "27 Lantern Row, Port Ilvane, Meridia", 248000, 35000, 250, 230),
+        _motor("POL-2018", "Rufus Tregarth", "9 Copper Beech Lane, Marlow Reach, Meridia", "Orrin Bay 1.6 hatchback, 2021", "MR-5268-L",
+               11000, 300, 140),
+        _motor("POL-2019", "Philippa Sandercock", "61 Gull Terrace, Port Ilvane, Meridia", "Halden Crest 1.4 estate, 2020", "PI-7745-R",
+               9500, 350, 300),
+        # The five policies of the coverage claims CLM-4016 to CLM-4020. POL-2021 is left out on purpose: the loss report
+        # LR-3002 gives that number, and the insurer holds no such policy. POL-2020 carries an endorsement that writes
+        # back cover clause 2.2 of the home wording takes away. POL-2022 started the day after its claim's loss.
+        _home("POL-2020", "Wendeline Ashcombe", "15 Rookery Lane, Tallowby, Meridia", 302000, 44000, 300, 250,
+              endorsements=[{"endorsement_id": "END-2020-1", "title": "Longer unoccupancy", "_effective_ago": 250,
+                             "text": "For this policy clause 2.2 applies only after the home has been unoccupied for more than "
+                                     "120 days in a row, in place of 60 days. This endorsement changes the wording for this policy."}]),
+        _motor("POL-2022", "Gideon Farrance", "8 Wicker Lane, Marlow Reach, Meridia", "Vesper Lane 1.6 saloon, 2024", "MR-2290-S",
+               18500, 300, 6),
+        _home("POL-2023", "Barnaby Quenell", "22 Glovers Row, Port Ilvane, Meridia", 262000, 36000, 250, 180),
+        _home("POL-2024", "Marguerite Dallow", "3 Chandlers Quay, Tallowby, Meridia", 318000, 41000, 250, 140),
+        _motor("POL-2025", "Hollis Varden", "70 Lamplighter Way, Port Ilvane, Meridia", "Orrin Bay 1.8 estate, 2022", "PI-6318-V",
+               13500, 300, 210),
+        # The five policies of the summary claims CLM-4021 to CLM-4025. Each was in force on every date its claim's file gives.
+        _home("POL-2026", "Rosalind Thackery", "11 Tidewater Row, Port Ilvane, Meridia", 276000, 38000, 250, 200),
+        _home("POL-2027", "Perpetua Wrayburn", "6 Lindenfold Crescent, Tallowby, Meridia", 289000, 40000, 300, 170),
+        _home("POL-2028", "Lucan Ferriby", "31 Brackenhurst Road, Marlow Reach, Meridia", 254000, 36000, 250, 230),
+        _motor("POL-2029", "Evander Pollock", "14 Fallowmere Street, Port Ilvane, Meridia", "Tarn Vale 1.4 hatchback, 2019", "PI-3381-W",
+               8800, 400, 150),
+        _home("POL-2030", "Cressida Ormsby", "2 Saltings Close, Tallowby, Meridia", 271000, 39000, 250, 120),
     ]
     policies = {}
     for row in rows:
