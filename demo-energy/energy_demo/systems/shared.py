@@ -8,7 +8,8 @@ system serves:
                       with a standing in the words of the marks, a sentence, a source and the facts, and the proposal the
                       rules give
   list_<check>s       the drafts saved on the record, oldest first
-  save_<check>        save a draft: rows, proposal, summary, author. A draft changes nothing else
+  save_<check>        save a draft: rows, proposal, summary, author, and for a model-led agent the reader's findings
+                      where the check takes them. A draft changes nothing else
 
 The system works out every figure, date and standing. Nothing here authorises, approves, files or pays anything.
 """
@@ -114,6 +115,7 @@ class Check:
     rules_words: str          # the rules, for example "the control of work rules CW-1 to CW-6"
     not_found_words: str = ""  # the 404 sentence's own words, when "No <kind> with id X" does not fit
     answer_words: str = ""    # where a model's answer is measured: the case read takes it as "answer", described so
+    finding_marks: tuple = ()  # a check whose draft also keeps a reader's findings: the marks a finding may carry
 
     @property
     def drafts_field(self) -> str:
@@ -171,6 +173,24 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         source=(str, Field("-", description="The record the fact comes from, by id. A hyphen when none.")),
         mark=(mark, Field(..., description="One of: " + ", ".join(check.marks) + ".")),
     )
+    extra = {}
+    if check.finding_marks:  # a model-led agent's reader writes findings beside the rows; a save without them is as before
+        finding_mark = Literal[check.finding_marks]  # type: ignore[valid-type]
+
+        def finding_mark_validator(cls, value):
+            return clean(value, check.finding_marks)
+
+        Finding = create_model(
+            f"{check.op.title().replace('_', '')}Finding", __base__=ForgivingModel,
+            __validators__={"m": field_validator("mark", mode="before")(classmethod(finding_mark_validator))},
+            record=(str, Field(..., min_length=1, description="The id of the record the finding rests on.")),
+            quote=(str, Field(..., min_length=1, description="The words of that record the finding rests on, copied exactly.")),
+            mark=(finding_mark, Field(..., description="One of: " + ", ".join(check.finding_marks) + ".")),
+            finding=(str, Field(..., min_length=1, description="The reader's sentence on what the words show.")),
+        )
+        extra["findings"] = (list[Finding] | None, Field(None, description=(
+            "Optional: the reader's findings, each with the record it rests on, the words quoted, a mark ("
+            + ", ".join(check.finding_marks) + ") and the reader's sentence. Left out, the draft is stored as before.")))
     Body = create_model(
         f"{check.op.title().replace('_', '')}Body", __base__=ForgivingModel,
         __validators__={"p": field_validator("proposal", mode="before")(classmethod(proposal_validator))},
@@ -178,6 +198,7 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
         proposal=(proposal, Field(..., description="One of: " + "; ".join(choices) + ". Without the word Proposal in front.")),
         summary=(str, Field("", description="The lines of the summary. May be left empty.")),
         drafted_by=(str, Field("agent", description="Who wrote the draft. Free text.")),
+        **extra,
     )
 
     def one(ident: str, answer: str | None = None) -> dict:
@@ -191,8 +212,11 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
 
     def save(ident: str, body) -> dict:
         r = record_or_404(ident)
-        v = store.add_draft(r, check.drafts_field, {check.id_param: r["id"], "rows": [x.model_dump() for x in body.rows],
-                                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        payload = {check.id_param: r["id"], "rows": [x.model_dump() for x in body.rows], "proposal": body.proposal,
+                   "summary": body.summary}
+        if getattr(body, "findings", None) is not None:
+            payload["findings"] = [x.model_dump() for x in body.findings]
+        v = store.add_draft(r, check.drafts_field, payload, body.drafted_by)
         return {"applied": True, "kind": "draft", check.id_param: r["id"], "draft": v,
                 "message": f"Version {v['version']} of the {check.name} is saved on {r['id']} as a draft. {check.unchanged}"}
 
@@ -217,7 +241,9 @@ def register_check(app, store, check: Check, today: Callable[[], str]) -> None:
     reg(app, "post", check.path + "/drafts", f"save_{check.op}", f"Save a {check.name} for {check.who} (draft)",
         f"Save the {check.name} of one {check.kind}: one row for each measure, each with the check, what the records show, the "
         f"rule, the source and a mark ({', '.join(check.marks)}), then the proposal ({'; '.join(choices)}) and an optional "
-        f"summary. This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. "
+        f"summary" + (", and optional findings of a reader, each with the record, the words quoted, a mark ("
+                      f"{', '.join(check.finding_marks)}) and a sentence" if check.finding_marks else "") +
+        f". This is a draft: stored with who wrote it, a time and a version number, earlier versions kept. "
         f"{check.unchanged} Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or "
         f"no row is sent. An id the system does not hold answers 404 and nothing is saved.")(
         endpoint(save, check.id_param, id_p, Body))
