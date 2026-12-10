@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-586 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+587 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 34 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 35 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-34 agents and 435 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+35 agents and 450 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -175,6 +175,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Policy and Rulings Assistant](../government/agents/policy-and-rulings-assistant/README.md) | Citizen services | Answers a caseworker's question on what the rules say on a point, from the legislation of Meridia, the by-laws of the city, the authority's policies and the past rulings of the ombudsman, the appeal tribunal and the court. | Conversational, answering |
 | [Service and Policy Q&A](../government/agents/service-and-policy-qa/README.md) | Citizen services | Answers a resident signed in to the authority's portal about the city's services, fees and procedures, from the service guide's forty numbered sections only, with the section after every statement; says where the resident's own requests stand, quoting the team's updates, with the due date and the working days the case system gives; and writes a new request in the resident's words as a draft for the contact team, asking first for any detail the service needs. | Conversational, answering |
 | [Social Housing Application Check](../government/agents/social-housing-application-check/README.md) | Citizen services | Reads an application to join the social housing register in its own words, the form's free-text answers, the identity document, the tenancy agreement or bill, payslips or benefit letters, a notice to quit, a medical letter and an employer's or landlord's letter, and checks it against the rules HR-1 to HR-6, one row for each rule with the finding and the records and words it rests on. | Workflow, acting |
+| [Visit and Case Note Draft](../government/agents/visit-and-case-note-draft/README.md) | Citizen services | Reads the transcript of a home visit or an interview an officer recorded and drafts the case note and the list of actions for the officer to correct and sign. | Workflow, event-triggered |
 | [Committee Minutes Draft](../government/agents/committee-minutes-draft/README.md) | Council and democracy | Reads a committee meeting already held, the officer's notes of the discussion and the resolutions the committee clerk recorded, and drafts the minutes in the council's order. | Workflow, acting |
 | [Council Meeting Paper Preparation](../government/agents/council-meeting-paper-preparation/README.md) | Council and democracy | Reads the working papers of one agenda item in their own words, the officer's briefing note, the consultation's result, the finance and legal comments and the equality screening, with the council's report template and the committee's earlier decisions as minuted, and drafts the committee paper section by section. | Workflow, acting |
 | [Councillor Interest Agenda Check](../government/agents/councillor-interest-agenda-check/README.md) | Council and democracy | Reads the agenda of a meeting to come against the register of members' interests, and lists each possible interest item by item for the monitoring officer, with the members who have no register entry. | Workflow, acting |

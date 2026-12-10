@@ -111,6 +111,14 @@ Where a public standard has words for the records, the systems use them: Open311
 - The right answers of the six files are kept with the seed (`seed_cases_review.right_answers`) and served by no operation.
 - Arrival: `review-file-ready` (RVF-9470 onwards, three rotating templates).
 
+### Cases: visits
+
+- `get_visit` gives a visit's cover and every turn of its transcript, timed and speaker-labelled, as the recorder heard it; `get_visit_turn` gives one turn. `get_case_note_standard` gives the case note standard CNS-1 to CNS-11 with the service level of each kind of action, and `list_case_notes` the notes signed on a case before. None of them drafts or marks anything.
+- `work_out_visit_note_figures` takes the dates a reader found, each with its turn and the words as spoken, the people named, the amounts and every turn cited, and gives each date read against the day of the visit, the working days after it and the service level of its action, each person and amount as the case record holds them or not, the turns no part cites, and every id not held. It reads only.
+- The save is a draft; it refuses a turn the visit does not hold and a quote that is not in the turn the row cites. Nothing is filed.
+- The right answers of the eleven visits are kept with the seed (`seed_cases_visits.right_answers`) and served by no operation.
+- Arrival: `visit-transcript` (VIS-7370 onwards, three rotating templates).
+
 ### Benefits
 
 - `get_assistance_assessment` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_assistance_application` gives the application as received.
@@ -252,6 +260,7 @@ These routes need the key.
 - `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/visit-transcript` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "visit-transcript", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Marking a run
