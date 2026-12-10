@@ -1,0 +1,98 @@
+# Claims Leakage Review, Code step 2: hold the closed claim, the calculation and the papers to the claim asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+STANDARDS = ("LS-1", "LS-2", "LS-3", "LS-4", "LS-5", "LS-6")
+RESULTS = ("met", "not_met", "cannot_tell")
+WITHIN = "paid_within_the_standards"
+OUTSIDE = "paid_outside_the_standards"
+CANNOT_TELL = "cannot_tell_needs_a_person"
+NOTHING = "Nothing was reviewed or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _calc_faults(claim, c):
+    """A calculation of the system held to the payment file that was read, and to itself. Each fault in a few words."""
+    file = claim["payment_file"]
+    faults = []
+    allowed = {row["line_id"]: row["amount_allowed"] for row in (file.get("settlement_record") or {}).get("lines_allowed", [])}
+    on_file = [(line["line_id"], inv["invoice_number"], line["amount"], allowed.get(line["line_id"], line["amount"]))
+               for inv in file.get("invoices", []) for line in inv.get("lines", [])]
+    lines = c.get("lines") if isinstance(c.get("lines"), list) else []
+    if [(x.get("line_id"), x.get("invoice_number"), x.get("amount_invoiced"), x.get("amount_allowed_on_the_file")) for x in lines] != on_file:
+        faults.append("its invoice lines are not the lines of the payment file, with the amounts invoiced and allowed")
+    if not all(_number(x.get("amount_under_the_standards")) and _number(x.get("allowed_over_the_limit")) and x.get("limit_sentence") for x in lines):
+        faults.append("a line has no amount under the standards, no amount over the limit or no sentence on the limit")
+    deductible = c.get("deductible") if isinstance(c.get("deductible"), dict) else {}
+    if not _number(c.get("amount_paid")) or c.get("amount_paid") != file.get("total_paid"):
+        faults.append("the amount paid is not the total paid of the payment file")
+    if not _number(deductible.get("due")) or deductible.get("taken") != (file.get("settlement_record") or {}).get("deductible_taken"):
+        faults.append("the deductible taken is not the one of the settlement record")
+    payments = {p["payment_id"] for p in file.get("payments", [])}
+    if any(not {x.get("payment_id"), x.get("repeats_payment_id")} <= payments for x in c.get("payments_that_repeat_an_invoice") or []):
+        faults.append("it names a payment that is not on the payment file")
+    rows = c.get("standards") if isinstance(c.get("standards"), list) else []
+    if [row.get("standard_id") for row in rows] != list(STANDARDS) or any(row.get("result") not in RESULTS or not row.get("measured")
+                                                                         or not row.get("title") for row in rows):
+        faults.append("its rows of standards are not %s, each once, with a title, a result and a sentence" % ", ".join(STANDARDS))
+    not_met = [row.get("standard_id") for row in rows if row.get("result") == "not_met"]
+    cannot = [row.get("standard_id") for row in rows if row.get("result") == "cannot_tell"]
+    outcome = CANNOT_TELL if cannot else OUTSIDE if not_met else WITHIN
+    if c.get("standards_not_met") != not_met or c.get("standards_that_cannot_be_told") != cannot or c.get("outcome") != outcome or not c.get("outcome_sentence"):
+        faults.append("its outcome and its lists of standards do not follow from its own results")
+    worked_out = _number(c.get("should_have_been_paid")) and _number(c.get("difference"))
+    if outcome == CANNOT_TELL and (worked_out or not c.get("what_is_missing")):
+        faults.append("it cannot tell and still gives an amount that should have been paid, or does not say what is missing")
+    if outcome != CANNOT_TELL and not worked_out:
+        faults.append("it gives no amount that should have been paid and no difference")
+    return faults
+
+
+def checked_reads(claim, calculation, documents, asked_for=""):
+    """The three reads as Python values, held to each other, or a stop: the closed claim asked for with its payment file,
+    the system's calculation on that claim as marked, and the papers on its file, each once with its text and one paper
+    for each invoice. A read that does not fit stops the run: a second reading cannot mend it."""
+    claim, calculation, documents = _loaded(claim), _loaded(calculation), _loaded(documents)
+    if not isinstance(claim, dict) or not claim.get("claim_id") or not isinstance(claim.get("payment_file"), dict):
+        if asked_for:
+            raise SystemExit("The investigations system holds no closed claim with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The closed claim was not read with its payment file. %s" % NOTHING)
+    claim_id = claim["claim_id"]
+    if asked_for and claim_id != asked_for:
+        raise SystemExit("The message names %s and the closed claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    c = calculation if isinstance(calculation, dict) else {}
+    if c.get("claim_id") != claim_id:
+        raise SystemExit("The calculation that was read is for %s and the closed claim is %s. %s" % (c.get("claim_id"), claim_id, NOTHING))
+    faults = _calc_faults(claim, c)
+    if faults:
+        raise SystemExit("The calculation for %s was not accepted: %s. %s" % (claim_id, "; ".join(faults), NOTHING))
+    items = documents.get("items") if isinstance(documents, dict) else None
+    ids = [x.get("document_id") for x in items if isinstance(x, dict)] if isinstance(items, list) else []
+    numbers = sorted(inv["invoice_number"] for inv in claim["payment_file"].get("invoices", []))
+    if not isinstance(items, list) or documents.get("claim_id") != claim_id or len(ids) != len(items) or len(ids) != len(set(ids)) \
+            or [i for i in ids if not str(i).startswith(claim_id + "-D")] or [x for x in items if not x.get("text")] \
+            or sorted(x.get("invoice_number") for x in items if x.get("kind") == "invoice") != numbers:
+        raise SystemExit("The papers that were read are not those of %s, each once with its text and one for each invoice. %s" % (claim_id, NOTHING))
+    return claim, calculation, {x["document_id"]: x for x in items}
+
+
+def read_summary(claim, calculation, documents, asked_for=""):
+    """What the step that checks the reads hands on: the closed claim and the papers on its file."""
+    claim, _, docs = checked_reads(claim, calculation, documents, asked_for)
+    return {"claim_id": claim["claim_id"], "documents": list(docs)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = {{n_get_closed_claim_payment_file}}
+calculation = {{n_calculate_what_should_have_been_paid}}
+documents = {{n_get_closed_claim_documents}}
+print(json.dumps(read_summary(claim, calculation, documents, "$n_find_the_claim.result")), end="")
