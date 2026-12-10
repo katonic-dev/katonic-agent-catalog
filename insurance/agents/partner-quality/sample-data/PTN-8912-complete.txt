@@ -1,0 +1,43 @@
+Simulated partner month for the supplier manager. The insurer, the partner, the issuers and every figure here are simulated.
+The insurer's date is 26 Nov 2026. Its documents agree with the record and with each other.
+
+Partner: PTN-8912, Kestrel Bay Travel Claims Services, claims administrator (handles claims for the insurer)
+What it does: Handles travel claims for the insurer.
+Period: 1 Oct 2026 to 31 Oct 2026
+
+The contract
+SL-1: The average time from a complete claim to its settlement in a month is not more than 5.0 days. An average exactly on the limit meets the service level.
+SL-2: Complaints about the partner in a month are not more than 2.00 percent of the jobs of that month. A rate exactly on the limit meets the service level.
+SL-4: The partner sends its monthly report within 10 days after the last day of the month. A report on the last of those days is on time.
+SL-5: Every credential the contract names is valid on every day of the contract. A credential is valid up to and including its expiry date and has expired from the day after. A credential that expires within 30 days is a warning for the supplier manager, not a miss.
+
+The figures as reported
+Jobs: 420
+Average turnaround: 3.9 days
+Complaints: 5
+Monthly report received: 5 Nov 2026
+
+The credentials
+PTN-8912-C1: licence (Claims administrator's licence), issued by Meridia Trades Register (simulated), expires 31 Oct 2027
+PTN-8912-C2: insurance certificate (Professional indemnity insurance), issued by Stonebeck Assurance (simulated), expires 31 Jul 2027
+
+Document PTN-8912-D1, Monthly report for 1 Oct 2026 to 31 Oct 2026, dated 5 Nov 2026
+Kestrel Bay Travel Claims Services. Monthly report to the insurer for 1 Oct 2026 to 31 Oct 2026. Simulated.
+Claims settled: 420.
+Average time from a complete claim to its settlement: 3.9 days.
+Complaints received: 5. Each one is in the complaint log sent with this report.
+Sent on 5 Nov 2026.
+
+Document PTN-8912-D2, Complaint log for 1 Oct 2026 to 31 Oct 2026, dated 5 Nov 2026
+Kestrel Bay Travel Claims Services. Complaint log for 1 Oct 2026 to 31 Oct 2026. Simulated.
+1. Received 3 Oct 2026. Claim KBT-61207. The customer says the claim form asked again for a receipt that was already sent. The receipt was found on the file.
+2. Received 11 Oct 2026. Claim KBT-61355. The customer asked why the excess was taken from the amount paid. The excess of the policy was explained.
+3. Received 16 Oct 2026. Claim KBT-61420. The customer says a promised call back was made a day late.
+4. Received 24 Oct 2026. Claim KBT-61588. The customer says the letter of settlement went to an old address. It was sent again to the new one.
+5. Received 29 Oct 2026. Claim KBT-61631. The customer asked how a hotel bill in another currency was converted. The rate used was explained.
+
+Document PTN-8912-D3, Claims administrator's licence, dated 20 Oct 2025
+Meridia Trades Register (simulated). Claims administrator's licence. Holder: Kestrel Bay Travel Claims Services. Licence number MTR-CA-30558. Valid from 1 Nov 2025 to 31 Oct 2027.
+
+Document PTN-8912-D4, Certificate of insurance, dated 27 Jul 2026
+Stonebeck Assurance (simulated). Certificate of insurance. Insured: Kestrel Bay Travel Claims Services. Cover: professional indemnity for claims handling, up to USD 1,000,000.00 for any one claim. Period of insurance: 1 Aug 2026 to 31 Jul 2027.
