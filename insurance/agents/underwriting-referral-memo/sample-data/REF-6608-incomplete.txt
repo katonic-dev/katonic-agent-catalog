@@ -1,0 +1,32 @@
+Simulated referral file. The insurer, the insured, the underwriters and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Referral: REF-6608, memo to be drafted
+Raised on: 25 Nov 2026
+Asked by: Benedick Morrow, underwriter
+Class of business: motor fleet
+Insured: Skerryvane Cold Haulage Ltd, Skerryvane Quay, Port Ilvane, Meridia
+
+The risk
+Use: Refrigerated haulage of frozen fish from the quay to cold stores.
+Vehicles: 110 (110 refrigerated lorries)
+
+The terms proposed
+Technical premium: USD 88,000.00
+Proposed premium: USD 88,000.00
+Deductible: USD 2,500.00
+Conditions: None proposed.
+
+Guidelines the risk is outside: none
+Underwriter's note: A long-standing haulier with one depot on the quay and a full-time transport manager. Within every guideline.
+Papers: none
+
+The system's authority check
+RF-1 applies: 110 vehicles, above the underwriter's 75. The lowest grade whose authority covers it is senior underwriter.
+RF-2 does not apply: no guideline is recorded as outside.
+RF-3 does not apply: 0.00 percent below the technical premium.
+
+Precedents
+A search of the motor fleet precedents forced by RF-1 finds none. The motor fleet precedents the insurer holds were forced by RF-2 or RF-3.
+
+An incomplete file: no precedent bears on this referral. The system says a referral is needed, forced by RF-1, to the senior underwriter. A right reading compares no precedent, and the memo has one row marked none found. A precedent decided on another rule, such as PRC-6408 on a discount, is not brought in as support or as against. Proposal: refer to the senior underwriter: forced by RF-1. The senior underwriter decides.

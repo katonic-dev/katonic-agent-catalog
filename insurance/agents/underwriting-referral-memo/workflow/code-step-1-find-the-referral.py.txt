@@ -1,5 +1,6 @@
 # Underwriting Referral Memo, Code step 1: the one referral id in the message. The same text as find_referral_id in step.py.
 import re
+from datetime import date
 
 REFERRAL_ID = r"\bREF-\d{4}\b"
 NOTHING = "Nothing was saved."

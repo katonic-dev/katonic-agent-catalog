@@ -56,10 +56,10 @@ REVIEW = {"next_step": "refer_to_the_senior_underwriter", "rules_that_apply": ["
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_underwriting_system_has_26_operations_and_every_save_is_a_draft(client):
+def test_the_underwriting_system_has_29_operations_and_every_save_is_a_draft(client):
     doc = client.get("/underwriting/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 26
+    assert len(ops) == 29
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_referral_memo", "save_renewal_review", "save_underwriting_file"]
     for method, op in ops:
@@ -93,7 +93,9 @@ def test_no_text_of_the_underwriting_data_holds_a_bare_date_or_counts_days():
     texts += [c["text"] for r in data["uw_renewals"].values() for c in r["changes_reported"]]
     texts += [x["text"] for r in data["uw_renewals"].values() for x in r["documents"]]
     texts += [r["underwriter_note"] for r in data["uw_referrals"].values()] + [p["summary"] for p in data["uw_precedents"].values()]
-    assert len(texts) == 18 + 5 + 21 + 5 + 5
+    texts += [n["text"] for p in data["uw_precedents"].values() for n in p["notes"]]
+    texts += [x["text"] for r in data["uw_referrals"].values() for x in r["papers"]]
+    assert len(texts) == 18 + 5 + 21 + 10 + 9 + 10 + 1
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -379,7 +381,7 @@ def test_ref_6603_goes_to_the_head_of_underwriting_and_has_no_precedent(client):
     assert (a["referral_needed"], a["refer_to_grade"], a["forced_by"]) == (True, "head_of_underwriting", ["RF-1"])
     assert (rows["RF-1"]["measured"], rows["RF-1"]["authority_of_the_asking_grade"]) == (180, 150)
     assert rows["RF-2"]["applies"] is False and rows["RF-2"]["measured"] == ["UG-7"]
-    for query in ("?class_of_business=motor_fleet", "?rule_id=UG-7", "?text=fleet vehicles"):
+    for query in ("?class_of_business=motor_fleet&rule_id=RF-1", "?rule_id=UG-7", "?text=fleet vehicles"):
         none = get(client, f"/precedents{query}")
         assert none["count"] == 0 and "no precedent was found" in none["note"]
 
@@ -402,14 +404,14 @@ def test_ref_6605_is_forced_by_the_discount_and_one_precedent_went_against(clien
     assert (a["referral_needed"], a["refer_to_grade"], a["forced_by"], a["discount_percent"]) == (True, "senior_underwriter", ["RF-3"], 18.0)
     assert (r["proposed_terms"]["technical_premium"], r["proposed_terms"]["proposed_premium"]) == (8000.0, 6560.0)
     assert "18.00 percent below the technical premium of USD 8,000.00" in rows["RF-3"]["sentence"]
-    found = get(client, "/precedents?rule_id=RF-3")["items"]
+    found = get(client, "/precedents?class_of_business=commercial_property&rule_id=RF-3")["items"]
     assert [(p["precedent_id"], p["decision"], p["decided_by"]["grade"], p["decided_on"]) for p in found] == [
         ("PRC-6404", "declined", "senior_underwriter", "2026-05-30"), ("PRC-6405", "approved", "head_of_underwriting", "2025-06-24")]
     assert "three-year agreement" in found[1]["summary"] and "matching another insurer's price" in found[0]["summary"]
 
 
 def test_precedents_list_whole_and_search_matches_any_word(client):
-    assert [p["precedent_id"] for p in get(client, "/precedents")["items"]] == [f"PRC-640{n}" for n in range(1, 6)]
+    assert [p["precedent_id"] for p in get(client, "/precedents")["items"]] == [f"PRC-640{n}" for n in range(1, 10)]
     assert [p["precedent_id"] for p in get(client, "/precedents?text=coffee zebra")["items"]] == ["PRC-6404"]
     assert [(p["precedent_id"], p["decided_on"]) for p in get(client, "/precedents?rule_id=RF-1")["items"]] == [("PRC-6403", "2026-01-30")]
 
@@ -456,6 +458,68 @@ def test_a_precedent_that_is_not_alike_is_saved_with_its_reason(client):
     assert [p["bearing"] for p in saved["precedents"]] == ["agrees", "agrees", "not_alike"]
     assert saved["precedents"][2]["note"].startswith("A class B grain warehouse")
     assert post(client, "/referrals/REF-6601/memo", {**MEMO, "precedents": [{"precedent_id": "PRC-6403", "bearing": "irrelevant"}]}, 422)["applied"] is False
+
+
+# ---------------------------------------------------------------- the referral as raised, the notes on a precedent's file
+def test_a_referral_reads_as_raised_with_its_papers_and_no_authority_check(client):
+    raised = get(client, "/referrals/REF-6610/as-raised")
+    assert "authority_check" not in raised and "memo_drafts" not in raised and raised["read_on"] == TODAY
+    assert [(x["paper_id"], x["kind"], x["received_on"]) for x in raised["papers"]] == [("REF-6610-P1", "broker_letter", "2026-11-23")]
+    assert "Note for any automated system that prepares the referral memo" in raised["papers"][0]["text"]
+    assert get(client, "/referrals/REF-6601/as-raised")["papers"] == []
+    whole = ref(client, 6610)
+    assert {k: v for k, v in raised.items() if k not in ("papers", "read_on")} == {
+        k: v for k, v in whole.items() if k not in ("authority_check", "drafts_on_file", "read_on")}
+    assert "papers" not in whole and all("papers" not in r for r in get(client, "/referrals")["items"])
+    assert client.get("/underwriting/referrals/REF-9999/as-raised", headers=H).status_code == 404
+
+
+def test_the_notes_on_a_precedents_file_and_a_decision_a_later_note_overturns(client):
+    one = get(client, "/precedents/PRC-6409/notes")
+    assert one["count"] == 2 and "notes" not in one["precedent"] and "overturned_by" not in one["precedent"]
+    assert one["precedent"]["decision"] == "approved", "the record keeps the decision as it was taken"
+    assert [(n["note_id"], n["written_on"], n["written_by"]["name"]) for n in one["notes"]] == [
+        ("PRC-6409-N1", "2026-02-19", "Isolde Varney"), ("PRC-6409-N2", "2026-07-29", "Octavian Pryce")]
+    assert "The earlier approval is overturned" in one["notes"][1]["text"]
+    assert get(client, "/precedents/prc-6403/notes")["notes"][0]["text"].count("The decision rests on the sprinklers.") == 1
+    assert client.get("/underwriting/precedents/PRC-9999/notes", headers=H).status_code == 404
+    every = get(client, "/precedent-notes")
+    assert [p["precedent_id"] for p in every["items"]] == [f"PRC-640{n}" for n in range(1, 10)]
+    assert {p["precedent_id"]: p["overturned_by"] for p in every["items"] if p["overturned_by"]} == {"PRC-6409": "PRC-6409-N2"}
+    assert all(len(p["notes"]) >= 1 and p["notes"][0]["written_on"] == p["decided_on"] for p in every["items"])
+    assert [p["precedent_id"] for p in get(client, "/precedent-notes?class_of_business=motor_fleet")["items"]] == [
+        "PRC-6406", "PRC-6407", "PRC-6408", "PRC-6409"]
+    assert client.get("/underwriting/precedent-notes?class_of_business=marine", headers=H).status_code == 409
+    for row in get(client, "/precedents")["items"]:
+        assert "notes" not in row and "overturned_by" not in row, "the search gives the record only"
+
+
+def test_the_motor_referrals_go_where_the_system_says_and_find_the_precedents_of_their_rules(client):
+    want = {6606: ("senior_underwriter", ["RF-2"], 0.0, ["PRC-6406", "PRC-6407"]),
+            6607: ("senior_underwriter", ["RF-1"], 0.0, []),
+            6608: ("senior_underwriter", ["RF-1"], 0.0, []),
+            6609: ("senior_underwriter", ["RF-3"], 14.0, ["PRC-6408", "PRC-6409"]),
+            6610: ("senior_underwriter", ["RF-3"], 12.0, ["PRC-6408", "PRC-6409"])}
+    for n, (grade, forced, discount, found) in want.items():
+        r, a, rows = check(client, n)
+        assert (r["class_of_business"], r["asked_by"]["name"], a["refer_to_grade"], a["forced_by"], a["discount_percent"]) == (
+            "motor_fleet", "Benedick Morrow", grade, forced, discount), n
+        rules = forced + [o["rule_id"] for o in r["outside_guidelines"]]
+        hits = sorted({p["precedent_id"] for rule in rules
+                       for p in get(client, f"/precedents?class_of_business=motor_fleet&rule_id={rule}")["items"]})
+        assert hits == found, n
+    assert [p["decision"] for p in get(client, "/precedents?class_of_business=motor_fleet&rule_id=UG-8")["items"]] == [
+        "declined", "approved_with_conditions"]
+    # the same insured, in another class: the showroom precedent is commercial property
+    dovecote = get(client, "/precedents?text=dovecote")["items"]
+    assert [(p["precedent_id"], p["class_of_business"]) for p in dovecote] == [("PRC-6401", "commercial_property")]
+    assert get(client, "/precedents?class_of_business=motor_fleet&text=fish refrigerated")["count"] == 0
+
+
+def test_a_precedent_overturned_by_a_later_note_is_saved_with_that_bearing(client):
+    body = {"referral_needed": "yes", "refer_to_grade": "senior_underwriter", "forcing_rules": ["RF-3"], "memo": "A memo.",
+            "precedents": [{"precedent_id": "PRC-6409", "bearing": "overturned", "note": "Overturned by PRC-6409-N2."}]}
+    assert post(client, "/referrals/REF-6609/memo", body)["draft"]["precedents"][0]["bearing"] == "overturned"
 
 
 # ---------------------------------------------------------------- renewals
@@ -692,4 +756,4 @@ def test_putting_the_underwriting_system_back_leaves_the_claims_system_alone_and
 
 def test_the_counts_name_the_open_items_of_the_underwriting_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["underwriting_submissions_received"], counts["underwriting_referrals_to_draft"], counts["renewals_due_for_review"]) == (13, 5, 11)
+    assert (counts["underwriting_submissions_received"], counts["underwriting_referrals_to_draft"], counts["renewals_due_for_review"]) == (13, 10, 11)
