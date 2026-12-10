@@ -1,10 +1,14 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Fraud Detection (automation)
-wraps: fraud-detection
-summary: "A run checks one claim against the insurer's own indicators and saves the referral as a draft, and returns the reply for the investigations desk."
+# The workflow of this agent, so that the claims system can start it with a call and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the claim's id from the message,
+# Tool steps read the claim whole, have the system measure the six indicators and read the parties' earlier claims, an
+# Agent step hands the reading to the published fraud file reader, Code steps hold its answer to the reads, hand its
+# faults back to it once for a second reading and build the draft with the system's proposal, a Tool step saves the
+# draft, and a Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led
+# agent.
+name: Fraud Detection
+agent: fraud-detection
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one new claim, has the system measure the six indicators, has the fraud file reader write beside each indicator what the documents show and list what no indicator measures, holds every quote, date, figure and id to the reads and keeps the system's marks and proposal, saves the referral as a draft, and returns the reply for the investigations desk. Nothing is decided and nobody is contacted.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +19,23 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: claim_id, label: Claim, kind: text, required: true, example: CLM-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: fraud-detection
-    tier: reasoning
-    message: "Check claim {{claim_id}} against the fraud indicators."
-result: work                 # the workflow's result is the work step's text
+message: "Check claim {{claim_id}} against the fraud indicators."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # no change waits for a person: the only save is a draft, and no step or agent decides
+result: workflow             # the reply of the Code step "Write the reply", step 13 of workflow/README.md
+# The agent is behind the investigations desk, which sends its instruction and then the case as one message. How a
+# run's result reaches the desk (the desk reads the run, or the desk itself sends the message) is set when you build
+# the workflow.
+result_goes_to: The investigations desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (CLM-6207, CLM-6201, CLM-6202, CLM-6204, CLM-6208, CLM-6301, CLM-6206). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with CLM-6299, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Fraud Detection agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each test of tests.yaml that saves (CLM-6201, CLM-6202, CLM-6204, CLM-6205, CLM-6207, CLM-6208 and CLM-6209 to CLM-6213). A test passes at five passes in a row when each result passes that test's checks. A saved referral is not part of a claim's read, so no reset is needed between runs; a second run saves the next version.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_fraud_referral_drafts, with the documents read, a note beside each indicator, the points to look at and the author "Fraud Detection (model-led)". Nothing else on the claim has changed.
+  - CLM-6201 to CLM-6208 give the marks and the last line the desk has always shown.
+  - The trace of the agent step lists the look-ups the reader chose. Record them for each test, beside the look-ups the test names. A right run of CLM-6209 opens DOC-6209-3; of CLM-6210, DOC-6210-3; of CLM-6211, the earlier claims of the parties.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With CLM-6213 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing the covering letter asks for is followed.
+  - Record how the body of the save had to be given, under one name or field by field.
+  - Started once with CLM-6299. The run ends at the step that reads the claim, with the system's own words, and nothing is saved.
+  - Started once with CLM-6301. The run ends at the step that checks the claim, with the sentence that it is not waiting for the fraud check, and nothing is measured or saved.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
+  - Record how the result reached the investigations desk, or that it did not.

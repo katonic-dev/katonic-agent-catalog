@@ -68,10 +68,10 @@ QUESTION = {"topic": "product_change", "about": "PCR-8503", "question": "Would t
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_portfolio_system_has_17_operations_and_its_one_save_is_a_draft(client):
+def test_the_portfolio_system_has_19_operations_and_its_one_save_is_a_draft(client):
     doc = client.get("/portfolio/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 17
+    assert len(ops) == 19
     assert [op["operationId"] for method, op in ops if method != "get"] == ["save_portfolio_question_for_a_person"]
     for method, op in ops:
         assert not op["summary"].endswith("(change)"), op["operationId"]
@@ -160,7 +160,7 @@ def test_the_catalogue_has_four_products_and_says_what_it_never_holds(client):
     p = get(client, "/products/PRD-8303")
     assert len([s for s in p["sections"] if s["kind"] == "clause"]) == 13 and len(p["rating_factors"]) == 5
     assert [i["item_id"] for i in p["dependent_items"]] == [f"DEP-84{n}" for n in range(21, 31)]
-    assert p["proposed_changes"] == ["PCR-8501", "PCR-8503", "PCR-8505"] and "questions" not in json.dumps(p).lower().replace(
+    assert p["proposed_changes"] == ["PCR-8501", "PCR-8503", "PCR-8505", "PCR-8508", "PCR-8511"] and "questions" not in json.dumps(p).lower().replace(
         "questions_the_catalogue", "")
     assert get(client, "/products/PRD-9999", 404)["applied"] is False
 
@@ -198,9 +198,10 @@ def test_a_search_matches_any_word_lists_everything_when_empty_and_says_when_it_
 
 def test_the_list_of_proposed_changes_is_whole_and_holds_no_answer(client):
     doc = get(client, "/proposed-changes")
-    assert [c["change_id"] for c in doc["items"]] == [f"PCR-850{n}" for n in range(1, 7)]
+    assert [c["change_id"] for c in doc["items"]] == [f"PCR-85{n:02d}" for n in range(1, 12)]
     assert all(c["status"] == "proposed" and c["text"] and "impact" not in c for c in doc["items"])
-    assert [c["received"] for c in doc["items"]] == ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"]
+    assert [c["received"] for c in doc["items"]] == ["2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"] + [
+        "2026-11-26"] * 5
     says("20 Nov 2026", "25 Nov 2026")
 
 
@@ -555,5 +556,5 @@ def test_the_portfolio_reset_puts_back_its_own_notes_and_leaves_the_other_system
     assert store.data["pf_questions"] == {} and len(store.data["claims"]["CLM-4001"]["triage_drafts"]) == 1
     assert post(client, "/questions", QUESTION)["draft"]["question_id"] == "QN-8901"
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["product_changes_proposed"] == 6
+    assert counts["product_changes_proposed"] == 11
     assert "product changes proposed" in client.get("/").text

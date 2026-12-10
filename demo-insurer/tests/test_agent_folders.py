@@ -24,7 +24,7 @@ if not AGENTS.is_dir():
     pytest.skip("the agent folders are not next to this copy of the insurer", allow_module_level=True)
 
 # Searches that are sent as a POST because the question goes in the body. They write nothing.
-POST_READS = {"calculate_settlement", "work_out_leakage"}
+POST_READS = {"calculate_settlement", "work_out_leakage", "work_out_recovery_with_events"}
 
 AGENT_FILES = sorted(AGENTS.glob("*/agent.yaml"))
 TEST_FILES = sorted(AGENTS.glob("*/tests.yaml"))

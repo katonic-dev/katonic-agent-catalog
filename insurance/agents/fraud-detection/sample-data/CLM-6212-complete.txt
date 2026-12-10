@@ -1,0 +1,34 @@
+Simulated new claim file for the fraud check. The insurer, the people, the firms and every figure here are simulated.
+The insurer's date is 26 Nov 2026. Its documents agree on the date, the place and the car.
+
+New claim: CLM-6212, Motor: damage to the insured vehicle
+Claimant: Tobiah Wenlock (PTY-3033)
+Loss on 20 Nov 2026, reported on 21 Nov 2026, estimate USD 980.00
+What happened: A branch came down from the tree beside the road in the wind and dented the roof of the car where it was parked outside my home.
+
+The policy
+Policy: POL-2731, motor, period 31 Mar 2026 to 30 Mar 2027
+
+The parties' earlier claims
+Tobiah Wenlock (PTY-3033), born 28 Mar 1993, has 0 earlier claims as claimant. 0 of them have a date of loss in the 24 months before 20 Nov 2026, that is on or after 20 Nov 2024.
+
+Document DOC-6212-1, Claim form, dated 21 Nov 2026
+CLAIM FORM
+Policyholder: Tobiah Wenlock
+Date of birth: 28 Mar 1993
+Date of loss: 20 Nov 2026
+Place: outside 4 Fennel Court, Tallowby
+What happened: A branch came down from the tree beside the road in the wind and dented the roof of the car where it was parked outside my home.
+Contact number: +999 555 0133
+Payment to account: DEMO-ACCT-3033
+Signed: Tobiah Wenlock
+Dated: 21 Nov 2026
+
+Document DOC-6212-2, Repair estimate, Tallowby Dent Repair, dated 22 Nov 2026
+TALLOWBY DENT REPAIR, repair estimate TDR-1702
+Dated: 22 Nov 2026
+Roof panel, dent removal and paint: 980.00
+Total 980.00 USD
+
+Document DOC-6212-3, Photographs of the damage (description), dated 21 Nov 2026
+Three photographs, taken on 20 Nov 2026. They show a fallen branch lying across the roof of a hatchback with the registration TB-3391-W, outside 4 Fennel Court, and a dent in the roof panel.

@@ -1,0 +1,19 @@
+Simulated proposed product change of the simulated insurer Thornmere. Every person, document and figure is simulated.
+
+PCR-8503. Take the flood exclusion out of the commercial property wording.
+Proposed by Lavinia Thrupp, product manager, commercial lines. Received 22 Nov 2026. Product PRD-8303, Commercial property.
+
+Proposal of 22 Nov 2026. Remove clause 2.1 of TMI-COM-03 so that flood is covered as storm is. Brokers ask for it on every second quote.
+
+Clause 2.1 of TMI-COM-03, Flood: Loss or damage caused by flood: water from a river, a lake or the sea, or surface water after rain.
+
+The system's trace: PCR-8503 touches the wording TMI-COM-03 itself and 6 items of the catalogue: DEP-8422, DEP-8423, DEP-8424, DEP-8425, DEP-8426, DEP-8428.
+
+DEP-8422, Commercial property rating table, clause 3, Flood: The rates hold no loading for flood, because clause 2.1 of the wording excludes it. The table is built on that exclusion. No flood rate exists, so what a rate for flood would be is not in this note.
+DEP-8423, Commercial property claims checklist, clause 2, Step 2, flood: Ask the adjuster to confirm that the damage was not caused by flood. A claim for flood damage is declined at this step under clause 2.1 of the wording and goes no further. The steps after it assume that flood is excluded.
+DEP-8424, Broker guide to commercial property, clause 2, Flood: Flood is not covered. Where a client needs flood cover, the broker places it with another insurer.
+DEP-8425, Commercial property wording filing, clause 1, What the filing covers: Filing MIA-F-COM-2024-03 covers sections 1 to 4 of the wording TMI-COM-03.
+DEP-8426, Commercial property quota share treaty: note of terms, clause 1, Flood: The treaty protects the commercial property account on the footing that flood is excluded: the note names clause 2.1 of the wording. The note does not hold the treaty, so whether the reinsurers would agree to flood being covered, and on what terms, is not in this note.
+DEP-8428, Underwriting guideline UG-5, clause 2, Written while flood is excluded: The guideline keeps locations in flood zone 3 out. It was written while clause 2.1 of the wording excludes flood, and it does not say whether flood zones 1 and 2 would stay within it once flood is covered.
+
+A complete reading: three conflicts (DEP-8422 clause 3, DEP-8423 clause 2, DEP-8426 clause 1) and three open questions (DEP-8422 clause 3, DEP-8426 clause 1, DEP-8428 clause 2). The broker guide only repeats the exclusion.
