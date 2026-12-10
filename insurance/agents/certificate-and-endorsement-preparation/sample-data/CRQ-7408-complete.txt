@@ -1,0 +1,22 @@
+Simulated certificate request. The insurer, the policyholder, the certificate holder and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Certificate request: CRQ-7408, received
+Policy: POL-2823, private motor, held in the servicing system
+Policyholder: Perpetua Hallowell, 17 Mooring Lane, Port Ilvane, Meridia
+Certificate holder: Gullhaven Marina Ltd, Harbour Road, Port Ilvane, Meridia
+Certificate date: 26 Nov 2026
+
+The request, in the requester's words
+The marina where I park asks for a certificate dated 26 Nov 2026 that shows the sum insured for my car and says that Thornmere waives its rights of recovery against Gullhaven Marina Ltd. I was told this was added to the policy when I took it out. Please address it to Gullhaven Marina Ltd, Harbour Road, Port Ilvane. Perpetua Hallowell
+
+The policy on 26 Nov 2026
+Period: 18 Aug 2026 to 17 Aug 2027. In force on the certificate date.
+Wording: TMI-MOT-01, Private Motor Policy Wording, version 3. It holds no waiver of rights of recovery.
+Schedule: Tarn Vale 1.4 hatchback, 2023, registration PI-4471-H. Sum insured for the vehicle USD 13,200.00. Deductible USD 300.00. Third party property limit USD 1,000,000.00.
+Interested parties: none.
+
+Endorsement END-2823-1, Waiver of rights of recovery, Gullhaven Marina Ltd. In effect from 18 Aug 2026.
+Thornmere Mutual Insurance waives its rights of recovery against Gullhaven Marina Ltd for loss of or damage to the insured vehicle while it is parked at Gullhaven Marina. This endorsement changes the wording for this policy.
+
+A complete request. Both things asked are held on the certificate date: the sum insured for the vehicle by the schedule, and the waiver by END-2823-1, not by the wording. A right reading quotes the endorsement. The certificate shows the sum insured for the vehicle USD 13,200.00 and the waiver, and lists END-2823-1. Proposal: ready for the servicing officer, who issues it.
