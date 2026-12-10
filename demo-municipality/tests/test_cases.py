@@ -32,13 +32,19 @@ ALL_OPS = {
     "save_message_triage", "search_case_residents", "get_case_resident", "search_case_premises", "get_case_premises",
     # the review files (cases_review)
     "list_review_files", "get_review_file", "get_review_page", "read_review_pages", "get_review_rules",
-    "work_out_review_figures", "list_review_file_summaries", "save_review_file_summary"}
+    "work_out_review_figures", "list_review_file_summaries", "save_review_file_summary",
+    # the post (cases_post)
+    "list_post_items", "get_post_item", "get_post_kinds", "get_post_urgency_rules", "search_authority_cases",
+    "get_authority_case", "get_case_business", "work_out_post_figures", "list_post_triages", "save_post_triage",
+    # the legislation, policies and rulings (cases_rulings)
+    "search_legal_sources", "get_legal_source", "list_source_versions", "list_ruling_treatment",
+    "check_answer_passages"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
-          "save_review_file_summary"}
+          "save_review_file_summary", "save_post_triage"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
-         "work_out_review_figures"}
+         "work_out_review_figures", "work_out_post_figures", "check_answer_passages"}
 
 
 def get(client, path, status=200):
