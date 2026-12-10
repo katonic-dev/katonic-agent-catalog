@@ -121,3 +121,5 @@ CASES += ["MSG-7101", "MSG-7102", "MSG-7103", "MSG-7104", "MSG-7105", "MSG-7106"
 CASES += ["PST-%s" % n for n in range(7301, 7320)] + ["PST-7399"]
 # Review files: the file a reviewing officer reads (Case File Summary, the model-led form).
 CASES += ["RVF-9401", "RVF-9402", "RVF-9403", "RVF-9404", "RVF-9405", "RVF-9406", "RVF-9499"]
+# Budget bids as written (Budget Bid Review, the model-led form).
+CASES += ["BBD-%d" % n for n in range(4511, 4519)] + ["BBP-4513-3", "BBP-4517-3", "BBP-4518-1", "BBE-4386"]
