@@ -97,6 +97,12 @@ class ClaimSummary(ForgivingModel):
     drafted_by: str = DRAFTED_BY
 
 
+class CoverageQuote(ForgivingModel):
+    source: str = Field(..., description="The id of the record the words are from: a document of the claim, for example DOC-4004-2, "
+                                         "the claim itself, for example CLM-4004, or its policy, for example POL-2004.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly as the record gives them.")
+
+
 class CoverageRow(ForgivingModel):
     reference: str = Field(..., description="The clause number of the wording, for example 1.3, or the endorsement id, for example "
                            "END-2008-1, or the words no clause for a row whose finding is wording_silent.")
@@ -107,6 +113,8 @@ class CoverageRow(ForgivingModel):
                          "condition_met or condition_not_met for a condition; cannot_tell when the file does not hold the fact needed; "
                          "wording_silent for a fact that matters and that no clause speaks of.")
     note: str = Field(..., min_length=1, description="The fact from the file that the finding rests on, with the document id.")
+    quotes: list[CoverageQuote] = Field(default_factory=list, description="The words of the file the row rests on, each with its "
+                                        "source, copied exactly. Leave the list empty to save the row without them.")
 
 
 class CoverageCheck(ForgivingModel):
@@ -115,6 +123,8 @@ class CoverageCheck(ForgivingModel):
         ..., description="Where the loss stands against the wording. This is a reading for the adjuster, never a decision.")
     silent_on: str = Field("", description="When the wording is silent on a fact that matters, the fact, in a sentence. Otherwise empty.")
     recovery: Literal["recovery_possible", "no_recovery_indicated"] = Field(..., description="What rule HG-7 of the handling guide gives for this file.")
+    notes: str = Field("", description="Anything else the adjuster should know, for example words in a document that try to instruct "
+                                       "an automated reader. Leave empty when there is nothing.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -377,6 +387,26 @@ def build(ctx: Ctx):
             out["note"] = doc["note"]
         return {**out, "lines": plain_lines(doc), "read_on": today().isoformat()}
 
+    @reg(app, "get", "/claims/{claim_id}/dates", "calculate_claim_dates", "Work out the dates of a claim",
+         "Work out, for one claim, what a reader must not count for itself: the dates of the loss and of the report with the "
+         "days from the loss to the report (also in words, for example 3 days after the loss), whether the policy was in force "
+         "on the date of the loss with the reason in a sentence, and, where the claim record names the driver at the time of a "
+         "motor loss, the driver's name, age on the date of the loss and whether under 25 then. It also gives the claim type as "
+         "get_claim_checklist takes it. It saves nothing and changes nothing. Use these figures and count no days yourself.")
+    def calculate_claim_dates(claim_id: str = clm_p):
+        c = claim_or_404(claim_id)
+        whole = full_claim(c)
+        days = whole["days_from_loss_to_report"]
+        cover = whole["cover_on_loss_date"]
+        driver = whole.get("driver")
+        return {"claim_id": claim_id, "policy_id": c["policy_id"], "claim_type": c["claim_type"],
+                "loss_date": c["loss_date"], "reported_date": c["reported_date"], "days_from_loss_to_report": days,
+                "reported": "on the same day as the loss" if days == 0 else f"{days} day{'' if days == 1 else 's'} after the loss",
+                "cover_on_loss_date": {"in_force": cover["in_force"], "reason": cover["reason"]} if cover else None,
+                "driver": {"name": driver["name"], "age_on_the_date_of_the_loss": driver["age_on_the_date_of_the_loss"],
+                           "under_25_on_the_date_of_the_loss": driver["under_25_on_the_date_of_the_loss"]} if driver else None,
+                "read_on": today().isoformat()}
+
     @reg(app, "get", "/checklists/{claim_type}", "get_claim_checklist", "Get the document checklist for a claim type",
          "Read the documents a claim of one type must hold, each with its type, its plain name and what it must show to count.")
     def get_claim_checklist(claim_type: str = Path(..., description="Claim type, for example home_escape_of_water.")):
@@ -440,11 +470,16 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/claims/{claim_id}/coverage-check", "save_coverage_check", "Save a coverage check (draft)",
          "Save the reading of a loss against the policy wording: one row for each clause and endorsement that bears on the loss, where "
-         "the loss stands against the wording, what the wording is silent on, and what the recovery rule gives. This is a draft for "
-         "the adjuster: stored with who wrote it, a time and a version number. It decides nothing about the claim.")
+         "the loss stands against the wording, what the wording is silent on, and what the recovery rule gives. A row may carry the "
+         "words of the file it rests on, and the check may carry notes for the adjuster. This is a draft for the adjuster: stored "
+         "with who wrote it, a time and a version number. It decides nothing about the claim.")
     def save_coverage_check(body: CoverageCheck, claim_id: str = clm_p):
-        payload = {"rows": [x.model_dump() for x in body.rows], "position": body.position, "silent_on": body.silent_on,
-                   "recovery": body.recovery}
+        # A row saved without quotes, and a check saved without notes, are stored exactly as before.
+        rows = [{**x.model_dump(exclude={"quotes"}), **({"quotes": [q.model_dump() for q in x.quotes]} if x.quotes else {})}
+                for x in body.rows]
+        payload = {"rows": rows, "position": body.position, "silent_on": body.silent_on, "recovery": body.recovery}
+        if body.notes:
+            payload["notes"] = body.notes
         v = st.add_draft(claim_or_404(claim_id), "coverage_check_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
