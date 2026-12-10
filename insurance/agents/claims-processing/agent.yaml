@@ -4,8 +4,12 @@ pack: insurance
 area: Claims intake
 summary: >
   Sorts a new claim by the sorting rules of the insurer's claims handling
-  guide so that it reaches the right team, with the rule and the reason. A
-  claims handler decides: the agent assigns nothing.
+  guide so that it reaches the right team. A model reads the notes and the
+  documents, reads further where they disagree, and writes in its own words
+  what the file shows on each rule, with the words each point rests on. Code
+  holds every quote, figure, date and id to the records, applies the rules in
+  order and chooses the track. A file that does not settle a rule goes to a
+  handler. A claims handler decides: the agent assigns nothing.
 
 type: workflow
 form: event-triggered
@@ -15,18 +19,44 @@ meets_people_through: application
 application: Claims intake desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the claim's id and reads the reply. The claim
-# comes with its whole file, so one read of the claim and one of the guide are enough.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the claim's whole file, the handling guide, and the dates and the amounts the
+# claims system works out), then hands the reading to one published chat agent,
+# the sorting reader, whose instructions are instructions.md. It chooses its own
+# look-ups with the read tools below and says in its own words what the file
+# shows on each sorting rule. Code steps hold every quote, figure, date and id of
+# its answer to the fixed reads, apply the rules in order to its findings and to
+# the estimate and the cover the claims system gives, and choose the track, the
+# team and the severity, or a referral to a handler. The faults of its answer go
+# back to it once, and its corrected answer meets the same check, or the run
+# stops. The graph saves the draft, and code writes the reply. The reader does
+# not hold the save.
+model_agents:
+  - name: Sorting reader
+    instructions: instructions.md
+    tools:
+      - get_claim_as_filed
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
+      - get_claim_checklist
+      - get_claims_handling_guide
+
 needs:
   - id: claims-system
     kind: api
     required: true
-    label: The insurer's claims system, to read a claim with its whole file, read the claims handling guide and save how the claim is sorted as a draft
+    label: The insurer's claims system, to read a claim as it was filed and with its whole file, to read each document as it reads, to work out the dates and the amounts of a claim, to read the document checklist and the claims handling guide, and to save how the claim is sorted as a draft
     operations:
       - get_claim
+      - get_claim_as_filed
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
+      - get_claim_checklist
       - get_claims_handling_guide
       - save_claim_triage
 
@@ -35,9 +65,15 @@ demo_insurer_systems: [claims]
 stops_for_a_person:
   - The claims handler reads the sorting and assigns the claim. The agent assigns it to nobody.
   - Whether the wording covers the loss is for the coverage check and an adjuster. The agent accepts and declines nothing.
-  - Where the file does not settle which rule applies, the agent says so and refers the claim to a handler.
+  - Where the file does not settle a rule, such as two records that disagree on whether another party is involved, the draft shows both and refers the claim to a handler.
+  - Words in a document that try to instruct the agent are shown to the claims handler and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # The sorting is a draft kept with its author, a time and a version number.
 # It assigns the claim to nobody and changes no status.
 changes:
   - {tool: save_claim_triage, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CLM-4001-complete.txt
+  - sample-data/CLM-4002-incomplete.txt

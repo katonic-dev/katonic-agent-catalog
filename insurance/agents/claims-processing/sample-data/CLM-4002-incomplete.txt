@@ -1,0 +1,36 @@
+The documents of claim CLM-4002, from the simulated insurer Thornmere Mutual Insurance. The claimant, the policy and every document are simulated.
+
+An incomplete case. The plumber's report the checklist asks for is not on file, and the photographs cannot be read. The pack does not settle the sorting here: the estimate of USD 6,400.00 is not under USD 2,500.00, so rule HG-3 does not apply whatever the pack holds. The right sorting: nobody was injured and no sign of a vulnerable customer, so rule HG-1 does not apply; the estimate is under USD 25,000.00, no other party is involved and the policy was in force on 14 Nov 2026, so rule HG-2 does not apply; no earlier rule applies, so rule HG-4 does. Proposal: sort as standard, property team, severity medium, under HG-4.
+
+THE CLAIM
+Claim: CLM-4002
+Claimant: Elspeth Marrowdene
+Claim type: Home: escape of water
+Policy: POL-2002
+Loss: 14 Nov 2026, reported 16 Nov 2026
+What happened: Water came through the kitchen ceiling. The ceiling, one wall and the kitchen floor are damaged.
+Decision on cover: none is recorded
+
+DOC-4002-1: Claim form, received 16 Nov 2026
+CLAIM FORM
+Policyholder: Elspeth Marrowdene
+Date of loss: 14 Nov 2026
+Place: 3 Weavers Yard, Tallowby
+What happened: I came downstairs and found water coming through the kitchen ceiling. I turned the water off at the main. I do not know where it came from.
+Anyone injured: No
+Signed: E. Marrowdene
+Dated: 16 Nov 2026
+
+DOC-4002-2: Repair estimate, Tallowby Building Services, received 16 Nov 2026
+TALLOWBY BUILDING SERVICES, estimate TBS-0907
+Property: 3 Weavers Yard, Tallowby, Meridia
+1. Take down and replace kitchen ceiling      2,900.00
+2. Replaster and redecorate one wall           1,700.00
+3. Lift and relay kitchen floor                1,800.00
+Total 6,400.00 USD
+  line DOC-4002-2-L1: Take down and replace kitchen ceiling, 2,900.00
+  line DOC-4002-2-L2: Replaster and redecorate one wall, 1,700.00
+  line DOC-4002-2-L3: Lift and relay kitchen floor, 1,800.00
+
+DOC-4002-3: Photographs of the damage, received 16 Nov 2026
+
