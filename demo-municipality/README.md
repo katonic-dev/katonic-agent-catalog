@@ -16,7 +16,7 @@ The agents of [the government pack](../government/README.md) are built against t
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
 | licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the words of their sheets, documents and objections, the sums worked out from the figures read off the sheets, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, the renewal file of each lapsing or lapsed licence, the renewal rules RN-1 to RN-10 and the notice standards NS-1 to NS-10, the figures of a renewal and draft renewal notices | 92 |
-| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), the service guide SG-1 to SG-40 with its reply standards, and the complaints register with the words, final reply and lesson note of each complaint and the reports published for earlier years | 91 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), the service guide SG-1 to SG-40 with its reply standards, and the complaints register with the words, final reply and lesson note of each complaint and the reports published for earlier years | 98 |
 | benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 12 |
 | grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, the grant reports owed by earlier recipients (GRP-), the progress reports of running grants (GPR-) with their agreements (GAG-), and the claims for the next payment of a grant (GCL-) with their papers and the claims paid before (GCE-) | 32 |
 | procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, the due diligence rules SD-1 to SD-7, and the supplier's papers as text (SDP-) with the raw reads and the figures of a supplier check | 39 |
@@ -110,6 +110,14 @@ Where a public standard has words for the records, the systems use them: Open311
 - The save is a draft; it refuses a page the file does not hold and a quote that is not on a page the row cites. Nothing is decided.
 - The right answers of the six files are kept with the seed (`seed_cases_review.right_answers`) and served by no operation.
 - Arrival: `review-file-ready` (RVF-9470 onwards, three rotating templates).
+
+### Cases: visits
+
+- `get_visit` gives a visit's cover and every turn of its transcript, timed and speaker-labelled, as the recorder heard it; `get_visit_turn` gives one turn. `get_case_note_standard` gives the case note standard CNS-1 to CNS-11 with the service level of each kind of action, and `list_case_notes` the notes signed on a case before. None of them drafts or marks anything.
+- `work_out_visit_note_figures` takes the dates a reader found, each with its turn and the words as spoken, the people named, the amounts and every turn cited, and gives each date read against the day of the visit, the working days after it and the service level of its action, each person and amount as the case record holds them or not, the turns no part cites, and every id not held. It reads only.
+- The save is a draft; it refuses a turn the visit does not hold and a quote that is not in the turn the row cites. Nothing is filed.
+- The right answers of the eleven visits are kept with the seed (`seed_cases_visits.right_answers`) and served by no operation.
+- Arrival: `visit-transcript` (VIS-7370 onwards, three rotating templates).
 
 ### Benefits
 
@@ -252,6 +260,7 @@ These routes need the key.
 - `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/visit-transcript` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "visit-transcript", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.
 
 ## Marking a run
