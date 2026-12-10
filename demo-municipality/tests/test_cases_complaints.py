@@ -82,3 +82,38 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/complaint-years/2024/drafts", {"rows": [], "proposal": ok}, 422)
     post(client, "/complaint-years/2019/drafts", {"rows": [row], "proposal": ok}, 404)
     assert get(client, "/complaint-years/2024/drafts")["count"] == 0
+
+
+def test_the_list_of_a_year_holds_no_words_and_every_complaint(client):
+    r = get(client, "/complaint-years/2025/complaints")
+    assert len(r["items"]) == 22 and r["services"] == ["Environment", "Streets", "Waste"]
+    first = r["items"][0]
+    assert "complaint" not in first and "reply" not in first and first["outcome"]
+    assert {x["id"] for x in r["items"] if x["lesson_note_held"]} >= {"CPL-7211", "CPL-7214"}
+    assert get(client, "/complaint-years/2019/complaints", 404)
+
+
+def test_the_words_are_read_by_service_in_runs_and_one_by_one(client):
+    waste = get(client, "/complaint-years/2025/texts?service=Waste")
+    assert waste["year"] == "2025" and all(x["id"].startswith("CPL-72") for x in waste["items"])
+    one = get(client, "/complaints/CPL-7203/texts")
+    assert one["complaint"].startswith("Please can you deliver a second recycling bin to my house")
+    assert get(client, "/complaint-years/2026/texts?service=Streets")["items"] == []
+    assert "lesson_note" in get(client, "/complaints/CPL-7211/texts")
+    get(client, "/complaints/CPL-9999/texts", 404)
+
+
+def test_last_years_report_is_read_or_said_not_held(client):
+    r = get(client, "/complaint-years/2025/last-year-report")
+    assert r["report"]["id"] == "CRP-7190"
+    assert get(client, "/complaint-years/2023/last-year-report")["report"] is None
+
+
+def test_the_system_counts_each_theme_and_names_every_id_it_does_not_hold(client):
+    body = {"themes": [{"complaints": ["CPL-7201", "CPL-7204", "CPL-7101"], "last_year": "Missed collections"},
+                       {"complaints": ["CPL-7201"], "last_year": ""}]}
+    r = post(client, "/complaint-years/2025/theme-figures", body)
+    assert r["themes"][0]["count"] == 2 and r["themes"][0]["sentence"].startswith("Theme 1:")
+    assert r["ids_not_held"] == ["CPL-7101"] and "CPL-7201" in r["under_more_than_one"]["complaints"]
+    assert r["themes"][0]["last_year"]["heading"] == "Missed collections"
+    assert r["no_theme"]["count"] == 22 - 2

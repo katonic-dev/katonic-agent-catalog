@@ -1,15 +1,15 @@
 # Council Complaints Annual Report, Code step 1: the one year in the message. The same text as find_year in step.py.
 import re
 
-ID = r"\b20\d\d\b(?!-\d)"
-NOTHING = "Nothing was prepared or saved."
+YEAR = r"\b20\d\d\b(?!-\d)"
+NOTHING = "Nothing was saved."
 
 
 def find_year(message):
     """The one calendar year the message names, by one pattern from anywhere in it: four digits starting 20 and not
     followed by a month, in a typed sentence, the bare year, the builder's test line of the form, or the published form
     as JSON. No year, or two different years, stops the run."""
-    found = sorted(set(re.findall(ID, str(message or ""))))
+    found = sorted(set(re.findall(YEAR, str(message or ""))))
     if len(found) != 1:
         raise SystemExit("The message must name one calendar year, for example 2025. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))

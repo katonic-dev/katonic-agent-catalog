@@ -1,0 +1,51 @@
+# Council Complaints Annual Report, Code step 8: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Council Complaints Annual Report (model-led)"
+HEADING = "Draft complaints report. For the complaints manager. Names no person. Not published."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    body, saved = _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The case system did not say that the report draft of %s was saved. No reply was written. %s"
+                         % (body.get("year"), (saved or {}).get("message", "") if isinstance(saved, dict) else ""))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary", "narrative")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved report draft of %s, version %s, does not hold the report draft that was built. No "
+                         "reply was written. Read the drafts on the year before relying on any of them."
+                         % (body.get("year"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the report draft is saved as a draft. No complaint is changed and nothing is published."
+        % draft["version"], "", HEADING, "",
+        "| # | Part of the report | What the records show | Words quoted | Source | Standing |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % r["quote"] if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["part"], r["what_the_records_show"], _cell(words), r["source"],
+                                                         r["standing"]))
+    out += ["", "The narrative, for the complaints manager to edit", body["narrative"] or "-"]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_complaints_report_draft}}
+print(render_reply(body, saved), end="")

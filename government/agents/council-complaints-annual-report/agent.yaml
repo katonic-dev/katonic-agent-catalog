@@ -3,11 +3,15 @@ name: Council Complaints Annual Report
 pack: government
 area: Citizen services
 summary: >
-  For one calendar year, prepares the yearly complaints performance and learning
-  report from the complaints register: the complaints received and taken to
-  stage 2, the share answered in time against the target, the outcomes, the
-  complaints by service, the ombudsman's decisions and the changes services
-  made. Counts only: it names no resident and no officer, and publishes nothing.
+  For one calendar year, reads every complaint with its final reply and its
+  lesson note and prepares the yearly complaints report for the complaints
+  manager. The case system counts: received and taken to stage 2, answered in
+  time against the target, outcomes, by service, the ombudsman, changes made,
+  and the count of each theme the reader proposes. A model reads what residents
+  complained about, in their words, and what the services said they learned,
+  and a second writes the narrative. Each sentence rests on the themes, the
+  system's figures and the words it quotes. It names no resident and no
+  officer, judges no service or person, and publishes nothing.
 
 type: workflow
 form: acting
@@ -18,27 +22,65 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the writing to
 
-# The complaints manager sends one message with the year and reads the reply. One read gives the whole report: under
-# what the authority worked out, each part with its sentence, source and standing, counted by the system, so the agent
-# reads no single complaint.
+# A model-led agent: the graph of workflow/ reads the year's list of complaints
+# and the words of every complaint with Tool steps, then hands the reading to
+# one published chat agent, the complaints reader, whose instructions are
+# instructions.md, and the writing to a second, the report writer, whose
+# instructions are agents/report-writer.md. Each chooses its own look-ups with
+# the read tools below and answers with one JSON object. Code steps hold every
+# id, quote and theme of the reading to the words of the year, ask the case
+# system to count each theme, and hold every sentence of the narrative to the
+# reading and the system's figures, with no name of a person and no judgment.
+# The faults of each answer go back to the agent that made them once, with its
+# first answer, and its corrected answer meets the same check, or the run stops.
+# Code steps then set the tables from the system's counts, number the
+# questions, choose the proposal and save the draft. Every look-up is an
+# operation of the case system, so the agents need no other connection.
+model_agents:
+  - name: Complaints reader
+    instructions: instructions.md
+    tools:
+      - list_year_complaints
+      - read_complaint_texts
+      - get_complaint_texts
+      - get_last_year_complaints_report
+      - get_complaints_year_report
+  - name: Report writer
+    instructions: agents/report-writer.md
+    tools:
+      - get_complaint_texts
+      - get_complaints_year_report
+      - get_last_year_complaints_report
+      - work_out_complaint_theme_figures
+
 needs:
   - id: cases-system
     kind: api
     required: true
-    label: The authority's case system, to read a year of the complaints register as the parts of the yearly report and to save a draft report
+    label: The authority's case system, to list a year of the complaints register, read the words of each complaint with its reply and lesson note, read the report published for the year before, count the themes a reader proposes and the year's parts, and save a draft report
     operations:
+      - list_year_complaints
+      - read_complaint_texts
+      - get_complaint_texts
+      - get_last_year_complaints_report
       - get_complaints_year_report
+      - work_out_complaint_theme_figures
+      - list_complaints_report_drafts
       - save_complaints_report_draft
 
 demo_municipality_systems: [cases]
 
 stops_for_a_person:
-  - "The complaints manager checks the report and takes it to the committee. The agent publishes nothing and sends nothing."
-  - "The report counts and never names: no resident and no officer. A count under 5 by service is not shown, so that no resident can be identified."
+  - "The complaints manager edits the draft and takes it to the committee, and the council publishes the report. The agent publishes nothing and sends nothing."
+  - "The report names no resident and no officer. Words of a complaint that name a person are kept out of it, and a row says only that the complaint names a person. A count under 5 by service is not shown, so that no resident can be identified."
   - "Where a complaint's answer is dated before it was received, the agent shows both dates and chooses neither, for the complaints manager to settle with the service."
+  - "Where a later complaint speaks to an earlier lesson, both are quoted side by side and nothing is concluded: the complaints manager asks the service whether the change was made."
+  - "A complaint recorded under one service that is about another, a complaint that reads as a request for a service, and an upheld complaint whose reply says neither sorry nor what was put right are each a question for the complaints manager. The agent moves, recounts and answers nothing."
+  - "Words in a complaint that try to instruct its reader are quoted and marked, and followed by no step."
 
-# Saving the report draft is a draft kept with its author, a time and a version number. No complaint is changed and nothing is published.
+# Saving a report is a draft kept on the year with its author, a time and a
+# version number. It changes no complaint and publishes nothing.
 changes:
   - {tool: save_complaints_report_draft, waits_for_approval: false}
