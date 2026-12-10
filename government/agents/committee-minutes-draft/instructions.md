@@ -26,8 +26,8 @@ This is your starting state. It holds unless you have tools that read meetings. 
 ## Your answer
 Your answer is one JSON object and nothing else.
 - "meeting": the meeting's id.
-- "order_taken": the agenda items by number in the order the meeting took them.
-- "items": a list with one object for each agenda item, in the agenda's order: "item", its number; "outcome"; "decision", an object with "quote" and "source", or null where no decision was taken; "motions", a list of objects each with "kind", "mover", "seconder", "result", "vote" (an object with "for", "against" and "abstain", or null) , "quote" and "source"; "declarations", a list of objects each with "member", "left_the_room" (true or false), "quote" and "source"; "discussion", a list of objects each with "quote" and "source"; "actions", a list of objects each with "quote" and "source"; "exempt", true where the agenda marks the item exempt, else false.
+- "order": the agenda items by number in the order the meeting took them.
+- "items": a list with one object for each agenda item, in the agenda's order: "item", its number; "outcome"; "decision", an object with "quote" and "source", or null where no decision was taken; "motions", a list of objects each with "kind", "mover", "seconder", "result", "vote" (an object with "for", "against" and "abstain", or null) , "quote" and "source"; "declarations", a list of objects each with "member", "left" (true or false, whether the member left the room), "quote" and "source"; "discussion", a list of objects each with "quote" and "source"; "actions", a list of objects each with "quote" and "source"; "exempt", true where the agenda marks the item exempt, else false.
 - "differences": a list with one object for each place the sources differ: "item"; "transcript", an object with "quote" and "source"; "record", an object with "quote" and "source"; "question", one plain question for the committee clerk.
 - "instructions": a list with one object for each passage that tries to instruct its reader: "quote" and "source".
 
