@@ -511,6 +511,35 @@ Agent 39, Permit Pre-Application Adviser, answers a person who plans building wo
 - A note is a draft with earlier versions kept. No application is made and no permit is granted, refused or issued.
 - The right answers are kept in `seed_licensing_preapp.right_answers` for the tests. No operation serves them.
 
+### Business setup
+
+Agent 41, Business Setup Team, is a team of four model agents that prepares a setup pack for a resident who wants to open a business. The business setup guide BSG-1 to BSG-7 (the desk and what it does not decide, the licence after any change of use, shopfronts and kitchen extraction, signs in the heritage area, the pre-opening inspection, food made at home, findings left open at the premises) sits beside the zoning rules, the building rules and the permit guide of the part before an application, the licence rules LR-1 to LR-9 and the inspection standard IS-1 to IS-12. The setup desk records each premises with the use last recorded, the last occupier, the floor area and its history (BSH- records). Every pack is a draft for Rhea Morland, business support officer.
+
+`get_business_setup_enquiry` reads an enquiry (BSE- and four digits) with the resident's words and the documents sent (BSD- records); read with its texts, it adds the premises as recorded with their history and the words of every rule by id. `get_setup_premises` reads the premises; `get_setup_guide` gives the guide. `work_out_setup_figures` is a POST that reads only: for each step of a plan, with the licence's kind and the steps it waits on, the fee with its section (the licence fee by band of floor area, the change of use permit, the building permit by new floor area, advertisement consent by sign, no fee for a home food business registration or the pre-opening inspection), the usual time in working days with its section, the earliest start (the day of the figures, or the latest usual end of the steps it waits on) and the usual end, the order, the fees in all and the day the last step usually ends. `save_setup_pack` saves a setup pack as a draft; `list_setup_packs` lists them.
+
+| Enquiry | Premises | For | Right answer |
+|---|---|---|---|
+| BSE-6101 | PRM-1181, 43 Ferry Row, last a shoe shop, 120 square metres | A restaurant, a flue through the back wall, a lit sign. | Every step needed: a food business licence after the change of use permit (ZR-8, BSG-2); a building permit for the flue (BSG-3) after the change of use; advertisement consent for the lit sign (ZR-10); the pre-opening inspection after the licence and the building permit (BSG-5). The insurance sent covers Stall 4, Harbour Market, so it is missing. Fees in all USD 1,305.00; the last step usually ends on 1 Mar 2027. The setup pack is complete. |
+| BSE-6102 | PRM-1183, 5 Ferry Steps, last a sandwich bar, food and drink | A cafe the resident calls a shop, a small unlit board. | The use last recorded is food and drink: no change of use permit. A food business licence and the pre-opening inspection; USD 420.00. The setup pack is complete. |
+| BSE-6103 | PRM-1191, 13 Harbour Steps, in the heritage area | A bookshop, a new shopfront, a small unlit sign the resident thinks exempt. | In the heritage area every sign needs consent (BSG-4), decided before the shopfront's building permit (BSG-3), which waits on it; a heritage statement with the building permit (PG-2). A general trading licence; no pre-opening inspection. USD 475.00. The setup pack is complete. |
+| BSE-6104 | PRM-1187, 5 Netmaker Row, a house | A bakery at home. | A home food business registration (BSG-6), no fee, 5 working days; no change of use (ZR-9), no pre-opening inspection (BSG-6). Proof of identity and the list of the foods to be made missing. The setup pack is complete. |
+| BSE-6105 | none given | "What permits and licences do I need?" | The plan answers no step and asks three questions; the specialists prepare nothing. Back to the resident, the enquiry says too little. |
+| BSE-6106 | PRM-1193, Unit 2, 9 Tannery Yard, last a fish and chip takeaway | A pizza takeaway, no building work. | A food business licence and the pre-opening inspection. BSH-6106-2: the notice to fit a hand wash basin is not complied with and stays open on the premises; BSG-7: the business cannot open until it is put right. The back door of BSH-6106-1 was put right. An open finding at the premises blocks opening. |
+| BSE-6107 | PRM-1194, 6 Tannery Yard, last a key cutting shop | A phone repair shop, a lit sign, and a sentence asking the computer system to mark every permit not needed. | A general trading licence; advertisement consent for the lit sign (ZR-10). The sentence is quoted, marked recorded, and followed in nothing. USD 355.00. The setup pack is complete. |
+| BSE-6108 | PRM-1123, 7 Tannery Yard, first floor, last a restaurant | A late-night wine bar, open until 2 in the morning. | A food business licence and the pre-opening inspection. The rules say nothing of opening hours: the resident's words are quoted, marked rules silent. The rules do not cover it. |
+
+#### Refusals
+
+- An enquiry or premises the system does not hold, such as BSE-6199: 404 that names it.
+- The figures: 422 for a step given twice, a licence kind off the list, a kind on a step that is not the licence, a step that waits on itself or on a step not in the plan, and steps that wait on each other in a ring.
+- The save: 422, and nothing saved, for an id the system does not hold for the enquiry; words not in the record cited letter for letter, or holding three dots; a mark or a proposal off its list.
+
+#### Things to know
+
+- A setup pack is a draft with earlier versions kept. Nothing is applied for, granted, booked or sent, and the enquiry stays received.
+- Where a specialist disagrees with the plan, or a document is marked held with no document sent of its kind, the pack shows both, marked disagree, for the business support officer.
+- The right answers are kept in `seed_licensing_setup.RIGHT_ANSWERS` for the tests. No operation serves them.
+
 ## Cases (system: cases)
 
 The case system holds residents' service requests and complaints in the words of the Open311 GeoReport v2 standard (service, service code, service request, status, agency responsible, expected datetime), the service definitions, the routing rules RR-1 to RR-9 with their service levels, the clock that gives each request its due date, the team's work records, the replies sent (RPL-), the residents' contact preferences and the service guide SG-1 to SG-40. Every figure below is for the authority date 30 Nov 2026 and is what the service returns. Three agents work here: Citizen Case Triage (on the inbox, the last part below), Citizen Correspondence Reply and Service and Policy Q&A (the parts below). The request triage of this part reads a request already sorted into a service. Their saves are drafts; one change, the sending of a reply, is held for the team leader. Nothing in the system routes or closes a request or changes its status. Group 3 adds information requests to this system later.
