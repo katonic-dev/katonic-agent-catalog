@@ -7,35 +7,77 @@ is in the month. The authority's month also carries every inspection already ove
 premises with a food inspection but no risk category, so that each is listed once. Where the business a risk category
 names is not the one the registry holds at the premises, the records disagree. Nothing here sets a category, books a
 visit or records an inspection.
+
+The papers received about each premises since its last food inspection, the programme policy and the figures of a
+month's programme are in licensing_programme. The save of a due list is a draft. A row may carry the words of a paper
+it rests on; the save refuses a paper that is not one the month's premises hold since their last food inspection, and a
+quote that is not in a paper the row cites.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import date
+from typing import Literal
 
-from ..common import Ctx
+from fastapi import HTTPException, Path
+from pydantic import Field, field_validator
+
+from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, premises_of
-from .case_files import case_file_operations, draft_body, drafts_left_out, part
-from .licensing_shared import join, same_date_months_before
+from . import licensing_programme
+from .case_files import drafts_left_out, part
+from .licensing_shared import clean_proposal, join, same_date_months_before
 from .review_shared import plural
 
 FIELD = "due_list_drafts"
-STANDINGS = ("on file", "due this month", "overdue", "records disagree", "no category")
+STANDINGS = ("on file", "due this month", "overdue", "records disagree", "no category", "in the order", "tie", "ground",
+             "no ground", "disagree", "over capacity", "papers disagree", "set aside", "instruction in a paper", "question")
 PROPOSALS = ("for the environmental health manager, the records disagree: settle them before the visits are booked",
              "for the environmental health manager, inspections are overdue: book them first",
              "for the environmental health manager, premises have no risk category: set one before a visit is due",
              "for the environmental health manager, the inspections due in the month are listed: book them",
              "for the environmental health manager, no inspection falls due in the month")
 
-DueListDraft = draft_body(
-    "InspectionDueListDraft",
-    part_words="the month, then each premises listed, as PRM- id, address, BUS- id and name.",
-    standings=STANDINGS, proposals=PROPOSALS,
-    proposal_rule=("The first that applies: the records disagree (any part is records disagree); inspections are overdue "
-                   "(any part is overdue); premises have no risk category (any part is no category); the inspections due "
-                   "are listed (any part is due this month); otherwise no inspection falls due."))
+PAPER_ID = re.compile(r"\b(?:IPP|PBP)-\d{4}\b")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _plain(text) -> str:
+    return " ".join(str(text or "").replace("’", "'").replace("‘", "'").split())
+
+
+class DueListRow(ForgivingModel):
+    part: str = Field(..., min_length=1, description=(
+        "The part of the file the row is about: the month, then each premises listed, as PRM- id, address, BUS- id and "
+        "name; in a programme, also its reasons, ties, weeks, papers set aside and questions."))
+    what_the_records_show: str = Field(..., min_length=1, description=(
+        "What the records show for the part, in one line, with the figures and dates as the system gave them."))
+    quote: str = Field("", description=(
+        "The words of a paper the row rests on, copied exactly from the paper's text. Empty when the row rests on no "
+        "words of a paper. The paper is named in source."))
+    source: str = Field("-", description="The records or papers the row rests on, by id, separated by commas. A hyphen "
+                                         "when there is none.")
+    standing: Literal[STANDINGS] = Field(..., description="One of: " + "; ".join(STANDINGS) + ".")
+
+
+class DueListDraft(ForgivingModel):
+    rows: list[DueListRow] = Field(..., min_length=1, description="One row for each part of the file, in the order of the "
+                                                                  "read.")
+    proposal: Literal[PROPOSALS] = Field(..., description=(
+        "The first that applies: the records disagree (any part is records disagree); inspections are overdue (any part "
+        "is overdue); premises have no risk category (any part is no category); the inspections due are listed (any "
+        "part is due this month); otherwise no inspection falls due. Send the words without the word Proposal in "
+        "front."))
+    summary: str = Field("", description="The few lines of summary for the person who decides. May be left empty.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return clean_proposal(value, PROPOSALS)
 
 
 def months_after(iso: str, months: int) -> str:
@@ -142,11 +184,18 @@ def register(app, ctx: Ctx) -> None:
                          if rows else "No premises listed."),
         }}
 
-    case_file_operations(
-        app, st, base="/inspection-due", param="month", example="2026-12", noun="month of the inspection plan",
-        system="licensing system", lookup=lookup, whole=whole, field=FIELD, body=DueListDraft,
-        read_op="get_inspection_due_list", read_summary="Get the food inspections due in one month of the inspection plan",
-        read_description=(
+    month_p = Path(..., description="The month of the inspection plan's id or name, for example 2026-12.")
+
+    def month_or_404(ident: str) -> dict:
+        m = lookup(ident.strip())
+        if m is None:
+            raise not_found("month of the inspection plan", ident, "The licensing system holds no month of the inspection "
+                                                                   "plan with that id. Nothing else was looked up and "
+                                                                   "nothing was saved.")
+        return m
+
+    @reg(app, "get", "/inspection-due/{month}", "get_inspection_due_list",
+         "Get the food inspections due in one month of the inspection plan", (
             "Read one month of the food inspection plan whole, in one call, as a year and month (YYYY-MM): the authority's "
             "month or one of the three after it. First the month as held: its first and last day and whether it is the "
             "authority's month. Then, under added_by_the_authority: case_line; for_whom; parts, each with part, sentence, "
@@ -158,18 +207,55 @@ def register(app, ctx: Ctx) -> None:
             "date and every food premises with an inspection but no risk category. Records disagree where the business a "
             "category names is not the one the registry holds at the premises. Then a sentence. The read sets no category "
             "and books no visit. Saved due lists are not part of this read: drafts_on_file only counts them. A month the "
-            "system does not plan answers 404 with the month written out."),
-        list_op="list_inspection_due_lists", list_summary="List the due lists saved on a month of the inspection plan",
-        save_op="save_inspection_due_list",
-        save_summary="Save the food inspection due list of a month for the environmental health manager (draft)",
-        save_description=(
-            "Save the due list of one month: one row for each part, each with what the records show, the source and the "
-            "standing (on file, due this month, overdue, records disagree, no category), then the proposal (for the "
-            "environmental health manager: the records disagree, settle them before the visits are booked; inspections "
-            "are overdue, book them first; premises have no risk category, set one before a visit is due; the inspections "
-            "due in the month are listed, book them; or no inspection falls due in the month) and an optional summary. "
-            "This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It "
-            "changes nothing else: no category is set and no visit is booked. Refused with 422, and nothing saved, when a "
-            "standing or the proposal is not one of the words above or no row is sent. A month the system does not plan "
-            "answers 404 and nothing is saved."),
-        draft_noun="due list", unchanged="No category is set and no visit is booked.")
+            "system does not plan answers 404 with the month written out."))
+    def get_inspection_due_list(month: str = month_p):
+        return whole(month_or_404(month))
+
+    @reg(app, "get", "/inspection-due/{month}/drafts", "list_inspection_due_lists",
+         "List the due lists saved on a month of the inspection plan",
+         "Read every due list saved on one month of the inspection plan, oldest first, each with its version number, who "
+         "wrote it and when, its rows (part, what the records show, quote, source, standing), its proposal and its "
+         "summary. A saved due list is a proposal for a person, not a decision. With none saved the list is empty and a "
+         "sentence says so. An id the system does not hold answers 404 with the id written out.")
+    def list_inspection_due_lists(month: str = month_p):
+        m = month_or_404(month)
+        items = m.get(FIELD, [])
+        return listing(items, month=m["id"], sentence=(
+            f"{len(items)} saved due list{'' if len(items) == 1 else 's'} on {m['id']}." if items else
+            f"No due list is saved on {m['id']}."))
+
+    @reg(app, "post", "/inspection-due/{month}/drafts", "save_inspection_due_list",
+         "Save the food inspection due list of a month for the environmental health manager (draft)", (
+            "Save the due list or the inspection programme of one month: one row for each part, each with what the "
+            "records show, the words of a paper it rests on copied exactly (or empty), the records or papers it rests on "
+            "by id, and the standing (" + "; ".join(STANDINGS) + "), then the proposal (for the environmental health "
+            "manager: the records disagree, settle them before the visits are booked; inspections are overdue, book them "
+            "first; premises have no risk category, set one before a visit is due; the inspections due in the month are "
+            "listed, book them; or no inspection falls due in the month) and an optional summary. This is a draft: "
+            "stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: "
+            "no category is set, no due date is moved and no visit is booked. Refused with 422, and nothing saved, when a "
+            "standing or the proposal is not one of the words above, no row is sent, a row cites a paper that is not one "
+            "the month's premises hold since their last food inspection, or a quote is not in a paper the row cites. A "
+            "month the system does not plan answers 404 and nothing is saved."))
+    def save_inspection_due_list(body: DueListDraft, month: str = month_p):
+        m = month_or_404(month)
+        data = d()
+        listed = licensing_programme.listed_premises(data, m, st.settings.municipality_today.isoformat())
+        papers = {p["id"]: p for x in listed for p in licensing_programme.papers_since(data, x["premises_id"])}
+        faults = []
+        for n, row in enumerate(body.rows, start=1):
+            cited = PAPER_ID.findall(row.source.upper())
+            faults += [f"row {n} cites {i}, which is not a paper of a premises listed in {m['id']}" for i in cited
+                       if i not in papers]
+            bare = _plain(row.quote).strip(QUOTE_ENDS)
+            if bare and not any(bare in _plain(papers[i]["text"]) for i in cited if i in papers):
+                faults.append(f"the quote of row {n} is not in a paper it cites")
+        if faults:
+            raise HTTPException(422, "The due list is not saved: " + "; ".join(faults) + ". Nothing was saved.")
+        v = st.add_draft(m, FIELD, {"month": m["id"], "rows": [x.model_dump() for x in body.rows],
+                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "month": m["id"], "draft": v,
+                "message": f"Due list version {v['version']} is saved on {m['id']} as a draft. No category is set and no "
+                           "visit is booked."}
+
+    licensing_programme.register(app, ctx)

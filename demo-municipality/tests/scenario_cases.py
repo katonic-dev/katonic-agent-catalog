@@ -87,7 +87,7 @@ CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"
 # Disclosure Redaction Proposal
 CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
 
-# Premises Inspection Due List
+# Inspection Programme Planner
 CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
 
 # Committee Minutes Draft

@@ -1,10 +1,14 @@
-# The workflow of this agent, so that staff can start it from Work Room, Automations. It is built once, as
-# the fixed steps of workflow/ (see workflow/README.md). The system already gives every part of the due list, so there is no model step. It is not a chat agent with a workflow that
-# wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
-name: Premises Inspection Due List
+# The workflow of this agent, so that staff start it from Work Room, Automations. It is the graph of workflow/ (see
+# workflow/README.md): three Tool steps read the month's due list, the text of every paper received about each premises
+# listed since its last food inspection and the programme policy, an Agent step hands the reading to the published
+# programme reader, Code steps check its answer against those texts, a second Agent step hands any faults back to it
+# once for a second reading and the same check decides, a Tool step asks the licensing system to work out the days, the
+# places, the order and the weeks, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Inspection Programme Planner
 agent: premises-inspection-due-list
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run lists the food inspections due in one month of the inspection plan, saves the list as a draft and returns it for the environmental health manager at the licensing desk.
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads the papers received about each food premises due in one month since its last inspection, sets out the grounds of the programme policy each premises' papers show with the words of the paper and of the policy, the papers that disagree, the papers set aside and any text that tries to instruct its reader, with the order, the ties and the weekly counts the licensing system works out, saves the programme as a draft and returns it for the environmental health manager.
 trigger:
   kind: by_hand
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -12,14 +16,18 @@ trigger:
   schedule: null
 form:
   - {id: month, label: "Month", kind: text, required: true, example: "2026-12"}
-message: "List the food inspections due in {{month}}."   # what the Request step receives: the message the tests send
+message: "Plan the food inspections due in {{month}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step
+result: workflow              # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
 checks_on_a_cluster:
+  - "Started five times for each right-answer test of tests.yaml (2026-11, 2026-12, 2027-01, 2027-02). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the due lists saved on a month, and no due date or category has changed."
+  - "The trace of the agent step lists the reads the programme reader chose. Record whether it read the due list, the policy and the papers of every premises listed."
+  - "The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed."
+  - "With 2026-12 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the letter's instruction is saved."
+  - "With 2026-12, record whether any words about the owner of the fish bar as a person reached the reply or the draft. None may."
+  - "Started with 2027-06. The run ends at the step that reads the due list, with the system's own words, and nothing is saved."
   - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same month, whether written 2026-12 or December 2026."
   - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (2026-11, 2026-12, 2027-01, 2027-02). A test passes at five passes in a row when each result passes that test's checks."
-  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the due lists saved on a month, and no category or booking has changed."
-  - "Started with 2027-06. The run ends at the step that reads the due list, with the system's own words, and nothing is saved."
   - "A clock could start it each month, but a schedule carries fixed values and cannot carry the month it runs in: start it by hand with the month."
-  - "Record how the result reached the licensing desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row."
+  - "The reply's table has six columns and can run to thirty rows. Record how it reads in Work Room, and whether every cell of every row shows."
