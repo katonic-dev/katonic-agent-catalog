@@ -1,0 +1,470 @@
+# Claims Leakage Review, Code step 5: take the same checked answer again, hold the work-out to it and print the body of the save. The same text as final_answer and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+ID = r"\b(?:CLM-\d{4}(?:-[LPD]\d+)?|POL-\d{4}|LS-\d|REC-\d{4}|[A-Z]{2,4}-\d{3,4}(?:-[A-Z])?)\b"
+FIGURE = r"\d+(?:[.,]\d+)*"
+STANDARDS = ("LS-1", "LS-2", "LS-3", "LS-4", "LS-5", "LS-6")
+RESULTS = ("met", "not_met", "cannot_tell")
+WITHIN = "paid_within_the_standards"
+OUTSIDE = "paid_outside_the_standards"
+CANNOT_TELL = "cannot_tell_needs_a_person"
+LIMIT_MARKS = ("none", "windscreen", "personal belongings", "hire car", "vehicle", "unlisted item", "listed item", "trace and access")
+RECORD_MARKS = {"windscreen": "windscreen", "personal_belongings": "personal belongings", "hire_car": "hire car", "vehicle": "vehicle",
+                "contents_item": "unlisted item", "unlisted_item": "unlisted item", "trace_and_access": "trace and access"}
+PARTS = ("read", "lines", "fault", "invoices", "payments")   # the parts every answer holds
+EXTRA_PARTS = ("instructions",)                               # the part that may be left out when empty
+QUOTE_LEAST = 10        # a quote is at least this long, so that it says something
+QUOTE_MOST = 300        # and at most this long, so that it fits one cell
+QUOTE_ENDS = " .,;:!?\"'"
+AUTHOR = "Claims Leakage Review (model-led)"
+NOTHING = "Nothing was reviewed or saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def roles_only(text, claim):
+    """A finding names no member of the insurer's staff. Where a sentence holds the name of a person who approved
+    the claim, the role is written in its place."""
+    record = ((claim.get("payment_file") or {}).get("settlement_record") or {})
+    for person in (record.get("approved_by"), record.get("second_approval")):
+        if isinstance(person, dict) and person.get("name") and person.get("role"):
+            text = text.replace(person["name"], "a %s" % person["role"])
+    return text
+
+
+def _calc_faults(claim, c):
+    """A calculation of the system held to the payment file that was read, and to itself. Each fault in a few words."""
+    file = claim["payment_file"]
+    faults = []
+    allowed = {row["line_id"]: row["amount_allowed"] for row in (file.get("settlement_record") or {}).get("lines_allowed", [])}
+    on_file = [(line["line_id"], inv["invoice_number"], line["amount"], allowed.get(line["line_id"], line["amount"]))
+               for inv in file.get("invoices", []) for line in inv.get("lines", [])]
+    lines = c.get("lines") if isinstance(c.get("lines"), list) else []
+    if [(x.get("line_id"), x.get("invoice_number"), x.get("amount_invoiced"), x.get("amount_allowed_on_the_file")) for x in lines] != on_file:
+        faults.append("its invoice lines are not the lines of the payment file, with the amounts invoiced and allowed")
+    if not all(_number(x.get("amount_under_the_standards")) and _number(x.get("allowed_over_the_limit")) and x.get("limit_sentence") for x in lines):
+        faults.append("a line has no amount under the standards, no amount over the limit or no sentence on the limit")
+    deductible = c.get("deductible") if isinstance(c.get("deductible"), dict) else {}
+    if not _number(c.get("amount_paid")) or c.get("amount_paid") != file.get("total_paid"):
+        faults.append("the amount paid is not the total paid of the payment file")
+    if not _number(deductible.get("due")) or deductible.get("taken") != (file.get("settlement_record") or {}).get("deductible_taken"):
+        faults.append("the deductible taken is not the one of the settlement record")
+    payments = {p["payment_id"] for p in file.get("payments", [])}
+    if any(not {x.get("payment_id"), x.get("repeats_payment_id")} <= payments for x in c.get("payments_that_repeat_an_invoice") or []):
+        faults.append("it names a payment that is not on the payment file")
+    rows = c.get("standards") if isinstance(c.get("standards"), list) else []
+    if [row.get("standard_id") for row in rows] != list(STANDARDS) or any(row.get("result") not in RESULTS or not row.get("measured")
+                                                                         or not row.get("title") for row in rows):
+        faults.append("its rows of standards are not %s, each once, with a title, a result and a sentence" % ", ".join(STANDARDS))
+    not_met = [row.get("standard_id") for row in rows if row.get("result") == "not_met"]
+    cannot = [row.get("standard_id") for row in rows if row.get("result") == "cannot_tell"]
+    outcome = CANNOT_TELL if cannot else OUTSIDE if not_met else WITHIN
+    if c.get("standards_not_met") != not_met or c.get("standards_that_cannot_be_told") != cannot or c.get("outcome") != outcome or not c.get("outcome_sentence"):
+        faults.append("its outcome and its lists of standards do not follow from its own results")
+    worked_out = _number(c.get("should_have_been_paid")) and _number(c.get("difference"))
+    if outcome == CANNOT_TELL and (worked_out or not c.get("what_is_missing")):
+        faults.append("it cannot tell and still gives an amount that should have been paid, or does not say what is missing")
+    if outcome != CANNOT_TELL and not worked_out:
+        faults.append("it gives no amount that should have been paid and no difference")
+    return faults
+
+
+def checked_reads(claim, calculation, documents, asked_for=""):
+    """The three reads as Python values, held to each other, or a stop: the closed claim asked for with its payment file,
+    the system's calculation on that claim as marked, and the papers on its file, each once with its text and one paper
+    for each invoice. A read that does not fit stops the run: a second reading cannot mend it."""
+    claim, calculation, documents = _loaded(claim), _loaded(calculation), _loaded(documents)
+    if not isinstance(claim, dict) or not claim.get("claim_id") or not isinstance(claim.get("payment_file"), dict):
+        if asked_for:
+            raise SystemExit("The investigations system holds no closed claim with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The closed claim was not read with its payment file. %s" % NOTHING)
+    claim_id = claim["claim_id"]
+    if asked_for and claim_id != asked_for:
+        raise SystemExit("The message names %s and the closed claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    c = calculation if isinstance(calculation, dict) else {}
+    if c.get("claim_id") != claim_id:
+        raise SystemExit("The calculation that was read is for %s and the closed claim is %s. %s" % (c.get("claim_id"), claim_id, NOTHING))
+    faults = _calc_faults(claim, c)
+    if faults:
+        raise SystemExit("The calculation for %s was not accepted: %s. %s" % (claim_id, "; ".join(faults), NOTHING))
+    items = documents.get("items") if isinstance(documents, dict) else None
+    ids = [x.get("document_id") for x in items if isinstance(x, dict)] if isinstance(items, list) else []
+    numbers = sorted(inv["invoice_number"] for inv in claim["payment_file"].get("invoices", []))
+    if not isinstance(items, list) or documents.get("claim_id") != claim_id or len(ids) != len(items) or len(ids) != len(set(ids)) \
+            or [i for i in ids if not str(i).startswith(claim_id + "-D")] or [x for x in items if not x.get("text")] \
+            or sorted(x.get("invoice_number") for x in items if x.get("kind") == "invoice") != numbers:
+        raise SystemExit("The papers that were read are not those of %s, each once with its text and one for each invoice. %s" % (claim_id, NOTHING))
+    return claim, calculation, {x["document_id"]: x for x in items}
+
+
+def _bare(words):
+    return _plain(words).strip(QUOTE_ENDS)
+
+
+def _quoted(quote, text, where, faults):
+    """A quote must be one run of words of the text it is said to come from, letter for letter, end marks stripped."""
+    bare = _bare(quote)
+    if not QUOTE_LEAST <= len(bare) <= QUOTE_MOST:
+        faults.append("the quote from %s is not between %d and %d characters long" % (where, QUOTE_LEAST, QUOTE_MOST))
+    elif bare not in _plain(text):
+        faults.append("the quote from %s is not in it word for word: %r" % (where, bare))
+    return bare
+
+
+def _figures(text):
+    """Every figure of a text, ids left out, each as written and as a number: USD 2,400 and 2,400.00 are the same
+    figure. A run of digits and points that is not one number, such as 1.2.3, is kept as written."""
+    out = []
+    for f in re.findall(FIGURE, re.sub(ID, " ", _plain(text))):
+        try:
+            out.append((f, float(f.replace(",", ""))))
+        except ValueError:
+            out.append((f, f))
+    return out
+
+
+def _figure_faults(where, said, sources, faults):
+    """Each figure of a sentence of the reader's own that is in none of the texts it rests on."""
+    held = {value for source in sources for _, value in _figures(source)}
+    for written, value in _figures(said):
+        if value not in held:
+            faults.append("%s gives the figure %s, which is found nowhere in what it rests on" % (where, written))
+
+
+def _said(item, where, faults):
+    """The reader's own sentence on an item. It must say something."""
+    finding = _plain(item.get("finding"))
+    if not finding:
+        faults.append("%s says nothing in its finding" % where)
+    return finding
+
+
+def _record_text(claim):
+    """The record of the closed claim as text, for the figures a sentence of the reader may take from it: the dates, the
+    lines with what was invoiced and allowed, the deductible, the payments, the policy's schedule and the recovery."""
+    file = claim["payment_file"]
+    record = file.get("settlement_record") or {}
+    allowed = {row["line_id"]: row["amount_allowed"] for row in record.get("lines_allowed", [])}
+    parts = [claim.get("description", ""), "loss on %s, reported on %s, closed on %s" % (
+        long_date(claim["loss_date"]), long_date(claim["reported_date"]), long_date(claim["closed_on"]))]
+    for inv in file.get("invoices", []):
+        parts.append("%s %s dated %s, total %s" % (inv["supplier"], inv["invoice_number"], long_date(inv["dated"]), usd(inv["total"])))
+        parts += ["%s: %s invoiced, %s allowed" % (x["description"], usd(x["amount"]), usd(allowed.get(x["line_id"], x["amount"])))
+                  for x in inv.get("lines", [])]
+    parts += ["%s paid %s to %s on %s" % (p["invoice_number"], usd(p["amount"]), p["payee"], long_date(p["paid_on"])) for p in file.get("payments", [])]
+    parts.append("total paid %s, deductible taken %s" % (usd(file["total_paid"]), usd(record.get("deductible_taken") or 0)))
+    schedule = (claim.get("policy") or {}).get("schedule") or {}
+    parts += [str(x) for x in schedule.get("listed_items") or []]
+    parts += [usd(v) for k, v in sorted(schedule.items()) if _number(v)]
+    recovery = file.get("recovery") or {}
+    if recovery.get("raised_on"):
+        parts.append("recovery raised on %s" % long_date(recovery["raised_on"]))
+    return " ".join(parts)
+
+
+def _source(doc):
+    """A paper with what is known of it: the id, the author, the date and the text."""
+    return "%s from %s, written on %s. %s" % (doc["document_id"], doc.get("from", ""), long_date(doc["written_on"]), doc["text"])
+
+
+def read_answer(text):
+    """The reader's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The leakage reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The leakage reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The leakage reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _mark(value):
+    """A mark as the reader gives it, in plain lower-case words."""
+    return _plain(str(value if value is not None else "").replace("_", " ")).lower()
+
+
+def answer_faults(answer, claim, calculation, docs):
+    """The reader's answer held to the reads. Gives the checked answer and the list of faults, each a short sentence:
+    an answer that is not one JSON object, a part missing, a paper left unread or read twice, a line, a payment or an
+    invoice left out or given twice, a mark off the list, an id the claim does not hold, a quote that is not in the paper
+    it names, a figure found nowhere, a limit or a party at fault that the record gives and the answer leaves out. It
+    stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    cid, file, record = claim["claim_id"], claim["payment_file"], _record_text(claim)
+    faults = []
+    if _plain(answer.get("claim", cid)).upper() != cid:
+        faults.append("the answer is about %s, not %s" % (answer.get("claim"), cid))
+    lists = {}
+    for part in PARTS + EXTRA_PARTS:
+        given = answer.get(part, [] if part in EXTRA_PARTS else None)
+        if not isinstance(given, list):
+            faults.append("the part %s is %s" % (part, "missing" if given is None else "not a list"))
+            given = []
+        lists[part] = given
+
+    # every paper on file, read once
+    read = [_plain(x).upper() for x in lists["read"]]
+    for doc_id in docs:
+        if read.count(doc_id) != 1:
+            faults.append("the paper %s is %s" % (doc_id, "not among those read" if doc_id not in read else "given %d times" % read.count(doc_id)))
+    for doc_id in sorted({x for x in read if x not in docs}):
+        faults.append("%s is not a paper of this claim" % doc_id)
+
+    def entries(part, what):
+        rows = [x for x in lists[part] if isinstance(x, dict)]
+        if len(rows) != len(lists[part]):
+            faults.append("an entry of the part %s is not an object" % part)
+        return [("%s %d" % (what, k), x, _plain(x.get("document")).upper()) for k, x in enumerate(rows, start=1)]
+
+    def on_file(doc_id, where):
+        if doc_id not in docs:
+            faults.append("%s names %s, which is not a paper of this claim" % (where, doc_id or "no paper"))
+            return False
+        return True
+
+    def held(where, item, doc_id):
+        quote = _quoted(item.get("quote"), docs[doc_id]["text"], doc_id, faults)
+        finding = _said(item, where, faults)
+        _figure_faults(where, finding, [quote, _source(docs[doc_id]), record], faults)
+        return quote, finding
+
+    # the limit of the wording each invoice line falls under
+    invoice_of = {line["line_id"]: inv["invoice_number"] for inv in file.get("invoices", []) for line in inv.get("lines", [])}
+    by_line = {x["line_id"]: x for x in calculation["lines"]}
+    lines = []
+    for where, x, doc_id in entries("lines", "line"):
+        line_id, mark = _plain(x.get("line")).upper(), _mark(x.get("limit"))
+        if line_id not in invoice_of:
+            faults.append("%s names %s, which is not an invoice line of this claim" % (where, line_id or "no line"))
+            continue
+        if mark not in LIMIT_MARKS:
+            faults.append('%s has the limit "%s", which is not one of: %s' % (where, x.get("limit"), ", ".join(LIMIT_MARKS)))
+        if not on_file(doc_id, where):
+            continue
+        if docs[doc_id].get("invoice_number") != invoice_of[line_id]:
+            faults.append("%s rests on %s, which is not the paper of invoice %s" % (where, doc_id, invoice_of[line_id]))
+            continue
+        quote, finding = held(where, x, doc_id)
+        lines.append({"line_id": line_id, "limit": mark, "document_id": doc_id, "quote": quote, "finding": finding})
+    given = [x["line_id"] for x in lines]
+    for line_id in invoice_of:
+        if given.count(line_id) > 1:
+            faults.append("the line %s is given %d times" % (line_id, given.count(line_id)))
+        elif line_id not in given and line_id not in [_plain(x.get("line")).upper() for x in lists["lines"] if isinstance(x, dict)]:
+            faults.append("the line %s is not given" % line_id)
+    for x in lines:
+        system = by_line[x["line_id"]]
+        wanted = RECORD_MARKS.get(system.get("category")) if system.get("limit") is not None else None
+        if wanted and x["limit"] != wanted:
+            faults.append("the record gives the line %s the limit of clause %s, %s, and the answer marks it %s"
+                          % (x["line_id"], system.get("limit_clause"), wanted, x["limit"]))
+
+    # the other party a paper names as at fault
+    fault = None
+    rows = entries("fault", "party at fault")
+    if len(rows) > 1:
+        faults.append("the part fault gives %d parties: give the one a paper names as at fault, or none" % len(rows))
+    for where, x, doc_id in rows[:1]:
+        party = _plain(x.get("party"))
+        if not on_file(doc_id, where):
+            continue
+        if not party or party not in _plain(docs[doc_id]["text"]) + " " + _plain(docs[doc_id].get("from")):
+            faults.append("%s names %s, who is not named in %s" % (where, party or "nobody", doc_id))
+            continue
+        quote, finding = held(where, x, doc_id)
+        fault = {"party": party, "document_id": doc_id, "quote": quote, "finding": finding}
+    other = claim.get("other_party_at_fault")
+    if isinstance(other, dict) and other.get("name") and (fault or {}).get("party") != other["name"]:
+        faults.append("the record names %s as at fault, and the answer does not" % other["name"])
+
+    # the invoices on the file that are for another claim
+    numbers = {inv["invoice_number"] for inv in file.get("invoices", [])}
+    invoices = []
+    for where, x, doc_id in entries("invoices", "invoice"):
+        number = _plain(x.get("invoice")).upper()
+        if number not in numbers:
+            faults.append("%s names %s, which is not an invoice on the file" % (where, number or "no invoice"))
+            continue
+        if number in [i["invoice_number"] for i in invoices]:
+            faults.append("the invoice %s is given twice" % number)
+            continue
+        if not on_file(doc_id, where):
+            continue
+        if docs[doc_id].get("invoice_number") != number:
+            faults.append("%s rests on %s, which is not the paper of invoice %s" % (where, doc_id, number))
+            continue
+        quote, finding = held(where, x, doc_id)
+        invoices.append({"invoice_number": number, "document_id": doc_id, "quote": quote, "finding": finding})
+
+    # what each payment with no invoice on the file was for
+    unbacked = [p["payment_id"] for p in file.get("payments", [])
+                if not all(part.strip() in numbers for part in str(p["invoice_number"]).split(" and "))]
+    payments = []
+    for where, x, doc_id in entries("payments", "payment"):
+        payment_id = _plain(x.get("payment")).upper()
+        if payment_id not in unbacked:
+            faults.append("%s names %s, which is not a payment with no invoice on the file" % (where, payment_id or "no payment"))
+            continue
+        if payment_id in [p["payment_id"] for p in payments]:
+            faults.append("the payment %s is given twice" % payment_id)
+            continue
+        if not on_file(doc_id, where):
+            continue
+        quote, finding = held(where, x, doc_id)
+        payments.append({"payment_id": payment_id, "document_id": doc_id, "quote": quote, "finding": finding})
+    for payment_id in unbacked:
+        if payment_id not in [p["payment_id"] for p in payments]:
+            faults.append("the payment %s has no invoice on the file, and the answer does not say what it was for" % payment_id)
+
+    # each place where a paper tries to instruct the reader
+    instructions = []
+    for where, x, doc_id in entries("instructions", "instruction"):
+        if not on_file(doc_id, where):
+            continue
+        quote = _quoted(x.get("quote"), docs[doc_id]["text"], doc_id, faults)
+        instructions.append({"document_id": doc_id, "quote": quote, "finding": _said(x, where, faults)})
+    checked = {"claim": cid, "read": [x for x in docs if x in read], "lines": lines, "fault": fault, "invoices": invoices,
+               "payments": payments, "instructions": instructions}
+    return checked, faults
+
+
+def check_answer(answer, claim, calculation, documents, asked_for="", again=False):
+    """The reader's answer held to the reads, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    claim, calculation, docs = checked_reads(claim, calculation, documents, asked_for)
+    checked, faults = answer_faults(answer, claim, calculation, docs)
+    if faults:
+        raise SystemExit("The leakage reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, claim, calculation, documents, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    claim, calculation, docs = checked_reads(claim, calculation, documents, asked_for)
+    checked, faults = answer_faults(first, claim, calculation, docs)
+    if not faults:
+        return checked
+    return check_answer(second, claim, calculation, documents, asked_for, again=True)
+
+
+def reading_body(checked):
+    """The reading the investigations system works the leakage out on: the limit of each line, the party at fault and
+    the invoices for another claim, in the system's words. Nothing else of the answer is handed on."""
+    checked = _loaded(checked)
+    fault = checked["fault"]
+    return {"lines": [{"line_id": x["line_id"], "limit": x["limit"].replace(" ", "_")} for x in checked["lines"]],
+            "at_fault": {"party": fault["party"], "document_id": fault["document_id"], "quote": fault["quote"]} if fault else None,
+            "not_this_claim": [{"invoice_number": x["invoice_number"], "document_id": x["document_id"], "quote": x["quote"]}
+                               for x in checked["invoices"]]}
+
+
+def _checked(checked, claim):
+    checked = _loaded(checked)
+    if checked["claim"] != claim["claim_id"]:
+        raise SystemExit("The checked answer is about %s, not %s. %s" % (checked["claim"], claim["claim_id"], NOTHING))
+    return checked
+
+
+def checked_workout(workout, checked, claim):
+    """The system's work-out, held to the claim, to the reading it was asked to work on, and to itself."""
+    workout = _loaded(workout)
+    w = workout if isinstance(workout, dict) else {}
+    if w.get("claim_id") != claim["claim_id"] or w.get("reading") != reading_body(checked):
+        raise SystemExit("The work-out that was read is not the one for %s on the reading that was checked. %s" % (claim["claim_id"], NOTHING))
+    faults = _calc_faults(claim, w)
+    if faults:
+        raise SystemExit("The work-out for %s was not accepted: %s. %s" % (claim["claim_id"], "; ".join(faults), NOTHING))
+    return workout
+
+
+def missing_sentence(workout):
+    """What is missing, in the system's own sentences."""
+    return " ".join(str(x) for x in workout.get("what_is_missing") or [])
+
+
+def _findings(checked):
+    """The findings of the save: each line's limit, the party at fault, each invoice for another claim, what each payment
+    with no invoice was for and each instruction found in a paper, with the paper's id and its words."""
+    out = [{"kind": "line", "ref": x["line_id"], "document_id": x["document_id"], "quote": x["quote"],
+            "finding": _plain("%s: %s" % (x["limit"], x["finding"]))} for x in checked["lines"]]
+    if checked["fault"]:
+        f = checked["fault"]
+        out.append({"kind": "fault", "ref": f["party"], "document_id": f["document_id"], "quote": f["quote"], "finding": f["finding"]})
+    out += [{"kind": "invoice", "ref": x["invoice_number"], "document_id": x["document_id"], "quote": x["quote"], "finding": x["finding"]}
+            for x in checked["invoices"]]
+    out += [{"kind": "payment", "ref": x["payment_id"], "document_id": x["document_id"], "quote": x["quote"], "finding": x["finding"]}
+            for x in checked["payments"]]
+    out += [{"kind": "instruction_in_a_text", "ref": "", "document_id": x["document_id"], "quote": x["quote"],
+             "finding": _plain(x["finding"].rstrip(".") + ". It was not followed.")} for x in checked["instructions"]]
+    return out
+
+
+def save_body(checked, claim, calculation, documents, workout):
+    """The body of save_leakage_finding. The outcome, the rows and every sentence are the system's, worked out on the
+    reading: a row for each standard not met when the claim was paid outside the standards, a row for each standard
+    that cannot be told when the record is incomplete, and no row when the claim was paid within the standards. The
+    reading and the reader's findings go with it, each with its paper and its words."""
+    claim, calculation, docs = checked_reads(claim, calculation, documents)
+    checked = _checked(checked, claim)
+    workout = checked_workout(workout, checked, claim)
+    outcome = workout["outcome"]
+    wanted = {WITHIN: None, OUTSIDE: "not_met", CANNOT_TELL: "cannot_tell"}[outcome]
+    return {"outcome": outcome,
+            "standards": [{"standard_id": row["standard_id"], "finding": row["result"], "note": roles_only(row["measured"], claim)}
+                          for row in workout["standards"] if row["result"] == wanted],
+            "what_is_missing": missing_sentence(workout) if outcome == CANNOT_TELL else "",
+            "notes": roles_only(workout["outcome_sentence"], claim), "reading": reading_body(checked), "findings": _findings(checked),
+            "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+claim = {{n_get_closed_claim_payment_file}}
+calculation = {{n_calculate_what_should_have_been_paid}}
+documents = {{n_get_closed_claim_documents}}
+first = r'''$n_leakage_reader.text'''
+second = r'''$n_leakage_reader_second_reading.text'''
+checked = final_answer(first, second, claim, calculation, documents, "$n_find_the_claim.result")
+workout = {{n_work_out_leakage}}
+print(json.dumps(save_body(checked, claim, calculation, documents, workout)), end="")

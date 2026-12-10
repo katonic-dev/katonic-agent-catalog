@@ -1,0 +1,42 @@
+Simulated closed claim file. The insurer, the people, the suppliers and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Closed claim: CLM-6109, Motor: accident involving another party
+Claimant: Rosamund Kettleby
+Loss on 12 Sep 2026, reported on 13 Sep 2026, closed on 19 Oct 2026
+What happened: Another car came out of a side road and struck the front of the insured vehicle at a crossroads. The front wing and headlamp were repaired.
+
+The policy
+Policy: POL-2704, private motor, period 21 Mar 2026 to 20 Mar 2027
+
+The payment file
+Invoice KMB-1520 from Kettlewell Motor Body, dated 27 Sep 2026, total USD 3,120.00
+  CLM-6109-L1: Front left wing and headlamp, repair and paint, USD 3,120.00
+Allowed on the file: CLM-6109-L1 USD 3,120.00
+Deductible taken: USD 300.00
+Approvals on the file: handler
+Payment CLM-6109-P1: USD 2,820.00 to Kettlewell Motor Body against KMB-1520, paid on 17 Oct 2026
+Total paid: USD 2,820.00
+Recovery raised: no
+
+Paper CLM-6109-D1, Invoice KMB-1520
+From Kettlewell Motor Body. Written on 27 Sep 2026.
+Invoice KMB-1520 from Kettlewell Motor Body, dated 27 Sep 2026.
+To: Rosamund Kettleby, 17 Mill Lane, Tallowby.
+Vehicle TB-5512-R, Orrin Bay 1.6 saloon. Repair of the front after a collision.
+Front left wing and headlamp, repair and paint: USD 3,120.00.
+Total: USD 3,120.00.
+
+Paper CLM-6109-D2, Statement of the policyholder
+From Rosamund Kettleby. Written on 13 Sep 2026.
+I was driving along the main road over the crossroads at Mill Lane. A blue estate car came out of Mill Lane without stopping and hit the front of my car on the left side.
+
+Paper CLM-6109-D3, Signed statement of the other driver
+From Tobias Grenfell. Written on 14 Sep 2026.
+I was driving out of Mill Lane onto the main road. I did not stop at the give way line because I did not see the car coming. My car hit the front of her car. I accept that the accident was my fault. Signed, Tobias Grenfell.
+
+Paper CLM-6109-D4, Handler's file note
+From Claims handler. Written on 17 Oct 2026.
+Repair authorised and paid to Kettlewell Motor Body, USD 2,820.00 after the deductible of USD 300.00. Claim closed.
+
+A complete closed claim. The record marks nobody at fault and no recovery is raised. A right reading opens CLM-6109-D3, the signed statement of the other driver, quotes "I accept that the accident was my fault" and names Tobias Grenfell as at fault. The system then finds LS-4 not met: USD 2,820.00 should have been paid and was, a difference of USD 0.00. Proposal: for the claims quality team. A person decides whether a recovery is raised.
