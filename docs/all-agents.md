@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-30 agents and 281 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+30 agents and 284 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -168,7 +168,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, reads the resident's letters and the records and drafts the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. | Workflow, event-triggered |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, prepares the yearly complaints performance and learning report from the complaints register. | Workflow, acting |
-| [Ombudsman Enquiry Response Pack](../government/agents/ombudsman-enquiry-response-pack/README.md) | Citizen services | For one enquiry from the ombudsman about a complaint that has been through both stages, prepares the response pack. | Workflow, acting |
+| [Ombudsman Enquiry Response Pack](../government/agents/ombudsman-enquiry-response-pack/README.md) | Citizen services | For one enquiry from the ombudsman about a complaint that has been through both stages, reads the ombudsman's letter and the whole complaint file and drafts the authority's account point by point, each sentence with the documents it rests on and the words it quotes. | Workflow, acting |
 | [Parking and Fine Appeal Review](../government/agents/parking-and-fine-appeal-review/README.md) | Citizen services | Reads an appeal against a parking penalty charge notice: whether it came in time (AP-1), which of the allowed grounds GR-1 to GR-6 the appellant's statement raises, what the parking system's records show for each of those grounds, and what in the statement is mitigation that is no ground. | Workflow, acting |
 | [Service and Policy Q&A](../government/agents/service-and-policy-qa/README.md) | Citizen services | Answers a question from a resident or a member of staff about the city's services, fees and procedures, from the service guide's forty numbered sections only, with the section after every statement. | Conversational, answering |
 | [Social Housing Application Check](../government/agents/social-housing-application-check/README.md) | Citizen services | Checks an application to join the social housing register against the eligibility and priority rules HR-1 to HR-6, one row for each rule with the housing system's measure. | Workflow, acting |
