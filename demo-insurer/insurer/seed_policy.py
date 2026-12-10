@@ -187,6 +187,14 @@ def build_policies(today: date) -> dict:
                6900, 250, 240),
         _motor("POL-2036", "Desmond Arkle", "48 Pier Road, Port Ilvane, Meridia", "Orrin Bay 2.0 saloon, 2022", "PI-8126-G",
                17200, 350, 190),
+        # The five policies of the pack claims CLM-4031 to CLM-4035. Each was in force on every date its claim's file gives.
+        _motor("POL-2037", "Linnea Brightwater", "9 Kingfisher Row, Marlow Reach, Meridia", "Vesper Lane 1.6 hatchback, 2020", "MR-3318-P",
+               11800, 300, 200),
+        _motor("POL-2038", "Osric Penhallow", "26 Gannet Street, Port Ilvane, Meridia", "Orrin Bay 1.8 saloon, 2021", "PI-4462-B",
+               14300, 400, 230),
+        _home("POL-2039", "Hester Quarrington", "8 Ropewalk Close, Tallowby, Meridia", 258000, 37000, 250, 150),
+        _home("POL-2040", "Rowena Castellane", "12 Saltpan Row, Port Ilvane, Meridia", 296000, 41000, 300, 260),
+        _home("POL-2041", "Fabian Whitcombe", "40 Larkspur Avenue, Marlow Reach, Meridia", 243000, 34000, 250, 180),
     ]
     policies = {}
     for row in rows:
