@@ -96,6 +96,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_ombudsman_pack_draft` | Ombudsman Enquiry Response Pack |
 | `save_progress_report_review` | Grant Monitoring Report Review |
 | `save_contract_notice_draft` | Public Contract Notice Draft |
+| `work_out_contract_notice_figures` | Public Contract Notice Draft (the notice drafter, and a step of the workflow) |
 | `save_minutes_draft` | Committee Minutes Draft |
 | `save_agenda_interest_check` | Councillor Interest Agenda Check |
 
