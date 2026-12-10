@@ -1,0 +1,51 @@
+# Records Classification and Retention, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Records Classification and Retention (model-led)"
+HEADING = "Draft retention check. For the records manager. Nothing destroyed."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(samples, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    samples, body, saved = _loaded(samples), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The records system did not say that the check of %s was saved. No reply was written."
+                         % samples.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved check of %s, version %s, does not hold the check that was built. No reply was "
+                         "written. Read the classifications on the series before relying on any of them."
+                         % (samples.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the check is saved as a draft on %s. The series is unchanged and no record was destroyed."
+        % (draft["version"], samples["id"]),
+        "", HEADING, "", "| # | File | Finding | The words | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % _plain(r["quote"]) if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, _cell(r["file"]), _cell(r["finding"]), words,
+                                                        _cell(r["source"]), r["mark"]))
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+samples = {{n_read_file_samples}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_records_classification}}
+print(render_reply(samples, body, saved), end="")
