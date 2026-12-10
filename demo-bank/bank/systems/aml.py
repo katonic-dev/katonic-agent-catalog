@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import re
+from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ..common import Ctx, conflict, listing, make_subapp, not_found, reg
+from ..seed_base import COUNTRIES
 from ..seed_scen1 import ALERT_PRIORITY_RULE, alert_priority
 from ..store import now_iso
 
@@ -36,10 +39,43 @@ class Narrative(BaseModel):
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
 
+MEASURES = ("amount", "count", "count_credits", "count_debits", "total", "total_credits", "total_debits", "kept", "kept_share",
+            "forwarded_share", "senders", "payees", "smallest_credit", "largest_credit", "smallest_debit", "largest_debit", "share")
+COUNTS = {"count", "count_credits", "count_debits", "senders", "payees"}
+
+
+class Quote(BaseModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words come from: a transaction (TXN-, its note), a contact "
+                                                       "(CNT-, its subject or summary), a counterparty (CPY-, its name or notes), the rule "
+                                                       "(MTB-AML-RULE-, its text), an alert (TMA-, its summary) or an article (ART-).")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that record.")
+
+
+class Figure(BaseModel):
+    measure: Literal[MEASURES] = Field(..., description="Which figure, as work_out_alert_sums names it: amount (one transaction), count, "
+                                                        "count_credits, count_debits, total (one direction), total_credits, total_debits, "
+                                                        "kept, kept_share, forwarded_share, senders, payees, smallest_credit, "
+                                                        "largest_credit, smallest_debit, largest_debit, or share (of a counterparty or a "
+                                                        "country in its direction's total).")
+    value: float = Field(..., description="The figure as the draft gives it. Shares in percent, for example 97.02.")
+    transaction_ids: list[str] = Field(default_factory=list, description="The transactions summed. Empty: the alert's own transactions, "
+                                                                         "or the account's transactions between date_from and date_to.")
+    date_from: str = Field("", description="With date_to and no transaction ids: the account's transactions from this date, YYYY-MM-DD.")
+    date_to: str = Field("", description="With date_from and no transaction ids: the account's transactions up to this date, YYYY-MM-DD.")
+    direction: Literal["", "credit", "debit"] = Field("", description="Only credits or only debits. Empty for both.")
+    counterparty_id: str = Field("", description="For share: the counterparty (CPY-) whose share is given.")
+    country: str = Field("", description="For share: the country code (for example QP) whose share is given.")
+
+
 class Finding(BaseModel):
     finding: str = Field(..., min_length=1, description="One fact found, in a plain sentence, for example 'Seven cash deposits between USD 9,100 and USD 9,800 in 10 days.'")
     evidence_ids: list[str] = Field(..., min_length=1, description="Ids of the records that show it: transaction ids (TXN-...), alert ids (TMA-...), "
                                     "rule ids (MTB-AML-RULE-...), contact ids (CNT-...) or counterparty ids (CPY-...). Each id must exist.")
+    quotes: list[Quote] = Field(default_factory=list, description="Optional. The words of a record the finding rests on, each with its "
+                                                                  "source. Each must be in that record letter for letter.")
+    figures: list[Figure] = Field(default_factory=list, description="Optional. Every total, share and count the finding or the narrative "
+                                                                    "gives, as work_out_alert_sums works it out. The save works each out "
+                                                                    "again and refuses one that differs.")
 
 
 class Investigation(BaseModel):
@@ -49,6 +85,92 @@ class Investigation(BaseModel):
     recommendation: Literal["open_case", "no_case"] = Field(..., description="open_case: the activity looks suspicious and a person should "
                                                            "open a case. no_case: the alert has an innocent explanation. A person decides.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+
+def _words(text: str) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _money(x: float) -> str:
+    return f"{x:,.2f}"
+
+
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+MONEY_IN_TEXT = re.compile(r"\b(?:USD|EUR)\s?(\d[\d,]*(?:\.\d+)?)")
+SHARE_IN_TEXT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(?:percent|per cent|%)")
+
+
+def _numbers(text: str) -> list[float]:
+    return [float(n.replace(",", "")) for n in NUMBER.findall(str(text or "")) if n.replace(",", "").replace(".", "").isdigit()]
+
+
+def _n(n: int, word: str) -> str:
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
+def _ids(text: str) -> list[str]:
+    out = []
+    for part in (text or "").replace(" ", ",").split(","):
+        part = part.strip().upper()
+        if part and part not in out:
+            out.append(part)
+    return out
+
+
+def sums_of(rows: list[dict]) -> dict:
+    """Counts, totals and shares of a set of transactions, each with its working."""
+    credits = [r for r in rows if r["direction"] == "credit"]
+    debits = [r for r in rows if r["direction"] == "debit"]
+    tc, td = round(sum(r["amount"] for r in credits), 2), round(sum(r["amount"] for r in debits), 2)
+    out = {"count": len(rows), "count_credits": len(credits), "count_debits": len(debits), "total_credits": tc, "total_debits": td,
+           "total": round(tc + td, 2) if not (credits and debits) else None,
+           "kept": round(tc - td, 2) if tc else None, "kept_share": round(100 * (tc - td) / tc, 2) if tc else None,
+           "forwarded_share": round(100 * td / tc, 2) if tc else None,
+           "senders": len({r["counterparty"] for r in credits}), "payees": len({r["counterparty"] for r in debits}),
+           "smallest_credit": min((r["amount"] for r in credits), default=None),
+           "largest_credit": max((r["amount"] for r in credits), default=None),
+           "smallest_debit": min((r["amount"] for r in debits), default=None),
+           "largest_debit": max((r["amount"] for r in debits), default=None)}
+    groups: dict = {}
+    for r in rows:
+        k = (r["direction"], r.get("counterparty_id") or "", r["counterparty"], r.get("counterparty_country") or "")
+        g = groups.setdefault(k, {"direction": k[0], "counterparty_id": k[1], "counterparty": k[2], "country": k[3], "count": 0, "total": 0.0})
+        g["count"] += 1
+        g["total"] = round(g["total"] + r["amount"], 2)
+    by_cp = sorted(groups.values(), key=lambda g: (g["direction"], -g["total"], g["counterparty"]))
+    countries: dict = {}
+    for g in by_cp:
+        c = countries.setdefault((g["direction"], g["country"]), {"direction": g["direction"], "country": g["country"],
+                                                                   "country_name": COUNTRIES.get(g["country"], ""), "count": 0, "total": 0.0})
+        c["count"] += g["count"]
+        c["total"] = round(c["total"] + g["total"], 2)
+    months: dict = {}
+    for r in rows:
+        m = months.setdefault((r["date"][:7], r["direction"]), {"month": r["date"][:7], "direction": r["direction"], "count": 0, "total": 0.0})
+        m["count"] += 1
+        m["total"] = round(m["total"] + r["amount"], 2)
+    for g in list(by_cp) + list(countries.values()):
+        whole = tc if g["direction"] == "credit" else td
+        g["share"] = round(100 * g["total"] / whole, 2) if whole else None
+    out["by_counterparty"] = by_cp
+    out["by_country"] = sorted(countries.values(), key=lambda c: (c["direction"], -c["total"]))
+    out["by_month"] = sorted(months.values(), key=lambda m: (m["month"], m["direction"]))
+    sentences = []
+    if credits:
+        sentences.append(f"{_n(len(credits), 'credit')} from {_n(out['senders'], 'sender')} total {_money(tc)}: "
+                         + " + ".join(_money(r["amount"]) for r in credits) + ".")
+    if debits:
+        sentences.append(f"{_n(len(debits), 'debit')} to {_n(out['payees'], 'payee')} total {_money(td)}: "
+                         + " + ".join(_money(r["amount"]) for r in debits) + ".")
+    if credits and debits:
+        sentences.append(f"{_money(tc)} came in and {_money(td)} went out, so {_money(tc - td)} stayed: {out['kept_share']:.2f} percent of "
+                         f"what came in stayed and {out['forwarded_share']:.2f} percent went out.")
+    for g in by_cp:
+        if g["share"] is not None:
+            sentences.append(f"{g['counterparty']} ({g['country'] or 'no country'}), {g['direction']}s: {g['count']} for {_money(g['total'])}, "
+                             f"{g['share']:.2f} percent of all {g['direction']}s here.")
+    out["sentences"] = sentences
+    return out
 
 
 def _evidence_type(ident: str) -> str:
@@ -106,8 +228,13 @@ def build(ctx: Ctx):
          "Save your work on a monitoring alert before a person opens a case: the findings, each with the ids of the records that "
          "show it, the narrative, and a recommendation (open_case or no_case). This is a draft: stored with who wrote it, a timestamp "
          "and a version number, earlier versions kept. The alert stays as it is and no case is opened. When a person opens a case "
-         "from this alert with open_case, the latest saved narrative becomes the first narrative version of the case. Refused with "
-         "409 if the alert is not open, and with 422 if an evidence id does not exist.")
+         "from this alert with open_case, the latest saved narrative becomes the first narrative version of the case. A finding can "
+         "carry quotes (words of a record with its id) and figures (each total, share and count as work_out_alert_sums gives it). "
+         "When any finding carries them, the save checks the whole draft before it stores anything: every quote must be in its "
+         "record letter for letter, every figure must be what the system works out for the same transactions, and every amount "
+         "after USD and every percent in the narrative and the findings must be an amount of the customer's transactions, a "
+         "number of a record quoted, the rule or the alert, or a figure of the draft. Refused with 409 if the alert is not open, "
+         "and with 422 if an evidence id does not exist or a check fails, with a sentence for each fault.")
     def save_alert_investigation(body: Investigation, alert_id: str = alert_id):
         a = alert_or_404(alert_id)
         if a["status"] != "open":
@@ -117,10 +244,171 @@ def build(ctx: Ctx):
                 if not known_id(ident):
                     raise HTTPException(422, f"Evidence id {ident} does not exist. Use ids shown on the alert, such as a transaction "
                                              "id, a rule id, a contact id or a counterparty id. Nothing was changed.")
-        v = st.add_draft(a, "investigation_drafts", {"findings": [f.model_dump() for f in body.findings],
-                                                     "narrative": body.narrative, "recommendation": body.recommendation},
-                         body.drafted_by)
-        return {"applied": True, "kind": "draft", "alert_status": a["status"], "draft": v}
+        checked = any(f.quotes or f.figures for f in body.findings)
+        stored = []
+        if checked:
+            faults, stored, counted = check_investigation(a, body)
+            if faults:
+                raise HTTPException(422, f"The investigation on {alert_id} was not saved. " + " ".join(faults) +
+                                    " Correct what is named and save again. Nothing was changed.")
+        else:
+            stored = [{"finding": f.finding, "evidence_ids": f.evidence_ids} for f in body.findings]
+        v = st.add_draft(a, "investigation_drafts", {"findings": stored, "narrative": body.narrative,
+                                                     "recommendation": body.recommendation}, body.drafted_by)
+        out = {"applied": True, "kind": "draft", "alert_status": a["status"], "draft": v}
+        if checked:
+            out["checked"] = counted
+        return out
+
+    def account_rows(a):
+        return sorted((t for t in d()["transactions"].values() if t["account_id"] == a["account_id"]),
+                      key=lambda t: (t["date"], t["transaction_id"]))
+
+    def select(a, ids, date_from, date_to, direction):
+        """The transactions a sum is taken over, and the faults of the selection."""
+        faults = []
+        if ids:
+            own = {t["transaction_id"]: t for t in account_rows(a)}
+            rows = [own[i] for i in ids if i in own]
+            faults += [f"{i} is not a transaction of account {a['account_id']}." for i in ids if i not in own]
+        elif date_from or date_to:
+            for label, text in (("date_from", date_from), ("date_to", date_to)):
+                try:
+                    date.fromisoformat(text)
+                except ValueError:
+                    faults.append(f"{label} {text!r} is not a date in the form YYYY-MM-DD.")
+            rows = [t for t in account_rows(a) if date_from <= t["date"] <= date_to] if not faults else []
+        else:
+            txs = d()["transactions"]
+            rows = [txs[t] for t in a["transaction_ids"] if t in txs]
+        if direction:
+            rows = [t for t in rows if t["direction"] == direction]
+        return rows, faults
+
+    @reg(app, "get", "/alerts/{alert_id}/sums", "work_out_alert_sums", "Work out the sums of an alert's transactions",
+         "Work out the counts, totals and shares of an alert's transactions, or of other transactions of the alert's account: "
+         "count, count_credits, count_debits, total_credits, total_debits, total (for one direction), kept (credits less debits), "
+         "kept_share and forwarded_share (percent of the credits that stayed and that went out), senders and payees (how many "
+         "different counterparties), the smallest and largest credit and debit, and each counterparty's and each country's count, "
+         "total and share of its direction, and each month's count and total. Each figure also as a plain sentence with its "
+         "working. Give transaction_ids to sum named transactions of the account, for example one round of a pattern; or "
+         "date_from and date_to to sum the account's transactions in a period, for example the months before the alert; or "
+         "neither for the alert's own transactions. Sums only: it decides nothing, saves nothing and changes nothing.")
+    def work_out_alert_sums(alert_id: str = alert_id,
+                            transaction_ids: str = Query("", description="Transactions of the alert's account to sum, separated by "
+                                                                         "commas, for example TXN-S3002-1A,TXN-S3002-1B. At most 100."),
+                            date_from: str = Query("", description="With date_to: sum the account's transactions from this date, YYYY-MM-DD."),
+                            date_to: str = Query("", description="With date_from: sum the account's transactions up to this date, YYYY-MM-DD."),
+                            direction: Literal["", "credit", "debit"] = Query("", description="Only credits or only debits. Empty for both.")):
+        a = alert_or_404(alert_id)
+        ids = _ids(transaction_ids)
+        if len(ids) > 100:
+            raise HTTPException(422, "Name at most 100 transactions. Nothing was worked out.")
+        if bool(date_from) != bool(date_to):
+            raise HTTPException(422, "Give both date_from and date_to, or neither. Nothing was worked out.")
+        rows, faults = select(a, ids, date_from, date_to, direction)
+        if faults:
+            raise HTTPException(422, " ".join(faults) + " Nothing was worked out.")
+        scope = ("the transactions named" if ids else f"the account's transactions from {date_from} to {date_to}" if date_from
+                 else "the alert's own transactions")
+        return {"alert_id": alert_id, "account_id": a["account_id"], "currency": d()["accounts"][a["account_id"]]["currency"],
+                "scope": scope, "direction": direction or "both", "transaction_ids": [t["transaction_id"] for t in rows],
+                **sums_of(rows)}
+
+    def texts_of(a):
+        """The records whose words a draft may quote, by id."""
+        data = d()
+        own_accounts = {x["account_id"] for x in data["accounts"].values() if x["customer_id"] == a["customer_id"]}
+        out = {t["transaction_id"]: t["narrative"] for t in data["transactions"].values() if t["account_id"] in own_accounts}
+        out.update({c["contact_id"]: c["subject"] + "\n" + c["summary"] for c in data["contacts"].values()
+                    if c["customer_id"] == a["customer_id"]})
+        out.update({c["counterparty_id"]: c["name"] + "\n" + c["notes"] for c in data["counterparties"].values()})
+        out[a["rule_id"]] = data["aml_rules"][a["rule_id"]]["name"] + "\n" + data["aml_rules"][a["rule_id"]]["text"]
+        out.update({x["alert_id"]: x["summary"] for x in data["monitoring_alerts"].values() if x["customer_id"] == a["customer_id"]})
+        out.update({x["article_id"]: x["title"] + "\n" + x["body"] for x in data.get("news_articles", {}).values()})
+        return out, own_accounts
+
+    def check_investigation(a, body: Investigation):
+        """Hold every quote, figure and amount of a draft to the records. Returns the faults, the findings to store and the counts."""
+        faults, stored = [], []
+        texts, own_accounts = texts_of(a)
+        allowed = [t["amount"] for t in d()["transactions"].values() if t["account_id"] in own_accounts]
+        allowed += _numbers(d()["aml_rules"][a["rule_id"]]["text"]) + _numbers(a["summary"])
+        allowed += [x for c in d()["contacts"].values() if c["customer_id"] == a["customer_id"] for x in _numbers(c["summary"])]
+        n_quotes = n_figures = 0
+        for k, f in enumerate(body.findings, start=1):
+            quotes = []
+            for q in f.quotes:
+                n_quotes += 1
+                src = q.source.strip().upper()
+                words = _words(q.words).strip(" .,;:\"'")
+                if src not in texts:
+                    faults.append(f"Finding {k} quotes {q.source}, which is not a record of this alert's customer, rule or counterparties.")
+                elif not words or words not in _words(texts[src]):
+                    faults.append(f"Finding {k}: the words {q.words!r} are not in {src} letter for letter. Read {src} again and copy its words.")
+                else:
+                    allowed.extend(_numbers(texts[src]))
+                quotes.append({"source": src, "words": q.words})
+            figures = []
+            for j, g in enumerate(f.figures, start=1):
+                n_figures += 1
+                ids = [i.strip().upper() for i in g.transaction_ids if i.strip()]
+                if bool(g.date_from) != bool(g.date_to):
+                    faults.append(f"Finding {k}, figure {j}: give both date_from and date_to, or neither.")
+                    continue
+                rows, sel_faults = select(a, ids, g.date_from, g.date_to, g.direction)
+                if sel_faults:
+                    faults += [f"Finding {k}, figure {j}: {x}" for x in sel_faults]
+                    continue
+                system = figure_value(g, rows)
+                if isinstance(system, str):
+                    faults.append(f"Finding {k}, figure {j}: {system}")
+                    continue
+                tolerance = 0 if g.measure in COUNTS else 0.005
+                if system is None or abs(g.value - system) > tolerance + 1e-9:
+                    shown = "nothing" if system is None else (str(int(system)) if g.measure in COUNTS else f"{system:,.2f}")
+                    over = "those transactions" if ids or g.date_from else "the alert's transactions"
+                    faults.append(f"Finding {k}, figure {j} gives {g.measure} {g.value:,.2f}; the system works out {shown} for {over}.")
+                    continue
+                allowed.append(system)
+                figures.append({**g.model_dump(), "system_value": system})
+            stored.append({"finding": f.finding, "evidence_ids": f.evidence_ids, "quotes": quotes, "figures": figures})
+        n_text = 0
+        for label, text in [("The narrative", body.narrative)] + [(f"Finding {k}", f.finding) for k, f in enumerate(body.findings, start=1)]:
+            for m in MONEY_IN_TEXT.finditer(text):
+                n_text += 1
+                x = float(m.group(1).replace(",", ""))
+                if not any(abs(x - v) <= 0.005 for v in allowed):
+                    faults.append(f"{label} gives {m.group(0)}, which is no amount of the customer's transactions, of the records quoted or "
+                                  "of a figure of this draft. Take it from the sums of the system.")
+            for m in SHARE_IN_TEXT.finditer(text):
+                n_text += 1
+                raw = m.group(1).replace(",", "")
+                x = float(raw)
+                tol = 0.5 * 10 ** -(len(raw.split(".")[1]) if "." in raw else 0) + 1e-9
+                if not any(abs(x - v) <= tol for v in allowed):
+                    faults.append(f"{label} gives {m.group(0)}, which is no share the system worked out for this draft and is in no record "
+                                  "quoted. Take it from the sums of the system.")
+        return faults, stored, {"quotes": n_quotes, "figures": n_figures, "figures_in_text": n_text}
+
+    def figure_value(g: Figure, rows: list[dict]):
+        s = sums_of(rows)
+        if g.measure == "amount":
+            return rows[0]["amount"] if len(rows) == 1 else "amount is the amount of one transaction: name exactly one."
+        if g.measure == "total":
+            return s["total"] if s["total"] is not None else "total is for one direction: give the direction."
+        if g.measure != "share":
+            return s[g.measure]
+        if not (g.counterparty_id or g.country):
+            return "share needs the counterparty_id or the country whose share it is."
+        part = [r for r in rows if (not g.counterparty_id or r.get("counterparty_id") == g.counterparty_id.strip().upper())
+                and (not g.country or r.get("counterparty_country") == g.country.strip().upper())]
+        dirs = {r["direction"] for r in part}
+        if len(dirs) != 1:
+            return "share needs transactions of one direction: give the direction."
+        (direction,) = dirs
+        whole = sum(r["amount"] for r in rows if r["direction"] == direction)
+        return round(100 * sum(r["amount"] for r in part) / whole, 2) if whole else None
 
     @reg(app, "get", "/rules/{rule_id}", "get_monitoring_rule", "Get a monitoring rule",
          "Read the text of one monitoring rule (id like MTB-AML-RULE-001), its name, policy code and thresholds, so you can cite it.")

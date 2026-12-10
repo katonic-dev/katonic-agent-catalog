@@ -21,7 +21,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Banking
 
-30 agents and 313 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
+30 agents and 333 tests, built against Meridian Trust Bank, a simulated bank. [The pack](../banking/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -53,18 +53,18 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Third-Party Risk Assessment](../banking/agents/third-party-risk-assessment/README.md) | Risk and compliance | Reads a supplier's evidence the way a third-party risk analyst does. | Workflow, event-triggered |
 | [Incident Response](../banking/agents/incident-response/README.md) | Technology | For an open incident, gathers the dashboards and metrics, the recent changes and the incident's own tickets, and drafts the first assessment for the engineer on call. | Multi-agent, manager |
 | [Legacy System Explainer](../banking/agents/legacy-system-explainer/README.md) | Technology | Explains the tables, keys, codes, stored procedures and batch programs of the bank's old core system from the system's own catalog and source, shows the lines it relies on, and drafts the documentation nobody wrote. | Conversational, answering |
-| [Mainframe Modernisation](../banking/agents/mainframe-modernisation/README.md) | Technology | Converts a program, or a batch of programs, of the bank's old system in four fixed stages. | Multi-agent, pipeline |
+| [Mainframe Modernisation](../banking/agents/mainframe-modernisation/README.md) | Technology | Converts one program of the bank's old system to Python in fixed stages. | Workflow, pipeline |
 | [Post-Incident Review](../banking/agents/post-incident-review/README.md) | Technology | Given a closed incident, plans its own investigation across the IT operations records, stops when it has a root cause the records support or has shown that they cannot settle it, and drafts the review. | Autonomous |
 
 ## Insurance
 
-31 agents and 298 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 315 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
 | [Claims Correspondence](../insurance/agents/claims-correspondence/README.md) | Claims assessment | Drafts the letter to the claimant from the claim file and the insurer's own letter templates: an acknowledgement, a request for missing documents or a decline. | Conversational, acting |
 | [Coverage Check](../insurance/agents/coverage-check/README.md) | Claims assessment | Sets a loss against the policy wording: the clause that covers, the exclusions, the limits, the deductible, the conditions and the endorsements, each with its clause number and in the clause's own words, and says where the wording is silent. | Workflow, API |
-| [Settlement Calculation](../insurance/agents/settlement-calculation/README.md) | Claims assessment | Works out the amount payable on a claim from the invoice and estimate lines, the limits and the deductible, and shows the working line by line. | Workflow, API |
+| [Settlement Calculation](../insurance/agents/settlement-calculation/README.md) | Claims assessment | Reads the invoice and estimate lines of a claim against the documents behind them, the policy with its endorsements and the wording, and says for each line which cover, limit or exclusion applies, or that the adjuster must settle it first, quoting the words it rests on. | Workflow, API |
 | [Claim Pack Completeness](../insurance/agents/claim-pack-completeness/README.md) | Claims intake | Compares a claim's documents with the checklist for its claim type and lists what is missing, what cannot be read and what does not show what it must. | Workflow, event-triggered |
 | [Claim Summary](../insurance/agents/claim-summary/README.md) | Claims intake | Writes the summary an adjuster reads first: the loss, the policy and whether it was in force, the documents, the amounts, the people, recovery and the open points, each with its source. | Workflow, API |
 | [Claims Processing](../insurance/agents/claims-processing/README.md) | Claims intake | Sorts a new claim by the sorting rules of the insurer's claims handling guide so that it reaches the right team, with the rule and the reason. | Workflow, event-triggered |
@@ -75,7 +75,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Litigation Support](../insurance/agents/litigation-support/README.md) | Compliance and conduct | For a disputed claim, sorts every document of the set into the insurer's numbered document categories and flags what may be privileged, with the numbered rule of the insurer's privilege guide, for the lawyers. | Autonomous |
 | [Regulatory Monitoring](../insurance/agents/regulatory-monitoring/README.md) | Compliance and conduct | Reads the publications of the regulators the insurer names. For each publication it says whether it bears on the insurer and maps it to the numbered obligations of the obligations register, with the owner of each. | Workflow, scheduled |
 | [Medical Claims Adjudication Support](../insurance/agents/medical-claims-adjudication-support/README.md) | Health claims | For a medical claim the claims engine holds for review: says why it was held, sets out what the assessor needs from the file, and suggests a determination with its reasons. | Workflow, event-triggered |
-| [Pre-authorisation Preparation](../insurance/agents/pre-authorisation-preparation/README.md) | Health claims | Sets a provider's request for approval against the member's own plan and the insurer's medical policy, and prepares the file: what is met, what is not, and what the notes do not say. | Workflow, event-triggered |
+| [Pre-authorisation Preparation](../insurance/agents/pre-authorisation-preparation/README.md) | Health claims | Reads a provider's request for approval the way a clinical reviewer does: the request form, the clinical notes and any report attached, the member's own plan and the insurer's medical policy. | Workflow, event-triggered |
 | [Provider Invoice Check](../insurance/agents/provider-invoice-check/README.md) | Health claims | Checks a provider's invoice line by line against the agreed tariff and the contract, and lists the differences, each with the clause of the contract. | Workflow, API |
 | [Fraud Detection](../insurance/agents/fraud-detection/README.md) | Investigations | Before anything is paid, checks a new claim against the insurer's own numbered indicators and the parties' earlier claims, and prepares a referral with its reasons for the investigator. | Workflow, event-triggered |
 | [Investigation Case File](../insurance/agents/investigation-case-file/README.md) | Investigations | For a claim referred to the investigations desk, builds the case file. | Autonomous |
@@ -92,7 +92,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Renewal Review](../insurance/agents/renewal-review/README.md) | Underwriting | Before a policy's period ends, sets the expiring terms beside the claims of the period, with the totals and the loss ratio the system works out, and the changes in the risk reported since the period started, and marks which renewal rule each finding touches. | Workflow, scheduled |
 | [Risk Appetite Check](../insurance/agents/risk-appetite-check/README.md) | Underwriting | Says in a sentence where a described risk stands against the insurer's appetite statement: within appetite, outside appetite, or to be referred, with the numbered rule that says so, quoted. | Conversational, answering |
 | [Underwriting Referral Memo](../insurance/agents/underwriting-referral-memo/README.md) | Underwriting | Drafts the referral memo for a risk an underwriter has raised: the risk, the terms proposed, the rule that forces the referral and the grade it goes to, and the earlier referred risks with how each one is alike or differs. | Workflow, API |
-| [Underwriting Support](../insurance/agents/underwriting-support/README.md) | Underwriting | Reads a broker's submission and prepares the underwriting file: each guideline of the class as within, outside, missing or cannot tell, what the submission lacks, and where a note contradicts a field of the form. | Workflow, event-triggered |
+| [Underwriting Support](../insurance/agents/underwriting-support/README.md) | Underwriting | Reads a broker's submission the way an underwriting assistant does: the form, and each document on file (the broker's presentation, survey notes, a loss history, a valuation). | Workflow, event-triggered |
 
 ## Telecom
 

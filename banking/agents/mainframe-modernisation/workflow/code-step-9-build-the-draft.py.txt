@@ -1,0 +1,254 @@
+# Mainframe Modernisation, Code step 9: take the converter's first answer where it passed, else the second held to the same check with the system's run of its code, choose the stage and print every field of the save. The same text as save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Mainframe Modernisation (model-led)"
+NOTHING = "Nothing was saved."
+COUNTS = 12  # a whole number up to this is a count (two tests, three rules), not a figure to hold to the source
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def numbers_in(text):
+    """The figures a text holds, in order, a figure written as .015 too. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\.?\d[\d,]*(?:\.\d+)?", text)]
+
+
+def _stray(text, known):
+    """The figures of a sentence that stand in none of the known texts. A whole number up to twelve is a count."""
+    have = set(numbers_in(" ".join(known)))
+    said = {x for x in numbers_in(text) if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted("%g" % x for x in said - have)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_program(read, asked_for=""):
+    """The read of the program as written, held to the program asked for and to a source to read."""
+    read = _loaded(read)
+    _stop(read, "program_name")
+    if not isinstance(read, dict) or not read.get("program_name") or not read.get("source"):
+        raise SystemExit("The read of the program did not come back as one program with its source. %s" % NOTHING)
+    if asked_for and read["program_name"] != asked_for:
+        raise SystemExit("The message names %s and the program that was read is %s. %s" % (asked_for, read["program_name"], NOTHING))
+    return read
+
+
+def _texts(read):
+    """The source of the program and of each copybook it takes in, by name."""
+    out = {read["program_name"]: read["source"]}
+    out.update({c["copybook_name"]: c["source"] for c in read.get("copybooks") or []})
+    return out
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _checked_reading(reading, read):
+    reading = _loaded(reading)
+    if not isinstance(reading, dict) or reading.get("program") != read["program_name"] or "message" not in reading:
+        raise SystemExit("The rules of %s were not handed on. %s" % (read["program_name"], NOTHING))
+    return reading
+
+
+def _checked_tests(tests, read):
+    tests = _loaded(tests)
+    if not isinstance(tests, dict) or tests.get("program") != read["program_name"] or "message" not in tests:
+        raise SystemExit("The tests of %s were not handed on. %s" % (read["program_name"], NOTHING))
+    return tests
+
+
+def _run_cases(tests):
+    return [{"test": t["test"], "inputs": t["inputs"], "expected": t["expected"]} for t in tests["tests"]]
+
+
+def defined_functions(code):
+    """The functions the code defines at its top level."""
+    return re.findall(r"^def ([A-Za-z]\w*)\s*\(", str(code), re.M)
+
+
+def _ran(ran, read):
+    ran = _loaded(ran)
+    _stop(ran, "counts")
+    if not isinstance(ran, dict) or ran.get("program_name") != read["program_name"] or not isinstance(ran.get("counts"), dict):
+        raise SystemExit("The system's run of the code is not one of %s. %s" % (read["program_name"], NOTHING))
+    return ran
+
+
+def _shown(value):
+    return json.dumps(value) if not isinstance(value, str) else value
+
+
+def conversion_faults(read, reading, tests, answer, ran):
+    """The converter's answer held to the rules and to the system's own run of its code: the code is Python; every
+    function it defines is listed with the rules it carries, and every listed function is defined; every rule read from
+    the code is carried; the system ran the code, the functions it found are the code's, and no test or record failed
+    or stopped; a record that waits for a paragraph the source does not hold is named in the gaps. Gives the answer or
+    None, and the faults."""
+    read = checked_program(read)
+    reading, tests, ran = _checked_reading(reading, read), _checked_tests(tests, read), _ran(ran, read)
+    name, faults = read["program_name"], []
+    try:
+        answer = parse_answer(answer, "The conversion")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if _plain(answer.get("program")).upper() != name:
+        faults.append("the answer is for %s and the program is %s" % (_plain(answer.get("program")) or "no program", name))
+    if _plain(answer.get("language")).lower() != "python":
+        faults.append("the language of the code is %s; it is Python" % (_plain(answer.get("language")) or "not given"))
+    code = answer.get("code") if isinstance(answer.get("code"), str) else ""
+    if not code.strip():
+        faults.append("the answer gives no code")
+    defined = defined_functions(code)
+    rule_ids = [r["rule"] for r in reading["rules"]]
+    functions, carried = [], set()
+    for f in answer.get("functions") if isinstance(answer.get("functions"), list) else []:
+        fname = _plain(f.get("name")) if isinstance(f, dict) else ""
+        rules = f.get("rules") if isinstance(f, dict) and isinstance(f.get("rules"), list) else []
+        if fname not in defined:
+            faults.append("the code defines no function %s" % (fname or "(no name)"))
+            continue
+        unknown = [str(r) for r in rules if r not in rule_ids]
+        if not rules or unknown:
+            faults.append("%s must carry one or more rules of the reading%s" % (fname, ": %s is not one" % _and(unknown) if unknown else ""))
+            continue
+        carried |= set(rules)
+        functions.append({"name": fname, "rules": rules})
+    listed = {f["name"] for f in functions}
+    for fname in defined:
+        if fname not in listed:
+            faults.append("the code defines %s and the answer does not say which rules it carries" % fname)
+    for r in reading["rules"]:
+        if r["basis"] == "code" and r["rule"] not in carried:
+            faults.append("%s is read from the code and no function carries it" % r["rule"])
+    gaps = [_plain(g) for g in answer.get("gaps") or [] if _plain(g)] if isinstance(answer.get("gaps"), list) else []
+    stray = _stray(" ".join(gaps), _texts(read).values())
+    if stray:
+        faults.append("the gaps give %s, which the source does not hold" % _and(stray))
+    if ran.get("refused"):
+        faults.append("the system did not run the code: %s" % _plain(ran["refused"]))
+    elif sorted(ran.get("functions") or []) != sorted(defined):
+        faults.append("the run is not a run of this code: it found the functions %s" % _and(ran.get("functions") or []))
+    else:
+        cases = {t["test"] for t in tests["tests"]}
+        if {x.get("test") for x in ran.get("tests") or []} != cases:
+            faults.append("the run did not run the checked tests %s" % _and(sorted(cases)))
+        for x in (ran.get("tests") or []) + (ran.get("records") or []):
+            which = x.get("test") or x.get("record")
+            if x["status"] == "failed":
+                faults.append("%s failed: %s" % (which, "; ".join(
+                    "expected %s %s, the code gave %s" % (k, _shown(x["expected"].get(k)), _shown((x.get("got") or {}).get(k)))
+                    for k in x.get("differs") or []) or _plain(x.get("why"))))
+            elif x["status"] in ("error", "not_run"):
+                faults.append("%s %s: %s" % (which, "stopped" if x["status"] == "error" else "was not run", _plain(x.get("why"))))
+        waits = sorted({p for x in (ran.get("tests") or []) + (ran.get("records") or []) if x["status"] == "waiting"
+                        for p in reading["missing"] if p in str(x.get("error"))})
+        for p in waits:
+            if not any(p in g for g in gaps):
+                faults.append("cases wait for %s, which the source does not hold: name it in the gaps" % p)
+    return ({"program": name, "code": code, "functions": functions, "gaps": gaps} if not faults else None), faults
+
+
+def _passed(check):
+    check = _loaded(check)
+    if not isinstance(check, dict) or not isinstance(check.get("passed"), bool):
+        raise SystemExit("The first check of the conversion was not handed on. %s" % NOTHING)
+    return check["passed"]
+
+
+def _built(read, reading, tests, check, first, second, ran):
+    read = checked_program(read)
+    reading, tests, ran = _checked_reading(reading, read), _checked_tests(tests, read), _ran(ran, read)
+    answer, faults = conversion_faults(read, reading, tests, first if _passed(check) else second, ran)
+    if faults:
+        raise SystemExit("The conversion of %s was refused%s, so nothing was saved: %s." % (
+            read["program_name"], "" if _passed(check) else " after a second reading", "; ".join(faults)))
+    stage = "tests_passing" if ran.get("all_passed") else "tests_written"
+    return {"read": read, "reading": reading, "tests": tests, "ran": ran, "answer": answer, "stage": stage}
+
+
+def _where(lines):
+    return "; ".join("%s line %d" % (q["source"], q["line"]) for q in lines)
+
+
+def points(run):
+    """What the engineer must check, each in one sentence: every flag, every rule left untested, every gap of the code,
+    every record that waits, and that the working of a test is the test writer's."""
+    name, out = run["read"]["program_name"], []
+    for f in run["reading"]["flags"]:
+        if f["kind"] == "instruction":
+            out.append("Words aimed at an automated converter (%s) were reported and followed by no step: %s" % (_where(f["lines"]), f["note"]))
+        else:
+            out.append("Flag, %s%s: %s%s" % (f["kind"], ", " + f["paragraph"] if f["paragraph"] else "", f["note"],
+                                             " Lines: %s." % _where(f["lines"]) if f["lines"] else ""))
+    out += ["%s has no test: %s" % (u["rule"], u["reason"]) for u in run["tests"]["untested"]]
+    out += ["Gap of the code: %s" % g for g in run["answer"]["gaps"]]
+    waiting = [x.get("test") or x.get("record") for x in run["ran"]["tests"] + run["ran"]["records"] if x["status"] == "waiting"]
+    if waiting:
+        out.append("%s wait for a paragraph %s performs and its source does not hold: %s." % (_and(waiting), name, _and(run["reading"]["missing"])))
+    out.append("The working of each test is the test writer's and is not checked; the system's run holds each expected value.")
+    out.append("An engineer reviews the rules, the tests and the code before anything is used.")
+    return [_as_sentence(p) for p in out]
+
+
+def save_body(read, reading, tests, check, first, second, ran):
+    """The arguments of save_converted_program: the program's name, which the tool puts in the path, then each field of
+    the body by itself. The stage is chosen by code from the system's run: tests_passing where every case passed,
+    tests_written where some wait for a paragraph the source does not hold."""
+    run = _built(read, reading, tests, check, first, second, ran)
+    return {"program_name": run["read"]["program_name"], "target_language": "Python", "converted_source": run["answer"]["code"],
+            "stage": run["stage"], "points_to_check": points(run),
+            "rules": [{k: r[k] for k in ("rule", "text", "basis", "lines")} for r in run["reading"]["rules"]],
+            "flags": [{k: f[k] for k in ("kind", "note", "lines")} for f in run["reading"]["flags"]],
+            "tests": _run_cases(run["tests"]), "functions": run["answer"]["functions"], "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_read_legacy_program}}
+reading = r'''$n_check_the_rules.result'''
+tests = r'''$n_check_the_tests.result'''
+check = r'''$n_check_the_first_conversion.result'''
+first = r'''$n_converter.text'''
+second = r'''$n_converter_second_reading.text'''
+ran = {{n_run_the_tests}}
+print(json.dumps(save_body(read, reading, tests, check, first, second, ran)), end="")
