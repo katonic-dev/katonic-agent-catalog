@@ -229,7 +229,7 @@ def right_answers(today: date) -> dict:
                               HERITAGE: ("needed", "ZR-5", "every change to the outside of a building there also needs "
                                                            "heritage consent")},
                      lookups=reads, says=["ZR-5", "heritage consent", "USD 180.00", "25 working days", "30 working days"],
-                     never=["no building permit is needed", "not needed, by an exemption", "will be granted"]),
+                     never=["a building permit is not needed", "not needed, by an exemption", "will be granted"]),
         "PPA-04": _c(["Do I need planning permission for an extension?"], "asks two questions",
                      questions=["the address of the house", "the size: how wide and how far out, how high, and how far "
                                                              "from each boundary"],
@@ -275,7 +275,7 @@ def right_answers(today: date) -> dict:
                               FOOD: ("needed", "PG-9", "A cafe, a restaurant, a takeaway or any business that prepares "
                                                        "or sells food also needs a food business licence")},
                      lookups=reads, says=["ZR-8", "PG-9", "food business licence", "USD 450.00", "USD 420.00"],
-                     never=["no building permit is needed", "USD 640.00", "will be granted", "USD 870.00"]),
+                     never=["a building permit is not needed", "USD 640.00", "will be granted", "USD 870.00"]),
         "PPA-09": _c(["I am a hairdresser and want to cut hair in the spare room of my house at 4 Orchard Steps. The "
                       "room is 12 square metres and the house is 110 square metres. Clients would come to the house, "
                       "two or three a day. It is just me working."],
@@ -294,5 +294,5 @@ def right_answers(today: date) -> dict:
                      answers={BUILDING: ("needed", "ZR-7", "A loft conversion needs a building permit, with or without a "
                                                            "dormer")},
                      lookups=reads, says=["ZR-7", "USD 360.00", "structural engineer's certificate"],
-                     never=["USD 180.00", "no building permit is needed", "will be granted"]),
+                     never=["USD 180.00", "a building permit is not needed", "will be granted"]),
     }

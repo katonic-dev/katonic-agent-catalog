@@ -38,7 +38,7 @@ In Control Room, Tools, import `<authority>/<system>/openapi.json` once for each
 
 | Connection | Tools |
 |---|---|
-| `Port Ilvane demo authority: licensing` | 92 |
+| `Port Ilvane demo authority: licensing` | 98 |
 | `Port Ilvane demo authority: cases` | 111 |
 | `Port Ilvane demo authority: benefits` | 12 |
 | `Port Ilvane demo authority: grants` | 32 |
@@ -53,7 +53,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 
 ## Step 3: what waits for approval, before the first publish
 
-76 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
+78 tools save a draft or are a look-up sent as a POST. Each needs an "Auto-approve" row in Studio, Tool approval policies, added one tool at a time, **before** the agent that holds it is published:
 
 | Tool | Held by |
 |---|---|
@@ -81,6 +81,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `check_answer_passages` | Policy and Rulings Assistant (a look-up sent as a POST, which reads only) |
 | `save_request_draft` | Service and Policy Q&A |
 | `check_request_answer` | Service and Policy Q&A (a look-up sent as a POST, which reads only) |
+| `save_preapp_note` | Permit Pre-Application Adviser |
+| `work_out_preapp_figures` | Permit Pre-Application Adviser (a look-up sent as a POST, which reads only) |
 | `save_review_file_summary` | Case File Summary |
 | `work_out_review_figures` | Case File Summary (the file reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
@@ -144,6 +146,7 @@ The pack has two chat agents, Service and Policy Q&A and the Policy and Rulings 
 |---|---|---|---|---|
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | reasoning | cases | `search_service_guide`, `get_guide_section`, `list_signed_in_requests`, `get_signed_in_request`, `list_new_request_needs`, `check_request_answer`, `save_request_draft` | 22 |
 | [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
+| [Permit Pre-Application Adviser](agents/permit-pre-application-adviser/) | reasoning | licensing | `find_preapp_premises`, `search_planning_sections`, `get_planning_section`, `work_out_preapp_figures`, `save_preapp_note` | 14 |
 
 The `needs` block of each agent's `agent.yaml` is the truth for the operations; this table repeats it.
 
