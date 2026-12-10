@@ -180,13 +180,13 @@ def record_records(today: date) -> list[dict]:
              "Odile Marchetti, 4 Tannery Lane, Saltmarsh. Telephone 0712 555 071."],
             ["From: Tomas Reyne, highways technician. To: Dorian Vell, Head of Highways. Subject: Fw: Tannery Lane "
              "footbridge.",
-             "Dorian, see the message below from Odile. I went out this morning: the board has split and the north end "
+             "Dorian, see the message below from Odile. I went out to look: the board has split and the north end "
              "moves under foot. I think we should close it until the engineer has been.",
              "Tomas Reyne, highways technician. Mobile 0712 555 072.",
              "Forwarded message. From: Odile Marchetti. Subject: Tannery Lane footbridge. The footbridge by my house "
              "shakes when more than two people cross it."],
             ["From: Dorian Vell, Head of Highways. To: Tomas Reyne. Subject: Re: Fw: Tannery Lane footbridge.",
-             "Close it today and put up the signs. I asked the legal team this morning, and their advice was that the "
+             "Close it today and put up the signs. I asked the legal team, and their advice was that the "
              "authority would be liable for any injury on the bridge once it had been warned of the fault, so we cannot "
              "leave it open while we wait for the engineer.",
              "Dorian Vell, Head of Highways."]]),
