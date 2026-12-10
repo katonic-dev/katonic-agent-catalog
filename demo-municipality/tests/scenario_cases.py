@@ -89,7 +89,8 @@ CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5706"
 CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]
 
 # Disclosure Redaction Proposal
-CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
+CASES += ["FOI-6301", "FOI-6302", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399", "FOI-6321", "FOI-6322", "FOI-6323",
+          "FOI-6324", "DOC-6531", "DOC-6532", "DOC-6541", "DOC-6542", "DOC-6551", "PUB-7311"]
 
 # Inspection Programme Planner
 CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]

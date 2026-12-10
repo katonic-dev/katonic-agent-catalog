@@ -50,6 +50,10 @@ The draft saved: version 1 on FOI-6301, by "Information Request Review (model-le
 
 The saved review quotes passages of the records, including passages that may be exempt. It is an internal working paper for the information officer, headed as one, and is never sent to the requester as it stands. The information officer decides what is released, and what is sent goes out from that decision.
 
+## The next step: the redactions
+
+The saved review is where [Disclosure Redaction Proposal](../disclosure-redaction-proposal/) starts. It reads only the records the latest review puts in scope, page by page, and proposes the passages to redact; a record the review set aside is not read. No event is raised when a review is saved, so the information officer starts Disclosure Redaction Proposal by hand with the same request id once the review is read.
+
 ## Architecture
 
 ```mermaid
