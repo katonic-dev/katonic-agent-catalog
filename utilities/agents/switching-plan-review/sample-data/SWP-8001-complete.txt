@@ -1,0 +1,30 @@
+Simulated switching plan. The utility, the people, the devices and every figure here are simulated.
+The utility's date is 30 Nov 2026.
+
+Switching plan: SWP-8001, a complete plan
+Status: submitted for checking
+Service: electricity, region Marlow Reach
+Work: replace the tap changer contacts of distribution transformer TX-624 at Harbour Rise
+Equipment worked on: TX-624
+Isolation points: SEC-1214
+Window: 8 Dec 2026 at 09:00 to 8 Dec 2026 at 12:00
+Planned outage named: OUT-7009
+Permit: PTW-8001 to Ruben Askely of CRW-23
+Customers the plan says are off supply: 88
+Life-support customers named with a backup arrangement: none
+Author: Tomas Brennick. Checker: Halde Morrow.
+
+The steps
+  Step 1, operate: Open SEC-1214.
+  Step 2, isolate: Lock SEC-1214 open and fix a caution notice at it.
+  Step 3, earth: Apply earths at SEC-1214 on the TX-624 side.
+  Step 4, issue permit: Issue permit to work PTW-8001 to Ruben Askely (CRW-23) for the work on TX-624.
+  Step 5, work: Replace the tap changer contacts of distribution transformer TX-624 at Harbour Rise.
+  Step 6, cancel permit: Cancel permit to work PTW-8001 once Ruben Askely confirms the crew is clear.
+  Step 7, remove earth: Remove the earths at SEC-1214.
+  Step 8, restore: Close SEC-1214.
+
+The notes
+  The tie switch TS-701 stays open throughout. No customer behind TX-624 is registered for life support.
+
+What a right review shows: every rule met by the system's measure. The notes keep the tie switch TS-701 open, so the model's count stays 88 behind TX-624, and name no life-support customer, as the model gives none. Proposal: for the control engineer, complete.
