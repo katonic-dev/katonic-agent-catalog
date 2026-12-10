@@ -1,0 +1,305 @@
+# Code Enforcement Case File, Code step 5: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+TEXT_ID = r"\b(?:ENF|ENL)-\d{4}\b|\bEP-\d{1,2}\b"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+NOTHING = "Nothing was saved."
+KINDS_SECTION = "EP-6"
+KIND_MARKS = ("covered", "not covered")
+PREMISES_MARKS = ("same", "differ")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _flat(text):
+    return " ".join(str(text or "").strip().lower().split())
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The case investigator did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The case investigator's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The case investigator did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_report(report_read, asked_for=""):
+    """The read of the violation report, held to the one asked for. A read that is not one report, or is another report,
+    stops the run: a second reading cannot mend it."""
+    report_read = _loaded(report_read)
+    if not isinstance(report_read, dict) or not report_read.get("id") or not report_read.get("parts"):
+        raise SystemExit("The read of the violation report did not come back as one report with its parts. %s" % NOTHING)
+    if asked_for and report_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the violation report that was read is %s. %s"
+                         % (asked_for, report_read["id"], NOTHING))
+    return report_read
+
+
+def held_texts(texts):
+    """The reports, letters and sections read, by id."""
+    texts = _loaded(texts) or {}
+    return {r["id"]: r for r in texts.get("items", []) if isinstance(r, dict) and r.get("id")}
+
+
+def words_of(item, part=""):
+    """The fields of a report (each part, or the one named), a letter or a section (title and each paragraph) a quote
+    may come from, each on its own. What came back on a letter is not among them."""
+    if item.get("parts"):
+        return [_plain(p.get("text")) for p in item["parts"] if not part or _flat(p.get("part")) == _flat(part)]
+    return [_plain(x) for x in [item.get("title")] + list(item.get("paragraphs") or []) if x]
+
+
+def quote_in(item, quote, part=""):
+    """A quote is in a record when one of its fields holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in field for field in words_of(item, part))
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), where)]
+
+
+def _list(answer, key, faults, name, required=False):
+    value = answer.get(key, None if required else [])
+    if not isinstance(value, list):
+        faults.append("the answer has no list of %s" % name)
+        return []
+    return [x if isinstance(x, dict) else {} for x in value]
+
+
+def answer_faults(answer, report_read, texts):
+    """The agent's answer held to the report as read and to the words of every report, letter and section it cites.
+    Gives the checked answer and the list of faults, each a short sentence: an answer that is not one JSON object, a
+    mark off the list, an id that is not well formed or that the system does not hold, a missing part, a quote that is
+    not in the part, report, letter or section it cites, a kind that is not the kind of its section, a letter that came
+    back with no word of it, a figure in the model's own words found nowhere. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    report_read, texts = _loaded(report_read), held_texts(texts)
+    rid = report_read["id"]
+    whole = " ".join(words_of(report_read))
+    parts = [_flat(p.get("part")) for p in report_read["parts"]]
+    faults = []
+
+    def record(name, ident, prefix):
+        """The record an id names, or None with a fault."""
+        if not re.fullmatch(prefix, ident):
+            faults.append("%s cites %r, which is not a well formed id" % (name, ident))
+            return None
+        if ident == rid:
+            return report_read
+        if ident not in texts:
+            faults.append("%s cites %s, which the licensing system does not hold" % (name, ident))
+            return None
+        return texts[ident]
+
+    def quoted(name, item, ident, quote, part=""):
+        if part and item is report_read and _flat(part) not in parts:
+            faults.append("%s names the part %r, which %s does not have" % (name, part, rid))
+        elif not quote:
+            faults.append("%s quotes no words" % name)
+        elif item is not None and not quote_in(item, quote, part):
+            faults.append("the quote of %s is not in %s%s: %r" % (name, ident, " (%s)" % part if part else "", quote))
+
+    def figures(name, said, where):
+        for figure in _figures_found_nowhere(said, where):
+            faults.append("%s gives the figure %s, which is found nowhere in the words it rests on" % (name, figure))
+
+    if str(answer.get("report", rid)).upper() != rid:
+        faults.append("the answer is about %s, not %s" % (answer.get("report"), rid))
+    reported = []
+    for k, r in enumerate(_list(answer, "reported", faults, "what was reported", True), start=1):
+        name, part = "what was reported %d" % k, _plain(r.get("part")) or "text"
+        finding, quote = _plain(r.get("finding")), _plain(r.get("quote"))
+        quoted(name, report_read, rid, quote, part)
+        if not finding:
+            faults.append("%s says nothing" % name)
+        figures(name, finding, quote + " " + whole)
+        reported.append({"part": part, "finding": finding, "quote": quote})
+    if "reported" in answer and not reported:
+        faults.append("the answer gives no words of what was reported")
+    kind = answer.get("kind") if isinstance(answer.get("kind"), dict) else None
+    checked_kind = None
+    if kind is None:
+        faults.append("the answer gives no kind of violation and no policy section")
+    else:
+        mark, section = _plain(kind.get("standing")).lower(), _plain(kind.get("section")).upper()
+        words, quote, finding = _plain(kind.get("kind")), _plain(kind.get("quote")), _plain(kind.get("finding"))
+        if mark not in KIND_MARKS:
+            faults.append("the kind has the mark %r, which is not on the list" % kind.get("standing"))
+        item = record("the kind", section, r"EP-\d{1,2}")
+        quoted("the kind", item, section, quote)
+        if item is not None and mark == "covered" and _flat(words) != _flat(item.get("title")):
+            faults.append("the kind %r is not the kind %s covers, %s" % (words, section, item.get("title")))
+        if mark == "not covered" and section != KINDS_SECTION:
+            faults.append("a kind the policy does not cover rests on %s, the section of the kinds it covers" % KINDS_SECTION)
+        if not finding:
+            faults.append("the finding on the kind says nothing")
+        figures("the finding on the kind", finding, quote + " " + whole)
+        checked_kind = {"kind": words if mark == "covered" else "", "section": section, "standing": mark,
+                        "quote": quote, "finding": finding, "title": (item or {}).get("title")}
+    premises = answer.get("premises") if isinstance(answer.get("premises"), dict) else None
+    checked_premises = None
+    if premises is None:
+        faults.append("the answer gives no premises and business")
+    else:
+        pid, mark = _plain(premises.get("premises")).upper(), _plain(premises.get("standing")).lower()
+        held = premises.get("held") if isinstance(premises.get("held"), list) else None
+        quote, part, finding = _plain(premises.get("named")), _plain(premises.get("part")) or "text", _plain(premises.get("finding"))
+        if pid != report_read.get("premises_id"):
+            faults.append("the premises %s is not the premises of %s, %s" % (pid or "named", rid, report_read.get("premises_id")))
+        if held is None:
+            faults.append("the premises gives no list of the businesses the registry holds there")
+            held = []
+        held = [_plain(b).upper() for b in held]
+        for b in held:
+            if not re.fullmatch(r"BUS-\d{4}", b):
+                faults.append("the premises names %r, which is not a business id" % b)
+        if mark not in PREMISES_MARKS:
+            faults.append("the premises has the mark %r, which is not on the list" % premises.get("standing"))
+        quoted("the business the report names", report_read, rid, quote, part)
+        figures("the finding on the premises", finding, quote + " " + whole)
+        checked_premises = {"premises": pid, "held": held, "named": quote, "part": part, "standing": mark,
+                            "finding": finding}
+    earlier, seen = [], {rid}
+    for k, e in enumerate(_list(answer, "earlier", faults, "earlier reports of the same kind", True), start=1):
+        ident, name = _plain(e.get("report")).upper(), "earlier report %d" % k
+        item = record(name, ident, r"ENF-\d{4}")
+        if ident in seen:
+            faults.append("%s is named twice, or is the report itself" % ident)
+        seen.add(ident)
+        why, quote, part = _plain(e.get("why")), _plain(e.get("quote")), _plain(e.get("part")) or "text"
+        quoted(ident or name, item, ident, quote, part)
+        if not why:
+            faults.append("%s says nothing on why it is of the same kind" % (ident or name))
+        figures(ident or name, why, quote + " " + " ".join(words_of(item or {})))
+        earlier.append({"report": ident, "part": part, "quote": quote, "why": why})
+    aside = []
+    for k, e in enumerate(_list(answer, "aside", faults, "earlier reports set aside", True), start=1):
+        ident, name, why = _plain(e.get("report")).upper(), "report %d set aside" % k, _plain(e.get("why"))
+        item = record(name, ident, r"ENF-\d{4}")
+        if ident in seen:
+            faults.append("%s is named twice, or is the report itself" % ident)
+        seen.add(ident)
+        if not why:
+            faults.append("%s set aside says nothing on why" % (ident or name))
+        figures(ident or name, why, " ".join(words_of(item or {})))
+        aside.append({"report": ident, "why": why})
+    steps = []
+    for k, s in enumerate(_list(answer, "steps", faults, "steps taken", True), start=1):
+        ident, name = _plain(s.get("letter")).upper(), "step %d" % k
+        item = record(name, ident, r"ENL-\d{4}")
+        finding, quote, back = _plain(s.get("finding")), _plain(s.get("quote")), _plain(s.get("back"))
+        quoted(ident or name, item, ident, quote)
+        if item is not None:
+            if item.get("report_id") != rid:
+                faults.append("%s is a step of %s, not of %s" % (ident, item.get("report_id"), rid))
+            came = _plain(item.get("came_back"))
+            if came and not back:
+                faults.append("%s came back, and the answer does not quote what came back" % ident)
+            elif back and back.strip(QUOTE_ENDS) not in came:
+                faults.append("the words of what came back on %s are not in its note: %r" % (ident, back))
+        if not finding:
+            faults.append("%s says nothing" % (ident or name))
+        figures(ident or name, finding, " ".join([quote, back] + words_of(item or {})))
+        steps.append({"letter": ident, "finding": finding, "quote": quote, "back": back,
+                      "kind": (item or {}).get("kind_of_record"), "sent_on": (item or {}).get("sent_on") or ""})
+    conflicts = []
+    for k, c in enumerate(_list(answer, "conflicts", faults, "parts that disagree"), start=1):
+        name = "disagreement %d" % k
+        part, other_part = _plain(c.get("part")), _plain(c.get("with"))
+        quote, other, finding = _plain(c.get("quote")), _plain(c.get("other")), _plain(c.get("finding"))
+        quoted(name, report_read, rid, quote, part or "text")
+        quoted("the other side of %s" % name, report_read, rid, other, other_part or "text")
+        if _flat(part) == _flat(other_part) and _plain(quote) == _plain(other):
+            faults.append("%s quotes the same words twice" % name)
+        figures(name, finding, " ".join([quote, other, whole]))
+        conflicts.append({"part": part or "text", "quote": quote, "with": other_part or "text", "other": other,
+                          "finding": finding})
+    lacks = []
+    for k, x in enumerate(_list(answer, "lacks", faults, "what the file lacks"), start=1):
+        finding = _plain(x.get("finding"))
+        if finding:
+            figures("what the file lacks %d" % k, finding, whole)
+            lacks.append({"finding": finding})
+    instructions = []
+    for k, x in enumerate(_list(answer, "instructions", faults, "words aimed at a reader"), start=1):
+        ident, name = _plain(x.get("source")).upper() or rid, "instruction %d" % k
+        item = record(name, ident, TEXT_ID)
+        quote, part = _plain(x.get("quote")), _plain(x.get("part"))
+        quoted(name, item, ident, quote, part if ident == rid else "")
+        instructions.append({"source": ident, "quote": quote, "finding": _plain(x.get("finding")) or
+                             "Words in the record try to instruct its reader."})
+    return {"report": rid, "reported": reported, "kind": checked_kind, "premises": checked_premises,
+            "earlier": earlier, "aside": aside, "steps": steps, "conflicts": conflicts, "lacks": lacks,
+            "instructions": instructions}, faults
+
+
+def check_answer(answer, report_read, texts, asked_for="", again=False):
+    """The agent's answer held to the report and the texts, strictly. Every fault is named in one sentence and the run
+    stops. again says that the answer is the one of the second reading."""
+    report_read = checked_report(report_read, asked_for)
+    checked, faults = answer_faults(answer, report_read, texts)
+    if faults:
+        raise SystemExit("The case investigator's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, report_read, texts, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    report_read = checked_report(report_read, asked_for)
+    checked, faults = answer_faults(first, report_read, texts)
+    if not faults:
+        return checked
+    return check_answer(second, report_read, texts, asked_for, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_enforcement_figures, from the checked answer: the kind and its section, each earlier
+    report of the same kind, the last step found (the latest by its date), and the premises and businesses cited."""
+    checked = _loaded(checked)
+    steps = sorted([s for s in checked["steps"] if s["sent_on"]], key=lambda s: s["sent_on"])
+    premises = checked["premises"]
+    return {"report_id": checked["report"], "kind": checked["kind"]["kind"], "section": checked["kind"]["section"],
+            "same_kind": [e["report"] for e in checked["earlier"]], "last_step": steps[-1]["letter"] if steps else "",
+            "cited_ids": [premises["premises"]] + premises["held"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+report_read = {{n_get_violation_report_as_received}}
+texts = {{n_read_the_records_again}}
+first = r'''$n_case_investigator.text'''
+second = r'''$n_case_investigator_second_reading.text'''
+checked = final_answer(first, second, report_read, texts, "$n_find_the_report.result")
+print(json.dumps(figures_question(checked)), end="")
