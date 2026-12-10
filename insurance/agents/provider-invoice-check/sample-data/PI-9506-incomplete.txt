@@ -1,0 +1,14 @@
+Simulated provider invoice of the simulated insurer. Its codes and prices agree with the tariff, but the second line's words name an ultrasound scan under the code of an X-ray (TMI-T-2020), and Marlow Reach Medical Centre has no ultrasound scan on its tariff.
+
+The lines as the health system holds them:
+PI-9506-L1: code TMI-T-1030, Consultation, specialist, quantity 1, 100.00 charged
+PI-9506-L2: code TMI-T-2020, Ultrasound scan, left shoulder, quantity 1, 65.00 charged
+
+PI-9506-D1, the invoice as the provider sent it:
+Marlow Reach Medical Centre, Marlow Reach, Meridia
+Invoice PI-9506 to the insurer, sent on 23 Nov 2026
+Patient: member MEM-7202
+1. Consultation with Dr Emrys Calloway, specialist, 16 Nov 2026: 100.00
+2. Ultrasound scan of the left shoulder, one region, 16 Nov 2026: 65.00
+Total: 165.00 USD
+Note: The scan was asked for at the consultation to look at the tendon of the left shoulder. The report is with the patient's records.
