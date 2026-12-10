@@ -29,6 +29,12 @@ from .licensing_shared import join, same_date_months_before
 PERIOD_MONTHS = 24
 
 
+
+def conditions_of(data: dict, licence_id: str) -> list:
+    """The conditions of one licence as text, in the order of their ids."""
+    return sorted((c for c in data.get("lc_licence_condition_texts", {}).values() if c["licence_id"] == licence_id),
+                  key=lambda c: c["id"])
+
 def _plain(text) -> str:
     return " ".join(str(text or "").replace("’", "'").replace("‘", "'").split())
 
@@ -172,7 +178,7 @@ def register(app, ctx: Ctx) -> None:
         if x is None:
             raise not_found("licence", licence_id, "The licensing system holds no licence with that id. Nothing else was "
                                                    "looked up.")
-        conditions = d().get("lc_licence_condition_texts", {}).get(x["id"], [])
+        conditions = conditions_of(d(), x["id"])
         return {"id": x["id"], "business_id": x["business_id"], "holder_resident_id": x["holder_resident_id"],
                 "holder_name": x["holder_name"], "kind": x["kind"], "premises_id": x["premises_id"],
                 "status": x["status"], "issued_on": x["issued_on"], "expires_on": x["expires_on"],
@@ -316,7 +322,7 @@ def register(app, ctx: Ctx) -> None:
         for x in sorted([x for x in data.get("lc_licences", {}).values()
                          if x.get("premises_id") == pid and x.get("status") == "issued"], key=lambda x: x["id"]):
             conditions = []
-            for c in data.get("lc_licence_condition_texts", {}).get(x["id"], []):
+            for c in conditions_of(data, x["id"]):
                 if c["falls_due"] == "each inspection":
                     when, said = visit, f"{c['id']} falls due at each inspection: on {long_date(visit)}, the day booked for."
                 else:

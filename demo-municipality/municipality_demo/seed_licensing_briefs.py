@@ -155,7 +155,7 @@ def _kiln_quarter_print_works(today: date):
         clear and the extinguishers had been serviced in the summer. The handrail on the mezzanine stair was loose at its
         top fixing and moved when I leaned on it. Emergency lighting worked on the test. I asked for the handrail to be
         refixed.""", "INR-5482")
-    l1 = p.add("letter", _day(today, 730), "Odile Brask, building inspector", f"""Dear Ms Quill, Following my inspection of
+    l1 = p.add("letter", _day(today, 731), "Odile Brask, building inspector", f"""Dear Ms Quill, Following my inspection of
         {full(v1)}, please have the handrail on the mezzanine stair refixed. I will look at it at the next routine
         inspection. Yours sincerely, Odile Brask, Building inspector""")
     r2 = p.add("inspection report", _day(today, 684), "Odile Brask, building inspector", f"""Routine fire safety
@@ -345,8 +345,8 @@ def build_briefs(today: date) -> dict:
         papers.update({x["id"]: x for x in made})
         ups.update({x["id"]: x for x in follow})
     return {"lc_premises_papers": papers, "lc_premises_follow_ups": ups,
-            "lc_licence_condition_texts": {lid: [{"id": cid, "licence_id": lid, "words": w, "falls_due": due}
-                                                 for cid, w, due in rows] for lid, rows in CONDITIONS.items()}}
+            "lc_licence_condition_texts": {cid: {"id": cid, "licence_id": lid, "words": w, "falls_due": due}
+                                           for lid, rows in CONDITIONS.items() for cid, w, due in rows}}
 
 
 # ------------------------------------------------------------------ the right answers, for the tests only
