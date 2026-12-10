@@ -1,0 +1,99 @@
+Simulated budget bid. Port Ilvane Municipality, every service, supplier, resident and figure here are simulated.
+
+Budget bid: BBD-4513
+Title: Online appointments for the customer service centre
+Service: Customer Services (BSV-47)
+Amount asked for: USD 33,500.00
+Submitted: 22 November 2026
+
+==== BGS-1: Budget guidance, Purpose and scope
+
+BUDGET GUIDANCE FOR THE BUDGET ROUND
+
+This guidance sets out what a budget bid must contain and the tests the budget panel holds it to.
+It applies to every bid a service makes for money in the coming year, whether the cost is spent once or goes on.
+A bid that was refused in an earlier round may be made again only where it says plainly what has changed since it was refused.
+The budget panel decides every bid. Officers who review a bid prepare it for the panel and decide nothing.
+
+==== BGS-2: Budget guidance, What a bid must contain
+
+WHAT A BID MUST CONTAIN
+
+C1 The need. It is given when the bid says what problem it meets and who it affects.
+C2 What is asked for. It is given when the bid states the amount it asks for in year 1, as the cost table does.
+C3 The options considered. It is given when the bid sets out the options it considered, always including doing nothing, and why the chosen option is preferred.
+C4 The benefits. It is given when each benefit claimed has a measure and the time by which it will be seen.
+C5 The risks. It is given when the bid names its main risks and how each will be managed.
+C6 The years after the first. It is given when the bid says whether the cost goes on after year 1 and, where it does, what it costs in years 2 and 3.
+A bid also attaches its cost table by year, with every cost a supplier will charge, and the evidence for each claim it makes: a supplier's quote, a usage report or an outturn note.
+
+==== BGS-3: Budget guidance, The tests a bid is held to
+
+THE TESTS A BID IS HELD TO
+
+The need is shown by evidence, not asserted.
+The cost table is complete: every cost a supplier's quote names is in it, and its totals are the sum of its lines.
+Every figure the business case gives for the cost of the bid is a figure of the cost table.
+Every claim, such as growth in demand, is backed by the evidence attached.
+The bid is set against the service's budget and what the service spent in each of the last three years.
+
+==== BGS-4: Budget guidance, Recurring spend
+
+RECURRING SPEND
+
+A cost that goes on after year 1 is recurring spend. A cost spent in year 1 alone is one-off.
+The recurring spend a bid adds in a full year, the larger of its years 2 and 3, is at most 5% of the service's budget for the current year.
+A bid over that limit goes to the budget panel with the limit not met.
+
+==== BGS-5: Budget guidance, Savings
+
+SAVINGS
+
+A saving counts only where it is a sum the service will no longer spend, with the first year it is made, and where it is counted once.
+A saving given twice under two names is counted once.
+A bid that claims savings shows them paying back its cost within three years: the savings claimed, added up year by year, reach the cost of the bid added up year by year by the end of year 3.
+
+==== BBP-4513-1: Business case
+
+BUDGET BID BBD-4513: Online appointments for the customer service centre
+Service: Customer Services (BSV-47)
+
+This bid asks for USD 33,500.00 in year 1 for an online booking system for appointments at the customer service centre.
+From year 2 the licence goes on at USD 21,000.00 a year.
+Residents queue for up to an hour at the centre, and many leave before they are seen.
+One visitor in five left the queue without being seen in the last year, as the usage report shows.
+We considered doing nothing, more staff at the counter, and online appointments.
+Doing nothing keeps the queues.
+More staff at the counter would cost more each year than the booking system.
+Online appointments, the option we chose, spread the visits over the day.
+The benefit is no wait longer than 15 minutes for a booked appointment within three months of the start of year 1, measured by the booking system.
+The main risk is residents who cannot book online, which we will manage by keeping a counter for visitors without an appointment.
+The quote from Clearline Software for the licence and the set-up is attached.
+
+==== BBP-4513-2: Cost table
+
+COST TABLE: BBD-4513 Online appointments for the customer service centre
+
+Amounts in USD, by year of the bid.
+
+Booking system licence: year 1 USD 21,000.00; year 2 USD 21,000.00; year 3 USD 21,000.00
+Set-up and training: year 1 USD 12,500.00; year 2 USD 0.00; year 3 USD 0.00
+Total: year 1 USD 33,500.00; year 2 USD 21,000.00; year 3 USD 21,000.00; three years USD 75,500.00
+
+==== BBP-4513-3: Supplier's quote
+
+QUOTE
+
+From: Clearline Software
+Quote CLS-1182, valid for 90 days.
+
+Booking system licence: USD 21,000.00 a year
+Set-up and training: USD 12,500.00, once
+Annual support and updates: USD 6,800.00 a year, required with the licence
+
+==== BBP-4513-4: Usage report
+
+USAGE REPORT: the customer service centre
+
+Visitors to the centre in 2025-26: 18,400
+Visitors who left the queue before they were seen in 2025-26: 3,680
