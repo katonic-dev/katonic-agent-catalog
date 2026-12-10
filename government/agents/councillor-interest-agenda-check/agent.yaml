@@ -17,18 +17,42 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The monitoring officer sends one message with the agenda's id and reads the reply. One read gives the whole check:
-# under what the authority worked out, each part with its sentence, source and standing, so the agent matches nothing
-# itself.
+# A model-led agent: the graph of workflow/ hands the reading to one published
+# chat agent. The agenda reader, whose instructions are instructions.md, reads
+# the papers of each item on the agenda, appendices included, the register
+# entries of the committee's members as each member declared them, and the
+# code of conduct. It says who each item concerns as the papers name them,
+# which register entries may touch each of them, with the words of both quoted,
+# and any words in a paper or an entry that try to instruct its reader. Code
+# steps hold every quote and id to the texts and send the faults of the answer
+# back to the reader once; a corrected answer meets the same check, or the run
+# stops. Code steps then ask the council system how each party and entry match,
+# whether the entry was in force on the meeting date and the code section it
+# falls under, set each row's standing from that look-up, choose the proposal
+# and save the draft. A match on a name alone is not a match: it goes to the
+# monitoring officer as a question.
+model_agents:
+  - name: Agenda reader
+    instructions: instructions.md
+    tools:
+      - get_agenda_papers
+      - get_agenda_paper
+      - list_register_entries
+      - get_code_of_conduct
+
 needs:
   - id: council-system
     kind: api
     required: true
-    label: The authority's council system, to read an agenda against the register of members' interests and to save a draft check
+    label: The authority's council system, to read an agenda with its items' papers, the register of members' interests as declared and the code of conduct, to look up how the parties and the entries match, and to save a draft check
     operations:
-      - get_agenda_interest_check
+      - get_agenda_papers
+      - get_agenda_paper
+      - list_register_entries
+      - get_code_of_conduct
+      - work_out_interest_matches
       - save_agenda_interest_check
 
 demo_municipality_systems: [council]
@@ -37,6 +61,8 @@ stops_for_a_person:
   - "The monitoring officer checks each entry with the member. The agent makes no finding about any member."
   - "The agent tells no member to leave the meeting or not to vote, and changes neither the register nor the agenda."
   - "An entry in the area is listed apart from a possible interest, for the monitoring officer to judge how close it is."
+  - "A name that matches an entry on its own is not a match. It goes to the monitoring officer as a question to settle before the meeting."
+  - "The member decides whether to take part in an item, on the monitoring officer's advice."
 
 # Saving the check draft is a draft kept with its author, a time and a version number. No finding is made about any member and the agenda is unchanged.
 changes:

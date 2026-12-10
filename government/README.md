@@ -58,7 +58,7 @@ Every agent follows one rule: it prepares the work, and a named official decides
 | 27 | [Budget Bid Review](agents/budget-bid-review/) | Reads a department's budget bid against the bid rules, line by line, flags every unsupported figure and asks the department for its evidence | Workflow, acting | Work Room, Automations |
 | 28 | [Records Retention Check](agents/records-retention-check/) | Reads a file series against the retention schedule and lists, file by file, what is due for review or disposal, with legal holds and files the schedule cannot settle | Workflow, acting | Work Room, Automations |
 | 29 | [Committee Minutes Draft](agents/committee-minutes-draft/) | Drafts the minutes of a committee meeting from the officer's notes, with each resolution worded as the clerk recorded it | Workflow, acting | Work Room, Automations |
-| 30 | [Councillor Interest Agenda Check](agents/councillor-interest-agenda-check/) | Checks the agenda of a meeting to come against the register of members' interests and lists each possible interest item by item | Workflow, acting | Work Room, Automations |
+| 30 | [Councillor Interest Agenda Check](agents/councillor-interest-agenda-check/) | Reads the papers of a meeting's agenda against the register of members' interests as declared and lists each possible interest item by item, with the words of both | Workflow, acting, model-led | Work Room, Automations |
 
 Every agent in the catalog, across all packs: [all agents](../docs/all-agents.md).
 

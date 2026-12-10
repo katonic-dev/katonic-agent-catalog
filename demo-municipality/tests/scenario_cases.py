@@ -106,7 +106,8 @@ CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8411", "GPR-8412"
 CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"]
 
 # Councillor Interest Agenda Check
-CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4799"]
+CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4705", "AGD-4706", "AGD-4707", "AGD-4708", "AGD-4799",
+          "MIR-4815", "MIR-4816", "MIR-4817", "MIR-4818", "MIR-4819", "MIR-4820", "MIR-4821", "MIR-4822", "AGP-4707-1A"]
 
 # Licensed Premises Complaint Review
 CASES += ["PLN-5901", "PLN-5902", "PLN-5903", "PLN-5904", "PLN-5999"]
