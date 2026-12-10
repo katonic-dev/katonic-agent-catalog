@@ -22,7 +22,7 @@ def get(client, path, status=200):
 
 def test_the_register_holds_the_fixed_records_and_those_group_1_adds():
     d = build_all(TODAY_D)
-    assert len(d["rg_premises"]) == 25 + 19 + 19 and len(d["rg_businesses"]) == 23 + 21 and len(d["rg_residents"]) == 30 + 20 + 26  # group 2 adds 19 and 20; group 3 adds 19, 21 and 26
+    assert len(d["rg_premises"]) == 25 + 19 + 19 and len(d["rg_businesses"]) == 23 + 21 and len(d["rg_residents"]) == 30 + 20 + 26 + 2  # group 2 adds 19 and 20; group 3 adds 19, 21 and 26; the contact centre 2
     assert sorted(d["rg_staff"]) == [f"STF-40{n}" for n in range(1, 7)] + [f"STF-4{n}" for n in range(10, 28)]  # group 3 adds STF-410 to STF-427
     assert sorted(d["rg_money_owed"]) == ["OWE-1501", "OWE-1503", "OWE-1505", "OWE-1510", "OWE-1512", "OWE-1550", "OWE-1552", "OWE-1556"]  # the last three added by group 3
     assert sorted(d["rg_interest_declarations"]) == ["DEC-451", "DEC-452", "DEC-455", "DEC-456", "DEC-457"] + [f"DEC-46{n}" for n in range(1, 7)]  # group 3

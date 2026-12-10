@@ -26,6 +26,7 @@ from . import seed_cases_visits  # the visits an officer records on a case (VIS-
 from . import seed_cases_redaction  # the redaction part read page by page, and three requests with a saved review
 from . import seed_cases_member_enquiries  # the councillors' enquiries (MEQ-), the consents on file and the protocol
 from . import seed_cases_notices  # the notices about to be sent (ONT-), the languages on record, the plain standard
+from . import seed_cases_contact  # the contact centre's handbook (CCH-) and the people on file to speak for a resident
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -432,6 +433,7 @@ def build_cases(today: date) -> dict:
         **seed_cases_redaction.build_redaction(today),  # the exemptions by section, the redaction guidance and lists
         **seed_cases_member_enquiries.build_member_enquiries(today),  # the member enquiries, consents and protocol
         **seed_cases_notices.build_notices(today),  # the notices about to be sent, the languages on record, the standard
+        **seed_cases_contact.build_contact(today),  # the contact centre's handbook, the people on file and the notes
     }
     seed_cases_redaction.add_to_information(data, today)  # three requests with their records page by page and a review
     return data

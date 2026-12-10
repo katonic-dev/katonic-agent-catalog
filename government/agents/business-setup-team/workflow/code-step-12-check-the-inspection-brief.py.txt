@@ -1,0 +1,300 @@
+# Business Setup Team, Code step 12: take the inspection specialist's first answer where it passed, else the second held to the same check, and print the checked brief. The same text as checked_file and final_inspection in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:BSE-\d{4}|BSD-\d{4}-\d{1,2}|BSH-\d{4}-\d{1,2}|PRM-\d{4}|ZR-\d{1,2}|BR-\d{1,2}|PG-\d{1,2}"
+                       r"|LR-\d|IS-\d{1,2}|BSG-\d)$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+INSPECTION = "pre-opening inspection"
+STANDS = ("agree", "disagree")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "received_written_out", "resident_name", "premises_id", "business", "description", "documents",
+             "premises", "rules")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and "..." not in bare and "…" not in bare and bare in _plain(text)
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the enquiry with the texts, held to the enquiry asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the business setup enquiry did not come back as one enquiry. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the enquiry that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the setup pack is written from: read it with the texts. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if file["premises_id"] and not file["premises"]:
+        raise SystemExit("The read of %s does not give the premises %s as recorded. %s"
+                         % (file["id"], file["premises_id"], NOTHING))
+    return file
+
+
+def texts_of(file):
+    """The words of every record and section the pack may cite, by id."""
+    out = {file["id"]: file["description"]}
+    out.update({d["document_id"]: d["text"] for d in file["documents"]})
+    prem = file.get("premises")
+    if prem:
+        out[prem["id"]] = "%s %s" % (prem["sentence"], prem["record"])
+        out.update({h["id"]: h["text"] for h in prem.get("history") or []})
+    out.update(file["rules"])
+    return out
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _held_row(file, label, item, need_finding=True):
+    """One finding of an answer held to the records: its finding, its sources and its quotes. A quote that holds the
+    resident's name is checked like any other and then left out of the row. Gives the row and its faults."""
+    texts, name = texts_of(file), _plain(file["resident_name"]).lower()
+    item = item if isinstance(item, dict) else {}
+    here = []
+    finding = _plain(item.get("finding"))
+    if need_finding and not finding:
+        here.append("%s has no finding" % label)
+    given = item.get("sources") if isinstance(item.get("sources"), list) else []
+    sources = list(dict.fromkeys(_bare(s).upper() for s in given if _bare(s)))
+    if not sources:
+        here.append("%s names no source" % label)
+    for s in sources:
+        if not RECORD_ID.match(s):
+            here.append("%s names %s, which is not a well formed id" % (label, s))
+        elif s not in texts:
+            here.append("%s names %s, which the system does not hold for %s" % (label, s, file["id"]))
+    quotes = []
+    for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+        q = q if isinstance(q, dict) else {}
+        src = _bare(q.get("source")).upper()
+        if src not in texts:
+            here.append("%s quotes %s, which the system does not hold for %s" % (label, src or "no source", file["id"]))
+        elif not _in(q.get("words"), texts[src]):
+            here.append("a quote of %s is not in %s" % (label, src))
+        elif not (name and name in _bare(q["words"]).lower()):
+            quotes.append({"source": src, "words": _bare(q["words"])})
+    if name and name in finding.lower():
+        here.append("%s names the resident by name: name the enquiry by its id only" % label)
+    if not here and finding:
+        known = [q["words"] for q in quotes] + [texts[s] for s in sources if s in texts]
+        dates, numbers = figures_in(" ".join(known))
+        said_dates, said_numbers = figures_in(finding)
+        stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+        if stray:
+            here.append("the finding of %s gives %s, found in no quote or record of the row" % (label, ", ".join(stray)))
+    return {"finding": _sentence(finding) if finding else "", "sources": sources, "quotes": quotes}, here
+
+
+def _questions(file, answer, label):
+    """The questions of an answer, each one line, and a fault for a figure found in no record of the run."""
+    texts = texts_of(file)
+    everything = figures_in(" ".join(texts.values()))
+    out, faults = [], []
+    for q in answer.get("questions") if isinstance(answer.get("questions"), list) else []:
+        q = re.sub(r"^\d+[.)]\s*", "", _plain(q))
+        if not q:
+            continue
+        d, n = figures_in(q)
+        if d - everything[0] or n - everything[1]:
+            faults.append("a question of the %s gives a figure found in no record of the run" % label)
+        out.append(_sentence(q))
+    return out, faults
+
+
+def _cover(file, plan, answer, key, mine, who):
+    """The items of a specialist's answer, each for one step of the plan that is needed and is the specialist's, with
+    its stand on the plan held. Gives the items by step and the faults."""
+    plan = _loaded(plan)
+    faults, items = [], {}
+    if _bare(answer.get("enquiry")).upper() != file["id"]:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("enquiry")) or "no enquiry", file["id"]))
+    given = answer.get(key)
+    if not isinstance(given, list):
+        faults.append("the answer must give %s as a list" % key)
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        step = _bare(item.get("step")).lower()
+        if step not in mine or step not in plan["needed"]:
+            faults.append("the %s answers for the %s, which the checked plan does not hold as needed for it"
+                          % (who, step or "no step"))
+            continue
+        if step in items:
+            faults.append("the %s is answered twice" % step)
+            continue
+        items[step] = item
+    faults += ["the %s of the plan has no answer from the %s" % (s, who) for s in plan["needed"]
+               if s in mine and s not in items]
+    for step, item in items.items():
+        stand = _bare(item.get("plan")).lower()
+        if stand not in STANDS:
+            faults.append("the stand of the %s on the plan is %s, which is not one of agree, disagree"
+                          % (step, _plain(item.get("plan")) or "empty"))
+    return items, faults
+
+
+def _section_quotes(file, label, given, allowed):
+    """Quotes that must each come from a section whose id starts with one of allowed. Gives them and the faults."""
+    texts, out, faults = texts_of(file), [], []
+    for q in given if isinstance(given, list) else []:
+        q = q if isinstance(q, dict) else {}
+        src = _bare(q.get("source")).upper()
+        if not src.startswith(allowed) or src not in texts:
+            faults.append("%s quotes %s, which is not one of the sections it may quote" % (label, src or "no source"))
+        elif not _in(q.get("words"), texts[src]):
+            faults.append("a quote of %s is not in %s" % (label, src))
+        else:
+            out.append({"source": src, "words": _bare(q["words"])})
+    return out, faults
+
+
+def inspection_faults(file, plan, answer, first=False):
+    """The inspection specialist's answer held to the plan and the records: it answers for the pre-opening inspection
+    where the plan holds it as needed and for nothing else; where it agrees, it gives what the inspection looks at, each
+    quoted from the inspection standard or the business setup guide, and each finding left open at the premises names a
+    record of the premises' history and quotes it. Gives the checked answer, or None, and the faults."""
+    file, plan = _loaded(file), _loaded(plan)
+    try:
+        answer = parse_answer(answer, "The inspection brief")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    items, faults = _cover(file, plan, answer, "inspection", (INSPECTION,), "inspection specialist")
+    history = {h["id"] for h in (file.get("premises") or {}).get("history") or []}
+    out = []
+    for step, item in items.items():
+        row, here = _held_row(file, "the inspection", item)
+        stand = _bare(item.get("plan")).lower()
+        looks, more = _section_quotes(file, "what the inspection looks at", item.get("looks"), ("IS-", "BSG-"))
+        here += more
+        if stand == "agree" and not looks and not more:
+            here.append("the inspection gives nothing it looks at")
+        opened = []
+        for n, o in enumerate(item.get("open") if isinstance(item.get("open"), list) else [], start=1):
+            o = o if isinstance(o, dict) else {}
+            record = _bare(o.get("record")).upper()
+            if record not in history:
+                here.append("open finding %d names %s, which is not a record of the premises' history"
+                            % (n, record or "no record"))
+                continue
+            orow, ohere = _held_row(file, "open finding %d" % n, dict(o, sources=[record] + list(o.get("sources") or [])))
+            if not any(q["source"] == record for q in orow["quotes"]):
+                ohere.append("open finding %d quotes none of the words of %s" % (n, record))
+            if ohere:
+                here += ohere
+                continue
+            opened.append(dict(orow, record=record))
+        if here:
+            faults += here
+            continue
+        out.append(dict(row, step=step, stand=stand, looks=looks, open=opened))
+    questions, more = _questions(file, answer, "inspection specialist")
+    faults += more
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"enquiry_id": file["id"], "who": "inspection specialist", "items": out, "questions": questions}, []
+
+
+def _final(faults_of, what, file, plan, first, second):
+    """The specialist's checked answer: the first where it has no fault, and the second reply is then ignored;
+    otherwise the second, held to the same check. A fault of the second stops the run."""
+    checked, faults = faults_of(file, plan, first, first=True)
+    if not faults:
+        return checked
+    checked, faults = faults_of(file, plan, second)
+    if faults:
+        raise SystemExit("The %s of %s was refused after a second reading, so nothing was saved: %s."
+                         % (what, _loaded(file)["id"], "; ".join(faults)))
+    return checked
+
+
+def final_inspection(file, plan, first, second):
+    """The inspection brief the rest of the graph uses."""
+    return _final(inspection_faults, "inspection brief", file, plan, first, second)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+plan = r'''$n_check_the_plan.result'''
+first = r'''$n_inspection_specialist.text'''
+second = r'''$n_inspection_specialist_second_reading.text'''
+print(json.dumps(final_inspection(file, plan, first, second)), end="")

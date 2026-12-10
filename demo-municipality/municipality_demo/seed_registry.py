@@ -147,6 +147,9 @@ def resident_records(today: date) -> list[dict]:
         *group_2_residents(today),
         # added by group 3 (grants and procurement)
         *group_3_residents(today),
+        # two residents of the same name, for the contact centre's adviser (seed_cases_contact)
+        _resident("RES-3176", "Linnea Hask", "3 Lantern Walk, Northgate", None, b(34, 57)),
+        _resident("RES-3177", "Linnea Hask", "18 Sailmaker Lane, Saltmarsh", None, b(71, 203)),
     ])
 
 
