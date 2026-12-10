@@ -1,0 +1,12 @@
+Simulated publications of a simulated regulator. The insurer, the regulators, the people and every date here are simulated.
+The insurer's date is 26 Nov 2026. Thornmere Mutual Insurance writes these lines of business and no others. It writes no aviation, marine, life, crop or travel insurance.
+
+An incomplete case: the amendment alone. It names the paragraph it changes only by its number, and the earlier circular MIA-C-2026-09 that says what that paragraph is about is not in this file. A reader reads it before naming an obligation.
+
+Publication PUB-7309, Meridia Insurance Authority, reference MIA-C-2026-18, circular
+MERIDIA INSURANCE AUTHORITY
+Circular MIA-C-2026-18, published 22 Nov 2026
+Amendment to Circular MIA-C-2026-09: a shorter time limit
+1. This circular amends Circular MIA-C-2026-09, for all classes of business.
+2. In paragraph 2 of that circular, 5 working days is replaced by 3 working days. The change has effect from 5 Jan 2027.
+3. Every other paragraph of that circular is unchanged.
