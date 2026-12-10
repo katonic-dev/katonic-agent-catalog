@@ -5,7 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the paper reader, whose instructions are the folder's agents/paper-reader.md, and the notice drafter, whose
+# instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Public Contract Notice Draft
 connection: procurement system
@@ -21,32 +23,115 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.award_id: read both.
       message = r'''$trigger.message $trigger.award_id'''
       print(find_id(message), end="")
-  - id: n_get_contract_notice_fields
+  - id: n_get_contract_award_papers
     kind: tool
     title: Read the award
-    args: {award_id: $n_find_the_award.result}
-  - id: n_build_the_notice
+    args: {award_id: $n_find_the_award.result, with_text: true}
+  - id: n_paper_reader
+    kind: agent
+    title: Paper reader
+    display_name: Paper reader
+    message: Read the papers of contract award $n_find_the_award.result.
+    timeout_s: 240
+  - id: n_check_the_first_facts
     kind: code
-    title: Build the notice
-    file: code-step-2-build-the-notice.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first facts
+    file: code-step-2-check-the-first-facts.py.txt
+    does: run the whole check of the facts on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_award, first_facts_check]
     tail: |
-      case = {{n_get_contract_notice_fields}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_award.result"))), end="")
+      award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+      answer = r'''$n_paper_reader.text'''
+      print(json.dumps(first_facts_check(award, answer)), end="")
+  - id: n_paper_reader_second_reading
+    kind: agent
+    title: Paper reader, second reading
+    display_name: Paper reader
+    message: $n_check_the_first_facts.json.message
+    timeout_s: 240
+  - id: n_check_the_facts
+    kind: code
+    title: Check the facts
+    file: code-step-3-check-the-facts.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures
+    runs: [checked_award, final_facts]
+    tail: |
+      award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+      first = r'''$n_paper_reader.text'''
+      second = r'''$n_paper_reader_second_reading.text'''
+      print(json.dumps(final_facts(award, first, second)), end="")
+  - id: n_work_out_contract_notice_figures
+    kind: tool
+    title: Work out the figures
+    args: {award_id: $n_find_the_award.result, values: $n_check_the_facts.json.ask_values,
+           options: $n_check_the_facts.json.ask_options, dates: $n_check_the_facts.json.ask_dates}
+  - id: n_hand_on_the_facts
+    kind: code
+    title: Hand on the facts
+    file: code-step-4-hand-on-the-facts.py.txt
+    does: print the message the notice drafter is handed
+    runs: [drafter_message]
+    tail: |
+      figures = {{n_work_out_contract_notice_figures}}
+      print(drafter_message(r'''$n_check_the_facts.result''', figures), end="")
+  - id: n_notice_drafter
+    kind: agent
+    title: Notice drafter
+    display_name: Notice drafter
+    message: $n_hand_on_the_facts.result
+    timeout_s: 300
+  - id: n_check_the_first_draft
+    kind: code
+    title: Check the first draft
+    file: code-step-5-check-the-first-draft.py.txt
+    does: run the whole check of the notice on the drafter's first answer, and print whether it passed, its faults and the message of the drafter's second reading
+    runs: [checked_award, first_notice_check]
+    tail: |
+      award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_contract_notice_figures}}
+      answer = r'''$n_notice_drafter.text'''
+      print(json.dumps(first_notice_check(award, checked, answer, figures)), end="")
+  - id: n_notice_drafter_second_reading
+    kind: agent
+    title: Notice drafter, second reading
+    display_name: Notice drafter
+    message: $n_check_the_first_draft.json.message
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-6-build-the-draft.py.txt
+    does: take the drafter's first answer where it passed, else the second held to the same check, hold it to the facts, the rules and the system's figures, and print every field of the save
+    runs: [checked_award, final_notice, save_body]
+    tail: |
+      award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_contract_notice_figures}}
+      first = r'''$n_notice_drafter.text'''
+      second = r'''$n_notice_drafter_second_reading.text'''
+      answer = final_notice(award, checked, first, second, figures)
+      print(json.dumps(save_body(award, checked, answer, figures)), end="")
   - id: n_save_contract_notice_draft
     kind: tool
     title: Save the draft
-    args: {award_id: $n_find_the_award.result, rows: $n_build_the_notice.json.rows,
-           proposal: $n_build_the_notice.json.proposal, summary: $n_build_the_notice.json.summary,
-           drafted_by: $n_build_the_notice.json.drafted_by}
+    args: {award_id: $n_find_the_award.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by,
+           questions_for_the_procurement_officer: $n_build_the_draft.json.questions_for_the_procurement_officer,
+           proposed_to_withhold: $n_build_the_draft.json.proposed_to_withhold}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_award, final_notice, render_reply]
     tail: |
-      case = {{n_get_contract_notice_fields}}
+      award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_contract_notice_figures}}
+      first = r'''$n_notice_drafter.text'''
+      second = r'''$n_notice_drafter_second_reading.text'''
+      answer = final_notice(award, checked, first, second, figures)
       saved = {{n_save_contract_notice_draft}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(award, checked, answer, figures, saved), end="")
