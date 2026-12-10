@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-585 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+586 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 33 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 34 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-33 agents and 420 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+34 agents and 435 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -183,6 +183,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Records Classification and Retention](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads a sample of each file of a series, a cover sheet, letters, forms and notes, and sets out for the records manager which class of the retention schedule each file belongs to, with the schedule's words and the page's words, or that the sample does not settle it, or that the schedule does not cover it; the date that starts each file's clock as the page writes it; anything the records manager should see before any disposal; and any text that tries to instruct its reader. | Workflow, acting |
 | [Disclosure Redaction Proposal](../government/agents/disclosure-redaction-proposal/README.md) | Grants and procurement | Reads the records an information officer has marked for release on an information request and proposes the passages to redact, each with the exemption it rests on (personal information, commercial confidence, health and safety) and the whole sentence that holds it. | Workflow, acting |
 | [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Reads the documents of a grant application to the community fund in their own words and screens it against the fund criteria GC-1 to GC-9, one row for each criterion with the finding and the records and words it rests on. | Workflow, scheduled |
+| [Grant Claim and Expense Check](../government/agents/grant-claim-and-expense-check/README.md) | Grants and procurement | Reads a grant recipient's claim for its next payment, the claim form and every invoice, receipt, bank statement, timesheet and email sent with it, against the grant agreement. | Workflow, event-triggered |
 | [Grant Monitoring Report Review](../government/agents/grant-monitoring-report-review/README.md) | Grants and procurement | Reads a grant recipient's progress report in its own words against the grant agreement: the recipient's account, the spend table and each attachment. | Workflow, acting |
 | [Information Request Review](../government/agents/information-request-review/README.md) | Grants and procurement | Reads a request for information in the requester's own words, searches the records the authority holds, reads the ones that may answer it, and sets out for the information officer the records in scope and why, the records read and set aside and why, and for each record in scope the exemptions EX-1 to EX-8 that may apply, each with the passage it rests on quoted exactly. | Workflow, event-triggered |
 | [Public Contract Notice Draft](../government/agents/public-contract-notice-draft/README.md) | Grants and procurement | Reads the papers of an awarded and signed contract in their own words (the award decision record, the contract's front sheet and schedule of prices, the evaluation report's summary and any standstill letter) and drafts the contract details notice the notice rules CN-1 to CN-9 ask for, field by field, each field resting on the papers' words. | Workflow, acting |

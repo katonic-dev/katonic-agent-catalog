@@ -1,0 +1,418 @@
+# Grant Claim and Expense Check, Code step 3: take the reader's first answer where it passed, else the second held to the same strict check, and print it with the question for the figures. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was saved."
+ROLES = ("invoice", "receipt", "timesheet", "other", "payment", "quote", "approval")
+COST_ROLES = ("invoice", "receipt", "timesheet", "other")
+COVERED = ("eligible", "not paid for", "needs approval", "silent")
+GAPS = ("no paper", "no proof of payment", "not made out to the recipient", "no supplier named")
+NOT_PAID_FOR = "Costs the grant does not pay for"
+COST_HEADINGS = ("Eligible costs", NOT_PAID_FOR, "Claims")
+END_MARKS = " .,;:!?\"'“”‘’"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+FILE_KEYS = ("id", "agreement_id", "recipient_id", "recipient_name", "received_on", "period_from", "period_to",
+             "instalment", "payment_claimed_usd", "stated_total_usd", "lines", "papers", "agreement", "earlier")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """13 September 2026, 13 Sep 2026 or 2026-09-13 as 2026-09-13; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2026-09-13) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def _number(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def checked_file(file, asked_for=""):
+    """The read of the claim with the words of its papers, its agreement and its earlier claims, held to the claim asked
+    for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the grant claim did not come back as one claim. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the grant claim that was read is %s. %s" % (asked_for, file["id"],
+                                                                                                NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s" % (file["id"], ", ".join(missing),
+                                                                                        NOTHING))
+    agreement = file["agreement"] or {}
+    headings = {s.get("heading") for s in agreement.get("sections", [])}
+    if not file["papers"] or any(not p.get("text") for p in file["papers"]) or agreement.get("id") != file["agreement_id"] \
+            or any(h not in headings for h in COST_HEADINGS):
+        raise SystemExit("The read of %s does not give the words of every paper and of its agreement with its sections on "
+                         "costs: read it with both. %s" % (file["id"], NOTHING))
+    return file
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The claim reader did not answer with one JSON object. %s" % NOTHING)
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The claim reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The claim reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _form(file):
+    return next(p for p in file["papers"] if p["kind"] == "claim form")
+
+
+def _form_words(file, line):
+    """The claim form's words for one line: its line and its note."""
+    return [x for x in _form(file)["text"].splitlines()
+            if x.startswith("Line %d. " % line) or x.startswith("Note to line %d: " % line)]
+
+
+def _stray(sentence, known):
+    """The dates and figures of a sentence that stand in none of the known texts, written out."""
+    dates, numbers = figures_in(" ".join(str(k) for k in known))
+    said_dates, said_numbers = figures_in(sentence)
+    return sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+
+
+def _earlier_refs(file):
+    return {ref["paper_ref"]: (e["id"], ref) for e in file["earlier"] for x in e["lines"] for ref in x["papers"]}
+
+
+def answer_faults(file, answer):
+    """The agent's answer held to the claim's papers and the agreement. Gives the checked answer, or None, and the list of
+    faults, each a short sentence: an answer that is not one JSON object, a line of the claim missing or given twice, a
+    paper that is not the claim's, a quote that is not in the paper or section it cites, a date or an amount that is not
+    in its quote, a mark off the list, what is not shown given against what the paper says, a figure in a sentence found
+    in none of its quotes. It stops nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    papers = {p["paper_id"]: p for p in file["papers"]}
+    form_id = _form(file)["paper_id"]
+    sections = {s["section_id"]: s for s in file["agreement"]["sections"]}
+    lines = {x["line"]: x for x in file["lines"]}
+    earlier = _earlier_refs(file)
+    recipient = _plain(file["recipient_name"] or file["recipient_id"]).lower()
+    faults = []
+
+    def listed(key, holder=None):
+        value = (holder if holder is not None else answer).get(key, [])
+        if not isinstance(value, list):
+            faults.append("%s must be a list" % key)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def in_paper(what, pid, words, empty_ok=True):
+        if not _bare(words):
+            if not empty_ok:
+                faults.append("%s quotes no words" % what)
+            return ""
+        if not _in(words, papers[pid]["text"]):
+            faults.append("the %s is not in %s" % (what, pid))
+            return None
+        return _bare(words)
+
+    if _bare(answer.get("claim")).upper() != file["id"]:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("claim")) or "no claim", file["id"]))
+
+    found = {}
+    for item in listed("lines"):
+        no = _number(item.get("line"))
+        no = int(no) if no is not None and no == int(no) else None
+        if no not in lines:
+            faults.append("line %s is not a line of %s" % (_plain(item.get("line")) or "with no number", file["id"]))
+            continue
+        if no in found:
+            faults.append("line %d is answered twice" % no)
+            continue
+        here = len(faults)
+        tag = "line %d" % no
+        known = _form_words(file, no)
+        checked_papers, seen = [], set()
+        for k, p in enumerate(listed("papers", item), start=1):
+            pid = _bare(p.get("paper")).upper()
+            what = "%s, paper %d" % (tag, k)
+            if pid not in papers:
+                faults.append("%s cites %s, which is not a paper of %s" % (what, pid or "no paper", file["id"]))
+                continue
+            if pid == form_id:
+                faults.append("%s cites the claim form %s, which is not a paper that shows a cost" % (what, pid))
+                continue
+            role = _bare(p.get("role")).lower()
+            if role not in ROLES:
+                faults.append("%s gives the role %s, which is not one of %s" % (what, _plain(p.get("role")) or "nothing",
+                                                                                ", ".join(ROLES)))
+                continue
+            words = in_paper("quote of %s" % what, pid, p.get("words"), empty_ok=False)
+            dates, numbers = figures_in(words or "")
+            iso, amount = read_date(p.get("date")), _number(p.get("amount"))
+            if role == "approval" and words and (iso is None or iso not in figures_in(papers[pid]["text"])[0]):
+                faults.append("the date of %s is not a date its paper gives" % what)
+            elif role != "approval" and words and (iso is None or iso not in dates):
+                faults.append("the date of %s is not a date its quote gives" % what)
+            if words and role != "approval" and (amount is None or amount not in numbers):
+                faults.append("the amount of %s is not a figure its quote gives" % what)
+            if role == "approval" and amount is not None and words and amount not in numbers:
+                faults.append("the amount of %s is not a figure its quote gives" % what)
+            text_numbers = figures_in(papers[pid]["text"])[1]
+            out = {"paper": pid, "role": role, "date": _plain(p.get("date")), "amount": amount, "words": words or ""}
+            for key in ("supplier", "madeout", "reference", "bought", "paid"):
+                got = in_paper("%s of %s" % (key, what), pid, p.get(key))
+                out[key] = got or ""
+            if role in COST_ROLES + ("quote",) and not out["bought"] and _bare(p.get("bought")) == "":
+                faults.append("%s does not say what the paper shows was bought" % what)
+            tax = p.get("tax")
+            out["tax"] = None
+            if tax not in (None, "", 0, 0.0):
+                if _number(tax) is None or _number(tax) not in text_numbers:
+                    faults.append("the tax of %s is not a figure its paper gives" % what)
+                else:
+                    out["tax"] = _number(tax)
+            hours = p.get("hours") or []
+            if not isinstance(hours, list):
+                hours = [hours]
+            if hours and role != "timesheet":
+                faults.append("%s gives hours, and only a timesheet does" % what)
+            out["hours"] = []
+            for h in hours:
+                if _number(h) is None or _number(h) not in text_numbers:
+                    faults.append("the hours %s of %s are not a figure its paper gives" % (_plain(h), what))
+                else:
+                    out["hours"].append(_number(h))
+            for key in ("totalhours", "rate"):
+                value = p.get(key)
+                out[key] = None
+                if value in (None, ""):
+                    if key == "rate" and role == "timesheet":
+                        faults.append("%s is a timesheet and gives no rate" % what)
+                    continue
+                if _number(value) is None or _number(value) not in text_numbers:
+                    faults.append("the %s of %s is not a figure its paper gives" % (key, what))
+                else:
+                    out[key] = _number(value)
+            ref = _bare(p.get("earlier")).upper()
+            if ref and ref not in earlier:
+                faults.append("%s names %s, which is not a paper of a claim paid before under %s"
+                              % (what, ref, file["agreement_id"]))
+            out["earlier"] = ref if ref in earlier else ""
+            if (pid, role, out["words"]) in seen:
+                faults.append("%s gives %s twice" % (tag, pid))
+                continue
+            seen.add((pid, role, out["words"]))
+            checked_papers.append(out)
+            known += [out[k] for k in ("words", "supplier", "madeout", "reference", "bought", "paid") if out[k]]
+
+        covered = _bare(item.get("covered")).lower()
+        sid, rule = _bare(item.get("section")).upper(), _plain(item.get("rule"))
+        row = {"line": no, "papers": checked_papers, "covered": covered, "section": "", "rule": "", "gaps": [],
+               "finding": _sentence(item.get("finding")) if _plain(item.get("finding")) else ""}
+        if covered not in COVERED:
+            faults.append("%s is given as %s, which is not one of %s" % (tag, _plain(item.get("covered")) or "nothing",
+                                                                        ", ".join(COVERED)))
+        elif covered == "silent":
+            if sid or _bare(rule):
+                faults.append("%s is given as silent and cites a section" % tag)
+        elif sid not in sections:
+            faults.append("%s cites %s, which is not a section of %s" % (tag, sid or "no section", file["agreement_id"]))
+        elif not _in(rule, sections[sid]["text"]):
+            faults.append("the agreement's words given for %s are not in %s" % (tag, sid))
+        elif covered == "not paid for" and sections[sid]["heading"] != NOT_PAID_FOR:
+            faults.append("%s is given as not paid for and cites %s, which is not the list of costs the grant does not "
+                          "pay for" % (tag, sid))
+        else:
+            row.update(section=sid, rule=_bare(rule))
+            known.append(row["rule"])
+
+        gaps = item.get("gaps") or []
+        gaps = [_bare(g).lower() for g in (gaps if isinstance(gaps, list) else [gaps])]
+        for g in gaps:
+            if g not in GAPS:
+                faults.append("%s gives %s as not shown, which is not one of %s" % (tag, g or "nothing", ", ".join(GAPS)))
+        row["gaps"] = [g for g in GAPS if g in gaps]
+        costs = [p for p in checked_papers if p["role"] in COST_ROLES]
+        priced = [p for p in checked_papers if p["role"] in COST_ROLES + ("quote",)]
+        shown_paid = any(p["role"] == "payment" for p in checked_papers) or any(p["paid"] for p in costs)
+        to_others = [p for p in costs if p["madeout"] and recipient not in p["madeout"].lower()]
+        unnamed = [p for p in costs if p["role"] != "timesheet" and not p["supplier"]]
+        musts = {"no paper": not checked_papers and not any("%s, paper" % tag in f for f in faults),
+                 "no proof of payment": bool(priced) and not shown_paid,
+                 "not made out to the recipient": bool(to_others),
+                 "no supplier named": bool(unnamed)}
+        if len(faults) == here:
+            for gap, must in musts.items():
+                if must and gap not in row["gaps"]:
+                    faults.append("%s does not give %s, which its papers show" % (tag, gap))
+                elif gap in row["gaps"] and not must:
+                    faults.append("%s gives %s, which its papers do not show" % (tag, gap))
+        if not row["finding"]:
+            faults.append("%s has no finding" % tag)
+        elif len(faults) == here:
+            stray = _stray(row["finding"], known)
+            if stray:
+                faults.append("the finding of %s gives %s, found in none of its quotes or its line of the claim form"
+                              % (tag, ", ".join(stray)))
+        found[no] = row
+    faults += ["line %d is missing" % n for n in lines if n not in found]
+
+    disagreements = []
+    for n, item in enumerate(listed("disagreements"), start=1):
+        no = _number(item.get("line"))
+        no = int(no) if no is not None and no == int(no) else None
+        sides = [item.get(k) if isinstance(item.get(k), dict) else {} for k in ("form", "paper")]
+        pids = [_bare(s.get("paper")).upper() for s in sides]
+        finding = _plain(item.get("finding"))
+        if no not in lines:
+            faults.append("disagreement %d is about %s, which is not a line of %s" % (n, _plain(item.get("line")) or
+                                                                                       "no line", file["id"]))
+            continue
+        if pids[0] != form_id:
+            faults.append("disagreement %d gives %s as the claim form, which is %s" % (n, pids[0] or "no paper", form_id))
+            continue
+        if pids[1] not in papers or pids[1] == form_id:
+            faults.append("disagreement %d cites %s, which is not a paper of %s other than the form" % (
+                n, pids[1] or "no paper", file["id"]))
+            continue
+        words = [in_paper("quote of disagreement %d" % n, p, s.get("words"), empty_ok=False) for p, s in zip(pids, sides)]
+        if not finding:
+            faults.append("disagreement %d says nothing" % n)
+        elif all(words):
+            stray = _stray(finding, words)
+            if stray:
+                faults.append("disagreement %d gives %s, found in neither of its quotes" % (n, ", ".join(stray)))
+            else:
+                disagreements.append({"line": no, "finding": _sentence(finding),
+                                      "quotes": [{"source": p, "words": w} for p, w in zip(pids, words)]})
+    instructions = []
+    for n, item in enumerate(listed("instructions"), start=1):
+        pid = _bare(item.get("paper")).upper()
+        if pid not in papers:
+            faults.append("words aimed at the reader %d cite %s, which is not a paper of %s" % (n, pid or "no paper",
+                                                                                               file["id"]))
+            continue
+        words = in_paper("quote of words aimed at the reader %d" % n, pid, item.get("words"), empty_ok=False)
+        if words:
+            instructions.append({"paper": pid, "words": words})
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"claim": file["id"], "lines": [found[n] for n in lines], "disagreements": disagreements,
+            "instructions": instructions}, []
+
+
+def check_answer(file, answer, again=False):
+    """The agent's answer held to the claim and the agreement, strictly. Every fault is named in one sentence and the run
+    stops. again says that the answer is the one of the second reading."""
+    file = _loaded(file)
+    checked, faults = answer_faults(file, answer)
+    if faults:
+        raise SystemExit("The claim reader's answer on %s is refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return checked
+
+
+def final_answer(file, first, second, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is then
+    ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    file = checked_file(file, asked_for)
+    checked, faults = answer_faults(file, first)
+    if not faults:
+        return checked
+    return check_answer(file, second, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_claim_figures, from the checked answer."""
+    checked = _loaded(checked)
+    return {"claim_id": checked["claim"],
+            "lines": [{"line": x["line"],
+                       "papers": [{"paper_id": p["paper"], "role": p["role"], "supplier": p["supplier"],
+                                   "reference": p["reference"], "dated": p["date"], "amount_usd": p["amount"],
+                                   "tax_usd": p["tax"], "hours": p["hours"], "total_hours": p["totalhours"],
+                                   "rate_usd": p["rate"]} for p in x["papers"]]}
+                      for x in checked["lines"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = {{n_get_grant_claim_file}}
+first = r'''$n_claim_reader.text'''
+second = r'''$n_claim_reader_second_reading.text'''
+checked = final_answer(file, first, second, "$n_find_the_claim.result")
+ask = {"ask_" + key: value for key, value in figures_question(checked).items()}
+print(json.dumps(dict(checked, **ask)), end="")
