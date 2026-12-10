@@ -429,6 +429,22 @@ def test_be_a_missing_on_income_evidence_in_date_is_the_readers_and_stands(autho
     assert row["mark"] == "missing" and "differ" not in row["what_the_application_shows"]
 
 
+def test_be_a_missing_the_figures_do_not_bear_out_goes_back_and_then_shows_as_differing(authority):
+    """Income evidence the figures hold in date, marked missing with no words quoted: the first check hands it back for a
+    second reading, and a second answer that says the same is saved as the reading and the sum differ, for the officer."""
+    s = step(BE)
+    wrong = right_check(authority, "HAA-7101")
+    wrong["rules"][5].update(mark="missing", finding="No income evidence in date is held.", sources=["HAA-7101"], quotes=[])
+    file, checked, figures, *_ = be_run(authority, "HAA-7101")
+    first = s.first_finding_check(file, checked, as_text(wrong), figures)
+    assert not first["passed"] and "EL-6 is marked missing" in " ".join(first["faults"])
+    *_, args, saved, reply = be_run(authority, "HAA-7101", check=wrong, second_check=wrong)
+    row = next(r for r in args["rows"] if r["rule"].startswith("EL-6 "))
+    assert row["mark"] == "disagree" and "The system's figures give met" in row["what_the_application_shows"]
+    *_, args, saved, reply = be_run(authority, "HAA-7101", check=wrong, second_check=right_check(authority, "HAA-7101"))
+    assert next(r for r in args["rows"] if r["rule"].startswith("EL-6 "))["mark"] == "met"
+
+
 # ---------------------------------------------------------------- the edges of the run
 @pytest.mark.parametrize("message, field", form_shapes("application_id", "HAA-7101", "Assess assistance application HAA-7101."))
 def test_be_the_first_step_reads_the_id_in_every_shape(message, field):
