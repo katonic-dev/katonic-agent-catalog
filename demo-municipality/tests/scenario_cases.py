@@ -71,8 +71,9 @@ CASES += [
     "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4499", "CSR-4415", "CSR-4425", "CSR-4426", "CSR-4443",
     # Budget Bid Review
     "BBD-4501", "BBD-4502", "BBD-4503", "BBD-4504", "BBD-4599",
-    # Records Retention Check
-    "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4699", "RCF-4623", "RCF-4632", "RCF-4641",
+    # Records Classification and Retention
+    "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4606", "FSR-4607", "FSR-4608", "FSR-4699", "RCF-4623",
+    "RCF-4632", "RCF-4641", "RCF-4661", "RCF-4663", "RCF-4665", "RCF-4671", "RCF-4672", "RCF-4681", "RCF-4682", "RCF-4683",
 ]
 
 # Code Enforcement Case File

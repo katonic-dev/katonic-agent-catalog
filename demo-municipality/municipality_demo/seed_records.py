@@ -1,17 +1,19 @@
-"""Seed of the records system: the retention schedule (RS-1 to RS-5) and the file series the authority keeps (FSR-), each
+"""Seed of the records system: the retention schedule (RS-1 to RS-7) and the file series the authority keeps (FSR-), each
 with its files (RCF-).
 
 A series gives its title, the team that keeps it, the class of the retention schedule it falls under (or none, where no
 class was ever given), and its files: each with a title, the day it was closed (none while it is open), any legal hold
 with its reason, and the information requests and ombudsman enquiries that name it. The system works out when each file
 falls due and what is due on the day of the check, and holds a file back while a request or an enquiry that names it is
-open. Nothing here destroys, transfers or reviews a record.
+open. The schedule as text, the series FSR-4606 to FSR-4608 and a sample of the contents of every file are in
+seed_records_files. Nothing here destroys, transfers or reviews a record.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
+from . import seed_records_files  # the schedule as text, FSR-4606 to FSR-4608 and the sample of every file
 from .seed_registry import months_back
 
 SCHEDULE = [
@@ -60,10 +62,17 @@ def series_records(today: date) -> list[dict]:
     ]
 
 
+def all_series(today: date) -> list[dict]:
+    """Every series the authority keeps: FSR-4601 to FSR-4605, then the series of seed_records_files."""
+    return series_records(today) + seed_records_files.new_series(today)
+
+
 def build_records(today: date) -> dict:
-    return {"rc_series": {r["id"]: r for r in series_records(today)},
+    series = all_series(today)
+    return {"rc_series": {r["id"]: r for r in series},
             "rc_schedule": {i: {"id": i, "title": t, "keep_years": n, "counted_from": start, "then": then}
-                            for i, t, n, start, then in SCHEDULE}}
+                            for i, t, n, start, then in SCHEDULE + seed_records_files.MORE_CLASSES},
+            **seed_records_files.build_samples(today, series)}
 
 
 def counts(d: dict) -> dict:

@@ -1,8 +1,8 @@
-# Records Retention Check, Code step 1: the one file series id in the message. The same text as find_series_id in step.py.
+# Records Classification and Retention, Code step 1: the one file series id in the message. The same text as find_series_id in step.py.
 import re
 
 SERIES_ID = r"\bFSR-\d{4}\b"
-NOTHING = "Nothing was prepared or saved."
+NOTHING = "Nothing was saved."
 
 
 def find_series_id(message):
