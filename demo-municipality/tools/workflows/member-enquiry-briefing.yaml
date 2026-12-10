@@ -1,0 +1,111 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+# A Tool step's arguments are named as the operation names its parameters: the test of the workflow holds them to the
+# case system's own OpenAPI document.
+
+name: Member Enquiry Briefing
+connection: case system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_enquiry
+    kind: code
+    title: Find the enquiry
+    file: code-step-1-find-the-enquiry.py.txt
+    does: the one member enquiry id in the message
+    runs: [find_enquiry_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.enquiry_id: read both.
+      message = r'''$trigger.message $trigger.enquiry_id'''
+      print(find_enquiry_id(message), end="")
+  - id: n_get_member_enquiry
+    kind: tool
+    title: Read the enquiry
+    args: {enquiry_id: $n_find_the_enquiry.result, with_earlier: true, with_protocol: true}
+  - id: n_list_service_requests
+    kind: tool
+    title: Read the service requests
+    args: {}
+  - id: n_search_service_guide
+    kind: tool
+    title: Read the service guide
+    args: {}
+  - id: n_enquiry_investigator
+    kind: agent
+    title: Enquiry investigator
+    display_name: Enquiry investigator
+    message: Prepare the briefing for member enquiry $n_find_the_enquiry.result.
+    timeout_s: 300
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the investigator's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      enquiry_read = {{n_get_member_enquiry}}
+      requests_read = {{n_list_service_requests}}
+      guide_read = {{n_search_service_guide}}
+      answer = r'''$n_enquiry_investigator.text'''
+      print(json.dumps(first_check(answer, enquiry_read, requests_read, guide_read, "$n_find_the_enquiry.result")), end="")
+  - id: n_enquiry_investigator_second_reading
+    kind: agent
+    title: Enquiry investigator, second reading
+    display_name: Enquiry investigator
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the investigator's first answer where it passed, else the second held to the same strict check, and print it with the question for the figures
+    runs: [final_answer, figures_question]
+    tail: |
+      enquiry_read = {{n_get_member_enquiry}}
+      requests_read = {{n_list_service_requests}}
+      guide_read = {{n_search_service_guide}}
+      first = r'''$n_enquiry_investigator.text'''
+      second = r'''$n_enquiry_investigator_second_reading.text'''
+      checked = final_answer(first, second, enquiry_read, requests_read, guide_read, "$n_find_the_enquiry.result")
+      ask = {"ask_" + key: value for key, value in figures_question(checked).items()}
+      print(json.dumps(dict(checked, **ask)), end="")
+  - id: n_work_out_member_enquiry_figures
+    kind: tool
+    title: Work out the figures
+    args: {enquiry_id: $n_find_the_enquiry.result, questions: $n_check_the_answer.json.ask_questions}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: write the briefing's rows and the draft reply from the checked answer and the system's figures, strike what the consent rule bars, choose the proposal and print every field of the save
+    runs: [draft_body]
+    tail: |
+      checked = r'''$n_check_the_answer.result'''
+      figures = {{n_work_out_member_enquiry_figures}}
+      enquiry_read = {{n_get_member_enquiry}}
+      requests_read = {{n_list_service_requests}}
+      print(json.dumps(draft_body(checked, figures, enquiry_read, requests_read)), end="")
+  - id: n_save_member_enquiry_briefing
+    kind: tool
+    title: Save the draft
+    args: {enquiry_id: $n_find_the_enquiry.result, rows: $n_build_the_draft.json.rows,
+           reply_paragraphs: $n_build_the_draft.json.reply_paragraphs,
+           constituents: $n_build_the_draft.json.constituents, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-5-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [render_reply]
+    tail: |
+      enquiry_read = {{n_get_member_enquiry}}
+      body = r'''$n_build_the_draft.result'''
+      saved = {{n_save_member_enquiry_briefing}}
+      print(render_reply(enquiry_read, body, saved), end="")

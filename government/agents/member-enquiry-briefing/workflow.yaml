@@ -1,0 +1,35 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a member enquiry arriving from a
+# councillor can start it. It is the graph of workflow/ (see workflow/README.md): Tool steps read the enquiry with the
+# earlier enquiries and the protocol, the service requests and the service guide, an Agent step hands the investigation
+# to the published enquiry investigator, a Code step holds its answer to the words of the records, a second Agent step
+# hands any faults back once and the same check decides, a Tool step asks the case system for the dates, wards, consents
+# and counts, a Code step writes the rows and the draft reply, strikes what the consent rule bars and chooses the
+# proposal, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Member Enquiry Briefing
+agent: member-enquiry-briefing
+built_from: workflow/         # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one member enquiry, gathers the records that answer each of the member's questions with the dates, wards and consents the case system works out, saves the briefing and the draft reply as a draft and returns them for the officer named on the enquiry.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: member-enquiry       # the authority's arrival: POST /admin/simulate/member-enquiry adds an enquiry, MEQ-8670 onward
+  schedule: null
+  # The arrival's message carries the new enquiry's id as its item id. That id fills the form's field.
+form:
+  - {id: enquiry_id, label: Member enquiry, kind: text, required: true, example: MEQ-0000}
+message: "Prepare the briefing for member enquiry {{enquiry_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 13 of workflow/README.md, given out by step 14
+checks_on_a_cluster:
+  - "Started five times for each right-answer test of tests.yaml (MEQ-8601 to MEQ-8611). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the briefings saved on an enquiry, and no enquiry or request has changed. Nothing is sent."
+  - "The trace of the agent step lists the look-ups the investigator chose. Record whether it read each request it cites whole by its id, and whether it read the earlier enquiries and the protocol."
+  - "The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed. The check of the member's words and the check of promises in the draft reply are the ones most likely to send an answer back."
+  - "With MEQ-8611 and MEQ-8610 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the instruction is saved."
+  - "Started with MEQ-8699. The run ends at the step that reads the enquiry, with the system's own words, and nothing is saved."
+  - "Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same enquiry."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/member-enquiry on the authority starts one run for the enquiry that arrived (MEQ-8670 and up). Record what started, when, and the run it made."
+  - "Enquiries arrive from three templates in turn, each received on the authority's date: a pothole like MEQ-8601, a constituent's street light with consent like MEQ-8602, dumped rubbish like MEQ-8609. Record the proposal of each."
+  - "Record how the result reached Work Room. The table has six columns, and the draft reply follows it as a numbered list. Record whether every cell of every row is shown."

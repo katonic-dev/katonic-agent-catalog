@@ -102,6 +102,8 @@ CASES += ["2025", "2024", "2023", "2026", "2019"]
 
 # Ombudsman Enquiry Response Pack
 CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8105", "OEQ-8106", "OEQ-8107", "OEQ-8199"]
+# Member enquiries as the councillor wrote them (Member Enquiry Briefing, the model-led form).
+CASES += ["MEQ-86%02d" % n for n in range(1, 12)] + ["MEQ-8699", "MEQ-8591", "MCN-8654", "DIN-8685"]
 
 # Grant Monitoring Report Review
 CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8411", "GPR-8412", "GPR-8413", "GPR-8414", "GPR-8415",
