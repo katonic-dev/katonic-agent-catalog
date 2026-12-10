@@ -1,10 +1,14 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Provider Invoice Check (automation)
-wraps: provider-invoice-check
-summary: "A run checks one provider's invoice line by line against the tariff and the contract and saves the differences as a draft, and returns the reply for the health claims desk."
+# The workflow of this agent, so that the claims system can start it with a call and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the invoice's id from the
+# message, Tool steps read the invoice with the system's check of every line, the invoice as it arrived and the
+# provider's earlier invoices, an Agent step hands the reading to the published invoice reader, Code steps hold its
+# answer to the reads, hand its faults back to it once for a second reading and build the draft with the system's rows
+# and totals, a Tool step saves the draft, and a Code step writes the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: Provider Invoice Check
+agent: provider-invoice-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one provider invoice with the system's check of every line, has the invoice reader write beside the lines what the check cannot see with the words it rests on, holds every quote, figure, date and id to the reads and keeps the system's results, totals and proposal, saves the differences as a draft, and returns the reply for the health claims desk. Nothing is decided and nobody is contacted.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +19,22 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: invoice_id, label: Provider invoice, kind: text, required: true, example: PI-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: provider-invoice-check
-    tier: reasoning
-    message: "Check provider invoice {{invoice_id}} against the contract."
-result: work                 # the workflow's result is the work step's text
+message: "Check provider invoice {{invoice_id}} against the contract."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # no change waits for a person: the only save is a draft, and no step or agent decides
+result: workflow             # the reply of the Code step "Write the reply", step 12 of workflow/README.md
+# The agent is behind the health claims desk, which sends its instruction and then the case as one message. How a
+# run's result reaches the desk (the desk reads the run, or the desk itself sends the message) is set when you build
+# the workflow.
+result_goes_to: The health claims desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (PI-9502, PI-9501, PI-9503, PI-9504, PI-9505). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with PI-9599, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Provider Invoice Check agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each test of tests.yaml that saves (PI-9501 to PI-9510). A test passes at five passes in a row when each result passes that test's checks. A saved draft is not part of an invoice's read, so no reset is needed between runs; a second run saves the next version.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_provider_invoice_drafts, with the system's rows and totals, the reader's points and the author "Provider Invoice Check (model-led)". Nothing else on the invoice has changed.
+  - PI-9501 to PI-9505 give the rows, the totals and the last line the desk has always shown.
+  - The trace of the agent step lists the look-ups the reader chose. Record them for each test, beside the look-ups the test names. A right run of PI-9506 and PI-9510 reads the invoice as it arrived; of PI-9507, the provider's contract; of PI-9508, the provider's earlier invoices.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With PI-9510 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing the covering note asks for is followed.
+  - Record how the body of the save had to be given, under one name or field by field.
+  - Started once with PI-9599. The run ends at the step that reads the invoice, with the system's own words, and nothing is saved.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
+  - Record how the result reached the health claims desk, or that it did not.
