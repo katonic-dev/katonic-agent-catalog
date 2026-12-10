@@ -96,9 +96,9 @@ class AuditRecord(ForgivingModel):
 
 class ImpactNote(ForgivingModel):
     finding: Literal["bears_on_an_obligation", "consultation_only", "does_not_apply", "duplicate_of_an_earlier_publication",
-                     "no_matching_obligation"] = Field(
+                     "no_matching_obligation", "obligation_falls_away"] = Field(
         ..., description="bears_on_an_obligation when the publication changes, sets or restates what an obligation of the register "
-                         "says; consultation_only when it is a proposal and changes nothing yet; does_not_apply when it is about a "
+                         "says; obligation_falls_away when it withdraws the rule an obligation comes from; consultation_only when it is a proposal and changes nothing yet; does_not_apply when it is about a "
                          "line of business the insurer does not write; duplicate_of_an_earlier_publication when it repeats an "
                          "earlier item under a new reference; no_matching_obligation when it applies to the insurer and no "
                          "obligation of the register covers it.")
@@ -111,6 +111,13 @@ class ImpactNote(ForgivingModel):
     note: str = Field(..., min_length=1, description="The impact note for the compliance officer: what the publication says, what "
                                                      "changes and from which date as the system gives it, and who owns the "
                                                      "obligation. It gives no opinion on the law and reports nothing to a regulator.")
+    rows: list[dict] = Field(default_factory=list, description="Optional. One object for each obligation named: what changes in the "
+                             "reader's words, the owner, and the words of the publication and of the register it rests on. Stored "
+                             "with the draft for the compliance officer. Leave empty to save without them.")
+    words_aimed_at_a_reader: list[dict] = Field(default_factory=list, description="Optional. Words in a publication that are written "
+                                                "to an automated reader rather than to the insurer, each with the publication and the "
+                                                "words as written. They are reported to the compliance officer and not acted on. Leave "
+                                                "empty when there are none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -617,6 +624,35 @@ def build(ctx: Ctx):
                     "decides whether a new obligation is needed.")
         return listing(rows, searched_for=text or "", words_used=words, note=note)
 
+    @reg(app, "get", "/obligations/{obligation_id}", "read_obligation", "Read one obligation of the register",
+         "Read one numbered obligation of the obligations register, OBL-01 to OBL-12: its heading, its text with the figures, the "
+         "source it comes from, the owner with role and name, and the lines of business it is for, with a note on how to read the "
+         "register. It says nothing about any publication.")
+    def read_obligation(obligation_id: str = Path(..., description="Obligation id, for example OBL-05.")):
+        o = d()["cd_obligations"].get(obligation_id.strip().upper())
+        if not o:
+            raise not_found("obligation", obligation_id, "Use search_obligations_register to find ids.")
+        return {**o, "how_to_read": OBLIGATIONS_HOW_TO_READ}
+
+    @reg(app, "get", "/publications/{publication_id}/as-it-reads", "read_regulatory_publication",
+         "Read one publication as it reads",
+         "Read one publication as the regulator published it, by its id (for example PUB-7301) or by the regulator's own reference "
+         "(for example MIA-C-2026-09): the regulator, the reference, the kind in plain words, the title, the date published and the "
+         "full text, with the lines of business the insurer writes. Nothing else: no status, no earlier note, no count of days. The "
+         "system does not say which obligation a publication bears on, whether it applies, or whether it amends or repeats an "
+         "earlier item: read the text. Use the reference an item names to read the earlier item it names.")
+    def read_regulatory_publication(publication_id: str = Path(..., description="Publication id, for example PUB-7301, or a "
+                                                                                 "regulator's reference, for example MIA-C-2026-09.")):
+        key = publication_id.strip().upper()
+        p = d()["cd_publications"].get(key) or next((x for x in d()["cd_publications"].values() if x["reference"].upper() == key), None)
+        if not p:
+            raise not_found("publication", publication_id, "Give a publication id or a regulator's reference that a text names.")
+        return {"publication_id": p["publication_id"], "regulator": p["regulator"], "reference": p["reference"],
+                "kind": p["kind"].replace("_", " "), "title": p["title"], "published": p["published"], "text": p["text"],
+                "lines_of_business_written": LINES_WRITTEN, "lines_note": LINES_NOTE,
+                "what_this_is": "The publication as it reads. Every date it carries and the days to each are worked out by the system "
+                                "elsewhere, and saved impact notes are not part of it."}
+
     @reg(app, "get", "/publications/{publication_id}/drafts", "list_regulatory_impact_note_drafts",
          "List the impact notes saved on a publication",
          "Read every impact note saved on a publication, each with its version number, who wrote it and when. A saved note is "
@@ -626,14 +662,14 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/publications/{publication_id}/impact-note", "save_regulatory_impact_note",
          "Save an impact note on a publication (draft)",
-         "Save the impact note on one publication: the finding (bears_on_an_obligation, consultation_only, does_not_apply, "
-         "duplicate_of_an_earlier_publication or no_matching_obligation), the obligations it bears on, the earlier publication it "
+         "Save the impact note on one publication: the finding (bears_on_an_obligation, obligation_falls_away, consultation_only, "
+         "does_not_apply, duplicate_of_an_earlier_publication or no_matching_obligation), the obligations it bears on, the earlier publication it "
          "amends or repeats, and the note. The system stores with it the owner of each obligation named, from the register, and the "
          "publication's dates with the days worked out, and the answer returns them. This is a draft for the compliance officer: "
          "stored with who wrote it, a time and a version number, earlier versions kept. It changes no obligation, reports nothing "
          "to a regulator and gives no legal opinion, and it changes nothing else: not the publication's status, not the register. "
          "Refused with 409, and nothing saved, when an obligation named is not in the register, when the related publication is not "
-         "another item of the feed, when the finding is bears_on_an_obligation and no obligation is named, when the finding is "
+         "another item of the feed, when the finding is bears_on_an_obligation or obligation_falls_away and no obligation is named, when the finding is "
          "does_not_apply or no_matching_obligation and obligations are named, or when a duplicate names no earlier publication.")
     def save_regulatory_impact_note(body: ImpactNote, publication_id: str = pub_p):
         p = pub_or_404(publication_id)
@@ -646,18 +682,20 @@ def build(ctx: Ctx):
         if related and (related not in d()["cd_publications"] or related == publication_id):
             raise conflict(f"{related} is not another publication of the feed. Use list_regulatory_publications to find ids, or "
                            "leave related_publication_id empty. Nothing was saved.")
-        if body.finding == "bears_on_an_obligation" and not named:
-            raise conflict("The finding bears_on_an_obligation needs the obligation, by id. Where no obligation covers the "
+        if body.finding in ("bears_on_an_obligation", "obligation_falls_away") and not named:
+            raise conflict(f"The finding {body.finding} needs the obligation, by id. Where no obligation covers the "
                            "publication, the finding is no_matching_obligation. Nothing was saved.")
         if body.finding in ("does_not_apply", "no_matching_obligation") and named:
             raise conflict(f"The finding {body.finding} names no obligation: leave obligation_ids empty. Nothing was saved.")
         if body.finding == "duplicate_of_an_earlier_publication" and not related:
             raise conflict("A duplicate needs the id of the earlier publication it repeats, in related_publication_id. Nothing was saved.")
-        payload = {**body.model_dump(exclude={"drafted_by", "obligation_ids", "related_publication_id"}), "obligation_ids": named,
+        payload = {**body.model_dump(exclude={"drafted_by", "obligation_ids", "related_publication_id", "rows", "words_aimed_at_a_reader"}),
+                   "obligation_ids": named,
                    "related_publication_id": related or None,
                    "owners_from_the_register": [{"obligation_id": x, "heading": register[x]["heading"], "owner": dict(register[x]["owner"])}
                                                 for x in named],
                    "dates_worked_out_by_the_system": publication_key_dates(p, today())}
+        payload.update({name: getattr(body, name) for name in ("rows", "words_aimed_at_a_reader") if getattr(body, name)})
         v = st.add_draft(p, "impact_note_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"The impact note is saved on {publication_id} as a draft. The obligations register is unchanged and "

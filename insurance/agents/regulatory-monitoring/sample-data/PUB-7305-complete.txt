@@ -1,0 +1,26 @@
+Simulated publications of a simulated regulator. The insurer, the regulators, the people and every date here are simulated.
+The insurer's date is 26 Nov 2026. Thornmere Mutual Insurance writes these lines of business and no others. It writes no aviation, marine, life, crop or travel insurance.
+
+A complete case: the amendment, the earlier circular it names, and the obligations of the register it bears on and leaves as they are.
+
+Publication PUB-7305, Meridia Insurance Authority, reference MIA-C-2026-16, circular
+MERIDIA INSURANCE AUTHORITY
+Circular MIA-C-2026-16, published 24 Nov 2026
+Claims handling: amendment to Circular MIA-C-2026-09
+1. This circular amends Circular MIA-C-2026-09 (Claims handling standards).
+2. In paragraph 3 of that circular, 20 working days is replaced by 15 working days. From 1 Jan 2027 an insurer gives its decision on a claim within 15 working days of the day the last document it asked for is received.
+3. Paragraph 2 of that circular (acknowledgement within 5 working days) and paragraph 4 (decline letters) are unchanged.
+
+Publication PUB-7291, Meridia Insurance Authority, reference MIA-C-2026-09, circular
+MERIDIA INSURANCE AUTHORITY
+Circular MIA-C-2026-09, published 11 May 2026
+Claims handling standards
+1. This circular applies to every insurer licensed by the Authority, for all classes of business.
+2. An insurer acknowledges a claim within 5 working days of the day it is reported.
+3. An insurer gives its decision on a claim within 20 working days of the day the last document it asked for is received.
+4. A letter that declines a claim names the clause of the wording relied on and tells the customer how to complain.
+5. This circular has effect from 9 Jul 2026.
+
+Obligations register, the entries the two texts touch:
+OBL-03, Claims: time limits. A claim is acknowledged within 5 working days of the day it is reported. The decision is given within 20 working days of the day the last document asked for is received. Source: Circular MIA-C-2026-09, paragraphs 2 and 3. Owner: Head of Claims, Araminta Feldspar.
+OBL-04, Claims: decline letters. A letter that declines a claim names the clause of the wording relied on and tells the customer how to complain. Source: Circular MIA-C-2026-09, paragraph 4. Owner: Head of Claims, Araminta Feldspar.
