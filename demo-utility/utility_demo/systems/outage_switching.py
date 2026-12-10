@@ -342,6 +342,19 @@ def register(app, ctx: Ctx) -> None:
         return listing(items, sentence=(f"Looked for: {looked}. Found {len(items)}." if items else
                                         f"Looked for: {looked}. The outage system holds no switching plan that matches."))
 
+    @reg(app, "get", "/switching-plans/{plan_id}/as-submitted", "read_switching_plan",
+         "Read one switching plan as the planner submitted it, with no measure of a rule",
+         "Read one switching plan as it was submitted, and nothing the system worked out: id, status, service (electricity, gas "
+         "or water), region, the work, work_equipment_id, isolation_points, devices, window_start and window_end, outage_id (the "
+         "planned outage the plan names, empty when none), the steps in order (each with its number, its action, its text and the "
+         "devices it names), the permit with its id, its holder and the holder's crew, the customers the plan says are off supply, "
+         "the life-support usage points the plan names each with its backup arrangement, the author, the checker (checked_by) and "
+         "the planner's notes. It gives no standing, no sentence and no count of the network model: read the plan with the measure "
+         "of each rule for those. Saved reviews are not part of this read: drafts_on_file only counts them. An id the system does "
+         "not hold answers 404 with the id written out. It reads only.")
+    def read_switching_plan(plan_id: str = plan_p):
+        return received(plan_or_404(plan_id))
+
     @reg(app, "get", "/switching-plans/{plan_id}", "get_switching_plan", "Get one switching plan with the measure of each rule",
          "Read one switching plan, whole, in one call. First the plan as it was submitted: id, status, service (electricity, gas "
          "or water), region, the work, work_equipment_id, isolation_points (the devices the plan opens to make the work dead), "

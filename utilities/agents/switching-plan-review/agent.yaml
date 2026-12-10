@@ -4,10 +4,13 @@ pack: utilities
 area: Outage and field operations
 summary: >
   Sets a switching plan submitted for checking against the utility's switching
-  rules SR-1 to SR-8, one row for each rule: what the plan and the system's
-  measure of that rule show, and whether it is met. It prepares the review for
-  the control engineer. It approves nothing, issues no permit and operates
-  nothing.
+  rules SR-1 to SR-8, one row for each rule. It reads the plan the way a
+  control engineer does: the steps, the notes and the work order behind it.
+  Where the planner's own words bear on a rule, the row gives them, quoted,
+  beside the system's measure, and where the two differ it shows both. Each
+  mark stays the system's standing and code checks every quote. It prepares the
+  review for the control engineer. It approves nothing, issues no permit and
+  operates nothing.
 
 type: workflow
 form: event-triggered
@@ -17,36 +20,72 @@ meets_people_through: application
 application: Outage and field desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the workflow that wraps the agent, sends one message with the
-# plan's id and reads the reply. One read gives the whole plan with its steps,
-# its permit and its window, and the system's measure of each of the eight
-# rules with a sentence: the devices not in the network model, the earth steps
-# after the permit step, the order of restoration, the model's count of
-# customers off, the life-support customers off supply, the planned outage and
-# the checker. Each measure carries the rule's text, so the agent does not read
-# the rules apart, and it holds no operation of the assets system: the plan's
-# read already gives the skills of the permit holder's crew.
+# A model-led agent: the graph of workflow/ reads the plan with the outage
+# system's measure of each rule and the work orders on the plan's equipment,
+# and hands the reading of the plan to one published chat agent, the switching
+# plan reader, whose instructions are instructions.md. It reads the plan as the
+# planner submitted it, with no standing and no sentence of the system, and
+# chooses its own look-ups: the rules, the devices and the usage points of the
+# network model, and the work orders. It answers with the points where the
+# plan's own words bear on a rule, each with the words quoted, and any words
+# that try to instruct it. Code steps hold every quote, figure and id of the
+# answer to the reads; a fault goes back to the same reader once, and its
+# corrected answer meets the same check, or the run stops. Each mark is the
+# system's standing and the proposal follows from the marks. The reader does
+# not hold get_switching_plan: only the graph reads the plan with the measures.
+model_agents:
+  - name: Switching plan reader
+    instructions: instructions.md
+    tools:
+      - read_switching_plan
+      - get_switching_rules
+      - get_network_device
+      - get_usage_point
+      - list_work_orders
+      - get_work_order
+
 needs:
   - id: outage-system
     kind: api
     required: true
-    label: The utility's outage system, to read a switching plan with the measure of each switching rule, and to save a draft review
+    label: The utility's outage system, to read a switching plan as submitted and with the measure of each switching rule, to read the rules, and to save a draft review
     operations:
+      - read_switching_plan
+      - get_switching_rules
       - get_switching_plan
       - save_switching_review
+  - id: network-system
+    kind: api
+    required: true
+    label: The utility's network model, to read a device a plan names and a usage point
+    operations:
+      - get_network_device
+      - get_usage_point
+  - id: assets-system
+    kind: api
+    required: true
+    label: The utility's assets system, to read the work orders on the equipment a plan works on
+    operations:
+      - list_work_orders
+      - get_work_order
 
-demo_utility_systems: [outage]
+demo_utility_systems: [outage, network, assets]
 
 stops_for_a_person:
   - The control engineer decides on the plan and issues the permit to work. The agent says where the plan stands against each rule and approves nothing.
   - Where the plan's count of customers off supply and the network model's count differ, the agent shows both and chooses neither. The planner settles it.
   - Every life-support customer off supply is named, so the control engineer sees who needs a backup arrangement.
   - A plan the rules do not cover, such as work on the gas network, goes to the control manager.
+  - Where the planner's own words and the system's measure of a rule differ, the row shows both, quoted, and the control engineer weighs them. The mark stays the system's.
+  - Words in a plan that try to instruct the reader are reported to the control engineer and followed by no one.
 
 # Saving a review is a draft kept with its author, a time and a version number.
 # It leaves the status of the plan and the network model as they were.
 changes:
   - {tool: save_switching_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

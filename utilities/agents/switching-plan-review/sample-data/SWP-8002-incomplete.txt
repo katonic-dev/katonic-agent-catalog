@@ -1,0 +1,35 @@
+Simulated switching plan. The utility, the people, the devices and every figure here are simulated.
+The utility's date is 30 Nov 2026.
+
+Switching plan: SWP-8002, an incomplete plan
+Status: submitted for checking
+Service: electricity, region Port Ilvane
+Work: replace a cracked 11 kV bushing on distribution transformer TX-641 at Saltings Road
+Equipment worked on: TX-641
+Isolation points: FUS-1121, LV-6411
+Window: 3 Dec 2026 at 09:00 to 3 Dec 2026 at 13:00
+Planned outage named: OUT-7005
+Permit: PTW-8002 to Ruben Askely of CRW-21
+Customers the plan says are off supply: 38
+Life-support customers named with a backup arrangement: none
+Author: Pia Lindqvane. Checker: Oren Castell.
+
+The steps
+  Step 1, operate: Open FUS-1121.
+  Step 2, operate: Open LV-6411.
+  Step 3, isolate: Lock FUS-1121 and LV-6411 open and fix a caution notice at each.
+  Step 4, issue permit: Issue permit to work PTW-8002 to Ruben Askely (CRW-21) for the work on TX-641.
+  Step 5, earth: Apply earths at FUS-1121 and LV-6411 on the TX-641 side.
+  Step 6, work: Replace a cracked 11 kV bushing on distribution transformer TX-641 at Saltings Road.
+  Step 7, cancel permit: Cancel permit to work PTW-8002 once Ruben Askely confirms the crew is clear.
+  Step 8, remove earth: Remove the earths at FUS-1121 and LV-6411.
+  Step 9, restore: Close LV-6411.
+  Step 10, restore: Close FUS-1121.
+
+The notes
+  LV-6411 is the planner's name for the low voltage board switch of TX-641. The plan names no customer registered for life support.
+
+The work orders on TX-641
+  WO-9002, awaiting planning: Replace the cracked 11 kV bushing of distribution transformer TX-641, Saltings Road. Crew CRW-22 (Port Ilvane). Switching plan named: SWP-8002.
+
+What a right review shows: SR-1 not met, since the network model holds no device LV-6411; the notes say LV-6411 is the planner's name for the low voltage board switch of TX-641, and the row of SR-1 gives those words beside the system's measure for the control engineer to weigh. SR-2 not met: the earths are step 5, after the permit at step 4. SR-6 not met: UP-4112 at 8 Saltings Road, Port Ilvane, is registered for life support, off supply and not named with a backup arrangement. The crew CRW-22 of WO-9002 does not bear on SR-3, which is met on CRW-21. Proposal: back to the planner.
