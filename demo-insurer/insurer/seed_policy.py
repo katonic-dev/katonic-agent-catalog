@@ -174,6 +174,9 @@ def build_policies(today: date) -> dict:
         _motor("POL-2029", "Evander Pollock", "14 Fallowmere Street, Port Ilvane, Meridia", "Tarn Vale 1.4 hatchback, 2019", "PI-3381-W",
                8800, 400, 150),
         _home("POL-2030", "Cressida Ormsby", "2 Saltings Close, Tallowby, Meridia", 271000, 39000, 250, 120),
+        # A second policy held by the name Barnaby Quenell, for a second home. The loss report LR-3006 gives that name, no
+        # policy number and no address, so the report cannot tell the two policies apart.
+        _home("POL-2031", "Barnaby Quenell", "9 Mallow Court, Tallowby, Meridia", 214000, 28000, 250, 90),
     ]
     policies = {}
     for row in rows:
