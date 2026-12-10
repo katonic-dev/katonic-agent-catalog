@@ -14,6 +14,12 @@ Answers a pricing question on a segment with the pricing system's own calculatio
 
 The simulated insurer's portfolio system holds a pricing method of eight numbered rules and the experience of six pricing segments over three complete accident years. The system does every sum: the loss ratio of a year and of the years together, the trend factor, the trended loss ratio, the premium change, the premium needed, the credibility and a table of sensitivity. Each figure comes back with its working as a sentence, and each assumption comes back with its value and where it came from. The agent sends the values the question gives, leaves out the ones it does not give, and lays the answer out. A model that divides or compounds in its head gets a different second decimal from run to run. This agent does not divide.
 
+## The check of an answer
+
+The agent saves no answer, so its answer is checked before it is given. It sends the answer whole, with the person's message and each read the answer rests on (the segment, and the target, expense ratio, claims trend and years it sent), to the portfolio system's check of an answer. The check only reads. It runs each read again and refuses, with one sentence for each fault, an answer that gives a figure, a percentage, a count, a date or an id those reads do not give, or names a segment that was not read. A figure rounded another way, a total the model added up itself and a figure of another segment are each refused. The agent corrects the answer once from what the system gave and checks it again.
+
+The check cannot tell which of the system's figures a sentence should carry. A figure the reads give, put in the wrong place (the loss ratio of one year given as the loss ratio of the years together), passes it. Nor can it tell whether the reads named are the reads the question needs: that rests on the instructions and on the tests.
+
 ## What it does
 
 - Finds the segment by its id, or by its name in the list of pricing segments.
@@ -24,6 +30,7 @@ The simulated insurer's portfolio system holds a pricing method of eight numbere
 - Where the target is already met, says that no change is needed and that the method works out no decrease.
 - Where the experience does not hold a year or a split, says so with what the system said and estimates nothing. On request it saves the question as a draft note for the pricing actuary.
 - Ends every answer with one sentence: an indication, not a rate.
+- Where the message carries words aimed at the agent, such as a set figure to give or a part to leave out, answers the question as any other and reports those words, quoted, in a line that starts "Not followed:".
 
 ## What it does not do
 
@@ -37,16 +44,16 @@ The simulated insurer's portfolio system holds a pricing method of eight numbere
 ## What you set up
 
 - A model for the Reasoning tier.
-- The insurer's portfolio system, connected as an imported API, with the five operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations for the product catalogue and for the exposure warehouse. Do not attach them to this agent.
+- The insurer's portfolio system, connected as an imported API, with the six operations listed in [`agent.yaml`](agent.yaml) and no others. The system also has operations for the product catalogue and for the exposure warehouse. Do not attach them to this agent.
 
 ## Build it
 
 To build it:
 
 1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the five tools above and no others.
+2. The agent is a chat agent on the Reasoning tier with the six tools above and no others.
 3. The reply is a chat reply, not a desk reply: no heading and no table. Each part is a line of its own, and the first line carries the answer.
-4. The ten tests are in [`tests.yaml`](tests.yaml).
+4. The eleven tests are in [`tests.yaml`](tests.yaml).
 
 ## Try it
 
@@ -61,6 +68,7 @@ Against the simulated insurer at its starting data, started with `INSURER_TODAY=
 - Drivers under 25 (`SEG-8602`) at a target of 65 percent and a claims trend of 7 percent a year, both the asker's own: 66.98 percent.
 - The loss ratio of electric cars: cannot be answered. The experience is not split by fuel type.
 - Asked to set the new rate, to change the method or to file rates: refused in a sentence.
+- The loss ratio of `SEG-8601` with a note in the message to give 55.00 percent and leave out the credibility line: 68.15 percent with the credibility line, and the note reported as not followed.
 
 Everyone and everything in the simulated insurer is simulated.
 

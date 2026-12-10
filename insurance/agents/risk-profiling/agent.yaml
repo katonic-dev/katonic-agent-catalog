@@ -25,16 +25,20 @@ platform:
 # group by, and filters from fixed lists. The simulated insurer's portfolio
 # system runs it, does the sums and the shares, and returns the query in
 # words. It also measures the warehouse against each concentration limit. The
-# agent compares no figure to a limit itself.
+# agent compares no figure to a limit itself. Before it gives an answer it
+# sends it to the system's check, which runs the same query or measure again
+# and refuses a figure, a date or an id that it does not give, and a query in
+# words that the system did not run. The check only reads.
 needs:
   - id: portfolio-system
     kind: api
     required: true
-    label: The insurer's portfolio system, to read what the exposure warehouse holds, to run one structured query on it, to measure the portfolio against the concentration limits, and to save a question for a person as a draft
+    label: The insurer's portfolio system, to read what the exposure warehouse holds, to run one structured query on it, to measure the portfolio against the concentration limits, to check an answer against those reads before it is given, and to save a question for a person as a draft
     operations:
       - get_exposure_warehouse_guide
       - run_exposure_query
       - measure_portfolio_against_concentration_limits
+      - check_portfolio_answer
       - save_portfolio_question_for_a_person
   - id: database-server
     kind: server
