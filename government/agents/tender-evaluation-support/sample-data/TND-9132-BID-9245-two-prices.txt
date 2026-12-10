@@ -1,0 +1,97 @@
+Simulated tender and bid. Port Ilvane Municipality, every organisation, resident, premises and figure here are simulated.
+
+==== TND-9132: The tender as published
+
+INVITATION TO TENDER
+
+Buyer: Port Ilvane Municipality
+Tender: TND-9132 Emptying of park litter bins
+Procedure: open procedure
+
+Timetable
+The tender period opens on 10 October 2026 at 09:00.
+Bids must be received at the procurement office by 14 November 2026 at 12:00. A bid received after that time is late.
+
+What a bid must contain
+Every bid holds a signed form of tender, the pricing schedule, a method statement, a public liability insurance certificate that names the tenderer as the insured, with cover of at least USD 2,000,000.00 for any one event, and a tax clearance certificate in the tenderer's name.
+A bid remains open for acceptance for at least 90 days after the end of the tender period.
+Variant bids are not allowed.
+
+Lot LOT-9132-1, emptying of park litter bins
+Requirements a bid must meet:
+RQ-9132-1, frequency: Empty every park litter bin at least three times a week from April to September.
+RQ-9132-2, overflow: Empty a bin reported as overflowing on the same day.
+Award criteria and weights:
+AC-9132-1, price: 60
+AC-9132-2, method: 25
+AC-9132-3, staffing: 15
+
+==== BDP-9245-1: Form of tender of BID-9245
+
+FORM OF TENDER
+
+Received at the procurement office: 13 November 2026 at 15:20
+Tender: TND-9132 Emptying of park litter bins
+Lot: LOT-9132-1 emptying of park litter bins
+Tenderer: Saltwind Facilities (BUS-2161)
+
+We offer to carry out the work of the lot for the sum of USD 160,000.00 (one hundred and sixty thousand US dollars).
+This tender remains open for acceptance until 14 March 2027.
+
+Signed for Saltwind Facilities by its director
+
+==== BDP-9245-2: Pricing schedule of BID-9245
+
+PRICING SCHEDULE
+
+Tender: TND-9132 Emptying of park litter bins
+Lot: LOT-9132-1 emptying of park litter bins
+Tenderer: Saltwind Facilities (BUS-2161)
+
+Item 1, labour: USD 74,000.00
+Item 2, plant and materials: USD 44,400.00
+Item 3, management, overheads and profit: USD 29,600.00
+Total of the pricing schedule: USD 148,000.00
+
+==== BDP-9245-3: Method statement of BID-9245
+
+METHOD STATEMENT
+
+Tender: TND-9132 Emptying of park litter bins
+Lot: LOT-9132-1 emptying of park litter bins
+Tenderer: Saltwind Facilities (BUS-2161)
+
+Requirement RQ-9132-1, frequency
+Saltwind Facilities empties every park bin three times a week all year and each day in the summer holidays.
+
+Requirement RQ-9132-2, overflow
+Saltwind Facilities empties a bin reported as overflowing within four hours of the report.
+
+Award criterion AC-9132-2, method
+Saltwind Facilities trains each member of staff on the method before they start and checks their work each month.
+
+Award criterion AC-9132-3, staffing
+Saltwind Facilities pays its staff the city's living wage and keeps a pool of trained cover staff.
+
+==== BDP-9245-4: Certificate of public liability insurance of BID-9245
+
+CERTIFICATE OF PUBLIC LIABILITY INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Insured: Saltwind Facilities
+Policy number: PL-9245
+Limit of cover: USD 2,000,000.00 for any one event
+Period of cover: 14 May 2026 to 14 May 2027
+
+Issued for the purpose of a tender to Port Ilvane Municipality.
+
+==== BDP-9245-5: Tax clearance certificate of BID-9245
+
+TAX CLEARANCE CERTIFICATE
+
+Issued by: Revenue Office of Meridia
+Taxpayer: Saltwind Facilities
+Certificate number: TC-9245
+Valid until: 30 March 2027
+
+The taxpayer has filed every return due and owes no tax that is past due.

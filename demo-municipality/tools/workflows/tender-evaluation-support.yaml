@@ -5,7 +5,10 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the bid reader, whose instructions are the folder's agents/bid-reader.md, the rules checker, whose instructions are
+# the folder's instructions.md, and the summary writer, whose instructions are the folder's agents/summary-writer.md.
+# A Code step reads its reply as $n_<step>.text.
 
 name: Tender Evaluation Support
 connection: procurement system
@@ -21,32 +24,155 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.tender_id: read both.
       message = r'''$trigger.message $trigger.tender_id'''
       print(find_tender_id(message), end="")
-  - id: n_get_tender_evaluation
+  - id: n_get_tender_as_published
     kind: tool
-    title: Read the tender
-    args: {tender_id: $n_find_the_tender.result}
-  - id: n_build_the_summary
+    title: Read the tender and its bids
+    args: {tender_id: $n_find_the_tender.result, with_text: true}
+  - id: n_bid_reader
+    kind: agent
+    title: Bid reader
+    display_name: Bid reader
+    message: Read every bid of tender $n_find_the_tender.result from its papers.
+    timeout_s: 420
+  - id: n_check_the_first_reading
     kind: code
-    title: Build the summary
-    file: code-step-2-build-the-summary.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_reading_check]
     tail: |
-      case = {{n_get_tender_evaluation}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_tender.result"))), end="")
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      answer = r'''$n_bid_reader.text'''
+      print(json.dumps(first_reading_check(file, answer)), end="")
+  - id: n_bid_reader_second_reading
+    kind: agent
+    title: Bid reader, second reading
+    display_name: Bid reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 420
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures
+    runs: [checked_file, final_reading]
+    tail: |
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      first = r'''$n_bid_reader.text'''
+      second = r'''$n_bid_reader_second_reading.text'''
+      print(json.dumps(final_reading(file, first, second)), end="")
+  - id: n_work_out_tender_figures
+    kind: tool
+    title: Work out the figures
+    args: {tender_id: $n_find_the_tender.result, bids: $n_check_the_reading.json.ask_bids}
+  - id: n_hand_on_the_reading
+    kind: code
+    title: Hand on the reading
+    file: code-step-4-hand-on-the-reading.py.txt
+    does: print the message the rules checker is handed
+    runs: [checker_message]
+    tail: |
+      print(checker_message(r'''$n_check_the_reading.result'''), end="")
+  - id: n_rules_checker
+    kind: agent
+    title: Rules checker
+    display_name: Rules checker
+    message: $n_hand_on_the_reading.result
+    timeout_s: 300
+  - id: n_check_the_first_findings
+    kind: code
+    title: Check the first findings
+    file: code-step-5-check-the-first-findings.py.txt
+    does: run the whole check of the findings on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [checked_file, first_findings_check]
+    tail: |
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_tender_figures}}
+      answer = r'''$n_rules_checker.text'''
+      print(json.dumps(first_findings_check(file, checked, answer, figures)), end="")
+  - id: n_rules_checker_second_reading
+    kind: agent
+    title: Rules checker, second reading
+    display_name: Rules checker
+    message: $n_check_the_first_findings.json.message
+    timeout_s: 300
+  - id: n_hand_on_the_findings
+    kind: code
+    title: Hand on the findings
+    file: code-step-6-hand-on-the-findings.py.txt
+    does: take the checker's first answer where it passed, else the second held to the same check, and print the message the summary writer is handed
+    runs: [checked_file, final_findings, writer_message]
+    tail: |
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_tender_figures}}
+      first = r'''$n_rules_checker.text'''
+      second = r'''$n_rules_checker_second_reading.text'''
+      rows = final_findings(file, checked, first, second, figures)
+      print(writer_message(file, checked, rows), end="")
+  - id: n_summary_writer
+    kind: agent
+    title: Summary writer
+    display_name: Summary writer
+    message: $n_hand_on_the_findings.result
+    timeout_s: 300
+  - id: n_check_the_first_summary
+    kind: code
+    title: Check the first summary
+    file: code-step-7-check-the-first-summary.py.txt
+    does: run the whole check of the summary on the writer's first answer, and print whether it passed, its faults and the message of the writer's second reading
+    runs: [checked_file, first_summary_check]
+    tail: |
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_tender_figures}}
+      first_findings = r'''$n_rules_checker.text'''
+      second_findings = r'''$n_rules_checker_second_reading.text'''
+      answer = r'''$n_summary_writer.text'''
+      print(json.dumps(first_summary_check(file, checked, figures, first_findings, second_findings, answer)), end="")
+  - id: n_summary_writer_second_reading
+    kind: agent
+    title: Summary writer, second reading
+    display_name: Summary writer
+    message: $n_check_the_first_summary.json.message
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-8-build-the-draft.py.txt
+    does: take the writer's first answer where it passed, else the second held to the same check, and print every field of the save
+    runs: [checked_file, save_body]
+    tail: |
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_tender_figures}}
+      first_findings = r'''$n_rules_checker.text'''
+      second_findings = r'''$n_rules_checker_second_reading.text'''
+      first_summary = r'''$n_summary_writer.text'''
+      second_summary = r'''$n_summary_writer_second_reading.text'''
+      print(json.dumps(save_body(file, checked, figures, first_findings, second_findings, first_summary,
+                                 second_summary)), end="")
   - id: n_save_evaluation_summary
     kind: tool
     title: Save the draft
-    args: {tender_id: $n_find_the_tender.result, rows: $n_build_the_summary.json.rows,
-           proposal: $n_build_the_summary.json.proposal, summary: $n_build_the_summary.json.summary,
-           drafted_by: $n_build_the_summary.json.drafted_by}
+    args: {tender_id: $n_find_the_tender.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           sentences: $n_build_the_draft.json.sentences, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-9-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, render_reply]
     tail: |
-      case = {{n_get_tender_evaluation}}
+      file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_tender_figures}}
+      first_findings = r'''$n_rules_checker.text'''
+      second_findings = r'''$n_rules_checker_second_reading.text'''
+      first_summary = r'''$n_summary_writer.text'''
+      second_summary = r'''$n_summary_writer_second_reading.text'''
       saved = {{n_save_evaluation_summary}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, checked, figures, first_findings, second_findings, first_summary, second_summary,
+                         saved), end="")
