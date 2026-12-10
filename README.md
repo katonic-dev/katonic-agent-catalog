@@ -62,13 +62,13 @@ Ten department packs hold 249 agents that suit a company in any industry: financ
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
 
 **How do you test an AI agent?**
-Each agent here has between 5 and 22 tests, 5,829 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 587 of the 588 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+Each agent here has between 5 and 22 tests, 5,831 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 587 of the 588 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
 
 **Do these agents act on their own?**
 Most do not. 530 are workflows of fixed steps, 47 are conversational, 7 are autonomous and 4 are multi-agent. Every one of the 588 lists where it stops for a person. Of the 566 tools that write anything, 560 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
-No. The build guides of 321 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
+No. The build guides of 319 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.
 
 **Can I try an agent without connecting my own systems?**
 Yes. Each pack is built against a simulated company whose back-office systems sit behind an API, each with an OpenAPI file and an MCP address. Start the company, build the agent from its folder and run its tests. The companies are also published on their own at [katonic-simulated-companies](https://github.com/katonic-dev/katonic-simulated-companies).
