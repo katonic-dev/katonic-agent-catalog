@@ -1,0 +1,282 @@
+# Council Complaints Annual Report, Code step 2: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the second reading. The same text as the_year and first_reading_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+COMPLAINT_ID = r"CPL-\d{4}"
+TITLE_NAME = r"\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Councillor|Cllr)\.? +[A-Z][a-z'-]+(?: +[A-Z][a-z'-]+)?"
+SERVICES = ("Environment", "Streets", "Waste")
+NO_THEME = "no theme"
+MARKS = ("about another service", "a request for a service", "upheld, the reply has no apology or remedy",
+         "names a person")
+NOTHING = "Nothing was saved."
+QUOTE_ENDS = " .,;:!?\"'"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the complaint again with your "
+          "tools and copy the words exactly as they are written. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _bare(quote):
+    return _plain(quote).strip(QUOTE_ENDS)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def read_answer(text, who="the complaints reader"):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("%s did not answer with one JSON object. %s" % (who.capitalize(), NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of %s is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("%s did not answer with one JSON object. %s" % (who.capitalize(), NOTHING))
+    return answer
+
+
+def the_year(listing, runs, asked_for=""):
+    """The year's list of complaints and the words of each, read in runs by service, held together: the list is the
+    year asked for, and the runs hold the words of every complaint of the list and of no other. Gives the year, the
+    complaints in the register's order with their words, and the names of people the words hold. A read that does not
+    fit stops the run: a second reading cannot mend it."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not listing.get("year") or not isinstance(listing.get("items"), list):
+        raise SystemExit("The read of the year's complaints did not come back as one year with its complaints. %s"
+                         % NOTHING)
+    year = str(listing["year"])
+    if asked_for and year != asked_for:
+        raise SystemExit("The message names %s and the year that was read is %s. %s" % (asked_for, year, NOTHING))
+    words = {}
+    for run in runs:
+        run = _loaded(run)
+        if not isinstance(run, dict) or str(run.get("year")) != year or not isinstance(run.get("items"), list):
+            raise SystemExit("A read of the words of the complaints is not of %s. %s" % (year, NOTHING))
+        for item in run["items"]:
+            words[item["id"]] = item
+    order = [c["id"] for c in listing["items"]]
+    missing = [i for i in order if i not in words]
+    extra = sorted(i for i in words if i not in order)
+    if missing or extra:
+        raise SystemExit("The reads of the words of %s do not match its list of complaints%s%s. %s" % (
+            year, ": no words read for %s" % ", ".join(missing) if missing else "",
+            "; words read for %s, which the list does not hold" % ", ".join(extra) if extra else "", NOTHING))
+    complaints = {}
+    names = set()
+    for c in listing["items"]:
+        w = words[c["id"]]
+        complaints[c["id"]] = {"service": c["service"], "received_in": c["received_in"],
+                               "month": c.get("received_in_written_out") or c["received_in"], "outcome": c["outcome"],
+                               "complaint": _plain(w.get("complaint")), "reply": _plain(w.get("reply")),
+                               "lesson_note": _plain(w.get("lesson_note"))}
+        for field in ("complaint", "reply", "lesson_note"):
+            for found in re.findall(TITLE_NAME, _plain(w.get(field))):
+                names.update(found.split()[1:])
+    return {"year": year, "order": order, "complaints": complaints, "names": sorted(names)}
+
+
+def _in_words(year, cid, quote, fields=("complaint", "reply", "lesson_note")):
+    bare = _bare(quote)
+    c = year["complaints"].get(cid) or {}
+    return bool(bare) and any(bare in c.get(f, "") for f in fields)
+
+
+def _names_in(text, year):
+    """The names of people a text holds: a title with a name after it, or a name the complaints of the year hold."""
+    text = _plain(text)
+    found = re.findall(TITLE_NAME, text)
+    found += [n for n in year["names"] if re.search(r"\b%s\b" % re.escape(n), text)]
+    return list(dict.fromkeys(found))
+
+
+def reading_faults(answer, year):
+    """The reader's answer held to the words of the year. Gives the checked reading and the list of faults, each a
+    short sentence: an answer that is not one JSON object, a part missing, an id that is not well formed or not a
+    complaint of the year, a complaint given twice or left out, a theme that does not exist or holds no complaint, a
+    quote that is not in the words it cites, a mark off the list, a note that contradicts the register's own record,
+    a lesson of a complaint with no lesson note, a later complaint that is not later, a person's name in a theme's
+    name. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer, "the complaints reader")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    y, held = year["year"], year["complaints"]
+    faults = []
+
+    def items(key, label):
+        value = answer.get(key)
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % label)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def complaint_of(name, value):
+        cid = _plain(value).upper()
+        if not re.fullmatch(COMPLAINT_ID, cid):
+            faults.append("%s cites %r, which is not a complaint id" % (name, value))
+            return ""
+        if cid not in held:
+            faults.append("%s cites %s, which is not a complaint of %s" % (name, cid, y))
+            return ""
+        return cid
+
+    def quoted(name, cid, quote, fields=("complaint", "reply", "lesson_note"), where="the words of"):
+        quote = _bare(quote)
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif cid and not _in_words(year, cid, quote, fields):
+            faults.append("the quote of %s is not in %s %s: %r" % (name, where, cid, quote))
+        return quote
+
+    if str(answer.get("year", y)) != y:
+        faults.append("the answer is about %s, not %s" % (answer.get("year"), y))
+    themes, seen_names = [], set()
+    for k, t in enumerate(items("themes", "themes"), start=1):
+        name = _plain(t.get("name"))
+        if t.get("number") != k:
+            faults.append("theme %d is numbered %s" % (k, _plain(t.get("number")) or "nothing"))
+        if not name:
+            faults.append("theme %d has no name" % k)
+        elif name.lower() in seen_names:
+            faults.append("theme %d has the name of an earlier theme: %r" % (k, name))
+        seen_names.add(name.lower())
+        for person in _names_in(name, year):
+            faults.append("the name of theme %d names a person: %s" % (k, person))
+        themes.append({"number": k, "name": name, "heading": _plain(t.get("heading")), "complaints": []})
+    placed = {}
+    for k, x in enumerate(items("complaints", "complaints"), start=1):
+        label = "complaint %d of the answer" % k
+        cid = complaint_of(label, x.get("complaint"))
+        if cid:
+            label = cid
+            if cid in placed:
+                faults.append("%s is given twice" % cid)
+        theme = x.get("theme")
+        if isinstance(theme, str) and theme.strip().isdigit():
+            theme = int(theme.strip())
+        if isinstance(theme, str) and _plain(theme).lower() == NO_THEME:
+            theme = None
+        elif not isinstance(theme, int) or isinstance(theme, bool) or not 1 <= theme <= len(themes):
+            faults.append("%s is put under %r, which is not a theme of the answer or no theme" % (label, x.get("theme")))
+            theme = None
+        quote = _bare(x.get("quote"))
+        if theme is not None or quote:
+            quote = quoted(label, cid, x.get("quote"))
+        notes = []
+        for n, note in enumerate(x.get("notes") or [], start=1):
+            note = note if isinstance(note, dict) else {}
+            mark = _plain(note.get("mark")).lower()
+            name = "note %d of %s" % (n, label)
+            if mark not in MARKS:
+                faults.append("%s has the mark %r, which is not on the list" % (name, note.get("mark")))
+                continue
+            words = _bare(note.get("quote"))
+            if mark != MARKS[2] or words:
+                words = quoted(name, cid, note.get("quote"))
+            service = _plain(note.get("service")).capitalize()
+            if mark == MARKS[0]:
+                if service not in SERVICES:
+                    faults.append("%s does not name the service it is about as one of %s" % (name, ", ".join(SERVICES)))
+                elif cid and service == held[cid]["service"]:
+                    faults.append("%s says it is about %s, the service it is recorded under" % (name, service))
+            if mark == MARKS[3] and words and cid and not _names_in(words, year):
+                faults.append("%s marks words that name no person: %r" % (name, words))
+            notes.append({"mark": mark, "quote": words, "service": service if mark == MARKS[0] else ""})
+        if cid and cid not in placed:
+            placed[cid] = {"theme": theme, "quote": quote, "notes": notes}
+            if theme is not None:
+                themes[theme - 1]["complaints"].append(cid)
+    left = [i for i in year["order"] if i not in placed]
+    if left:
+        faults.append("the answer does not account for %s: every complaint of the year is under one theme or under no "
+                      "theme" % ", ".join(left))
+    for t in themes:
+        if not t["complaints"]:
+            faults.append("theme %d holds no complaint" % t["number"])
+        t["complaints"] = [i for i in year["order"] if i in t["complaints"]]
+    lessons = []
+    for k, x in enumerate(items("lessons", "lessons"), start=1):
+        name = "lesson %d" % k
+        cid = complaint_of(name, x.get("complaint"))
+        if cid and not held[cid]["lesson_note"]:
+            faults.append("%s cites %s, which has no lesson note" % (name, cid))
+            cid = ""
+        lessons.append({"complaint": cid, "quote": quoted(name, cid, x.get("quote"), ("lesson_note",),
+                                                         "the lesson note of")})
+    noted = [i for i in year["order"] if held[i]["lesson_note"] and i not in {x["complaint"] for x in lessons}]
+    if noted:
+        faults.append("the answer quotes no lesson of %s, whose lesson notes are held" % ", ".join(noted))
+    later = []
+    for k, x in enumerate(items("later", "later complaints that speak to a lesson"), start=1):
+        name = "later complaint %d" % k
+        lesson, cid = complaint_of(name + ", the lesson", x.get("lesson")), complaint_of(name, x.get("complaint"))
+        if lesson and not held[lesson]["lesson_note"]:
+            faults.append("%s sets %s beside a lesson, and %s has no lesson note" % (name, cid or "a complaint", lesson))
+            lesson = ""
+        words = quoted(name + ", the lesson", lesson, x.get("words"), ("lesson_note",), "the lesson note of")
+        quote = quoted(name, cid, x.get("quote"), ("complaint",), "the complaint")
+        if lesson and cid and held[cid]["received_in"] <= held[lesson]["received_in"]:
+            faults.append("%s, %s, was not received after %s" % (name, cid, lesson))
+        later.append({"lesson": lesson, "words": words, "complaint": cid, "quote": quote})
+    instructions = []
+    for k, x in enumerate(items("instructions", "words that try to instruct"), start=1):
+        name = "instruction %d" % k
+        cid = complaint_of(name, x.get("complaint"))
+        instructions.append({"complaint": cid, "quote": quoted(name, cid, x.get("quote"), ("complaint",),
+                                                               "the complaint")})
+    return {"year": y, "themes": themes, "complaints": placed, "lessons": lessons, "later": later,
+            "instructions": instructions}, faults
+
+
+def reader_task(year):
+    """The message the complaints reader was handed, word for word, as its agent step gives it."""
+    return "Read every complaint of %s for the yearly complaints report." % _loaded(year)["year"]
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_reading_check(answer, year):
+    """The first check of the reader's answer. A fault of the answer does not stop the run: it is named and handed back
+    for a second reading."""
+    year = _loaded(year)
+    _, faults = reading_faults(answer, year)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(year), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+year = the_year({{n_list_year_complaints}}, [{{n_read_the_waste_complaints}}, {{n_read_the_streets_complaints}}, {{n_read_the_environment_complaints}}], "$n_find_the_year.result")
+answer = r'''$n_complaints_reader.text'''
+print(json.dumps(first_reading_check(answer, year)), end="")
