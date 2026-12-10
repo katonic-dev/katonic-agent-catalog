@@ -5,7 +5,10 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+# A Tool step's arguments are named as the operation names its parameters: the test of the workflow holds them to the
+# licensing system's own OpenAPI document.
 
 name: Premises Pre-Inspection Brief
 connection: licensing system
@@ -21,32 +24,76 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.booking_id: read both.
       message = r'''$trigger.message $trigger.booking_id'''
       print(find_id(message), end="")
-  - id: n_get_pre_inspection_brief
+  - id: n_read_premises_papers
     kind: tool
-    title: Read the brief
+    title: Read the papers
     args: {booking_id: $n_find_the_booking.result}
-  - id: n_build_the_brief
+  - id: n_history_reader
+    kind: agent
+    title: History reader
+    display_name: History reader
+    message: Prepare the pre-inspection brief for inspection booking $n_find_the_booking.result.
+    timeout_s: 300
+  - id: n_check_the_first_answer
     kind: code
-    title: Build the brief
-    file: code-step-2-build-the-brief.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
     tail: |
-      case = {{n_get_pre_inspection_brief}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_booking.result"))), end="")
+      papers_read = {{n_read_premises_papers}}
+      answer = r'''$n_history_reader.text'''
+      print(json.dumps(first_check(answer, papers_read, "$n_find_the_booking.result")), end="")
+  - id: n_history_reader_second_reading
+    kind: agent
+    title: History reader, second reading
+    display_name: History reader
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the figures question
+    runs: [final_answer, figures_question]
+    tail: |
+      papers_read = {{n_read_premises_papers}}
+      first = r'''$n_history_reader.text'''
+      second = r'''$n_history_reader_second_reading.text'''
+      checked = final_answer(first, second, papers_read, "$n_find_the_booking.result")
+      print(json.dumps(figures_question(checked)), end="")
+  - id: n_work_out_brief_figures
+    kind: tool
+    title: Work out the figures
+    args: {booking_id: $n_find_the_booking.result, findings: $n_check_the_answer.json.findings,
+           follow_ups: $n_check_the_answer.json.follow_ups}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: take the same checked answer again, set it beside the figures the system worked out, and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      papers_read = {{n_read_premises_papers}}
+      figures = {{n_work_out_brief_figures}}
+      first = r'''$n_history_reader.text'''
+      second = r'''$n_history_reader_second_reading.text'''
+      checked = final_answer(first, second, papers_read, "$n_find_the_booking.result")
+      print(json.dumps(draft_body(checked, figures, papers_read)), end="")
   - id: n_save_pre_inspection_brief
     kind: tool
     title: Save the draft
-    args: {booking_id: $n_find_the_booking.result, rows: $n_build_the_brief.json.rows,
-           proposal: $n_build_the_brief.json.proposal, summary: $n_build_the_brief.json.summary,
-           drafted_by: $n_build_the_brief.json.drafted_by}
+    args: {booking_id: $n_find_the_booking.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
-      case = {{n_get_pre_inspection_brief}}
+      papers_read = {{n_read_premises_papers}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_pre_inspection_brief}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(papers_read, body, saved), end="")

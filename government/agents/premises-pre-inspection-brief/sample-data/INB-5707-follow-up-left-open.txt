@@ -1,0 +1,31 @@
+Simulated papers of a premises. Port Ilvane Municipality, every business, person, paper and figure here are simulated.
+
+Inspection booking: INB-5707
+Premises: PRM-1139, 17 Furnace Row, Kiln Quarter
+Business named: BUS-2139 Furnace Row Coffee Roasters
+Kind: food, routine food inspection
+Booked for: 6 Dec 2026
+Inspector: STF-405 Ravi Penhallow
+
+PBP-6161 | inspection report | 11 Feb 2026 | Ravi Penhallow, food inspector
+Routine food inspection of Furnace Row Coffee Roasters, 17 Furnace Row, on 10 February 2026. Sabine Coyle, the
+owner, was present. The kitchen was clean and the chilled cakes were at 5 °C. Training records were in order.
+No finding, and the premises passed. The afterburner filter of the coffee roaster is overdue its service, and
+smoke from the roaster drifts over the yard of the flats behind. I gave advice on it and will write.
+
+PBP-6162 | letter | 13 Feb 2026 | Ravi Penhallow, food inspector
+Dear Ms Coyle, Our reference PFU-6231. Following my visit of 10 February 2026, please have the afterburner
+filter of the roaster serviced and send us the service record by 15 March 2026. Yours sincerely, Ravi
+Penhallow, Food inspector
+
+PBP-6163 | reply | 23 Feb 2026 | Sabine Coyle, Furnace Row Coffee Roasters
+Dear Mr Penhallow, Your reference PFU-6231. The engineer is booked for 10 March 2026. The filter will be
+replaced and I will send you the service record by 25 March 2026. Sabine Coyle
+
+PBP-6164 | file note | 14 Apr 2026 | Rhea Tollan, licensing officer
+Ms Coyle rang. She says the afterburner filter was replaced and the smoke has stopped. PFU-6231 closed.
+
+PBP-6165 | complaint | 21 Oct 2026 | Aldo Brenner, a resident of the flats behind Furnace Row
+Smoke from the coffee roaster fills our yard most mornings, the same as last winter. On 20 October we could
+not hang washing out at all. Nothing has changed since the council wrote to them. Please do something about
+the smoke.

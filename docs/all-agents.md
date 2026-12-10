@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-33 agents and 369 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+33 agents and 371 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -196,7 +196,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Licensed Premises Complaint Review](../government/agents/licensed-premises-complaint-review/README.md) | Licensing | Reads a premises licence for the sale of alcohol and recorded music with its numbered conditions and the residents' complaints about the premises, and sets each complaint beside the condition it bears on, quoting the complaint's own sentence, so the licensing officer reads one file. | Workflow, acting |
 | [Permit Drawing Figures Extraction](../government/agents/permit-drawing-figures-extraction/README.md) | Licensing | Reads the drawing sheets submitted with a building permit application and drafts the figures they show (plot area, footprint, height, storeys, setbacks, parking), each with the sheet and the sentence it comes from, set beside the figure the applicant gave on the form. | Workflow, acting |
 | [Premises Inspection Due List](../government/agents/premises-inspection-due-list/README.md) | Licensing | For one month, lists the food inspections due: each premises with its risk category, the intervention frequency, the last food inspection and the due date the system works out, with the inspections already overdue and the premises with no risk category in the authority's month. | Workflow, acting |
-| [Premises Pre-Inspection Brief](../government/agents/premises-pre-inspection-brief/README.md) | Licensing | Before a booked inspection, prepares the inspector's brief: the booking, the premises and the business the registry holds there, the licences with any condition outstanding, the last inspection of the same kind, the findings of that inspection to check again with any repeat in 24 months, and the violation reports open at the premises. | Workflow, event-triggered |
+| [Premises Pre-Inspection Brief](../government/agents/premises-pre-inspection-brief/README.md) | Licensing | Before a booked inspection, reads the history of the premises as an inspector would: the earlier inspection reports in the inspectors' own words, the letters sent after a visit and the replies, the complaints and the file notes. | Workflow, event-triggered |
 
 ## Retail and restaurants
 

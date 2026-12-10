@@ -1,0 +1,38 @@
+Simulated papers of a premises. Port Ilvane Municipality, every business, person, paper and figure here are simulated.
+
+Inspection booking: INB-5701
+Premises: PRM-1118, 41 Ferry Row, Ferry Row
+Business named: BUS-2115 Ferry Row Greens
+Kind: food, re-inspection after the routine food inspection
+Booked for: 2 Dec 2026
+Inspector: STF-405 Ravi Penhallow
+
+PBP-6101 | inspection report | 4 Mar 2025 | Ravi Penhallow, food inspector
+Routine food inspection of Ferry Row Greens, 41 Ferry Row, on 3 March 2025. I was met by Bram Ostler, the
+owner. The kitchen and the shop floor were clean, and the staff knew the cleaning schedule. The display
+chiller by the till was running warm: my probe read 10.4 °C at 09:50. It held salads and sliced cooked meats.
+I asked for the chiller to be repaired, or the food moved to the walk-in cold room until it is. Hand wash
+basins had hot water and soap. Training records were up to date.
+
+PBP-6102 | letter | 10 Mar 2025 | Ravi Penhallow, food inspector
+Dear Mr Ostler, Thank you for your help at my visit of 3 March 2025. The display chiller by the till held food
+at 10.4 °C, above the limit of 8 °C. Please have it repaired and keep a daily record of its temperature. I
+will look at it again at your next routine inspection. Yours sincerely, Ravi Penhallow, Food inspector
+
+PBP-6103 | reply | 20 Mar 2025 | Bram Ostler, Ferry Row Greens
+Dear Mr Penhallow, The engineer replaced the fan of the display chiller on 15 March 2025. It now holds 4 °C
+and we write the reading in a book every morning. Bram Ostler
+
+PBP-6104 | inspection report | 27 Nov 2026 | Ravi Penhallow, food inspector
+Routine food inspection of Ferry Row Greens, 41 Ferry Row, on 26 November 2026. Bram Ostler was present. The
+deli counter cabinet was at 11.2 °C by my probe at 10:20, with cheeses and cooked ham inside it. There is a
+gap under the rear door to the yard and daylight shows under it. Hot chicken on the display was at 58 °C when
+I probed it at 10:35. Jars of chilli oil made off the premises were on sale at the counter with no label
+naming the maker. An opened carton of milk in the kitchen fridge had no date label; it was thrown away while I
+was there. I have booked a re-inspection within ten working days.
+
+PBP-6105 | letter | 28 Nov 2026 | Ravi Penhallow, food inspector
+Dear Mr Ostler, I write after my inspection of 26 November 2026. Please put right the deli counter cabinet,
+the gap under the rear door, the hot holding of the chicken and the labelling of the chilli oil before I visit
+again on 2 December 2026. Please send me the engineer's report on the deli counter cabinet by 1 December 2026.
+Yours sincerely, Ravi Penhallow, Food inspector
