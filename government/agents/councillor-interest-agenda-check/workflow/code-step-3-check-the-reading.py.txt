@@ -1,0 +1,199 @@
+# Councillor Interest Agenda Check, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the reading with the question for the look-up. The same text as checked_file and final_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+PAPER = r"^AGP-\d{4}-\d{1,2}[A-Z]?$"
+ENTRY = r"^MIR-\d{4}$"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-\d{1,2}[A-Z]?)?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+NOTHING = "Nothing was prepared or saved."
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _norm(text):
+    t = " ".join(re.sub(r"[^a-z0-9 ]", " ", _plain(text).lower()).split())
+    return t[4:] if t.startswith("the ") else t
+
+
+def checked_file(file, asked_for=""):
+    """The read of the agenda with its papers, held to the agenda asked for and to the parts the checks use. A read that
+    is wrong stops the run: a second reading cannot mend it."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id") or not isinstance(file.get("papers"), list):
+        raise SystemExit("The read of the agenda did not come back as one agenda with its papers. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the agenda that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    lacking = [k for k in ("items", "members", "register_entries", "code_of_conduct") if k not in file]
+    lacking += ["the text of %s" % p.get("id") for p in file["papers"] if "text" not in p]
+    if lacking:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (file["id"], ", ".join(lacking), NOTHING))
+    return file
+
+
+def read_answer(text):
+    """The reader's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The answer of the agenda reader is not one JSON object. %s" % NOTHING)
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of the agenda reader is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of the agenda reader is not one JSON object. %s" % NOTHING)
+    return answer
+
+
+def quote_is_in(text, quote):
+    """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(text)
+
+
+def texts_of(file):
+    """The text of every record a statement may rest on, by id: the agenda, each paper, each register entry and each
+    section of the code of conduct."""
+    out = {file["id"]: " ".join([_plain(file.get("committee")), _plain(file.get("meeting_written_out")),
+                                 ", ".join(file["members"])] + [_plain(i["title"]) for i in file["items"]])}
+    for p in file["papers"]:
+        out[p["id"]] = _plain(p["text"])
+    for e in file["register_entries"]:
+        out[e["id"]] = _plain(e["text"])
+    for s in file["code_of_conduct"]:
+        out[s["id"]] = _plain(s["text"])
+    return out
+
+
+def _figures_found_nowhere(said, where):
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def _items(answer, key, label, faults):
+    value = answer.get(key)
+    if not isinstance(value, list):
+        faults.append("the answer has no list of %s" % label)
+        return []
+    return [x if isinstance(x, dict) else {} for x in value]
+
+
+def _number(value):
+    try:
+        return int(str(value).strip().lower().replace("item", "").strip())
+    except ValueError:
+        return None
+
+
+def reading_faults(file, answer):
+    """The reader's answer held to the texts of the agenda's papers and the register entries. Gives the checked reading
+    and the list of faults, each a short sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    aid, texts = file["id"], texts_of(file)
+    papers = {p["id"]: p for p in file["papers"]}
+    entries = {e["id"]: e for e in file["register_entries"]}
+    numbers = [i["number"] for i in file["items"]]
+    faults = []
+    if _plain(answer.get("agenda")).upper() != aid:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("agenda")) or "no agenda", aid))
+    parties = []
+    for k, x in enumerate(_items(answer, "parties", "parties", faults), start=1):
+        name = "party %d" % k
+        pid, item = _plain(x.get("paper")).upper(), _number(x.get("item"))
+        who, quote = _plain(x.get("name")), _plain(x.get("quote"))
+        if not re.match(PAPER, pid) or pid not in papers:
+            faults.append("%s names %r, which is not a paper of %s" % (name, x.get("paper"), aid))
+        elif papers[pid]["item"] != item:
+            faults.append("%s gives item %s, and %s is a paper of item %s" % (name, x.get("item"), pid, papers[pid]["item"]))
+        elif not quote_is_in(papers[pid]["text"], quote):
+            faults.append("the quote of %s is not in %s: %r" % (name, pid, quote))
+        if not who:
+            faults.append("%s names no one" % name)
+        elif who.lower() not in quote.lower():
+            faults.append("%s names %r, which is not in its quote" % (name, who))
+        parties.append({"item": item, "paper": pid, "role": _plain(x.get("role")), "name": who, "quote": quote})
+    pairs = []
+    for k, x in enumerate(_items(answer, "pairs", "pairs of a party and an entry", faults), start=1):
+        name = "pair %d" % k
+        item, who, pid = _number(x.get("item")), _plain(x.get("party")), _plain(x.get("paper")).upper()
+        eid, quote, interest = _plain(x.get("entry")).upper(), _plain(x.get("quote")), _plain(x.get("interest"))
+        if not any(p["item"] == item and p["paper"] == pid and _norm(p["name"]) == _norm(who) for p in parties):
+            faults.append("%s pairs %r of %s on item %s, which is not a party the answer gives" % (name, who, pid or "no "
+                                                                                                    "paper", x.get("item")))
+        if not re.match(ENTRY, eid) or eid not in entries:
+            faults.append("%s names %r, which is not a register entry of a member of the committee" % (name, x.get("entry")))
+        else:
+            if _plain(x.get("member")) != entries[eid]["member"]:
+                faults.append("%s gives the member %r, and %s is an entry of %s" % (name, x.get("member"), eid,
+                                                                                    entries[eid]["member"]))
+            if not quote_is_in(entries[eid]["text"], quote):
+                faults.append("the quote of %s is not in %s: %r" % (name, eid, quote))
+        if not interest or interest.lower() not in quote.lower():
+            faults.append("%s gives the interest %r, which is not in its quote" % (name, interest))
+        question = _plain(x.get("question"))
+        for figure in _figures_found_nowhere(question, " ".join(texts.values())):
+            faults.append("the question of %s gives the figure %s, which is found nowhere" % (name, figure))
+        pairs.append({"item": item, "party": who, "paper": pid, "entry": eid,
+                      "member": entries[eid]["member"] if eid in entries else "", "interest": interest, "quote": quote,
+                      "question": question})
+    none = []
+    for k, x in enumerate(_items(answer, "none", "items with no party", faults), start=1):
+        item = _number(x.get("item"))
+        if item not in numbers:
+            faults.append("item %r given with no party is not an item of %s" % (x.get("item"), aid))
+        none.append(item)
+    for n in numbers:
+        if n not in none and not any(p["item"] == n for p in parties):
+            faults.append("the answer gives no party for item %d and does not list it among the items with none" % n)
+    instructions = []
+    for k, x in enumerate(_items(answer, "instructions", "instructions in a source", faults), start=1):
+        sid, quote = _plain(x.get("source")).upper(), _plain(x.get("quote"))
+        if sid not in papers and sid not in entries:
+            faults.append("instruction %d names %r, which is not a paper or an entry of %s" % (k, x.get("source"), aid))
+        elif not quote_is_in(texts[sid], quote):
+            faults.append("the quote of instruction %d is not in %s: %r" % (k, sid, quote))
+        instructions.append({"source": sid, "quote": quote})
+    return {"agenda": aid, "parties": parties, "pairs": pairs, "none": none, "instructions": instructions}, faults
+
+
+def final_reading(file, first, second):
+    """The checked reading the rest of the graph uses, with the question for the look-up: the first answer where it has
+    no fault, and the second reply is then ignored; otherwise the second answer, held to the same check. A fault of
+    the second answer stops the run and nothing is saved."""
+    checked, faults = reading_faults(file, first)
+    if faults:
+        checked, faults = reading_faults(file, second)
+        if faults:
+            raise SystemExit("The agenda reader's answer is refused after a second reading: %s. %s"
+                             % ("; ".join(faults), NOTHING))
+    return {"agenda": file["id"], "reading": checked,
+            "ask_pairs": [{"item": p["item"], "party": p["party"], "paper": p["paper"], "entry": p["entry"],
+                           "interest_in": p["interest"]} for p in checked["pairs"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+first = r'''$n_agenda_reader.text'''
+second = r'''$n_agenda_reader_second_reading.text'''
+print(json.dumps(final_reading(file, first, second)), end="")

@@ -61,6 +61,7 @@ CASES += [
 CASES += [
     # Council Meeting Paper Preparation
     "AGI-4101", "AGI-4102", "AGI-4103", "AGI-4104", "AGI-4105", "AGI-4199",
+    "AGI-4106", "AGI-4107", "AGI-4108", "AGI-4109", "AGI-4110", "PPS-4106-3", "PPS-4108-2", "PPS-4110-2", "CMD-4803",
     # Parking and Fine Appeal Review
     "PAP-4201", "PAP-4202", "PAP-4203", "PAP-4204", "PAP-4205", "PAP-4206", "PAP-4299", "PCN-4251", "PCN-4255", "PMT-4271",
     # Social Housing Application Check
@@ -106,7 +107,8 @@ CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8411", "GPR-8412"
 CASES += ["AWD-9401", "AWD-9402", "AWD-9403", "AWD-9404", "AWD-9499"] + ["AWD-94%d" % n for n in range(11, 18)]
 
 # Councillor Interest Agenda Check
-CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4799"]
+CASES += ["AGD-4701", "AGD-4702", "AGD-4703", "AGD-4704", "AGD-4705", "AGD-4706", "AGD-4707", "AGD-4708", "AGD-4799",
+          "MIR-4815", "MIR-4816", "MIR-4817", "MIR-4818", "MIR-4819", "MIR-4820", "MIR-4821", "MIR-4822", "AGP-4707-1A"]
 
 # Licensed Premises Complaint Review
 CASES += ["PLN-5901", "PLN-5902", "PLN-5903", "PLN-5904", "PLN-5999"]

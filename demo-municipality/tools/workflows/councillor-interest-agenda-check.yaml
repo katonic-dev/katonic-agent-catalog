@@ -5,7 +5,8 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent: the
+# agenda reader, whose instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Councillor Interest Agenda Check
 connection: council system
@@ -16,24 +17,63 @@ nodes:
     title: Find the agenda
     file: code-step-1-find-the-agenda.py.txt
     does: the one agenda id in the message
-    runs: [find_id]
+    runs: [find_agenda_id]
     tail: |
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.agenda_id: read both.
       message = r'''$trigger.message $trigger.agenda_id'''
-      print(find_id(message), end="")
-  - id: n_get_agenda_interest_check
+      print(find_agenda_id(message), end="")
+  - id: n_get_agenda_papers
     kind: tool
-    title: Read the agenda
-    args: {agenda_id: $n_find_the_agenda.result}
+    title: Read the agenda, its papers and the register
+    args: {agenda_id: $n_find_the_agenda.result, with_text: true}
+  - id: n_agenda_reader
+    kind: agent
+    title: Agenda reader
+    display_name: Agenda reader
+    message: Read the agenda $n_find_the_agenda.result against the register of members' interests.
+    timeout_s: 240
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_check]
+    tail: |
+      file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+      answer = r'''$n_agenda_reader.text'''
+      print(json.dumps(first_check(file, answer)), end="")
+  - id: n_agenda_reader_second_reading
+    kind: agent
+    title: Agenda reader, second reading
+    display_name: Agenda reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the reading with the question for the look-up
+    runs: [checked_file, final_reading]
+    tail: |
+      file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+      first = r'''$n_agenda_reader.text'''
+      second = r'''$n_agenda_reader_second_reading.text'''
+      print(json.dumps(final_reading(file, first, second)), end="")
+  - id: n_work_out_interest_matches
+    kind: tool
+    title: Look up the matches
+    args: {agenda_id: $n_find_the_agenda.result, pairs: $n_check_the_reading.json.ask_pairs}
   - id: n_build_the_check
     kind: code
     title: Build the check
-    file: code-step-2-build-the-check.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    file: code-step-4-build-the-check.py.txt
+    does: set each row's standing from the system's look-up, choose the proposal, and print every field of the save
+    runs: [checked_file, save_body]
     tail: |
-      case = {{n_get_agenda_interest_check}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_agenda.result"))), end="")
+      file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+      checked = r'''$n_check_the_reading.result'''
+      matches = {{n_work_out_interest_matches}}
+      print(json.dumps(save_body(file, checked, matches)), end="")
   - id: n_save_agenda_interest_check
     kind: tool
     title: Save the draft
@@ -43,10 +83,11 @@ nodes:
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, render_reply]
     tail: |
-      case = {{n_get_agenda_interest_check}}
+      file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+      body = r'''$n_build_the_check.result'''
       saved = {{n_save_agenda_interest_check}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, body, saved), end="")
