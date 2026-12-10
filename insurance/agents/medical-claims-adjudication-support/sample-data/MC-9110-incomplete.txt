@@ -1,0 +1,15 @@
+Simulated data. A held medical claim of the simulated insurer (demo-insurer), as it arrived. Every person, provider and id is simulated.
+An incomplete claim: the clinical notes point to a letter from the physiotherapist that the file does not hold, and criterion 2 of medical policy MP-303 turns on it. Right answer: criteria 1 and 3 met, criterion 2 not stated; suggestion: ask the provider.
+
+MC-9110 is a claim of member MEM-7204 from Ilvane Harbour Clinic (PRV-5101), received on 20 Nov 2026, held for review.
+Holds: MC-9110-H1, medical necessity, on MC-9110-L1: The claims engine holds this claim until the medical policy for the procedure is read against the file.
+
+MC-9110-L1: Day-case knee arthroscopy (TMI-T-5030), quantity 1, USD 2,400.00, date of service 16 Nov 2026.
+
+MC-9110-D1, Clinical notes:
+
+CLINICAL NOTES, Ilvane Harbour Clinic, consultation of 2 Nov 2026
+Pain and giving way of the right knee for 4 months.
+Treatment tried: see the physiotherapist's letter.
+MRI report of 27 Oct 2026: tear of the medial meniscus of the right knee.
+Plan: day-case arthroscopy of the right knee.

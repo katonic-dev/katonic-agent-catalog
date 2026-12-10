@@ -1,10 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Medical Claims Adjudication Support (automation)
-wraps: medical-claims-adjudication-support
-summary: "A run reviews one held medical claim and saves a suggested determination as a draft, and returns the reply for the health claims desk."
+# The workflow of this agent, so that the claims engine starts it when it holds a medical claim and staff start it from
+# Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the held claim with
+# what the health system works out, an Agent step hands the reading to the published claim reader, Code steps check its
+# answer against the claim as read, a second Agent step hands any faults back to it once for a second reading and the
+# same check decides, code chooses the suggestion by rule, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: Medical Claims Adjudication Support
+agent: medical-claims-adjudication-support
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one held medical claim, its documents, the member's earlier claims, the plan and the medical policy, says for each hold what the file shows with the words it rests on, saves the suggested determination as a draft, and returns it for the health claims desk.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +18,17 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: claim_id, label: Medical claim, kind: text, required: true, example: MC-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: medical-claims-adjudication-support
-    tier: reasoning
-    message: "Review medical claim {{claim_id}}, which the claims engine has held."
-result: work                 # the workflow's result is the work step's text
+message: "Review medical claim {{claim_id}}, which the claims engine has held."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. decide_medical_claim is a person's and no step reaches it
+result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (MC-9104, MC-9101, MC-9102, MC-9103, MC-9105, MC-9106, MC-9011). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with MC-9199, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Medical Claims Adjudication Support agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each right-answer test of tests.yaml (MC-9101 to MC-9111), with POST /admin/reset/health on the insurer before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the claim holds the draft the result says was saved, read with list_medical_claim_drafts, and the claim is still held with no decision.
+  - The trace of the agent step lists the look-ups the claim reader chose. Record them for each test. A right run of MC-9107 reads the earlier claims and quotes the system's count of sessions, not the report's.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With MC-9111 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the letter is saved.
+  - Started once with MC-9199 and once with MC-9011. Each run ends at a step before the claim reader, with one plain sentence, and nothing is saved.
+  - Record how the save's arguments had to be given, the body under one name or its fields one by one.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
+  - Record how the result reached the health claims desk, or that it did not.
