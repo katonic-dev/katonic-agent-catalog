@@ -78,6 +78,9 @@ CASES += [
     # Records Classification and Retention
     "FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4606", "FSR-4607", "FSR-4608", "FSR-4699", "RCF-4623",
     "RCF-4632", "RCF-4641", "RCF-4661", "RCF-4663", "RCF-4665", "RCF-4671", "RCF-4672", "RCF-4681", "RCF-4682", "RCF-4683",
+    # Legacy Record to Data
+    "LGR-4701", "LGR-4702", "LGR-4703", "LGR-4704", "LGR-4705", "LGR-4706", "LGR-4707", "LGR-4708", "LGR-4709", "LGR-4799",
+    "LGR-4703-P03", "LGR-4705-P03", "P/1988/0107",
 ]
 
 # Code Enforcement Case File

@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-588 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+589 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 36 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 37 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-36 agents and 474 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+37 agents and 486 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -182,6 +182,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Councillor Interest Agenda Check](../government/agents/councillor-interest-agenda-check/README.md) | Council and democracy | Reads the agenda of a meeting to come against the register of members' interests, and lists each possible interest item by item for the monitoring officer, with the members who have no register entry. | Workflow, acting |
 | [Public Consultation Summary](../government/agents/public-consultation-summary/README.md) | Council and democracy | Reads every response to a public consultation as the resident, the business, the body or the petition wrote it, and prepares the summary for the engagement lead. | Workflow, acting |
 | [Budget Bid Review](../government/agents/budget-bid-review/README.md) | Council, finance and records | Reads a department's budget bid in its own words against the budget guidance: the business case, the cost table and each attachment. | Workflow, acting |
+| [Legacy Record to Data](../government/agents/legacy-record-to-data/README.md) | Council, finance and records | Reads an old planning decision or licence held only as text read off its scan, page by page, against the authority's data standard for its kind, and drafts the data record for the records officer. | Workflow, acting |
 | [Records Classification and Retention](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads a sample of each file of a series, a cover sheet, letters, forms and notes, and sets out for the records manager which class of the retention schedule each file belongs to, with the schedule's words and the page's words, or that the sample does not settle it, or that the schedule does not cover it; the date that starts each file's clock as the page writes it; anything the records manager should see before any disposal; and any text that tries to instruct its reader. | Workflow, acting |
 | [Disclosure Redaction Proposal](../government/agents/disclosure-redaction-proposal/README.md) | Grants and procurement | Starts from the review Information Request Review saved on an information request and reads every page of the records it puts in scope, and proposes the passages to redact. | Workflow, acting |
 | [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Reads the documents of a grant application to the community fund in their own words and screens it against the fund criteria GC-1 to GC-9, one row for each criterion with the finding and the records and words it rests on. | Workflow, scheduled |
