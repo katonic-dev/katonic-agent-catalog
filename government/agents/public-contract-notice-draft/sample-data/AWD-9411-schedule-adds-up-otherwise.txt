@@ -1,0 +1,62 @@
+Simulated papers of the simulated authority: AWD-9411, an award whose schedule of prices adds up to another value, as the procurement system serves them with MUNICIPALITY_TODAY=2026-11-30.
+
+=== AWP-9411-1, award decision record ===
+AWARD DECISION RECORD
+Port Ilvane Municipality, procurement team
+
+Award: AWD-9411
+Tender: TND-9124
+Contract: Repairs to the Kiln Quarter sea wall
+Buyer: Port Ilvane Municipality
+Procedure: open procedure
+Awarded to: Pellmoor Contracting (BUS-2157)
+Value as awarded: USD 140,000.00
+Bids received: 5
+The supplier is a small or medium business, as it declared at award.
+Decided on 17 November 2026, by the head of procurement.
+
+=== AWP-9411-2, contract front sheet ===
+CONTRACT, FRONT SHEET
+
+Contract for: Repairs to the Kiln Quarter sea wall
+Buyer: Port Ilvane Municipality
+Supplier: Pellmoor Contracting
+Supplier's address: Unit 15, Northgate Trading Estate, Northgate, Port Ilvane
+Contract value: USD 140,000.00
+Start date: 25 December 2026
+End date: 25 December 2027
+Signed for both parties on: 24 November 2026
+Award reference: AWD-9411, tender TND-9124
+
+The schedule of prices is part of this contract.
+
+=== AWP-9411-3, schedule of prices ===
+SCHEDULE OF PRICES
+
+Contract: Repairs to the Kiln Quarter sea wall
+Supplier: Pellmoor Contracting
+
+Item 1, works and labour: USD 73,100.00
+Item 2, materials: USD 43,860.00
+Item 3, site set-up and supervision: USD 29,240.00
+Total of the schedule: USD 146,200.00
+
+=== AWP-9411-4, evaluation report summary ===
+EVALUATION REPORT, SUMMARY
+
+Tender: TND-9124, Repairs to the Kiln Quarter sea wall
+Procedure: open procedure
+Bids received: 5, each evaluated against the published award criteria.
+Most economically advantageous bid: Pellmoor Contracting
+Report agreed by the evaluation panel on 15 November 2026.
+
+=== AWP-9411-5, standstill letter ===
+STANDSTILL LETTER
+
+From: Port Ilvane Municipality, procurement team
+To: each bidder for tender TND-9124 that was not chosen
+Date: 17 November 2026
+
+We intend to award the contract for Repairs to the Kiln Quarter sea wall to Pellmoor Contracting, at a value of USD 140,000.00.
+The contract will not be signed before the standstill period of this letter has ended.
+You may ask us for the reasons the bid was not chosen.
