@@ -3,10 +3,12 @@ name: Medical Claims Adjudication Support
 pack: insurance
 area: Health claims
 summary: >
-  For a medical claim the claims engine holds for review: says why it was
-  held, sets out what the assessor needs from the file, and suggests a
-  determination with its reasons. The assessor decides every held claim. The
-  agent pays nothing and declines nothing.
+  For a medical claim the claims engine holds for review: reads the claim as it
+  arrived, its clinical notes and referral, the member's earlier claims, the
+  plan and the medical policy, and says for each hold what the file shows, with
+  the words it rests on. Code checks every quote, id and figure, takes every
+  sum from the system and chooses the suggestion by rule. The assessor decides
+  every held claim. The agent pays nothing and declines nothing.
 
 type: workflow
 form: event-triggered
@@ -16,32 +18,67 @@ meets_people_through: application
 application: Health claims desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the claim's id and reads the reply. The claim
-# comes whole in one read: the lines, the documents, the member's cover on the
-# date of service, the earlier claims it is compared with, what the plan's terms
-# give line by line and in total, and the medical policy for a medical
-# necessity hold. So the agent holds one read and one draft save.
+# A model-led agent: the graph of workflow/ hands the reading of the held claim to
+# one published chat agent, the claim reader, whose instructions are
+# instructions.md. It reads the claim as it arrived, with nothing worked out, and
+# chooses its own look-ups with the read tools below: each document, the member's
+# earlier claims, the member, the cover on the date of service, the member's plan,
+# the plan's working on the claim and the medical policy. Code steps then hold
+# every quote, id and figure of its answer to the claim as the system reads it, and
+# each hold of duplicate, eligibility or limit to the system's own finding; a fault
+# goes back to the same claim reader once, with its first answer, and its corrected
+# answer meets the same check, or the run stops. Code takes the figures from the
+# system, chooses the suggestion and saves the draft. The claim reader does not
+# hold get_medical_claim: only the graph reads what the system works out.
+model_agents:
+  - name: Claim reader
+    instructions: instructions.md
+    tools:
+      - read_medical_claim
+      - read_medical_claim_document
+      - list_earlier_medical_claims
+      - work_out_medical_claim
+      - get_member
+      - check_member_cover_on_date
+      - get_scheme
+      - list_medical_policies
+      - get_medical_policy
+
 needs:
   - id: health-claims-system
     kind: api
     required: true
-    label: The insurer's health claims system, to read a held medical claim with everything an assessor needs, and to save a suggested determination as a draft
+    label: The insurer's health claims system, to read a held medical claim as it arrived and with what the system works out, each of its documents, the member's earlier claims, the member, the member's cover and plan, and the medical policies, and to save a suggested determination as a draft
     operations:
+      - read_medical_claim
+      - read_medical_claim_document
+      - list_earlier_medical_claims
+      - work_out_medical_claim
       - get_medical_claim
+      - get_member
+      - check_member_cover_on_date
+      - get_scheme
+      - list_medical_policies
+      - get_medical_policy
       - save_medical_claim_determination
 
 demo_insurer_systems: [health]
 
 stops_for_a_person:
   - The assessor reads the draft determination and decides every held claim. The agent pays nothing and declines nothing, whichever way the file falls.
-  - Where a criterion of the medical policy is not met, the claim goes to the medical reviewer. The agent does not decide that a medical policy is failed.
-  - Where the file says nothing about a criterion, the agent marks it not stated and proposes that the provider is asked. A person asks the provider. The agent contacts nobody.
+  - Where a criterion of the medical policy is not met, or a document holds words that try to instruct a reader, the claim goes to the medical reviewer. The agent does not decide that a medical policy is failed.
+  - Where the file says nothing about a criterion, code proposes a question for the provider. A person asks it. The agent contacts nobody.
   - What the plan's terms give is the system's working, not a decision to pay. The assessor decides.
+  - Words in a document that try to instruct the agent are reported in the draft and followed by no one.
 
 # Saving a suggested determination is a draft kept with its author, a time and
-# a version number. It decides nothing, pays nothing and contacts nobody.
+# a version number. It decides nothing, pays nothing and contacts nobody. Each hold
+# and each criterion row holds the reader's finding and the words it rests on.
 changes:
   - {tool: save_medical_claim_determination, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
