@@ -118,7 +118,7 @@ READER_FINDS = {
         "why": "The insurance excludes work on bridges, and the tender is for repainting a footbridge."},
     ("BUS-2164", "TND-9105"): {
         "rule": "SD-5", "mark": "disagree", "paper": "SDP-2164-4",
-        "quote": ("The contract ends on 24 March 2026 by agreement of both parties"),
+        "quote": ("The contract ends on 25 March 2026 by agreement of both parties"),
         "why": "The letter on file ends the contract by agreement; the performance record says for the supplier's default."},
     ("BUS-2165", "TND-9105"): {
         "rule": "SD-1", "mark": "not a match", "paper": "SDP-2165-3", "quote": "Registered number: MC-529871",
@@ -159,7 +159,7 @@ def _days_before(iso: str, n: int) -> str:
 
 def registered(d: dict, supplier_id: str) -> tuple[str, str]:
     """The supplier's registered name and number as the procurement system records them."""
-    reg = d.get("pr_supplier_registrations", {}).get(supplier_id) or {}
+    reg = next((r for r in d.get("pr_supplier_registrations", []) if r["supplier_id"] == supplier_id), {})
     bus = business_of(d, supplier_id) or {}
     return reg.get("registered_name") or bus.get("trading_name") or supplier_id, reg.get("registered_number") or "not recorded"
 

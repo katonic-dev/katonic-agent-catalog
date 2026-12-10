@@ -150,7 +150,7 @@ def register(app, ctx: Ctx) -> None:
         return papers_of(d(), b["id"], st.settings.municipality_today)
 
     def award_planned(t: dict) -> str | None:
-        return (d().get("pr_award_plans", {}).get(t["id"]) or {}).get("award_planned_on")
+        return next((p["award_planned_on"] for p in d().get("pr_award_plans", []) if p["tender_id"] == t["id"]), None)
 
     def committee(t: dict) -> list[dict]:
         com = t.get("evaluation_committee") or {}

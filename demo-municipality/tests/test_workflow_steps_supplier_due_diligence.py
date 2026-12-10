@@ -150,7 +150,7 @@ TRAPS = {  # the reader's find for each trap: (finding, sources, quotes, questio
     "BUS-2163": ("The certificate of insurance SDP-2163-2 excludes work on bridges and on any structure over water, and "
                  "TND-9104 is the repainting of a footbridge.", ["SDP-2163-2", "TND-9104"],
                  [READER_FINDS[("BUS-2163", "TND-9104")]["quote"]], []),
-    "BUS-2164": ("The performance record gives CON-9323 as terminated on 24 Mar 2026 for the supplier's default, inside the "
+    "BUS-2164": ("The performance record gives CON-9323 as terminated on 25 Mar 2026 for the supplier's default, inside the "
                  "36 months from 30 Nov 2023. The letter on file SDP-2164-4 ends it by agreement of both parties. The "
                  "records disagree, and neither is chosen.", ["CON-9323", "SDP-2164-4"],
                  [READER_FINDS[("BUS-2164", "TND-9105")]["quote"]], []),
