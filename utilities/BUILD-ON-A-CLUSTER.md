@@ -39,10 +39,10 @@ In Control Room, Tools, import `<utility>/<system>/openapi.json` once for each s
 | Connection | Tools |
 |---|---|
 | `Quillmoor demo utility: network` | 14 |
-| `Quillmoor demo utility: outage` | 24 |
+| `Quillmoor demo utility: outage` | 26 |
 | `Quillmoor demo utility: assets` | 25 |
 | `Quillmoor demo utility: meter` | 12 |
-| `Quillmoor demo utility: customer` | 18 |
+| `Quillmoor demo utility: customer` | 19 |
 
 A connection does not learn a new operation by itself: if a system gains one, import it again.
 

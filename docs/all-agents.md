@@ -320,7 +320,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Utilities
 
-18 agents and 152 tests, built against Quillmoor Utilities, a simulated utility. [The pack](../utilities/README.md).
+18 agents and 154 tests, built against Quillmoor Utilities, a simulated utility. [The pack](../utilities/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -331,7 +331,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Reliability Return Preparation](../utilities/agents/reliability-return-preparation/README.md) | Assets and compliance | Prepares the quarterly reliability return to the regulator from the outage records, line by line in the regulator's format. | Workflow, scheduled |
 | [Vegetation Work Prioritisation](../utilities/agents/vegetation-work-prioritisation/README.md) | Assets and compliance | For a vegetation patrol of an overhead feeder, ranks the spans for cutting from the clearance measured on each span and the tree faults recorded on it, under the vegetation rules the utility's assets system applies, with the reason for each span. | Workflow, event-triggered |
 | [Disconnection Review](../utilities/agents/disconnection-review/README.md) | Customer care and billing | For an account proposed for disconnection for arrears, sets the proposal against the protection rules the utility's customer system applies. | Workflow, event-triggered |
-| [High Bill Explanation](../utilities/agents/high-bill-explanation/README.md) | Customer care and billing | For a bill a customer says is too high, sets each change against the bill before and the bill of the same period a year before, from the comparison the utility's customer system works out, and drafts a letter that explains it in plain words. | Workflow, event-triggered |
+| [High Bill Explanation](../utilities/agents/high-bill-explanation/README.md) | Customer care and billing | For a bill a customer says is too high, reads the customer's own words and answers their question. | Workflow, event-triggered |
 | [Meter Read Exception Review](../utilities/agents/meter-read-exception-review/README.md) | Customer care and billing | For a batch of meter reads the validation rules held back, sets out for each exception what the records show. | Workflow, scheduled |
 | [Payment Arrangement Assessment](../utilities/agents/payment-arrangement-assessment/README.md) | Customer care and billing | For a customer's request to pay a debt in instalments, checks the account against the arrangement policy, one row for each rule with the system's measure, and sets out the instalment options the system works out. | Workflow, event-triggered |
 | [Smart Meter Rollout Exception Review](../utilities/agents/smart-meter-rollout-exception-review/README.md) | Customer care and billing | For a weekly batch of the smart meter rollout, reads the installations that failed, groups them by the cause the installer recorded under the rollout rules the utility's meter data system applies, and lists the revisits needed with what each needs. | Workflow, event-triggered |
@@ -340,7 +340,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Customer Outage Notification](../utilities/agents/customer-outage-notification/README.md) | Outage and field operations | For an outage, lists who must be told under the notice rules, with how each is told, the rule, the last time to send and the standing the system gives, and writes each notice and each life-support or priority phone call from the template the system names. | Workflow, event-triggered |
 | [Outage Triage](../utilities/agents/outage-triage/README.md) | Outage and field operations | Sets out what the utility's records hold about an outage the control room has opened. | Workflow, event-triggered |
 | [Post-outage Review](../utilities/agents/post-outage-review/README.md) | Outage and field operations | For a restored outage, sets out the timeline from the utility's records, lists the gaps the system finds against the notice rules and the estimates, and drafts the review in the utility's review format for the network operations manager. | Workflow, API |
-| [Switching Plan and Permit Review](../utilities/agents/switching-plan-review/README.md) | Outage and field operations | Sets a switching plan submitted for checking against the utility's switching rules SR-1 to SR-8, one row for each rule: what the plan and the system's measure of that rule show, and whether it is met. | Workflow, event-triggered |
+| [Switching Plan and Permit Review](../utilities/agents/switching-plan-review/README.md) | Outage and field operations | Sets a switching plan submitted for checking against the utility's switching rules SR-1 to SR-8, one row for each rule. | Workflow, event-triggered |
 | [Work Order Enrichment](../utilities/agents/work-order-enrichment/README.md) | Outage and field operations | For a work order, gathers what the utility's records hold: the asset and its history, the crew's skills against the skills the work needs, the materials in stock at the crew's depot, the switching plan the work needs and the outage it came from, and adds a summary for the planner. | Workflow, event-triggered |
 
 ## Logistics and ports
