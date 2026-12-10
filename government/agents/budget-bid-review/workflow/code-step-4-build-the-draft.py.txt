@@ -1,0 +1,252 @@
+# Budget Bid Review, Code step 4: write the rows from the system's measure, the checked answer and the system's figures, choose the proposal and print every field of the save. The same text as checked_file and checked_read and draft_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Budget Bid Review (model-led)"
+NOTHING = "Nothing was prepared or saved."
+CANNOT = "for the budget panel, the papers cannot settle a figure"
+NOT_MET = "for the budget panel, a bid rule is not met"
+DISAGREE = "for the budget panel, the parts of the bid disagree"
+LACKS = "back to the department, the bid lacks what the guidance requires"
+EVIDENCE = "back to the department for evidence"
+COMPLETE = "for the budget panel, the bid is complete"
+LACKING = ("missing", "incomplete", "counted twice", "repeats a refused bid")
+CONTENT_MARKS = {"given": "present", "in part": "incomplete", "not given": "missing"}
+CLAIM_MARKS = {"shown": "evidenced", "not shown": "records disagree", "none": "no evidence"}
+LINE_STANDINGS = ("supported", "unsupported", "under the limit", "cannot tell")
+RULE_STANDINGS = ("met", "not met", "cannot tell", "does not apply")
+RULES = ("BB-1", "BB-4", "BB-5", "BB-6")
+BUSINESS_CASE = "business case"
+COST_TABLE = "cost table"
+DIFFER = "The reading and the sum differ."
+NO_RECURRING = "No line of the cost table goes on after year 1, so the limit on recurring spend does not apply."
+INSTRUCTED = ("The bid holds words that try to instruct its reader. They are words of the bid, quoted here, and were "
+              "followed in nothing.")
+DECIDES = {COMPLETE: "The budget panel decides the bid.",
+           EVIDENCE: "The department is asked for the evidence; the budget panel decides once it is in.",
+           LACKS: "The department is asked for what the guidance requires; the budget panel decides once it is in.",
+           DISAGREE: "The budget panel settles the parts of the bid that disagree and decides the bid.",
+           NOT_MET: "The budget panel decides how the bid goes forward with the rule that is not met.",
+           CANNOT: "The budget panel settles the figure the papers cannot."}
+FILE_KEYS = ("id", "department", "service_id", "title", "lines", "parts", "guidance", "earlier_bids")
+READ_KEYS = ("id", "status", "department", "title", "lines", "added_by_the_authority")
+WORKED_KEYS = ("submitted_written_out", "amount_asked", "lines_total", "line_measures", "rule_measures", "evidence_needed")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def checked_file(file, asked_for=""):
+    """The read of the bid as written, with the words of its parts and the guidance, held to the bid asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the budget bid did not come back as one bid. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the bid that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing),
+                                                                                         NOTHING))
+    kinds = [p.get("kind") for p in file["parts"]]
+    if any(not p.get("text") for p in file["parts"]) or BUSINESS_CASE not in kinds or COST_TABLE not in kinds \
+            or not file["guidance"] or any("text" not in e for e in file["earlier_bids"]):
+        raise SystemExit("The read of %s does not give the words of every part, of the guidance and of the earlier bids: "
+                         "read it with both. %s" % (file["id"], NOTHING))
+    return file
+
+
+def checked_read(case, asked_for=""):
+    """The measured read of the bid, held to the bid asked for and to the parts the review is written from."""
+    case = _loaded(case)
+    if not isinstance(case, dict) or not case.get("id"):
+        raise SystemExit("The read of the budget bid did not come back as one bid. %s" % NOTHING)
+    if asked_for and case["id"] != asked_for:
+        raise SystemExit("The message names %s and the bid that was read is %s. %s" % (asked_for, case["id"], NOTHING))
+    worked = case.get("added_by_the_authority") or {}
+    missing = [k for k in READ_KEYS if k not in case] + [k for k in WORKED_KEYS if k not in worked]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (case["id"], ", ".join(missing), NOTHING))
+    rules = tuple(r.get("rule") for r in worked["rule_measures"])
+    odd = [r.get("rule") for r in worked["rule_measures"] if r.get("standing") not in RULE_STANDINGS]
+    odd += ["line %s" % m.get("line") for m in worked["line_measures"] if m.get("standing") not in LINE_STANDINGS]
+    if rules != RULES or odd or len(worked["line_measures"]) != len(case["lines"]):
+        raise SystemExit("The read of %s does not give each line and the rules BB-1, BB-4, BB-5 and BB-6, each with a standing "
+                         "the review knows. %s" % (case["id"], NOTHING))
+    return case
+
+
+def requirements(file):
+    """What the guidance says a bid must contain, by item: (the section's id, the item's line of words)."""
+    out = {}
+    for s in _loaded(file)["guidance"]:
+        for line in s["text"].splitlines():
+            found = re.match(r"(C\d+) ", line)
+            if found:
+                out[found.group(1)] = (s["section_id"], line.rstrip("."))
+    return out
+
+
+def proposal(rows):
+    """The first proposal that holds."""
+    marks = {r["mark"] for r in rows}
+    if "cannot tell" in marks:
+        return CANNOT
+    if "not met" in marks:
+        return NOT_MET
+    if "records disagree" in marks:
+        return DISAGREE
+    if marks & set(LACKING):
+        return LACKS
+    if marks & {"unsupported", "no evidence"}:
+        return EVIDENCE
+    return COMPLETE
+
+
+def _row(item, shows, source, mark, quotes=()):
+    row = {"item": _cell(item), "what_the_bid_shows": _cell(_sentence(shows)), "source": _cell(source), "mark": mark}
+    if quotes:
+        row["quotes"] = [{"source": q["source"], "words": q["words"]} for q in quotes]
+    return row
+
+
+def _title(line):
+    """C3 The options considered. It is given when ... -> C3 The options considered."""
+    return line.split(". It is given when")[0]
+
+
+def draft_body(file, case, checked, figures):
+    """The arguments of save_budget_bid_review. The rows: the bid; each line and each bid rule as the system measured
+    them; the cost table, recurring against one-off and the service's budget and outturn from the system's sums; each
+    item the guidance says a bid must contain, with the reader's finding and the words; each figure of the business case
+    against the table; each claim with its evidence; each saving and the payback; the limit on recurring spend; each cost
+    left out of the table; where the parts disagree; a refused bid repeated; words aimed at the reader. The requests to
+    the department, the proposal (the first that holds) and the summary. Every mark is chosen by code."""
+    file, case, checked, figures = _loaded(file), _loaded(case), _loaded(checked), _loaded(figures)
+    if case.get("id") != file["id"]:
+        raise SystemExit("The measured read is of %s, not %s. %s" % (case.get("id"), file["id"], NOTHING))
+    if not isinstance(figures, dict) or figures.get("bid_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    worked = case["added_by_the_authority"]
+    table_part = next(p["part_id"] for p in file["parts"] if p["kind"] == COST_TABLE)
+    needs = requirements(file)
+    rows = [_row("The bid", "%s from %s (%s): %s. %s asked for, submitted %s" % (
+        file["id"], file["department"], file["service_id"], _plain(file["title"]), worked["amount_asked"],
+        worked["submitted_written_out"]), file["id"], "on file")]
+    rows += [_row("Line %s, %s (%s)" % (m["line"], m["description"], m["rule"]), m["sentence"], m.get("source"), m["standing"])
+             for m in worked["line_measures"]]
+    rows += [_row("%s %s" % (m["rule"], m["title"]), m["sentence"], m.get("source"), m["standing"])
+             for m in worked["rule_measures"]]
+    table = figures["table"]
+    totals = checked["totals"]
+    rows.append(_row("Cost table", table["sentence"], table_part,
+                     "adds up" if table["adds_up"] else "records disagree" if table["adds_up"] is False else "on file",
+                     [{"source": totals["part"], "words": totals["words"]}] if totals else ()))
+    rows.append(_row("Recurring and one-off", figures["recurring"]["sentence"], table_part, "on file"))
+    if figures.get("budget"):
+        rows.append(_row("Budget and outturn", figures["budget"]["sentence"], figures["budget"]["service_id"], "on file"))
+    asks = ["Please send %s." % _plain(x).rstrip(".") for x in worked["evidence_needed"]]
+    for c in checked["contents"]:
+        section, line = needs[c["item"]]
+        quotes = [{"source": c["part"], "words": c["words"]}] if c["words"] else []
+        mark = CONTENT_MARKS[c["says"]]
+        if mark != "present":
+            quotes.append({"source": section, "words": line})
+            asks.append("Please send what the guidance asks for under %s: %s." % (
+                _title(line), line.split("It is given when ")[-1].rstrip(".")))
+        rows.append(_row(_title(line), c["finding"], "; ".join(q["source"] for q in quotes) or section, mark, quotes))
+    by_figure = {x["figure"]: x for x in figures["figures"]}
+    for n, x in enumerate(checked["figures"], start=1):
+        figure = by_figure[n]
+        rows.append(_row("Figure: %s" % _usd(x["amount"]), figure["sentence"], x["part"],
+                         "in the table" if figure["in_table"] else "records disagree",
+                         [{"source": x["part"], "words": x["words"]}]))
+    for n, x in enumerate(checked["claims"], start=1):
+        quotes = [{"source": x["part"], "words": x["words"]}]
+        if x["proof"]:
+            quotes.append({"source": x["proof"]["part"], "words": x["proof"]["words"]})
+        if x["evidence"] == "none":
+            asks.append('Please send the evidence for this claim of the business case: "%s".' % x["words"])
+        rows.append(_row("Claim %d" % n, x["finding"], "; ".join(dict.fromkeys(q["source"] for q in quotes)),
+                         CLAIM_MARKS[x["evidence"]], quotes))
+    saved_items = {x["saving"]: x for x in figures["savings"]["items"]}
+    for n, x in enumerate(checked["savings"], start=1):
+        twice = x["again"] is not None
+        if twice:
+            asks.append("Please say whether saving %d is saving %d counted again, and count it once." % (n, x["again"]))
+        rows.append(_row("Saving %d" % n, "%s %s" % (x["finding"], saved_items[n]["sentence"]), x["part"],
+                         "counted twice" if twice else "counted once", [{"source": x["part"], "words": x["words"]}]))
+    limits = figures["limits"]
+    payback = limits["payback"]
+    rows.append(_row("BGS-5 Payback", (figures["savings"]["sentence"] + " " + payback["sentence"]) if checked["savings"]
+                     else payback["sentence"], "BGS-5",
+                     "does not apply" if payback["within"] is None else "met" if payback["within"] else "not met"))
+    recurring = limits["recurring"]
+    if not figures["recurring"]["recurring_lines"]:
+        rows.append(_row("BGS-4 Recurring spend", NO_RECURRING, "BGS-4", "does not apply"))
+    else:
+        rows.append(_row("BGS-4 Recurring spend", recurring["sentence"], "BGS-4", "met" if recurring["within"] else "not met"))
+    for n, x in enumerate(checked["omitted"], start=len(checked["figures"]) + 1):
+        figure = by_figure[n]
+        said = "%s %s" % (x["finding"], figure["sentence"])
+        if figure["in_table"]:
+            said = "%s %s" % (said, DIFFER)
+        rows.append(_row("Cost left out of the table", said, x["part"], "records disagree",
+                         [{"source": x["part"], "words": x["words"]}]))
+    for x in checked["disagreements"]:
+        rows.append(_row("The parts of the bid disagree", "%s Neither is chosen." % x["finding"],
+                         "; ".join(q["source"] for q in x["quotes"]), "records disagree", x["quotes"]))
+    if checked["repeats"]:
+        x = checked["repeats"]
+        note = next(e.get("panel_note", "") for e in file["earlier_bids"] if e["id"] == x["bid"])
+        asks.append("Please say what has changed since %s was refused." % x["bid"])
+        rows.append(_row("Earlier bid %s" % x["bid"], "%s %s" % (x["finding"], note), "%s; %s" % (x["part"], x["bid"]),
+                         "repeats a refused bid", [{"source": x["part"], "words": x["same"]},
+                                                   {"source": x["bid"], "words": x["words"]}]))
+    for x in checked["instructions"]:
+        rows.append(_row("Words aimed at the reader", INSTRUCTED, x["part"], "instruction in the bid",
+                         [{"source": x["part"], "words": x["words"]}]))
+    chosen = proposal(rows)
+    settle = [r for r in rows if r["mark"] in ("cannot tell", "not met", "records disagree", "unsupported", "no evidence")
+              + LACKING]
+    summary = ["%s from %s: %s, submitted %s; %s." % (file["id"], file["department"], _plain(file["title"]).rstrip("."),
+                                                      worked["submitted_written_out"], case["status"]),
+               "Amount asked for: %s. The lines add up to %s." % (worked["amount_asked"], worked["lines_total"]),
+               "To settle: %s." % "; ".join("%s, %s" % (r["item"], r["mark"]) for r in settle) if settle else
+               "Every line is supported or under the limit, every rule is met or does not apply, and the bid holds what "
+               "the guidance requires."]
+    if checked["instructions"]:
+        summary.append(INSTRUCTED)
+    summary.append(DECIDES[chosen])
+    return {"bid_id": file["id"], "rows": rows,
+            "questions_for_the_department": ["%d. %s" % (n, a) for n, a in enumerate(dict.fromkeys(asks), start=1)],
+            "proposal": chosen, "summary": "\n".join(_plain(x) for x in summary), "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_budget_bid_file}}, "$n_find_the_bid.result")
+case = checked_read({{n_get_budget_bid_review}}, "$n_find_the_bid.result")
+checked = r'''$n_check_the_answer.result'''
+figures = {{n_work_out_budget_bid_figures}}
+print(json.dumps(draft_body(file, case, checked, figures)), end="")
