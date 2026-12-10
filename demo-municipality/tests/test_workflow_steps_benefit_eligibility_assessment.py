@@ -538,7 +538,7 @@ def test_be_the_code_steps_pasted_as_text_give_what_step_py_gives(authority, aid
         assert run(pasted(files["1"], "Assess assistance application %s." % aid, values, as_json)) == aid
         assert json.loads(run(pasted(files["2"], "", values, as_json))) == passed
         assert json.loads(run(pasted(files["3"], "", values, as_json))) == checked
-        assert run(pasted(files["4"], "", values, as_json)) == checked["message"]
+        assert run(pasted(files["4"], "", values, as_json)) == s.checker_message(checked, figures)
         assert json.loads(run(pasted(files["5"], "", values, as_json))) == passed
         assert json.loads(run(pasted(files["6"], "", values, as_json))) == args
         assert run(pasted(files["7"], "", values, as_json)) == reply
