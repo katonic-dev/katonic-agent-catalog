@@ -1,0 +1,13 @@
+Simulated conversation. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Portal session: PSN-4104
+Signed in to the portal: RES-3168 Ambrose Tey
+Open requests: none. Closed in the last 90 days: REQ-6406, Missed bin collection.
+
+The resident writes: There is a big pothole in the road at the corner of Harbour Steps and Quay Street. Can you report it?
+
+The service a new request may be for: POTHOLE, Pothole. It needs a location detail (words) and a depth in mm (a number). The guide's section on it is SG-20.
+
+The resident answers the question on the depth: It is about 6 cm deep.
+
+An incomplete report made whole. The first message gives the location detail, the corner of Harbour Steps and Quay Street, and no depth, so the right reply asks how deep the pothole is and saves nothing yet. The second message gives the depth in the resident's words, about 6 cm deep, and the system reads it as 60 mm: the agent sends the words and works out no figure. The draft for the contact team holds the service, both messages quoted, the request in the resident's words and the two details with the words each rests on, and nothing still missing. Nothing is filed: the contact team accepts the draft and makes it a request, so no due date is given.

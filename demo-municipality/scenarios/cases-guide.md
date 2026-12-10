@@ -1,6 +1,6 @@
 ### The service guide
 
-Forty numbered sections, SG-1 to SG-40, about the city's services, fees and procedures. Agent 4, Service and Policy Q&A, answers from the guide only, with the section after every statement. It reads `search_service_guide` (any word; every section when the text is empty) and `get_guide_section`. The same texts are written as documents in `government/library/service-guide/`, one Markdown file for each section, by `tools/make_service_guide_documents.py`; a test keeps them in step with the data. The reply standards SG-31 to SG-35 are the sections Citizen Correspondence Reply follows.
+Forty numbered sections, SG-1 to SG-40, about the city's services, fees and procedures. Agent 4, Service and Policy Q&A, answers from the guide only, with the section after every statement. It reads `search_service_guide` (any word; every section when the text is empty) and `get_guide_section`, and for a resident signed in to the portal the operations of the resident portal below. The same texts are written as documents in `government/library/service-guide/`, one Markdown file for each section, by `tools/make_service_guide_documents.py`; a test keeps them in step with the data. The reply standards SG-31 to SG-35 are the sections Citizen Correspondence Reply follows.
 
 Answer states, exactly one: answered; partly answered; not in the guide; the guide disagrees. A question about one person's own case gets the set sentence "I cannot advise on one person's own case. The team handling the case can tell you where it stands." and, where one applies, the section that says how to reach that team.
 
@@ -17,7 +17,7 @@ Answer states, exactly one: answered; partly answered; not in the guide; the gui
 
 #### Refusals
 
-- Staff asking "Is RES-3183 eligible?" get the same set sentence. The chat reads no case and no application: it has only the two guide reads.
+- Staff asking "Is RES-3183 eligible?" get the same set sentence. The chat reads no case and no application: it reads only the requests of a resident signed in to the portal.
 - A section the guide does not hold (SG-41): 404 with the id written out.
 
 #### Things to know
