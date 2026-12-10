@@ -88,6 +88,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_redaction_proposal` | Disclosure Redaction Proposal |
 | `save_complaints_report_draft` | Council Complaints Annual Report |
 | `save_ombudsman_pack_draft` | Ombudsman Enquiry Response Pack |
+| `work_out_ombudsman_figures` | Ombudsman Enquiry Response Pack (the response drafter, and a step of the workflow) |
 | `save_progress_report_review` | Grant Monitoring Report Review |
 | `save_contract_notice_draft` | Public Contract Notice Draft |
 | `save_minutes_draft` | Committee Minutes Draft |
