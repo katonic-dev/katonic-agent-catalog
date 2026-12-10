@@ -255,7 +255,7 @@ def system_marks(file, figures):
     return out
 
 
-def finding_faults(file, checked, answer, figures):
+def finding_faults(file, checked, answer, figures, first=False):
     """The checker's answer held to the records: the application is the one read; every rule EL-1 to EL-9 is answered
     once; every mark is one of the six; every source is a well formed id the system returned in this run; every quote
     is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
@@ -326,7 +326,8 @@ def finding_faults(file, checked, answer, figures):
             stray = sorted(_written(x) for x in _stray_dates(said_dates, dates)) + sorted("%g" % x for x in said_numbers - numbers)
             if stray:
                 here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
-        if not here and rule == "EL-6" and mark == "missing" and "met" in sums.get(rule, ({},))[0] and not quotes:
+        unsupported = rule == "EL-6" and mark == "missing" and "met" in sums.get(rule, ({},))[0] and not quotes
+        if not here and unsupported and first:
             here.append("EL-6 is marked missing, but the system's figures hold income evidence in date: %s Mark it met, "
                         "or quote the words of that document that show it is in another person's name" % _sentence(sums[rule][1]))
         if here:
@@ -335,9 +336,10 @@ def finding_faults(file, checked, answer, figures):
             continue
         row = {"rule": "%s %s" % (rule, RULE_TITLES[rule]), "finding": _sentence(finding), "sources": sources,
                "quotes": quotes, "mark": mark}
-        if rule in sums and mark not in sums[rule][0]:
+        if rule in sums and (mark not in sums[rule][0] or unsupported):
             row["finding"] = "%s The reading marks %s %s: %s The system's figures give %s: %s" % (
-                DIFFER, rule, mark, _sentence(finding), " or ".join(m for m in MARKS if m in sums[rule][0]),
+                DIFFER, rule, mark, _sentence(finding),
+                "met" if unsupported else " or ".join(m for m in MARKS if m in sums[rule][0]),
                 _sentence(sums[rule][1]))
             row["mark"], row["differs"] = "disagree", True
         rows[rule] = row
@@ -378,7 +380,7 @@ def check_finding(file, checked, answer, figures, again=False):
 def final_finding(file, checked, first, second, figures):
     """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
     ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
-    _, faults = finding_faults(file, checked, first, figures)
+    _, faults = finding_faults(file, checked, first, figures, first=True)
     if not faults:
         return parse_answer(first, "The assessment of the rules")
     check_finding(file, checked, second, figures, again=True)
