@@ -33,9 +33,9 @@ if not FORMS:
 
 STANDARD_LIBRARY = {"json", "datetime", "fractions", "sys", "re"}
 # A step's output in a Code step: {{n_<step>}} for a Tool step's whole output, $n_<step> for a model step's or a Code
-# step's, and "$n_<step>.result" for a Code step's printed text. On a cluster a bare $n_ of a Tool step gives only the
-# text field of its output, so a Tool step is always written with the braces.
-PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result)?")
+# step's, "$n_<step>.result" for a Code step's printed text and "$n_<step>.text" for an agent step's reply. On a cluster
+# a bare $n_ of a Tool step gives only the text field of its output, so a Tool step is always written with the braces.
+PLACEHOLDER = re.compile(r"\{\{n_([a-z_]+)\}\}|\$n_([a-z_]+)(\.result|\.text)?")
 TOOL_ROW = re.compile(r"^\|\s*\d+\s*\|[^|]*\|\s*Tool\s*\|\s*`([a-z_]+)`", re.M)
 
 
