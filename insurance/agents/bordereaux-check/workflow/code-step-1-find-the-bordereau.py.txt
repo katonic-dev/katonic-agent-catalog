@@ -1,5 +1,6 @@
 # Bordereaux Check, Code step 1: the one bordereau id in the message. The same text as find_bordereau_id in step.py.
 import re
+from datetime import date
 
 BORDEREAU_ID = r"\bBDX-\d{4}\b"
 

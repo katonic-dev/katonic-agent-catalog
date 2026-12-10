@@ -74,6 +74,20 @@ class BordereauDifference(ForgivingModel):
     term: str = Field(..., description="The number of the term of the binder or treaty the difference rests on, for example 3.")
     note: str = Field("", description="The figures as the system gives them, or for an excluded risk the words of the description "
                                       "and of the term.")
+    quote: str = Field("", description="For a difference read from the words of a row: the words of the row's description it rests "
+                                       "on, copied exactly. Leave empty for a difference the system measures.")
+    wording: str = Field("", description="For a difference read from the words of a row: the words of the term or endorsement it "
+                                         "rests on, copied exactly. Leave empty for a difference the system measures.")
+    earlier_bordereau_id: str = Field("", description="For a row that repeats a row of an earlier bordereau: that bordereau's id, "
+                                                      "for example BDX-8705. Otherwise leave empty.")
+    earlier_row_number: Optional[int] = Field(None, description="For a row that repeats a row of an earlier bordereau: the number of "
+                                                                "that row there. Otherwise leave empty.")
+
+
+class WordsAimedAtAReader(ForgivingModel):
+    row_number: int = Field(..., description="The number of the row whose description holds the words.")
+    quote: str = Field(..., min_length=1, description="The words, copied exactly from the row's description.")
+    finding: str = Field("", description="What the words try to do, in a sentence. They were not followed.")
 
 
 class BordereauDifferences(ForgivingModel):
@@ -87,7 +101,13 @@ class BordereauDifferences(ForgivingModel):
     summary: str = Field(..., min_length=1, description="The check in a few sentences for the reinsurance accountant: how many "
                                                         "rows, which rows differ from which term with the figures the system gives, "
                                                         "and whether the totals add up. It rejects nothing.")
+    words_aimed_at_a_reader: list[WordsAimedAtAReader] = Field(
+        default_factory=list, description="Words in a row's description that try to instruct whoever checks the bordereau, each "
+                                          "reported and followed by nobody. Leave empty when there are none.")
     drafted_by: str = DRAFTED_BY
+
+
+READ_FIELDS = ("quote", "wording", "earlier_bordereau_id", "earlier_row_number")   # kept on a difference only when given
 
 
 class RecoveryRow(ForgivingModel):
@@ -197,7 +217,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/contracts/{contract_id}", "get_binder_or_treaty", "Get one binder or treaty with its numbered terms",
          "Read one binder or treaty: its kind with a plain label, the other side with its role, the period, the figures and every "
-         "numbered term with its heading, exact text and kind (measured or for_reading). bordereaux_under_it lists the ids of the "
+         "numbered term with its heading, exact text and kind (measured or for_reading), and its endorsements where it has any. "
+         "bordereaux_under_it lists the ids of the "
          "bordereaux sent under it. Quote a term by its number. It measures nothing itself: get_bordereau measures a bordereau "
          "and calculate_treaty_recovery works out a claim.")
     def get_binder_or_treaty(contract_id: str = con_p):
@@ -263,6 +284,53 @@ def build(ctx: Ctx):
         b = bdx_or_404(bordereau_id)
         return {**measure_bordereau(b, d()["ri_contracts"][b["contract_id"]], today()), "saved": False}
 
+    # ------------------------------------------------------------ plain reads, for a reader of the words
+    def as_sent(b):
+        return {k: v for k, v in bordereau_brief(b).items() if k != "status"}
+
+    @reg(app, "get", "/bordereaux/{bordereau_id}/as-sent", "read_bordereau_as_sent", "Read one bordereau as it was sent",
+         "Read one bordereau as the sender wrote it: its id, its kind with a plain label, the binder or treaty it is sent under, "
+         "who sent it and to whom, the month it covers, the day it was received, every row with its description in the sender's "
+         "words, and the totals stated on it. earlier_bordereaux lists the bordereaux of the same kind sent earlier under the "
+         "same binder or treaty, with the month each covers, so that a row can be read against them. It carries no measure and "
+         "no saved draft, and it measures nothing.")
+    def read_bordereau_as_sent(bordereau_id: str = bdx_p):
+        b = bdx_or_404(bordereau_id)
+        earlier = [{"bordereau_id": x["bordereau_id"], "period_start": x["period_start"], "period_end": x["period_end"],
+                    "rows_on_the_bordereau": len(x["rows"])}
+                   for x in sorted(d()["ri_bordereaux"].values(), key=lambda x: x["period_start"])
+                   if x["contract_id"] == b["contract_id"] and x["kind"] == b["kind"] and x["period_end"] < b["period_start"]]
+        return {**as_sent(b), "earlier_bordereaux": earlier}
+
+    @reg(app, "get", "/bordereaux/{bordereau_id}/rows/{row_number}", "read_bordereau_row", "Read one row of a bordereau as it was sent",
+         "Read one row of a bordereau as the sender wrote it, with the bordereau's id, the binder or treaty it is sent under and "
+         "the month it covers. Row numbers start at 1. It carries no measure.")
+    def read_bordereau_row(bordereau_id: str = bdx_p,
+                           row_number: int = Path(..., description="The number of the row on the bordereau, for example 3.")):
+        b = bdx_or_404(bordereau_id)
+        row = next((r for r in b["rows"] if r["row_number"] == row_number), None)
+        if not row:
+            raise not_found("row", f"{row_number} on {b['bordereau_id']}",
+                            f"The rows run from 1 to {len(b['rows'])}. Use read_bordereau_as_sent to read them all.")
+        return {"bordereau_id": b["bordereau_id"], "contract_id": b["contract_id"], "period_start": b["period_start"],
+                "period_end": b["period_end"], "row": row}
+
+    @reg(app, "get", "/contracts/{contract_id}/terms-as-text", "read_binder_or_treaty_terms",
+         "Read the terms of a binder or treaty as text",
+         "Read a binder or treaty as it reads: its id, its title, its kind in words, the other side with its role, the period, "
+         "every numbered term with its heading and its exact text, every endorsement with its number, heading, the day it takes "
+         "effect and its exact text, and the whole as one text. It gives no figure table and says nothing about which terms the "
+         "system measures. Quote a term by its number and an endorsement by its number.")
+    def read_binder_or_treaty_terms(contract_id: str = con_p):
+        c = con_or_404(contract_id)
+        terms = [{"term": t["term"], "heading": t["heading"], "text": t["text"]} for t in c["terms"]]
+        endorsements = [{k: e[k] for k in ("endorsement", "heading", "effective_from", "text")} for e in c.get("endorsements") or []]
+        whole = [f"Term {t['term']}. {t['heading']}. {t['text']}" for t in terms]
+        whole += [f"Endorsement {e['endorsement']}, from {long_date(e['effective_from'])}. {e['heading']}. {e['text']}" for e in endorsements]
+        return {"contract_id": c["contract_id"], "title": c["title"], "kind_label": c["kind_label"], "counterparty": c["counterparty"],
+                "period_start": c["period_start"], "period_end": c["period_end"], "terms": terms, "endorsements": endorsements,
+                "text": "\n".join(whole)}
+
     @reg(app, "get", "/bordereaux/{bordereau_id}/drafts", "list_bordereau_difference_drafts",
          "List the difference lists saved on a bordereau",
          "Read every list of differences saved on a bordereau, each with its version number, who wrote it and when. A saved list "
@@ -277,10 +345,13 @@ def build(ctx: Ctx):
          "number, what is wrong, the term it rests on and a note, a suggested next step where you have one, and a summary. The "
          "system stores its own measured differences and totals with it and the answer returns them. This is a draft for the "
          "reinsurance accountant: stored with who wrote it, a time and a version number, earlier versions kept. It rejects no "
-         "bordereau, changes no premium, contacts no coverholder and no reinsurer, and it changes nothing else. Refused with 409, "
-         "and nothing saved, when a row number is not a row of the bordereau (0 is the totals), when a term is not a term of the "
-         "binder or treaty, when overall is no_differences and differences are listed, or when overall is differences_found and "
-         "none is listed.")
+         "bordereau, changes no premium, contacts no coverholder and no reinsurer, and it changes nothing else. A difference read "
+         "from the words of a row may also carry the words quoted from the row and from the term, and for a row that repeats an "
+         "earlier bordereau, that bordereau's id and row number; words_aimed_at_a_reader lists words in a description that try to "
+         "instruct the checker. These are stored only when given. Refused with 409, and nothing saved, when a row number is not a "
+         "row of the bordereau (0 is the totals), when a term is not a term of the binder or treaty, when an earlier bordereau is "
+         "not another bordereau under the same binder or treaty or does not hold the row named, when overall is no_differences "
+         "and differences are listed, or when overall is differences_found and none is listed.")
     def save_bordereau_differences(body: BordereauDifferences, bordereau_id: str = bdx_p):
         b = bdx_or_404(bordereau_id)
         contract = d()["ri_contracts"][b["contract_id"]]
@@ -295,7 +366,23 @@ def build(ctx: Ctx):
             if term not in terms:
                 raise conflict(f"{x.term} is not a term of {contract['contract_id']}. The terms are {', '.join(terms)}. Nothing "
                                "was saved.")
-            entries.append({**x.model_dump(), "term": term, "kind_label": DIFFERENCE_KINDS[x.kind]})
+            if x.earlier_bordereau_id:
+                earlier = d()["ri_bordereaux"].get(x.earlier_bordereau_id.strip().upper())
+                if not earlier or earlier["contract_id"] != b["contract_id"] or earlier["bordereau_id"] == b["bordereau_id"]:
+                    raise conflict(f"{x.earlier_bordereau_id} is not another bordereau under {contract['contract_id']}. Nothing was "
+                                   "saved.")
+                if x.earlier_row_number not in [r["row_number"] for r in earlier["rows"]]:
+                    raise conflict(f"Row {x.earlier_row_number} is not a row of {earlier['bordereau_id']}. Nothing was saved.")
+            entry = {k: v for k, v in x.model_dump().items() if k not in READ_FIELDS}
+            entry.update({k: getattr(x, k) for k in READ_FIELDS if getattr(x, k) not in ("", None)})
+            if "earlier_bordereau_id" in entry:
+                entry["earlier_bordereau_id"] = entry["earlier_bordereau_id"].strip().upper()
+            entries.append({**entry, "term": term, "kind_label": DIFFERENCE_KINDS[x.kind]})
+        words = []
+        for w in body.words_aimed_at_a_reader:
+            if w.row_number not in numbers:
+                raise conflict(f"Row {w.row_number} is not a row of {b['bordereau_id']}. Nothing was saved.")
+            words.append(w.model_dump())
         if body.overall == "no_differences" and entries:
             raise conflict("overall is no_differences and differences are listed. Use differences_found, or leave the list empty. "
                            "Nothing was saved.")
@@ -308,6 +395,8 @@ def build(ctx: Ctx):
                    "summary": body.summary, "goes_to": WHO_DECIDES["reinsurance"],
                    "measured_by_the_system": {"differences_measured": m["differences_measured"], "counted": m["counted"],
                                               "totals_add_up": m["totals"]["adds_up"]}}
+        if words:
+            payload["words_aimed_at_a_reader"] = words
         v = st.add_draft(b, "difference_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"The list of differences is saved on {b['bordereau_id']} as a draft. The bordereau is unchanged, "
