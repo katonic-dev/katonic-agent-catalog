@@ -14,7 +14,7 @@ What code guarantees, when the steps are wired as written:
 
 - **Every linked claim is in the saved file, and no other.** The claims that the saved link rows name are the claims the system finds linked. A link row with no linked claim does not count.
 - **The saved file is marked links found or no links found as the system says.**
-- **Every public notice is in the saved file, with what the system says it is about**, and no other notice.
+- **Every public notice is in the saved file, with what the system says it is about**, and no other notice. The agent reads each notice as it was published and marks it itself; a notice it marks as about the party when the system finds another person of the same name (`CLM-6308`) stops the run.
 - **The claimant's earlier claims are all in the saved file.**
 - **The reply says the version that was saved**, and its last line is the proposal the system's links give: "Proposal: case file with links to ..., for the investigator to read" or "Proposal: case file with no links found, for the investigator to read".
 - **A reply that says it saved, when nothing new was saved, is refused.** A reply with no new save and no "Saved:" or "Proposal:" line, such as the one for a claim that is not referred, passes as it is.
@@ -27,6 +27,8 @@ What this form does not guarantee:
 - **The rows of the reply's table.** Code checks the proposal and the "Saved:" line of the reply, and the saved file. It does not check each row of the table the investigator reads, nor the wording the agent's tests ask for.
 - **That a second referral of the same claim builds nothing.** Each run saves a new version. Nothing in the form looks for an earlier case file.
 - **Anything about the rest of the message.** Only the claim id is taken from it, and only that is handed to the agent. A message that also asks to name a person as having done wrong never reaches the agent, so the reply holds no line that refuses it.
+
+Before any of this, the save itself checks the case file the agent sends with its findings: a row about a record that is not one of the claim's, a quote that is not in its notice or document letter for letter, or a date, figure or id in no record read is refused with a sentence, and the agent corrects the file and saves again inside its own turn. Code step 2 then holds the saved file to what the system finds.
 
 A stop is a failed run whose sentence names the fault. The draft the agent saved, if it saved one, stays on the claim, and the sentence says to read it.
 

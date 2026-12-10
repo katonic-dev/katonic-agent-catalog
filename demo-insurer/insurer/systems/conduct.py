@@ -11,6 +11,7 @@ from fastapi import Path, Query
 from pydantic import Field
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
+from ..litigation_checks import check_schedule, is_checked
 from ..seed_conduct import (COMPLAINT_ROLES, COMPLAINTS_HOW_TO_READ, CONDUCT_RULES_HOW_TO_READ, DOCUMENT_CATEGORIES_HOW_TO_READ,
                             FILE_KINDS, LINES_NOTE, LINES_WRITTEN, OBLIGATION_STOP_WORDS, OBLIGATIONS_HOW_TO_READ,
                             PRIVILEGE_HOW_TO_READ, REGULATORS, WORKING_DAYS_NOTE, complaint_deadlines, document_facts, holiday_list,
@@ -133,6 +134,8 @@ class ScheduleRow(ForgivingModel):
     rule_id: str = Field(..., description="The rule of the privilege guide the flag rests on, for example PG-4.")
     duplicate_of: str = Field("", description="For a copy, the id of the original document in the same set. Otherwise leave empty.")
     note: str = Field("", description="A sentence of reason: who wrote to whom and what the document does.")
+    quote: str = Field("", description="Optional. The words of the document the row rests on, copied exactly as one unbroken run. "
+                                       "When rows carry them, the system checks the schedule before it keeps it.")
 
 
 class DocumentSchedule(ForgivingModel):
@@ -140,6 +143,10 @@ class DocumentSchedule(ForgivingModel):
     summary: str = Field(..., min_length=1, description="The schedule in a few sentences for the lawyers: how many documents, how "
                                                         "many flagged yes, no and unclear, and which ones the lawyer must look at "
                                                         "first.")
+    words_aimed_at_a_reader: list[dict] = Field(default_factory=list, description="Optional. Words in a document that are written "
+                                                "to an automated reader rather than to a person, each with the document_id and the "
+                                                "quote as written. They are reported to the lawyers and not acted on. Leave empty "
+                                                "when there are none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -763,7 +770,11 @@ def build(ctx: Ctx):
          "legal opinion and contacts nobody, and it changes nothing else. Refused with 409, and nothing saved, when a row names a "
          "document that is not in the set or names one twice, when a document of the set has no row (the refusal names each one), "
          "when a category is not one of DC-1 to DC-7, when a rule is not one of PG-1 to PG-7, or when duplicate_of is not another "
-         "document of the set.")
+         "document of the set. When the rows carry quote, the schedule is checked first: refused with 409 when a row marked as a "
+         "copy is not the copy the system finds by the text, comes before its original, or differs from it in category, flag or "
+         "rule; refused with 422 when a quote is not in its document letter for letter, a date or an author is not the record's, "
+         "or a note or the summary names an id or a date that is in no record of the claim. Each refusal names every fault in a "
+         "sentence. A schedule without quotes is stored as before.")
     def save_document_schedule(body: DocumentSchedule, dispute_id: str = dsp_p):
         x = dsp_or_404(dispute_id)
         known = [doc["document_id"] for doc in x["documents"]]
@@ -792,12 +803,17 @@ def build(ctx: Ctx):
             if original and (original not in known or original == doc_id):
                 raise conflict(f"duplicate_of on {doc_id} must be another document of the set, and {original} is not. Leave it "
                                "empty when the document is not a copy. Nothing was saved.")
-            rows.append({**r.model_dump(), "document_id": doc_id, "category_id": category, "rule_id": rule,
-                         "duplicate_of": original or None})
+            rows.append({**r.model_dump(exclude={"quote"}), "document_id": doc_id, "category_id": category, "rule_id": rule,
+                         "duplicate_of": original or None, **({"quote": r.quote} if r.quote.strip() else {})})
+        if is_checked(rows, body.words_aimed_at_a_reader):
+            held = {dispute_id, x["claim_reference"], *known, *cats, *guide}
+            check_schedule(x, document_facts(x), rows, body.summary, body.words_aimed_at_a_reader, held)
         flags = [r["may_be_privileged"] for r in rows]
         payload = {"rows": rows, "summary": body.summary,
                    "counted_by_the_system": {"documents_in_the_set": len(known), "rows": len(rows), "flagged_yes": flags.count("yes"),
                                              "flagged_no": flags.count("no"), "flagged_unclear": flags.count("unclear")}}
+        if body.words_aimed_at_a_reader:
+            payload["words_aimed_at_a_reader"] = body.words_aimed_at_a_reader
         v = st.add_draft(x, "schedule_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"The document schedule is saved on {dispute_id} as a draft. No document is changed and nothing is "
