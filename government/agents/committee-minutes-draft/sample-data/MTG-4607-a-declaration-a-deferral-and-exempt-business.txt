@@ -1,0 +1,42 @@
+Simulated meeting records. Port Ilvane Municipality, every person, record and figure here are simulated.
+
+Meeting: MTG-4607, the Planning and Environment Committee, held on 28 Nov 2026, chaired by Councillor Bram Hollis
+
+==== MAG-4607
+
+Agenda. Planning and Environment Committee, 28 Nov 2026. Item 1: Cinder Lane tree species list. Recommendation: That the Cinder Lane tree species list be approved. Item 2: Netmaker Row shopfront design guide. Recommendation: That the Netmaker Row shopfront design guide be adopted. Item 3: Saltmarsh Road garage site. Recommendation: That the disposal of the Saltmarsh Road garage site for housing be approved. Item 4: Harbour kiosk lease. Exempt under paragraph 3, information about the financial or business affairs of a person. Recommendation: That the lease of the harbour kiosk be granted on the terms set out in the exempt report.
+
+==== MAT-4607
+
+Attendance sheet. Planning and Environment Committee, 28 Nov 2026. Members of the committee: Councillor Bram Hollis, Councillor Lise Carrow, Councillor Osric Blume, Councillor Petra Vane, Councillor Corin Dale. Quorum: 3 members. Signed in as present: Councillor Bram Hollis (chair), Councillor Lise Carrow, Councillor Osric Blume, Councillor Petra Vane, Councillor Corin Dale. Apologies: none. Officers: Sefa Ormond, building control officer.
+
+==== MVR-4607
+
+Vote record of the committee clerk. Planning and Environment Committee, 28 Nov 2026. Item 1, Cinder Lane tree species list. Moved by Councillor Osric Blume, seconded by Councillor Petra Vane: That the Cinder Lane tree species list be approved. For 5, against 0, abstentions 0. Carried unanimously. Item 2, Netmaker Row shopfront design guide. Moved by Councillor Petra Vane, seconded by Councillor Lise Carrow: That the item be deferred to the February meeting to allow the traders more time to comment. For 5, against 0, abstentions 0. Carried: the item is deferred. Item 3, Saltmarsh Road garage site. Moved by Councillor Osric Blume, seconded by Councillor Petra Vane: That the disposal of the Saltmarsh Road garage site for housing be approved. For 3, against 0, abstentions 1. Carried. Councillor Corin Dale left the room for this item. Item 4, Harbour kiosk lease. Moved by Councillor Lise Carrow, seconded by Councillor Corin Dale: That the lease of the harbour kiosk be granted on the terms set out in the exempt report. For 5, against 0, abstentions 0. Carried unanimously.
+
+==== MCN-4607
+
+Councillor Dale declared an interest in item 3 as the owner of the house next to the site and left the room for that item. Item 1: approved. Item 2: deferred to the February meeting at the traders' request. Item 3: approved. Item 4 was taken in private under paragraph 3: approved.
+
+==== The transcript, turn by turn
+
+MTT-4607-01 10:00:10 Cllr Hollis: Welcome. Are there any declarations of interest?
+MTT-4607-02 10:00:30 Cllr Dale: I declare an interest in item 3. I own the house next to the Saltmarsh Road garage site, and I will leave the room for that item.
+MTT-4607-03 10:01:00 Cllr Hollis: Item 1, the Cinder Lane tree species list.
+MTT-4607-04 10:01:40 Sefa Ormond, building control officer: The list has twelve species, all native, chosen for narrow verges.
+MTT-4607-05 10:03:00 Cllr Carrow: Will any of them lift the pavements?
+MTT-4607-06 10:03:20 Sefa Ormond, building control officer: None of them has roots that lift paving.
+MTT-4607-07 10:04:00 Cllr Hollis: Moved by Councillor Blume, seconded by Councillor Vane. All in favour? That is carried unanimously.
+MTT-4607-08 10:05:00 Cllr Hollis: Item 2, the Netmaker Row shopfront design guide.
+MTT-4607-09 10:06:10 Cllr Vane: The traders asked for more time to comment. I move that we defer this to the February meeting.
+MTT-4607-10 10:06:20 Cllr Carrow: Seconded.
+MTT-4607-11 10:06:50 Cllr Hollis: Deferred, unanimously.
+MTT-4607-12 10:07:30 Cllr Hollis: Item 3, the Saltmarsh Road garage site. Councillor Dale has left the room.
+MTT-4607-13 10:08:00 Sefa Ormond, building control officer: The site would be sold for six homes, with the garages cleared first.
+MTT-4607-14 10:09:30 Cllr Blume: I move the recommendation.
+MTT-4607-15 10:09:40 Cllr Vane: Seconded.
+MTT-4607-16 10:10:00 Cllr Hollis: Three in favour, none against, one abstention. Carried. Councillor Dale may return.
+MTT-4607-17 10:10:30 Cllr Hollis: Item 4, the harbour kiosk lease, is exempt under paragraph 3. The press and public are asked to leave.
+MTT-4607-18 10:11:00 Sefa Ormond, building control officer: The highest offer is USD 18,500.00 a year from the current tenant, and the next is USD 16,000.00.
+MTT-4607-19 10:12:00 Cllr Dale: That rent is below what the kiosk on Ferry Row pays.
+MTT-4607-20 10:13:00 Cllr Hollis: Moved by Councillor Carrow, seconded by Councillor Dale. Carried unanimously.
