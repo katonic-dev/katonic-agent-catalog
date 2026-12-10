@@ -47,7 +47,7 @@ def test_each_system_has_a_valid_openapi_303_document_made_for_a_model(client, s
         for method, op in item.items():
             assert re.fullmatch(r"[a-z]+(_[a-z]+)+", op["operationId"])
             assert op["summary"] and len(op["description"]) > 60
-            if method != "get" and op["operationId"] not in ("calculate_settlement", "work_out_leakage"):
+            if method != "get" and op["operationId"] not in ("calculate_settlement", "work_out_leakage", "work_out_recovery_with_events"):
                 assert "(draft)" in op["summary"] or "(change)" in op["summary"], op["operationId"]
 
 
