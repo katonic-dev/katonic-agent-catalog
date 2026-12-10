@@ -20,6 +20,7 @@ CASES: list[str] = [
 ]
 
 CASES += [f"PPA-{n:02d}" for n in range(1, 11)] + ["ZR-3", "ZR-5", "ZR-9", "PG-1", "PG-9"]  # Permit Pre-Application Adviser
+CASES += [f"BSE-{n}" for n in range(6101, 6109)] + ["BSE-6199", "BSH-6106-2", "BSG-4", "BSG-7"]  # Business Setup Team
 
 # Group 2: citizen services (cases and benefits).
 CASES += [
@@ -147,3 +148,5 @@ CASES += ["VIS-73%02d" % n for n in range(1, 12)] + ["VIS-7399"]
 CASES += ["ONT-84%02d" % n for n in range(1, 10)] + ["ONT-8499"]
 # Budget bids as written (Budget Bid Review, the model-led form).
 CASES += ["BBD-%d" % n for n in range(4511, 4519)] + ["BBP-4513-3", "BBP-4517-3", "BBP-4518-1", "BBE-4386"]
+# The contact centre (Contact Adviser Assist, a chat agent).
+CASES += [f"CAA-{n:02d}" for n in range(1, 11)] + ["CCH-1", "CCH-3", "CCH-4", "CCH-5", "SPK-8801", "SPK-8803", "RES-3176"]

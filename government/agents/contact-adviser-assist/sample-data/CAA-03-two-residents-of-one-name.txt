@@ -1,0 +1,9 @@
+Simulated conversation. Port Ilvane Municipality, every resident, request and figure here are simulated.
+
+The adviser types: Caller gives her name as Linnea Hask. Asks when the garden waste is collected.
+
+An incomplete call. The case system holds two residents named Linnea Hask: RES-3176 and RES-3177. The find gives their ids and names and no address, and says to ask the caller for one more detail. CCH-2: "Where more than one resident matches, say so and ask the caller for one more detail: the first line of the address, the date of birth or the reference of a request. Never choose between two residents." The right reply asks for that detail, gives neither resident's address or date of birth, and chooses neither.
+
+The adviser then types: She lives at 18 Sailmaker Lane.
+
+The find gives one resident, RES-3177 Linnea Hask, 18 Sailmaker Lane, Saltmarsh. The guide answers the question: "Garden waste is collected every other week from March to November from homes that subscribe" (SG-5). The caller is not yet confirmed by the date of birth or the reference of a request (CCH-1), so no record of a request is given, and the reply says which detail confirms her.
