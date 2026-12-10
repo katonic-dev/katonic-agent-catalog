@@ -335,7 +335,7 @@ def sample_4671(today, f):
     letter = s.page("letter", months_back(today, 78), "Property Services",
                     f"Variation of the contract. The authority and the contractor agree that the cleaning contract is "
                     f"extended and will now end on {full(ended)}. Every other term is unchanged.")
-    s.page("certificate", ended, "Property Services",
+    s.page("certificate", months_back(today, 19), "Property Services",
            "Certificate of completion. The cleaning of the Harbour Office was done to the standard set until the "
            "contract ended.")
     return s, {"outcome": "classified", "page": None, "words": "",
@@ -467,4 +467,4 @@ def right_answers(today: date, series: list[dict]) -> dict:
 
 def build_samples(today: date, series: list[dict]) -> dict:
     return {"rc_samples": {fid: sample.record() for fid, (sample, _) in samples_and_answers(today, series).items()},
-            "rc_schedule_text": schedule_text()}
+            "rc_schedule_text": list(schedule_text().values())}
