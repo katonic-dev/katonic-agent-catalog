@@ -1,13 +1,13 @@
-# Parking and Fine Appeal Review, Code step 1: the one parking appeal id in the message. The same text as find_appeal_id in step.py.
+# Parking and Fine Appeal Review, Code step 1: the one parking appeal id in the message. The same text as find_id in step.py.
 import re
 
 APPEAL_ID = r"\bPAP-\d{4}\b"
-NOTHING = "Nothing was prepared or saved."
+NOTHING = "Nothing was saved."
 
 
-def find_appeal_id(message):
-    """The one appeal id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
-    builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
+def find_id(message):
+    """The one parking appeal id the message names, by one pattern from anywhere in it: a typed sentence, the bare id,
+    the builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
     found = sorted({x.upper() for x in re.findall(APPEAL_ID, str(message or ""), re.I)})
     if len(found) != 1:
         raise SystemExit("The message must name one parking appeal by its id, for example PAP-4201. It names %s. %s"
@@ -17,4 +17,4 @@ def find_appeal_id(message):
 
 # A typed message reaches the step as $trigger.message, the form's field as $trigger.appeal_id: read both.
 message = r'''$trigger.message $trigger.appeal_id'''
-print(find_appeal_id(message), end="")
+print(find_id(message), end="")

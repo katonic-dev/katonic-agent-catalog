@@ -1,0 +1,17 @@
+# Parking and Fine Appeal Review, Code step 4: the ids of the records and policy sections either answer cites, for the read of their words. The same text as cited_records in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+TEXT_ID = r"\b(?:PAP|PCN|OFN|PHR|SGN|TRO|PMT|PYS)-\d{4}\b|\b(?:GR|AP)-\d\b"
+
+
+def cited_records(first, second=""):
+    """The arguments of read_appeal_texts: every record and policy section the replies name, anywhere."""
+    text = " ".join(str(x or "") for x in (first, second))
+    return {"ids": sorted({x.upper() for x in re.findall(TEXT_ID, text, re.I)})}
+
+
+first = r'''$n_appeal_investigator.text'''
+second = r'''$n_appeal_investigator_second_reading.text'''
+print(json.dumps(cited_records(first, second)), end="")
