@@ -24,6 +24,7 @@ from . import seed_cases_review  # the review files a reviewing officer reads (R
 from . import seed_cases_portal  # the resident portal's sessions (PSN-) and its residents' requests
 from . import seed_cases_visits  # the visits an officer records on a case (VIS-) and the case note standard
 from . import seed_cases_redaction  # the redaction part read page by page, and three requests with a saved review
+from . import seed_cases_member_enquiries  # the councillors' enquiries (MEQ-), the consents on file and the protocol
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -428,6 +429,7 @@ def build_cases(today: date) -> dict:
         **seed_cases_portal.build_portal(today),  # the resident portal's sessions
         **seed_cases_visits.build_visits(today),  # the visits with their transcripts, the note standard, earlier notes
         **seed_cases_redaction.build_redaction(today),  # the exemptions by section, the redaction guidance and lists
+        **seed_cases_member_enquiries.build_member_enquiries(today),  # the member enquiries, consents and protocol
     }
     seed_cases_redaction.add_to_information(data, today)  # three requests with their records page by page and a review
     return data
@@ -501,4 +503,5 @@ def _ready_for_reply(store, n: int) -> tuple[str, str]:
 
 EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS,
           **seed_cases_inbox.EVENTS, **seed_cases_post.EVENTS,
-          **seed_cases_review.EVENTS, **seed_cases_visits.EVENTS}
+          **seed_cases_review.EVENTS, **seed_cases_visits.EVENTS,
+          **seed_cases_member_enquiries.EVENTS}
