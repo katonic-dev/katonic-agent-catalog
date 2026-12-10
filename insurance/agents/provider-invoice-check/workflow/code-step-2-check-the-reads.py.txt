@@ -1,0 +1,197 @@
+# Provider Invoice Check, Code step 2: hold the system's check, the invoice as it arrived and the earlier invoices to the invoice asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+from fractions import Fraction
+
+MARKS = {"agrees": "agrees", "over_the_tariff": "over the tariff", "under_the_tariff": "under the tariff",
+         "not_on_the_tariff": "not on the tariff", "follow_up_inside_the_free_period": "not chargeable",
+         "medicines_discount_not_applied": "discount not applied"}   # the system's kind of each line, and the mark for it
+TOTALS = ("total_charged", "total_agreed", "total_difference")
+LINE_FIELDS = ("line_id", "code", "description", "quantity", "unit_price_charged", "amount_charged", "date_of_service",
+               "patient_member_id")
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _same_amount(given, true):
+    return _number(given) and _number(true) and Fraction(str(given)) == Fraction(str(true))
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def contract_clauses(read):
+    """The clauses of the contract that came with the invoice: number to text."""
+    return {str(c.get("clause")): c.get("text", "") for c in read.get("contract") or [] if isinstance(c, dict) and c.get("clause") and c.get("text")}
+
+
+def checked_lines(read, asked_for=""):
+    """Hold the system's check to the invoice and the contract it came with. Returns the check's rows, one for each line
+    of the invoice in the invoice's order. Any fault stops the run before anything is saved. No figure is worked out
+    here: amounts are compared, never added."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("invoice_id"):
+        raise SystemExit("The invoice was not read. %s" % NOTHING)
+    invoice_id = read["invoice_id"]
+    if asked_for and invoice_id != asked_for:
+        raise SystemExit("The message names %s and the invoice that was read is %s. %s" % (asked_for, invoice_id, NOTHING))
+    lines, check, clauses = read.get("lines") or [], read.get("check"), contract_clauses(read)
+    if not lines:
+        raise SystemExit("Invoice %s has no line to check. %s" % (invoice_id, NOTHING))
+    if not isinstance(check, dict) or check.get("invoice_id") != invoice_id or not isinstance(check.get("lines"), list):
+        raise SystemExit("The system's check did not come with invoice %s, so no line was set out. %s" % (invoice_id, NOTHING))
+    if not clauses or not read.get("contract_id") or check.get("contract_id") != read["contract_id"]:
+        raise SystemExit("The provider's contract did not come with invoice %s, so no clause can be given. %s" % (invoice_id, NOTHING))
+    ids = [line.get("line_id") for line in lines]
+    rows = [row for row in check["lines"] if isinstance(row, dict)]
+    faults = []
+    if [row.get("line_id") for row in rows] != ids or len(rows) != len(check["lines"]) or len(ids) != len(set(ids)):
+        faults.append("the check does not hold each line of the invoice once and in the invoice's order")
+        rows = []
+    for line, row in zip(lines, rows):
+        line_id, kind, follow_up = line["line_id"], row.get("kind"), row.get("follow_up")
+        if kind not in MARKS:
+            faults.append('line %s has the kind "%s", which is not one of: %s' % (line_id, kind, ", ".join(MARKS)))
+            continue
+        for field in ("quantity", "unit_price_charged", "amount_charged"):
+            if not _same_amount(row.get(field), line.get(field)):
+                faults.append("line %s is checked with %s %s and the invoice says %s"
+                              % (line_id, field.replace("_", " "), row.get(field), line.get(field)))
+        if row.get("clause") not in clauses:
+            faults.append("line %s rests on clause %s, which is not a clause of contract %s" % (line_id, row.get("clause") or "(none)", read["contract_id"]))
+        if not _number(row.get("agreed_amount")) or not _number(row.get("difference")):
+            faults.append("line %s has no agreed amount or no difference" % line_id)
+        elif (kind == "agrees") != (row["difference"] == 0) or (kind == "under_the_tariff") != (row["difference"] < 0):
+            faults.append("line %s has the kind %s and the difference %s, which do not go together" % (line_id, MARKS[kind], row["difference"]))
+        if follow_up is not None and not (isinstance(follow_up, dict) and follow_up.get("first_consultation_line_id")
+                                          and isinstance(follow_up.get("inside_the_free_period"), bool)
+                                          and _number(follow_up.get("days_after_the_first_consultation"))
+                                          and _number(follow_up.get("free_within_days")) and follow_up.get("first_consultation_date")):
+            faults.append("line %s has a first consultation that cannot be read" % line_id)
+        elif (kind == "follow_up_inside_the_free_period") != bool(follow_up and follow_up["inside_the_free_period"]):
+            faults.append("line %s has the kind %s and a first consultation that does not go with it" % (line_id, MARKS[kind]))
+        if kind == "not_on_the_tariff" and row.get("on_the_tariff") is not False:
+            faults.append("line %s is said to be not on the tariff and on it" % line_id)
+        if kind in ("over_the_tariff", "under_the_tariff", "medicines_discount_not_applied") and not _number(row.get("agreed_unit_price")):
+            faults.append("line %s has no agreed unit price" % line_id)
+        if kind == "medicines_discount_not_applied" and not (_number(row.get("tariff_price")) and _number(read.get("medicines_discount_percent"))):
+            faults.append("line %s has no tariff price or no discount to give" % line_id)
+    different = [row["line_id"] for row in rows if row.get("kind") != "agrees"]
+    if rows and (check.get("lines_with_a_difference") != different or check.get("agrees_with_the_contract") is not (not different)):
+        faults.append("the lines the check lists as having a difference are not the lines whose kind is a difference")
+    if not all(_number(check.get(k)) for k in TOTALS) or not _same_amount(check.get("total_charged"), read.get("total_charged")):
+        faults.append("the totals of the check are missing or its total charged is not the invoice's")
+    working = check.get("working")
+    if not isinstance(working, list) or not working or not all(isinstance(w, str) and w.strip() for w in working):
+        faults.append("the check gives no working")
+    if faults:
+        raise SystemExit("The system's check of invoice %s does not agree with the invoice it came with: %s. %s" % (invoice_id, "; ".join(faults), NOTHING))
+    return rows
+
+
+def _line_record(line):
+    """One line as text, for the figures and dates a note may take from it."""
+    return "%s %s %s quantity %s, %s a unit, %s, %s, %s" % (
+        line.get("line_id"), line.get("code"), _plain(line.get("description")), line.get("quantity"), usd(line.get("unit_price_charged") or 0),
+        usd(line.get("amount_charged") or 0), long_date(line["date_of_service"]) if line.get("date_of_service") else "", line.get("patient_member_id"))
+
+
+def case_of(read, plain, earlier, asked_for=""):
+    """Hold the plain read of the invoice and the read of the provider's earlier invoices to the invoice read with the
+    system's check. Returns what the checks of the reader's answer, the save and the reply are built from: the check's
+    rows, the text of every record a quote may come from, the ids the reads hold and the record as text. Any fault stops
+    the run before the reader's answer is checked."""
+    read, plain, earlier = _loaded(read), _loaded(plain), _loaded(earlier)
+    rows = checked_lines(read, asked_for)
+    invoice_id, faults = read["invoice_id"], []
+    if not isinstance(plain, dict) or plain.get("invoice_id") != invoice_id:
+        raise SystemExit("The invoice as it arrived was not read for %s. %s" % (invoice_id, NOTHING))
+    if not isinstance(earlier, dict) or earlier.get("invoice_id") != invoice_id or not isinstance(earlier.get("items"), list):
+        raise SystemExit("The earlier invoices of the provider were not read for %s. %s" % (invoice_id, NOTHING))
+    if [[line.get(k) for k in LINE_FIELDS] for line in plain.get("lines") or []] != [[line.get(k) for k in LINE_FIELDS] for line in read["lines"]]:
+        faults.append("the invoice as it arrived does not hold the lines of the invoice that was checked")
+    if (plain.get("provider_id"), plain.get("contract_id")) != (read.get("provider_id"), read.get("contract_id")):
+        faults.append("the invoice as it arrived names another provider or contract")
+    docs = plain.get("documents")
+    doc_ids = [x.get("document_id") for x in docs if isinstance(x, dict)] if isinstance(docs, list) else []
+    if not isinstance(docs, list) or len(doc_ids) != len(docs) or len(set(doc_ids)) != len(doc_ids) or \
+            [x for x in docs if not str(x.get("document_id", "")).startswith(invoice_id + "-D") or not isinstance(x.get("text"), str)]:
+        faults.append("the documents of the invoice are not each given once with an id of the invoice and a text")
+        docs = []
+    others = [x for x in earlier["items"] if isinstance(x, dict)]
+    for other in others:
+        if other.get("provider_id") != read.get("provider_id") or not other.get("invoice_id") or other["invoice_id"] == invoice_id or \
+                (other.get("received") or "9999", other["invoice_id"]) > (read.get("received") or "", invoice_id) or not isinstance(other.get("lines"), list):
+            faults.append("%s is given as an earlier invoice of the provider and is not one" % (other.get("invoice_id") or "an invoice with no id"))
+    if faults:
+        raise SystemExit("The reads of invoice %s do not hold together: %s. %s" % (invoice_id, "; ".join(faults), NOTHING))
+
+    index = {line["line_id"]: [_plain(line.get("description"))] for line in read["lines"]}
+    index.update({doc["document_id"]: [_plain(doc.get("title")), _plain(doc.get("text"))] for doc in docs})
+    index[read["contract_id"]] = [_plain(c.get("text")) for c in read["contract"] if isinstance(c, dict)] + \
+        [_plain(c.get("heading")) for c in read["contract"] if isinstance(c, dict) and c.get("heading")]
+    earlier_lines = {}
+    for other in others:
+        for line in other["lines"]:
+            if isinstance(line, dict) and line.get("line_id"):
+                index[line["line_id"]] = [_plain(line.get("description"))]
+                earlier_lines[line["line_id"]] = other["invoice_id"]
+        for doc in other.get("documents") or []:
+            if isinstance(doc, dict) and doc.get("document_id"):
+                index[doc["document_id"]] = [_plain(doc.get("title")), _plain(doc.get("text"))]
+    own = [line["line_id"] for line in read["lines"]] + [doc["document_id"] for doc in docs]
+    parts = ["invoice %s of %s (%s), received %s, total %s" % (invoice_id, read.get("provider_name"), read.get("provider_id"),
+                                                               long_date(read["received"]) if read.get("received") else "", usd(read.get("total_charged") or 0))]
+    parts += [_line_record(line) for line in read["lines"]]
+    for row in rows:
+        parts += [usd(row[k]) for k in ("tariff_price", "agreed_unit_price", "agreed_amount", "difference") if _number(row.get(k))]
+        parts.append(_plain(row.get("note")))
+    parts += ["clause %s %s: %s" % (c.get("clause"), c.get("heading", ""), c.get("text", "")) for c in read["contract"] if isinstance(c, dict)]
+    parts += ["%s received %s" % (o["invoice_id"], long_date(o["received"])) for o in others if o.get("received")]
+    parts += [_line_record(line) for o in others for line in o["lines"] if isinstance(line, dict) and line.get("line_id")]
+    known = {invoice_id, read["contract_id"], read.get("provider_id")} | set(own) | set(earlier_lines) | {o["invoice_id"] for o in others}
+    known |= {line.get(k) for line in read["lines"] + [x for o in others for x in o["lines"] if isinstance(x, dict)]
+              for k in ("code", "patient_member_id")}
+    known |= {doc.get("document_id") for o in others for doc in o.get("documents") or [] if isinstance(doc, dict)}
+    return {"read": read, "rows": rows, "invoice_id": invoice_id, "documents": [doc["document_id"] for doc in docs],
+            "index": index, "own": own, "earlier_lines": earlier_lines, "earlier": [o["invoice_id"] for o in others],
+            "known": {i for i in known if i}, "record": " ".join(_plain(x) for x in parts),
+            "marks": {row["line_id"]: MARKS[row["kind"]] for row in rows}}
+
+
+def read_summary(read, plain, earlier, asked_for=""):
+    """What the step that checks the reads hands on: the invoice, its lines with the system's marks, its documents and
+    the earlier invoices of the provider."""
+    case = case_of(read, plain, earlier, asked_for)
+    return {"invoice_id": case["invoice_id"], "marks": case["marks"], "documents": case["documents"], "earlier_invoices": case["earlier"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_provider_invoice}}
+plain = {{n_read_provider_invoice}}
+earlier = {{n_list_earlier_provider_invoices}}
+print(json.dumps(read_summary(read, plain, earlier, "$n_find_the_invoice.result")), end="")
