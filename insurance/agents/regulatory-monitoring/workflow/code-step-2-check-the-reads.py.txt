@@ -1,5 +1,4 @@
-# Regulatory Monitoring, Code step 2: check what was read and print the question the model answers.
-# The same text as prepare in step.py. The model is given no count of days and no owner.
+# Regulatory Monitoring, Code step 2: hold the feed and the register to the publication asked for. The same text as prepare in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -16,13 +15,11 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
-
-
-def _words(code):
-    """A code of the system in plain words, with no underscore."""
-    return str(code).replace("_", " ")
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
 
 
 def long_date(iso):
@@ -55,7 +52,9 @@ def items_named(feed, pub):
 
 
 def _checked_reads(feed, register, asked_for):
-    """The publication asked for, and the obligations by id. Stops when a read is not there or does not hold together."""
+    """The publication asked for, and the obligations by id. Stops when a read is not there or does not hold together:
+    a second reading cannot mend that."""
+    feed, register = _loaded(feed), _loaded(register)
     if not isinstance(feed, dict) or not isinstance(feed.get("items"), list) or not feed["items"]:
         raise SystemExit("The feed of publications was not read. %s" % NOTHING)
     pub = publication(feed, asked_for)
@@ -74,27 +73,15 @@ def _checked_reads(feed, register, asked_for):
             or len(dates) != len(pub.get("key_dates") or [None]):
         raise SystemExit("The read of %s does not hold together: it is not a new item with a reference, a text, the day it was published "
                          "and a sentence for each of its dates. No publication was mapped. %s" % (asked_for, NOTHING))
-    return pub, register_of
+    return feed, register, pub, register_of
 
 
 def prepare(feed, register, asked_for):
-    """Check the two reads, then build what the model is given: the publication, the items of the feed its text names,
-    the lines the insurer writes and the obligations. It is given no date count and no owner."""
-    feed, register = _loaded(feed), _loaded(register)
-    pub, register_of = _checked_reads(feed, register, asked_for)
+    """What the step that checks the reads hands on: the publication, and the items of the feed its text names."""
+    feed, _, pub, _ = _checked_reads(feed, register, asked_for)
     held, others = items_named(feed, pub)
-    return {
-        "publication": {"publication_id": pub["publication_id"], "regulator": pub.get("regulator", ""), "reference": pub["reference"],
-                        "kind": _words(pub.get("kind", "")), "title": pub.get("title", ""), "text": pub["text"]},
-        "items_of_the_feed_the_text_names": [
-            {"publication_id": p["publication_id"], "reference": p["reference"], "kind": _words(p.get("kind", "")), "title": p.get("title", ""),
-             "text": p.get("text", ""), "noted_against": list((p.get("noted_earlier") or {}).get("obligation_ids") or [])} for p in held],
-        "references_the_feed_does_not_hold": others,
-        "lines_of_business_the_insurer_writes": list(feed.get("lines_of_business_written") or []),
-        "lines_note": feed.get("lines_note", ""),
-        "obligations": [{"obligation_id": o["obligation_id"], "heading": o.get("heading", ""), "text": o["text"], "source": o.get("source", ""),
-                         "lines_of_business": o.get("lines_of_business", "")} for o in register_of.values()],
-    }
+    return {"publication_id": pub["publication_id"], "reference": pub["reference"],
+            "items_the_text_names": [p["publication_id"] for p in held], "references_the_feed_does_not_hold": others}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
