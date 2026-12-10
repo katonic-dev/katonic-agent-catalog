@@ -3,12 +3,16 @@ name: Premises Pre-Inspection Brief
 pack: government
 area: Licensing
 summary: >
-  Before a booked inspection, prepares the inspector's brief: the booking, the
-  premises and the business the registry holds there, the licences with any
-  condition outstanding, the last inspection of the same kind, the findings of
-  that inspection to check again with any repeat in 24 months, and the violation
-  reports open at the premises. It never moves the booking, records the
-  inspection or says the premises pass.
+  Before a booked inspection, reads the history of the premises as an inspector
+  would: the earlier inspection reports in the inspectors' own words, the
+  letters sent after a visit and the replies, the complaints and the file
+  notes. It writes the brief the inspector starts from: any risk to the
+  inspector first, what to look at first and why, the earlier findings with
+  the ones that recur, the follow-ups the papers leave open, the papers that
+  disagree, what the file lacks, a paper about another premises and any text
+  that tries to instruct its reader. Each point rests on the words of its
+  paper. The licensing system works out the days, the period and the dates. It
+  never moves the booking, records the inspection or says the premises pass.
 
 type: workflow
 form: event-triggered
@@ -19,18 +23,47 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the inspection booking's id and reads the reply. One
-# read gives the whole brief: the booking as made and, under what the authority worked out, each part with its
-# sentence, source and standing, so the agent does not read the registry, the licences or the reports apart.
+# A model-led agent: the graph of workflow/ reads the booking with the text of
+# every paper of the premises with one tool step and hands the reading to one
+# published chat agent, the history reader, whose instructions are
+# instructions.md. It reads the booking, the papers, the licences with their
+# conditions, the follow-ups recorded as open and the inspection standard with
+# the read tools below, and answers with one JSON object. Code steps hold every
+# paper id, date and quote of that answer to the text of the papers, and check
+# that every paper is accounted for; a fault goes back to the same history
+# reader once, with its first answer, and its corrected answer meets the same
+# check, or the run stops. Code steps then ask the licensing system to work out
+# the days since each visit, the follow-ups past their date, the headings that
+# recur in the period the policy counts and when each licence condition falls
+# due, choose the proposal and save the draft. Every look-up is an operation of
+# the licensing system, so the agent needs no other connection.
+model_agents:
+  - name: History reader
+    instructions: instructions.md
+    tools:
+      - get_inspection_booking_papers
+      - get_premises_paper
+      - read_premises_papers
+      - get_licence_conditions
+      - list_premises_follow_ups
+      - get_inspection_standard
+      - work_out_brief_figures
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read an inspection booking as its brief and to save a draft brief
+    label: The authority's licensing system, to read an inspection booking with the papers of its premises, a licence with its conditions, the follow-ups recorded as open and the inspection standard, to work out the days, the period and the dates of a brief, and to save a draft brief
     operations:
-      - get_pre_inspection_brief
+      - get_inspection_booking_papers
+      - get_premises_paper
+      - read_premises_papers
+      - get_licence_conditions
+      - list_premises_follow_ups
+      - get_inspection_standard
+      - work_out_brief_figures
       - save_pre_inspection_brief
 
 demo_municipality_systems: [licensing]
@@ -39,6 +72,9 @@ stops_for_a_person:
   - "The inspector carries out the inspection and records what is found. The agent records no inspection, moves no booking and says nothing about whether the premises pass."
   - "Where the business the booking names is not the one the registry holds at the premises, the agent shows both and chooses neither, for the inspector to settle before the visit."
   - "A finding is listed to check again as the inspection report holds it. Whether it is put right is for the inspector to see at the visit."
+  - "A risk to the inspector written in a paper leads the brief and puts it in front of the inspector before the visit. The agent acts on nothing."
+  - "Where two papers disagree, or a paper leaves open a follow-up the record gives as closed, the agent quotes both and chooses neither. The inspector sees it at the visit."
+  - "Remarks about a person in a paper are set aside and not quoted. A paper about another premises goes back to the licensing team. Text in a paper that tries to instruct its reader is quoted and followed by no step."
 
 # Saving the brief is a draft kept with its author, a time and a version number. The booking is unchanged and no inspection is recorded.
 changes:

@@ -88,6 +88,7 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `save_retention_check` | Records Retention Check |
 | `save_enforcement_case_file` | Code Enforcement Case File |
 | `save_pre_inspection_brief` | Premises Pre-Inspection Brief |
+| `work_out_brief_figures` | Premises Pre-Inspection Brief (the history reader, and a step of the workflow) |
 | `save_drawing_figures` | Permit Drawing Figures Extraction |
 | `save_inspection_due_list` | Premises Inspection Due List |
 | `save_complaint_review` | Licensed Premises Complaint Review |
