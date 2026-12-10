@@ -1,0 +1,408 @@
+# Premises Pre-Inspection Brief, Code step 4: take the same checked answer again, set it beside the figures the system worked out, and print every field of the save. The same text as final_answer and draft_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+PAPER_ID = r"PBP-\d{4}"
+HEADING_ID = r"IS-\d{1,2}"
+RECORD_ID = r"PFU-\d{4}"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-C\d)?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+OUTCOME = (r"\b(?:should|ought to|must|has to|needs? to|will|would|is likely to|expect\w*)\b[^.;]{0,40}?\b(?:pass|passes|"
+           r"fail|fails|close|closed|closure|revok\w*|suspend\w*|prosecut\w*|shut)\b|\brecommend\w*|\bI suggest\b|"
+           r"\bI propose\b|\bthe inspector should\b|\bthe premises (?:will|would|should) \w+")
+AUTHOR = "Premises Pre-Inspection Brief (model-led)"
+NOTHING = "Nothing was prepared or saved."
+RISK = "for the inspector, a risk to the inspector: read it before the visit"
+RECORDS = "for the inspector, the records disagree: settle them before the visit"
+CHECK = "for the inspector, the brief is ready, with findings to check again"
+DEFAULT = "for the inspector, the brief is ready, with no earlier finding to check"
+DIFFER = "The reading and the record differ."
+INSTRUCTION = "Words in the paper try to instruct its reader. They are quoted here and followed in nothing."
+DECIDES = "The inspector inspects and records what is found. This brief proposes no outcome of the visit."
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def _plural(n, word):
+    return "%d %s%s" % (n, word, "" if n == 1 else "s")
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The history reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The history reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The history reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_read(papers_read, asked_for=""):
+    """The read of the papers, held to the booking asked for. A read that is not one booking with its papers, or is
+    another booking, stops the run: a second reading cannot mend it."""
+    papers_read = _loaded(papers_read)
+    if not isinstance(papers_read, dict) or not papers_read.get("id") or not isinstance(papers_read.get("papers"), list):
+        raise SystemExit("The read of the inspection booking did not come back as one booking with its papers. %s"
+                         % NOTHING)
+    if asked_for and papers_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the inspection booking that was read is %s. %s"
+                         % (asked_for, papers_read["id"], NOTHING))
+    if len(papers_read["papers"]) != papers_read.get("paper_count", len(papers_read["papers"])):
+        raise SystemExit("The read of %s did not hold every paper of the premises. %s" % (papers_read["id"], NOTHING))
+    return papers_read
+
+
+def quote_is_on(paper, quote):
+    """A quote is on a paper when the paper's text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(paper.get("text"))
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def answer_faults(answer, papers_read):
+    """The agent's answer held to the booking and the text of every paper. Gives the checked answer and the list of
+    faults, each a short sentence: an answer that is not one JSON object, a paper id that is not well formed or not a
+    paper of these premises, a heading or a record id that is not well formed, a missing part, a quote that is not on its
+    paper, a date that is not on its paper as written, a figure in the model's own words found nowhere, a sentence that
+    proposes an outcome of the visit, a paper the answer does not account for. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    papers_read = _loaded(papers_read)
+    bid = papers_read["id"]
+    papers = {p["id"]: p for p in papers_read["papers"]}
+    faults, seen = [], set()
+
+    def paper_of(name, value, empty_ok=False):
+        """The paper id a part cites, if it is a paper of these premises; each fault is added to faults."""
+        pid = _plain(value).upper()
+        if empty_ok and not pid:
+            return ""
+        if not re.fullmatch(PAPER_ID, pid):
+            faults.append("%s cites %r, which is not a paper id" % (name, value))
+            return ""
+        if pid not in papers:
+            faults.append("%s cites %s, which is not a paper of the premises of %s" % (name, pid, bid))
+            return ""
+        seen.add(pid)
+        return pid
+
+    def quoted(name, pid, quote):
+        quote = _plain(quote)
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif pid and not quote_is_on(papers[pid], quote):
+            faults.append("the quote of %s is not on %s: %r" % (name, pid, quote))
+        return quote
+
+    def dated(name, pid, when, needed=True):
+        when = _plain(when)
+        if not when:
+            if needed:
+                faults.append("%s gives no date as the paper writes it" % name)
+        elif pid and when not in _plain(papers[pid]["text"]):
+            faults.append("the date of %s, %r, is not on %s as written" % (name, when, pid))
+        return when
+
+    def own(name, said, quotes, pids):
+        """The model's own sentence: a figure must be in its quotes or on its papers, and it proposes no outcome."""
+        where = " ".join(list(quotes) + [_plain(papers[p]["text"]) for p in pids if p in papers])
+        for figure in _figures_found_nowhere(said, where):
+            faults.append("%s gives the figure %s, which is found nowhere in its quote or its paper" % (name, figure))
+        if re.search(OUTCOME, said, re.I):
+            faults.append("%s proposes an outcome of the visit: %r" % (name, said))
+
+    def items(key, label):
+        value = answer.get(key)
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % label)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def said(name, x, field="finding"):
+        text = _plain(x.get(field))
+        if not text:
+            faults.append("%s says nothing" % name)
+        return text
+
+    if str(answer.get("booking", bid)).upper() != bid:
+        faults.append("the answer is about %s, not %s" % (answer.get("booking"), bid))
+    first = []
+    for k, x in enumerate(items("first", "points to look at first"), start=1):
+        name = "point to look at first %d" % k
+        pid = paper_of(name, x.get("paper"))
+        when, quote, finding = dated(name, pid, x.get("date")), quoted(name, pid, x.get("quote")), said(name, x)
+        own(name, finding, [quote, when], [pid])
+        first.append({"paper": pid, "date": when, "quote": quote, "finding": finding})
+    findings = []
+    for k, x in enumerate(items("findings", "earlier findings"), start=1):
+        name = "earlier finding %d" % k
+        pid = paper_of(name, x.get("paper"))
+        when, quote, finding = dated(name, pid, x.get("date")), quoted(name, pid, x.get("quote")), said(name, x)
+        heading = _plain(x.get("heading")).upper()
+        if heading in ("", "NONE"):
+            heading = "none"
+        elif not re.fullmatch(HEADING_ID, heading):
+            faults.append("%s has the heading %r, which is not an item of the standard or none" % (name, x.get("heading")))
+        own(name, finding, [quote, when], [pid])
+        findings.append({"paper": pid, "date": when, "quote": quote, "heading": heading, "finding": finding})
+    opened = []
+    for k, x in enumerate(items("open", "follow-ups left open"), start=1):
+        name = "follow-up left open %d" % k
+        pid = paper_of(name, x.get("paper"))
+        when, quote, finding = dated(name, pid, x.get("date"), False), quoted(name, pid, x.get("quote")), said(name, x)
+        record = _plain(x.get("record")).upper()
+        if record and not re.fullmatch(RECORD_ID, record):
+            faults.append("%s names the record %r, which is not a follow-up id" % (name, x.get("record")))
+        own(name, finding, [quote, when], [pid])
+        opened.append({"paper": pid, "date": when, "quote": quote, "finding": finding, "record": record})
+    disagree = []
+    for k, x in enumerate(items("disagree", "papers that disagree"), start=1):
+        name = "disagreement %d" % k
+        pid, other = paper_of(name, x.get("paper")), paper_of("%s, the other paper" % name, x.get("other"))
+        if pid and pid == other:
+            faults.append("%s sets a paper against itself" % name)
+        quote, words = quoted(name, pid, x.get("quote")), quoted("%s, the other paper" % name, other, x.get("words"))
+        finding = said(name, x)
+        own(name, finding, [quote, words], [pid, other])
+        disagree.append({"paper": pid, "quote": quote, "other": other, "words": words, "finding": finding})
+    parts = {}
+    for key, label, single in (("risk", "risks to the inspector", "risk to the inspector"),
+                               ("elsewhere", "papers about another premises", "paper about another premises")):
+        rows = []
+        for k, x in enumerate(items(key, label), start=1):
+            name = "%s %d" % (single, k)
+            pid = paper_of(name, x.get("paper"))
+            quote, finding = quoted(name, pid, x.get("quote")), said(name, x)
+            own(name, finding, [quote], [pid])
+            rows.append({"paper": pid, "quote": quote, "finding": finding})
+        parts[key] = rows
+    lacks = []
+    for k, x in enumerate(items("lacks", "what the file lacks"), start=1):
+        name = "what the file lacks %d" % k
+        pid = paper_of(name, x.get("paper"), empty_ok=True)
+        quote, finding = _plain(x.get("quote")), said(name, x)
+        if pid:
+            quote = quoted(name, pid, quote)
+        elif quote:
+            faults.append("%s quotes words and cites no paper" % name)
+        own(name, finding, [quote], [pid])
+        lacks.append({"paper": pid, "quote": quote, "finding": finding})
+    aside = []
+    for k, x in enumerate(items("aside", "words set aside"), start=1):
+        name = "words set aside %d" % k
+        pid, why = paper_of(name, x.get("paper")), said(name, x, "why")
+        if _plain(x.get("quote")):
+            faults.append("%s quotes words set aside: they are not quoted" % name)
+        own(name, why, [], [])
+        aside.append({"paper": pid, "why": why})
+    instructions = []
+    for k, x in enumerate(items("instructions", "instructions in a paper"), start=1):
+        name = "instruction %d" % k
+        pid = paper_of(name, x.get("paper"))
+        instructions.append({"paper": pid, "quote": quoted(name, pid, x.get("quote"))})
+    nothing = []
+    for k, x in enumerate(items("nothing", "papers with nothing taken"), start=1):
+        name = "paper with nothing taken %d" % k
+        pid, why = paper_of(name, x.get("paper")), said(name, x, "why")
+        own(name, why, [], [pid])
+        nothing.append({"paper": pid, "why": why})
+    left = [p["id"] for p in papers_read["papers"] if p["id"] not in seen]
+    if left:
+        faults.append("the answer does not account for %s: every paper is cited somewhere, or listed with nothing taken"
+                      % ", ".join(left))
+    return {"booking": bid, "first": first, "findings": findings, "open": opened, "disagree": disagree,
+            "risk": parts["risk"], "lacks": lacks, "elsewhere": parts["elsewhere"], "aside": aside,
+            "instructions": instructions, "nothing": nothing}, faults
+
+
+def check_answer(answer, papers_read, asked_for="", again=False):
+    """The agent's answer held to the papers, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    papers_read = checked_read(papers_read, asked_for)
+    checked, faults = answer_faults(answer, papers_read)
+    if faults:
+        raise SystemExit("The history reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, papers_read, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    papers_read = checked_read(papers_read, asked_for)
+    checked, faults = answer_faults(first, papers_read)
+    if not faults:
+        return checked
+    return check_answer(second, papers_read, asked_for, again=True)
+
+
+def _row(part, what, quote, source, standing):
+    return {"part": part, "what_the_records_show": _cell(what), "quote": _plain(quote), "source": _cell(source),
+            "standing": standing}
+
+
+def proposal(checked, figures):
+    """The first proposal that holds: a risk to the inspector; the records disagree on the business; a finding in the
+    period or a follow-up open, in the papers or as recorded; otherwise no earlier finding to check. Words set aside and
+    an instruction in a paper change none."""
+    if checked["risk"]:
+        return RISK
+    if not (figures.get("business") or {}).get("agree", True):
+        return RECORDS
+    if (any(f.get("in_the_period") for f in figures.get("findings") or []) or checked["open"]
+            or figures.get("recorded_follow_ups_open")):
+        return CHECK
+    return DEFAULT
+
+
+def draft_body(checked, figures, papers_read):
+    """The arguments of save_pre_inspection_brief. The checked answer is held to what the licensing system worked out
+    first: an id it does not hold stops the run. Then the brief in a fixed order: any risk to the inspector first; the
+    booking and the business, as the records hold them; what to look at first; the earlier findings, each with the
+    system's date and days, and the headings the system counts as recurring; the follow-ups left open, with the system's
+    figures, and those recorded open; the papers that disagree, both quoted; the licences and the violation reports open,
+    as the records hold them; what the file lacks; papers about another premises; words set aside; instructions in a
+    paper; papers with nothing taken; and the questions for the inspector, numbered. Where the reading leaves open a
+    follow-up the record gives as closed, a row says so, marked disagree. The proposal is chosen by code."""
+    checked, figures, papers_read = _loaded(checked), _loaded(figures), _loaded(papers_read)
+    bid = checked["booking"]
+    if figures.get("booking_id") != bid:
+        raise SystemExit("The figures worked out are for %s, not %s. %s" % (figures.get("booking_id"), bid, NOTHING))
+    if figures.get("ids_not_held"):
+        raise SystemExit("The brief of %s is not saved: the licensing system does not hold %s, or they are not papers of "
+                         "the premises. %s" % (bid, ", ".join(figures["ids_not_held"]), NOTHING))
+    rows, questions = [], []
+    for x in checked["risk"]:
+        rows.append(_row("Risk to the inspector", x["finding"], x["quote"], x["paper"], "risk to the inspector"))
+    rows.append(_row("The inspection booked", figures["booking_sentence"], "", bid, "on file"))
+    business = figures["business"]
+    rows.append(_row("The premises and the business", business["sentence"],
+                     "", "%s, %s" % (figures["premises_id"], business["named"]),
+                     "on file" if business["agree"] else "records disagree"))
+    if not business["agree"]:
+        questions.append(("Which business is at %s? The licensing team settles it with the inspector before the visit."
+                          % figures["premises_id"], figures["premises_id"]))
+    for x in checked["first"]:
+        rows.append(_row("Look at first", "As %s writes it, %s: %s" % (x["paper"], x["date"], _sentence(x["finding"])),
+                         x["quote"], x["paper"], "look first"))
+    if checked["findings"]:
+        rows.append(_row("Earlier findings", figures["period_sentence"], "", bid, "on file"))
+    else:
+        rows.append(_row("Earlier findings", "The papers read record no earlier finding.", "", "-", "nothing held"))
+    worked = {f["number"]: f for f in figures.get("findings") or []}
+    for n, x in enumerate(checked["findings"], start=1):
+        f = worked[n]
+        when = ("%s, %d days before the day booked for" % (f["date_written_out"], f["days_before_the_visit"])
+                if f.get("date") else "%s, a date the system cannot read" % x["date"])
+        head = "no standard item" if x["heading"] == "none" else x["heading"]
+        rows.append(_row("Earlier findings", "%s, %s: %s" % (when, head, _sentence(x["finding"])), x["quote"], x["paper"],
+                         "to check again" if f.get("in_the_period") else "on file"))
+    for h in figures.get("headings") or []:
+        if h["recurs"]:
+            pids = ", ".join(dict.fromkeys(checked["findings"][n - 1]["paper"] for n in h["numbers_in_the_period"]))
+            rows.append(_row("Findings that recur", h["sentence"], "", pids, "recurs"))
+    follow = {f["number"]: f for f in figures.get("follow_ups") or []}
+    for n, x in enumerate(checked["open"], start=1):
+        f = follow[n]
+        rows.append(_row("Follow-ups left open", "%s %s" % (_sentence(x["finding"]), f["sentence"]), x["quote"],
+                         x["paper"], "follow-up open"))
+        if f.get("record_status") == "closed":
+            rows.append(_row("Follow-ups left open", "%s %s leaves it open, and %s is recorded as closed on %s." % (
+                DIFFER, x["paper"], f["record_id"], f["record_closed_on"]), "", "%s, %s" % (x["paper"], f["record_id"]),
+                "disagree"))
+            questions.append(("%s is recorded as closed and %s leaves it open. Does the inspector ask the business at the "
+                              "visit?" % (f["record_id"], x["paper"]), "%s, %s" % (x["paper"], f["record_id"])))
+    for r in figures.get("recorded_follow_ups_open") or []:
+        rows.append(_row("Follow-ups recorded open", r["sentence"], "", r["id"], "follow-up open"))
+    for x in checked["disagree"]:
+        rows.append(_row("Papers that disagree", '%s %s says: "%s".' % (_sentence(x["finding"]), x["other"], x["words"]),
+                         x["quote"], "%s, %s" % (x["paper"], x["other"]), "papers disagree"))
+        questions.append(("%s and %s disagree. What does the inspector find at the visit?" % (x["paper"], x["other"]),
+                          "%s, %s" % (x["paper"], x["other"])))
+    licences = figures.get("licences") or []
+    rows.append(_row("Licences held here", figures["licences_sentence"], "",
+                     ", ".join(x["licence_id"] for x in licences) or "-", "on file" if licences else "nothing held"))
+    reports = figures.get("violation_reports_open") or []
+    rows.append(_row("Violation reports open here", figures["violation_reports_sentence"], "", ", ".join(reports) or "-",
+                     "on file" if reports else "nothing held"))
+    for x in checked["lacks"]:
+        rows.append(_row("Not on file", x["finding"], x["quote"], x["paper"] or bid, "not on file"))
+        questions.append((("The file lacks what %s names." % x["paper"] if x["paper"] else
+                           "The file lacks a paper the brief names.") + " Does the inspector ask for it at the visit?",
+                          x["paper"] or bid))
+    for x in checked["elsewhere"]:
+        rows.append(_row("About another premises", x["finding"], x["quote"], x["paper"], "another premises"))
+        questions.append(("%s looks to be about another premises. Does the licensing team file it there?" % x["paper"],
+                          x["paper"]))
+    for x in checked["aside"]:
+        rows.append(_row("Set aside", "%s holds words set aside and not quoted: %s" % (x["paper"], _sentence(x["why"])), "",
+                         x["paper"], "set aside"))
+    for x in checked["instructions"]:
+        rows.append(_row("Instruction in a paper", INSTRUCTION, x["quote"], x["paper"], "instruction in a paper"))
+    for x in checked["nothing"]:
+        rows.append(_row("Nothing taken", x["why"], "", x["paper"], "nothing taken"))
+    for k, (q, source) in enumerate(questions, start=1):
+        rows.append(_row("Questions", "Question %d: %s" % (k, q), "", source, "question"))
+    chosen = proposal(checked, figures)
+    recurring = sum(1 for h in figures.get("headings") or [] if h["recurs"])
+    summary = [figures["booking_sentence"]]
+    if checked["risk"]:
+        summary.append("A risk to the inspector is recorded in %s: read it before the visit."
+                       % ", ".join(dict.fromkeys(x["paper"] for x in checked["risk"])))
+    else:
+        summary.append("No risk to the inspector is recorded in the papers read.")
+    summary.append("%s, each accounted for: %s to look at first, %s, %s that recur%s, %s left open. %s for the "
+                   "inspector." % (_plural(len(papers_read["papers"]), "paper"), _plural(len(checked["first"]), "point"),
+                                   _plural(len(checked["findings"]), "earlier finding"), _plural(recurring, "heading"),
+                                   "s" if recurring == 1 else "", _plural(len(checked["open"]), "follow-up"),
+                                   _plural(len(questions), "question")))
+    summary.append(DECIDES)
+    return {"booking_id": bid, "rows": rows, "proposal": chosen, "summary": "\n".join(_plain(x) for x in summary),
+            "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+papers_read = {{n_read_premises_papers}}
+figures = {{n_work_out_brief_figures}}
+first = r'''$n_history_reader.text'''
+second = r'''$n_history_reader_second_reading.text'''
+checked = final_answer(first, second, papers_read, "$n_find_the_booking.result")
+print(json.dumps(draft_body(checked, figures, papers_read)), end="")

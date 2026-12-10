@@ -37,6 +37,8 @@ DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save
           "save_inspection_due_list", "save_complaint_review"}
 SUMS = {"work_out_licence_figures", "work_out_permit_figures", "read_enforcement_texts", "work_out_enforcement_figures"}  # a POST that works out figures from a body and saves nothing
 ALL_OPS.update({"get_inspection_report_as_filed", "get_inspection_report_part", "get_inspected_premises", "work_out_inspection_figures"}); SUMS.add("work_out_inspection_figures")  # the inspection report as filed, for a reader
+ALL_OPS |= {"get_inspection_booking_papers", "get_premises_paper", "read_premises_papers", "get_licence_conditions", "list_premises_follow_ups", "work_out_brief_figures"}
+SUMS |= {"work_out_brief_figures"}
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 

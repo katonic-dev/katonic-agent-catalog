@@ -77,7 +77,7 @@ CASES += [
 CASES += ["ENF-5601", "ENF-5602", "ENF-5603", "ENF-5604", "ENF-5605", "ENF-5699", "ENF-5581", "ENF-5582"]
 
 # Premises Pre-Inspection Brief
-CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5799"]
+CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5706", "INB-5707", "INB-5799"]
 
 # Permit Drawing Figures Extraction
 CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]

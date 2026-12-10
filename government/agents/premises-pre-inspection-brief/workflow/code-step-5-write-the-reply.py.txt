@@ -1,0 +1,51 @@
+# Premises Pre-Inspection Brief, Code step 5: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Premises Pre-Inspection Brief (model-led)"
+HEADING = "Draft pre-inspection brief. For the inspector. Not a record of the inspection."
+SAVED = "Saved: version %s of the brief is saved as a draft. The booking is unchanged and no inspection is recorded."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def render_reply(papers_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    papers_read, body, saved = _loaded(papers_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the brief of %s was saved. No reply was written."
+                         % papers_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved brief of %s, version %s, does not hold the brief that was built. No reply was "
+                         "written. Read the drafts on the inspection booking before relying on any of them."
+                         % (papers_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [SAVED % draft["version"], "", HEADING, "",
+                                                        "| # | Part of the brief | What the records show | The papers' words "
+                                                        "| Source | Standing |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % _plain(r["quote"]) if r["quote"] else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["part"], _cell(r["what_the_records_show"]), words,
+                                                         _cell(r["source"]), r["standing"]))
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+papers_read = {{n_read_premises_papers}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_pre_inspection_brief}}
+print(render_reply(papers_read, body, saved), end="")
