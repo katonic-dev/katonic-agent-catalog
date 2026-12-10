@@ -16,7 +16,8 @@ from ..seed_licensing_enforcement import KINDS_COVERED
 from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, money_owed_by, name_of, owed_measure, premises_of, staff_of
 from .review_shared import plural
-from .case_files import case_file_operations, draft_body, drafts_left_out, part
+from . import licensing_enforcement_file
+from .case_files import case_file_operations, drafts_left_out, part
 from .licensing_shared import join, same_date_months_before
 
 FIELD = "case_file_drafts"
@@ -24,15 +25,6 @@ STANDINGS = ("on file", "nothing held", "records disagree", "policy silent", "ca
 PROPOSALS = ("for the licensing manager, the records disagree: settle them first",
              "for the licensing manager, the enforcement policy does not cover it",
              "for the licensing manager, the options of the enforcement policy are set out")
-
-CaseFileDraft = draft_body(
-    "EnforcementCaseFileDraft",
-    part_words="the violation reported; the premises and the business; earlier violations here; inspections here; "
-               "enforcement steps taken; money owed; options under the enforcement policy.",
-    standings=STANDINGS, proposals=PROPOSALS,
-    proposal_rule=("The first that applies: the records disagree (any part is records disagree); the enforcement policy does "
-                   "not cover it (any part is policy silent); otherwise the options of the enforcement policy are set out."))
-
 
 def register(app, ctx: Ctx) -> None:
     st = ctx.store
@@ -160,7 +152,7 @@ def register(app, ctx: Ctx) -> None:
 
     case_file_operations(
         app, st, base="/violation-reports", param="report_id", example="ENF-5601", noun="violation report",
-        system="licensing system", lookup=lookup, whole=whole, field=FIELD, body=CaseFileDraft,
+        system="licensing system", lookup=lookup, whole=whole, field=FIELD, body=licensing_enforcement_file.draft_model(st),
         read_op="get_enforcement_case_file", read_summary="Get one violation report as an enforcement case file",
         read_description=(
             "Read one violation report whole, in one call, as the parts of its case file. First the report as received: the "
@@ -180,11 +172,14 @@ def register(app, ctx: Ctx) -> None:
         save_summary="Save the case file of a violation report for the licensing manager (draft)",
         save_description=(
             "Save the case file of one violation report: one row for each part of the file, each with what the records "
-            "show, the source and the standing (on file, nothing held, records disagree, policy silent, cannot tell), then "
+            "show, the source, the words of a report, letter or policy section it rests on (or empty) and the standing "
+            "(on file, nothing held, records disagree, policy silent, cannot tell), then "
             "the proposal (for the licensing manager: the records disagree, settle them first; the enforcement policy does "
             "not cover it; or the options of the enforcement policy are set out) and an optional summary. This is a draft: "
             "stored with who wrote it, a time and a version number, with earlier versions kept. It changes nothing else: no "
             "notice is served, no fine is set and the case stays open. Refused with 422, and nothing saved, when a standing "
-            "or the proposal is not one of the words above or no row is sent. An id the system does not hold answers 404 "
-            "and nothing is saved."),
+            "or the proposal is not one of the words above, no row is sent, a row cites a report, letter, policy section or "
+            "other record the system does not hold, or a row's quote is not in a report, letter or section it cites. An "
+            "id the system does not hold answers 404 and nothing is saved."),
         draft_noun="case file", unchanged="The violation report itself is unchanged.")
+    licensing_enforcement_file.register(app, ctx)  # the raw reads, the figures and the texts of a reader
