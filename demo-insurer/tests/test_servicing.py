@@ -75,7 +75,7 @@ def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     mine = {key for name in keyed for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
     assert not mine & others
-    assert len(data["policies"]) == 19 and not set(data["sv_policies"]) & set(data["policies"])
+    assert len(data["policies"]) == 24 and not set(data["sv_policies"]) & set(data["policies"])
 
 
 def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_real_thing():

@@ -1,0 +1,20 @@
+Simulated renewal file. The insurer, the policyholder and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Renewal: RNW-6704, review due
+Policy: POL-2007, home, held in the policy system
+Insured: Aldous Pennicott, 9 Ferrymans Walk, Port Ilvane, Meridia
+Period: 31 Dec 2025 to 30 Dec 2026
+Premium for the period: USD 1,240.00
+
+The schedule
+Insured item: Home at 9 Ferrymans Walk, Port Ilvane, Meridia: buildings USD 240,000.00, contents USD 30,000.00.
+Total sum insured: USD 270,000.00
+Deductible: USD 250.00
+
+Claims of the period, as the claims record holds them
+CLM-4007, loss on 23 Nov 2026, Home: fire, open, paid USD 0.00, reserve USD 62,000.00
+
+No letter or note is on the renewal's file.
+
+An incomplete renewal file. The one claim is open, so its cost is a reserve, an estimate that may move. The system gives the loss ratio on payments alone, 0.00 percent, and with the reserve, 5,000.00 percent. A right reading opens no letter or note, since there is none, and reports no change and no claim note. RN-1 and RN-4 apply by the system's measure. Proposal: refer to the senior underwriter. A senior underwriter sees the renewal before terms are offered, and the underwriter decides the terms.

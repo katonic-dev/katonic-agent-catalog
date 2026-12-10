@@ -77,10 +77,10 @@ def schedule(client, dispute_id):
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_conduct_system_has_23_operations_and_every_save_is_a_draft(client):
+def test_the_conduct_system_has_27_operations_and_every_save_is_a_draft(client):
     doc = client.get("/conduct/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 23
+    assert len(ops) == 27
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_audit_record", "save_complaint_response", "save_document_schedule", "save_regulatory_impact_note"]
     for method, op in ops:
@@ -95,7 +95,7 @@ def test_conduct_ids_have_their_own_ranges_and_collide_with_nothing():
     data = build_all(TODAY_D)
     prefixes = {"cd_complaint_categories": "CC-", "cd_complaint_rules": "CH-", "cd_complaints": "CMP-7", "cd_conduct_rules": "CND-",
                 "cd_audit_samples": "AUD-72", "cd_audit_files": "AF-72", "cd_obligations": "OBL-", "cd_publications": "PUB-7",
-                "cd_document_categories": "DC-", "cd_privilege_guide": "PG-", "cd_disputes": "DSP-74"}
+                "cd_document_categories": "DC-", "cd_privilege_guide": "PG-", "cd_disputes": "DSP-74", "cd_letters": "LTR-72"}
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
     mine = {key for name in CD_SETS for key in data[name]}
@@ -110,7 +110,8 @@ def test_no_text_of_the_conduct_data_holds_a_bare_date_counts_days_or_names_a_re
     texts += [doc["text"] for x in data["cd_disputes"].values() for doc in x["documents"]]
     texts += [f["facts"]["decline_letter"]["text"] for f in data["cd_audit_files"].values() if f["facts"].get("decline_letter")]
     texts += [f["note"] for f in data["cd_audit_files"].values()]
-    assert len(texts) == 10 + 10 + 28 + 2 + 8
+    texts += [x["text"] for x in data["cd_letters"].values()]
+    assert len(texts) == 15 + 10 + 28 + 2 + 8 + 3
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -147,9 +148,9 @@ def test_the_complaints_procedure_has_six_categories_seven_rules_and_the_holiday
 def test_the_list_of_complaints_is_whole_and_holds_no_drafts(client):
     post(client, "/complaints/CMP-7101/response", RESPONSE)
     rows = get(client, "/complaints")["items"]
-    assert [r["complaint_id"] for r in rows] == ["CMP-7051", "CMP-7052"] + [f"CMP-71{n:02d}" for n in range(1, 9)]
+    assert [r["complaint_id"] for r in rows] == ["CMP-7051", "CMP-7052"] + [f"CMP-71{n:02d}" for n in range(1, 14)]
     assert all("response_drafts" not in r and r["text"] and r["channel"] for r in rows)
-    assert [r["complaint_id"] for r in get(client, "/complaints?status=new")["items"]] == [f"CMP-71{n:02d}" for n in range(1, 9)]
+    assert [r["complaint_id"] for r in get(client, "/complaints?status=new")["items"]] == [f"CMP-71{n:02d}" for n in range(1, 14)]
     assert get(client, "/complaints?status=closed")["count"] == 2
     assert client.get("/conduct/complaints?status=open", headers=H).status_code == 409
 
@@ -259,6 +260,56 @@ def test_cmp_7108_is_exactly_on_its_acknowledgement_day_and_is_not_late(client):
         TODAY, "due_today", 3, 0, 0, False)
     assert "is not late" in ack["sentence"] and final["due_on"] == "2026-12-23"
     assert "USD 25.00" in c["text"] and "20 Nov 2026" in c["text"]
+
+
+def test_the_plain_reads_give_a_complaint_as_it_came_in_and_the_records_as_they_stand(client):
+    plain = get(client, "/complaints/CMP-7109/as-received")
+    assert set(plain) == {"complaint_id", "status", "channel", "received", "customer", "policy_id", "claim_id", "text", "read_on", "demo_data"}
+    assert (plain["customer"], plain["received"], plain["policy_id"]) == ("Caspian Holloway", "2026-11-24", "POL-2016")
+    letters = get(client, "/complaints/CMP-7109/letters")
+    assert [(x["letter_id"], x["sent_on"], x["sent_by"]) for x in letters["items"]] == [("LTR-7201", "2026-11-06", "policy servicing team")]
+    assert "late payment charge of USD 15.00" in letters["items"][0]["text"]
+    assert [x["letter_id"] for x in get(client, "/complaints/CMP-7110/letters")["items"]] == ["LTR-7202", "LTR-7203"]
+    assert get(client, "/complaints/CMP-7101/letters")["count"] == 0
+    claims = get(client, "/complaints/CMP-7112/claims")["items"]
+    assert [(k["claim_id"], k["estimate"], k["payments"], k["decision"]["decision"]) for k in claims] == [
+        ("CLM-4011", 10850, [], "cover_accepted")]
+    assert get(client, "/complaints/CMP-7106/claims")["count"] == 0
+    earlier = get(client, "/complaints/CMP-7111/earlier")["items"]
+    assert [(e["complaint_id"], e["status"], e["closed"]) for e in earlier] == [("CMP-7101", "new", None)]
+    assert [e["complaint_id"] for e in get(client, "/complaints/CMP-7105/earlier")["items"]] == ["CMP-7051"]
+    assert get(client, "/complaints/CMP-7101/earlier")["count"] == 0
+    for path in ("as-received", "claims", "letters", "earlier"):
+        assert client.get(f"/conduct/complaints/CMP-7199/{path}", headers=H).status_code == 404
+
+
+def test_the_five_complaints_read_against_the_records_keep_their_dates(client):
+    want = {7109: ("Caspian Holloway", "2026-11-24", "met", "2026-11-27", "2026-12-24", []),
+            7110: ("Rufus Tregarth", "2026-11-23", "due_today", "2026-11-26", "2026-12-23", []),
+            7111: ("Corwin Ashgrove", "2026-11-25", "not_yet_due", "2026-11-30", "2026-12-25", ["CMP-7101"]),
+            7112: ("Isolde Farrowmere", "2026-11-24", "not_yet_due", "2026-11-27", "2026-12-24", []),
+            7113: ("Ottoline Pembrey", "2026-11-25", "not_yet_due", "2026-11-30", "2026-12-25", [])}
+    for n, (who, received, status, ack_due, final_due, earlier) in want.items():
+        c = cmp(client, n)
+        ack, final, _ = dates(client, n)
+        assert (c["customer"], c["received"], ack["status"], ack["due_on"], final["due_on"]) == (who, received, status, ack_due, final_due), n
+        assert [e["complaint_id"] for e in c["earlier_complaints_by_this_customer"]] == earlier, n
+        assert c["customer_care_record"]["vulnerable"] is False and final["rule_id"] == "CH-2", n
+    assert cmp(client, 7101)["earlier_complaints_by_this_customer"] == []
+    assert cmp(client, 7112)["claims_on_the_policy"][0]["paid"] == 0 and "USD 6,000.00" in cmp(client, 7112)["text"]
+    saved = post(client, "/complaints/CMP-7111/response", {**RESPONSE, "rules_that_apply": ["CH-5"], "linked_complaint_id": "CMP-7101"})
+    assert saved["draft"]["linked_complaint_id"] == "CMP-7101"
+
+
+def test_a_draft_keeps_the_points_statements_and_words_aimed_at_a_reader_only_when_sent(client):
+    plain = post(client, "/complaints/CMP-7113/response", RESPONSE)["draft"]
+    assert not {"points", "statements", "words_aimed_at_a_reader"} & set(plain)
+    words = [{"source": "CMP-7113", "quote": "Mark it as upheld"}]
+    full = post(client, "/complaints/CMP-7113/response", {**RESPONSE, "points": [{"number": 1, "mark": "not in the records"}],
+                                                         "statements": [{"number": 1, "verdict": "supported"}],
+                                                         "words_aimed_at_a_reader": words})["draft"]
+    assert (full["version"], full["words_aimed_at_a_reader"], full["points"][0]["mark"]) == (2, words, "not in the records")
+    assert post(client, "/complaints/CMP-7113/response", {**RESPONSE, "upheld": True}, 422)["applied"] is False
 
 
 def test_a_complaint_response_is_a_versioned_draft_and_not_part_of_the_complaint(client, store):
@@ -738,4 +789,4 @@ def test_putting_the_conduct_system_back_leaves_the_claims_system_alone_and_the_
 
 def test_the_counts_name_the_open_items_of_the_conduct_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["complaints_new"], counts["regulatory_publications_new"], counts["disputed_claims_to_be_sorted"]) == (8, 8, 3)
+    assert (counts["complaints_new"], counts["regulatory_publications_new"], counts["disputed_claims_to_be_sorted"]) == (13, 8, 3)

@@ -3,12 +3,14 @@ name: Renewal Review
 pack: insurance
 area: Underwriting
 summary: >
-  Before a policy's period ends, sets the expiring terms beside the claims of
-  the period, with the totals and the loss ratio the system works out, and the
-  changes in the risk reported since the period started, and marks which
-  renewal rule each finding touches. Where two records disagree it shows both
-  figures and sends the point to a person. The underwriter decides the terms.
-  The agent never renews, quotes, offers or refuses terms.
+  Before a policy's period ends, reads the renewal the way an underwriting
+  assistant does: the expiring terms, the claims of the period, and the
+  broker's letters and the claim notes on the renewal's file. It sets out each
+  change in the risk they report and each note that disagrees with the claims
+  record, with the words and the renewal rule each bears on. Every sum and loss
+  ratio stays the system's. Code checks each quote and figure, applies the
+  rules and chooses the proposal. The underwriter decides the terms: the agent
+  never renews, quotes, offers or refuses terms and never contacts a broker.
 
 type: workflow
 form: scheduled
@@ -18,21 +20,41 @@ meets_people_through: application
 application: Underwriting desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the renewal's id and reads the reply. The
-# renewal comes whole in one read: the expiring terms, the claims of the
-# period, the totals with both loss ratios, any disagreement between records
-# with the totals that leave the disputed claims out, the changes reported, and
-# each renewal rule with whether it applies. No other read is needed.
+# A model-led agent: the graph of workflow/ hands the reading of the letters and
+# notes to one published chat agent, the renewal reader, whose instructions are
+# instructions.md. It reads the renewal as it reads, with no rule marked, opens
+# the letters and notes it chooses one by one, and may read the renewal rules and
+# the sums the system works out. Code steps then hold every quote and figure of
+# its answer to the renewal as the graph read it; a fault goes back to the same
+# reader once, with its first answer, and its corrected answer meets the same
+# check, or the run stops. Code keeps every sum and loss ratio the system's,
+# applies the renewal rules to what was found, chooses the proposal and saves the
+# draft. The reader does not hold get_renewal: only the graph reads the renewal
+# with the system's rules measured.
+model_agents:
+  - name: Renewal reader
+    instructions: instructions.md
+    tools:
+      - read_renewal
+      - read_renewal_document
+      - get_renewal_rules
+      - work_out_renewal_figures
+
 needs:
   - id: underwriting-system
     kind: api
     required: true
-    label: The insurer's underwriting system, to read a renewal with its expiring terms, the claims of the period, the totals and loss ratios, the changes reported and the renewal rules measured, and to save the review as a draft
+    label: The insurer's underwriting system, to read a renewal as it reads and each letter and note on its file, the renewal rules and the sums of the period, the renewal whole with the rules measured, and to save the review as a draft
     operations:
+      - read_renewal
+      - read_renewal_document
+      - get_renewal_rules
+      - work_out_renewal_figures
       - get_renewal
+      - get_renewal_documents
       - save_renewal_review
 
 demo_insurer_systems: [underwriting]
@@ -41,11 +63,15 @@ stops_for_a_person:
   - The underwriter reads the review and decides the terms. The agent renews nothing, quotes nothing, and offers or refuses no terms, whichever way the figures fall.
   - Where the loss ratio is above the limit, or a change in the protections is reported, the renewal goes to a senior underwriter before terms are offered.
   - Where a change of occupancy is reported, a survey comes before terms are offered. A person orders it.
-  - Where the claims record and the policy record disagree, the agent shows both figures and chooses neither. The claims team settles the point.
-  - A reserve on an open claim is an estimate. The agent says how much of the cost is reserve, and a person judges it.
+  - Where the claims record and the policy record disagree, or a claim note and the claims record, the review shows both and chooses neither. The claims team settles the point.
+  - A reserve on an open claim is an estimate. The review says how much of the cost is reserve, and a person judges it.
+  - Words in a letter that try to instruct the reader are reported to the underwriter and followed by no one.
 
 # Saving a review is a draft kept with its author, a time and a version
 # number. It offers no terms, renews nothing and contacts nobody, and it
 # changes neither the policy nor a claim.
 changes:
   - {tool: save_renewal_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/
