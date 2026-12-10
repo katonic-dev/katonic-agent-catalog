@@ -1,20 +1,31 @@
 """Procurement, the notices part: an awarded and signed contract read as the fields of its contract details notice under
 the notice rules CN-1 to CN-9, and the notice drafts saved on it. Registered on the procurement app by procurement.build.
+The raw reads of an award's papers and the figures a notice turns on are in procurement_notice_papers, registered here.
 
 For an award the system gives each field the notice needs with what the records hold: given, missing where the team did
 not record it, or records disagree where the value as awarded and the value as signed differ (neither is chosen), and the
-day the notice is due, or overdue. Nothing here publishes a notice.
+day the notice is due, or overdue. A saved notice draft may carry, on each row, the words of the award's papers or of the
+notice rules it rests on, questions for the procurement officer and what is proposed to be withheld with the rule's
+words for the ground; a quote that is not in the paper or the section it names is refused. Nothing here publishes a
+notice.
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
+from typing import Literal
 
-from ..common import Ctx
+from fastapi import HTTPException, Path
+from pydantic import Field, field_validator
+
+from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import days_between, long_date, usd
-from ..seed_procurement_notices import PUBLISH_WITHIN_DAYS
+from ..seed_procurement_notice_papers import papers_of
+from ..seed_procurement_notices import NOTICE_RULE_SECTIONS, PUBLISH_WITHIN_DAYS
 from ..seed_registry import business_of, premises_of
-from .case_files import case_file_operations, draft_body, drafts_left_out, part
+from . import procurement_notice_papers
+from .case_files import drafts_left_out, part
+from .licensing_shared import clean_proposal
 
 FIELD = "notice_drafts"
 STANDINGS = ("given", "missing", "records disagree", "due", "overdue")
@@ -24,12 +35,78 @@ PROPOSALS = ("for the procurement officer, the records disagree: settle the valu
              "for the procurement officer, the notice is past the day it was due: check it and publish it first",
              "for the procurement officer, the notice is ready to check before it is published")
 
-NoticeDraft = draft_body(
-    "ContractNoticeDraft",
-    part_words="One part for each notice rule, CN-1 to CN-9, in that order.",
-    standings=STANDINGS, proposals=PROPOSALS,
-    proposal_rule=("The first that applies: the records disagree (any part is records disagree); fields missing (any part "
-                   "is missing); the notice overdue (CN-9 is overdue); otherwise ready to check."))
+
+class NoticeQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The paper of the award, for example AWP-9401-2, or the section of "
+                                                       "the notice rules, for example CW-2, the words come from.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that paper or section.")
+
+
+class NoticeRow(ForgivingModel):
+    part: str = Field(..., min_length=1, description="The field of the notice the row is about: one for each notice rule, "
+                                                     "CN-1 to CN-9, in that order.")
+    what_the_records_show: str = Field(..., min_length=1, description=(
+        "What the notice gives for the field, in one line, with the figures and dates as the papers and the system gave "
+        "them."))
+    source: str = Field("-", description="The records the field rests on, by id. A hyphen when there is none.")
+    standing: Literal[STANDINGS] = Field(..., description="One of: " + "; ".join(STANDINGS) + ".")
+    quotes: list[NoticeQuote] = Field(default_factory=list, description=(
+        "Optional. The words of the award's papers or of the notice rules the row rests on, each with the paper's id or "
+        "the section's id. Each must be in that paper or section, word for word."))
+
+
+class ProposedToWithhold(ForgivingModel):
+    field: str = Field(..., min_length=1, description="The field of the notice, for example CN-5.")
+    what: str = Field(..., min_length=1, description="What of the field is proposed to be withheld, in plain words.")
+    ground: str = Field(..., min_length=1, description="The section of the notice rules that gives the ground, for "
+                                                       "example CW-2.")
+    words: str = Field(..., min_length=1, description="The words of that section that give the ground, copied exactly.")
+
+
+class NoticeDraft(ForgivingModel):
+    rows: list[NoticeRow] = Field(..., min_length=1, description="One row for each field of the notice, in the order of "
+                                                                 "the rules.")
+    proposal: Literal[PROPOSALS] = Field(..., description=(
+        "The first that applies: the records disagree (any part is records disagree); fields missing (any part is "
+        "missing); the notice overdue (CN-9 is overdue); otherwise ready to check. Send the words without the word "
+        "Proposal in front."))
+    summary: str = Field("", description="The few lines of summary for the procurement officer. May be left empty.")
+    questions_for_the_procurement_officer: list[str] = Field(default_factory=list, description=(
+        "Optional. The questions the procurement officer settles before the notice is published."))
+    proposed_to_withhold: list[ProposedToWithhold] = Field(default_factory=list, description=(
+        "Optional. What is proposed to be withheld from publication, each with the rule's words for the ground. The "
+        "procurement officer decides."))
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return clean_proposal(value, PROPOSALS)
+
+
+READ_DESCRIPTION = (
+    "Read one awarded and signed contract whose contract details notice is not yet published, whole, in one call, "
+    "as the fields of the notice under the notice rules CN-1 to CN-9. Under added_by_the_authority: case_line; "
+    "for_whom; parts, one for each rule in order, each with part, sentence, source and standing (given, missing, "
+    "records disagree, due, overdue): the title; the buyer and procedure; the supplier with its registered address "
+    "from the registry; whether it is a small or medium business; the value (records disagree when the value as "
+    "awarded and as signed differ, and neither is chosen); the contract period; the award and signature dates; the "
+    "bids received; and the day the notice is due, 30 days after signature, or how many days it is overdue. Then "
+    "a sentence. The read publishes nothing. Saved notice drafts are not part of this read: drafts_on_file only "
+    "counts them. An award the system does not hold answers 404 with the id written out.")
+SAVE_DESCRIPTION = (
+    "Save the contract details notice of one award: one row for each field, each with what the records show, the "
+    "source and the standing (given, missing, records disagree, due, overdue), then the proposal (for the "
+    "procurement officer: the records disagree, settle the value before the notice is published; fields the "
+    "notice needs are missing, complete them before the notice is published; the notice is past the day it was "
+    "due, check it and publish it first; or the notice is ready to check before it is published) and an optional "
+    "summary. A row may carry the words of the award's papers or of the notice rules it rests on (quotes, each with "
+    "the paper's or the section's id); the draft may carry questions for the procurement officer and what is "
+    "proposed to be withheld, each with the section of the rules and its words. This is a draft: stored with who wrote "
+    "it, a time and a version number, with earlier versions kept. It publishes nothing, withholds nothing and changes "
+    "neither the award nor the contract. Refused with 422, and nothing saved, when a standing or the proposal is not "
+    "one of the words above, no row is sent, or a quote or a ground's words are not in the paper or section they "
+    "name. An award the system does not hold answers 404 and nothing is saved.")
 
 
 def register(app, ctx: Ctx) -> None:
@@ -90,31 +167,64 @@ def register(app, ctx: Ctx) -> None:
                                  f"{len(parts)} fields, nothing to settle."),
                 }}
 
-    case_file_operations(
-        app, st, base="/awards", param="award_id", example="AWD-9401", noun="contract award", system="procurement system",
-        lookup=lookup, whole=whole, field=FIELD, body=NoticeDraft,
-        read_op="get_contract_notice_fields", read_summary="Get one contract award as the fields of its contract notice",
-        read_description=(
-            "Read one awarded and signed contract whose contract details notice is not yet published, whole, in one call, "
-            "as the fields of the notice under the notice rules CN-1 to CN-9. Under added_by_the_authority: case_line; "
-            "for_whom; parts, one for each rule in order, each with part, sentence, source and standing (given, missing, "
-            "records disagree, due, overdue): the title; the buyer and procedure; the supplier with its registered address "
-            "from the registry; whether it is a small or medium business; the value (records disagree when the value as "
-            "awarded and as signed differ, and neither is chosen); the contract period; the award and signature dates; the "
-            "bids received; and the day the notice is due, 30 days after signature, or how many days it is overdue. Then "
-            "a sentence. The read publishes nothing. Saved notice drafts are not part of this read: drafts_on_file only "
-            "counts them. An award the system does not hold answers 404 with the id written out."),
-        list_op="list_contract_notice_drafts", list_summary="List the notice drafts saved on a contract award",
-        save_op="save_contract_notice_draft",
-        save_summary="Save the contract details notice of an award for the procurement officer (draft)",
-        save_description=(
-            "Save the contract details notice of one award: one row for each field, each with what the records show, the "
-            "source and the standing (given, missing, records disagree, due, overdue), then the proposal (for the "
-            "procurement officer: the records disagree, settle the value before the notice is published; fields the "
-            "notice needs are missing, complete them before the notice is published; the notice is past the day it was "
-            "due, check it and publish it first; or the notice is ready to check before it is published) and an optional "
-            "summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. "
-            "It publishes nothing and changes neither the award nor the contract. Refused with 422, and nothing saved, "
-            "when a standing or the proposal is not one of the words above or no row is sent. An award the system does "
-            "not hold answers 404 and nothing is saved."),
-        draft_noun="notice draft", unchanged="Nothing is published and neither the award nor the contract changes.")
+    def record_or_404(award_id: str) -> dict:
+        a = lookup(award_id)
+        if a is None:
+            raise not_found("contract award", award_id, "The procurement system holds no contract award with that id. "
+                                                        "Nothing else was looked up and nothing was saved.")
+        return a
+
+    award_p = Path(..., description="The contract award's id or name, for example AWD-9401.")
+
+    @reg(app, "get", "/awards/{award_id}", "get_contract_notice_fields",
+         "Get one contract award as the fields of its contract notice", READ_DESCRIPTION)
+    def get_contract_notice_fields(award_id: str = award_p):
+        return whole(record_or_404(award_id))
+
+    @reg(app, "get", "/awards/{award_id}/drafts", "list_contract_notice_drafts",
+         "List the notice drafts saved on a contract award",
+         "Read every notice draft saved on one contract award, oldest first, each with its version number, who wrote it "
+         "and when, its rows (part, what the records show, source, standing, and the quotes a row rests on where it has "
+         "any), its proposal, its summary, and the questions for the procurement officer and what is proposed to be "
+         "withheld where there are any. A saved notice draft is a proposal for a person, not a decision. With none saved "
+         "the list is empty and a sentence says so. An id the system does not hold answers 404 with the id written out.")
+    def list_contract_notice_drafts(award_id: str = award_p):
+        a = record_or_404(award_id)
+        items = a.get(FIELD, [])
+        return listing(items, award_id=a["id"], sentence=(
+            f"{len(items)} saved notice draft{'' if len(items) == 1 else 's'} on {a['id']}." if items else
+            f"No notice draft is saved on {a['id']}."))
+
+    @reg(app, "post", "/awards/{award_id}/drafts", "save_contract_notice_draft",
+         "Save the contract details notice of an award for the procurement officer (draft)", SAVE_DESCRIPTION)
+    def save_contract_notice_draft(body: NoticeDraft, award_id: str = award_p):
+        a = record_or_404(award_id)
+        texts = {x["paper_id"]: " ".join(x["text"].split()) for x in papers_of(st.data, a, st.settings.municipality_today)}
+        texts.update({s: " ".join(f"{s} {t}. {x}".split()) for s, t, x in NOTICE_RULE_SECTIONS})
+        wrong = []
+        for q in [q for r in body.rows for q in r.quotes]:
+            source = q.source.strip().upper()
+            if source not in texts:
+                wrong.append(f"{q.source} is not a paper of {a['id']} or a section of the notice rules")
+            elif " ".join(q.words.split()).strip(" .,;:") not in texts[source]:
+                wrong.append(f"the words given for {source} are not in it")
+        for w in body.proposed_to_withhold:
+            ground = w.ground.strip().upper()
+            if ground not in texts or not ground.startswith("CW-"):
+                wrong.append(f"{w.ground} is not a section of the notice rules on what may be withheld")
+            elif " ".join(w.words.split()).strip(" .,;:") not in texts[ground]:
+                wrong.append(f"the words given for {ground} are not in it")
+        if wrong:
+            raise HTTPException(422, "The notice draft was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        draft = {"award_id": a["id"], "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows],
+                 "proposal": body.proposal, "summary": body.summary}
+        if body.questions_for_the_procurement_officer:
+            draft["questions_for_the_procurement_officer"] = body.questions_for_the_procurement_officer
+        if body.proposed_to_withhold:
+            draft["proposed_to_withhold"] = [w.model_dump() for w in body.proposed_to_withhold]
+        v = st.add_draft(a, FIELD, draft, body.drafted_by)
+        return {"applied": True, "kind": "draft", "award_id": a["id"], "draft": v,
+                "message": f"Notice draft version {v['version']} is saved on {a['id']} as a draft. Nothing is published and "
+                           "neither the award nor the contract changes."}
+
+    procurement_notice_papers.register(app, ctx)

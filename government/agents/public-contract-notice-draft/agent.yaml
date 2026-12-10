@@ -3,10 +3,15 @@ name: Public Contract Notice Draft
 pack: government
 area: Grants and procurement
 summary: >
-  Drafts the contract details notice of an awarded and signed contract: every
-  field the authority's notice rules require, from the award, the contract and
-  the registry, with the fields still missing and the day the notice is due. It
-  never publishes the notice.
+  Reads the papers of an awarded and signed contract in their own words (the
+  award decision record, the contract's front sheet and schedule of prices,
+  the evaluation report's summary and any standstill letter) and drafts the
+  contract details notice the notice rules CN-1 to CN-9 ask for, field by
+  field, each field resting on the papers' words. The procurement system works
+  out every sum and date. The agent shows both values where papers differ,
+  proposes what the rules let be withheld with the rule's words, and asks the
+  procurement officer what to settle. It never publishes the notice and
+  decides no exemption.
 
 type: workflow
 form: acting
@@ -17,27 +22,63 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The procurement officer sends one message with the award's id and reads the reply. One read gives every field: under
-# what the authority worked out, each field with its sentence, source and standing, so the agent looks nothing up and
-# counts no days.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The paper reader, whose instructions are agents/paper-reader.md,
+# reads every paper of the award and gives each fact a field of the notice
+# needs, with the paper and the words it comes from, or that no paper gives it.
+# The notice drafter, whose instructions are instructions.md, is handed those
+# facts and the system's figures, chooses its own look-ups and writes the notice
+# field by field. Code steps hold every fact and quote to the papers' words,
+# every field to the rules' list and every figure and date to the facts or the
+# figures. The faults of each answer go back to the agent that made them once,
+# with its first answer, and its corrected answer meets the same check, or the
+# run stops. Code steps also ask the procurement system to work out the value
+# against the threshold, the value with and without options, the contract's
+# length and the day the notice is due, turn a standing the figures contradict
+# into a records disagree row, choose the proposal and save the draft. The
+# procurement system also serves the supplier as the registry records it, so
+# the agent needs no other connection.
+model_agents:
+  - name: Paper reader
+    instructions: agents/paper-reader.md
+    tools:
+      - get_contract_award_papers
+      - get_contract_award_paper
+  - name: Notice drafter
+    instructions: instructions.md
+    tools:
+      - get_contract_notice_rules
+      - get_notice_supplier_record
+      - list_tender_notices
+      - get_contract_award_paper
+      - work_out_contract_notice_figures
+
 needs:
   - id: procurement-system
     kind: api
     required: true
-    label: The authority's procurement system, to read a contract award as the fields of its notice and to save a draft notice
+    label: The authority's procurement system, to read a contract award with the words of its papers, the notice rules, the supplier as the registry records it and the notices published for the tender, to work out the sums and dates of the notice, and to save a draft notice
     operations:
-      - get_contract_notice_fields
+      - get_contract_award_papers
+      - get_contract_award_paper
+      - get_contract_notice_rules
+      - get_notice_supplier_record
+      - list_tender_notices
+      - work_out_contract_notice_figures
       - save_contract_notice_draft
 
 demo_municipality_systems: [procurement]
 
 stops_for_a_person:
   - "The procurement officer checks the notice and publishes it. The agent publishes nothing."
-  - "The agent fills in no field the records do not hold: a field the team did not record is missing."
-  - "Where the value as awarded and the value as signed differ, the agent shows both and chooses neither, for the procurement officer to settle with the contract file."
+  - "The agent fills in no field the papers do not give: a field no paper gives is missing."
+  - "Where the papers give different values, the agent shows both and chooses neither, for the procurement officer to settle with the contract file."
+  - "Where a paper is marked so that the rules let part of a field be withheld, the agent proposes what to withhold with the rule's words. The procurement officer decides; nothing is withheld by the agent."
+  - "Where a paper names the supplier otherwise than the registry, or the contract starts before the day it was signed, the agent gives the field as the rules say and asks the procurement officer."
+  - "Where the reading gives a standing and the system's figures give another, the row shows both and is marked records disagree. The procurement officer settles it."
 
-# Saving the notice draft is a draft kept with its author, a time and a version number. Nothing is published and neither the award nor the contract changes.
+# Saving the notice draft is a draft kept with its author, a time and a version number. Nothing is published or withheld and neither the award nor the contract changes.
 changes:
   - {tool: save_contract_notice_draft, waits_for_approval: false}
