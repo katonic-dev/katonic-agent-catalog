@@ -1,14 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a high bill enquiry logged by
-# care can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps read the
-# bill's comparison and its tariff section, one model step quotes the section's words on who keeps the pipes on the
-# customer's side of the meter, Code steps hold that answer to the section, write every row, the summary and the
-# letter from the customer system's fields and sentences, and save the draft. It is not a chat agent with a workflow
-# that wraps it. Written by hand in the plain form of docs/agent-folder-format.md; workflow.canvas.yaml beside it is
-# the same workflow for the builder.
+# care can start it. It is the graph of workflow/ (see workflow/README.md): Tool steps read the bill with the system's
+# comparison and every tariff section, an Agent step hands the reading to the published bill reader, Code steps check
+# its answer against the comparison and the sections, a second Agent step hands any faults back to it once for a
+# second reading and the same check decides, and the draft explanation with the letter is saved. Written by hand in the
+# form of docs/agent-folder-format.md for a model-led agent.
 name: High Bill Explanation
 agent: high-bill-explanation
-built_from: workflow/        # the steps and the code: workflow/README.md
-summary: A run explains one bill from the utility's comparison, drafts the letter to the customer, saves both as a draft and returns them for the care agent at the customer care desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one bill and the customer's words, has the bill reader answer the customer's question and write the explanation and the letter, holds every figure, date and quote to the system's comparison, saves both as a draft and returns them for the care agent at the customer care desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -22,13 +21,16 @@ message: "Explain bill {{bill_id}}."   # what the Request step receives: the mes
 steps: []                    # no change waits for a person: the only save is a draft
 # The run saves a draft and sends no letter. The care agent sends the letter, and billing staff decide any change to a
 # bill: neither is a step of this workflow.
-result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 checks_on_a_cluster:
-  - Started five times for each right-answer test of tests.yaml (BIL-5101, BIL-5102, BIL-5103, BIL-5104). A test passes at five passes in a row when each result passes that test's checks.
+  - Started five times for each right-answer test of tests.yaml (BIL-5101, BIL-5102, BIL-5103, BIL-5104, BIL-5173). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the utility holds the draft the result says was saved, read with the operation that lists the explanations saved on a bill, with the letter filled in, and the bill's total and reads are what they were. The last Code step writes the reply only when the saved draft is the explanation that was built.
-  - In each run of BIL-5102 record what the model step quoted from TS-5, and whether the letter gives it. In each run of the other three record that the model marked the section as saying nothing on the pipes.
-  - Started with BIL-5199. The run ends at the step that reads the bill, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning, set on the step itself, with temperature 0 and no tools.
+  - The trace of the agent step lists the look-ups the bill reader chose. Record them for each test, beside the look-ups the test names. A right run of BIL-5102 reads the meter's events of the period and TS-5, and its letter quotes TS-5 on the pipes.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - For each run, record whether the letter answers the customer's own question, in a sentence. Code cannot check that.
+  - With BIL-5173 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the note is saved.
+  - Started once with BIL-5199. The run ends at the step that reads the bill, with the system's own words, and nothing is saved.
+  - The agent steps call the published bill reader, a chat agent on the Reasoning tier with the six read tools of agent.yaml and no other.
   - The workflow's result is the last Code step's text, word for word, with the table and the letter.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/high-bill-enquiry on the utility starts one run for the bill it names (BIL-5162 first). Record what started, when, and the run it made. None of the three bills has a bill for the same period a year before: that row stands cannot be told and the system leaves it out of the overall standing. BIL-5162 was made from an estimated closing read, so it stands worth a look and its result ends with the proposal of a point to check first. BIL-5164 and BIL-5167 stand explained and end with the proposal that the bill is explained. Those are the right answers for those bills, not faults of the run.
   - Record how the result reached the customer care desk, or that it did not. The table has five columns and is followed by the letter. Record whether the desk shows every cell and the whole letter.
