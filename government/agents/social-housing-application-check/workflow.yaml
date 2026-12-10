@@ -1,10 +1,15 @@
 # The workflow of this agent, so that a housing officer starts it from Work Room, Automations with the application's id.
-# It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already measures every rule, so
-# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
+# It is the graph of workflow/ (see workflow/README.md): a Tool step reads the application with the words of its
+# documents, an Agent step hands the documents to the published evidence reader, a Code step holds its facts to the
+# words, a second Agent step hands any faults back to the reader once and the same check decides, a Tool step asks the
+# housing system for the ages, bedrooms, sums, months, days and band, an Agent step hands the facts to the published
+# records and rules checker, a Code step holds its finding to the records and the figures, a second Agent step hands
+# any faults back to the checker once and the same check decides, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Social Housing Application Check
 agent: social-housing-application-check
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run checks one application to the social housing register against the rules HR-1 to HR-6, with the priority band and the proof still needed, saves the check as a draft and returns it for the housing officer.
+built_from: workflow/         # the steps, the code and the two agent steps: workflow/README.md
+summary: A run reads the form and the documents of one application to the social housing register, checks it against the rules HR-1 to HR-6 with the ages, bedrooms, sums, months, days and band the housing system works out, saves the check as a draft and returns it for the housing officer.
 trigger:
   kind: by_hand
   also_by_hand: true                 # staff start it from Work Room, Automations with the form
@@ -14,10 +19,13 @@ form:
   - {id: application_id, label: Housing application, kind: text, required: true, example: HRA-0000}
 message: "Check housing application {{application_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (HRA-4301 to HRA-4304 and HRA-4321 to HRA-4328). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on an application, and the application is still submitted. The draft of HRA-4302 holds the requests for proof, and the draft of HRA-4327 holds the row of its own that names RES-3187.
+  - The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - Started with HRA-4399. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
   - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same application.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (HRA-4301 to HRA-4304). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on an application, and the application is still submitted. The draft of HRA-4302 holds the two requests for proof.
-  - Started with HRA-4399. The run ends at the step that reads the application, with the system's own words, and nothing is saved.
+  - Record how the result reached the housing officer, or that it did not. The table has five columns. Record whether every cell of every row shows, and the requests for proof where there are some.

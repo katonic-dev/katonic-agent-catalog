@@ -106,8 +106,8 @@ def test_a_near_spelling_finds_nothing_by_name_and_the_address_settles_it(client
 
 def test_two_cases_of_one_person_and_two_cases_at_one_address_are_both_listed(client):
     assert ids(get(client, "/authority-cases", {"name": "Okafor"})) == ["HRA-4304", "LAP-5112"]
-    assert ids(get(client, "/authority-cases", {"name": "Lune", "address": "6 Tannery Yard"})) == ["HAA-7121", "REQ-6106"]
-    assert ids(get(client, "/authority-cases", {"address": "43 Ferry Row", "name": "Croft"})) == ["REQ-6105"]
+    assert ids(get(client, "/authority-cases", {"name": "Lune", "address": "6 Tannery Yard"})) == ["HAA-7121", "HRA-4326", "REQ-6106"]
+    assert ids(get(client, "/authority-cases", {"address": "43 Ferry Row", "name": "Croft"})) == ["HRA-4321", "REQ-6105"]
     none = get(client, "/authority-cases", {"name": "Pellmoor"})
     assert none["items"] == [] and "holds no case that matches" in none["sentence"]
 
