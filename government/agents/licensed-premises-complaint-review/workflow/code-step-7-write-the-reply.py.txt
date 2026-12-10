@@ -1,0 +1,46 @@
+# Licensed Premises Complaint Review, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Licensed Premises Complaint Review (model-led)"
+HEADING = "Draft complaint review. For the licensing officer. No breach is found and the licence is unchanged."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(file_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    file_read, body, saved = _loaded(file_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The licensing system did not say that the complaint review of %s was saved. No reply was "
+                         "written." % file_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved complaint review of %s, version %s, does not hold the review that was built. No "
+                         "reply was written. Read the drafts on the licence before relying on any of them."
+                         % (file_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the review is saved as a draft. No breach is found, and the licence is unchanged."
+        % draft["version"], "", HEADING, "", "| # | Part | What the records show | The words | Source | Standing |",
+        "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % _plain(r["quote"]) if r.get("quote") else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["part"], r["what_the_records_show"], words, r["source"],
+                                                         r["standing"]))
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file_read = {{n_get_premises_licence_file}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_complaint_review}}
+print(render_reply(file_read, body, saved), end="")
