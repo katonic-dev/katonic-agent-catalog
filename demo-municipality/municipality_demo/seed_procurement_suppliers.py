@@ -35,15 +35,39 @@ DUE_DILIGENCE_RULES = [
 ]
 
 
+# The name and the number each supplier is registered under at the Meridia Companies Register, as the procurement system
+# records them. A former name is not recorded here: a supplier gives it in its own declaration.
+REGISTRATIONS = {
+    "BUS-2108": ("Northgate Civil Works Ltd", "MC-310874"), "BUS-2154": ("Coldharbour Paving Ltd", "MC-402266"),
+    "BUS-2155": ("Brightwater Highways Ltd", "MC-377015"), "BUS-2156": ("Ashcombe Roadworks Ltd", "MC-447120"),
+    "BUS-2157": ("Pellmoor Contracting Ltd", "MC-421937"), "BUS-2158": ("Wetherby Drainage Services Ltd", "MC-395548"),
+    "BUS-2159": ("Calvara Coatings A/S, Port Ilvane branch", "MC-507712"), "BUS-2160": ("Tidy Quay Cleaning Ltd", "MC-463380"),
+    "BUS-2161": ("Saltwind Facilities Ltd", "MC-412094"), "BUS-2162": ("Kestrel Building Services Ltd", "MC-436651"),
+    "BUS-2163": ("Rivermouth Painters Ltd", "MC-429803"), "BUS-2164": ("Lumen Kiosk Systems Ltd", "MC-488216"),
+    "BUS-2165": ("Shelfwise Library Supplies Ltd", "MC-529871"), "BUS-2166": ("Northlight Self-Service Ltd", "MC-541102"),
+    "BUS-2170": ("Quayside Scaffolds Ltd", "MC-502233"),
+}
+
+# The day an award is planned on each tender in evaluation, in days after the authority date.
+AWARD_PLANNED_IN_DAYS = {"TND-9101": 21, "TND-9102": 28, "TND-9103": 35, "TND-9104": 21, "TND-9105": 30}
+
+
 def debarment_records(today: date) -> list[dict]:
-    def deb(did, supplier, start, end, reason):
+    def deb(did, supplier, start, end, reason, name, number):
         return {"id": did, "supplier_id": supplier, "start_date": d_ago(today, start), "end_date": d_ago(today, end),
-                "reason_recorded": reason}
+                "reason_recorded": reason, "name_listed": name, "registered_number_listed": number}
 
     return [
-        deb("DEB-91", "BUS-2108", 1370, 640, "sub-contractors left unpaid on a city contract, 2022"),
-        deb("DEB-93", "BUS-2156", 150, -214, "a false statement in a tender declaration"),
-        deb("DEB-95", "BUS-2170", 90, -275, "unsafe scaffolding left standing on a city site"),
+        deb("DEB-91", "BUS-2108", 1370, 640, "sub-contractors left unpaid on a city contract, 2022",
+            "Northgate Civil Works Ltd", "MC-310874"),
+        deb("DEB-93", "BUS-2156", 150, -214, "a false statement in a tender declaration", "Ashcombe Roadworks Ltd",
+            "MC-447120"),
+        deb("DEB-95", "BUS-2170", 90, -275, "unsafe scaffolding left standing on a city site", "Quayside Scaffolds Ltd",
+            "MC-502233"),
+        # Listed under names the registry holds no business by: the list does not link them to a supplier.
+        deb("DEB-97", None, 400, -330, "trenches left open and unguarded on a city site", "Pellmoor Groundworks Ltd", None),
+        deb("DEB-98", None, 120, -245, "goods supplied that did not meet the contract's safety standard",
+            "Shelfwise Library Systems Ltd", "MC-618305"),
     ]
 
 
@@ -76,7 +100,7 @@ def compliance_records(today: date) -> list[dict]:
                 "issuer": "the tax office of Calvara", "issued_on": d_ago(today, 31), "expires_on": None, "cover_usd": None,
                 "says": "The branch's parent company is resident in Calvara for tax and has filed its returns."})
     insurance("BUS-2159", 3000000.0, -120)
-    for supplier, t, i in (("BUS-2160", -140, -100), ("BUS-2161", -90, -220), ("BUS-2162", -175, -130),
+    for supplier, t, i in (("BUS-2160", -140, -100), ("BUS-2161", -90, -220), ("BUS-2162", -27, -130),
                            ("BUS-2163", -80, -150), ("BUS-2164", -200, -96), ("BUS-2165", -110, -240),
                            ("BUS-2166", -130, -70)):
         tax(supplier, t)
@@ -124,6 +148,12 @@ def contract_records(today: date) -> list[dict]:
         con("CON-9321", "Repainting of the market hall 2025", "BUS-2163", 64000.0, 440, 330, [
             (1, "scaffold and preparation", 400, 400), (2, "painting", 360, 361), (3, "close-out", 330, 330)],
             tender="TND-9111"),
+        con("CON-9323", "Library catalogue screens 2025", "BUS-2164", 58000.0, 360, 250, [
+            (1, "delivery of the screens", 330, 330), (2, "installation", 290, None), (3, "acceptance", 260, None)],
+            status="terminated",
+            termination={"terminated_on": d_ago(today, 250), "for_supplier_default": True,
+                         "reason_recorded": "terminated for the supplier's default: the screens delivered failed the "
+                                            "acceptance tests twice"}),
     ]
 
 
@@ -133,6 +163,11 @@ def build_suppliers(today: date) -> dict:
         "pr_compliance_documents": {r["id"]: r for r in compliance_records(today)},
         "pr_contracts": {r["id"]: r for r in contract_records(today)},
         "pr_due_diligence_rules": {rid: {"id": rid, "title": title, "rule": text} for rid, title, text in DUE_DILIGENCE_RULES},
+        # Lists, not keyed by id: the supplier and the tender are records of their own sets.
+        "pr_supplier_registrations": [{"supplier_id": bid, "registered_name": name, "registered_number": number}
+                                      for bid, (name, number) in REGISTRATIONS.items()],
+        "pr_award_plans": [{"tender_id": tid, "award_planned_on": d_ago(today, -n)}
+                           for tid, n in AWARD_PLANNED_IN_DAYS.items()],
         "pr_due_diligence_checks": {},
     }
 
