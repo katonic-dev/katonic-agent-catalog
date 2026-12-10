@@ -127,7 +127,7 @@ def _new_report(store, n: int) -> tuple[str, str]:
     reports = store.data.setdefault("lc_violation_reports", {})
     vid = store.next_free("violation_report", 5651, reports, lambda k: f"ENF-{k}")
     reports[vid] = _report(today, vid, premises=premises, business=business, reported=0, by=by, kind=kind, seen=seen)
-    store.data.setdefault("lc_violation_texts", {})[vid] = seed_licensing_enforcement_file.arrival_text(today, vid, n)
+    store.data.setdefault("lc_enforcement_words", {}).setdefault("reports", {})[vid] = seed_licensing_enforcement_file.arrival_text(today, vid, n)
     return vid, (f"A violation was reported: {vid}, {kind} at {premises}, reported on "
                  f"{long_date(reports[vid]['reported_on'])}. Prepare its case file.")
 

@@ -160,7 +160,7 @@ def other_held(data: dict, ident: str) -> bool:
 def as_written(data: dict, report: dict) -> dict:
     """A violation report as received: its premises, the heading it was filed under, who made it as they wrote it, and
     its parts with their words. No business id, no kind and no step."""
-    words_of = data.get("lc_violation_texts", {}).get(report["id"]) or {
+    words_of = data.get("lc_enforcement_words", {}).get("reports", {}).get(report["id"]) or {
         "channel": "an officer's report", "reporter_as_written": "-", "heading": report["id"],
         "parts": [{"part": "heading", "text": report["id"]}, {"part": "text", "text": report.get("what_was_seen")}]}
     n = len(words_of["parts"])
@@ -187,7 +187,7 @@ def letter_as_sent(data: dict, ident: str) -> dict | None:
 
 
 def section_as_written(data: dict, ident: str) -> dict | None:
-    s = data.get("lc_enforcement_policy_text", {}).get(ident)
+    s = data.get("lc_enforcement_words", {}).get("policy", {}).get(ident)
     if s is None:
         return None
     return {"id": ident, "kind_of_record": "policy section", "title": s["title"], "paragraphs": list(s["paragraphs"])}
@@ -208,6 +208,12 @@ def letters_of(data: dict, report_id: str) -> list[str]:
     """The ids of the letters and notes of a report's steps, in the order of the steps."""
     found = [(x["step"], i) for i, x in data.get("lc_enforcement_letters", {}).items() if x["report_id"] == report_id]
     return [i for _, i in sorted(found)]
+
+
+# The operations register() adds to the licensing system.
+OPERATIONS = {"get_violation_report_as_received", "get_violation_report_part", "search_violation_reports",
+              "get_enforcement_premises", "get_enforcement_steps", "get_enforcement_policy_text", "read_enforcement_texts",
+              "work_out_enforcement_figures"}
 
 
 def register(app, ctx: Ctx) -> None:
@@ -327,7 +333,7 @@ def register(app, ctx: Ctx) -> None:
          "money owed, EP-6 the kinds it covers, and EP-7 to EP-9 one kind each. A quote is taken from a title or one "
          "paragraph. It judges no case.")
     def get_enforcement_policy_text():
-        items = [section_as_written(d(), i) for i in d().get("lc_enforcement_policy_text", {})]
+        items = [section_as_written(d(), i) for i in d().get("lc_enforcement_words", {}).get("policy", {})]
         return listing(items, sentence=f"The enforcement policy has {len(items)} sections.")
 
     @reg(app, "post", "/enforcement-texts", "read_enforcement_texts",
@@ -365,7 +371,7 @@ def register(app, ctx: Ctx) -> None:
         data, t = d(), today()
         r = report_or_404(report_id)
         reports = data.get("lc_violation_reports", {})
-        policy = data.get("lc_enforcement_policy_text", {})
+        policy = data.get("lc_enforcement_words", {}).get("policy", {})
         not_held: list[str] = []
         start = same_date_months_before(r["reported_on"], 24)
         earlier = []
