@@ -48,10 +48,10 @@ CANNOT = {"can_be_prepared_as_asked": "no", "next_step": "refer_to_the_servicing
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_servicing_system_has_28_operations_and_every_save_is_a_draft(client):
+def test_the_servicing_system_has_30_operations_and_every_save_is_a_draft(client):
     doc = client.get("/servicing/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 28
+    assert len(ops) == 30
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_broker_call_back_request", "save_certificate_draft", "save_change_draft", "save_endorsement_draft",
                      "save_prepared_draft"]
@@ -70,13 +70,13 @@ def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
     counts = {name: len(data[name]) for name in prefixes}
-    assert counts == {"sv_rules": 8, "sv_policies": 10, "sv_change_requests": 8, "sv_certificate_requests": 12, "sv_brokers": 3,
+    assert counts == {"sv_rules": 8, "sv_policies": 10, "sv_change_requests": 13, "sv_certificate_requests": 12, "sv_brokers": 3,
                       "sv_claims": 4, "sv_broker_queries": 8, "sv_endorsement_templates": 5}
     keyed = [name for name in SV_SETS if name != "sv_policy_terms"]
     mine = {key for name in keyed for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
     assert not mine & others
-    assert len(data["policies"]) == 30 and not set(data["sv_policies"]) & set(data["policies"])
+    assert len(data["policies"]) == 35 and not set(data["sv_policies"]) & set(data["policies"])
 
 
 def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_real_thing():
@@ -84,7 +84,7 @@ def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_
     texts = [c["text"] for c in data["sv_change_requests"].values()] + [c["text"] for c in data["sv_certificate_requests"].values()]
     texts += [q["text"] for q in data["sv_broker_queries"].values()]
     texts += [n["text"] for c in data["sv_claims"].values() for n in c["internal_notes"]]
-    assert len(texts) == 8 + 12 + 8 + 4
+    assert len(texts) == 13 + 12 + 8 + 4
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -111,9 +111,9 @@ def test_the_servicing_rules_are_eight_numbered_rules_with_their_limits(client):
 def test_the_list_of_change_requests_is_whole_and_holds_no_drafts(client):
     post(client, "/change-requests/CHG-7301/draft", READY)
     items = get(client, "/change-requests")["items"]
-    assert [c["change_request_id"] for c in items] == [f"CHG-73{n:02d}" for n in range(1, 9)]
+    assert [c["change_request_id"] for c in items] == [f"CHG-73{n:02d}" for n in range(1, 14)]
     assert all("change_drafts" not in c and "endorsement_drafts" not in c and c["text"] and c["requested_by"]["name"] for c in items)
-    assert [c["change_request_id"] for c in get(client, "/change-requests?change_type=cancellation")["items"]] == ["CHG-7305", "CHG-7306"]
+    assert [c["change_request_id"] for c in get(client, "/change-requests?change_type=cancellation")["items"]] == ["CHG-7305", "CHG-7306", "CHG-7311"]
 
 
 def test_chg_7301_an_address_change_in_the_same_rating_area_is_clean(client):
@@ -656,7 +656,7 @@ def test_putting_the_servicing_system_back_leaves_the_claims_system_alone_and_th
 
 def test_the_counts_name_the_open_items_of_the_servicing_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["change_requests_received"], counts["certificate_requests_received"], counts["broker_call_back_requests_saved"]) == (8, 12, 0)
+    assert (counts["change_requests_received"], counts["certificate_requests_received"], counts["broker_call_back_requests_saved"]) == (13, 12, 0)
 
 
 def test_every_id_in_the_servicing_section_of_the_scenarios_is_in_the_data():

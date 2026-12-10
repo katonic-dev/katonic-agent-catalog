@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 363 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 370 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -67,7 +67,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Settlement Calculation](../insurance/agents/settlement-calculation/README.md) | Claims assessment | Reads the invoice and estimate lines of a claim against the documents behind them, the policy with its endorsements and the wording, and says for each line which cover, limit or exclusion applies, or that the adjuster must settle it first, quoting the words it rests on. | Workflow, API |
 | [Claim Pack Completeness](../insurance/agents/claim-pack-completeness/README.md) | Claims intake | Compares a claim's documents with the checklist for its claim type and lists what is missing, what cannot be read and what does not show what it must. | Workflow, event-triggered |
 | [Claim Summary](../insurance/agents/claim-summary/README.md) | Claims intake | Writes the summary an adjuster reads first: the loss, the policy and whether it was in force, the documents, the amounts, the people, recovery and the open points, each in its own words with the words of the file it rests on. | Workflow, API |
-| [Claims Processing](../insurance/agents/claims-processing/README.md) | Claims intake | Sorts a new claim by the sorting rules of the insurer's claims handling guide so that it reaches the right team, with the rule and the reason. | Workflow, event-triggered |
+| [Claims Processing](../insurance/agents/claims-processing/README.md) | Claims intake | Sorts a new claim by the sorting rules of the insurer's claims handling guide so that it reaches the right team. | Workflow, event-triggered |
 | [First Notice of Loss Intake](../insurance/agents/first-notice-of-loss-intake/README.md) | Claims intake | Takes a new loss report as the reporter wrote it, finds the policy, and prepares the claim file. | Workflow, event-triggered |
 | [Claims Leakage Review](../insurance/agents/claims-leakage-review/README.md) | Claims quality | Reviews a closed claim against the insurer's numbered handling standards. | Workflow, scheduled |
 | [Complaint Handling](../insurance/agents/complaint-handling/README.md) | Compliance and conduct | Reads a new complaint in the customer's own words and tests what it says against the records: the claims on the policy, the letters sent to the customer, the earlier complaints and the complaints procedure. | Workflow, event-triggered |
@@ -82,7 +82,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Broker Query](../insurance/agents/broker-query/README.md) | Policy servicing and distribution | Answers a broker's question on a policy or a claim of the broker's own clients, with the source of each fact. | Conversational, acting |
 | [Certificate and Endorsement Preparation](../insurance/agents/certificate-and-endorsement-preparation/README.md) | Policy servicing and distribution | Prepares the certificate of insurance from a certificate request, or the endorsement wording from a change request, from the insurer's own templates and the policy as it stands on the date asked. | Workflow, event-triggered |
 | [Member Policy Q&A](../insurance/agents/member-policy-qa/README.md) | Policy servicing and distribution | Answers a member's question about their own cover from the table of benefits of their own scheme, in one of four states: covered, covered with conditions, not covered, needs a person. | Conversational, answering |
-| [Policy Servicing](../insurance/agents/policy-servicing/README.md) | Policy servicing and distribution | For servicing staff. Prepares a mid-term change from a change request: what is asked, which numbered servicing rule it touches, the premium adjustment as the system worked it out, and any gap in cover. | Conversational, acting |
+| [Policy Servicing](../insurance/agents/policy-servicing/README.md) | Policy servicing and distribution | For servicing staff. Reads a mid-term change request in the requester's words, finds each change asked and anything missing, and prepares the change. | Conversational, acting |
 | [Pricing Analyst](../insurance/agents/pricing-analyst/README.md) | Product and pricing | Answers a pricing question on a segment with the pricing system's own calculation. | Conversational, answering |
 | [Product Change Analyst](../insurance/agents/product-change-analyst/README.md) | Product and pricing | Takes a proposed product change, by its id or described in words, and says what the product catalogue shows about it. | Conversational, answering |
 | [Risk Profiling](../insurance/agents/risk-profiling/README.md) | Product and pricing | Answers a question on portfolio exposure by running one structured query on the exposure warehouse, and shows the query as run, in the system's own words, with the rows and the total. | Conversational, answering |

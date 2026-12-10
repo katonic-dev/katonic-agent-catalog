@@ -1,0 +1,32 @@
+Simulated audit file. The insurer, the people and every date here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Audit file: AF-7213, claims file, of audit sample AUD-7210
+Customer: Tamsin Quarrendon
+Product: private motor
+
+Record:
+- claim is for: Damage to the car while a friend was driving it.
+- reported on: 2 Oct 2026
+- acknowledged on: 7 Oct 2026
+- pack complete on: 7 Oct 2026
+- decision on: 28 Oct 2026
+- decision: declined
+Note on the file: none
+Conduct rules for this kind of file: CND-1, CND-2, CND-3
+
+Document AF-7213-D1, Acknowledgement of the claim, dated 7 Oct 2026
+THORNMERE MUTUAL INSURANCE
+7 Oct 2026
+Dear Ms Quarrendon,
+Thank you for telling us on 2 Oct 2026 about your claim: damage to the car while a friend was driving it. We have opened the claim, and a claims handler will contact you about what happens next.
+Claims Department
+
+Document AF-7213-D2, Decision on the claim, dated 28 Oct 2026
+THORNMERE MUTUAL INSURANCE
+28 Oct 2026
+Dear Ms Quarrendon,
+Your claim for damage to your car.
+We are sorry to tell you that we cannot pay this claim. At the time of the accident your car was driven by a person who did not hold a valid driving licence. Clause 2.1 of your policy wording (TMI-MOT-01) says that we do not pay for loss or damage while the insured vehicle is driven by a person who does not hold a valid driving licence.
+If you think this decision is wrong, you can ask us to look at it again. Write to our Complaints Team at Thornmere House, 1 Assurance Row, Port Ilvane, Meridia.
+Claims Department

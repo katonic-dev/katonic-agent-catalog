@@ -1,7 +1,7 @@
 # Compliance Audit, Code step 1: the one audit sample to check. The same text as find_sample_id in step.py.
-# The name of the other step is a placeholder: put the id of your own step in its place.
 import json
 import re
+from datetime import date
 
 SAMPLE_ID = r"\bAUD-\d{4}\b"
 FILE_ID = r"\bAF-\d{4}\b"
@@ -23,7 +23,7 @@ def find_sample_id(message, samples):
         raise SystemExit("The list of audit samples was not read. %s" % NOTHING)
     files = sorted(set(re.findall(FILE_ID, message or "")))
     if files:
-        raise SystemExit("The message names the file %s. This form checks a whole audit sample and saves one record for it. %s"
+        raise SystemExit("The message names the file %s. This workflow checks a whole audit sample and saves one record for it. %s"
                          % (", ".join(files), NOTHING))
     named = sorted(set(re.findall(SAMPLE_ID, message or "")))
     if len(named) > 1:
