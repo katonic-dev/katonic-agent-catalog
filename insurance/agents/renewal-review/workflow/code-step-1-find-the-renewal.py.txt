@@ -1,5 +1,6 @@
 # Renewal Review, Code step 1: the one renewal id in the message. The same text as find_renewal_id in step.py.
 import re
+from datetime import date
 
 RENEWAL_ID = r"\bRNW-\d{4}\b"
 NOTHING = "Nothing was saved."
