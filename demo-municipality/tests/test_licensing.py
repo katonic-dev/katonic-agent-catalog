@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from municipality_demo.seed import build_all
+from municipality_demo.systems.licensing_enforcement_file import OPERATIONS as ENFORCEMENT_FILE_OPS
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -28,11 +29,11 @@ ALL_OPS = {
     "get_inspection_due_list", "list_inspection_due_lists", "save_inspection_due_list",
     "get_premises_complaints", "list_complaint_reviews", "save_complaint_review",
     "get_licence_application_file", "get_application_document", "get_business_record", "list_money_owed_records",
-    "list_person_licences", "list_premises_inspections", "work_out_licence_figures"}
+    "list_person_licences", "list_premises_inspections", "work_out_licence_figures"} | ENFORCEMENT_FILE_OPS
 DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save_inspection_follow_up", "save_renewal_list",
           "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures",
           "save_inspection_due_list", "save_complaint_review"}
-SUMS = {"work_out_licence_figures"}  # a POST that works out figures from a body and saves nothing
+SUMS = {"work_out_licence_figures", "read_enforcement_texts", "work_out_enforcement_figures"}  # POSTs that read or work out and save nothing
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 

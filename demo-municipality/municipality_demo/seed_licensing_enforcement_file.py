@@ -240,8 +240,9 @@ def policy_sections() -> dict:
 
 
 def build_file(today: date) -> dict:
-    return {"lc_violation_texts": report_texts(today), "lc_enforcement_letters": letters(today),
-            "lc_enforcement_policy_text": policy_sections()}
+    # The words are kept one level down, by kind, so that a report's words and the report share no id at the top.
+    return {"lc_enforcement_letters": letters(today),
+            "lc_enforcement_words": {"reports": report_texts(today), "policy": policy_sections()}}
 
 
 # ------------------------------------------------------------------ arrivals
