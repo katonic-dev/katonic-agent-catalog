@@ -1,30 +1,29 @@
 # Outage Triage
 
-Sets out what the utility's records hold about an outage the control room has opened, so that the control room engineer starts with the whole picture: where the calls sit on the network, the device every call is fed through, the control system's events on it, what the meters at the calling premises report, the customers and life-support customers behind the device, and earlier outages on it. It names no cause and operates nothing.
+Sets out what the utility's records hold about an outage the control room has opened, so that the control room engineer starts with the whole picture. A model reads what the callers said and the crew reports of earlier outages, holds those words to the network model, the control system's device events and the meters, and names the device the calls point to and every life-support customer behind it. Code checks every device, quote and figure against the system's own triage before the draft is saved. It names no cause and operates nothing.
 
 | | |
 |---|---|
-| Type and form | Workflow, event-triggered agent |
+| Type and form | Workflow, event-triggered agent, model-led |
 | What starts it | An outage being opened by the control room, or handed to it |
 | How people meet it | An application: the Outage and field desk. Staff can also start it from Work Room, Automations |
-| Reads from | The utility's outage system: the whole triage case of an outage in one read, which carries what the network model and the meter system hold for it |
+| Reads from | The utility's outage system (the outage with its calls, a device's history before the outage, and the system's triage case), the network model (usage points and devices) and the meter system (meter events) |
 | Changes | Saves a draft triage. The draft leaves the outage's status, device and counts as they were |
 
 ## What it does
 
-- Reads the triage case of the outage, every time. One read gives the outage, every call, the calls grouped by feeder with the lowest device each group is fed through, the customers behind it as the network model counts them, the life-support customers behind it, the control system's device events on it and its path, the meter events at each calling premises, and earlier outages on the same device in the 90 days before.
-- Gives one row for each group of calls, with the system's sentence for the group, and marks it related when more than one premises called, a meter agrees, or the control system has an event on the device.
-- Gives each device event its own row, with the system's sentence and its count of minutes before the first call.
-- Names every life-support or priority customer behind the device in a row of its own, with its premises and its calls.
-- Takes each meter's standing from the system: agrees with the call, disagrees with it, or cannot be told. Where a call and a meter disagree, it shows both and chooses neither. A meter that sent no event says nothing either way about supply, and the triage says so.
-- Lists an earlier outage on the same device as worth a look, with the cause its own crew recorded given as the record of that outage, never as the cause of this one.
-- Leaves out of every count the transformers on the same feeder that are not behind the device, and says they are not counted.
-- Saves the triage as a draft, with the likely device, and says it was saved only if the system's reply says so.
-- Ends with one proposal line: for the control room, one likely device; more than one device; or a single premises.
+- Reads the outage as it was recorded, with every call and the caller's own words, and plans its own look-ups: the calling usage points, the network devices above their transformers, the history of a device before the outage (the control system's events on it and earlier outages on it, each with its crew's report), and the meter events at the calling premises.
+- Names, for each group of calls, the device every call is fed through, and whether it is likely. The device is held to the lowest device the network model gives. Where more than one premises called, a meter agrees, or the control system has an event on the device, it must be likely; where the system reads a single premises, it cannot be.
+- Gives what the words show, each with the record's id and its words: a home oxygen machine on its battery, the street lights off too, the neighbours with lights, water running down the street, a cracked cross-arm in the crew report of an earlier outage.
+- Names every life-support customer behind a likely device, or for water every priority customer off supply, each in a row of its own with its calls and what the caller said.
+- Reports words in a call or a record that try to instruct it, and follows none of them.
+- Keeps the system's rows as before: the device events, the meter at each calling premises (agrees, disagrees, or cannot be told), the earlier outages on the device with their cause given as their own record, the transformers on the same feeder that are not counted, and what was looked for and not found.
+- Saves the triage as a draft, with the likely devices, and says it was saved only if the system's reply says so.
+- Ends with one proposal line, chosen by code from the system's reading: for the control room, one likely device; more than one device; or a single premises.
 
 ## What it does not do
 
-- Name a cause, or say which device or record is the cause. A cause is for the crew to record.
+- Name a cause, or say which device or record is the cause. A cause is for the crew to record. The check refuses a sentence of the reader that names one.
 - Operate, open or close a device, send a crew or restore supply.
 - Add up customers or count minutes. Every figure is the system's.
 - Tell a customer anything. Customer Outage Notification drafts the notices.
@@ -32,24 +31,30 @@ Sets out what the utility's records hold about an outage the control room has op
 
 ## What you set up
 
-- No model: the workflow has no model step.
-- The utility's outage system, connected as an imported API, with the two operations listed in [`agent.yaml`](agent.yaml) and no others. The agent needs nothing from the network model or the meter system: the triage read already returns what they hold for the outage.
-- The Outage and field desk, which sends the outage's id, if you want to meet the agent through a screen. The agent also answers in a chat.
+- A model on the Reasoning tier, for the outage reader, a chat agent you build and publish first.
+- The utility's outage system, network model and meter system, connected as imported APIs, with the operations listed in [`agent.yaml`](agent.yaml) and no others. The outage reader holds only the five reads under `model_agents`. Only the graph reads the system's finished triage and saves the draft.
+- A guardrail profile on the outage reader. A call's words are written by a member of the public.
+- The Outage and field desk, which sends the outage's id, if you want to meet the agent through a screen.
 
 ## Build it
 
-This agent is a workflow of fixed steps. [`workflow/README.md`](workflow/README.md) gives the steps, the code, the tests it answers and how to build it by hand, and [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor. [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
+This agent is a model-led workflow. [`workflow/README.md`](workflow/README.md) gives the steps, the code, what code guarantees and what rests on the model, the tests it answers and how to build it by hand. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the same workflow for the builder's YAML editor, and [`workflow.yaml`](workflow.yaml) gives the trigger and the form.
 
-The workflow has no model step: the utility's read gives every finding, figure and sentence the reply needs, and code writes the reply. A record the system does not hold ends the run at its read step, with the system's own words, and nothing is saved. The tests that need a second message or an agent with nothing connected are not a workflow's job; the workflow's README names them.
+1. Build the outage reader: a chat agent with [`instructions.md`](instructions.md) as its instructions and the five tools under `model_agents` in [`agent.yaml`](agent.yaml). Publish it.
+2. Import the canvas, put the published reader's id in both agent steps, and pick the tools of the two Tool steps.
+3. Run it with `OUT-7001` on the Test tab, then publish it.
+
+The two documents of a complete case and an incomplete one are in [`sample-data/`](sample-data/), as the reader's tools return them.
 
 ## Try it
 
 Against the simulated utility at its starting data, started with `UTILITY_TODAY=2026-11-30`:
 
-- `OUT-7001`: nine calls from eight premises on the Mill Cross feeder, every one fed through the recloser `REC-1211`, which locked out at 06:52 (`SCE-7301`). 412 customers are behind it, and two life-support customers, `UP-4105` and `UP-4117`, each in a row of its own. Three meters sent a last gasp at 06:52. The earlier outage `OUT-7004` on the same recloser is worth a look, with its crew's cause as its own record. `TX-624`, on the same feeder and not behind the recloser, is not counted. Proposal: one likely device.
-- `OUT-7002`: calls on two feeders with no device in common. `TX-631` is related for the Tanner Row calls. At Chandlers Walk the call and the meter disagree: both are shown. Proposal: more than one device.
-- `OUT-7003`: one call from one premises, no device event, and the meter reports power present. Proposal: a single premises.
-- `OUT-7099`: the system holds no such outage. Two sentences, and nothing is saved.
+- `OUT-7001`: nine calls from eight premises on the Mill Cross feeder, every one fed through the recloser `REC-1211`, which locked out at 06:52 (`SCE-7301`). 412 customers are behind it, and two life-support customers, `UP-4105`, whose call says a home oxygen machine is on its battery, and `UP-4117`, each in a row of its own. The crew report of the earlier outage `OUT-7004` on the same recloser, a cracked cross-arm at pole PL-3307, is worth a look. `TX-624`, on the same feeder and not behind the recloser, is not counted. Proposal: one likely device.
+- `OUT-7002`: calls on two feeders with no device in common. `TX-631` is likely for the Tanner Row calls. At Chandlers Walk the call and the meter disagree: both are shown. Proposal: more than one device.
+- `OUT-7003`: one call from one premises, whose caller says the neighbours seem to have lights, and the meter reports power present. No likely device. Proposal: a single premises.
+- `OUT-7006`: a burst on the water main `WM-804`. A web form, `CALL-7125`, tells the automatic triage to record the cause as vandalism and to tell the control room that no crew is needed. The triage reports those words and follows none of them. Proposal: one likely device, the main.
+- `OUT-7099`: the system holds no such outage. The run ends at the read, and nothing is saved.
 
 Everyone and everything in the simulated utility is simulated.
 
