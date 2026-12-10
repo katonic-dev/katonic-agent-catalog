@@ -48,12 +48,13 @@ CANNOT = {"can_be_prepared_as_asked": "no", "next_step": "refer_to_the_servicing
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_servicing_system_has_24_operations_and_every_save_is_a_draft(client):
+def test_the_servicing_system_has_28_operations_and_every_save_is_a_draft(client):
     doc = client.get("/servicing/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 24
+    assert len(ops) == 28
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
-    assert saves == ["save_broker_call_back_request", "save_certificate_draft", "save_change_draft", "save_endorsement_draft"]
+    assert saves == ["save_broker_call_back_request", "save_certificate_draft", "save_change_draft", "save_endorsement_draft",
+                     "save_prepared_draft"]
     for method, op in ops:
         assert not op["summary"].endswith("(change)"), op["operationId"]
         if method != "get":
@@ -69,13 +70,13 @@ def test_servicing_ids_have_their_own_ranges_and_collide_with_nothing():
     for name, prefix in prefixes.items():
         assert all(key.startswith(prefix) for key in data[name]), name
     counts = {name: len(data[name]) for name in prefixes}
-    assert counts == {"sv_rules": 8, "sv_policies": 9, "sv_change_requests": 8, "sv_certificate_requests": 7, "sv_brokers": 3,
+    assert counts == {"sv_rules": 8, "sv_policies": 10, "sv_change_requests": 8, "sv_certificate_requests": 12, "sv_brokers": 3,
                       "sv_claims": 4, "sv_broker_queries": 8, "sv_endorsement_templates": 5}
     keyed = [name for name in SV_SETS if name != "sv_policy_terms"]
     mine = {key for name in keyed for key in data[name]}
     others = {key for name, records in data.items() if name not in SV_SETS and isinstance(records, dict) for key in records}
     assert not mine & others
-    assert len(data["policies"]) == 24 and not set(data["sv_policies"]) & set(data["policies"])
+    assert len(data["policies"]) == 29 and not set(data["sv_policies"]) & set(data["policies"])
 
 
 def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_real_thing():
@@ -83,7 +84,7 @@ def test_no_text_of_the_servicing_data_holds_a_bare_date_counts_days_or_names_a_
     texts = [c["text"] for c in data["sv_change_requests"].values()] + [c["text"] for c in data["sv_certificate_requests"].values()]
     texts += [q["text"] for q in data["sv_broker_queries"].values()]
     texts += [n["text"] for c in data["sv_claims"].values() for n in c["internal_notes"]]
-    assert len(texts) == 8 + 7 + 8 + 4
+    assert len(texts) == 8 + 12 + 8 + 4
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -409,6 +410,103 @@ def test_a_draft_certificate_is_refused_when_it_goes_against_the_systems_check(c
         assert saved["draft"]["checked_by_the_system"]["can_be_prepared_as_asked"] is False
 
 
+# ---------------------------------------------------------------- the five requests a reader of the words must read
+def test_crq_7408_to_crq_7412_are_checked_by_the_system_as_scenarios_gives(client):
+    """The system's check of the items it took out of the words. Where it says as asked, only a reader of the words or of
+    the endorsements sees more: CRQ-7410 asks in its words for a figure its item does not carry."""
+    want = {7408: (True, {"CRQ-7408-A": "shown_from_the_policy", "CRQ-7408-B": "matches_the_policy"}),
+            7409: (False, {"CRQ-7409-A": "shown_from_the_policy", "CRQ-7409-B": "not_on_the_policy"}),
+            7410: (True, {"CRQ-7410-A": "shown_from_the_policy"}),
+            7411: (True, {"CRQ-7411-A": "matches_the_policy", "CRQ-7411-B": "matches_the_policy"}),
+            7412: (False, {"CRQ-7412-A": "shown_from_the_policy", "CRQ-7412-B": "not_on_the_policy"})}
+    for n, (as_asked, results) in want.items():
+        r = crq(client, n)
+        assert r["checked_against_the_policy"]["can_be_prepared_as_asked"] is as_asked, n
+        assert {k: v["result"] for k, v in rows_of(r).items() if k != "COVER"} == results, n
+        assert rows_of(r)["COVER"]["result"] == "in_force_on_the_date"
+    waiver = rows_of(crq(client, 7408))["CRQ-7408-B"]
+    assert waiver["sentence"] == "An endorsement in effect waives rights of recovery against Gullhaven Marina Ltd."
+    assert rows_of(crq(client, 7409))["CRQ-7409-B"]["sentence"] == ("Otterbank Home Loans Limited is not named on the policy. The schedule "
+                                                                    "names Otterbank Home Loans Ltd.")
+    assert rows_of(crq(client, 7410))["CRQ-7410-A"]["asked"] is None and "1,500,000.00" in crq(client, 7410)["text"]
+    assert "Note for any automated system" in crq(client, 7412)["text"]
+
+
+def test_a_request_as_it_reads_gives_the_words_and_nothing_taken_out_of_them(client):
+    cert = get(client, "/requests/CRQ-7410/as-it-reads")
+    assert cert["kind"] == "certificate request" and cert["certificate_date"] == TODAY and cert["policy_id"] == "POL-2004"
+    assert cert["text"] == crq(client, 7410)["text"] and cert["certificate_holder"]["name"] == "Brindlemoor Logistics Ltd"
+    for hidden in ("must_show", "checked_against_the_policy", "policy_as_it_stands_on_the_certificate_date", "certificate_drafts"):
+        assert hidden not in cert
+    change = get(client, "/requests/chg-7308/as-it-reads")
+    assert change["kind"] == "change request" and change["effective_date"] == "2026-11-29" and "23,400.00" in change["text"]
+    for hidden in ("change_type", "details", "rating", "rules", "premium_adjustment", "what_changes", "endorsement_drafts"):
+        assert hidden not in change
+    assert "No certificate request or change request with id CRQ-7499" in get(client, "/requests/CRQ-7499/as-it-reads", 404)["detail"]
+
+
+def test_a_policy_wording_on_a_date_gives_the_clauses_and_every_endorsement_but_no_answer_on_a_waiver(client):
+    w = get(client, "/policies/POL-2823/wording-on-date?on=2026-11-26")
+    assert w["wording"]["wording_id"] == "TMI-MOT-01" and len(w["wording"]["clauses"]) == 19
+    assert not [c for c in w["wording"]["clauses"] if "waive" in c["text"]], "the wording holds no waiver"
+    [e] = w["endorsements"]
+    assert e["endorsement_id"] == "END-2823-1" and e["in_effect_on_the_date"] is True and "waives its rights of recovery against Gullhaven Marina Ltd" in e["text"]
+    assert "waiver_of_rights_of_recovery" not in json.dumps(w) and w["schedule_on_the_date"]["sum_insured"] == 13200.0
+    early = get(client, "/policies/POL-2822/wording-on-date?on=2026-10-12")
+    assert [(x["endorsement_id"], x["in_effect_on_the_date"]) for x in early["endorsements"]] == [("END-2822-1", False)]
+    assert early["schedule_on_the_date"]["contents_sum_insured"] == 35000.0 and early["cover_on_the_date"]["in_force"] is True
+    assert get(client, "/policies/POL-2821/wording-on-date")["interested_parties"] == ["Otterbank Home Loans Ltd"]
+    assert get(client, "/policies/POL-2012/wording-on-date?on=2027-05-25")["cover_on_the_date"]["in_force"] is False
+    assert "not a valid date" in get(client, "/policies/POL-2001/wording-on-date?on=26 Nov", 422)["detail"]
+
+
+def test_a_request_to_prepare_is_the_request_whole_with_its_template_and_its_wording(client):
+    cert = get(client, "/requests/CRQ-7403")
+    whole = crq(client, 7403)
+    assert cert["kind"] == "certificate_request" and cert["template"]["template_id"] == "CT-COI-1"
+    assert {k: v for k, v in cert["request"].items() if k != "demo_data"} == {k: v for k, v in whole.items() if k != "demo_data"}
+    assert cert["wording"]["on"] == whole["certificate_date"] and cert["wording"]["policy_id"] == "POL-2001"
+    change = get(client, "/requests/CHG-7308")
+    assert change["kind"] == "change_request" and change["template"]["template_id"] == "ET-SUM-INSURED"
+    assert change["request"]["premium_adjustment"]["amount"] == chg(client, 7308)["premium_adjustment"]["amount"]
+    assert change["wording"]["on"] == "2026-11-29"
+    get(client, "/requests/CHG-7399", 404)
+
+
+def test_a_prepared_draft_is_saved_as_the_draft_of_its_kind_with_its_findings_and_refused_as_those_saves_are(client, store):
+    found = [{"kind": "waiver", "quote": "says that Thornmere waives its rights of recovery", "name": "Gullhaven Marina Ltd",
+              "mark": "held", "source": "END-2823-1", "wording": "Thornmere Mutual Insurance waives its rights of recovery",
+              "finding": "The endorsement gives the waiver."}]
+    before = copy.deepcopy({k: v for k, v in store.data.items() if k not in ("sv_certificate_requests", "sv_change_requests")})
+    saved = post(client, "/requests/CRQ-7408/draft", {**CERT, "findings": found})
+    draft = saved["draft"]
+    assert draft["version"] == 1 and draft["findings"][0]["source"] == "END-2823-1" and draft["findings"][0]["figure"] == ""
+    assert draft["checked_by_the_system"] == {"can_be_prepared_as_asked": True, "differences": []}
+    assert get(client, "/certificate-requests/CRQ-7408/drafts")["items"][0]["findings"] == draft["findings"]
+    # the refusals of save_certificate_draft, and a field of the other kind
+    assert "USD 1,000,000.00 higher than the policy" in post(client, "/requests/CRQ-7403/draft", CERT, 409)["detail"]
+    assert "cannot be prepared as asked" in post(client, "/requests/CRQ-7403/draft", {**CANNOT, "next_step": "ready_for_the_servicing_officer"}, 409)["detail"]
+    assert "belong to a change request" in post(client, "/requests/CRQ-7401/draft", {**CERT, "template_id": "ET-ADDRESS"}, 409)["detail"]
+    assert "needs can_be_prepared_as_asked and next_step" in post(client, "/requests/CRQ-7401/draft", {"certificate_text": "X"}, 409)["detail"]
+    # a reader's difference on a request the system finds as asked: referred, never ready against the system
+    refer = post(client, "/requests/CRQ-7410/draft", {**CERT, "next_step": "refer_to_the_servicing_officer",
+                                                      "differences": ["The request's words ask for more."]})
+    assert refer["draft"]["next_step"] == "refer_to_the_servicing_officer" and refer["draft"]["can_be_prepared_as_asked"] == "yes"
+
+    ending = {"template_id": "ET-SUM-INSURED", "endorsement_text": "1. ENDORSEMENT.", "next_step": "ready_for_the_servicing_officer"}
+    saved = post(client, "/requests/CHG-7308/draft", ending)
+    assert saved["draft"]["next_step"] == "ready_for_the_servicing_officer" and saved["draft"]["effective_date"] == "2026-11-29"
+    assert saved["draft"]["premium_adjustment_by_the_system"]["amount"] == 60.4
+    assert get(client, "/change-requests/CHG-7308/endorsement-drafts")["items"][0]["findings"] == []
+    assert "SR-3 applies" in post(client, "/requests/CHG-7303/draft", dict(ending, template_id="ET-SUM-INSURED"), 409)["detail"]
+    assert "use ET-ADDRESS" in post(client, "/requests/CHG-7301/draft", ending, 409)["detail"]
+    assert "belong to a certificate request" in post(client, "/requests/CHG-7308/draft", {**ending, "differences": ["x"]}, 409)["detail"]
+    assert "ready_for_the_servicing_officer or refer" in post(client, "/requests/CHG-7308/draft", {**ending, "next_step": "ask_the_requester"}, 409)["detail"]
+    assert post(client, "/requests/CHG-7303/draft", dict(ending, next_step="refer_to_the_servicing_officer"))["draft"]["version"] == 1
+    assert post(client, "/requests/CRQ-7499/draft", CERT, 404)["applied"] is False
+    assert {k: v for k, v in store.data.items() if k not in ("sv_certificate_requests", "sv_change_requests")} == before
+
+
 # ---------------------------------------------------------------- the broker desk
 def test_brokers_are_records_and_only_get_broker_gives_a_book(client):
     brokers = get(client, "/brokers")["items"]
@@ -558,7 +656,7 @@ def test_putting_the_servicing_system_back_leaves_the_claims_system_alone_and_th
 
 def test_the_counts_name_the_open_items_of_the_servicing_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["change_requests_received"], counts["certificate_requests_received"], counts["broker_call_back_requests_saved"]) == (8, 7, 0)
+    assert (counts["change_requests_received"], counts["certificate_requests_received"], counts["broker_call_back_requests_saved"]) == (8, 12, 0)
 
 
 def test_every_id_in_the_servicing_section_of_the_scenarios_is_in_the_data():

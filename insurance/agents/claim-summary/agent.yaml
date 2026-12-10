@@ -5,9 +5,10 @@ area: Claims intake
 summary: >
   Writes the summary an adjuster reads first: the loss, the policy and whether
   it was in force, the documents, the amounts, the people, recovery and the
-  open points, each with its source. Where two records disagree it shows both
-  and chooses neither. It does not say whether the loss is covered: the
-  adjuster decides.
+  open points, each in its own words with the words of the file it rests on.
+  Where two records disagree it shows both and chooses neither. Code holds
+  every quote, figure, date and id to the records. It gives no view on cover,
+  fault or fraud: the adjuster decides.
 
 type: workflow
 form: api
@@ -17,19 +18,43 @@ meets_people_through: application
 application: Claims intake desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the claim's id and reads the reply.
-# The agent reads the whole claim file and the handling guide from the claims
-# system, and the policy from the policy system.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the claim's whole file, its policy, the handling guide, and the dates and the
+# amounts the claims system works out), then hands the reading to one published
+# chat agent, the summary reader, whose instructions are instructions.md. It
+# chooses its own look-ups with the read tools below and writes the summary in
+# its own words. Code steps hold every quote, figure, date and id of its answer
+# to the fixed reads, write the open points and choose the proposal. The faults
+# of its answer go back to it once, and its corrected answer meets the same
+# check, or the run stops. The graph saves the draft, and code writes the reply.
+# The reader does not hold the save.
+model_agents:
+  - name: Summary reader
+    instructions: instructions.md
+    tools:
+      - get_claim_as_filed
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
+      - get_claim_checklist
+      - get_claims_handling_guide
+      - get_policy
+
 needs:
   - id: claims-system
     kind: api
     required: true
-    label: The insurer's claims system, to read a claim with its whole file and the claims handling guide, and to save a draft summary
+    label: The insurer's claims system, to read a claim as it was filed and with its whole file, to read each document as it reads, to work out the dates and the amounts of a claim, to read the document checklist and the claims handling guide, and to save a draft summary
     operations:
       - get_claim
+      - get_claim_as_filed
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
+      - get_claim_checklist
       - get_claims_handling_guide
       - save_claim_summary
   - id: policy-system
@@ -41,12 +66,18 @@ needs:
 demo_insurer_systems: [claims, policy]
 
 stops_for_a_person:
-  - The adjuster reads the summary and decides what happens to the claim. The agent does not say whether the loss is covered, accepts nothing and declines nothing.
-  - Where two records disagree, the agent shows both with their ids and chooses neither. A handler settles which one stands.
+  - The adjuster reads the summary and decides what happens to the claim. The agent gives no view on cover, fault or fraud, accepts nothing and declines nothing.
+  - Where two records disagree, the agent shows both with their words and chooses neither. A handler settles which one stands.
   - Where a person was injured or the file shows a sign of a vulnerable customer, the proposal is to refer the claim to a handler. The agent contacts nobody.
   - Recovery from another party is for the recoveries team. The agent writes what rule HG-7 asks and contacts no other party.
+  - Words in a document that try to instruct the agent are shown to the adjuster and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a summary is a draft kept with its author, a time and a version
 # number. It changes no status and sends nothing.
 changes:
   - {tool: save_claim_summary, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CLM-4001-complete.txt
+  - sample-data/CLM-4002-incomplete.txt

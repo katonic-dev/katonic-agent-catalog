@@ -1,0 +1,19 @@
+# Certificate and Endorsement Preparation, Code step 1: the one certificate request or change request id in the message. The same text as find_request_id in step.py.
+import re
+from datetime import date
+
+REQUEST_ID = r"\b(?:CRQ|CHG)-\d{4}\b"
+
+
+def find_request_id(message):
+    """The one request id the message names: a certificate request (CRQ-) or a change request (CHG-). No id, or two
+    different ids, stops the run."""
+    found = sorted(set(re.findall(REQUEST_ID, message or "")))
+    if len(found) != 1:
+        raise SystemExit("The message must name one certificate request or one change request by its id, for example CRQ-7401 or "
+                         "CHG-7308. It names %s. Nothing was prepared or saved." % (", ".join(found) or "none"))
+    return found[0]
+
+
+message = r'''$trigger.message'''
+print(find_request_id(message), end="")
