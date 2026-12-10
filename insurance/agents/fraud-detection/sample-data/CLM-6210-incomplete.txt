@@ -1,0 +1,38 @@
+Simulated new claim file for the fraud check. The insurer, the people, the firms and every figure here are simulated.
+The insurer's date is 26 Nov 2026. Its documents do not agree on the date and the place of the loss.
+
+New claim: CLM-6210, Motor: damage to the insured vehicle
+Claimant: Barnaby Thistlewood (PTY-3031)
+Loss on 19 Nov 2026, reported on 20 Nov 2026, estimate USD 1,460.00
+What happened: The car was parked in the Market Square car park while I was at work. When I came back the right rear door was dented and scraped. Nobody left a note.
+
+The policy
+Policy: POL-2729, motor, period 10 May 2026 to 9 May 2027
+
+The parties' earlier claims
+Barnaby Thistlewood (PTY-3031), born 3 Sep 1977, has 0 earlier claims as claimant. 0 of them have a date of loss in the 24 months before 19 Nov 2026, that is on or after 19 Nov 2024.
+
+Document DOC-6210-1, Claim form, dated 20 Nov 2026
+CLAIM FORM
+Policyholder: Barnaby Thistlewood
+Date of birth: 3 Sep 1977
+Date of loss: 19 Nov 2026
+Place: the Market Square car park, Marlow Reach
+What happened: The car was parked in the Market Square car park while I was at work. When I came back the right rear door was dented and scraped. Nobody left a note.
+Contact number: +999 555 0131
+Payment to account: DEMO-ACCT-3031
+Signed: Barnaby Thistlewood
+Dated: 20 Nov 2026
+
+Document DOC-6210-2, Repair estimate, Wheelwright Body Repairs, dated 21 Nov 2026
+WHEELWRIGHT BODY REPAIRS, repair estimate WBR-0391
+Dated: 21 Nov 2026
+Right rear door, repair and paint: 1,460.00
+Total 1,460.00 USD
+
+Document DOC-6210-3, Booking-in note, Wheelwright Body Repairs, dated 21 Nov 2026
+WHEELWRIGHT BODY REPAIRS, booking-in note
+Dated: 21 Nov 2026
+Vehicle: Tarn Vale saloon, registration MR-6604-B
+What the customer told us: the car was hit while it was parked overnight on Saltmarsh Road, Port Ilvane, on 16 Nov 2026. Right rear door dented and scraped.
+Booked in for repair on 23 Nov 2026.
