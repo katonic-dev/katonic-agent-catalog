@@ -1,0 +1,108 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to the published chat agent
+# whose instructions are the folder's instructions.md; a Code step reads its reply as $n_<step>.text.
+# A Tool step's arguments are named as the operation names its parameters: the test of the workflow holds them to the
+# case system's own OpenAPI document. The figures operation is called twice: once for the notice, before the agent
+# step, and once with the two versions, to measure them.
+
+name: Plain-Language and Translated Notice
+connection: case system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_notice
+    kind: code
+    title: Find the notice
+    file: code-step-1-find-the-notice.py.txt
+    does: the one notice id in the message
+    runs: [find_notice_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.notice_id: read both.
+      message = r'''$trigger.message $trigger.notice_id'''
+      print(find_notice_id(message), end="")
+  - id: n_get_outgoing_notice
+    kind: tool
+    title: Read the notice
+    args: {notice_id: $n_find_the_notice.result}
+  - id: n_work_out_notice_figures
+    kind: tool
+    title: Work out the figures
+    args: {notice_id: $n_find_the_notice.result}
+  - id: n_notice_writer
+    kind: agent
+    title: Notice writer
+    display_name: Notice writer
+    message: Write the plain-language and translated versions of notice $n_find_the_notice.result.
+    timeout_s: 300
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-2-check-the-first-answer.py.txt
+    does: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_check]
+    tail: |
+      notice_read = {{n_get_outgoing_notice}}
+      figures = {{n_work_out_notice_figures}}
+      answer = r'''$n_notice_writer.text'''
+      print(json.dumps(first_check(answer, notice_read, figures, "$n_find_the_notice.result")), end="")
+  - id: n_notice_writer_second_reading
+    kind: agent
+    title: Notice writer, second reading
+    display_name: Notice writer
+    message: $n_check_the_first_answer.json.message
+    timeout_s: 300
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-3-check-the-answer.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the measures question
+    runs: [final_answer, measures_question]
+    tail: |
+      notice_read = {{n_get_outgoing_notice}}
+      figures = {{n_work_out_notice_figures}}
+      first = r'''$n_notice_writer.text'''
+      second = r'''$n_notice_writer_second_reading.text'''
+      checked = final_answer(first, second, notice_read, figures, "$n_find_the_notice.result")
+      print(json.dumps(measures_question(checked)), end="")
+  - id: n_measure_the_versions
+    kind: tool
+    tool: work_out_notice_figures
+    title: Measure the versions
+    args: {notice_id: $n_find_the_notice.result, texts: $n_check_the_answer.json.texts}
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-4-build-the-draft.py.txt
+    does: take the same checked answer again, set it beside the figures and the measures the system worked out, and print every field of the save
+    runs: [final_answer, draft_body]
+    tail: |
+      notice_read = {{n_get_outgoing_notice}}
+      figures = {{n_work_out_notice_figures}}
+      measured = {{n_measure_the_versions}}
+      first = r'''$n_notice_writer.text'''
+      second = r'''$n_notice_writer_second_reading.text'''
+      checked = final_answer(first, second, notice_read, figures, "$n_find_the_notice.result")
+      print(json.dumps(draft_body(checked, figures, measured, notice_read)), end="")
+  - id: n_save_plain_notice_draft
+    kind: tool
+    title: Save the draft
+    args: {notice_id: $n_find_the_notice.result, rows: $n_build_the_draft.json.rows,
+           plain: $n_build_the_draft.json.plain, translation: $n_build_the_draft.json.translation,
+           language: $n_build_the_draft.json.language, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-5-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved, with the table, both versions and the proposal
+    runs: [render_reply]
+    tail: |
+      notice_read = {{n_get_outgoing_notice}}
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved = {{n_save_plain_notice_draft}}
+      print(render_reply(notice_read, body, saved), end="")
