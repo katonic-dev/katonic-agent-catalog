@@ -1,0 +1,30 @@
+# The workflow of this agent, so that the records officer starts it from Work Room, Automations with the record's id.
+# It is the graph of workflow/ (see workflow/README.md): two Tool steps read the record page by page and the data
+# standards, an Agent step hands the reading to the published record reader, Code steps check its answer against the
+# pages and the standard as read, a second Agent step hands any faults back to it once for a second reading and the
+# same check decides, a Tool step asks the records system for the figures and the modern register, and the draft is
+# saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Legacy Record to Data
+agent: legacy-record-to-data
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one old scanned planning decision or licence page by page against the data standard for its kind, sets out each field's value with the words of the scan, the page and what is doubtful, any second record in the scan, the notes for the records officer and any text that tries to instruct its reader, with the figures and the modern register as the records system gives them, numbers the questions for the records officer, saves the data as a draft and returns it for the records officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # staff start it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: record_id, label: Legacy record, kind: text, required: true, example: LGR-0000}
+message: "Read the legacy record {{record_id}} into its data standard."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (LGR-4701 to LGR-4709). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the data drafts saved on a record, and the record and the modern register have not changed.
+  - The trace of the agent step lists the look-ups the record reader chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With LGR-4707 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the margin note is saved.
+  - Started with LGR-4799. The run ends at the step that reads the record, with the system's own words, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same record.
+  - The workflow's result is the last Code step's text, word for word.

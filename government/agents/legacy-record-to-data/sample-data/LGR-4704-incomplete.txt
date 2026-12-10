@@ -1,0 +1,29 @@
+Simulated legacy record of the simulated authority Port Ilvane Municipality: a refusal whose decision date is under a stamp.
+As the records system serves it with MUNICIPALITY_TODAY=2026-11-30 (get_legacy_record LGR-4704).
+
+Record: LGR-4704
+Title: Planning decision P/1979/0090, land behind 40 Marsh Lane
+Catalogued as: planning decision, Planning decisions, box 11
+Read against: LDS-1
+Bureau's note: Read off the scan by the scanning bureau's character reader. A mark the reader could not read is shown as ?. A stamp is shown as [stamp: ...], a struck word as [struck: ...], handwriting as [hand: ...] and a note in the margin as [margin: ...]. Line breaks are those of the paper.
+
+--- LGR-4704-P01 (page 1 of 2) ---
+PORT ILVANE BOROUGH COUNCIL
+TOWN AND COUNTRY PLANNING
+NOTICE OF DECISION
+Ref. P/1979/0090
+Applicant: Mr Tobias Wren
+Site: Land behind 40 Marsh Lane
+Application received 11th April, 1979.
+The Council hereby REFUSE permission for four houses on the land for the
+following reasons:
+1. The site is liable to flood.
+2. The access to Marsh Lane is too narrow for the traffic the houses
+would bring.
+Dated 1? [stamp: RECEIVED 22 JUN 1979 TOWN CLERK] June 1979.
+Borough Planning Officer
+
+--- LGR-4704-P02 (page 2 of 2) ---
+[stamp: COPY]
+Plan of the land behind 40 Marsh Lane, Ref. P/1979/0090.
+The four houses are shown hatched.
