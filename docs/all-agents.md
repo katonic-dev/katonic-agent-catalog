@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-591 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+592 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 39 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 40 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-39 agents and 512 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+40 agents and 525 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -168,6 +168,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Case File Summary](../government/agents/case-file-summary/README.md) | Citizen services | Reads the whole file of a request for review, fifteen to twenty-five pages from many hands, and writes the summary the reviewing officer starts from. | Workflow, event-triggered |
 | [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, reads the resident's letters and the records and drafts the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. | Workflow, event-triggered |
+| [Contact Adviser Assist](../government/agents/contact-adviser-assist/README.md) | Citizen services | Helps an adviser of the authority's contact centre while a resident is on a call or a chat. | Conversational, answering |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, reads every complaint with its final reply and its lesson note and prepares the yearly complaints report for the complaints manager. | Workflow, acting |
 | [Inbound Post Triage](../government/agents/inbound-post-triage/README.md) | Citizen services | Reads each item the post room scans or a shared mailbox receives, a letter, an email or a paper handed in, and sets out for the post room supervisor what kind of paper it is, the case or cases it belongs to anywhere in the authority and how each was matched, each date it gives, any sign of urgency or of a vulnerable person, what it encloses and any text that tries to instruct its reader, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Member Enquiry Briefing](../government/agents/member-enquiry-briefing/README.md) | Citizen services | For one enquiry a councillor has sent about a matter in their ward, gathers what the authority's records say into a briefing for the officer named on it, with a draft reply. | Workflow, event-triggered |

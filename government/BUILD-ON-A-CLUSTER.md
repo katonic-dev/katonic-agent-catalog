@@ -83,6 +83,8 @@ A connection does not learn a new operation by itself: if a system gains one, im
 | `check_request_answer` | Service and Policy Q&A (a look-up sent as a POST, which reads only) |
 | `save_preapp_note` | Permit Pre-Application Adviser |
 | `work_out_preapp_figures` | Permit Pre-Application Adviser (a look-up sent as a POST, which reads only) |
+| `save_contact_note` | Contact Adviser Assist |
+| `work_out_contact_figures` | Contact Adviser Assist (a look-up sent as a POST, which reads only) |
 | `save_review_file_summary` | Case File Summary |
 | `work_out_review_figures` | Case File Summary (the file reader, and a step of the workflow) |
 | `save_due_diligence` | Supplier Due Diligence |
@@ -151,6 +153,7 @@ The pack has three chat agents: Service and Policy Q&A, the Policy and Rulings A
 | [Service and Policy Q&A](agents/service-and-policy-qa/) | reasoning | cases | `search_service_guide`, `get_guide_section`, `list_signed_in_requests`, `get_signed_in_request`, `list_new_request_needs`, `check_request_answer`, `save_request_draft` | 22 |
 | [Policy and Rulings Assistant](agents/policy-and-rulings-assistant/) | reasoning | cases | `search_legal_sources`, `get_legal_source`, `list_source_versions`, `list_ruling_treatment`, `check_answer_passages` | 17 |
 | [Permit Pre-Application Adviser](agents/permit-pre-application-adviser/) | reasoning | licensing | `find_preapp_premises`, `search_planning_sections`, `get_planning_section`, `work_out_preapp_figures`, `save_preapp_note` | 14 |
+| [Contact Adviser Assist](agents/contact-adviser-assist/) | reasoning | cases | `find_contact_resident`, `list_contact_requests`, `search_contact_guide`, `get_contact_section`, `list_new_request_needs`, `work_out_contact_figures`, `save_contact_note` | 13 |
 
 The `needs` block of each agent's `agent.yaml` is the truth for the operations; this table repeats it.
 
