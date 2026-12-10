@@ -1,5 +1,5 @@
-# Fraud Detection, Code step 2: stop unless the claim that was read waits for the fraud check, and print its id.
-# The same text as check_claim in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+# Fraud Detection, Code step 2: stop unless the claim read waits for the fraud check, and print its id. The same text as check_claim in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 from datetime import date
 
