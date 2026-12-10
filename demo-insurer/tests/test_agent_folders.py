@@ -24,7 +24,7 @@ if not AGENTS.is_dir():
     pytest.skip("the agent folders are not next to this copy of the insurer", allow_module_level=True)
 
 # Searches that are sent as a POST because the question goes in the body. They write nothing.
-POST_READS = {"calculate_settlement"}
+POST_READS = {"calculate_settlement", "work_out_leakage"}
 
 AGENT_FILES = sorted(AGENTS.glob("*/agent.yaml"))
 TEST_FILES = sorted(AGENTS.glob("*/tests.yaml"))
@@ -182,6 +182,32 @@ def test_an_agent_lists_every_write_and_says_which_wait_for_a_person(path, insur
             assert op in listed, f"{op} writes something and is not listed under changes"
 
 
+# ---- Model-led folders: an agent.yaml with model_agents, each a published chat agent that the graph calls.
+
+MODEL_LED_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_LED_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_reads_the_folder_needs(path, insurer_ops):
+    """Each model agent's instructions exist; it holds only operations the folder needs, and none that writes; and its
+    instructions name no operation by its name, carry no placeholder and no secrecy wording."""
+    agent = load(path)
+    needed = set(named_operations(agent))
+    names = [m.get("name") for m in agent["model_agents"]]
+    assert all(names) and len(names) == len(set(names)), names
+    for member in agent["model_agents"]:
+        file = path.parent / member["instructions"]
+        assert file.is_file(), f"{member['name']}: {member['instructions']} does not exist"
+        tools = member.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{member['name']} holds no tool, or one twice"
+        assert set(tools) <= needed, f"{member['name']} holds {sorted(set(tools) - needed)}, which needs does not list"
+        assert not [t for t in tools if insurer_ops[t]["writes"]], f"{member['name']} holds an operation that writes"
+        text = file.read_text(encoding="utf-8")
+        assert not [op for op in needed if re.search(rf"\b{re.escape(op)}\b", text)], f"{member['instructions']} names an operation"
+        assert not re.search(r"\{\{|\$n_|\$trigger|<<", text), f"{member['instructions']} carries a placeholder"
+        assert not leak_problems(text), leak_problems(text)
+
+
 # ---- Team folders: an agent.yaml with a manager: block and specialists:.
 
 TEAM_FILES = [p for p in AGENT_FILES if {"manager", "specialists"} & set(load(p) or {})]
@@ -296,6 +322,43 @@ def test_a_manager_declared_with_no_tools_holds_none(path):
     text = (path.parent / manager["instructions"]).read_text(encoding="utf-8")
     for op in named_operations(agent):
         assert not re.search(rf"\b{re.escape(op)}\b", text), f"the manager holds no tool, and its instructions name {op}"
+
+
+# ---- Model-led folders: an agent.yaml with model_agents, the published chat agents its workflow's graph calls.
+
+MODEL_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_only_reads_the_folder_needs(path, insurer_ops):
+    agent = load(path)
+    needed = set(named_operations(agent))
+    for reader in agent["model_agents"]:
+        assert reader.get("name") and (path.parent / reader["instructions"]).is_file(), reader
+        tools = reader.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{reader['name']} holds no tool or a tool twice"
+        assert set(tools) <= needed, f"{reader['name']} holds {sorted(set(tools) - needed)}, which needs does not list"
+        assert not [t for t in tools if insurer_ops[t]["writes"]], f"{reader['name']} holds a tool that writes: the graph saves"
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agents_instructions_name_no_operation_and_carry_no_secrecy_wording(path, insurer_ops):
+    for reader in load(path)["model_agents"]:
+        text = (path.parent / reader["instructions"]).read_text(encoding="utf-8")
+        named = [op for op in insurer_ops if re.search(rf"\b{re.escape(op)}\b", text)]
+        assert not named, f"{reader['instructions']} names {named}: the instructions say what to read, the tools are picked in the builder"
+        assert not leak_problems(text), leak_problems(text)
+        assert chr(0x2014) not in text, "an em dash"
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_led_folder_has_a_canvas_with_its_agent_steps_and_simulated_sample_data(path):
+    canvas = path.parent / "workflow.canvas.yaml"
+    assert canvas.is_file() and [n for n in load(canvas)["nodes"] if n["kind"] == "agent"]
+    samples = sorted((path.parent / "sample-data").glob("*.txt"))
+    assert samples, "a model-led folder carries sample-data/ with a complete case and an incomplete case"
+    for sample in samples:
+        assert "simulated" in sample.read_text(encoding="utf-8").splitlines()[0].lower(), f"{sample.name}: the first line says simulated"
 
 
 @pytest.mark.parametrize("path", TEAM_FILES, ids=lambda p: p.parent.name)

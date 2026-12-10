@@ -103,7 +103,7 @@ def test_operation_ids_per_new_system_and_across_all_systems(client):
         if s in EXPECTED:
             assert set(ids) == EXPECTED[s], s
     assert counts["onboarding"] == 20 and counts["complaints"] == 11 and counts["collections"] == 10 and counts["audit"] == 25
-    assert len(seen) == len(set(seen)) == 160
+    assert len(seen) == len(set(seen)) == 163
     for name in ("file_report", "submit_report", "conclude_control_test", "pass_control_test"):
         assert name not in seen
     pack = client.get("/audit/openapi.json").json()["components"]["schemas"]["EvidencePack"]["properties"]
@@ -199,7 +199,7 @@ def test_counts_include_the_new_systems(client):
     counts = get(client, "/admin/state")["counts"]
     assert counts["open_onboarding_applications"] == 15 and counts["open_kyc_reviews"] == 8
     assert counts["open_complaints"] == 10 and counts["unreviewed_collections_calls"] == 10 and counts["open_control_tests"] == 6
-    assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 28
+    assert counts["open_fraud_cases"] == 9 and counts["news_articles"] == 30
 
 
 # ---------------------------------------------------------------- onboarding scenarios

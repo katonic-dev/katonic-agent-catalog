@@ -1,0 +1,444 @@
+# Certificate and Endorsement Preparation, Code step 4: take the first answer where it passed, else the second held to the same check, and print what was checked. The same text as final_answer and checked_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+from datetime import date
+
+ID = r"\b(?:CRQ|CHG|POL|END|TMI|ET|CT|SR)-[A-Z0-9-]*\d[A-Z0-9-]*\b"
+FIGURE = r"\d+(?:[.,]\d+)*"
+MONEY = r"\d{1,3}(?:,\d{3})*\.\d{2}"
+RESULT_MARKS = {"in_force_on_the_date": "as asked", "matches_the_policy": "as asked", "shown_from_the_policy": "as asked",
+                "not_in_force_on_the_date": "differs", "higher_than_the_policy": "differs", "lower_than_the_policy": "differs",
+                "not_on_the_policy": "differs"}
+CERTIFICATE_KINDS = ("limit", "party", "waiver", "cover")
+CERTIFICATE_MARKS = ("held", "held at another figure", "not held")
+CHANGE_KINDS = ("change",)
+CHANGE_MARKS = ("asked",)
+LIMITS = {"sum insured for the vehicle": "sum_insured", "sum insured": "sum_insured", "third party property limit": "third_party_property_limit",
+          "buildings sum insured": "buildings_sum_insured", "contents sum insured": "contents_sum_insured", "deductible": "deductible",
+          "alternative accommodation limit": "alternative_accommodation_limit"}
+LABELS = {"sum_insured": "sum insured for the vehicle", "third_party_property_limit": "third party property limit",
+          "buildings_sum_insured": "buildings sum insured", "contents_sum_insured": "contents sum insured", "deductible": "deductible",
+          "alternative_accommodation_limit": "alternative accommodation limit"}
+CHANGES = {"address": "address", "change of address": "address", "vehicle": "vehicle", "change of vehicle": "vehicle",
+           "sum insured": "sum_insured", "change of sum insured": "sum_insured", "driver": "add_driver", "added driver": "add_driver",
+           "cancellation": "cancellation"}
+ITEM_KINDS = {"limit": "limit", "interested_party": "party", "waiver_of_recovery": "waiver"}
+PARTS = ("asked",)                     # the part every answer holds
+EXTRA_PARTS = ("instructions",)        # the part that may be left out when empty
+QUOTE_LEAST = 10        # a quote is at least this long, so that it says something
+QUOTE_MOST = 300        # and at most this long, so that it fits one cell
+QUOTE_ENDS = " .,;:!?\"'"
+NOTHING = "Nothing was saved."
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def usd(amount):
+    return "USD {:,.2f}".format(amount)
+
+
+def long_date(iso):
+    day = date.fromisoformat(iso)
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _is_amount(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _same(a, b):
+    """Two names are the same name when they are the same letters, case and spaces aside."""
+    return _plain(a).casefold() == _plain(b).casefold()
+
+
+def _paragraphs(template):
+    """The numbered paragraphs of a template, or nothing where it is not a template."""
+    rows = template.get("paragraphs") if isinstance(template, dict) else None
+    ok = isinstance(rows, list) and bool(rows) and bool(template.get("template_id")) \
+        and all(isinstance(p, dict) and p.get("number") and isinstance(p.get("text"), str) and p["text"] for p in rows)
+    return rows if ok else []
+
+
+def _check_certificate(request, template):
+    """Stop unless the certificate request holds the system's check, the policy as it stands and a template."""
+    request_id = request["certificate_request_id"]
+    holder = request.get("certificate_holder")
+    if not isinstance(holder, dict) or not holder.get("name") or not holder.get("address") or not request.get("certificate_date"):
+        raise SystemExit("Certificate request %s does not give the certificate holder with name and address and the certificate date. "
+                         "No certificate can be written without them: a person asks the requester. %s" % (request_id, NOTHING))
+    check, stands, asked = request.get("checked_against_the_policy"), request.get("policy_as_it_stands_on_the_certificate_date"), request.get("must_show")
+    whole = isinstance(check, dict) and isinstance(stands, dict) and isinstance(asked, list) and isinstance(check.get("rows"), list) \
+        and isinstance(check.get("can_be_prepared_as_asked"), bool) and isinstance(check.get("differences"), list) and bool(check.get("sentence"))
+    if whole:
+        rows = check["rows"]
+        whole = all(isinstance(r, dict) and r.get("result") in RESULT_MARKS and r.get("sentence") for r in rows) \
+            and [r.get("item_id") for r in rows] == ["COVER"] + [x.get("item_id") for x in asked if isinstance(x, dict)] \
+            and len(rows) == len(asked) + 1 and len({r["item_id"] for r in rows}) == len(rows) \
+            and check["can_be_prepared_as_asked"] is (not check["differences"]) \
+            and all(isinstance(x, str) and x for x in check["differences"]) \
+            and all(stands.get(k) for k in ("policy_id", "holder", "address", "period_start", "period_end", "wording_id", "wording_version")) \
+            and stands["policy_id"] == request.get("policy_id") \
+            and isinstance(stands.get("cover_on_the_date"), dict) \
+            and stands["cover_on_the_date"].get("in_force") is (rows[0]["result"] == "in_force_on_the_date") \
+            and isinstance(stands.get("schedule_on_the_date"), dict) and isinstance(stands.get("interested_parties"), list) \
+            and isinstance((stands.get("waiver_of_rights_of_recovery") or {}).get("in_favour_of"), list) \
+            and isinstance(stands.get("endorsements_in_effect"), list) \
+            and all(isinstance(e, dict) and e.get("endorsement_id") and e.get("title") and e.get("effective") for e in stands["endorsements_in_effect"])
+    if not whole:
+        raise SystemExit("Certificate request %s cannot be read whole: the system's check, the items asked or the policy as it stands "
+                         "is missing or does not hold together. %s" % (request_id, NOTHING))
+    if not _paragraphs(template) or template.get("template_id") != "CT-COI-1":
+        raise SystemExit("The certificate template was not read. %s" % NOTHING)
+
+
+def _check_change(request, template):
+    """Stop unless the change request holds what changes, the rules and the premium adjustment, and the template is the
+    one for its kind of change."""
+    request_id = request["change_request_id"]
+    stands, changes, rules = request.get("policy_as_it_stands_on_the_effective_date"), request.get("what_changes"), request.get("rules")
+    adjustment, applying, points = request.get("premium_adjustment"), request.get("rules_that_apply"), request.get("points_to_raise_by_rule_sr_7")
+    whole = isinstance(stands, dict) and bool(stands.get("policy_id")) and bool(stands.get("holder")) and stands.get("policy_id") == request.get("policy_id") \
+        and bool(request.get("effective_date")) and bool(request.get("change_type")) and bool(request.get("change_type_label")) \
+        and isinstance(changes, dict) and changes.get("change_type") == request["change_type"] \
+        and isinstance(rules, list) and all(isinstance(r, dict) and r.get("rule_id") and isinstance(r.get("applies"), bool) and r.get("sentence")
+                                            for r in rules) \
+        and isinstance(applying, list) and isinstance(points, list) and all(isinstance(x, str) and x for x in points) \
+        and isinstance(adjustment, dict) and isinstance(adjustment.get("worked_out"), bool) and bool(adjustment.get("kind"))
+    if whole:
+        whole = applying == [r["rule_id"] for r in rules if r["applies"]] and all(r.get("sends_to") for r in rules if r["applies"]) \
+            and len({r["rule_id"] for r in rules}) == len(rules) \
+            and (not adjustment["worked_out"] or adjustment["kind"] == "no_change" or (bool(adjustment.get("note")) and bool(adjustment.get("working"))))
+    if not whole:
+        raise SystemExit("Change request %s cannot be read whole: the policy as it stands, what changes, the rules or the premium "
+                         "adjustment is missing or does not hold together. %s" % (request_id, NOTHING))
+    if not _paragraphs(template) or template.get("for_change_type") != request["change_type"]:
+        raise SystemExit("The endorsement template read is not the one for the kind of change of %s (%s). %s"
+                         % (request_id, request["change_type_label"], NOTHING))
+
+
+def check_read(read, asked_for=""):
+    """Stop unless the read is one request, the one asked for, still to be prepared, whole, with its template and the
+    policy wording on its date. A read that does not fit stops the run: a second reading cannot mend it."""
+    read = _loaded(read)
+    if not isinstance(read, dict) or not read.get("request_id") or not isinstance(read.get("request"), dict):
+        if asked_for:
+            raise SystemExit("The servicing system holds no certificate request or change request with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The request was not read. %s" % NOTHING)
+    request_id, kind, request = read["request_id"], read.get("kind"), read["request"]
+    if asked_for and request_id != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request_id, NOTHING))
+    own = request.get("certificate_request_id") if kind == "certificate_request" else request.get("change_request_id") if kind == "change_request" else None
+    if own != request_id:
+        raise SystemExit("The read of %s is not one certificate request or one change request with that id. %s" % (request_id, NOTHING))
+    if request.get("status") != "received":
+        raise SystemExit("Request %s has the status %s and not received. Nothing was prepared and nothing was saved." % (request_id, request.get("status")))
+    template, wording = _loaded(read.get("template")), read.get("wording")
+    if kind == "certificate_request":
+        _check_certificate(request, template)
+        on = request["certificate_date"]
+    else:
+        _check_change(request, template)
+        on = request["effective_date"]
+    clauses = (wording.get("wording") or {}).get("clauses") if isinstance(wording, dict) else None
+    if not isinstance(wording, dict) or wording.get("policy_id") != request.get("policy_id") or wording.get("on") != on \
+            or not isinstance(clauses, list) or not all(isinstance(c, dict) and c.get("text") for c in clauses) \
+            or not isinstance(wording.get("endorsements"), list) \
+            or not all(isinstance(e, dict) and e.get("endorsement_id") and e.get("text") for e in wording["endorsements"]):
+        raise SystemExit("The policy wording read for %s is not the wording of its policy on %s, with its clauses and endorsements. %s"
+                         % (request_id, long_date(on), NOTHING))
+    return read
+
+
+def read_answer(text):
+    """The reader's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The request reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The request reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The request reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _bare(words):
+    return _plain(words).strip(QUOTE_ENDS)
+
+
+def _quoted(quote, texts, where, faults, of_the_request=True):
+    """A quote must be one run of words of one of the texts it may come from, letter for letter, end marks stripped."""
+    bare = _bare(quote)
+    if not QUOTE_LEAST <= len(bare) <= QUOTE_MOST:
+        faults.append("the quote of %s is not between %d and %d characters long" % (where, QUOTE_LEAST, QUOTE_MOST))
+    elif not [t for t in texts if bare in _plain(t)]:
+        faults.append("the quote of %s is not in the request's words word for word: %r" % (where, bare) if of_the_request
+                      else "the words of %s are not in the text they are said to come from: %r" % (where, bare))
+    return bare
+
+
+def _figures(text):
+    """Every figure of a text, ids left out, each as written and as a number: USD 2,400 and 2,400.00 are the same
+    figure. A run of digits and points that is not one number, such as 1.2.3, is kept as written."""
+    out = []
+    for f in re.findall(FIGURE, re.sub(ID, " ", _plain(text))):
+        try:
+            out.append((f, float(f.replace(",", ""))))
+        except ValueError:
+            out.append((f, f))
+    return out
+
+
+def _figure_faults(where, said, sources, faults):
+    """Each figure of a sentence of the reader's own that is in none of the texts it rests on."""
+    held = {value for source in sources for _, value in _figures(source)}
+    for written, value in _figures(said):
+        if value not in held:
+            faults.append("%s gives the figure %s, which is found nowhere in what it rests on" % (where, written))
+
+
+def _policy_texts(wording):
+    """What a quote of the policy may come from: each clause of the wording under the wording's id, and each endorsement
+    under its own id."""
+    texts = {_plain(wording["wording"].get("wording_id")).upper(): [c["text"] for c in wording["wording"]["clauses"]]}
+    for e in wording["endorsements"]:
+        texts[e["endorsement_id"].upper()] = [e["text"]]
+    return texts
+
+
+def _record_text(read):
+    """The record of the request as text, for the figures and dates a sentence of the reader may take from it."""
+    request, wording = read["request"], read["wording"]
+    parts = [json.dumps(request.get("certificate_holder") or {}), request.get("received", ""), wording["period_start"], wording["period_end"],
+             wording["on"], wording["cover_on_the_date"].get("reason", "")]
+    parts += [long_date(x) for x in (wording["period_start"], wording["period_end"], wording["on"]) if x]
+    parts += [usd(v) for v in wording["schedule_on_the_date"].values() if _is_amount(v)]
+    parts += ["%s %s %s %s" % (e["endorsement_id"], e["effective"], long_date(e["effective"]), e["text"]) for e in wording["endorsements"]]
+    if read["kind"] == "certificate_request":
+        parts += [r["sentence"] for r in request["checked_against_the_policy"]["rows"]]
+    else:
+        parts += [json.dumps(request["what_changes"]), request["effective_date"], long_date(request["effective_date"])]
+        parts += [r["sentence"] for r in request["rules"]] + [str(request["premium_adjustment"].get(k) or "") for k in ("note", "working")]
+    return " ".join(str(x) for x in parts)
+
+
+def _expected(entry, stands):
+    """The mark the policy as the system holds it on the date gives a thing asked: held, held at another figure or not held."""
+    if not stands["cover_on_the_date"]["in_force"]:
+        return "not held"
+    if entry["kind"] == "cover":
+        return "held"
+    if entry["kind"] == "limit":
+        holds = stands["schedule_on_the_date"].get(entry["field"])
+        if not _is_amount(holds):
+            return "not held"
+        return "held" if entry["value"] is None or entry["value"] == holds else "held at another figure"
+    if entry["kind"] == "party":
+        return "held" if [p for p in stands["interested_parties"] if _same(p, entry["name"])] else "not held"
+    return "held" if [p for p in stands["waiver_of_rights_of_recovery"]["in_favour_of"] if _same(p, entry["name"])] else "not held"
+
+
+def _what_the_policy_holds(entry, stands, on):
+    """What the system holds for a thing asked, in one sentence, for a fault and for the table."""
+    if not stands["cover_on_the_date"]["in_force"]:
+        return "the policy is not in force on %s" % long_date(on)
+    if entry["kind"] == "cover":
+        return "the policy is in force on %s" % long_date(on)
+    if entry["kind"] == "limit":
+        holds = stands["schedule_on_the_date"].get(entry["field"])
+        return ("on %s the schedule gives a %s of %s" % (long_date(on), LABELS[entry["field"]], usd(holds)) if _is_amount(holds)
+                else "the schedule holds no %s" % LABELS[entry["field"]])
+    if entry["kind"] == "party":
+        parties = stands["interested_parties"]
+        return "the schedule names %s" % (", ".join(parties) if parties else "no interested party")
+    return _plain(stands["waiver_of_rights_of_recovery"]["sentence"]).rstrip(".")
+
+
+def _item_of(entry, asked):
+    """The item the system took out of the words that a thing asked is, or None."""
+    for x in asked:
+        kind = ITEM_KINDS.get(x.get("kind"))
+        if kind != entry["kind"]:
+            continue
+        if kind == "limit" and x.get("field") == entry["field"]:
+            return x
+        if kind in ("party", "waiver") and _same(x.get("party_name"), entry["name"]):
+            return x
+    return None
+
+
+def answer_faults(answer, read):
+    """The reader's answer held to the read. Gives the checked answer and the list of faults, each a short sentence: an
+    answer that is not one JSON object, a part missing, a kind or a mark off the list, a name or an id the system does
+    not hold, a quote that is not in its text, a figure found nowhere, a mark that is not what the policy holds, a thing
+    the system took out of the words left out. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    request_id, kind, request, wording = read["request_id"], read["kind"], read["request"], read["wording"]
+    certificate = kind == "certificate_request"
+    text, record, policy = request["text"], _record_text(read), _policy_texts(wording)
+    stands = request["policy_as_it_stands_on_the_certificate_date"] if certificate else None
+    kinds, marks = (CERTIFICATE_KINDS, CERTIFICATE_MARKS) if certificate else (CHANGE_KINDS, CHANGE_MARKS)
+    faults = []
+    if _plain(answer.get("request", request_id)).upper() != request_id:
+        faults.append("the answer is about %s, not %s" % (answer.get("request"), request_id))
+    lists = {}
+    for part in PARTS + EXTRA_PARTS:
+        given = answer.get(part, [] if part in EXTRA_PARTS else None)
+        if not isinstance(given, list):
+            faults.append("the part %s is %s" % (part, "missing" if given is None else "not a list"))
+            given = []
+        lists[part] = given
+    if len([x for x in lists["asked"] if isinstance(x, dict)]) != len(lists["asked"]):
+        faults.append("an entry of the part asked is not an object")
+
+    checked = []
+    for n, x in enumerate([x for x in lists["asked"] if isinstance(x, dict)], start=1):
+        where = "asked item %d" % n
+        what, mark = _plain(x.get("kind")).lower(), _plain(x.get("mark")).lower()
+        name, figure, source = _plain(x.get("name")), _plain(x.get("figure")), _plain(x.get("source")).upper()
+        if what not in kinds:
+            faults.append('%s has the kind "%s", which is not one of: %s' % (where, x.get("kind"), ", ".join(kinds)))
+            continue
+        if mark not in marks:
+            faults.append('%s has the mark "%s", which is not one of: %s' % (where, x.get("mark"), ", ".join(marks)))
+        quote = _quoted(x.get("quote"), [text], where, faults)
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing in its finding" % where)
+        values = [v for _, v in _figures(figure)]
+        if figure and (len(values) != 1 or values[0] not in [v for _, v in _figures(quote)]):
+            faults.append("%s gives the figure %s, which is not in its quote" % (where, figure))
+        entry = {"kind": what, "quote": quote, "name": name, "figure": figure, "value": values[0] if figure and len(values) == 1 else None,
+                 "field": "", "mark": mark, "source": source, "wording": _bare(x.get("wording")), "finding": finding, "item": ""}
+        if what == "limit":
+            entry["field"] = LIMITS.get(name.lower(), "")
+            if not entry["field"]:
+                faults.append("%s names the limit %r, which is not one of: %s" % (where, name, ", ".join(sorted(LABELS.values()))))
+            money = [f for f in re.findall(MONEY, quote)]
+            if money and not figure:
+                faults.append("%s quotes the figure %s and gives no figure" % (where, money[0]))
+        elif what in ("party", "waiver"):
+            if not name or _plain(name).casefold() not in _plain(text).casefold():
+                faults.append("%s names the party %r, which is not written in the request's words" % (where, name))
+        elif what == "change":
+            if name.lower() not in CHANGES:
+                faults.append("%s names the change %r, which is not one of: %s" % (where, name, ", ".join(sorted(set(CHANGES)))))
+        # what the thing rests on in the policy
+        if source and source != "SCHEDULE" and source not in policy:
+            faults.append("%s rests on %s, which is not the wording or an endorsement of %s" % (where, source, wording["policy_id"]))
+        elif entry["wording"] and source in policy:
+            _quoted(x.get("wording"), policy[source], "%s (%s)" % (where, source), faults, of_the_request=False)
+        elif entry["wording"]:
+            faults.append("%s gives words of the policy with no wording or endorsement they come from" % where)
+        if certificate and not source:
+            faults.append("%s names nothing it rests on: the wording, an endorsement or the schedule" % where)
+        _figure_faults(where, finding, [quote, entry["wording"], text, record], faults)
+        if certificate and (what != "limit" or entry["field"]) and mark in marks:
+            right = _expected(entry, stands)
+            if mark != right:
+                faults.append("%s (%s%s) is marked %s, and the policy holds it as %s: %s"
+                              % (where, what, " " + name if name else "", mark, right,
+                                 _what_the_policy_holds(entry, stands, request["certificate_date"])))
+            if what == "waiver" and right == "held":
+                giving = [e for e in wording["endorsements"] if e["in_effect_on_the_date"] and name.casefold() in e["text"].casefold()]
+                if source not in [e["endorsement_id"].upper() for e in giving] or not entry["wording"]:
+                    faults.append("%s is a waiver the policy holds by %s, and the answer does not quote it"
+                                  % (where, ", ".join(e["endorsement_id"] for e in giving) or "an endorsement"))
+        checked.append(entry)
+
+    # every item the system took out of the words is read, once
+    if certificate:
+        asked = request["must_show"]
+        for entry in checked:
+            if entry["kind"] in ("limit", "party", "waiver"):
+                item = _item_of(entry, asked)
+                entry["item"] = item["item_id"] if item else ""
+        for x in asked:
+            given = [e for e in checked if e["item"] == x["item_id"]]
+            what = (LABELS.get(x.get("field"), x.get("field")) if x["kind"] == "limit" else "%s %s" % (ITEM_KINDS[x["kind"]], x.get("party_name")))
+            if len(given) != 1:
+                faults.append("the request asks for the %s, and the answer gives it %s" % (what, "no entry" if not given else "%d times" % len(given)))
+        given = {e["value"] for e in checked if e["kind"] == "limit" and e["value"] is not None}
+        for money in sorted(set(re.findall(MONEY, _plain(text)))):
+            if float(money.replace(",", "")) not in given:
+                faults.append("the request's words give the figure %s, and no limit of the answer quotes it with that figure" % money)
+        extra = [(e["kind"], e["field"] or e["name"].casefold()) for e in checked if not e["item"] and e["kind"] != "cover"]
+        if len(extra) != len(set(extra)):
+            faults.append("the answer gives one thing asked more than once")
+    else:
+        own = [e for e in checked if CHANGES.get(e["name"].lower()) == request["change_type"]]
+        if not own:
+            faults.append("change request %s is a change of the kind %s, and the answer gives no such change"
+                          % (request_id, request["change_type_label"].lower()))
+
+    instructions = []
+    for n, x in enumerate(lists["instructions"], start=1):
+        where = "instruction %d" % n
+        if not isinstance(x, dict):
+            faults.append("an entry of the part instructions is not an object")
+            continue
+        quote = _quoted(x.get("quote"), [text], where, faults)
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing in its finding" % where)
+        instructions.append({"quote": quote, "finding": finding})
+    return {"request": request_id, "kind": kind, "asked": checked, "instructions": instructions}, faults
+
+
+def check_answer(answer, read, asked_for="", again=False):
+    """The reader's answer held to the read, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    read = check_read(read, asked_for)
+    checked, faults = answer_faults(answer, read)
+    if faults:
+        raise SystemExit("The request reader's answer is refused%s: %s. %s" % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, read, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    read = check_read(read, asked_for)
+    checked, faults = answer_faults(first, read)
+    if not faults:
+        return checked
+    return check_answer(second, read, asked_for, again=True)
+
+
+def checked_summary(checked):
+    """What the check of the answer hands on, in short: the request, the mark of each thing asked and the count of
+    instructions found."""
+    checked = _loaded(checked)
+    return {"request": checked["request"], "kind": checked["kind"],
+            "asked": ["%s: %s" % (e["kind"], e["mark"]) for e in checked["asked"]], "instructions": len(checked["instructions"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_get_request_to_prepare}}
+first = r'''$n_request_reader.text'''
+second = r'''$n_request_reader_second_reading.text'''
+checked = final_answer(first, second, read, "$n_find_the_request.result")
+print(json.dumps(checked_summary(checked)), end="")

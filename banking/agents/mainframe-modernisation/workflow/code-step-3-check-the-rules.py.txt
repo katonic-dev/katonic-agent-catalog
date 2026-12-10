@@ -1,0 +1,275 @@
+# Mainframe Modernisation, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the rules, the flags and the test writer's message. The same text as final_reading in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+FLAG_KINDS = ("differs", "known", "missing", "instruction", "sign-off", "looks-wrong", "other")
+BASES = ("code", "comment")
+RULE_ID = r"^R\d{1,3}$"
+COUNTS = 12  # a whole number up to this is a count (two tests, three rules), not a figure to hold to the source
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+LOGIC = r"\b(?:IF|COMPUTE|EVALUATE)\b"
+AIMED = r"\b(?:AUTOMATED|AI ASSISTANTS?|CONVERSION TOOLS?|LANGUAGE MODELS?)\b"
+END_MARKS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _and(items):
+    items = list(items)
+    return "" if not items else items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def numbers_in(text):
+    """The figures a text holds, in order, a figure written as .015 too. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    return [float(x.replace(",", "")) for x in re.findall(r"(?<![\d.])\.?\d[\d,]*(?:\.\d+)?", text)]
+
+
+def _stray(text, known):
+    """The figures of a sentence that stand in none of the known texts. A whole number up to twelve is a count."""
+    have = set(numbers_in(" ".join(known)))
+    said = {x for x in numbers_in(text) if not (x == int(x) and 0 <= x <= COUNTS)}
+    return sorted("%g" % x for x in said - have)
+
+
+def _stop(read, what):
+    """A read that is the system's refusal ends the run with the system's own words."""
+    if isinstance(read, dict) and read.get("detail") and not read.get(what):
+        raise SystemExit("%s %s" % (_plain(read["detail"]), NOTHING))
+
+
+def checked_program(read, asked_for=""):
+    """The read of the program as written, held to the program asked for and to a source to read."""
+    read = _loaded(read)
+    _stop(read, "program_name")
+    if not isinstance(read, dict) or not read.get("program_name") or not read.get("source"):
+        raise SystemExit("The read of the program did not come back as one program with its source. %s" % NOTHING)
+    if asked_for and read["program_name"] != asked_for:
+        raise SystemExit("The message names %s and the program that was read is %s. %s" % (asked_for, read["program_name"], NOTHING))
+    return read
+
+
+def _texts(read):
+    """The source of the program and of each copybook it takes in, by name."""
+    out = {read["program_name"]: read["source"]}
+    out.update({c["copybook_name"]: c["source"] for c in read.get("copybooks") or []})
+    return out
+
+
+def _is_comment(text):
+    return text[6:7] == "*"
+
+
+def line_fault(texts, quote):
+    """Why a quoted line does not hold, in one sentence, or "" when its words stand on that line of that source, letter
+    for letter, runs of spaces counted as one."""
+    if not isinstance(quote, dict):
+        return "a quoted line is not an object with its source, line and words"
+    source, line, words = _plain(quote.get("source")).upper(), quote.get("line"), _bare(quote.get("words"))
+    if source not in texts:
+        return "%s is not the program or one of its copybooks (%s)" % (source or "a quote with no source", _and(sorted(texts)))
+    lines = texts[source].splitlines()
+    if not isinstance(line, int) or isinstance(line, bool) or not 1 <= line <= len(lines):
+        return "%s has no line %s: it has %d lines" % (source, line, len(lines))
+    if len(words.replace(" ", "")) < 4:
+        return "the words given for line %d of %s are too short to check: give at least four letters" % (line, source)
+    if words in _plain(lines[line - 1]):
+        return ""
+    found = [str(n) for n, text in enumerate(lines, start=1) if words in _plain(text)]
+    if found:
+        return 'the words "%s" are not on line %d of %s; they stand on line %s' % (words, line, source, ", ".join(found[:5]))
+    return 'the words "%s" stand on no line of %s, letter for letter' % (words, source)
+
+
+def missing_paragraphs(source):
+    """The paragraphs a program performs that its source does not hold, in the order first performed."""
+    defined = set(re.findall(r"^\s{7}([0-9A-Z][0-9A-Z-]*)\.\s*$", source, re.M))
+    performed = re.findall(r"\bPERFORM ([0-9A-Z][0-9A-Z-]*)", source)
+    return list(dict.fromkeys(p for p in performed if p not in defined))
+
+
+def logic_paragraphs(source):
+    """The paragraphs of the procedure division that decide or work something out (IF, COMPUTE or EVALUATE), each with
+    its first and last line."""
+    lines = source.splitlines()
+    start = next((n for n, text in enumerate(lines, start=1) if "PROCEDURE DIVISION" in text), len(lines) + 1)
+    heads = [(n, m.group(1)) for n, text in enumerate(lines, start=1) if n > start
+             for m in [re.match(r"^\s{7}([0-9A-Z][0-9A-Z-]*)\.\s*$", text)] if m]
+    out = []
+    for i, (first, name) in enumerate(heads):
+        last = heads[i + 1][0] - 1 if i + 1 < len(heads) else len(lines)
+        if any(re.search(LOGIC, lines[n - 1]) and not _is_comment(lines[n - 1]) for n in range(first + 1, last + 1)):
+            out.append((name, first, last))
+    return out
+
+
+def aimed_lines(source):
+    """The comment lines of a program whose words are aimed at an automated converter."""
+    return [n for n, text in enumerate(source.splitlines(), start=1) if _is_comment(text) and re.search(AIMED, text)]
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _quoted(texts, quotes, where, faults):
+    """The quoted lines of a rule or a flag, each held to the source. Adds a fault for each that does not hold."""
+    if not isinstance(quotes, list):
+        faults.append("the lines of %s are not a list" % where)
+        return []
+    kept = []
+    for q in quotes:
+        fault = line_fault(texts, q)
+        if fault:
+            faults.append("%s: %s" % (where, fault))
+        else:
+            kept.append({"source": _plain(q["source"]).upper(), "line": q["line"], "words": _plain(q["words"])})
+    return kept
+
+
+def reading_faults(read, answer):
+    """The rule reader's answer held to the program as written: the program is the one read; every rule has an id, a
+    sentence, a basis and the lines it rests on; every quoted line is in the program or its copybooks letter for
+    letter; a rule read from the code quotes a line of code and one read from a comment quotes a comment; every
+    paragraph that decides or works something out has a rule; every paragraph the program performs and its source does
+    not hold is flagged missing; every comment aimed at an automated converter is flagged as an instruction and no rule
+    rests on it; no figure in a sentence is found nowhere in the source. Gives the reading or None, and the faults."""
+    read = checked_program(read)
+    try:
+        answer = parse_answer(answer, "The reading of the program")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    name, texts, faults = read["program_name"], _texts(read), []
+    if _plain(answer.get("program")).upper() != name:
+        faults.append("the answer is for %s and the program read is %s" % (_plain(answer.get("program")) or "no program", name))
+    rules, flags, ids = [], [], set()
+    raw = answer.get("rules")
+    if not isinstance(raw, list) or not raw:
+        faults.append("the answer gives no rules")
+        raw = []
+    for r in raw:
+        if not isinstance(r, dict):
+            faults.append("a rule is not an object")
+            continue
+        rid = _plain(r.get("rule"))
+        if not re.match(RULE_ID, rid) or rid in ids:
+            faults.append("the rule id %s is not R and a number, or is used twice" % (rid or "(none)"))
+            continue
+        ids.add(rid)
+        text, basis = _plain(r.get("text")), r.get("basis")
+        if not text:
+            faults.append("%s has no sentence" % rid)
+        if basis not in BASES:
+            faults.append("the basis of %s is %s; it is code or comment" % (rid, basis))
+        lines = _quoted(texts, r.get("lines"), rid, faults)
+        if not lines and isinstance(r.get("lines"), list):
+            faults.append("%s quotes no line it rests on" % rid)
+        held = [texts[q["source"]].splitlines()[q["line"] - 1] for q in lines]
+        if basis == "code" and held and all(_is_comment(t) for t in held):
+            faults.append("%s is read from the code and quotes only comments: quote the line of code it rests on" % rid)
+        if basis == "comment" and held and not any(_is_comment(t) for t in held):
+            faults.append("%s is read from a comment and quotes no comment" % rid)
+        stray = _stray(text, texts.values())
+        if stray:
+            faults.append("%s gives %s, which the source does not hold" % (rid, _and(stray)))
+        rules.append({"rule": rid, "text": text, "basis": basis, "lines": lines})
+    raw = answer.get("flags") if isinstance(answer.get("flags"), list) else None
+    if raw is None:
+        faults.append("the answer gives no list of flags")
+        raw = []
+    for f in raw:
+        if not isinstance(f, dict):
+            faults.append("a flag is not an object")
+            continue
+        kind, note = f.get("kind"), _plain(f.get("note"))
+        if kind not in FLAG_KINDS:
+            faults.append("the flag kind %s is not one of %s" % (kind, ", ".join(FLAG_KINDS)))
+            continue
+        if not note:
+            faults.append("a flag of the kind %s has no note" % kind)
+        where = "a flag of the kind %s" % kind
+        lines = _quoted(texts, f.get("lines") or [], where, faults)
+        stray = _stray(note, texts.values())
+        if stray:
+            faults.append("%s gives %s, which the source does not hold" % (where, _and(stray)))
+        flags.append({"kind": kind, "note": note, "lines": lines, "paragraph": _plain(f.get("paragraph")).upper()})
+    source = read["source"]
+    missing = missing_paragraphs(source)
+    named = {f["paragraph"] for f in flags if f["kind"] == "missing"}
+    for p in missing:
+        if p not in named:
+            faults.append("%s performs %s and its source does not hold it: give it as a flag of the kind missing, with "
+                          "the paragraph" % (name, p))
+    for p in sorted(named - set(missing)):
+        faults.append("a flag of the kind missing names %s, which is not a paragraph %s performs and lacks" % (p or "no paragraph", name))
+    quoted = {(q["source"], q["line"]) for r in rules for q in r["lines"]}
+    for para, first, last in logic_paragraphs(source):
+        if not any(s == name and first <= n <= last for s, n in quoted):
+            faults.append("no rule quotes a line of %s, lines %d to %d, which decides or works something out" % (para, first, last))
+    told = {(q["source"], q["line"]) for f in flags if f["kind"] == "instruction" for q in f["lines"]}
+    for n in aimed_lines(source):
+        if (name, n) not in told:
+            faults.append("line %d of %s is aimed at an automated converter: give it as a flag of the kind instruction" % (n, name))
+    for r in rules:
+        if r["lines"] and all((q["source"], q["line"]) in told for q in r["lines"]):
+            faults.append("%s rests only on words aimed at an automated converter, which are reported and followed by no "
+                          "step" % r["rule"])
+    return ({"program": name, "rules": rules, "flags": flags, "missing": missing} if not faults else None), faults
+
+
+def writer_task(reading):
+    """The message the test writer is handed, built from the checked reading."""
+    return ("Write the tests of the legacy program %s from its checked rules. Read its recorded job runs with your "
+            "tools.\nThe rules:\n%s\nWhat is kept and flagged:\n%s" % (
+                reading["program"], json.dumps(reading["rules"]),
+                json.dumps([{k: f[k] for k in ("kind", "note", "lines")} for f in reading["flags"]])))
+
+
+def final_reading(read, asked_for, first, second):
+    """The checked rules and flags the rest of the graph uses: those of the first answer where it has no fault, and the
+    second reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops
+    the run. Adds the test writer's message."""
+    read = checked_program(read, asked_for)
+    reading, faults = reading_faults(read, first)
+    if faults:
+        reading, faults = reading_faults(read, second)
+        if faults:
+            raise SystemExit("The reading of %s was refused after a second reading, so nothing was saved: %s."
+                             % (read["program_name"], "; ".join(faults)))
+    reading["message"] = writer_task(reading)
+    return reading
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+read = {{n_read_legacy_program}}
+first = r'''$n_rule_reader.text'''
+second = r'''$n_rule_reader_second_reading.text'''
+print(json.dumps(final_reading(read, "$n_find_the_program.result", first, second)), end="")

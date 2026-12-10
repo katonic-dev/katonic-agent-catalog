@@ -3,56 +3,81 @@ name: Claims Leakage Review
 pack: insurance
 area: Claims quality
 summary: >
-  Reviews closed claims against the insurer's numbered handling standards. For
-  each claim it sets what was paid, line by line, beside what the system works
-  out should have been paid, and lists the claims paid outside the standards
-  with the standard, the amount and the reason. Where the record is incomplete
-  it says that it cannot tell and that a person must look. The claims quality
-  team decides what follows. The agent recovers no money, reopens no claim and
-  says of no person that they were at fault.
+  Reviews a closed claim against the insurer's numbered handling standards. It
+  reads the claim's papers the way a claims quality reviewer does: the
+  invoices, the statements, the letters and the file notes. It finds which
+  limit each invoice line falls under, who a paper names as at fault, which
+  invoice is for another claim and what a payment with no invoice was for,
+  each with the paper's words. What should have been paid stays the system's
+  sum. Code checks each quote and figure and the system applies the six
+  standards. The claims quality team decides what follows: the agent recovers
+  no money, reopens no claim and contacts nobody.
 
 type: workflow
 form: scheduled
-started_by: A schedule. At the end of each review period the closed claims of the period, which the investigations system lists, are sent to the agent. Here a person sends the message
+started_by: A schedule. At the end of each review period each closed claim of the period, which the investigations system lists, is sent to the agent by its id
 
-# The output goes to the claims quality team, not to a desk. In this pack the
-# agent is built as a chat agent and a person sends the message.
+# The output goes to the claims quality team, not to a desk: the team reads the
+# run's result in Work Room, Automations.
 meets_people_through: chat
 application: null
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# One message names one closed claim, or asks for the closed claims of a
-# period. One read gives a closed claim with its whole payment file, and the
-# list of a period gives the same for every claim in it. The system tests one
-# claim against every standard and does every sum. The agent holds no read of
-# saved findings: a finding is not part of a claim's file.
+# A model-led agent: the graph of workflow/ hands the reading of the papers to
+# one published chat agent, the leakage reader, whose instructions are
+# instructions.md. It reads the closed claim as it reads, with no mark of who
+# was at fault and no category on an invoice line, opens the papers it chooses
+# one by one, and may read the handling standards and have the system work out
+# the leakage on its reading. Code steps then hold every quote and figure of its
+# answer to the claim as the graph read it; a fault goes back to the same reader
+# once, with its first answer, and its corrected answer meets the same check, or
+# the run stops. The system applies the six standards to the reading and does
+# every sum, and code saves the draft. The reader does not hold
+# get_closed_claim_payment_file or calculate_what_should_have_been_paid: only
+# the graph reads the claim with the system's marks.
+model_agents:
+  - name: Leakage reader
+    instructions: instructions.md
+    tools:
+      - read_closed_claim
+      - read_closed_claim_document
+      - get_claims_handling_standards
+      - work_out_leakage
+
 needs:
   - id: investigations-system
     kind: api
     required: true
-    label: The insurer's investigations system, to read the handling standards, to list the closed claims of a review period, to read one closed claim with its payment file, to have the system work out what should have been paid and test the claim against every standard, and to save the finding as a draft
+    label: The insurer's investigations system, to read a closed claim as it reads and each paper on its file, the handling standards, to have the system work out the leakage on a reading, to read the claim whole with its payment file and the system's calculation on it, and to save the finding as a draft
     operations:
+      - read_closed_claim
+      - read_closed_claim_document
       - get_claims_handling_standards
-      - list_closed_claims_for_review
+      - work_out_leakage
       - get_closed_claim_payment_file
       - calculate_what_should_have_been_paid
+      - get_closed_claim_documents
       - save_leakage_finding
 
 demo_insurer_systems: [investigations]
 
 stops_for_a_person:
   - The claims quality team reads each finding and decides what follows from it. The agent decides nothing.
-  - Where the record is incomplete, the agent says that it cannot tell and names what is missing. A person looks at the file. The agent never guesses an amount.
-  - Whether money is asked back, from whom and how, is for a person. The agent recovers nothing and contacts nobody.
+  - Where the record is incomplete, or an invoice on the file is for another claim, the finding says that it cannot tell and names what is missing. A person looks at the file. The agent never guesses an amount.
+  - Whether money is asked back, from whom and how, and whether a recovery is raised, is for a person. The agent recovers nothing and contacts nobody.
   - Whether a closed claim is opened again is for a person. The agent reopens nothing and changes nothing on a claim.
-  - A finding names the standard and the payment, not a person. Whether anybody did wrong is for a person to judge, and the agent never says so.
+  - A finding names the standard and the payment, not a member of staff. Whether anybody did wrong is for a person to judge, and the agent never says so.
+  - Words in a paper that try to instruct the reader are reported to the claims quality team and followed by no one.
 
 # Saving a finding is a draft kept with its author, a time and a version
 # number. It reopens no claim, asks nobody for money back and changes nothing
-# on the claim. Working out what should have been paid is a read: it saves
+# on the claim. Working out the leakage on a reading is a read: it saves
 # nothing, so it is not listed here.
 changes:
   - {tool: save_leakage_finding, waits_for_approval: false}
+
+sample_data:
+  - sample-data/

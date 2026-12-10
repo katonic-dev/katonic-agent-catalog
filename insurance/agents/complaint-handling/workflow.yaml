@@ -1,10 +1,14 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Complaint Handling (automation)
-wraps: complaint-handling
-summary: "A run classifies one complaint, drafts the response and the log entry, and saves them as a draft, and returns the reply for the complaints desk."
+# The workflow of this agent, so that the complaints system can start it with a call and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the complaint's id from the
+# message, Tool steps make the fixed reads the checks need, an Agent step hands the reading to the published complaint
+# reader, a second hands the letter to the published response drafter and a third hands the check of the letter to the
+# published response checker. Code steps hold each answer to the reads and hand its faults back to the agent that
+# made them once for a second reading, a Code step builds the draft, a Tool step saves it, and a Code step writes the
+# reply. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Complaint Handling
+agent: complaint-handling
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one complaint, has the complaint reader test what the customer says against the records, has the response drafter write the letter and the response checker check each sentence, saves the response and the log entry as a draft, and returns the reply for the complaints desk. Nothing is upheld, rejected, sent or paid.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +19,23 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: complaint_id, label: Complaint, kind: text, required: true, example: CMP-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: complaint-handling
-    tier: reasoning
-    message: "Prepare complaint {{complaint_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Prepare complaint {{complaint_id}}."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # no change waits for a person: the only save is a draft, and no step or agent sends or pays
+result: workflow             # the reply of the Code step "Write the reply", step 21 of workflow/README.md
+# The agent is behind the complaints desk, which sends its instruction and then the case as one message. How a run's
+# result reaches the desk (the desk reads the run, or the desk itself sends the message) is set when you build the
+# workflow.
+result_goes_to: The complaints desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (CMP-7101, CMP-7108, CMP-7103, CMP-7104, CMP-7105, CMP-7107, CMP-7106, CMP-7102). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with CMP-7199, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Complaint Handling agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started from Work Room, Automations with the form, from the builder's Test tab with the form's field alone, and with the desk's whole message for CMP-7105, which names the earlier complaint CMP-7051 too. Each finds the same complaint.
+  - Started five times for each right-answer test of tests.yaml (CMP-7108, CMP-7103, CMP-7104, CMP-7105, CMP-7107, CMP-7106, CMP-7102 and CMP-7109 to CMP-7113). A saved draft is not part of a complaint's read, so no reset is needed between runs. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_complaint_response_drafts (the newest last), with the category, the rules, the route, the link, the letter, the log entry, the points, the statements and the author "Complaint Handling". Nothing else on the complaint, the policy or a claim has changed.
+  - The trace of each agent step lists the look-ups the reader, the drafter and the checker chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows six agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With CMP-7113 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the words ask for is followed.
+  - Record how the body of the save had to be given, under one name or field by field, and that the lists arrive as lists.
+  - Started once with CMP-7051, which is closed. The run ends at the step that checks the reads, with the sentence that it is closed, and nothing is saved.
+  - Started once with CMP-7199. The run ends at the step that reads the complaint, with the system's own words, and nothing is saved.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.
+  - Record how the result reached the complaints desk, or that it did not.

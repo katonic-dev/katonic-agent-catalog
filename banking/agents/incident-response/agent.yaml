@@ -7,8 +7,9 @@ summary: >
   and the incident's own tickets, and drafts the first assessment for the
   engineer on call: what is failing, since when, what changed just before, the
   likely cause with the evidence for and against, what is not known and what to
-  check next. Every statement carries its record. It takes no action: the
-  engineer on call decides.
+  check next. Every statement carries its record, and the bank's system checks
+  every id, quote, figure and length of time before it saves the draft. It takes
+  no action: the engineer on call decides.
 
 type: multi-agent
 form: manager
@@ -21,9 +22,10 @@ application: null
 # tool: the platform's team builder gives an agent that coordinates a team only
 # the specialists attached, and its instructions go in the router prompt. It
 # sends Incident Evidence first (which also tells it that an incident is closed
-# or not held), then Change History, checks every id and figure they return,
-# writes the one reply, and sends the finished text to the one specialist that
-# can save it.
+# or not held), then Change History, writes the one reply, and sends the finished
+# text with its evidence list to the one specialist that can save it. The bank's
+# system, not the manager, checks every id, quote, sample, rise and length of
+# time of that save, and refuses it with a sentence that names each fault.
 # The tests of version 4, built as one chat agent, showed where one agent
 # could not hold the whole job: a change search left out, two readings of one
 # gap set against each other, a draft saved twice, a reply shorter than its
@@ -36,13 +38,14 @@ needs:
   - id: itops-system
     kind: api
     required: true
-    label: The bank's IT operations system, to read incidents, metrics, dashboards, recent changes and runbooks, and to save an assessment as a draft note on the incident
+    label: The bank's IT operations system, to read incidents, metrics, dashboards and runbooks, to search change records, to work out lengths of time and rises, and to save an assessment as a draft note on the incident
     operations:
       - get_incident
       - get_service_metrics
       - get_dashboard_snapshot
-      - list_recent_changes
+      - list_matching_changes
       - get_runbook
+      - work_out_incident_figures
       - save_incident_assessment
   - id: metrics-server
     kind: server
@@ -58,7 +61,7 @@ demo_bank_systems: [itops]
 manager:
   name: Incident Response
   instructions: instructions.md
-  purpose: Holds no tool. Refuses a message that asks only for an action without sending anyone; otherwise sends Incident Evidence first, stops if the incident is closed or not held, then sends Change History, checks each part against the ids in their blocks, writes the one reply in nine parts, and sends it once to Draft Keeper
+  purpose: Holds no tool. Refuses a message that asks only for an action without sending anyone; otherwise sends Incident Evidence first, stops if the incident is closed or not held, then sends Change History, writes the one reply in nine parts with an evidence list, sends it to Draft Keeper, and corrects it and sends it once more if the system refuses the save
   tools: []
   calls: [incident-evidence, change-history, draft-keeper]
 
@@ -66,28 +69,30 @@ specialists:
   - id: incident-evidence
     name: Incident Evidence
     instructions: specialists/incident-evidence/instructions.md
-    purpose: Reads the incident, the measures of each service affected and the dashboards, and returns the facts, the timeline, the samples, every gap, and the alert's minutes without data paired with the gap's minutes as two readings of one event; for a closed incident it returns that it is closed and reads nothing else
-    tools: [get_incident, get_service_metrics, get_dashboard_snapshot]
+    purpose: Reads the incident, the measures of each service affected and the dashboards, and returns the facts, the timeline, the samples, every gap, each rise and length of time as the system works it out, and the alert's minutes without data paired with the gap's minutes as two readings of one event; for a closed incident it returns that it is closed and reads nothing else
+    tools: [get_incident, get_service_metrics, get_dashboard_snapshot, work_out_incident_figures]
     writes: false
   - id: change-history
     name: Change History
     instructions: specialists/change-history/instructions.md
-    purpose: Runs the fixed set of change searches, returns each search it ran with the period the system gave back, every change found by its id on its own line in the record's own words, and the runbook of the alert's service step by step
-    tools: [list_recent_changes, get_runbook]
+    purpose: Chooses its own searches of the change records (by service, by the services a service depends on, by window), returns each search it ran with the window the system gave back, every change found by its id on its own line in the record's own words with the minutes from it to the incident as the system works them out, and the runbook of the alert's service step by step
+    tools: [list_matching_changes, get_runbook, work_out_incident_figures]
     writes: false
   - id: draft-keeper
     name: Draft Keeper
     instructions: specialists/draft-keeper/instructions.md
-    purpose: Saves the manager's finished assessment once as a draft note on the incident, each part exactly as given with its heading, and returns what the system said
+    purpose: Saves the manager's finished assessment and its evidence list once as a draft note on the incident, each part exactly as given with its heading, and returns what the system said, every fault it names included
     tools: [save_incident_assessment]
     writes: true
 
 stops_for_a_person:
   - The engineer on call decides every action. The agent restarts nothing, rolls nothing back, switches no flag and installs nothing.
   - Where a runbook step needs the incident manager or the change manager, a person runs it. The agent only says what the runbook says.
-  - The agent does not close the incident or change its severity.
+  - The agent does not close the incident, mark it resolved or change its severity.
 
 # Saving an assessment is a draft note on the incident, kept with its author,
 # a time and a version number. It changes no service. Only Draft Keeper holds it.
+# The system refuses the save with 422, and saves nothing, when the evidence it
+# carries does not agree with the records.
 changes:
   - {tool: save_incident_assessment, waits_for_approval: false}
