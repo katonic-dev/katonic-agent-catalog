@@ -1,5 +1,5 @@
-# Fraud Detection, Code step 4: write the reply from the system's answers, after the save.
-# The same text as render_reply in step.py. The names of other steps are placeholders: put the ids of your own steps in their place.
+# Fraud Detection, Code step 3: hold the measurement and the earlier claims to the claim asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 from datetime import date
@@ -9,7 +9,6 @@ UNITS = {"days": "day", "earlier claims": "earlier claim", "claims": "claim",
          "unrelated claimants": "unrelated claimant", "percent": "percent"}   # the system's units, and each for a count of 1
 EARLIER = "earlier claims"                          # the unit of the indicator on the claimant's earlier claims
 THRESHOLD = r"The threshold is ([^:.]+): (met|not met)\."
-REFER, NO_REFERRAL = "refer_to_the_investigations_desk", "no_referral_continue_handling"
 NOT_WRITTEN = (r"\b(?:fraudsters?|suspects?|suspected|suspicious|suspicion|red flags?|fraudulent|committed fraud|"
                r"dishonest|guilty|accomplices?|collud\w*|collusion|staged|deliberate\w*|money mule|serial claimant|"
                r"lied|liar|should be declined|has been declined|is declined)\b")   # words this form never writes or saves
@@ -24,16 +23,15 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
 
 
 def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def usd(amount):
-    return "USD {:,.2f}".format(amount)
 
 
 def long_date(iso):
@@ -152,73 +150,26 @@ def checked(claim, measurement, earlier, asked_for=""):
     words = not_written(texts)
     if words:
         faults.append("the system's text holds words this form never writes about a claim or a person (%s)" % ", ".join(words))
+    docs = claim.get("documents")
+    doc_ids = [x.get("document_id") for x in docs if isinstance(x, dict)] if isinstance(docs, list) else []
+    if not isinstance(docs, list) or len(doc_ids) != len(docs) or len(set(doc_ids)) != len(doc_ids) or \
+            [x for x in docs if not x.get("document_id") or not isinstance(x.get("text"), str)]:
+        faults.append("the claim's documents are not each given once with an id and a text")
     if faults:
         raise SystemExit("The measurement of claim %s does not hold together: %s. %s" % (claim_id, "; ".join(faults), NOT_SAVED))
     return {"claim_id": claim_id, "rows": rows, "met": met, "claimant_sentence": _plain(claimant_sentence),
             "outside": outside, "namesakes": namesakes}
 
 
-def met_sentences(found):
-    """One sentence for each indicator that is met, in the form the chat form's instructions give, or the set words."""
-    return ["Indicator %s is met: %s." % (row["indicator_id"], row["against"]) for row in found["rows"] if row["met"]] \
-        or ["No indicator is met."]
-
-
-def render_reply(claim, measurement, earlier, saved):
-    """The reply in the chat form's shape. Every mark, count and figure is the system's."""
-    claim, measurement, earlier, saved = _loaded(claim), _loaded(measurement), _loaded(earlier), _loaded(saved)
-    found = checked(claim, measurement, earlier)
-    claim_id, me = found["claim_id"], claimant_of(claim)
-    draft = saved.get("draft") if isinstance(saved, dict) else None
-    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
-        raise SystemExit("The investigations system did not say that the referral for claim %s was saved. No reply was written." % claim_id)
-    stored = draft.get("measured_by_the_system") or {}
-    kept = draft.get("indicators_met") if isinstance(draft.get("indicators_met"), list) else None
-    if draft.get("proposal") != (REFER if found["met"] else NO_REFERRAL) or kept is None or \
-            [row.get("indicator_id") for row in kept] != found["met"] or stored.get("indicators_met") != found["met"] or \
-            stored.get("measured") != {row["indicator_id"]: row["measured"] for row in found["rows"]}:
-        raise SystemExit("The saved referral for claim %s, version %s, does not hold the measurement that was read. No reply was written. "
-                         "Read the referrals on the claim before relying on any of them." % (claim_id, draft["version"]))
-
-    estimate = "estimate %s" % usd(claim["estimate"]) if _number(claim.get("estimate")) else "no estimate on the claim"
-    history = [found["claimant_sentence"]]
-    history += ["%s, date of loss %s, is outside those 24 months and is not counted." % (cid, long_date(loss)) for cid, loss in found["outside"]]
-    history += [_plain(other["sentence"]) for other in found["namesakes"]]
-    others = "; ".join("%s, born %s, is another person whose claims are not counted" % (o["party_id"], long_date(o["date_of_birth"]))
-                       for o in found["namesakes"])
-    table = []
-    for n, row in enumerate(found["rows"], start=1):
-        notes = (["A reason to look, not a finding"] if row["met"] else []) + ([others] if others and row["unit"] == EARLIER else [])
-        table.append((n, "%s %s" % (row["indicator_id"], row["name"]), row["against"], row["sentence"],
-                      "met" if row["met"] else "not met", "; ".join(notes) or "-"))
-    if found["met"]:
-        means = "An indicator that is met is a reason for the investigator to look. It is not a finding about the claim or about any person."
-        proposal = "Proposal: refer to the investigations desk on %s, for the investigator to decide" % ", ".join(found["met"])
-    else:
-        means = "That is the result of the check, and the claim stays with its handler."
-        proposal = "Proposal: no referral: no indicator is met, the claim stays with its handler"
-
-    out = ["Summary",
-           "Claim %s: %s (%s), born %s, %s, loss on %s, %s." % (claim_id, claim["claimant"], me["party_id"], long_date(me["date_of_birth"]),
-                                                              claim.get("claim_type_label") or "claim type not given",
-                                                              long_date(claim["loss_date"]), estimate),
-           " ".join(met_sentences(found)), " ".join(history), means,
-           "Saved: the draft referral was saved as version %s." % draft["version"],
-           "", "Draft fraud referral. For the investigator. Not issued.", "",
-           "| # | Indicator | Measured against threshold | What it rests on | Mark | Note |", "|---|---|---|---|---|---|"]
-    out += ["| " + " | ".join(_plain(cell) for cell in row) + " |" for row in table]
-    out += ["", proposal]
-    reply = "\n".join(out)
-    words = not_written([reply])
-    if words:
-        raise SystemExit("The reply for claim %s would hold words this form never writes (%s). No reply was written. "
-                         "The draft was saved as version %s." % (claim_id, ", ".join(words), draft["version"]))
-    return reply
+def read_summary(claim, measurement, earlier, asked_for=""):
+    """What the step that checks the reads hands on: the claim, its documents and the indicators the system met."""
+    found = checked(claim, measurement, earlier, asked_for)
+    return {"claim_id": found["claim_id"], "documents": [x["document_id"] for x in _loaded(claim)["documents"]],
+            "indicators_met": found["met"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 claim = {{n_get_claim_for_checking}}
 measurement = {{n_run_fraud_indicators}}
 earlier = {{n_get_parties_earlier_claims}}
-saved = {{n_save_fraud_referral}}
-print(render_reply(claim, measurement, earlier, saved), end="")
+print(json.dumps(read_summary(claim, measurement, earlier, "$n_find_the_claim.result")), end="")
