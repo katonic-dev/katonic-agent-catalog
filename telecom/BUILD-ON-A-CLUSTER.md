@@ -39,7 +39,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: inventory` | 14 | 3 |
 | `Larkstone demo operator: assurance` | 31 | 18 |
 | `Larkstone demo operator: performance` | 14 | 10 |
-| `Larkstone demo operator: change` | 13 | 7 |
+| `Larkstone demo operator: change` | 15 | 7 |
 | `Larkstone demo operator: customer` | 15 | 4 |
 | `Larkstone demo operator: fraud` | 19 | 11 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
