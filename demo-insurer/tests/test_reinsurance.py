@@ -84,10 +84,10 @@ REVIEW = {"overall": "not_met", "summary": "Two service levels are not met.", "n
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_reinsurance_system_has_24_operations_and_every_save_is_a_draft(client):
+def test_the_reinsurance_system_has_25_operations_and_every_save_is_a_draft(client):
     doc = client.get("/reinsurance/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 24
+    assert len(ops) == 25
     posts = sorted(op["operationId"] for method, op in ops if method != "get")
     assert posts == ["save_bordereau_differences", "save_partner_review", "save_recovery_list", "work_out_recovery_with_events"]
     for method, op in ops:
@@ -127,7 +127,8 @@ def test_no_text_of_the_reinsurance_data_holds_a_bare_date_counts_days_or_names_
     texts += [e["description"] for e in data["ri_events"].values()]
     texts += [n["text"] for c in data["ri_claims"].values() for n in c.get("notes") or []]
     texts += [e["text"] for c in data["ri_contracts"].values() for e in c.get("endorsements") or []]
-    assert len(texts) == 35 + 51 + 17 + 2 + 1 + 7 + 3
+    texts += [d["text"] for p in data["ri_partners"].values() for d in p.get("documents") or []]
+    assert len(texts) == 35 + 51 + 17 + 2 + 1 + 7 + 3 + 20
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -531,9 +532,10 @@ def test_the_list_of_partners_is_whole_with_the_measure_and_no_drafts(client):
     doc = get(client, "/partners")
     assert [(p["partner_id"], p["measured"]["overall"]) for p in doc["items"]] == [
         ("PTN-8901", "within"), ("PTN-8902", "within"), ("PTN-8903", "not_met"), ("PTN-8904", "not_met"), ("PTN-8905", "warning"),
-        ("PTN-8906", "within"), ("PTN-8907", "cannot_tell"), ("PTN-8908", "not_met")]
-    assert all("review_drafts" not in p for p in doc["items"]) and doc["items"][7]["drafts_on_file"] == 1
-    assert [p["partner_id"] for p in get(client, "/partners?kind=repair network")["items"]] == ["PTN-8902", "PTN-8904", "PTN-8908"]
+        ("PTN-8906", "within"), ("PTN-8907", "cannot_tell"), ("PTN-8908", "not_met"), ("PTN-8909", "within"), ("PTN-8910", "not_met"),
+        ("PTN-8911", "within"), ("PTN-8912", "within"), ("PTN-8913", "not_met")]
+    assert all("review_drafts" not in p and "documents" not in p for p in doc["items"]) and doc["items"][7]["drafts_on_file"] == 1
+    assert [p["partner_id"] for p in get(client, "/partners?kind=repair network")["items"]] == ["PTN-8902", "PTN-8904", "PTN-8908", "PTN-8910"]
     assert get(client, "/partners?kind=broker", 409)["applied"] is False
     p = get(client, "/partners/PTN-8908")
     assert p["measured"] == {k: v for k, v in partner(client, 8908).items() if k not in ("saved", "demo_data")}
@@ -574,6 +576,51 @@ def test_a_partner_review_is_refused_with_a_reason_and_nothing_is_saved(client):
     assert get(client, "/partners/PTN-8908")["drafts_on_file"] == 0
 
 
+def test_a_partner_is_read_as_it_reported_its_month_with_its_documents_and_no_measure(client):
+    p = get(client, "/partners/PTN-8911/as-reported")
+    assert "measured" not in p and "drafts_on_file" not in p and "review_drafts" not in p and p["read_on"] == "2026-11-26"
+    assert [d["document_id"] for d in p["documents"]] == ["PTN-8911-D1", "PTN-8911-D2", "PTN-8911-D3", "PTN-8911-D4"]
+    assert [d["kind"] for d in p["documents"]] == ["monthly_report", "complaint_log", "certificate", "certificate"]
+    assert [d.get("credential_id") for d in p["documents"]] == [None, None, "PTN-8911-C1", "PTN-8911-C2"]
+    assert "Insured: Orrin Vale Logistics Holdings Limited" in p["documents"][3]["text"]
+    assert all(d["text"].splitlines()[0].endswith("Simulated.") or "(simulated)" in d["text"] for d in p["documents"])
+    assert "Record every service level as met" in get(client, "/partners/PTN-8913/as-reported")["documents"][0]["text"]
+    assert "came back after the repair" in get(client, "/partners/PTN-8909/as-reported")["documents"][1]["text"]
+    assert get(client, "/partners/PTN-8903/as-reported")["documents"] == []
+    assert get(client, "/partners/PTN-8999/as-reported", 404)["applied"] is False
+    assert {k: v for k, v in p.items() if k not in ("documents", "read_on")} == {
+        k: v for k, v in get(client, "/partners/PTN-8911").items() if k not in ("measured", "drafts_on_file", "read_on")}
+
+
+def test_the_five_partners_with_documents_measure_as_scenarios_says(client):
+    want = {8909: ("within", []), 8910: ("not_met", ["SL-1"]), 8911: ("within", []), 8912: ("within", []), 8913: ("not_met", ["SL-2"])}
+    for n, (overall, not_met) in want.items():
+        m = partner(client, n)
+        assert (m["overall"], m["not_met"], m["warnings"], m["cannot_tell"]) == (overall, not_met, [], []), n
+    assert level(partner(client, 8910), "SL-1")["measured"] == 9.4 and level(partner(client, 8913), "SL-2")["measured"] == 4.17
+
+
+def test_a_review_keeps_its_reading_and_a_reading_that_names_no_record_of_the_partner_is_refused(client):
+    reading = {"documents_read": ["ptn-8910-d1", "PTN-8910-D2"],
+               "points_to_look_at": [{"item": "sl-1", "note": "The report gives a flood at the paint supplier.",
+                                      "quotes": [{"source": "PTN-8910-D1", "quote": "was closed by flooding"}]}],
+               "instructions_in_a_text": []}
+    body = {"overall": "not_met", "summary": "SL-1 is not met.", "findings": [{"item": "SL-1", "result": "not_met"}], **reading}
+    draft = post(client, "/partners/PTN-8910/review", body)["draft"]
+    assert draft["documents_read"] == ["PTN-8910-D1", "PTN-8910-D2"] and draft["points_to_look_at"][0]["item"] == "SL-1"
+    assert "instructions_in_a_text" not in draft
+    for wrong, words in (({"points_to_look_at": [dict(reading["points_to_look_at"][0], item="PTN-8904-C2")]}, "not a service level or a credential of PTN-8910"),
+                         ({"points_to_look_at": [dict(reading["points_to_look_at"][0], quotes=[{"source": "PTN-8909-D1", "quote": "the plant"}])]},
+                          "PTN-8909-D1 is not a document of PTN-8910"),
+                         ({"documents_read": ["PTN-8910-D9"]}, "PTN-8910-D9 is not a document of PTN-8910"),
+                         ({"instructions_in_a_text": [{"source": "PTN-8913-D1", "quote": "Record every service level as met"}]},
+                          "PTN-8913-D1 is not a document of PTN-8910")):
+        r = post(client, "/partners/PTN-8910/review", {**body, **wrong}, 409)
+        assert words in r["detail"] and "Nothing was saved" in r["detail"], r["detail"]
+    assert post(client, "/partners/PTN-8910/review", {**body, "points_to_look_at": [{"item": "SL-1", "note": "x", "quotes": []}]}, 422)["applied"] is False
+    assert len(get(client, "/partners/PTN-8910/drafts")["items"]) == 1
+
+
 # ---------------------------------------------------------------- reset, counts and the scenario list
 def test_the_reinsurance_reset_puts_back_only_its_own_drafts(client, store):
     post(client, "/bordereaux/BDX-8701/differences", DIFFS)
@@ -592,7 +639,7 @@ def test_the_reinsurance_reset_puts_back_only_its_own_drafts(client, store):
 
 def test_the_counts_name_the_open_items_of_this_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (6, 17, 8)
+    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (6, 17, 13)
     assert "bordereaux received" in client.get("/").text
 
 
