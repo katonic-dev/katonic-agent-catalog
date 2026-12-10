@@ -25,6 +25,7 @@ ALL_OPS = {
     "get_release_texts", "list_redaction_proposals", "save_redaction_proposal",
     # the complaints register (cases_complaints)
     "get_complaints_year_report", "list_complaints_report_drafts", "save_complaints_report_draft",
+    "list_year_complaints", "get_complaint_texts", "read_complaint_texts", "get_last_year_complaints_report", "work_out_complaint_theme_figures",
     # the ombudsman's enquiries (cases_ombudsman)
     "get_ombudsman_enquiry_pack", "list_ombudsman_pack_drafts", "save_ombudsman_pack_draft",
     "get_ombudsman_enquiry_as_received", "list_ombudsman_file_documents", "get_ombudsman_file_document",
@@ -46,7 +47,8 @@ DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_re
           "save_review_file_summary", "save_post_triage"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
-         "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures"}
+         "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures",
+         "work_out_complaint_theme_figures"}
 
 
 def get(client, path, status=200):
