@@ -747,6 +747,46 @@ def build(ctx: Ctx):
         b = bill_or_404(bill_id)
         return {**strip(b, "explanation_drafts", "bill_explanations"), "added_by_the_utility": comparison(b)}
 
+    def figures_only(node):
+        """A part of the comparison with every sentence taken out: the figures and the ids stay."""
+        if isinstance(node, dict):
+            return {k: figures_only(v) for k, v in node.items() if k not in ("sentence", "reads_sentence")}
+        if isinstance(node, list):
+            return [figures_only(v) for v in node]
+        return node
+
+    @reg(app, "get", "/bills/{bill_id}/figures", "get_bill_figures",
+         "Get the figures the system works out for a bill, with no standing and no sentence",
+         "Read the sums the customer system works out for one bill, and nothing else: this_bill, with the days in the period, "
+         "the consumption, the daily average, the amount by charge and the two reads with their ids, dates, values and kind; "
+         "against_the_bill_before and against_the_same_period_a_year_before, each with that bill's own figures and the change "
+         "of the total, the days, the consumption and the daily average, and each charge's change in USD and percent, or null "
+         "where no such bill is held; estimated_reads, the use the estimated bills missed where this bill's actual read catches "
+         "them up, with the estimated bills, the last actual read and the catch-up in units and in USD at the bill's rate; "
+         "rates, the rates in force, any change of rate inside the period, the split of the period by days and what the "
+         "change added; and meter, the meter's id, the number of days it recorded continuous flow with the first and last, "
+         "and any read the meter system holds for a bill read's date that differs from the bill's. The bill as issued, with "
+         "the enquiries and the customer's words, is the read of the bill; the meter's events are a read of the meter "
+         "system. This read gives no standing, no sentence and no proposal: what the figures mean is the reader's to say. "
+         "Percentages are rounded to one place. It changes no bill. An id the system does not hold answers 404 with the id "
+         "written out.")
+    def get_bill_figures(bill_id: str = bill_p):
+        b = bill_or_404(bill_id)
+        c = comparison(b)
+        flags = c["meter_flags"]
+
+        def side(part: dict) -> dict | None:
+            return figures_only(part) if part.get("bill") else None
+
+        return {"bill_id": b["id"], "account_id": b["account_id"], "meter_id": b["meter_id"], "service": b["service"],
+                "unit": b["unit"], "tariff_section_id": b["tariff_section_id"], "this_bill": figures_only(c["this_bill"]),
+                "against_the_bill_before": side(c["against_the_bill_before"]),
+                "against_the_same_period_a_year_before": side(c["against_the_same_period_a_year_before"]),
+                "estimated_reads": figures_only(c["estimated_reads"]),
+                "rates": figures_only(c["rates"]),
+                "meter": {k: v for k, v in figures_only(flags).items() if k != "events_in_the_period"},
+                "sentence": f"The figures the customer system works out for {b['id']}. What they mean is the reader's to say."}
+
     @reg(app, "get", "/bills/{bill_id}/explanations", "list_bill_explanations", "List the explanations saved on a bill",
          "Read every explanation saved on one bill, oldest first, each with its version number, who wrote it and when, its rows "
          "(number, what changed, what the records show, source, mark), the letter, the proposal and the summary. A saved "
