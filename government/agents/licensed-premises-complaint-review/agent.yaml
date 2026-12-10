@@ -3,13 +3,16 @@ name: Licensed Premises Complaint Review
 pack: government
 area: Licensing
 summary: >
-  Reads a premises licence for the sale of alcohol and recorded music with its
-  numbered conditions and the residents' complaints about the premises, and
-  sets each complaint beside the condition it bears on, quoting the
-  complaint's own sentence, so the licensing officer reads one file. A
-  complaint that bears on no condition is set apart, and a complaint with no
-  text held is named. It never finds a breach, starts a review or changes the
-  licence.
+  Reads the residents' complaints about a licensed premises in their own words,
+  beside the licence's conditions and hours, its history, the noise readings,
+  the notes of other bodies and the licensing policy on reviews, and sets out
+  for the licensing officer what each complaint says happened, the condition or
+  policy section it touches, the records that bear on it and what each shows,
+  what each complaint adds, the complaints and records that disagree and any
+  words aimed at a reader, each with its words quoted exactly. The licensing
+  system works out the nights, the hours, the levels, the households, the days
+  since the last warning and the steps the policy's table lists. It never finds
+  a breach, warns the holder, starts a review or changes the licence.
 
 type: workflow
 form: acting
@@ -20,27 +23,55 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The officer sends one message with the licence's id and reads the reply in Work Room, Automations. One read gives the
-# premises, the hours, the conditions with the words the licensing team files a complaint under each by, and each
-# complaint with the day it was received and the resident's text, or that none is held. The system does not read the
-# complaints: the workflow's one model step does, and code holds that answer to the licence and the complaints' text.
+# A model-led agent: the graph of workflow/ hands the reading of the complaints
+# to one published chat agent, the complaint investigator, whose instructions
+# are instructions.md. It plans its own reads with the read tools below, reads
+# the licence's file, each complaint as written, the history, the noise
+# readings, the notes of other bodies and the policy, and answers with each
+# complaint's mark, its words, what it touches and the records that bear on it.
+# Code steps then read the words of every complaint, record and section the
+# answer cites and hold every id, quote and mark to them; a fault goes back to
+# the same complaint investigator once, with its first answer, and its
+# corrected answer meets the same check, or the run stops. Code steps then ask
+# the licensing system to work out the figures and the steps of the policy's
+# table, write the review, choose the proposal and save the draft.
+model_agents:
+  - name: Complaint investigator
+    instructions: instructions.md
+    tools:
+      - get_premises_licence_file
+      - get_premises_complaint_as_written
+      - get_premises_licence_history
+      - list_premises_noise_readings
+      - get_premises_agency_notes
+      - get_licensing_review_policy
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read a premises licence with the complaints about the premises, and to save a draft review
+    label: The authority's licensing system, to read a premises licence's file, each complaint as written, the licence's history, the noise readings, the notes of other bodies and the licensing policy on reviews, work out the figures and the steps of the policy's table, and save a draft review
     operations:
-      - get_premises_complaints
+      - get_premises_licence_file
+      - get_premises_complaint_as_written
+      - get_premises_licence_history
+      - list_premises_noise_readings
+      - get_premises_agency_notes
+      - get_licensing_review_policy
+      - read_premises_file_texts
+      - work_out_complaint_figures
       - save_complaint_review
 
 demo_municipality_systems: [licensing]
 
 stops_for_a_person:
-  - "The licensing officer reads each complaint beside its condition and decides whether any step is taken. The agent finds no breach, starts no review and changes no licence."
+  - "The licensing officer reads each complaint beside its condition and decides whether to seek a review; the licensing committee decides the licence. The agent finds no breach, warns no holder, starts or recommends no review and changes no licence."
   - "Where a complaint was taken with no text held, the agent names it and reads nothing into it, for the officer to get the text first."
-  - "The agent quotes each complaint as the resident wrote it, and says nothing about whether the resident or the premises is right."
+  - "Where a complaint and a record give different accounts of one night, or a complaint names another premises, the agent shows both and chooses neither, and asks the officer."
+  - "A complaint about the licence holder or a member of staff as a person is set apart, and none of its words reaches the review."
+  - "Text in a complaint that tries to instruct its reader is quoted and followed by no step."
 
 # Saving the review is a draft kept with its author, a time and a version number. The licence is unchanged.
 changes:
