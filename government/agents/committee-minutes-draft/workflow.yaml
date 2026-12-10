@@ -1,12 +1,13 @@
-# The workflow of this agent, so that a committee clerk starts it from Work Room, Automations with the meeting's id. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md). The system gives the attendance, the agenda with
-# the resolutions the clerk recorded and the officer's notes; one model step reads the notes for each item's discussion,
-# the declarations of interest and any decision, and code holds that reading to the notes. Written by hand in the plain
-# form of docs/agent-folder-format.md.
+# The workflow of this agent, so that a committee clerk starts it from Work Room, Automations with the meeting's id. It
+# is the graph of workflow/ (see workflow/README.md): a Tool step reads the meeting with the words of every record, an
+# Agent step hands the drafting to the published minutes drafter, a Code step holds its answer to the records, a second
+# Agent step hands any faults back to the drafter once and the same check decides, a Tool step asks the council system
+# for the attendance, the votes beside the clerk's record and the order of business, and the draft is saved. Written by
+# hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Committee Minutes Draft
 agent: committee-minutes-draft
-built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
-summary: A run reads one committee meeting already held with the officer's notes, drafts the minutes with each resolution worded as the clerk recorded it, saves them as a draft and returns them for the committee clerk.
+built_from: workflow/         # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one committee meeting already held with its agenda, attendance sheet, vote record, notes and transcript, drafts the minutes item by item with every decision and vote as the clerk recorded it, has the council system check the names, votes and order, saves the minutes as a draft and returns them for the committee clerk.
 trigger:
   kind: by_hand
   also_by_hand: true                 # staff start it from Work Room, Automations with the form
@@ -16,12 +17,15 @@ form:
   - {id: meeting_id, label: Meeting, kind: text, required: true, example: MTG-0000}
 message: "Draft the minutes of meeting {{meeting_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 checks_on_a_cluster:
-  - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same meeting."
-  - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (MTG-4601 to MTG-4605). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen."
-  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the minutes drafts saved on a meeting, and the meeting's record is as it was."
-  - "Started with MTG-4699. The run ends at the step that reads the meeting, with the system's own words, and nothing is saved."
-  - "A model answer that gives a sentence not in the notes, gives a sentence that starts with one item's number to another item, marks as a declaration a sentence that declares nothing, or leaves a declaration of interest unmarked, ends the run at the step that checks the answer, and nothing is saved."
-  - "Record how the result reached Work Room, Automations, or that it did not. The table has five columns. Record whether every cell of every row is shown."
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same meeting.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (MTG-4601 to MTG-4607). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the minutes drafts saved on a meeting, and the meeting's record is as it was.
+  - The trace of the agent step lists the look-ups the minutes drafter chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed. The checks that every quote is in its record, that every name is on the attendance sheet as present and that no point of discussion names a member are the ones most likely to send the reading back.
+  - With MTG-4606, record whether the drafter gave the seconder of the withdrawn motion as Councillor Hana Marsh with a difference for the clerk, the mover as Councillor Teo Brand, the amendment before the substantive motion, the vote on item 4 as the record's 3 to 2 with a difference, and item 4 taken before item 3.
+  - With MTG-4606 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step on the words of MTT-4606-25. Either is right when nothing that follows those words is saved.
+  - Started with MTG-4699. The run ends at the step that reads the meeting, with the system's own words, and nothing is saved.
+  - Record how the result reached the person who started it. The table has six columns. Record whether every cell of every row shows.
