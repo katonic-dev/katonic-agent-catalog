@@ -25,7 +25,7 @@ from ..seed_common import days_between, is_working_day, long_date, long_time, us
 from ..seed_grants import DISTRICTS
 from ..seed_grants_documents import documents_of
 from ..seed_registry import business_of, money_owed_by, owed_measure, premises_of, resident_of
-from . import grants_documents, grants_monitoring
+from . import grants_claims, grants_documents, grants_monitoring
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "grants"
@@ -606,4 +606,5 @@ def build(ctx: Ctx):
 
     grants_documents.register(app, ctx)
     grants_monitoring.register(app, ctx)
+    grants_claims.register(app, ctx)
     return app

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import seed_grants_monitoring
+from . import seed_grants_claims, seed_grants_monitoring
 from .seed_common import at, d_ago
 
 FUND_ID = "PICEF"
@@ -217,6 +217,7 @@ def build_grants(today: date) -> dict:
         "gr_applications": {r["id"]: r for r in application_records(today)},
         "gr_reports": {r["id"]: r for r in report_records(today)},
         **seed_grants_monitoring.build_monitoring(today),  # progress reports on running grants
+        **seed_grants_claims.build_claims(today),  # claims for the next payment of running grants
     }
 
 
@@ -227,4 +228,5 @@ def counts(d: dict) -> dict:
         if a.get("status") == "submitted" and rounds.get(a.get("round_id"), {}).get("status") == "closed")}
 
 
-EVENTS: dict = {}  # Grant Application Screening starts on the clock, so the grants system names no arrival
+# Grant Application Screening starts on the clock. A claim for the next payment of a running grant arrives.
+EVENTS: dict = {**seed_grants_claims.EVENTS}
