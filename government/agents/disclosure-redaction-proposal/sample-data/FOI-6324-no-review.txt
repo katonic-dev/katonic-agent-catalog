@@ -1,0 +1,10 @@
+Simulated request. Port Ilvane Municipality, every resident, record and figure here are simulated.
+
+Information request: FOI-6324
+Channel: online
+Received: 29 Nov 2026 at 11:10
+From: a resident
+
+Please send the notes of the visits made to the allotments on Tannery Steps this autumn.
+
+No review is saved on this request. The redactions start from the review, so the run stops at the step that lists the records in scope, with the sentence: "No review is saved on FOI-6324. The review comes first: run Information Request Review on FOI-6324, then start this agent again. Nothing was saved." No record is read for redaction and nothing is saved.

@@ -1,0 +1,14 @@
+Simulated request. Port Ilvane Municipality, every resident, record and figure here are simulated.
+
+Information request: FOI-6321
+Channel: email
+Received: 21 Nov 2026 at 10:05
+From: a member of the public
+
+Please send me the emails and reports about closing the Tannery Lane footbridge. I cross it every day and it was shut with no warning. I would like to know who decided to close it and why.
+
+The review saved by Information Request Review, version 1, puts in scope DOC-6531, the emails about the footbridge (three pages), DOC-6532, the engineer's inspection (two pages), and DOC-6534, the closure notice. It sets aside DOC-6533, a parking permit log that shares the street's name. It flags EX-1 and EX-4 on DOC-6531 and EX-1 on DOC-6532.
+
+The redactions proposed, each copied from its page. DOC-6531 page 1: "Odile Marchetti", "4 Tannery Lane, Saltmarsh" and "0712 555 071" in the signature block, under EX-1(1). Page 2: "Odile", "Tomas Reyne", the highways technician, "0712 555 072", and "Odile Marchetti" in the forwarded message, under EX-1(1). Page 3: "Tomas Reyne" under EX-1(1), and only the words of the legal advice, "the authority would be liable for any injury on the bridge once it had been warned of the fault", under EX-4(1), with the words of the public interest test for the information officer to weigh. "Dorian Vell", Head of Highways, is on the list of names disclosed and is left. DOC-6532 page 1: "the retired structural engineer who lives beside the north end of the bridge on Tannery Lane" under EX-1(2), not the whole sentence; page 2: "Halvard Brook", bridge engineer, under EX-1(1). DOC-6534, the published closure notice: nothing to redact. DOC-6533: set aside by the review and not read.
+
+The case system counts EX-1: 10 passages on 5 pages and EX-4: 1 passage on 1 page. Proposal: for the information officer, passages are marked under a qualified exemption: a public interest test is needed before release.

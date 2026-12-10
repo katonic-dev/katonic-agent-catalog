@@ -1,0 +1,67 @@
+# Disclosure Redaction Proposal, Code step 2: the records the latest saved review puts in scope, or stop where no review is saved. The same text as scope_records in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ROW_RECORD = r"(DOC-\d{4}), (.*)"
+IN_SCOPE = ("release", "may be exempt", "disagree", "rules silent")
+FLAGGED = ("may be exempt", "disagree", "rules silent")
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def checked_review(reviews, asked_for=""):
+    """The latest review saved on the request, as the save of Information Request Review writes it: the records in scope
+    (a record's own row marked release, may be exempt, disagree or rules silent), the records set aside, and the
+    exemptions flagged on each record with their passage. No review, a read of another request, or a review that puts no
+    record in scope stops the run: the review comes first."""
+    reviews = _loaded(reviews)
+    if not isinstance(reviews, dict) or "items" not in reviews:
+        raise SystemExit("The read of the saved reviews did not come back as a list. %s" % NOTHING)
+    fid = reviews.get("information_request_id") or asked_for
+    if asked_for and fid != asked_for:
+        raise SystemExit("The message names %s and the reviews read are of %s. %s" % (asked_for, fid, NOTHING))
+    if not reviews["items"]:
+        raise SystemExit("No review is saved on %s. The review comes first: run Information Request Review on %s, then "
+                         "start this agent again. %s" % (fid, fid, NOTHING))
+    latest = reviews["items"][-1]
+    scope, aside, flagged = [], [], {}
+    for row in latest.get("rows") or []:
+        found = re.fullmatch(ROW_RECORD, _plain(row.get("record_or_point")))
+        if not found:
+            continue
+        did, rest = found.group(1), found.group(2)
+        if re.fullmatch(r"EX-\d", rest):
+            if row.get("mark") in FLAGGED:
+                flagged.setdefault(did, []).append(rest)
+        elif rest.startswith("words aimed"):
+            continue
+        elif row.get("mark") in IN_SCOPE and did not in scope:
+            scope.append(did)
+        elif row.get("mark") == "set aside" and did not in aside:
+            aside.append(did)
+    if not scope:
+        raise SystemExit("Version %s of the review of %s puts no record in scope, so there is nothing to read for "
+                         "redaction. %s" % (latest.get("version"), fid, NOTHING))
+    return {"request": fid, "version": latest.get("version"), "drafted_by": latest.get("drafted_by"),
+            "in_scope": scope, "set_aside": aside, "flagged": flagged}
+
+
+def scope_records(reviews, asked_for=""):
+    """The arguments of read_record_pages: the records the latest review puts in scope."""
+    return {"record_ids": checked_review(reviews, asked_for)["in_scope"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+reviews = {{n_list_information_request_reviews}}
+print(json.dumps(scope_records(reviews, "$n_find_the_request.result")), end="")

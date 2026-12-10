@@ -71,7 +71,8 @@ CASES += [
     "HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304", "HRA-4321", "HRA-4322", "HRA-4323", "HRA-4324",
     "HRA-4325", "HRA-4326", "HRA-4327", "HRA-4328", "HRA-4399",
     # Public Consultation Summary
-    "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4499", "CSR-4415", "CSR-4425", "CSR-4426", "CSR-4443",
+    "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4405", "CST-4406", "CST-4499", "CSR-4415", "CSR-4425",
+    "CSR-4426", "CSR-4443", "CSR-4453", "CSR-4455", "CSR-4457", "CSR-4459", "CSR-4474",
     # Budget Bid Review
     "BBD-4501", "BBD-4502", "BBD-4503", "BBD-4504", "BBD-4599",
     # Records Classification and Retention
@@ -89,19 +90,22 @@ CASES += ["INB-5701", "INB-5702", "INB-5703", "INB-5704", "INB-5705", "INB-5706"
 CASES += ["BPA-5301", "BPA-5302", "BPA-5303", "BPA-5304", "BPA-5305", "BPA-5399"]
 
 # Disclosure Redaction Proposal
-CASES += ["FOI-6301", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"]
+CASES += ["FOI-6301", "FOI-6302", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399", "FOI-6321", "FOI-6322", "FOI-6323",
+          "FOI-6324", "DOC-6531", "DOC-6532", "DOC-6541", "DOC-6542", "DOC-6551", "PUB-7311"]
 
 # Inspection Programme Planner
 CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
 
 # Committee Minutes Draft
-CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"]
+CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4606", "MTG-4607", "MTG-4699"]
 
 # Council Complaints Annual Report
 CASES += ["2025", "2024", "2023", "2026", "2019"]
 
 # Ombudsman Enquiry Response Pack
 CASES += ["OEQ-8101", "OEQ-8102", "OEQ-8103", "OEQ-8104", "OEQ-8105", "OEQ-8106", "OEQ-8107", "OEQ-8199"]
+# Member enquiries as the councillor wrote them (Member Enquiry Briefing, the model-led form).
+CASES += ["MEQ-86%02d" % n for n in range(1, 12)] + ["MEQ-8699", "MEQ-8591", "MCN-8654", "DIN-8685"]
 
 # Grant Monitoring Report Review
 CASES += ["GPR-8401", "GPR-8402", "GPR-8403", "GPR-8404", "GPR-8411", "GPR-8412", "GPR-8413", "GPR-8414", "GPR-8415",
@@ -131,5 +135,7 @@ CASES += ["MSG-7101", "MSG-7102", "MSG-7103", "MSG-7104", "MSG-7105", "MSG-7106"
 CASES += ["PST-%s" % n for n in range(7301, 7320)] + ["PST-7399"]
 # Review files: the file a reviewing officer reads (Case File Summary, the model-led form).
 CASES += ["RVF-9401", "RVF-9402", "RVF-9403", "RVF-9404", "RVF-9405", "RVF-9406", "RVF-9499"]
+# Visits: the transcript of a home visit or an interview (Visit and Case Note Draft, the model-led form).
+CASES += ["VIS-73%02d" % n for n in range(1, 12)] + ["VIS-7399"]
 # Budget bids as written (Budget Bid Review, the model-led form).
 CASES += ["BBD-%d" % n for n in range(4511, 4519)] + ["BBP-4513-3", "BBP-4517-3", "BBP-4518-1", "BBE-4386"]
