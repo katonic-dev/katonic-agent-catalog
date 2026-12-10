@@ -1,0 +1,58 @@
+# Claim Summary, Code step 2: hold the claim, its policy, the handling guide, the dates and the amounts to the claim asked for. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+SIGNS_START = "Signs of a vulnerable customer:"
+SIGNS_RULE = "HG-1"
+RECOVERY_RULE = "HG-7"
+NOTHING = "Nothing was checked or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def signs_of(guide):
+    """The signs of a vulnerable customer, each in the words of rule HG-1 of the handling guide."""
+    rules = (guide.get("sorting_rules") or {}).get("rules") or [] if isinstance(guide, dict) else []
+    text = next((str(rule.get("applies_when", "")) for rule in rules if isinstance(rule, dict) and rule.get("rule_id") == SIGNS_RULE), "")
+    if SIGNS_START not in text:
+        return []
+    return [sign.strip().rstrip(".") for sign in text.split(SIGNS_START, 1)[1].split(";") if sign.strip()]
+
+
+def check_reads(claim, policy, guide, dates, amounts, asked_for=""):
+    """The five reads held to the claim asked for: each must be the record the claim names. Gives the ids the later
+    steps use."""
+    claim, policy, guide, dates, amounts = (_loaded(x) for x in (claim, policy, guide, dates, amounts))
+    if not isinstance(claim, dict) or not claim.get("claim_id"):
+        raise SystemExit("The claim was not read. %s" % NOTHING)
+    cid = claim["claim_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, cid, NOTHING))
+    cover = claim.get("cover_on_loss_date")
+    if not isinstance(policy, dict) or policy.get("policy_id") != claim.get("policy_id") or not isinstance(cover, dict) \
+            or cover.get("in_force") not in (True, False) or not cover.get("reason"):
+        raise SystemExit("The policy of claim %s cannot be read as the claim names it (policy %s), so no summary was written. %s"
+                         % (cid, claim.get("policy_id"), NOTHING))
+    ids = [doc.get("document_id") for doc in claim.get("documents", [])]
+    if len(ids) != len(set(ids)) or not isinstance(claim.get("document_checklist"), list):
+        raise SystemExit("The file of claim %s cannot be read as one list of documents with its checklist. %s" % (cid, NOTHING))
+    rule = guide.get("recovery_rule") if isinstance(guide, dict) else None
+    if not signs_of(guide) or not isinstance(rule, dict) or rule.get("rule_id") != RECOVERY_RULE or not rule.get("text"):
+        raise SystemExit("The claims handling guide was not read with the signs of a vulnerable customer in rule %s and with rule %s on recovery. %s"
+                         % (SIGNS_RULE, RECOVERY_RULE, NOTHING))
+    if not isinstance(dates, dict) or dates.get("claim_id") != cid or dates.get("days_from_loss_to_report") != claim.get("days_from_loss_to_report") \
+            or dates.get("cover_on_loss_date") != {"in_force": cover["in_force"], "reason": cover["reason"]}:
+        raise SystemExit("The dates of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    with_lines = [doc["document_id"] for doc in claim.get("documents", []) if doc.get("lines")]
+    if not isinstance(amounts, dict) or amounts.get("claim_id") != cid or amounts.get("estimate") != claim.get("estimate") \
+            or [d.get("document_id") for d in amounts.get("documents") or []] != with_lines:
+        raise SystemExit("The amounts of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    return {"claim_id": cid, "policy_id": policy["policy_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+print(json.dumps(check_reads({{n_get_claim}}, {{n_get_policy}}, {{n_get_claims_handling_guide}}, {{n_calculate_claim_dates}}, {{n_calculate_claim_amounts}}, "$n_find_the_claim.result")), end="")
