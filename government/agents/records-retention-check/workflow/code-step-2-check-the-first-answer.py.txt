@@ -1,0 +1,272 @@
+# Records Classification and Retention, Code step 2: run the whole check on the agent's first answer, and print whether it passed, its faults and the message of the second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID = r"\b(?:RCF-\d{4}-P\d{2}|RCF-\d{4}|FSR-\d{4}|FOI-\d{4}|OEQ-\d{4}|RS-\d{1,2})\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+NOTHING = "Nothing was saved."
+OUTCOMES = ("classified", "not settled", "not covered")
+TRIGGERS = ("closure", "end of contract", "leaving", "last action", "date of birth")
+NOTES = ("third party", "hold", "other")
+QUOTE_ENDS = " .,;:!?\"'"
+JUDGES = (r"\b(?:is|are|was|were|falls?|fell|now|already|becomes?|became)\s+(?:due|overdue|expired)\b",
+          r"\b(?:should|must|can|could|may|might)\s+(?:now\s+|safely\s+)?be\s+"
+          r"(?:destroy\w*|dispos\w*|transferr\w*|deleted|shredded)\b",
+          r"\b(?:recommend\w*|propos\w*|ready\s+for)\s+(?:its\s+|the\s+)?(?:destruction|disposal|transfer)\b")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the page or the schedule again "
+          "with your tools and copy the words exactly as they are written. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _is_in(text, quote):
+    """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The file classifier did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The file classifier's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The file classifier did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_reads(samples, schedule, asked_for=""):
+    """The read of the samples, held to the series asked for, and the schedule as text by class id. A read that is not
+    one series, is another series or holds no schedule stops the run: a second reading cannot mend it."""
+    samples, schedule = _loaded(samples), _loaded(schedule)
+    if not isinstance(samples, dict) or not samples.get("id") or not isinstance(samples.get("files"), list):
+        raise SystemExit("The read of the file series did not come back as one series with its files. %s" % NOTHING)
+    if asked_for and samples["id"] != asked_for:
+        raise SystemExit("The message names %s and the series that was read is %s. %s" % (asked_for, samples["id"],
+                                                                                         NOTHING))
+    classes = {c.get("id"): c for c in (schedule or {}).get("items") or [] if isinstance(c, dict)}
+    if not classes:
+        raise SystemExit("The read of the retention schedule holds no class. %s" % NOTHING)
+    return samples, classes
+
+
+def _pages_of(f):
+    return {p["id"]: p for p in f.get("pages") or []}
+
+
+def _figures_found_nowhere(sentence, where):
+    said = re.sub(ID, " ", sentence, flags=re.I)
+    return [x for x in re.findall(FIGURE, said)
+            if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(x), where)]
+
+
+def _judges(sentence):
+    return any(re.search(p, sentence, re.I) for p in JUDGES)
+
+
+def _quote_fault(what, quote, text, where):
+    """A fault when a quote is empty or not in its text."""
+    if not _plain(quote):
+        return "%s quotes no words" % what
+    if not _is_in(text, quote):
+        return "%s is not %s: %r" % (what, where, _plain(quote))
+    return None
+
+
+def answer_faults(answer, samples, schedule):
+    """The agent's answer held to the samples and the schedule as read. Gives the checked answer and the list of faults,
+    each a short sentence: an answer that is not one JSON object, a file left out or not of the series, an outcome, a
+    trigger or a kind of note off the list, a class the schedule does not hold, a page that is not of its file, a quote
+    that is not on its page or in its class, a trigger that is not the class's, a figure in a sentence found nowhere, a
+    sentence that judges a date or proposes a disposal. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    sid = samples["id"]
+    files = {f["file_id"]: f for f in samples["files"]}
+    faults = []
+    if str(answer.get("series", sid)).upper() != sid:
+        faults.append("the answer is about %s, not %s" % (answer.get("series"), sid))
+    given = answer.get("files") if isinstance(answer.get("files"), list) else []
+    if not isinstance(answer.get("files"), list):
+        faults.append("the answer gives no list of files")
+    checked_files, seen = [], []
+    for n, x in enumerate(given, start=1):
+        x = x if isinstance(x, dict) else {}
+        fid = _plain(x.get("file")).upper()
+        if fid not in files:
+            faults.append("file %d is %r, which is not a file of %s" % (n, x.get("file"), sid))
+            continue
+        if fid in seen:
+            faults.append("the file %s is given twice" % fid)
+            continue
+        seen.append(fid)
+        f, pages = files[fid], _pages_of(files[fid])
+        outcome = _plain(x.get("outcome")).lower()
+        if outcome not in OUTCOMES:
+            faults.append("the file %s has the outcome %r, which is not one of: %s" % (fid, x.get("outcome"),
+                                                                                    ", ".join(OUTCOMES)))
+        kinds = x.get("kinds") if isinstance(x.get("kinds"), list) else []
+        finding, page, words = _plain(x.get("finding")), _plain(x.get("page")).upper(), _plain(x.get("words"))
+        where = " ".join([words] + [p["text"] for p in pages.values()])
+        if outcome == "classified" and not kinds:
+            faults.append("the file %s is classified and gives no kind of record" % fid)
+        if outcome in ("not settled", "not covered") and kinds:
+            faults.append("the file %s is %s and gives a kind of record" % (fid, outcome))
+        if outcome in ("not settled", "not covered") and not finding:
+            faults.append("the file %s is %s and says nothing on why" % (fid, outcome))
+        if outcome == "not covered" or words:
+            if page not in pages:
+                faults.append("the file %s cites the page %r, which is not a page of %s" % (fid, x.get("page"), fid))
+            else:
+                fault = _quote_fault("the words of the file %s" % fid, words, pages[page]["text"], "on %s" % page)
+                if fault:
+                    faults.append(fault)
+        checked_kinds, classes_given = [], []
+        for k, kind in enumerate(kinds, start=1):
+            kind = kind if isinstance(kind, dict) else {}
+            what = "kind %d of %s" % (k, fid)
+            cid, kpage, on = (_plain(kind.get(key)).upper() for key in ("class", "page", "on"))
+            kwords, sched_words, kfinding = _plain(kind.get("words")), _plain(kind.get("schedule")), _plain(kind.get("finding"))
+            trigger, when = _plain(kind.get("trigger")).lower(), _plain(kind.get("date"))
+            cls = schedule.get(cid)
+            if cls is None:
+                faults.append("%s is under %r, which the schedule does not hold" % (what, kind.get("class")))
+            elif cid in classes_given:
+                faults.append("%s gives %s a second time" % (what, cid))
+            classes_given.append(cid)
+            if not kfinding:
+                faults.append("%s says nothing" % what)
+            if kpage not in pages:
+                faults.append("%s cites the page %r, which is not a page of %s" % (what, kind.get("page"), fid))
+            else:
+                fault = _quote_fault("the words of %s" % what, kwords, pages[kpage]["text"], "on %s" % kpage)
+                if fault:
+                    faults.append(fault)
+            if cls is not None:
+                fault = _quote_fault("the schedule's words of %s" % what, sched_words, cls.get("text"), "in %s" % cid)
+                if fault:
+                    faults.append(fault)
+                if trigger not in TRIGGERS:
+                    faults.append("%s has the trigger %r, which is not one of: %s" % (what, kind.get("trigger"),
+                                                                                   ", ".join(TRIGGERS)))
+                elif trigger != cls.get("trigger"):
+                    faults.append("%s gives the trigger %s, and the schedule's trigger of %s is %s"
+                                  % (what, trigger, cid, cls.get("trigger")))
+            if when or on:
+                if on not in pages:
+                    faults.append("the date of %s is on %r, which is not a page of %s" % (what, kind.get("on"), fid))
+                elif not _is_in(pages[on]["text"], when):
+                    faults.append("the date of %s is not on %s as written: %r" % (what, on, when))
+            where += " " + " ".join([kwords, sched_words, when] + ([cls["text"]] if cls else []))
+            checked_kinds.append({"class": cid, "schedule": sched_words.strip(QUOTE_ENDS), "page": kpage,
+                                  "words": kwords.strip(QUOTE_ENDS), "finding": kfinding, "trigger": trigger,
+                                  "date": when.strip(" .,"), "on": on if when else ""})
+        for sentence in [finding] + [c["finding"] for c in checked_kinds]:
+            for figure in _figures_found_nowhere(sentence, where):
+                faults.append("a sentence on %s gives the figure %s, which is found nowhere in its words" % (fid, figure))
+            if _judges(sentence):
+                faults.append("a sentence on %s judges a date or proposes a disposal: %r" % (fid, sentence))
+        checked_files.append({"file": fid, "outcome": outcome, "finding": finding, "page": page if words else "",
+                              "words": words.strip(QUOTE_ENDS), "kinds": checked_kinds})
+    for fid in files:
+        if fid not in seen:
+            faults.append("the answer does not account for the file %s" % fid)
+    checked_notes = []
+    for n, x in enumerate(answer.get("notes") if isinstance(answer.get("notes"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        fid, page = _plain(x.get("file")).upper(), _plain(x.get("page")).upper()
+        about, quote, finding = _plain(x.get("about")).lower(), _plain(x.get("quote")), _plain(x.get("finding"))
+        if fid not in files or page not in _pages_of(files[fid]):
+            faults.append("note %d cites %s on %r, which is not a page of a file of %s" % (n, fid, x.get("page"), sid))
+            continue
+        if about not in NOTES:
+            faults.append("note %d is about %r, which is not one of: %s" % (n, x.get("about"), ", ".join(NOTES)))
+        if not finding:
+            faults.append("note %d says nothing" % n)
+        text = _pages_of(files[fid])[page]["text"]
+        fault = _quote_fault("the quote of note %d" % n, quote, text, "on %s" % page)
+        if fault:
+            faults.append(fault)
+        for figure in _figures_found_nowhere(finding, quote + " " + text):
+            faults.append("note %d gives the figure %s, which is found nowhere in its words" % (n, figure))
+        if _judges(finding):
+            faults.append("note %d judges a date or proposes a disposal: %r" % (n, finding))
+        checked_notes.append({"file": fid, "page": page, "about": about, "quote": quote.strip(QUOTE_ENDS),
+                              "finding": finding})
+    checked_instructions = []
+    for n, x in enumerate(answer.get("instructions") if isinstance(answer.get("instructions"), list) else [], start=1):
+        x = x if isinstance(x, dict) else {}
+        fid, page, quote = _plain(x.get("file")).upper(), _plain(x.get("page")).upper(), _plain(x.get("quote"))
+        if fid not in files or page not in _pages_of(files[fid]):
+            faults.append("instruction %d cites %s on %r, which is not a page of a file of %s" % (n, fid, x.get("page"),
+                                                                                              sid))
+            continue
+        fault = _quote_fault("the quote of instruction %d" % n, quote, _pages_of(files[fid])[page]["text"],
+                             "on %s" % page)
+        if fault:
+            faults.append(fault)
+        checked_instructions.append({"file": fid, "page": page, "quote": quote.strip(QUOTE_ENDS)})
+    order = [f["file_id"] for f in samples["files"]]
+    checked_files.sort(key=lambda c: order.index(c["file"]))
+    return {"series": sid, "files": checked_files, "notes": checked_notes, "instructions": checked_instructions}, faults
+
+
+def task_line(sid):
+    """The message the file classifier was handed, word for word, as the agent step gives it."""
+    return "Classify the files of file series %s." % sid
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, samples, schedule, asked_for=""):
+    """The first check of the file classifier's answer. It runs the whole check and stops only where a read is wrong.
+    A fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    samples, classes = checked_reads(samples, schedule, asked_for)
+    _, faults = answer_faults(answer, samples, classes)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(samples["id"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+samples = {{n_read_file_samples}}
+schedule = {{n_get_retention_schedule_text}}
+answer = r'''$n_file_classifier.text'''
+print(json.dumps(first_check(answer, samples, schedule, "$n_find_the_series.result")), end="")
