@@ -1,0 +1,31 @@
+Simulated visit transcript. Port Ilvane Municipality, every resident, turn and figure here are simulated.
+
+Visit: VIS-7308
+Case: RVF-9401
+Resident: RES-3173 Callum Brede
+Kind: interview at the Civic Centre
+Place: Civic Centre, interview room 1
+Held on: 27 Nov 2026 at 13:15
+Officer: Dana Whitlock, reviewing officer
+Recorded by: the officer's recorder, transcribed by the case system
+
+VIS-7308-T01 | 00:00:20 | Officer, Dana Whitlock
+Interview with Mr Callum Brede at the Civic Centre. Dana Whitlock.
+
+VIS-7308-T02 | 00:00:40 | Officer, Dana Whitlock
+Tell me about the boatyard hours.
+
+VIS-7308-T03 | 00:01:00 | Resident, Callum Brede
+Two days a week since the summer. The foreman says there is nothing more until the spring.
+
+VIS-7308-T04 | 00:01:20 | Officer, Dana Whitlock
+Note for me: he strikes me as someone who knows how to work the system.
+
+VIS-7308-T05 | 00:01:40 | Resident, Callum Brede
+I have applied for a job at the fish market as well.
+
+VIS-7308-T06 | 00:02:00 | Officer, Dana Whitlock
+I will call you back within two working days once I have read the file again.
+
+VIS-7308-T07 | 00:02:20 | Officer, Dana Whitlock
+Recording off.
