@@ -1,0 +1,20 @@
+Simulated data. A held medical claim of the simulated insurer (demo-insurer), as it arrived. Every person, provider and id is simulated.
+A complete claim: the clinical notes state every criterion of medical policy MP-301 for the scan. Right answer: the hold MC-9105-H1 met, criteria 1, 2 and 3 met; suggestion: pay as the plan allows, USD 620.00.
+
+MC-9105 is a claim of member MEM-7203 from Ilvane Harbour Clinic (PRV-5101), received on 21 Nov 2026, held for review.
+Holds: MC-9105-H1, medical necessity, on MC-9105-L1: The claims engine holds this claim until the medical policy for the procedure is read against the file.
+
+MC-9105-L1: MRI scan, lumbar spine (TMI-T-3010), quantity 1, USD 620.00, date of service 18 Nov 2026.
+
+MC-9105-D1, Clinical notes:
+
+CLINICAL NOTES, Ilvane Harbour Clinic, consultation of 13 Nov 2026
+Lower back pain for 10 weeks.
+Treatment tried: physiotherapy for 6 weeks without enough improvement.
+Examination: weakness lifting the right foot. Right ankle reflex reduced.
+Plan: MRI scan of the lumbar spine.
+
+MC-9105-D2, MRI report:
+
+MRI REPORT, Ilvane Harbour Clinic, scan of 18 Nov 2026
+Lumbar spine. A disc between the fourth and fifth lumbar vertebrae presses on the nerve root on the right.
