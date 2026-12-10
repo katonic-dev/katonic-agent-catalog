@@ -314,9 +314,10 @@ def finding_faults(file, checked, answer, figures, first=False):
                 here.append("%s quotes %s, which is not a document of %s" % (rule, did or "no document", file["id"]))
             elif not _in(q.get("words"), texts[did]):
                 here.append("a quote of %s is not in %s" % (rule, did))
-            else:
+            elif not (name and name in _bare(q["words"]).lower()):
+                # a quote that holds the applicant's name is checked like any other and then left out of the row
                 quotes.append({"source": did, "words": _bare(q["words"])})
-        if name and (name in finding.lower() or any(name in q["words"].lower() for q in quotes)):
+        if name and name in finding.lower():
             here.append("%s names the applicant by name: name the applicant by the resident id only" % rule)
         if not here:
             known = [q["words"] for q in quotes] + _rule_figures(rule, figures)
