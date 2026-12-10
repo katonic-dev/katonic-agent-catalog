@@ -3,7 +3,7 @@ against the service, and every refusal."""
 from municipality_demo.systems.records import due_on
 from conftest import H
 
-SERIES = ["FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605"]
+SERIES = ["FSR-4601", "FSR-4602", "FSR-4603", "FSR-4604", "FSR-4605", "FSR-4606", "FSR-4607", "FSR-4608"]
 
 
 def get(client, path, status=200):
@@ -28,10 +28,10 @@ def body(mark="not yet due", proposal="for the records manager, nothing in the s
 
 
 def test_the_schedule_the_list_and_not_held(client):
-    assert [c["id"] for c in get(client, "/retention-schedule")["items"]] == [f"RS-{n}" for n in range(1, 6)]
+    assert [c["id"] for c in get(client, "/retention-schedule")["items"]] == [f"RS-{n}" for n in range(1, 8)]
     assert [s["id"] for s in get(client, "/series")["items"]] == SERIES
     s = get(client, "/series/fsr-4604")
-    assert s["schedule_class"] is None and s["drafts_on_file"] == {"retention_checks": 0}
+    assert s["schedule_class"] is None and s["drafts_on_file"] == {"retention_checks": 0, "records_classifications": 0}
     for path in ("/series/FSR-4699", "/series/FSR-4699/retention-check", "/series/FSR-4699/retention-checks"):
         b = get(client, path, 404)
         assert "FSR-4699" in b["detail"] and b["applied"] is False

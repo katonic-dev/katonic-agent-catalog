@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-33 agents and 397 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+33 agents and 400 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -180,7 +180,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Councillor Interest Agenda Check](../government/agents/councillor-interest-agenda-check/README.md) | Council and democracy | Reads the agenda of a meeting to come against the register of members' interests, and lists each possible interest item by item for the monitoring officer, with the members who have no register entry. | Workflow, acting |
 | [Public Consultation Summary](../government/agents/public-consultation-summary/README.md) | Council and democracy | Reads the responses to a public consultation, groups them under the consultation's own themes and counts each, with one example sentence for every theme in the respondent's own words. | Workflow, acting |
 | [Budget Bid Review](../government/agents/budget-bid-review/README.md) | Council, finance and records | Reads a department's budget bid in its own words against the budget guidance: the business case, the cost table and each attachment. | Workflow, acting |
-| [Records Retention Check](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads one file series against the authority's retention schedule and lists, file by file, what is due on the day of the check. | Workflow, acting |
+| [Records Classification and Retention](../government/agents/records-retention-check/README.md) | Council, finance and records | Reads a sample of each file of a series, a cover sheet, letters, forms and notes, and sets out for the records manager which class of the retention schedule each file belongs to, with the schedule's words and the page's words, or that the sample does not settle it, or that the schedule does not cover it; the date that starts each file's clock as the page writes it; anything the records manager should see before any disposal; and any text that tries to instruct its reader. | Workflow, acting |
 | [Disclosure Redaction Proposal](../government/agents/disclosure-redaction-proposal/README.md) | Grants and procurement | Reads the records an information officer has marked for release on an information request and proposes the passages to redact, each with the exemption it rests on (personal information, commercial confidence, health and safety) and the whole sentence that holds it. | Workflow, acting |
 | [Grant Application Screening](../government/agents/grant-application-screening/README.md) | Grants and procurement | Reads the documents of a grant application to the community fund in their own words and screens it against the fund criteria GC-1 to GC-9, one row for each criterion with the finding and the records and words it rests on. | Workflow, scheduled |
 | [Grant Monitoring Report Review](../government/agents/grant-monitoring-report-review/README.md) | Grants and procurement | Reads a grant recipient's progress report in its own words against the grant agreement: the recipient's account, the spend table and each attachment. | Workflow, acting |

@@ -1,4 +1,4 @@
-"""Records: the retention schedule RS-1 to RS-5 and the file series the authority keeps, each with its files.
+"""Records: the retention schedule RS-1 to RS-7 and the file series the authority keeps, each with its files.
 
 For a series the system works out, for each file, the day it falls due under its class of the schedule (the years kept
 counted from the day the file was closed) and what is due on the day of the check: disposal, review, nothing yet, a file
@@ -17,13 +17,15 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date
 from ..seed_registry import months_back
+from . import records_files  # the file samples, the schedule as text, the figures of a reading and its save
 from .licensing_shared import clean_proposal, join, received_only
 
 KEY = "records"
 TITLE = "Records"
-LINE = "The retention schedule RS-1 to RS-5 and the file series the authority keeps, each with its files."
+LINE = ("The retention schedule RS-1 to RS-7 and the file series the authority keeps, each with its files and a sample of "
+        "each file's contents.")
 
-DRAFTS = {"check_drafts": "retention_checks"}
+DRAFTS = {"check_drafts": "retention_checks", records_files.FIELD: "records_classifications"}
 STANDINGS = ("due for disposal", "due for review", "not yet due", "on hold", "cannot tell")
 MARK = Literal["recorded", "due for disposal", "due for review", "not yet due", "on hold", "cannot tell"]
 PROPOSAL = Literal["for the records manager, nothing in the series is due", "for the records manager, files are due for disposal",
@@ -60,12 +62,14 @@ class RetentionCheck(ForgivingModel):
 
 def build(ctx: Ctx):
     app = make_subapp(ctx, key=KEY, title=TITLE, summary_line=LINE, description=(
-        "The records system of the simulated authority. It holds the retention schedule RS-1 to RS-5, each class with the "
+        "The records system of the simulated authority. It holds the retention schedule RS-1 to RS-7, each class with the "
         "years a file is kept, the day they are counted from and what happens then, and the file series the authority keeps "
         "(FSR-), each with its class and its files (RCF-) with the day each was closed, any legal hold and the information "
         "requests and ombudsman enquiries that name it. One read of a "
-        "series works out what is due for each file on the day of the check. The save is a draft for the records manager: "
-        "nothing here destroys, transfers or reviews a record."))
+        "series works out what is due for each file on the day of the check. Raw reads serve each file's label, its "
+        "dates as recorded and a sample of its pages as text, the schedule as text and the legal holds; one operation "
+        "works out the dates of a reading of the files. The saves are drafts for the records manager: "
+        "nothing here destroys, transfers, relabels or reviews a record."))
     st = ctx.store
 
     def d() -> dict:
@@ -152,12 +156,12 @@ def build(ctx: Ctx):
         }}
 
     # ------------------------------------------------------------ operations
-    @reg(app, "get", "/retention-schedule", "get_retention_schedule", "Get the retention schedule RS-1 to RS-5",
-         "Read the retention schedule: each class RS-1 to RS-5 with its title, the years a file is kept, the day they are "
+    @reg(app, "get", "/retention-schedule", "get_retention_schedule", "Get the retention schedule RS-1 to RS-7",
+         "Read the retention schedule: each class RS-1 to RS-7 with its title, the years a file is kept, the day they are "
          "counted from and what happens then (destroy, or review). On a limit: a file falls due on the same date the given "
          "years after the day it was closed, and a file that falls due on the day of the check is due. It judges no file.")
     def get_retention_schedule():
-        return listing(list(d().get("rc_schedule", {}).values()), sentence="The retention schedule has the classes RS-1 to RS-5.")
+        return listing(list(d().get("rc_schedule", {}).values()), sentence="The retention schedule has the classes RS-1 to RS-7.")
 
     @reg(app, "get", "/series", "list_file_series", "List the file series",
          "List the file series the authority keeps: id, title, the team that keeps it, its class of the retention schedule "
@@ -216,4 +220,5 @@ def build(ctx: Ctx):
                 "message": (f"Check version {v['version']} is saved on {s['id']} as a draft. The series is unchanged and "
                             "no record was destroyed, transferred or reviewed.")}
 
+    records_files.register(app, ctx)
     return app

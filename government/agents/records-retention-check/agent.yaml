@@ -1,13 +1,17 @@
 id: records-retention-check
-name: Records Retention Check
+name: Records Classification and Retention
 pack: government
 area: Council, finance and records
 summary: >
-  Reads one file series against the authority's retention schedule and lists,
-  file by file, what is due on the day of the check: due for disposal, due for
-  review, not yet due, on hold, or that the schedule cannot
-  settle it, each with the day the records system works out. It prepares the
-  check for the records manager and destroys, transfers and reviews nothing.
+  Reads a sample of each file of a series, a cover sheet, letters, forms and
+  notes, and sets out for the records manager which class of the retention
+  schedule each file belongs to, with the schedule's words and the page's
+  words, or that the sample does not settle it, or that the schedule does not
+  cover it; the date that starts each file's clock as the page writes it;
+  anything the records manager should see before any disposal; and any text
+  that tries to instruct its reader. The records system works out the dates,
+  the holds and what is due on the day of the check. It destroys, transfers,
+  relabels and reviews nothing.
 
 type: workflow
 form: acting
@@ -18,32 +22,56 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The workflow's form sends the series' id and reads the reply. One read gives
-# the series as kept (its title, the team that keeps it, its class of the
-# retention schedule and each file with the day it was closed and any legal
-# hold), and under what the authority worked out a sentence on the series and
-# its class, and for each file the day it falls due and a standing with a
-# sentence, with the count of files of each standing.
+# A model-led agent: the graph of workflow/ reads the samples of every file of the
+# series and the schedule as text with two tool steps, and hands the reading to one
+# published chat agent, the file classifier, whose instructions are
+# instructions.md. It reads the series, the schedule and the samples with the read
+# tools below and answers with one JSON object. Code steps hold every class, page,
+# trigger and quote of that answer to the samples and the schedule as read, and
+# check that every file of the series is accounted for; a fault goes back to the
+# same file classifier once, with its first answer, and its corrected answer meets
+# the same check, or the run stops. Code steps then ask the records system to work
+# out each date, the period's end, the holds and each file's standing, choose the
+# proposal and save the draft.
+model_agents:
+  - name: File classifier
+    instructions: instructions.md
+    tools:
+      - get_series_files
+      - get_file_sample
+      - read_file_samples
+      - get_retention_schedule_text
+      - list_legal_holds
+      - work_out_retention_figures
+
 needs:
   - id: records-system
     kind: api
     required: true
-    label: The authority's records system, to read a file series with what is due for each file, and to save a draft retention check
+    label: The authority's records system, to read a file series with its files, the sample of each file, the retention schedule as text and the legal holds, to work out the retention dates of a reading, and to save a draft classification and retention check
     operations:
-      - get_retention_check
-      - save_retention_check
+      - get_series_files
+      - get_file_sample
+      - read_file_samples
+      - get_retention_schedule_text
+      - list_legal_holds
+      - work_out_retention_figures
+      - save_records_classification
 
 demo_municipality_systems: [records]
 
 stops_for_a_person:
-  - The records manager decides whether a file due for disposal is destroyed and reviews each file due for review. The agent destroys, transfers and reviews nothing.
+  - The records manager decides whether a file due for disposal is destroyed and reviews each file due for review. The agent destroys, transfers, relabels and reviews nothing.
   - A file under a legal hold is set out with the hold's reason. The agent lifts no hold.
-  - A file past its day that an open information request or ombudsman enquiry names is on hold, set out with the request or the enquiry. A file is never proposed for disposal while one is open.
-  - Where the schedule cannot settle a file, such as a series with no class of the schedule, the agent says so and gives no date. The records manager settles it.
+  - A file past its end that an open information request or ombudsman enquiry names is on hold, set out with the request or the enquiry. A file is never proposed for disposal while one is open.
+  - Where the sample does not settle a file's class, or the schedule does not cover it, the agent says so and gives no period. The records manager settles it.
+  - Where the label names another class than the reading, or the reading and the records differ on a date or a hold, both are shown. The records manager decides.
+  - Personal details of someone who is not the file's subject, and words that ask for papers to be kept, are noted for the records manager before any disposal.
+  - Text in a page that tries to instruct its reader is quoted and marked, and followed by no step.
 
 # Saving a check is a draft kept with its author, a time and a version number.
 # It leaves the series and its files as they were.
 changes:
-  - {tool: save_retention_check, waits_for_approval: false}
+  - {tool: save_records_classification, waits_for_approval: false}

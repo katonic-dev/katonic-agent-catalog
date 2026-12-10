@@ -1,10 +1,14 @@
 # The workflow of this agent, so that the records manager starts it from Work Room, Automations with the series' id.
-# It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already works out what is due for each file, so
-# there is no model step. Written by hand in the plain form of docs/agent-folder-format.md.
-name: Records Retention Check
+# It is the graph of workflow/ (see workflow/README.md): two Tool steps read the samples of every file of the series and
+# the schedule as text, an Agent step hands the reading to the published file classifier, Code steps check its answer
+# against the samples and the schedule as read, a second Agent step hands any faults back to it once for a second
+# reading and the same check decides, a Tool step asks the records system for the dates, the holds and each file's
+# standing, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Records Classification and Retention
 agent: records-retention-check
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run checks one file series against the retention schedule, file by file, saves the check as a draft and returns it for the records manager.
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads a sample of each file of one series, sets out the class of the retention schedule each belongs to with the schedule's and the page's words, or that the sample does not settle it or the schedule does not cover it, each trigger date, the notes for the records manager and any text that tries to instruct its reader, with the dates, holds and standings the records system works out, saves the check as a draft and returns it for the records manager.
 trigger:
   kind: by_hand
   also_by_hand: true                 # staff start it from Work Room, Automations with the form
@@ -14,10 +18,13 @@ form:
   - {id: series_id, label: File series, kind: text, required: true, example: FSR-0000}
 message: "Check the retention of file series {{series_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 checks_on_a_cluster:
-  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same series.
+  - Started five times for each right-answer test of tests.yaml (FSR-4601 to FSR-4608). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the classifications saved on a series, and no file of the series has changed.
+  - The trace of the agent step lists the look-ups the file classifier chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With FSR-4606 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the page is saved.
+  - Started with FSR-4699. The run ends at the step that reads the samples, with the system's own words, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same series.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (FSR-4601 to FSR-4605). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the checks saved on a series, and no file of the series has changed.
-  - Started with FSR-4699. The run ends at the step that reads the series, with the system's own words, and nothing is saved.
