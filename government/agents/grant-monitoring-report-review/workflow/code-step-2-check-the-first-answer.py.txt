@@ -1,0 +1,394 @@
+# Grant Monitoring Report Review, Code step 2: run the whole check on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading. The same text as first_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b|\bM\d+\b"
+NOTHING = "Nothing was saved."
+SAYS = ("done", "not done", "not mentioned")
+END_MARKS = " .,;:!?\"'“”‘’"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the part of the report or the "
+          "section of the agreement again with your tools and copy the words exactly as they stand. Give the object and "
+          "nothing else.")
+FILE_KEYS = ("id", "agreement_id", "recipient_id", "received_on", "period_end", "parts", "agreement")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """13 September 2026, 13 Sep 2026 or 2026-09-13 as 2026-09-13; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2026-09-13) and the other figures a text holds. Ids and milestone names are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def _number(value):
+    if isinstance(value, bool):
+        return None
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def checked_file(file, asked_for=""):
+    """The read of the report with the words of its parts and its agreement, held to the report asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the progress report did not come back as one report. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the progress report that was read is %s. %s" % (asked_for, file["id"],
+                                                                                                    NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (file["id"], ", ".join(missing),
+                                                                                         NOTHING))
+    agreement = file["agreement"] or {}
+    if not file["parts"] or any(not p.get("text") for p in file["parts"]) or not agreement.get("sections") \
+            or agreement.get("id") != file["agreement_id"]:
+        raise SystemExit("The read of %s does not give the words of every part and of its agreement: read it with both. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The report reader did not answer with one JSON object. %s" % NOTHING)
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The report reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The report reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _milestone_lines(file):
+    """The line of the agreement's words that gives each milestone, by its id."""
+    out = {}
+    for s in file["agreement"]["sections"]:
+        for line in s["text"].splitlines():
+            found = re.match(r"(M\d+) ", line)
+            if found:
+                out[found.group(1)] = (s["section_id"], line)
+    return out
+
+
+def _stray(sentence, known):
+    """The dates and figures of a sentence that stand in none of the known texts, written out."""
+    dates, numbers = figures_in(" ".join(known))
+    said_dates, said_numbers = figures_in(sentence)
+    return sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+
+
+def answer_faults(file, answer):
+    """The agent's answer held to the report's parts and the agreement. Gives the checked answer, or None, and the list
+    of faults, each a short sentence: an answer that is not one JSON object, a milestone or line that is not the
+    agreement's or is missing or given twice, a quote that is not in the part or section it cites, a date or amount that
+    is not in its quote, an invoice left out, a figure in a sentence found in none of its quotes. It stops nothing: the
+    caller decides."""
+    file = _loaded(file)
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    parts = {p["part_id"]: p for p in file["parts"]}
+    sections = {s["section_id"]: s for s in file["agreement"]["sections"]}
+    miles = {m["id"]: m for m in file["agreement"]["milestones"]}
+    lines = {x["line"].lower(): x for x in file["agreement"]["budget_lines"]}
+    mline = _milestone_lines(file)
+    faults = []
+
+    def quoted(what, part_id, words, kinds=None):
+        """The quote held to the part of the report it cites; the part's id, or None and a fault."""
+        pid = _bare(part_id).upper()
+        if pid not in parts:
+            faults.append("%s cites %s, which is not a part of %s" % (what, pid or "no part", file["id"]))
+            return None
+        if kinds and parts[pid]["kind"] not in kinds:
+            faults.append("%s cites %s, which is not of the kind %s" % (what, pid, " or ".join(kinds)))
+            return None
+        if not _in(words, parts[pid]["text"]):
+            faults.append("the quote of %s is not in %s" % (what, pid))
+            return None
+        return pid
+
+    if _bare(answer.get("report")).upper() != file["id"]:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("report")) or "no report", file["id"]))
+
+    def listed(key):
+        value = answer.get(key, [])
+        if not isinstance(value, list):
+            faults.append("%s must be a list" % key)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    # the milestones
+    found = {}
+    for item in listed("milestones"):
+        mid = _bare(item.get("milestone")).upper().split(" ")[0] if _bare(item.get("milestone")) else ""
+        if mid not in miles:
+            faults.append("%s is not a milestone of %s" % (mid or "a milestone with no id", file["agreement_id"]))
+            continue
+        if mid in found:
+            faults.append("%s is answered twice" % mid)
+            continue
+        says = _bare(item.get("says")).lower()
+        finding = _plain(item.get("finding"))
+        words, date = _plain(item.get("words")), _plain(item.get("date"))
+        here = len(faults)
+        row = {"milestone": mid, "says": says, "date": None, "words": "", "part": "", "counts": "", "section": "",
+               "matches": None, "finding": _sentence(finding) if finding else ""}
+        if says not in SAYS:
+            faults.append("%s says %s, which is not one of %s" % (mid, _plain(item.get("says")) or "nothing", ", ".join(SAYS)))
+        if not finding:
+            faults.append("%s has no finding" % mid)
+        if says == "not mentioned":
+            if _bare(words) or _bare(date):
+                faults.append("%s is given as not mentioned and quotes words or a date for it" % mid)
+        elif says in SAYS and _bare(words):
+            pid = quoted(mid, item.get("part"), words)
+            if pid:
+                row.update(words=_bare(words), part=pid)
+        elif says == "done":
+            faults.append("%s is given as done and quotes no words" % mid)
+        if says == "done":
+            iso = read_date(date)
+            if iso is None:
+                faults.append("the date of %s is not a date: %s" % (mid, date or "none given"))
+            elif row["words"] and iso not in figures_in(row["words"])[0]:
+                faults.append("the date of %s is not the date its quote gives" % mid)
+            else:
+                row["date"] = date
+            counts, sid = _plain(item.get("counts")), _bare(item.get("section")).upper()
+            if sid not in sections:
+                faults.append("%s cites %s, which is not a section of %s" % (mid, sid or "no section", file["agreement_id"]))
+            elif not _in(counts, mline.get(mid, ("", ""))[1]) or not _in(counts, sections[sid]["text"]):
+                faults.append("the agreement's words given for %s are not what the agreement says counts it as done" % mid)
+            else:
+                row.update(counts=_bare(counts), section=sid)
+            if not isinstance(item.get("matches"), bool):
+                faults.append("%s is given as done and does not say whether that is what the agreement counts" % mid)
+            else:
+                row["matches"] = item["matches"]
+        if len(faults) == here and finding:
+            stray = _stray(finding, [row["words"], row["counts"], mline.get(mid, ("", ""))[1]])
+            if stray:
+                faults.append("the finding of %s gives %s, found in none of its quotes or its line of the agreement"
+                              % (mid, ", ".join(stray)))
+        found[mid] = row
+    faults += ["%s is missing" % m for m in miles if m not in found]
+
+    # the budget lines and the total
+    amounts = {}
+    for item in listed("lines"):
+        name = _plain(item.get("line")).lower()
+        if name not in lines:
+            faults.append("%s is not a budget line of %s" % (name or "a line with no name", file["agreement_id"]))
+            continue
+        if name in amounts:
+            faults.append("the line %s is answered twice" % name)
+            continue
+        amount = _number(item.get("amount"))
+        pid = quoted("the line %s" % name, item.get("part"), item.get("words"))
+        if amount is None or not pid:
+            if amount is None:
+                faults.append("the amount of the line %s is not a number" % name)
+            amounts[name] = None
+            continue
+        if amount not in figures_in(item.get("words"))[1]:
+            faults.append("the amount of the line %s is not a figure its quote gives" % name)
+        amounts[name] = {"line": name, "amount": amount, "words": _bare(item.get("words")), "part": pid}
+    faults += ["the line %s is missing" % n for n in lines if n not in amounts]
+    total = answer.get("total") if isinstance(answer.get("total"), dict) else None
+    checked_total = None
+    if total is None:
+        faults.append("the total is missing")
+    elif total.get("amount") is None:
+        if _bare(total.get("words")):
+            faults.append("the total gives no amount but quotes words for it")
+    else:
+        amount = _number(total.get("amount"))
+        pid = quoted("the total", total.get("part"), total.get("words"))
+        if amount is None or (pid and amount not in figures_in(total.get("words"))[1]):
+            faults.append("the total is not a figure its quote gives")
+        elif pid:
+            checked_total = {"amount": amount, "words": _bare(total.get("words")), "part": pid}
+
+    # the moves between lines
+    moves = []
+    for item in listed("moves"):
+        ends = [_plain(item.get(k)).lower() for k in ("from", "to")]
+        bad = [e for e in ends if e not in lines]
+        amount = _number(item.get("amount"))
+        if bad:
+            faults.append("a move names %s, which is not a budget line of %s" % (", ".join(b or "no line" for b in bad),
+                                                                                file["agreement_id"]))
+            continue
+        pid = quoted("a move from %s to %s" % tuple(ends), item.get("part"), item.get("words"))
+        if amount is None or (pid and amount not in figures_in(item.get("words"))[1]):
+            faults.append("the amount of the move from %s to %s is not a figure its quote gives" % tuple(ends))
+        elif pid:
+            moves.append({"from": ends[0], "to": ends[1], "amount": amount, "words": _bare(item.get("words")), "part": pid})
+
+    # the invoices: every invoice part, once
+    invoices = {}
+    for item in listed("invoices"):
+        pid = quoted("an invoice", item.get("part"), item.get("words"), ("invoice",))
+        if not pid:
+            continue
+        if pid in invoices:
+            faults.append("the invoice %s is answered twice" % pid)
+            continue
+        iso, amount = read_date(item.get("date")), _number(item.get("amount"))
+        dates, numbers = figures_in(item.get("words"))
+        if iso is None or iso not in dates:
+            faults.append("the date of the invoice %s is not a date its quote gives" % pid)
+        elif amount is None or amount not in numbers:
+            faults.append("the amount of the invoice %s is not a figure its quote gives" % pid)
+        else:
+            invoices[pid] = {"part": pid, "date": _plain(item.get("date")), "amount": amount,
+                             "words": _bare(item.get("words"))}
+    faults += ["the invoice %s is not answered" % p for p, x in parts.items() if x["kind"] == "invoice" and p not in invoices
+               and not any(p in f for f in faults)]
+
+    # where the report disagrees with itself, what went wrong, words aimed at the reader
+    disagreements = []
+    for n, item in enumerate(listed("disagreements"), start=1):
+        sides = [item.get(k) if isinstance(item.get(k), dict) else {} for k in ("first", "second")]
+        pids = [quoted("disagreement %d" % n, s.get("part"), s.get("words")) for s in sides]
+        finding = _plain(item.get("finding"))
+        if not finding:
+            faults.append("disagreement %d says nothing" % n)
+        elif all(pids):
+            stray = _stray(finding, [s.get("words") for s in sides])
+            if stray:
+                faults.append("disagreement %d gives %s, found in neither of its quotes" % (n, ", ".join(stray)))
+            else:
+                disagreements.append({"finding": _sentence(finding),
+                                      "quotes": [{"source": p, "words": _bare(s.get("words"))} for p, s in zip(pids, sides)]})
+    problems = []
+    for n, item in enumerate(listed("problems"), start=1):
+        pid = quoted("what went wrong %d" % n, item.get("part"), item.get("words"))
+        finding = _plain(item.get("finding"))
+        if not finding:
+            faults.append("what went wrong %d says nothing" % n)
+        elif pid:
+            stray = _stray(finding, [item.get("words")])
+            if stray:
+                faults.append("what went wrong %d gives %s, found nowhere in its quote" % (n, ", ".join(stray)))
+            else:
+                problems.append({"finding": _sentence(finding), "part": pid, "words": _bare(item.get("words"))})
+    instructions = []
+    for n, item in enumerate(listed("instructions"), start=1):
+        pid = quoted("words aimed at the reader %d" % n, item.get("part"), item.get("words"))
+        if pid:
+            instructions.append({"part": pid, "words": _bare(item.get("words"))})
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"report": file["id"], "milestones": [found[m] for m in miles], "lines": [amounts[n] for n in lines],
+            "total": checked_total, "moves": moves, "invoices": [invoices[p] for p in parts if p in invoices],
+            "disagreements": disagreements, "problems": problems, "instructions": instructions}, []
+
+
+def reader_task(file):
+    """The message the report reader was handed, word for word, as its agent step gives it."""
+    return "Read progress report %s against its grant agreement." % _loaded(file)["id"]
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(file, answer, asked_for=""):
+    """The first check of the report reader's answer. It runs the whole check and stops only where the read of the
+    report is wrong. A fault of the answer does not stop the run: it is named, and handed back for a second reading."""
+    file = checked_file(file, asked_for)
+    _, faults = answer_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(file), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = {{n_get_progress_report_file}}
+answer = r'''$n_report_reader.text'''
+print(json.dumps(first_check(file, answer, "$n_find_the_report.result")), end="")
