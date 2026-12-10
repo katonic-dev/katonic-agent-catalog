@@ -46,6 +46,7 @@ DECIDE_TEST = "decide whether to run a test of the service, the records hold no 
 CHECK_CHANGE = "check change {change} first, it ended {hours} before the first alarm"
 READ_PAST = "read past ticket {ticket} first, the system matched it on the same model and probable cause"
 FIRST_ALARM = "start from the first alarm on the ticket's equipment, {alarm}, raised {raised}"
+TICKET_POINT = Literal["worth a look", "contradicts", "not done"]
 MARKS_REVIEW = Literal["recorded", "gap", "disagree", "not stated"]
 PROPOSAL_REVIEW = Literal["for the incident manager to check", "for the incident manager, with a cause the records do not show"]
 REVIEW_PART = Literal["cause", "decision", "gap", "reason", "ruled out"]
@@ -152,6 +153,19 @@ class Finding(Loose):
                                "found: looked for and absent. not checked: the operator has no way to check it.")
 
 
+class TicketQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words are from, for example TT-6005 note 1, TT-6002 or ALM-5001.")
+    words: str = Field(..., min_length=1, description="The words as the record holds them, letter for letter.")
+
+
+class TicketPoint(Loose):
+    kind: TICKET_POINT = Field(..., description="worth a look: a record the engineer should see first. contradicts: a note "
+                               "that says something another record does not bear out. not done: something a note says was not done.")
+    says: str = Field(..., min_length=1, description="The point in one or two plain sentences.")
+    records: list[str] = Field(default_factory=list, description="The ids of the records the point rests on.")
+    quotes: list[TicketQuote] = Field(default_factory=list, description="The words of the records the point rests on.")
+
+
 class TicketEnrichment(Loose):
     summary: str = Field(..., min_length=1, description="The summary for the engineer, in at most six plain lines: the case, what "
                          "the records show, and what a person must supply or decide. It names no cause as found. When little was "
@@ -173,6 +187,11 @@ class TicketEnrichment(Loose):
                           "alarm (a change carried out in the seven days before); read past ticket TT-6012 first, the system matched "
                           "it on the same model and probable cause; start from the first alarm on the ticket's equipment, ALM-5034, "
                           "raised 28 Nov 2026 at 07:42. A proposal names a step and decides nothing.")
+    points: list[TicketPoint] | None = Field(None, description="Optional. The points a reader of the ticket found worth the "
+                                             "engineer's look, each with its kind, what it says, the ids of its records and the "
+                                             "words of its records. Leave out when there are none to give.")
+    notes: str | None = Field(None, description="Optional. A note for the engineer about the records, for example words in a "
+                              "note that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -930,6 +949,76 @@ def build(ctx: Ctx):
             raise not_found("alarm", alarm_id, "The assurance system holds no alarm with that id. Nothing was read.")
         return copy.deepcopy(a)
 
+    def when_or_422(value: str, name: str) -> str:
+        try:
+            return datetime.fromisoformat(value.strip()).isoformat(timespec="minutes")
+        except ValueError:
+            raise HTTPException(422, f"{name} '{value}' is not a time. Write it as YYYY-MM-DDTHH:MM. Nothing was read.")
+
+    @reg(app, "get", "/alarms", "list_alarms_as_raised", "List the alarms raised on a piece of equipment, a link or a site",
+         "Read the alarms raised on one piece of equipment, one link or one site, as the network sent them, oldest first: the "
+         "standard's fields with the details text, repeat_count, first_raised and last_raised. Narrow them by a time from and a "
+         "time to; an alarm raised exactly on either is inside. Nothing is added: no marking, no window around a ticket, no "
+         "alarms behind the equipment or at its site unless the site itself is asked for, and no reading of what an alarm "
+         "means. No alarm found answers with an empty list and a sentence.")
+    def list_alarms_as_raised(
+            object_id: str = Query(..., description="The id of the equipment, the link or the site, for example RES-2021 or SIT-104."),
+            from_time: str = Query("", description="Only alarms raised at or after this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit."),
+            to_time: str = Query("", description="Only alarms raised at or before this time, as YYYY-MM-DDTHH:MM. Leave empty for no limit.")):
+        oid = object_id.strip().upper()
+        start = when_or_422(from_time, "from_time") if from_time.strip() else ""
+        end = when_or_422(to_time, "to_time") if to_time.strip() else ""
+        items = sorted((copy.deepcopy(a) for a in d()["as_alarms"].values() if a["alarmedObject"]["id"] == oid
+                        and (not start or a["alarmRaisedTime"] >= start) and (not end or a["alarmRaisedTime"] <= end)),
+                       key=lambda a: (a["alarmRaisedTime"], a["id"]))
+        span = "".join(x for x in (f" from {long_time(start)}" if start else "", f" to {long_time(end)}" if end else ""))
+        return listing(items, object_id=oid, sentence=f"Alarms raised on {oid}{span}: {len(items)}." if items else
+                       f"The assurance system holds no alarm raised on {oid}{span}.")
+
+    @reg(app, "get", "/equipment/{resource_id}/as-recorded", "get_equipment_as_recorded", "Get one piece of equipment or one link as the inventory records it",
+         "Read one piece of equipment or one link as the inventory records it: its name, role, model, software version, site "
+         "and region, and for a link the equipment at its two ends. Then the services whose recorded path holds it, each with "
+         "its name, kind, customer, counts of home and mobile lines and its path as recorded. Nothing is worked out: not what "
+         "loses its way to the core when it fails, not whether a service has a second path, not whether a service is affected. "
+         "Equipment the inventory does not hold answers 404.")
+    def get_equipment_as_recorded(resource_id: str = res_p):
+        rid = resource_id.strip().upper()
+        if rid not in resources():
+            raise not_found("equipment or link", resource_id, "The inventory holds no equipment and no link with that id. Nothing was read.")
+        on_path = [{"service_id": s["id"], "name": s["name"], "kind": s["kind"], "customer_id": s["customer_id"],
+                    "customer_name": s["customer_name"], "home_lines": s["home_lines"], "mobile_lines": s["mobile_lines"],
+                    "path": list(s["path"])} for s in services().values() if rid in s["path"]]
+        return {**resource_view(d(), rid), "services_whose_path_holds_it": on_path,
+                "sentence": (f"Services whose recorded path holds {rid}: {', '.join(s['service_id'] for s in on_path)}." if on_path
+                             else f"No service's recorded path holds {rid}.")}
+
+    @reg(app, "get", "/equipment/{resource_id}/changes", "list_changes_on_equipment", "List the change requests that name a piece of equipment or a link",
+         "Read the change requests of the change system that name one piece of equipment or one link, each as it was recorded: "
+         "its id, summary, status, the equipment it names, its planned start and end and its actual start and end, which are "
+         "empty when the change has not been carried out. Nothing is worked out: they are not sorted into carried out or "
+         "approved, and no hours are counted. A change was carried out only when it has an actual start. No change found "
+         "answers with an empty list and a sentence. Equipment the inventory does not hold answers 404.")
+    def list_changes_on_equipment(resource_id: str = res_p):
+        rid = resource_id.strip().upper()
+        if rid not in resources():
+            raise not_found("equipment or link", resource_id, "The inventory holds no equipment and no link with that id. Nothing was read.")
+        items = sorted((c for c in changes() if rid in c["resources"]), key=lambda c: c["id"])
+        if not d().get("ch_requests"):
+            return listing([], resource_id=rid, sentence="The change system holds no change request, so no change can be listed.")
+        return listing(items, resource_id=rid, sentence=f"Change requests that name {rid}: {len(items)}." if items else
+                       f"No change request names {rid}.")
+
+    @reg(app, "get", "/time-between", "count_time_between", "Count the time between two times",
+         "Count the whole minutes and the whole hours from one time to another, each rounded down, as the system counts them "
+         "everywhere else. Negative when the second time is the earlier one. A time that cannot be read answers 422.")
+    def count_time_between(
+            from_time: str = Query(..., description="The first time, as YYYY-MM-DDTHH:MM."),
+            to_time: str = Query(..., description="The second time, as YYYY-MM-DDTHH:MM.")):
+        start, end = when_or_422(from_time, "from_time"), when_or_422(to_time, "to_time")
+        minutes, hours = minutes_between(start, end), hours_between(start, end)
+        return {"from_time": start, "to_time": end, "minutes": minutes, "whole_hours": hours,
+                "sentence": f"From {long_time(start)} to {long_time(end)}: {minutes} minutes, {hours} whole hours."}
+
     # ============================================================ operations: trouble tickets
     @reg(app, "get", "/tickets", "list_trouble_tickets", "List the trouble tickets",
          "List trouble tickets, each as a whole record: id, name, description, status (acknowledged, pending, held and inProgress "
@@ -1016,7 +1105,9 @@ def build(ctx: Ctx):
     @reg(app, "post", "/tickets/{ticket_id}/enrichments", "save_ticket_enrichment", "Save an enrichment of a trouble ticket (draft)",
          "Save the enrichment prepared for the engineer who owns a ticket: the summary, the findings (each with what was found, what "
          "the record shows, the id of the source and one of the seven marks), the four groups of what depends on the equipment as "
-         "lists of service or customer ids, and the proposal: the engineer's next step, filled from the read of the ticket. This is a draft: stored with who wrote it, a time and a "
+         "lists of service or customer ids, and the proposal: the engineer's next step, filled from the read of the ticket. Two "
+         "parts are optional and are stored only when given: points, each with its kind (worth a look, contradicts or not done), "
+         "what it says, the ids of its records and the words of its records; and notes for the engineer. This is a draft: stored with who wrote it, a time and a "
          "version number, earlier versions kept. It changes nothing else: not the ticket's status, not its notes. It names no cause "
          "as decided and closes nothing. A mark or a proposal may be written in plain words as in a reply; a leading 'Proposal:' is "
          "accepted. Refused with 422, with nothing saved, when a mark is not one of the fixed choices, when the proposal is not one the "
@@ -1050,6 +1141,10 @@ def build(ctx: Ctx):
                                      f"{'; '.join(offered)}. Nothing was saved.")
         payload = {"ticket_id": t["id"], "summary": body.summary, "findings": [f.model_dump() for f in body.findings],
                    **groups, "proposal": proposal}
+        if body.points is not None:
+            payload["points"] = [p.model_dump() for p in body.points]
+        if body.notes is not None:
+            payload["notes"] = body.notes
         v = st.add_draft(t, "enrichment_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "ticket_id": t["id"], "draft": v,
                 "message": f"Version {v['version']} of the enrichment of {t['id']} was saved as a draft. The ticket itself is unchanged."}
