@@ -30,6 +30,7 @@ from . import cases_visits  # the visits an officer records (VIS-), the note sta
 from . import cases_redaction  # the records in scope of a saved review, page by page, for redaction
 from . import cases_member_enquiries  # the councillors' enquiries, the protocol and the briefing drafts
 from . import cases_notices  # the notices about to be sent (ONT-), the languages on record and the plain drafts
+from . import cases_contact  # the contact centre: the resident found, the requests, the handbook and the notes
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -359,4 +360,5 @@ def build(ctx: Ctx):
     cases_redaction.register(app, ctx)
     cases_member_enquiries.register(app, ctx)
     cases_notices.register(app, ctx)
+    cases_contact.register(app, ctx)
     return app
