@@ -1,0 +1,70 @@
+# Council Meeting Paper Preparation, Code step 7: write the reply once the system says the draft was saved. The same text as checked_file and render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Council Meeting Paper Preparation (model-led)"
+NOTHING = "Nothing was prepared or saved."
+HEADING = "Draft council paper. For the committee clerk. Not published."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def checked_file(file, asked_for=""):
+    """The read of the item with its working papers, held to the item asked for and to the parts the checks use. A read
+    that is wrong stops the run: a second reading cannot mend it."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id") or not isinstance(file.get("sources"), list):
+        raise SystemExit("The read of the agenda item did not come back as one item with its working papers. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the item that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    lacking = [k for k in ("template", "committee_minutes") if k not in file]
+    lacking += ["the text of %s" % s.get("id") for s in file["sources"] if "text" not in s]
+    if lacking:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (file["id"], ", ".join(lacking), NOTHING))
+    return file
+
+
+def render_reply(file, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    file, body, saved = _loaded(file), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The council system did not say that the paper of %s was saved. No reply was written."
+                         % file.get("id"))
+    kept = ("sections", "for_the_report_author", "proposal", "summary")
+    if any(draft.get(k) != body[k] for k in kept) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved paper of %s, version %s, does not hold the paper that was built. No reply was "
+                         "written. Read the papers on the item before relying on any of them."
+                         % (file.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the paper is saved as a draft. The item is unchanged and nothing was published."
+        % draft["version"], "", HEADING, "",
+        "| # | Section | What the paper says | The sources' words | Source | Mark |", "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["sections"], start=1):
+        words = "; ".join('"%s"' % _plain(q["words"]) for q in r["quotes"]) or "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["section"], _cell(r["what_the_paper_says"]), words,
+                                                         _cell(r["source"]), r["mark"]))
+    if body["for_the_report_author"]:
+        out += ["", "For the report author"] + body["for_the_report_author"]
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+body = r'''$n_build_the_paper.result'''
+saved = {{n_save_council_paper}}
+print(render_reply(file, body, saved), end="")

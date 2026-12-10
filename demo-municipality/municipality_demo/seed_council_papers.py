@@ -374,10 +374,11 @@ def minute_records(today: date) -> list[dict]:
 
 
 def build_papers(today: date) -> dict:
-    return {"cn_paper_sources": source_records(today),
+    sources = {s["id"]: {**s, "item_id": iid} for iid, items in source_records(today).items() for s in items}
+    return {"cn_paper_sources": sources,
             "cn_minuted_decisions": {r["id"]: r for r in minute_records(today)},
             "cn_report_template": {"id": TEMPLATE_ID, "title": "Report template of the council", "text": TEMPLATE_TEXT},
-            "cn_report_versions": dict(CURRENT_VERSION), "cn_budget_left": dict(BUDGET_LEFT)}
+            "cn_paper_held": {"current_version": dict(CURRENT_VERSION), "budget_left": dict(BUDGET_LEFT)}}
 
 
 # ------------------------------------------------------------------ the right answers, for the tests only

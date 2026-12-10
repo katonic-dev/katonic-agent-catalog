@@ -61,6 +61,7 @@ CASES += [
 CASES += [
     # Council Meeting Paper Preparation
     "AGI-4101", "AGI-4102", "AGI-4103", "AGI-4104", "AGI-4105", "AGI-4199",
+    "AGI-4106", "AGI-4107", "AGI-4108", "AGI-4109", "AGI-4110", "PPS-4106-3", "PPS-4108-2", "PPS-4110-2", "CMD-4803",
     # Parking and Fine Appeal Review
     "PAP-4201", "PAP-4202", "PAP-4203", "PAP-4204", "PAP-4205", "PAP-4206", "PAP-4299", "PCN-4251", "PCN-4255", "PMT-4271",
     # Social Housing Application Check

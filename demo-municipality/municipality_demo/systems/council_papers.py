@@ -63,7 +63,7 @@ def texts_of_item(data: dict, item: dict) -> dict:
     """The text of every record a paper on the item may rest on, by id: the item as the author keeps it, each of its
     working papers, the report template and every minuted decision of its committee."""
     out = {item["id"]: " ".join(_strings(received_only(item, DRAFTS)))}
-    for s in data.get("cn_paper_sources", {}).get(item["id"], []):
+    for s in sources_of(data, item["id"]):
         out[s["id"]] = s["text"]
     template = data.get("cn_report_template") or {}
     if template:
@@ -72,6 +72,11 @@ def texts_of_item(data: dict, item: dict) -> dict:
         if m["committee"] == item["committee"]:
             out[m["id"]] = m["text"]
     return out
+
+
+def sources_of(data: dict, item_id: str) -> list[dict]:
+    """The working papers of one item, in the order they were filed."""
+    return [s for s in data.get("cn_paper_sources", {}).values() if s["item_id"] == item_id]
 
 
 def paper_save_faults(data: dict, item: dict, sections: list) -> list[str]:
@@ -176,7 +181,7 @@ def register(app, ctx: Ctx) -> None:
                                                                        "the report template and the committee's minutes. "
                                                                        "Leave false for the list only.")):
         r = item_or_404(item_id)
-        sources = d().get("cn_paper_sources", {}).get(r["id"], [])
+        sources = sources_of(d(), r["id"])
         out = {**received_only(r, DRAFTS), "sources": [listed(s, with_text) for s in sources],
                "sentence": (f"{r['id']}: {r['title']}, for the {r['committee']}, {len(sources)} working "
                             f"paper{'' if len(sources) == 1 else 's'}.")}
@@ -193,10 +198,9 @@ def register(app, ctx: Ctx) -> None:
          "here. An id the system does not hold answers 404 with the id written out. It reads only.")
     def get_paper_source(source_id: str = Path(..., description="The working paper's id, for example PPS-4101-1.")):
         ident = source_id.strip().upper()
-        for iid, sources in d().get("cn_paper_sources", {}).items():
-            for s in sources:
-                if s["id"] == ident:
-                    return {**listed(s, True), "item_id": iid}
+        s = d().get("cn_paper_sources", {}).get(ident)
+        if s is not None:
+            return {**listed(s, True), "item_id": s["item_id"]}
         raise not_found("working paper", source_id, "The council system holds no working paper with that id. Nothing "
                                                      "else was looked up.")
 
@@ -241,7 +245,7 @@ def register(app, ctx: Ctx) -> None:
     def work_out_paper_figures(body: PaperFiguresQuestion, item_id: str = item_p):
         from .council import publish_by
         r = item_or_404(item_id)
-        sources = {s["id"]: s for s in d().get("cn_paper_sources", {}).get(r["id"], [])}
+        sources = {s["id"]: s for s in sources_of(d(), r["id"])}
         not_held: list[str] = []
         costs = []
         for c in body.costs:
@@ -256,7 +260,7 @@ def register(app, ctx: Ctx) -> None:
             costs.append({"source_id": sid, "year": _plain(c.year), "amount_usd": c.amount_usd,
                           "amount_written_out": usd(c.amount_usd), "on_the_source": on, "sentence": said})
         total = round(sum(c.amount_usd for c in body.costs), 2)
-        left = d().get("cn_budget_left", {}).get(r["id"])
+        left = d().get("cn_paper_held", {}).get("budget_left", {}).get(r["id"])
         line = r.get("budget_line")
         if not body.costs:
             budget = {"within_budget": None, "sentence": "No cost was given, so nothing is set against a budget line."}
@@ -296,7 +300,7 @@ def register(app, ctx: Ctx) -> None:
             by, passed, to_go = None, None, None
             publication = ("The item has no meeting date, so the day by which the paper must be published cannot be "
                            "worked out.")
-        current = d().get("cn_report_versions", {}).get(r["id"])
+        current = d().get("cn_paper_held", {}).get("current_version", {}).get(r["id"])
         comments = []
         for c in body.comments:
             sid = c.source_id.strip().upper()

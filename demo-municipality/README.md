@@ -154,6 +154,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - On a limit: a key decision spends USD 500,000.00 or more; exactly 28 days on the forward plan is met; a paper is published at least 5 clear working days before the meeting, the day it is published and the day of the meeting not counted, with the holidays of Meridia passed over.
 - Setting a fee or charge, adopting the budget and adopting a plan of the policy framework are reserved to Full Council: CP-1 is not met when another committee is asked to take one.
 - An item with no meeting date stands as cannot tell under CP-7. The save is a draft; nothing publishes a paper.
+- A reader drafts a paper from the raw reads, the working papers as text, the report template and the committees' minutes (`get_paper_item_file`, `get_paper_source`, `get_report_template`, `search_committee_minutes`), and asks `work_out_paper_figures` for the costs added up against the budget line, the forward plan, the day to publish and whether each comment was given on the current version. The figures mark no rule. The save refuses a quote that is not in the source it names.
 - `get_consultation_for_summary` gives a consultation with its themes, the responses that count (received on or before the closing day) and the late ones. The system never reads a response: which theme it raises is the reader's. A response received on the closing day counts.
 
 ### Parking: notices and appeals
