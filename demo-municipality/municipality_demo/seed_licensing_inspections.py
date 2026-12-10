@@ -175,7 +175,7 @@ def inspection_report_records(today: date) -> list[dict]:
           purpose="routine food inspection", findings=[
               _finding("FND-5593", "Kitchen window over the pot wash open to the yard with no fly screen.", "IS-7", None,
                        _photo("PH-5483-1", "the window over the pot wash, open, with no screen"))]),
-        r("INR-5484", premises="PRM-1142", business="BUS-2142", kind="building", inspector="STF-406", inspected=447, filed=446,
+        r("INR-5484", premises="PRM-1142", business="BUS-2142", kind="building", inspector="STF-406", inspected=445, filed=444,
           purpose="routine fire safety inspection", findings=[
               _finding("FND-5594", "Fire extinguisher by the till last serviced more than 12 months before.", "IS-10")]),
     ]
