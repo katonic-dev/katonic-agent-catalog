@@ -5,7 +5,8 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An Agent step hands the reading to the published switching plan
+# reader; a Code step reads its reply as $n_<step>.text.
 
 name: Switching Plan and Permit Review
 connection: outage
@@ -25,28 +26,72 @@ nodes:
     kind: tool
     title: Read the plan
     args: {plan_id: $n_find_the_plan.result}
-  - id: n_build_the_review
+  - id: n_check_the_read
     kind: code
-    title: Build the review
-    file: code-step-2-build-the-review.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the read
+    file: code-step-2-check-the-read.py.txt
+    does: hold the read to the plan asked for and name the equipment whose work orders are read
+    runs: [read_summary]
     tail: |
       plan = {{n_get_switching_plan}}
-      print(json.dumps(save_body(checked_read(plan, "$n_find_the_plan.result"))), end="")
+      print(json.dumps(read_summary(plan, "$n_find_the_plan.result")), end="")
+  - id: n_list_work_orders
+    kind: tool
+    title: Read the work orders
+    args: {asset_id: $n_check_the_read.json.equipment}
+  - id: n_switching_plan_reader
+    kind: agent
+    title: Switching plan reader
+    message: Review switching plan $n_find_the_plan.result.
+    display_name: Switching plan reader
+    timeout_s: 180
+  - id: n_check_the_first_answer
+    kind: code
+    title: Check the first answer
+    file: code-step-3-check-the-first-answer.py.txt
+    does: check the reader's first answer and write the message of the second reading
+    runs: [first_check]
+    tail: |
+      plan = {{n_get_switching_plan}}
+      orders = {{n_list_work_orders}}
+      answer = r'''$n_switching_plan_reader.text'''
+      print(json.dumps(first_check(answer, plan, orders, "$n_find_the_plan.result")), end="")
+  - id: n_switching_plan_reader_second_reading
+    kind: agent
+    title: Switching plan reader, second reading
+    message: $n_check_the_first_answer.json.message
+    display_name: Switching plan reader
+    timeout_s: 180
+  - id: n_check_the_answer
+    kind: code
+    title: Check the answer
+    file: code-step-4-check-the-answer.py.txt
+    does: take the answer that passed, hold it to the same check and print every field of the save
+    runs: [final_answer, save_body]
+    tail: |
+      plan = {{n_get_switching_plan}}
+      orders = {{n_list_work_orders}}
+      first = r'''$n_switching_plan_reader.text'''
+      second = r'''$n_switching_plan_reader_second_reading.text'''
+      checked = final_answer(first, second, plan, orders, "$n_find_the_plan.result")
+      print(json.dumps(save_body(checked, plan)), end="")
   - id: n_save_switching_review
     kind: tool
     title: Save the draft
-    args: {plan_id: $n_find_the_plan.result, rows: $n_build_the_review.json.rows,
-           proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary,
-           drafted_by: $n_build_the_review.json.drafted_by}
+    args: {plan_id: $n_find_the_plan.result, rows: $n_check_the_answer.json.rows,
+           proposal: $n_check_the_answer.json.proposal, summary: $n_check_the_answer.json.summary,
+           drafted_by: $n_check_the_answer.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-5-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [final_answer, render_reply]
     tail: |
       plan = {{n_get_switching_plan}}
+      orders = {{n_list_work_orders}}
+      first = r'''$n_switching_plan_reader.text'''
+      second = r'''$n_switching_plan_reader_second_reading.text'''
       saved = {{n_save_switching_review}}
-      print(render_reply(plan, saved), end="")
+      checked = final_answer(first, second, plan, orders, "$n_find_the_plan.result")
+      print(render_reply(checked, plan, saved), end="")

@@ -1,0 +1,81 @@
+# Switching Plan and Permit Review, Code step 2: hold the read to the plan asked for and name the equipment whose work orders are read. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was checked or saved."
+RULES = ("SR-1", "SR-2", "SR-3", "SR-4", "SR-5", "SR-6", "SR-7", "SR-8")
+MARKS = ("met", "not met", "not stated", "disagree", "rules silent")
+READ_KEYS = ("id", "status", "service", "region", "work", "work_equipment_id", "isolation_points", "window_start", "window_end",
+             "outage_id", "steps", "permit", "customers_off_supply_in_the_plan", "author", "checked_by", "added_by_the_utility")
+WORKED_KEYS = ("window_written_out", "window_minutes", "transformers_off_in_the_model", "customers_off_in_the_model",
+               "life_support_usage_points_off_supply", "rule_measures", "rule_measures_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _measures(plan):
+    return {m["rule_id"]: m for m in plan["added_by_the_utility"]["rule_measures"]}
+
+
+def checked_read(plan, asked_for=""):
+    """The read of the plan, held to the plan asked for, to one measure for each rule in order, and to its own facts."""
+    plan = _loaded(plan)
+    if not isinstance(plan, dict) or not plan.get("id"):
+        raise SystemExit("The read of the switching plan did not come back as one plan. %s" % NOTHING)
+    if asked_for and plan["id"] != asked_for:
+        raise SystemExit("The message names %s and the plan that was read is %s. %s" % (asked_for, plan["id"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in plan] + [k for k in WORKED_KEYS if k not in (plan.get("added_by_the_utility") or {})]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the review is written from. %s" % (plan["id"], ", ".join(missing), NOTHING))
+    worked = plan["added_by_the_utility"]
+    given = [m.get("rule_id") for m in worked["rule_measures"]]
+    if given != list(RULES):
+        raise SystemExit("The read of %s measures %s, and the review needs SR-1 to SR-8, each once and in order. %s"
+                         % (plan["id"], ", ".join(str(g) for g in given) or "no rule", NOTHING))
+    faults = []
+    for m in worked["rule_measures"]:
+        if m.get("standing") not in MARKS:
+            faults.append("%s has the standing %r, which is not one of the five marks" % (m["rule_id"], m.get("standing")))
+        if not _plain(m.get("sentence")):
+            faults.append("%s has no sentence" % m["rule_id"])
+    silent = [m["rule_id"] for m in worked["rule_measures"] if m.get("standing") == "rules silent"]
+    if silent and len(silent) != len(RULES):
+        faults.append("only %s stand as rules silent, and the rules are silent on a whole plan or on none of it" % ", ".join(silent))
+    if (plan["service"] == "electricity") == bool(silent):
+        faults.append("the plan is on the %s network and %s rule stands as rules silent" % (plan["service"], "a" if silent else "no"))
+    if not silent:
+        measures = _measures(plan)
+        counts = measures["SR-5"].get("facts") or {}
+        same = counts.get("customers_off_in_the_plan") == counts.get("customers_off_in_the_model")
+        if (measures["SR-5"]["standing"] == "met") != same or counts.get("customers_off_in_the_model") != worked["customers_off_in_the_model"]:
+            faults.append("SR-5 stands as %s on the counts %s and %s" % (measures["SR-5"]["standing"], counts.get("customers_off_in_the_plan"),
+                                                                       counts.get("customers_off_in_the_model")))
+        for person in worked["life_support_usage_points_off_supply"]:
+            if person["id"] not in measures["SR-6"]["sentence"] or person["premises"] not in measures["SR-6"]["sentence"]:
+                faults.append("%s is registered for life support and off supply, and the sentence of SR-6 does not name it with its premises"
+                              % person["id"])
+    if faults:
+        raise SystemExit("The review of %s cannot be written from this read: %s. %s" % (plan["id"], "; ".join(faults), NOTHING))
+    return plan
+
+
+def read_summary(plan, asked_for=""):
+    """What the step that checks the read hands on: the plan's id and the equipment whose work orders the graph reads."""
+    plan = checked_read(plan, asked_for)
+    return {"plan_id": plan["id"], "equipment": plan["work_equipment_id"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+plan = {{n_get_switching_plan}}
+print(json.dumps(read_summary(plan, "$n_find_the_plan.result")), end="")
