@@ -154,6 +154,19 @@ def build_policies(today: date) -> dict:
                11000, 300, 140),
         _motor("POL-2019", "Philippa Sandercock", "61 Gull Terrace, Port Ilvane, Meridia", "Halden Crest 1.4 estate, 2020", "PI-7745-R",
                9500, 350, 300),
+        # The five policies of the coverage claims CLM-4016 to CLM-4020. POL-2021 is left out on purpose: the loss report
+        # LR-3002 gives that number, and the insurer holds no such policy. POL-2020 carries an endorsement that writes
+        # back cover clause 2.2 of the home wording takes away. POL-2022 started the day after its claim's loss.
+        _home("POL-2020", "Wendeline Ashcombe", "15 Rookery Lane, Tallowby, Meridia", 302000, 44000, 300, 250,
+              endorsements=[{"endorsement_id": "END-2020-1", "title": "Longer unoccupancy", "_effective_ago": 250,
+                             "text": "For this policy clause 2.2 applies only after the home has been unoccupied for more than "
+                                     "120 days in a row, in place of 60 days. This endorsement changes the wording for this policy."}]),
+        _motor("POL-2022", "Gideon Farrance", "8 Wicker Lane, Marlow Reach, Meridia", "Vesper Lane 1.6 saloon, 2024", "MR-2290-S",
+               18500, 300, 6),
+        _home("POL-2023", "Barnaby Quenell", "22 Glovers Row, Port Ilvane, Meridia", 262000, 36000, 250, 180),
+        _home("POL-2024", "Marguerite Dallow", "3 Chandlers Quay, Tallowby, Meridia", 318000, 41000, 250, 140),
+        _motor("POL-2025", "Hollis Varden", "70 Lamplighter Way, Port Ilvane, Meridia", "Orrin Bay 1.8 estate, 2022", "PI-6318-V",
+               13500, 300, 210),
     ]
     policies = {}
     for row in rows:
