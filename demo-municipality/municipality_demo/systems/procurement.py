@@ -14,13 +14,14 @@ from fractions import Fraction
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, minutes_between, usd
 from ..seed_registry import business_of
-from . import procurement_notices, procurement_suppliers
+from ..seed_procurement_bids import criterion_ids, requirement_ids, tender_texts
+from . import procurement_bids, procurement_notices, procurement_suppliers
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "procurement"
@@ -58,6 +59,12 @@ def score_text(x: float) -> str:
     return f"{x:.2f}"
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The tender or the paper the words are taken from, by id, for "
+                                                       "example BDP-9201-3.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly.")
+
+
 class SummaryRow(ForgivingModel):
     lot_and_bid: str = Field(..., min_length=1, description=(
         "The lot and the bid the row is about, for example: LOT-9101-1 BID-9204. A row about a whole lot names only the "
@@ -74,6 +81,21 @@ class SummaryRow(ForgivingModel):
         "a spread over 3, an abnormally low or identical price); worked out for a weighted score and rank; does not apply "
         "when the rule is not for this lot; missing when a mark is not in; disagree when two records give different figures "
         "and neither is chosen; rules silent when the rules hold nothing for the case."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the tender as published or of a bid's papers the row rests on, each with the id of the "
+        "tender or the paper. Each must be in it, word for word."))
+
+
+class SummarySentence(ForgivingModel):
+    lot: str = Field("", description="The lot the sentence is about, by id. Empty for the whole tender.")
+    part: str = Field("", description="What the sentence gives: what a bid offers, what the rules flag, what is missing, "
+                                      "the same words in two bids, or what the committee has to settle.")
+    text: str = Field(..., min_length=1, description="The sentence, in plain words.")
+    sources: list[str] = Field(..., min_length=1, description=(
+        "The ids the sentence rests on: bids, papers, requirements, award criteria, rules, and rows of the summary as "
+        "ROW- and the row's number."))
+    quotes: list[Quote] = Field(default_factory=list, description="The words of the papers the sentence quotes, each with "
+                                                                  "the paper's id. Each must be in it, word for word.")
 
 
 class EvaluationSummary(ForgivingModel):
@@ -85,6 +107,9 @@ class EvaluationSummary(ForgivingModel):
         "moderation (any flag or any rule not met); for the evaluation committee, the ranking as worked out, no flag. Send "
         "the words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the evaluation committee chair. May be left empty.")
+    sentences: list[SummarySentence] = Field(default_factory=list, description=(
+        "Optional. The sentences of the summary for the evaluation committee chair, lot by lot, each with the ids it rests "
+        "on and the words it quotes."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -397,6 +422,18 @@ def build(ctx: Ctx):
             "status_of_the_bids": "Every bid is pending until the evaluation committee decides.",
         }}
 
+    def held_ids(tender: dict, rows: int) -> set:
+        """The ids a sentence of a summary may rest on: the tender, its lots, bids, papers, requirements and award
+        criteria, the evaluators, the rules and the rows of the summary."""
+        ids = {tender["id"], *(f"TE-{n}" for n in range(1, 9)), *(f"ROW-{n}" for n in range(1, rows + 1))}
+        ids |= set(tender_texts(d(), tender, st.settings.municipality_today))
+        for lot in tender.get("lots", []):
+            ids |= {lot["id"], *lot["evaluators"]}
+        ids |= {x["id"] for xs in requirement_ids(tender).values() for x in xs}
+        ids |= {x["id"] for xs in criterion_ids(tender).values() for x in xs}
+        ids |= {b["id"] for b in bids_of(tender)}
+        return ids
+
     # ------------------------------------------------------------ operations
     @reg(app, "get", "/evaluation-rules", "get_evaluation_rules", "Get the evaluation rules TE-1 to TE-8",
          "Read the tender evaluation rules TE-1 to TE-8, each with its id, title and words, and the documents every bid must "
@@ -488,8 +525,24 @@ def build(ctx: Ctx):
          "is sent. An id the system does not hold answers 404 and nothing is saved.")
     def save_evaluation_summary(body: EvaluationSummary, tender_id: str = tnd_p):
         t = tender_or_404(tender_id)
-        v = st.add_draft(t, "summary_drafts", {"tender_id": t["id"], "rows": [r.model_dump() for r in body.rows],
-                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        texts = {k: " ".join(v.split()) for k, v in tender_texts(d(), t, st.settings.municipality_today).items()}
+        held = held_ids(t, len(body.rows))
+        quotes = [q for r in body.rows for q in r.quotes] + [q for x in body.sentences for q in x.quotes]
+        wrong = [f"{q.source.strip().upper()} is not the tender or a paper of its bids" if q.source.strip().upper() not in texts
+                 else f"the words given for {q.source.strip().upper()} are not in it" for q in quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        wrong += [f"{s.strip().upper()} is not an id the system holds for {t['id']}" for x in body.sentences
+                  for s in x.sources if s.strip().upper() not in held]
+        if wrong:
+            raise HTTPException(422, "The evaluation summary was not saved: " + "; ".join(dict.fromkeys(wrong))
+                                + ". Nothing was saved.")
+        draft = {"tender_id": t["id"], "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v}
+                                                for r in body.rows],
+                 "proposal": body.proposal, "summary": body.summary}
+        if body.sentences:
+            draft["sentences"] = [x.model_dump() for x in body.sentences]
+        v = st.add_draft(t, "summary_drafts", draft, body.drafted_by)
         return {"applied": True, "kind": "draft", "tender_id": t["id"], "draft": v,
                 "message": (f"Evaluation summary version {v['version']} is saved on {t['id']} as a draft. The tender and "
                             "its bids are unchanged; nothing was awarded and no bid was excluded.")}
@@ -505,6 +558,7 @@ def build(ctx: Ctx):
             raise not_found("bid", bid_id, "The procurement system holds no bid with that id.")
         return {**b, "tenderer_name": tenderer_name(b), "received_written_out": long_time(b["received_at"])}
 
+    procurement_bids.register(app, ctx)
     procurement_suppliers.register(app, ctx)
     procurement_notices.register(app, ctx)
     return app
