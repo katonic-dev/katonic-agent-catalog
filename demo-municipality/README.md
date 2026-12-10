@@ -22,7 +22,7 @@ The agents of [the government pack](../government/README.md) are built against t
 | procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, the due diligence rules SD-1 to SD-7, and the supplier's papers as text (SDP-) with the raw reads and the figures of a supplier check | 27 |
 | council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, and public consultations (CST-) with their themes and responses (CSR-) | 17 |
 | parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-), the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, permits (PMT-), sign surveys, police reports and keepers the grounds are checked against | 8 |
-| housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard | 6 |
+| housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard, with each application's documents as text | 12 |
 | finance | `/finance` | Budget bids of the budget round (BBD-) with their lines, the bid rules BB-1 to BB-6 and the pay scale | 6 |
 | records | `/records` | The retention schedule RS-1 to RS-5 and the file series the authority keeps (FSR-), each with its files (RCF-) | 6 |
 
@@ -166,6 +166,7 @@ Where a public standard has words for the records, the systems use them: Open311
 ### Housing: register applications
 
 - `get_housing_application_check` gives one whole application in one call; what the system worked out sits under `added_by_the_authority`. `get_housing_application` gives the application as received.
+- An application's documents are held as text (`get_housing_application_file`, `get_housing_document`, ids `HRD-`), with the registry's record of the applicant beside it (`get_housing_applicant_record`); `work_out_housing_figures` is a POST that only works out ages, bedrooms, sums, months, days and the band from the table, and saves nothing.
 - HR-1 reads the registry's date since which the applicant has lived in the city. Where the registry holds none, HR-1 stands as cannot tell.
 - On a limit: exactly 24 whole months is met; income equal to the limit is met; savings of USD 16,000.00 exactly are not below the cap.
 - The priority band is the system's: A for homelessness with a notice to quit, B for overcrowding or a medical need with proof, C otherwise. The save is a draft; nothing accepts, refuses or places an applicant.
