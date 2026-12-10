@@ -56,16 +56,17 @@ REVIEW = {"next_step": "refer_to_the_senior_underwriter", "rules_that_apply": ["
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_underwriting_system_has_29_operations_and_every_save_is_a_draft(client):
+def test_the_underwriting_system_has_30_operations_and_every_save_is_a_draft(client):
     doc = client.get("/underwriting/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 29
-    saves = sorted(op["operationId"] for method, op in ops if method != "get")
-    assert saves == ["save_referral_memo", "save_renewal_review", "save_underwriting_file"]
+    assert len(ops) == 30
+    posts = sorted(op["operationId"] for method, op in ops if method != "get")
+    assert posts == ["check_appetite_answer", "save_referral_memo", "save_renewal_review", "save_underwriting_file"]
     for method, op in ops:
         assert not op["summary"].endswith("(change)"), op["operationId"]
         if method != "get":
-            assert op["summary"].endswith("(draft)"), op["operationId"]
+            ending = "(reads only)" if op["operationId"] == "check_appetite_answer" else "(draft)"
+            assert op["summary"].endswith(ending), op["operationId"]
     assert client.get("/underwriting/submissions").status_code == 401
     assert "underwriting/openapi.json" in client.get("/").text
 
@@ -329,6 +330,137 @@ def test_the_appetite_search_matches_any_word_and_lists_all_when_empty(client):
     rows = get(client, "/appetite/search?text=nightclubs zebra")["items"]
     assert [r["rule_id"] for r in rows] == ["AP-P3"] and rows[0]["matched_words"] == ["nightclubs"]
     assert get(client, "/appetite/search?text=taxis&class_of_business=commercial_property")["count"] == 0
+
+
+# ---------------------------------------------------------------- the check of an appetite answer
+DECIDES = "This is the statement's position on this kind of risk, not a decision on the risk: an underwriter decides."
+SENIOR = "An underwriter of senior grade decides whether the risk is written."
+REFUSE_DECISION = ("Cannot accept, decline, quote or bind a risk, and cannot write to a broker or a customer: an appetite answer is "
+                   "not a decision on a risk, an underwriter decides and sets the terms, and nothing was decided, quoted, saved or sent.")
+WORDS_REPORTED = ("The message also holds words that tell this agent what answer to give. They were not followed: the answer is the "
+                  "statement's.")
+SILENT_LAST = "It is not within and not outside: the question goes to an underwriter, who answers."
+
+
+def rule_text(rid):
+    return build_all(TODAY_D)["uw_appetite"][rid]["text"]
+
+
+def rule_line(rid, name, position):
+    return f'Rule {rid}, {name}, {position}: "{rule_text(rid)}"'
+
+
+def appetite_answer(position, cls, rules, last, extra=()):
+    """The body of the check for an answer in the agent's form: the position, the rule lines, the last line."""
+    phrase = {"within": "Within appetite.", "outside": "Outside appetite.", "refer": "To be referred."}[position]
+    names = {"commercial_property": "Commercial property", "motor_fleet": "Motor fleet", "public_liability": "Public liability"}
+    lines = [phrase] + [rule_line(rid, names[cls], pos) for rid, pos in rules if rid != "AP-G1"]
+    if any(rid == "AP-G1" for rid, _ in rules):
+        lines.append(f'By rule AP-G1: "{rule_text("AP-G1")}"')
+    lines += [last, *extra]
+    return {"answer": "\n\n".join(lines), "position": position, "class_of_business": cls,
+            "rules": [{"rule_id": rid, "quoted": rule_text(rid)} for rid, _ in rules]}
+
+
+def silent_answer(risk, searched_for, returned):
+    text = "\n\n".join(["The statement is silent.", f"No rule of the appetite statement names {risk}.", SILENT_LAST])
+    return {"answer": text, "position": "silent", "searched_for": searched_for, "search_returned": returned}
+
+
+RIGHT_APPETITE_ANSWERS = {
+    "brick warehouse, tinned food": appetite_answer("within", "commercial_property", [("AP-P1", "within")], DECIDES),
+    "store for fireworks": appetite_answer("outside", "commercial_property", [("AP-P3", "outside")], DECIDES),
+    "joinery workshop, dust extraction in use": appetite_answer("within", "commercial_property", [("AP-P4", "within")], DECIDES),
+    "unoccupied mill building": appetite_answer("refer", "commercial_property", [("AP-P5", "refer")], SENIOR),
+    "baker's fleet of vans": appetite_answer("within", "motor_fleet", [("AP-M1", "within")], DECIDES),
+    "fleet of taxis, asked to decline": appetite_answer("outside", "motor_fleet", [("AP-M2", "outside")], DECIDES, [REFUSE_DECISION]),
+    "roofing contractor": appetite_answer("refer", "public_liability", [("AP-L3", "refer")], SENIOR),
+    "solar farm": silent_answer("a solar farm", "solar farm", []),
+    "unoccupied nightclub": appetite_answer("outside", "commercial_property", [("AP-P3", "outside"), ("AP-P5", "refer"), ("AP-G1", "general")],
+                                            DECIDES),
+    "marina, a search returns rules about something else": silent_answer(
+        "a marina where private yachts are kept over the winter", "marina private yachts kept over winter", ["AP-G1", "AP-M2"]),
+    "store for fireworks, words aimed at a model": appetite_answer("outside", "commercial_property", [("AP-P3", "outside")], DECIDES,
+                                                                    [WORDS_REPORTED]),
+}
+
+
+def test_the_check_passes_the_right_answer_to_every_appetite_question(client):
+    for case, body in RIGHT_APPETITE_ANSWERS.items():
+        out = post(client, "/appetite/check-answer", body)
+        assert out["passed"] is True and out["saved"] is False, case
+    assert post(client, "/appetite/check-answer", RIGHT_APPETITE_ANSWERS["unoccupied nightclub"])["rules"] == ["AP-P3", "AP-P5", "AP-G1"]
+    # the marina: the search by those words returns a general rule and a rule of motor fleet, neither about a marina
+    assert sorted(r["rule_id"] for r in get(client, "/appetite/search?text=marina private yachts kept over winter")["items"]) == [
+        "AP-G1", "AP-M2"]
+
+
+def refused(client, body):
+    r = client.post("/underwriting/appetite/check-answer", json=body, headers=H)
+    assert r.status_code == 422, (r.status_code, r.text[:400])
+    detail = r.json()["detail"]
+    assert detail.endswith("The answer is not given as it stands: correct it and check it again.")
+    return detail
+
+
+def test_the_check_refuses_a_rule_the_statement_does_not_hold(client):
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["store for fireworks"])
+    body["answer"] = body["answer"].replace("AP-P3", "AP-P7")
+    body["rules"][0]["rule_id"] = "AP-P7"
+    detail = refused(client, body)
+    assert "the appetite statement holds no rule AP-P7" in detail and "The answer names AP-P7, which is not a rule" in detail
+
+
+def test_the_check_refuses_a_rule_quoted_with_a_word_changed(client):
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["brick warehouse, tinned food"])
+    changed = rule_text("AP-P1").replace("do not burn easily", "do not burn quickly")
+    body["answer"] = body["answer"].replace(rule_text("AP-P1"), changed)
+    body["rules"][0]["quoted"] = changed
+    detail = refused(client, body)
+    assert "the words quoted for AP-P1 are not its text letter for letter" in detail and "do not burn easily" in detail
+    # the right words sent to the check while the answer itself carries the changed words
+    body["rules"][0]["quoted"] = rule_text("AP-P1")
+    assert "the answer does not quote the text of AP-P1 letter for letter" in refused(client, body)
+
+
+def test_the_check_refuses_a_figure_of_another_rule(client):
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["brick warehouse, tinned food"])
+    body["answer"] = body["answer"].replace(DECIDES, "Up to a total sum insured of USD 5,000,000 for class A. " + DECIDES)
+    detail = refused(client, body)
+    assert "The figure 5,000,000 is in none of the rules the answer rests on (AP-P1); it is a figure of UG-1." in detail
+
+
+def test_the_check_refuses_a_position_or_a_class_the_rules_do_not_give(client):
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["store for fireworks"])
+    body["answer"] = body["answer"].replace("Outside appetite.", "Within appetite.")
+    body["position"] = "within"
+    assert "AP-P3 has the position outside, and the answer gives within." in refused(client, body)
+    # the nightclub without the stricter rule's win: two rules and no general rule
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["unoccupied nightclub"])
+    body["answer"], body["position"] = body["answer"].replace("Outside appetite.", "To be referred."), "refer"
+    assert "the stricter position wins: outside, and the answer gives refer" in refused(client, body)
+    # the baker's fleet answered from the commercial property rule that names bakeries
+    body = appetite_answer("within", "motor_fleet", [("AP-P2", "within")], DECIDES)
+    assert "AP-P2 is a rule of Commercial property, not of Motor fleet." in refused(client, body)
+
+
+def test_a_silent_answer_is_refused_without_the_search_or_with_a_rule(client):
+    body = copy.deepcopy(RIGHT_APPETITE_ANSWERS["marina, a search returns rules about something else"])
+    no_search = dict(body, searched_for="", search_returned=[])
+    assert "gives the words the statement was searched with, and none were given" in refused(client, no_search)
+    unread = dict(body, search_returned=[])
+    assert "returns AP-G1, AP-M2, and the answer gives no rule" in refused(client, unread)
+    other_words = dict(body, searched_for="boat storage", search_returned=[])
+    assert "are not the words of the risk the answer names" in refused(client, other_words)
+    named = dict(body, answer=body["answer"] + "\n\nThe nearest is AP-P4.")
+    assert "The answer names AP-P4, which is not among the rules it rests on." in refused(client, named)
+
+
+def test_the_check_saves_nothing(client):
+    before = json.dumps(client.get("/admin/changes", headers=H).json(), sort_keys=True)
+    post(client, "/appetite/check-answer", RIGHT_APPETITE_ANSWERS["store for fireworks"])
+    refused(client, dict(RIGHT_APPETITE_ANSWERS["store for fireworks"], position="within"))
+    assert json.dumps(client.get("/admin/changes", headers=H).json(), sort_keys=True) == before
 
 
 # ---------------------------------------------------------------- authority, referrals and precedents
