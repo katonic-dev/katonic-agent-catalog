@@ -64,7 +64,8 @@ CASES += [
     # Parking and Fine Appeal Review
     "PAP-4201", "PAP-4202", "PAP-4203", "PAP-4204", "PAP-4205", "PAP-4206", "PAP-4299", "PCN-4251", "PCN-4255", "PMT-4271",
     # Social Housing Application Check
-    "HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304", "HRA-4399",
+    "HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304", "HRA-4321", "HRA-4322", "HRA-4323", "HRA-4324",
+    "HRA-4325", "HRA-4326", "HRA-4327", "HRA-4328", "HRA-4399",
     # Public Consultation Summary
     "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4499", "CSR-4415", "CSR-4425", "CSR-4426", "CSR-4443",
     # Budget Bid Review
