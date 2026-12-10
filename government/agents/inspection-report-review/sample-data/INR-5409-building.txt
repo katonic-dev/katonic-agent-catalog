@@ -1,0 +1,27 @@
+Simulated inspection report. Port Ilvane Municipality, every business, inspector and figure here are simulated.
+
+Inspection report: INR-5409 (building)
+Premises: PRM-1142, 5 Quay Street
+Business: BUS-2142 Quay Street Books
+Inspector: STF-406 Odile Brask, building inspector
+Inspected: 24 Nov 2026. Filed: 25 Nov 2026. Purpose: routine fire safety inspection.
+
+N1, inspector's notes: Ground floor
+Rear exit to Quay Lane had a padlock through the push bar, and the basement stair handrail came away from the wall at the bottom bracket when I held it. Photo PH-5409-1.
+Elspeth Varga says the padlock went on after a break-in through that door.
+
+N2, inspector's notes: Basement
+Extinguisher at the head of the basement stair: label shows it was last looked at on 20 Sep 2025. Photo PH-5409-2.
+Emergency lights came on at test.
+
+N3, inspector's notes: Paperwork
+No fire risk assessment kept at the shop. Elspeth Varga says the landlord holds it.
+
+L1, measurement sheet: Measurement sheet
+Rear exit clear width 850 mm.
+Basement stair handrail height 900 mm.
+Emergency light test 14:20, all lamps on.
+
+P1, photo captions: Photographs
+PH-5409-1 Padlock through the push bar of the rear exit.
+PH-5409-2 The extinguisher at the head of the basement stair, with its label.
