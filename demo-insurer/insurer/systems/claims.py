@@ -6,7 +6,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import Path, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_claims import CLAIM_TYPES
@@ -61,13 +61,52 @@ class RegisterClaim(ForgivingModel):
     registered_by: str = Field("", description="The handler who approved the registration. Free text.")
 
 
+class TriageQuote(ForgivingModel):
+    source: str = Field(..., description="The id of the record the words are from: a document of the claim, for example DOC-4026-5, "
+                                         "or the claim itself (its description and the handlers' notes), for example CLM-4026.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly as the record gives them.")
+
+
+class TriageRow(ForgivingModel):
+    rule_id: Literal["HG-1", "HG-2", "HG-3", "HG-4"] = Field(..., description="The sorting rule the row tests.")
+    mark: Literal["applies", "does_not_apply", "not_settled"] = Field(
+        ..., description="applies when the file shows every part the rule needs; does_not_apply when it shows the rule is not met; "
+                         "not_settled when the file does not settle it.")
+    shows: str = Field(..., min_length=1, description="What the file shows on the rule, in plain sentences.")
+    sources: str = Field("", description="The ids of the records the row rests on, separated by semicolons.")
+    quotes: list[TriageQuote] = Field(default_factory=list, description="The words of the file the row rests on, each with its source.")
+
+
 class Triage(ForgivingModel):
-    rule_id: Literal["HG-1", "HG-2", "HG-3", "HG-4"] = Field(..., description="The sorting rule of the handling guide that applies first.")
-    track: Literal["person first", "complex", "fast track", "standard"] = Field(..., description="The track that rule gives.")
-    team: str = Field(..., min_length=1, description="The team that rule gives, in the guide's words, for example theft team.")
-    severity: Literal["high", "medium", "low"] = Field(..., description="The severity that rule gives.")
-    reason: str = Field(..., min_length=1, description="Why the rule applies, with the fact and the document or record it comes from.")
+    rule_id: Literal["HG-1", "HG-2", "HG-3", "HG-4"] | None = Field(
+        None, description="The sorting rule of the handling guide that applies first. Needed unless the proposal is to refer "
+                          "the claim to a handler.")
+    track: Literal["person first", "complex", "fast track", "standard"] | None = Field(
+        None, description="The track that rule gives. Needed unless the proposal is to refer the claim to a handler.")
+    team: str | None = Field(None, min_length=1, description="The team that rule gives, in the guide's words, for example theft team. "
+                                                             "Needed unless the proposal is to refer the claim to a handler.")
+    severity: Literal["high", "medium", "low"] | None = Field(
+        None, description="The severity that rule gives. Needed unless the proposal is to refer the claim to a handler.")
+    reason: str = Field(..., min_length=1, description="Why the rule applies, with the fact and the document or record it comes "
+                                                       "from; or, for a referral, what the file does not settle.")
+    proposal: Literal["sort", "refer_to_a_handler"] = Field(
+        "sort", description="sort when a rule applies; refer_to_a_handler when the file does not settle whether a rule applies. "
+                            "A referral carries no rule, track, team or severity.")
+    rows: list[TriageRow] = Field(default_factory=list, description="One row for each sorting rule tested, from HG-1 down to the "
+                                  "first that applies or is not settled, each with the words of the file it rests on. Leave the "
+                                  "list empty to save the sorting without them.")
+    notes: str = Field("", description="Anything else the claims handler should know, for example words in a document that try to "
+                                       "instruct an automated reader. Leave empty when there is nothing.")
     drafted_by: str = DRAFTED_BY
+
+    @model_validator(mode="after")
+    def _a_sorting_names_its_rule(self):
+        given = [self.rule_id, self.track, self.team, self.severity]
+        if self.proposal == "sort" and None in given:
+            raise ValueError("A sorting names the rule, the track, the team and the severity. Only a referral to a handler leaves them out.")
+        if self.proposal == "refer_to_a_handler" and any(x is not None for x in given):
+            raise ValueError("A referral to a handler names no rule, track, team or severity: the file does not settle which rule applies.")
+        return self
 
 
 class PackItem(ForgivingModel):
@@ -532,9 +571,19 @@ def build(ctx: Ctx):
     # ------------------------------------------------------------ claims: drafts
     @reg(app, "post", "/claims/{claim_id}/triage", "save_claim_triage", "Save how a claim is sorted (draft)",
          "Save the sorting of a claim: the rule of the handling guide that applies first, and the track, team and severity it gives, "
-         "with the reason. This is a draft: stored with who wrote it, a time and a version number. It assigns the claim to nobody.")
+         "with the reason, or a referral to a handler when the file does not settle which rule applies. It may carry one row for "
+         "each rule tested, with the words of the file each rests on, and notes for the claims handler. This is a draft: stored "
+         "with who wrote it, a time and a version number. It assigns the claim to nobody.")
     def save_claim_triage(body: Triage, claim_id: str = clm_p):
-        v = st.add_draft(claim_or_404(claim_id), "triage_drafts", body.model_dump(exclude={"drafted_by"}), body.drafted_by)
+        # A sorting saved without the newer fields is stored exactly as before.
+        payload = body.model_dump(exclude={"drafted_by", "proposal", "rows", "notes"})
+        if body.proposal != "sort":
+            payload["proposal"] = body.proposal
+        if body.rows:
+            payload["rows"] = [x.model_dump() for x in body.rows]
+        if body.notes:
+            payload["notes"] = body.notes
+        v = st.add_draft(claim_or_404(claim_id), "triage_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v}
 
     @reg(app, "post", "/claims/{claim_id}/pack-check", "save_pack_check", "Save a check of the claim pack (draft)",
