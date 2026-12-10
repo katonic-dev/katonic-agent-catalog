@@ -1,0 +1,40 @@
+# First Notice of Loss Intake, Code step 2: hold the loss report and the list of policies to the report asked for. The same text as check_reads in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+NOTHING = "Nothing was saved or registered."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def check_reads(report, policies, asked_for=""):
+    """The two reads held to the report asked for: the report must be the one asked for, new and with a reporter and a
+    text, and the list of policies must have been read. Gives the report's id and its reporter."""
+    report, policies = _loaded(report), _loaded(policies)
+    if not isinstance(report, dict) or not report.get("loss_report_id"):
+        raise SystemExit("The loss report was not read. %s" % NOTHING)
+    rid = report["loss_report_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the loss report that was read is %s. %s" % (asked_for, rid, NOTHING))
+    if report.get("status") != "new" or report.get("claim_id"):
+        raise SystemExit("Loss report %s is not new: the claims system gives its status as %s%s, so no claim file was prepared. %s"
+                         % (rid, _plain(report.get("status")) or "none", " and its claim as %s" % report["claim_id"] if report.get("claim_id") else "", NOTHING))
+    if not _plain(report.get("reporter")) or not _plain(report.get("text")) or not report.get("received"):
+        raise SystemExit("Loss report %s holds no reporter, no text or no date received, so no claim file was prepared. %s" % (rid, NOTHING))
+    rows = policies.get("items") if isinstance(policies, dict) else None
+    if not isinstance(rows, list) or not rows or policies.get("searched_for"):
+        raise SystemExit("The list of the insurer's policies was not read whole, so no policy could be checked. %s" % NOTHING)
+    return {"loss_report_id": rid, "reporter": _plain(report["reporter"])}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+print(json.dumps(check_reads({{n_get_loss_report}}, {{n_search_policies}}, "$n_find_the_report.result")), end="")
