@@ -71,7 +71,8 @@ CASES += [
     "HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304", "HRA-4321", "HRA-4322", "HRA-4323", "HRA-4324",
     "HRA-4325", "HRA-4326", "HRA-4327", "HRA-4328", "HRA-4399",
     # Public Consultation Summary
-    "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4499", "CSR-4415", "CSR-4425", "CSR-4426", "CSR-4443",
+    "CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4405", "CST-4406", "CST-4499", "CSR-4415", "CSR-4425",
+    "CSR-4426", "CSR-4443", "CSR-4453", "CSR-4455", "CSR-4457", "CSR-4459", "CSR-4474",
     # Budget Bid Review
     "BBD-4501", "BBD-4502", "BBD-4503", "BBD-4504", "BBD-4599",
     # Records Classification and Retention
@@ -96,7 +97,7 @@ CASES += ["FOI-6301", "FOI-6302", "FOI-6304", "FOI-6305", "FOI-6306", "FOI-6399"
 CASES += ["2026-11", "2026-12", "2027-01", "2027-02", "2027-06"]
 
 # Committee Minutes Draft
-CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4699"]
+CASES += ["MTG-4601", "MTG-4602", "MTG-4603", "MTG-4604", "MTG-4605", "MTG-4606", "MTG-4607", "MTG-4699"]
 
 # Council Complaints Annual Report
 CASES += ["2025", "2024", "2023", "2026", "2019"]

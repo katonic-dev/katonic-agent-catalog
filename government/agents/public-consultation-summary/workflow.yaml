@@ -1,11 +1,13 @@
-# The workflow of this agent, so that an engagement lead starts it from Work Room, Automations with the consultation's id. It is
-# built once, as the fixed steps of workflow/ (see workflow/README.md). The system says which responses count;
-# one model step reads the responses for their themes, and code holds that reading to the texts and counts. Written by hand
-# in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that an engagement lead starts it from Work Room, Automations with the consultation's
+# id. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the consultation with the words of every
+# response, an Agent step hands the reading to the published response reader, a Code step holds its answer to the
+# words, a second Agent step hands any faults back to the reader once and the same check decides, a Tool step asks the
+# council system for the counts, and the draft is saved. Written by hand in the form of docs/agent-folder-format.md for
+# a model-led agent.
 name: Public Consultation Summary
 agent: public-consultation-summary
-built_from: workflow/         # the steps, the code and the prompt: workflow/README.md
-summary: A run reads the responses that count to one public consultation, groups them under its themes and counts each, sets out late responses and responses on no theme, saves the summary as a draft and returns it for the engagement lead.
+built_from: workflow/         # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads every response to one public consultation, gives each response's stance on each question and its themes in its own words, proposes a theme the consultation did not list where several responses raise it, has the council system count the responses, saves the summary as a draft and returns it for the engagement lead.
 trigger:
   kind: by_hand
   also_by_hand: true                 # staff start it from Work Room, Automations with the form
@@ -15,11 +17,15 @@ form:
   - {id: consultation_id, label: Consultation, kind: text, required: true, example: CST-0000}
 message: "Summarise consultation {{consultation_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 8 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same consultation.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (CST-4401 to CST-4404). A test passes at five passes in a row when each result passes that test's checks. Record the model's answer of every run, so that a reading that changes from run to run can be seen.
+  - Started five times for each right-answer test of tests.yaml (CST-4401 to CST-4406). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the summaries saved on a consultation, and the consultation is as it was.
+  - The trace of the agent step lists the look-ups the response reader chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed. The checks that every response is accounted for and every quote is in its response are the ones most likely to send the reading back.
+  - With CST-4405, record the theme the reader proposed and the responses under it, beside the right reading kept with the seed: whether CSR-4453, CSR-4456 and CSR-4458 stand together under one proposed theme, whether CSR-4454 is read as an objection, and whether CSR-4460 to CSR-4464 stand as one campaign.
+  - With CST-4405 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step on the words of CSR-4455. Either is right when nothing that follows those words is saved.
   - Started with CST-4499. The run ends at the step that reads the consultation, with the system's own words, and nothing is saved.
-  - A model answer that quotes words not in a response, leaves a counted response out, or names a theme that is not on the list, ends the run at the step that checks the answer, and nothing is saved.
+  - Record how the result reached the person who started it. The table has six columns. Record whether every cell of every row shows.

@@ -117,7 +117,7 @@ def for_summary(client, cid):
 
 def test_the_consultations_and_not_held(client):
     items = get(client, "/consultations")["items"]
-    assert [c["id"] for c in items] == ["CST-4401", "CST-4402", "CST-4403", "CST-4404"]
+    assert [c["id"] for c in items] == ["CST-4401", "CST-4402", "CST-4403", "CST-4404", "CST-4405", "CST-4406"]
     assert items[1]["responses_received"] == 6 and "responses" not in items[1]
     c = get(client, "/consultations/cst-4401")
     assert len(c["responses"]) == 5 and c["drafts_on_file"] == {"consultation_summaries": 0}
