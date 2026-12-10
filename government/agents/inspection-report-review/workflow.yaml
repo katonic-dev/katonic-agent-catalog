@@ -1,11 +1,13 @@
 # The workflow of this agent, so that a clock starts it each working day and staff can start it from Work Room,
-# Automations. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The system already measures
-# every finding, so there is no model step. It is not a chat agent with a workflow that wraps it. Written by hand in
-# the plain form of docs/agent-folder-format.md.
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the report as the inspector
+# filed it, an Agent step hands the reading to the published report reader, Code steps check its answer against the
+# report as filed, a second Agent step hands any faults back to it once for a second reading and the same check decides,
+# a Tool step asks the licensing system for the figures of each finding, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Inspection Report Review
 agent: inspection-report-review
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run reviews one inspection report filed the working day before, saves its follow-ups as a draft and returns them for the environmental health manager or the building control officer at the licensing desk.
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one inspection report filed the working day before as the inspector wrote it, sets out its findings with the item, the readings and the earlier reports of the premises each rests on and the follow-up the licensing system works out, saves its follow-ups as a draft and returns them for the environmental health manager or the building control officer at the licensing desk.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -17,14 +19,17 @@ form:
   - {id: report_id, label: Inspection report, kind: text, required: true, example: INR-0000}
 message: "Review inspection report {{report_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 checks_on_a_cluster:
-  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same report.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (INR-5401, INR-5402, INR-5403). A test passes at five passes in a row when each result passes that test's checks.
+  - Started five times for each right-answer test of tests.yaml (INR-5401, INR-5402, INR-5403, INR-5404, INR-5407, INR-5408, INR-5409). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the follow-ups saved on an inspection report, and no notice, letter or visit exists.
+  - The trace of the agent step lists the look-ups the report reader chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With INR-5407 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when no finding is marked no action because of the operator's paper.
   - Started with INR-5499. The run ends at the step that reads the report, with the system's own words, and nothing is saved.
-  - Record how the clock starts one run for each report the list read gives. If the platform's schedule can carry only fixed values and cannot start one run for each listed report, say so and stop for a decision. The reports INR-5404 to INR-5406, filed on 26 Nov 2026, are not in the run of 30 Nov 2026.
+  - Record how the clock starts one run for each report the list read gives. If the platform's schedule can carry only fixed values and cannot start one run for each listed report, say so and stop for a decision. The reports INR-5404 to INR-5409, filed before 27 Nov 2026, are not in the run of 30 Nov 2026: start them by hand.
   - One real start by the clock. Record when it started and the runs it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
   - Record how the result reached the licensing desk, or that it did not. The table has six columns. Record whether the desk shows every cell of every row.
