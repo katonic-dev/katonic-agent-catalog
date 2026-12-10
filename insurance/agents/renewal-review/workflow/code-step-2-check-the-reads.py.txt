@@ -1,0 +1,106 @@
+# Renewal Review, Code step 2: hold the renewal and its letters and notes to the renewal asked for. The same text as read_summary in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+from datetime import date
+
+RULES = ("RN-1", "RN-2", "RN-3", "RN-4", "RN-5")
+DEPENDS = "depends_on_the_disagreement"
+READ_RULES = ("RN-2", "RN-3")              # the rules code applies to the changes the reader found
+CHANGE_WORDS = {"RN-2": ("change of occupancy", "occupancy"), "RN-3": ("change in protections", "protections")}
+FIGURES = ("claims", "open_claims", "paid", "outstanding_reserves", "incurred", "loss_ratio_on_payments_percent", "loss_ratio_percent")
+NOTHING = "Nothing was saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _rule(renewal, rule_id):
+    return next(r for r in renewal["rules"] if r["rule_id"] == rule_id)
+
+
+def _system_says(renewal):
+    """The ids of the rules the system says apply, and of those it says depend on the disagreement."""
+    return ([r["rule_id"] for r in renewal["rules"] if r["applies"] is True],
+            [r["rule_id"] for r in renewal["rules"] if r["applies"] == DEPENDS])
+
+
+def check_read(renewal, asked_for=""):
+    """Stop unless the read is one renewal, the one asked for, and its parts agree with each other: the five rules once
+    each, an answer on each that is yes, no or depends, and the facts each answer rests on."""
+    renewal = _loaded(renewal)
+    if not isinstance(renewal, dict) or not renewal.get("renewal_id"):
+        if asked_for:
+            raise SystemExit("The underwriting system holds no renewal with the id %s. %s" % (asked_for, NOTHING))
+        raise SystemExit("The renewal was not read. %s" % NOTHING)
+    renewal_id = renewal["renewal_id"]
+    if asked_for and renewal_id != asked_for:
+        raise SystemExit("The message names %s and the renewal that was read is %s. %s" % (asked_for, renewal_id, NOTHING))
+    terms, totals, rules = renewal.get("expiring_terms"), renewal.get("totals"), renewal.get("rules")
+    faults = []
+    if not isinstance(terms, dict) or not terms.get("policy_id") or not terms.get("sentence"):
+        faults.append("it holds no expiring terms")
+    if not isinstance(totals, dict) or [k for k in FIGURES + ("working",) if k not in totals]:
+        faults.append("it holds no totals")
+    if not isinstance(rules, list) or [r.get("rule_id") for r in rules if isinstance(r, dict)] != list(RULES) or len(rules) != len(RULES):
+        faults.append("its rules are not %s, each once" % ", ".join(RULES))
+    if faults:
+        raise SystemExit("The read of renewal %s does not hold together: %s. No review was written. %s" % (renewal_id, "; ".join(faults), NOTHING))
+    for r in rules:
+        if not (r.get("applies") is True or r.get("applies") is False or r.get("applies") == DEPENDS) or not r.get("sentence"):
+            faults.append("rule %s has no answer that is yes, no or depends on the disagreement, with a sentence" % r["rule_id"])
+    if faults:
+        raise SystemExit("The read of renewal %s does not hold together: %s. No review was written. %s" % (renewal_id, "; ".join(faults), NOTHING))
+    on, depends = _system_says(renewal)
+    disputes = renewal.get("record_disagreements") or []
+    claim_ids = [c.get("claim_id") for c in renewal.get("claims_of_the_period") or []]
+    if renewal.get("rules_that_apply") != on or (renewal.get("rules_that_depend_on_the_disagreement") or []) != depends:
+        faults.append("its list of the rules that apply is not the one its rule rows give")
+    if ("RN-5" in on) != bool(disputes):
+        faults.append("rule RN-5 and the list of records that disagree do not agree")
+    if [x for x in disputes if x.get("claim_id") not in claim_ids or not x.get("claims_record") or not x.get("policy_record")]:
+        faults.append("a disagreement names no claim of the period, or lacks one of its two accounts")
+    if disputes and [k for k in FIGURES + ("working",) if k not in (renewal.get("totals_leaving_out_the_disputed_claims") or {})]:
+        faults.append("it holds no totals that leave the disputed claims out")
+    if depends and (depends != ["RN-1"] or not disputes):
+        faults.append("a rule depends on a disagreement and the read does not show how")
+    if "RN-1" in on + depends and [k for k in ("measured", "limit") if not isinstance(_rule(renewal, "RN-1").get(k), (int, float))]:
+        faults.append("rule RN-1 gives no loss ratio or no limit")
+    for rule_id in READ_RULES:
+        kind = CHANGE_WORDS[rule_id][1]
+        if (rule_id in on) != bool([c for c in renewal.get("changes_reported") or [] if c.get("kind") == kind]):
+            faults.append("rule %s and the changes reported of the kind %s do not agree" % (rule_id, kind))
+    if ("RN-4" in on) != bool(totals["open_claims"]):
+        faults.append("rule RN-4 and the count of open claims do not agree")
+    if faults:
+        raise SystemExit("The read of renewal %s does not hold together: %s. No review was written. %s" % (renewal_id, "; ".join(faults), NOTHING))
+    return renewal
+
+
+def checked_reads(renewal, documents, asked_for=""):
+    """The two reads, held to each other: the letters and notes read are those of the renewal read, each once, and each
+    note is about a claim of the period. A read that does not fit stops the run: a second reading cannot mend it."""
+    renewal, documents = check_read(renewal, asked_for), _loaded(documents)
+    renewal_id = renewal["renewal_id"]
+    items = documents.get("items") if isinstance(documents, dict) else None
+    claims = [c["claim_id"] for c in renewal.get("claims_of_the_period") or []]
+    ids = [x.get("document_id") for x in items if isinstance(x, dict)] if isinstance(items, list) else []
+    if not isinstance(items, list) or documents.get("renewal_id") != renewal_id or len(ids) != len(items) \
+            or len(ids) != len(set(ids)) or [i for i in ids if not str(i).startswith(renewal_id + "-")] \
+            or [x for x in items if x.get("claim_id") and x["claim_id"] not in claims] or [x for x in items if not x.get("text")]:
+        raise SystemExit("The letters and notes that were read are not those of renewal %s, each once with its text. No review "
+                         "was written. %s" % (renewal_id, NOTHING))
+    return renewal, {x["document_id"]: x for x in items}
+
+
+def read_summary(renewal, documents, asked_for=""):
+    """What the step that checks the reads hands on: the renewal and the letters and notes on its file."""
+    renewal, docs = checked_reads(renewal, documents, asked_for)
+    return {"renewal_id": renewal["renewal_id"], "documents": list(docs)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+renewal = {{n_get_renewal}}
+documents = {{n_get_renewal_documents}}
+print(json.dumps(read_summary(renewal, documents, "$n_find_the_renewal.result")), end="")
