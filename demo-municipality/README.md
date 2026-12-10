@@ -74,6 +74,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - Not held is never a refusal: no exemption is applied, and the reply names another body where a search note names one.
 - The save is a draft; nothing releases or refuses a record.
 - Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
+- The redaction part (`cases_redaction`) starts from the latest review saved on a request: `read_record_pages` gives the records page by page, `get_exemption_sections` the exemptions section by section with their public interest tests, `get_redaction_guidance` the guidance, `work_out_redaction_figures` where each passage stands, the names the system lists as disclosed, what is already published and the counts, and `save_redaction_draft` saves a draft that refuses words off their page, a section not held and a record outside the review's scope. FOI-6321 to FOI-6323 have a review saved; FOI-6324 has none.
 
 ### Cases: legislation, policies and rulings
 
