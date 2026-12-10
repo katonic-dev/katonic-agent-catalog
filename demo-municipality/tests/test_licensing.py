@@ -39,6 +39,7 @@ SUMS = {"work_out_licence_figures", "work_out_permit_figures", "read_enforcement
 ALL_OPS.update({"get_inspection_report_as_filed", "get_inspection_report_part", "get_inspected_premises", "work_out_inspection_figures"}); SUMS.add("work_out_inspection_figures")  # the inspection report as filed, for a reader
 ALL_OPS |= {"get_inspection_booking_papers", "get_premises_paper", "read_premises_papers", "get_licence_conditions", "list_premises_follow_ups", "work_out_brief_figures"}
 SUMS |= {"work_out_brief_figures"}
+from municipality_demo.systems.licensing_complaint_file import OPERATIONS as COMPLAINT_FILE_OPS; ALL_OPS |= COMPLAINT_FILE_OPS; SUMS |= {"read_premises_file_texts", "work_out_complaint_figures"}  # the premises licences as written, for a reader of the complaints
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
