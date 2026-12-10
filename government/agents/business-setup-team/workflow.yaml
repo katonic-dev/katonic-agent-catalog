@@ -1,0 +1,30 @@
+# The workflow of this agent, so that a business support officer can start it from Work Room, Automations. It is the
+# graph of workflow/ (see workflow/README.md): a Tool step reads the enquiry with the resident's words, the premises and
+# the rules, an Agent step hands it to the published setup planner, a Code step holds the plan to the words and the
+# rules, a second Agent step hands any faults back to the planner once and the same check decides, and then each of the
+# three specialists is handed the checked plan in turn, checked the same way. A Tool step asks the licensing system for
+# the fees, usual times and earliest starts, a Code step builds the one setup pack, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Business Setup Team
+agent: business-setup-team
+built_from: workflow/         # the steps, the code and the eight agent steps: workflow/README.md
+summary: A run reads one business setup enquiry, has the setup planner write the plan and the licence, permit and inspection specialists prepare their parts, works out the fees, usual times and earliest starts with the licensing system, saves one setup pack as a draft and returns it for the business support officer.
+trigger:
+  kind: by_hand
+  also_by_hand: true                 # a business support officer starts it from Work Room, Automations with the form
+  event: null
+  schedule: null
+form:
+  - {id: enquiry_id, label: Business setup enquiry, kind: text, required: true, example: BSE-0000}
+message: "Prepare the setup pack for business setup enquiry {{enquiry_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 26 of workflow/README.md, given out by step 27
+checks_on_a_cluster:
+  - Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same enquiry.
+  - The workflow's result is the last Code step's text, word for word.
+  - Started five times for each right-answer test of tests.yaml (BSE-6101 to BSE-6108). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the setup packs saved on an enquiry, and the enquiry is still received.
+  - The traces of the agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows eight agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - Started with BSE-6199. The run ends at the step that reads the enquiry, with the system's own words, and nothing is saved.
+  - Record how the result reached the business support officer, or that it did not. The table has six columns. Record whether Work Room shows every cell of every row.
