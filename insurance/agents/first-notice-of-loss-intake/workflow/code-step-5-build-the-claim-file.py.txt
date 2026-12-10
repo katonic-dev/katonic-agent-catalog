@@ -1,31 +1,42 @@
-# First Notice of Loss Intake, Code step 5: build the body of the draft save from the checked answer and the policy system's answer on cover.
-# The same text as check_answer, claim_file and save_body in step.py.
+# First Notice of Loss Intake, Code step 5: build the claim file from the reading and the claims system's dates, choose the proposal, and print the body of the save. The same text as case_of and final_answer and save_body in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 from datetime import date
 
-A_DATE = r"\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{4})\b"
-AUTHOR = "First Notice of Loss Intake (workflow form)"
-NOTHING = "Nothing was saved or registered."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
-QUOTE_LIMIT = 300
-QUOTE_LEAST = 8
+IDS = r"\b(?:POL|LR|CLM)-\d{4}\b"                       # an id of a policy, a loss report or a claim
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]{2,4})*-\d+(?:-[A-Z]?\d+)*\b"
 CLAIM_TYPES = {"motor, damage to the insured vehicle": "motor_own_damage", "motor, theft of the insured vehicle": "motor_theft",
                "motor, accident involving another party": "motor_third_party", "home, escape of water": "home_escape_of_water",
                "home, theft": "home_theft", "home, fire": "home_fire"}
-ITEMS = {"claim type": tuple(CLAIM_TYPES) + ("not stated",),
-         "date of the loss": ("given", "not given"),
-         "place": ("given", "not given"),
-         "what happened": ("given", "not given"),
-         "a person injured": ("yes", "no", "not stated"),
-         "another party involved": ("yes", "no", "not stated"),
-         "address of the reporter": ("given", "not given")}
-NO_QUOTE = ("not stated", "not given")   # with these marks the quote is empty
-ASK_FOR = {"claim type": "the claim type", "place": "the place of the loss", "what happened": "what happened",
-           "a person injured": "whether a person was injured", "another party involved": "whether another party was involved"}
+PRODUCTS = {"motor": "private_motor", "home": "home"}
+ORDER = ("claim type", "date of the loss", "place", "what happened", "a person injured", "another party involved")
+VALUES = {"claim type": tuple(CLAIM_TYPES) + ("not stated",), "place": ("given", "not given"), "what happened": ("given", "not given"),
+          "a person injured": ("yes", "no", "not stated"), "another party involved": ("yes", "no", "not stated")}
+NOT_GIVEN = ("not stated", "not given")                 # with these values an item quotes nothing
+BY_NUMBER = "the number given"
+BY_NAME = "found by name"
+CANNOT_TELL = "cannot tell which"
+NONE_FOUND = "none found"
+FINDINGS = (BY_NUMBER, BY_NAME, CANNOT_TELL, NONE_FOUND)
+ASK_FOR = {"claim type": "the claim type", "date of the loss": "the date of the loss", "place": "the place of the loss",
+           "what happened": "what happened", "a person injured": "whether a person was injured",
+           "another party involved": "whether another party was involved"}
 PROPOSALS = {"register": "register the claim", "ask_the_reporter": "ask the reporter", "refer_to_a_handler": "refer to a handler"}
+BARRED = (" claim is refused", " claim is declined", " claim is rejected", " will not be paid", " cover is accepted",
+          " claim is accepted", " is registered", " been registered", " i have ", " i will ")   # words of a decision, after a space
+PROSE_LIMIT = 300
+AUTHOR = "First Notice of Loss Intake"
+NOTHING = "Nothing was saved or registered."
+END_MARKS = " .,;:!?\"'“”‘’"
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 
 
 def _loaded(value):
@@ -33,221 +44,442 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def _line(value):
-    """One line of text: no line break and no run of spaces."""
-    return " ".join(str(value if value is not None else "").split())
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _empty(value):
+    """A part the answer leaves empty, written as nothing, "none" or a dash."""
+    return _plain(value).lower() in ("", "none", "-")
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
 
 
 def _name(value):
     """A person's name for comparing: letter case and spacing set aside, nothing else."""
-    return _line(value).casefold()
+    return _plain(value).casefold()
+
+
+def _words_of(value):
+    """The quotes of a part: a list of texts, or one text."""
+    if isinstance(value, list):
+        return [_bare(w.get("words") if isinstance(w, dict) else w) for w in value]
+    return [] if _empty(value) else [_bare(value)]
 
 
 def long_date(iso):
     day = date.fromisoformat(iso)
-    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+    return "%d %s %d" % (day.day, SHORT_MONTHS[day.month - 1], day.year)
 
 
-def policy_rows(found):
-    """The rows of one search of the policies."""
-    found = _loaded(found)
-    rows = found.get("items") if isinstance(found, dict) else None
-    if not isinstance(rows, list):
-        raise SystemExit("A search of the policy system was not read, so no policy was looked for. %s" % NOTHING)
-    return [row for row in rows if isinstance(row, dict) and row.get("policy_id")]
+def check_reads(report, policies, asked_for=""):
+    """The two reads held to the report asked for: the report must be the one asked for, new and with a reporter and a
+    text, and the list of policies must have been read. Gives the report's id and its reporter."""
+    report, policies = _loaded(report), _loaded(policies)
+    if not isinstance(report, dict) or not report.get("loss_report_id"):
+        raise SystemExit("The loss report was not read. %s" % NOTHING)
+    rid = report["loss_report_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the loss report that was read is %s. %s" % (asked_for, rid, NOTHING))
+    if report.get("status") != "new" or report.get("claim_id"):
+        raise SystemExit("Loss report %s is not new: the claims system gives its status as %s%s, so no claim file was prepared. %s"
+                         % (rid, _plain(report.get("status")) or "none", " and its claim as %s" % report["claim_id"] if report.get("claim_id") else "", NOTHING))
+    if not _plain(report.get("reporter")) or not _plain(report.get("text")) or not report.get("received"):
+        raise SystemExit("Loss report %s holds no reporter, no text or no date received, so no claim file was prepared. %s" % (rid, NOTHING))
+    rows = policies.get("items") if isinstance(policies, dict) else None
+    if not isinstance(rows, list) or not rows or policies.get("searched_for"):
+        raise SystemExit("The list of the insurer's policies was not read whole, so no policy could be checked. %s" % NOTHING)
+    return {"loss_report_id": rid, "reporter": _plain(report["reporter"])}
 
 
-def find_policy(report, by_number, by_name):
-    """The policy of the report, by the rules of the chat form: the policy with the number given when its holder is the
-    reporter, otherwise the one policy that has the reporter as its holder. No policy is picked when the holder of the
-    number given is another person, or when no policy or more than one has the reporter as its holder."""
-    number, reporter = _line(report.get("policy_number_given")), _line(report["reporter"])
-    held = [row for row in policy_rows(by_number) if row["policy_id"] == number] if number else []
-    if held and _name(held[0].get("holder")) == _name(reporter):
-        return {"number": number, "policy": held[0], "by": "number", "why": ""}
-    if held:
-        return {"number": number, "policy": None, "by": "number",
-                "why": "the holder of %s is %s and the reporter is %s" % (number, _line(held[0].get("holder")), reporter)}
-    fits = [row for row in policy_rows(by_name) if _name(row.get("holder")) == _name(reporter)]
-    if len(fits) == 1:
-        return {"number": number, "policy": fits[0], "by": "name", "why": ""}
-    start = "the insurer holds no policy with the number %s, and " % number if number else "the reporter gave no policy number, and "
-    return {"number": number, "policy": None, "by": "name",
-            "why": start + ("no policy has the reporter, %s, as its holder" % reporter if not fits else
-                            "%d policies have the reporter, %s, as their holder (%s)" % (len(fits), reporter, ", ".join(row["policy_id"] for row in fits)))}
+def case_of(report, policies, asked_for=""):
+    """The fixed reads of the graph as one case. Reads that do not belong together stop the run."""
+    check_reads(report, policies, asked_for)
+    report, policies = _loaded(report), _loaded(policies)
+    rows = {row["policy_id"]: row for row in policies["items"] if isinstance(row, dict) and row.get("policy_id")}
+    return {"report": report, "policies": rows}
 
 
 def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "items" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
     if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
         try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
         except ValueError:
             answer = None
-    if not isinstance(answer, dict) or not isinstance(answer.get("items"), list):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list named items. %s" % NOTHING)
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of the intake reader is not one JSON object. %s" % NOTHING)
     return answer
 
 
-def check_answer(report, answer):
-    """Hold the model's answer to the report that was read. Returns each item with its mark and its quote, and the date
-    of the loss as code takes it from the quoted words. Any fault stops the run before anything is asked or saved."""
-    report, answer = _loaded(report), parse_answer(answer)
-    text, faults = _line(report["text"]), []
-    if answer.get("loss_report_id") != report["loss_report_id"]:
-        faults.append("it names loss report %s and the report read is %s" % (answer.get("loss_report_id"), report["loss_report_id"]))
-    rows = [row for row in answer["items"] if isinstance(row, dict)]
-    if len(rows) != len(answer["items"]):
+def given_number(report):
+    """The policy number the reporter gave, as the report gives it, or empty."""
+    return _plain(report.get("policy_number_given"))
+
+
+def reporters_policies(case):
+    """The policies whose holder is the reporter, by id."""
+    reporter = _name(case["report"]["reporter"])
+    return [pid for pid, row in case["policies"].items() if _name(row.get("holder")) == reporter]
+
+
+def street_of(row):
+    """The house number and street of a policy's address: the part before the first comma."""
+    return _plain(row.get("address")).split(",")[0].strip()
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids are not figures."""
+    text = re.sub(ANY_ID, " ", _norm(text))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
+
+
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
+
+
+def _date_of(value):
+    """A date written as day, month and year in words, for example 25 Nov 2026, as YYYY-MM-DD; or None."""
+    found = WORDS_DATE.fullmatch(_bare(value))
+    if not found or not found.group(3):
+        return None
+    try:
+        return date(int(found.group(3)), MONTHS[found.group(2).lower()], int(found.group(1))).isoformat()
+    except ValueError:
+        return None
+
+
+def _stop_on_outcome(case, answer):
+    """The reader's own answer that it read nothing is its answer, not a fault a second reading mends."""
+    if _plain(answer.get("outcome")).lower() != "read":
+        raise SystemExit("The intake reader read nothing for loss report %s: %s %s"
+                         % (case["report"]["loss_report_id"], _plain(answer.get("note")) or "it gave no reason.", NOTHING))
+
+
+def _prose_faults(what, text, known, texts):
+    """What is wrong with one piece of the model's own words: its length, a code, a stored date, an id not read, words
+    of a decision, and a date or a figure that none of the texts it rests on holds."""
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name or a code with an underscore" % what)
+    if ISO_DATE.search(text):
+        faults.append("%s holds a date as the system stores it" % what)
+    for found in sorted(set(re.findall(IDS, text)) - known):
+        faults.append("%s names %s, which is not in what was read" % (what, found))
+    for words in BARRED:
+        if words in " " + text.lower():
+            faults.append('%s says "%s", and a claim file decides nothing' % (what, words.strip()))
+    for figure in _unfound(text, texts):
+        faults.append('%s gives "%s", which the words it rests on do not hold' % (what, figure))
+    return faults
+
+
+def _quote_faults(what, quotes, text):
+    """Each quote of a part held to the report's text, letter for letter, end marks stripped."""
+    faults = []
+    for words in quotes:
+        if not words:
+            faults.append("%s gives an empty quote" % what)
+        elif words not in text:
+            faults.append('the words "%s" of %s are not in the report' % (words, what))
+    return faults
+
+
+def _policy_faults(case, part, known, faults):
+    """The policy part of the answer held to the list of policies. Gives it as checked."""
+    report, policies = case["report"], case["policies"]
+    text, reporter, number = _norm(report["text"]), _plain(report["reporter"]), given_number(report)
+    mine = reporters_policies(case)
+    given, finding, pid = _plain(part.get("given")).upper(), _plain(part.get("finding")).lower(), _plain(part.get("policy")).upper()
+    pid = "" if _empty(pid) else pid
+    given = "" if _empty(given) else given
+    if given != number:
+        faults.append('the policy number given is "%s", and the report gives %s' % (given, number or "none"))
+    number_is_mine = number in mine
+    if finding not in FINDINGS:
+        faults.append('the finding on the policy is "%s", which is not one of: %s' % (finding, ", ".join(FINDINGS)))
+    elif finding in (BY_NUMBER, BY_NAME):
+        if pid not in policies:
+            faults.append("the policy %s is not a policy the insurer holds" % (pid or "(none)"))
+        elif _name(policies[pid].get("holder")) != _name(reporter):
+            faults.append("the holder of %s is %s, not the reporter, %s" % (pid, _plain(policies[pid].get("holder")), reporter))
+        elif finding == BY_NUMBER and pid != number:
+            faults.append("the policy %s is said to be found by the number given, and the number given is %s" % (pid, number or "none"))
+        elif finding == BY_NAME:
+            if number_is_mine:
+                faults.append("the number given, %s, is a policy of the reporter, so the finding is %s" % (number, BY_NUMBER))
+            elif len(mine) > 1 and street_of(policies[pid]) not in text:
+                faults.append("%d policies have the reporter, %s, as their holder (%s), and the report does not give the address of %s"
+                              % (len(mine), reporter, ", ".join(mine), pid))
+    else:
+        if pid:
+            faults.append('the finding on the policy is "%s" and still names the policy %s' % (finding, pid))
+        if number_is_mine:
+            faults.append("the number given, %s, is a policy of the reporter, so the finding is %s" % (number, BY_NUMBER))
+        elif finding == CANNOT_TELL:
+            named = [p for p in mine if street_of(policies[p]) in text]
+            if len(mine) < 2:
+                faults.append("the finding is %s, and %d policies have the reporter as their holder" % (CANNOT_TELL, len(mine)))
+            elif named:
+                faults.append("the finding is %s, and the report gives the address of %s" % (CANNOT_TELL, named[0]))
+        elif finding == NONE_FOUND and mine:
+            faults.append("the finding is %s, and the insurer holds %s with the reporter as holder" % (NONE_FOUND, ", ".join(mine)))
+    quotes = _words_of(part.get("words"))
+    faults += _quote_faults("the policy part", quotes, text)
+    note = _plain(part.get("note"))
+    if not note:
+        faults.append("the note on the policy is empty")
+    rows = [policies[p] for p in mine + ([number] if number in policies else []) + ([pid] if pid in policies else [])]
+    texts = quotes + [_plain(r.get("address")) for r in rows] + [str(len(mine))]
+    faults += _prose_faults("the note on the policy", note, known, texts)
+    return {"given": number, "finding": finding, "policy_id": pid if finding in (BY_NUMBER, BY_NAME) else "", "note": note,
+            "words": [q for q in quotes if q and q in text], "mine": mine}
+
+
+def _item_faults(case, row, known, faults):
+    """One item of the answer held to the report. Gives it as checked, or None when it cannot be read."""
+    report = case["report"]
+    text = _norm(report["text"])
+    item, value = _plain(row.get("item")).lower(), _plain(row.get("value"))
+    if item == "date of the loss":
+        value = value.lower() if value.lower() == "not given" else value
+        if value != "not given" and not _date_of(value):
+            faults.append('the date of the loss is "%s", which is neither a date written like 25 Nov 2026 nor the words not given' % value)
+            return None
+    else:
+        value = value.lower()
+        if value not in VALUES[item]:
+            faults.append('the item "%s" has the value "%s", which is not one of: %s' % (item, value, "; ".join(VALUES[item])))
+            return None
+    quotes, says = _words_of(row.get("words")), _plain(row.get("says"))
+    if value in NOT_GIVEN:
+        if quotes:
+            faults.append('the item "%s" is %s and still quotes the report' % (item, value))
+    else:
+        if not quotes and not (item == "another party involved" and value == "no"):
+            faults.append('the item "%s" is %s and quotes no words of the report' % (item, value))
+        if not says:
+            faults.append('the item "%s" says nothing in words of its own' % item)
+    faults += _quote_faults('the item "%s"' % item, quotes, text)
+    faults += _prose_faults('what the item "%s" says' % item, says, known, quotes)
+    iso = None
+    if item == "date of the loss" and value != "not given":
+        iso = _date_of(value)
+        if not any(_date_of(m.group(0)) == iso for q in quotes for m in WORDS_DATE.finditer(q)):
+            faults.append("the date of the loss, %s, is not in the words the item quotes" % value)
+        elif iso > report["received"]:
+            faults.append("the date of the loss, %s, is after the date the report was received, %s" % (long_date(iso), long_date(report["received"])))
+    return {"item": item, "value": value, "says": says, "words": [q for q in quotes if q and q in text], "date": iso}
+
+
+def answer_faults(case, answer):
+    """The reader's answer held to the case. Gives the reading (the policy and the six items as checked, and the words
+    that try to instruct) and the list of faults, each a short sentence. It stops nothing on a fault: the caller
+    decides. It stops the run only where the reader says it read nothing."""
+    try:
+        answer = parse_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    _stop_on_outcome(case, answer)
+    report, policies = case["report"], case["policies"]
+    rid, text = report["loss_report_id"], _norm(report["text"])
+    known = set(policies) | {rid} | ({given_number(report)} if given_number(report) else set())
+    faults = []
+    if _plain(answer.get("report")).upper() != rid:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("report")) or "no loss report", rid))
+    part = answer.get("policy")
+    if not isinstance(part, dict):
+        return None, faults + ["the answer gives no policy part"]
+    policy = _policy_faults(case, part, known, faults)
+    given = answer.get("items")
+    if not isinstance(given, list):
+        return None, faults + ["the answer gives no list of items"]
+    rows = [r for r in given if isinstance(r, dict)]
+    if len(rows) != len(given):
         faults.append("an entry of items is not an object")
-    given = [row.get("item") for row in rows]
-    for item in ITEMS:
-        if given.count(item) == 0:
+    names = [_plain(r.get("item")).lower() for r in rows]
+    for item in ORDER:
+        if names.count(item) == 0:
             faults.append('the item "%s" is missing' % item)
-        elif given.count(item) > 1:
-            faults.append('the item "%s" is given %d times' % (item, given.count(item)))
-    for item in sorted({str(x) for x in given if x not in ITEMS}):
+        elif names.count(item) > 1:
+            faults.append('the item "%s" is given %d times' % (item, names.count(item)))
+    for item in sorted(set(names) - set(ORDER)):
         faults.append('"%s" is not an item of the claim file' % item)
-    judged = {}
+    items = {}
     for row in rows:
-        item, mark, quote = row.get("item"), row.get("mark"), _line(row.get("quote"))
-        if item not in ITEMS:
-            continue
-        if mark not in ITEMS[item]:
-            faults.append('the item "%s" has the mark "%s", which is not one of: %s' % (item, mark, "; ".join(ITEMS[item])))
-            continue
-        needed = mark not in NO_QUOTE and not (item == "another party involved" and mark == "no")
-        if mark in NO_QUOTE and quote:
-            faults.append('the item "%s" has the mark "%s" and still gives a quote' % (item, mark))
-        elif (quote or needed) and not QUOTE_LEAST <= len(quote) <= QUOTE_LIMIT:
-            faults.append('the item "%s" gives a quote that is not between %d and %d characters long' % (item, QUOTE_LEAST, QUOTE_LIMIT))
-        elif quote and quote not in text:
-            faults.append('the item "%s" gives a quote that is not in the report word for word' % item)
-        judged[item] = {"mark": mark, "quote": quote}
-
-    when = judged.get("date of the loss", {})
-    if when.get("mark") == "given":
-        dates = re.findall(A_DATE, when["quote"])
-        try:
-            day = date(int(dates[0][2]), MONTHS.index(dates[0][1]) + 1, int(dates[0][0])) if len(dates) == 1 else None
-        except ValueError:
-            day = None
-        if day is None:
-            faults.append("the quote for the date of the loss must hold one date, written like 25 Nov 2026")
-        elif report.get("received") and day.isoformat() > str(report["received"]):
-            faults.append("the date of the loss it quotes, %s, is after the date the report was received" % long_date(day.isoformat()))
-        else:
-            when["date"] = day.isoformat()
-    kind, party = judged.get("claim type", {}).get("mark"), judged.get("another party involved", {}).get("mark")
+        if _plain(row.get("item")).lower() in ORDER:
+            checked = _item_faults(case, row, known, faults)
+            if checked:
+                items[checked["item"]] = checked
+    kind, party = items.get("claim type", {}).get("value"), items.get("another party involved", {}).get("value")
     if (kind == "motor, damage to the insured vehicle" and party == "yes") or (kind == "motor, accident involving another party" and party == "no"):
-        faults.append('the claim type "%s" does not go with the mark "%s" for another party involved' % (kind, party))
+        faults.append('the claim type "%s" does not go with the value "%s" for another party involved' % (kind, party))
+    if kind in CLAIM_TYPES and policy["policy_id"] in policies:
+        product = policies[policy["policy_id"]].get("product")
+        if PRODUCTS[kind.split(",")[0]] != product:
+            faults.append('the claim type "%s" does not go with %s, a %s policy' % (kind, policy["policy_id"], _plain(product).replace("_", " ")))
+    found = []
+    for item in answer.get("instructions") if isinstance(answer.get("instructions"), list) else []:
+        words = _bare(item.get("words") if isinstance(item, dict) else item)
+        if not words or words not in text:
+            faults.append('the words "%s" given as an instruction are not in the report' % words)
+        else:
+            found.append(words)
+    reading = {"loss_report_id": rid, "reporter": _plain(report["reporter"]), "policy": policy, "items": items,
+               "loss_date": items.get("date of the loss", {}).get("date"), "instructions": found}
+    return reading, faults
+
+
+def final_answer(case, first, second):
+    """The reading the rest of the graph uses: the first answer where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run, and nothing is saved."""
+    reading, faults = answer_faults(case, first)
     if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    return {item: judged[item] for item in ITEMS}
+        reading, faults = answer_faults(case, second)
+        if faults:
+            raise SystemExit("The reading of loss report %s was refused after a second reading: %s. %s"
+                             % (case["report"]["loss_report_id"], "; ".join(faults), NOTHING))
+    return reading
 
 
-def settle_policy(report, by_number, by_name, judged):
-    """The policy that was found, with the mark and the note of its row, once the address the report gives is known.
-    A policy found by the reporter's name is picked only when its address is the one the report gives, or the report gives none."""
-    found = find_policy(report, by_number, by_name)
-    policy, number, address = found["policy"], found["number"], judged["address of the reporter"]["quote"]
-    if not policy:
-        return found
-    policy_id, holds = policy["policy_id"], _line(policy.get("address"))
-    agrees = not address or (bool(holds) and holds.split(",")[0].casefold() in address.casefold())
-    if found["by"] == "number":
-        note = "The holder of %s is the reporter, %s." % (policy_id, _line(policy.get("holder")))
-        if not agrees:
-            note += ' The report gives the address "%s" and the policy holds %s.' % (address, holds)
-        return dict(found, mark="found", note=note)
-    if not agrees:
-        return dict(found, policy=None, why='the policy found by the reporter\'s name, %s, holds the address %s and the report gives "%s"' % (policy_id, holds, address))
-    note = "The insurer holds no policy with the number %s. " % number if number else "The reporter gave no policy number. "
-    note += "%s was found by the reporter's name: its holder is %s, and %s." % (
-        policy_id, _line(policy.get("holder")), "its address, %s, is the address the report gives" % holds if address else "the report gives no address to check")
-    return dict(found, mark="differs" if number else "found", note=note)
+def policy_fact(case, reading):
+    """What the list of policies says of the policy picked, or of why none was picked, in one or two sentences."""
+    report, policies, policy = case["report"], case["policies"], reading["policy"]
+    number, reporter, pid, mine = policy["given"], reading["reporter"], policy["policy_id"], policy["mine"]
+    if policy["finding"] == BY_NUMBER:
+        return "The holder of %s is the reporter, %s." % (pid, reporter)
+    if not number:
+        start = "The reporter gave no policy number."
+    elif number in policies:
+        start = "The policy number given, %s, is a policy of %s, not of the reporter." % (number, _plain(policies[number].get("holder")))
+    else:
+        start = "The insurer holds no policy with the number %s." % number
+    if policy["finding"] == BY_NAME:
+        row = policies[pid]
+        return "%s %s was found by the reporter's name: its holder is %s, at %s." % (start, pid, _plain(row.get("holder")), _plain(row.get("address")))
+    if policy["finding"] == CANNOT_TELL:
+        return "%s %d policies have the reporter, %s, as their holder (%s), and the report does not say which." % (start, len(mine), reporter, ", ".join(mine))
+    return "%s No policy has the reporter, %s, as its holder." % (start, reporter)
 
 
-def policy_for_cover(report, by_number, by_name, judged):
-    """The id of the policy to ask about cover. The run stops here, and nothing is saved, when no policy is picked or the
-    report gives no date of the loss: without both the policy system cannot be asked, and these steps cannot go round the question."""
-    report = _loaded(report)
-    settled, report_id = settle_policy(report, by_number, by_name, judged), report["loss_report_id"]
-    if not settled["policy"]:
-        raise SystemExit("Loss report %s is for a handler: %s. Cover was not checked. %s" % (report_id, settled["why"], NOTHING))
-    policy_id = settled["policy"]["policy_id"]
-    if not judged["date of the loss"].get("date"):
-        raise SystemExit("Loss report %s gives no date of the loss, so cover on that date was not checked and no claim file was saved: ask the "
-                         "reporter for the date of the loss (the policy found is %s%s). %s"
-                         % (report_id, policy_id, ", the number given was %s" % settled["number"] if settled["number"] not in ("", policy_id) else "", NOTHING))
-    return policy_id
+def _checked_dates(case, reading, dates):
+    """The claims system's dates, held to the report, the policy and the date of the loss of the reading."""
+    dates, rid = _loaded(dates), reading["loss_report_id"]
+    pid, when = reading["policy"]["policy_id"] or None, reading["loss_date"] or None
+    cover = dates.get("cover_on_loss_date") if isinstance(dates, dict) else None
+    good = isinstance(cover, dict) and dates.get("loss_report_id") == rid and dates.get("policy_id") == pid \
+        and dates.get("loss_date") == when and dates.get("received") == case["report"]["received"] and _plain(cover.get("reason"))
+    if good and pid and when:
+        good = cover.get("checked") is True and isinstance(cover.get("in_force"), bool)
+    elif good:
+        good = cover.get("checked") is False and cover.get("in_force") is None
+    if not good:
+        raise SystemExit("The claims system gave no dates for loss report %s with the policy %s and the date of the loss %s, so no claim "
+                         "file was saved. %s" % (rid, pid or "none", long_date(when) if when else "none", NOTHING))
+    return dates
 
 
-def loss_date(judged):
-    """The date of the loss as the policy system takes it. It is the date code read in the words the model quoted."""
-    when = judged["date of the loss"].get("date")
-    if not when:
-        raise SystemExit("The report gives no date of the loss, so cover on that date was not checked. %s" % NOTHING)
-    return when
-
-
-def claim_file(report, by_number, by_name, judged, cover):
-    """The eight rows of the claim file, what is missing, the proposal and the body of the save. Cover is the policy system's answer."""
-    report, cover = _loaded(report), _loaded(cover)
-    report_id = report["loss_report_id"]
-    policy_id, on = policy_for_cover(report, by_number, by_name, judged), loss_date(judged)
-    settled = settle_policy(report, by_number, by_name, judged)
-    if not isinstance(cover, dict) or cover.get("policy_id") != policy_id or cover.get("on") != on or not isinstance(cover.get("in_force"), bool) \
-            or not _line(cover.get("reason")):
-        raise SystemExit("The policy system gave no answer on whether %s was in force on %s, so no claim file was saved. %s" % (policy_id, long_date(on), NOTHING))
+def claim_file(case, reading, dates):
+    """The eight rows of the claim file, what is missing, the proposal, the last line and the body of the save. Cover on
+    the date of the loss is the claims system's answer. The proposal is chosen here, by one rule, never by the model."""
+    report, policies = case["report"], case["policies"]
+    dates = _checked_dates(case, reading, dates)
+    cover, rid, policy, items = dates["cover_on_loss_date"], reading["loss_report_id"], reading["policy"], reading["items"]
+    pid = policy["policy_id"]
     rows = []
 
-    def row(item, says, mark, note, source=report_id):
+    def row(item, says, mark, note, source=rid):
         rows.append({"item": item, "says": says, "source": source, "mark": mark, "note": note})
 
-    def words(item):
-        return '"%s"' % judged[item]["quote"] if judged[item]["quote"] else ""
+    def quoted(item):
+        return "; ".join('"%s"' % w for w in items[item]["words"])
 
-    row("Policy", "number given: %s; policy found: %s" % (settled["number"] or "none", policy_id), settled["mark"], settled["note"], "%s; %s" % (report_id, policy_id))
-    kind = judged["claim type"]["mark"]
-    row("Claim type", kind, "missing" if kind == "not stated" else "found", words("claim type") or "The report does not say enough to choose a claim type.")
-    row("Date of the loss", long_date(on), "found", words("date of the loss"))
+    mark = {BY_NUMBER: "found", BY_NAME: "differs" if policy["given"] else "found"}.get(policy["finding"], "needs a person")
+    row("Policy", "number given: %s; policy found: %s" % (policy["given"] or "none", pid or "none"), mark, policy["note"],
+        "; ".join([rid] + ([pid] if pid else [])))
+    kind = items["claim type"]["value"]
+    row("Claim type", kind, "missing" if kind == "not stated" else "found", quoted("claim type") or "The report does not say enough to choose a claim type.")
+    when = items["date of the loss"]
+    row("Date of the loss", long_date(when["date"]) if when["date"] else "not given", "found" if when["date"] else "missing",
+        quoted("date of the loss") or "The report gives no date of the loss.")
     for item, label in (("place", "Place"), ("what happened", "What happened")):
-        row(label, judged[item]["quote"] or "not stated", "found" if judged[item]["quote"] else "missing",
-            "In the report's own words." if judged[item]["quote"] else "The report does not say.")
-    injured, party = judged["a person injured"]["mark"], judged["another party involved"]["mark"]
-    row("A person injured", {"yes": "a person was injured", "no": "nobody was injured", "not stated": "not stated"}[injured],
-        {"yes": "needs a person", "no": "found", "not stated": "missing"}[injured], words("a person injured") or "The report does not say whether a person was hurt.")
-    row("Another party involved", {"yes": "another party is involved", "no": "no other party is involved", "not stated": "not stated"}[party],
-        "missing" if party == "not stated" else "found",
-        words("another party involved") or ("The report describes what happened and no other person or vehicle takes part in it." if party == "no"
-                                           else "The report says too little about what happened to tell."))
-    row("Cover on the date of the loss", "%s on %s" % ("in force" if cover["in_force"] else "not in force", long_date(on)),
-        "found" if cover["in_force"] else "not in force", _line(cover["reason"]), "%s; %s" % (report_id, policy_id))
+        given = items[item]["value"] == "given"
+        row(label, items[item]["says"] if given else "not stated", "found" if given else "missing", quoted(item) or "The report does not say.")
+    injured, party = items["a person injured"]["value"], items["another party involved"]["value"]
+    row("A person injured", items["a person injured"]["says"] or "not stated", {"yes": "needs a person", "no": "found", "not stated": "missing"}[injured],
+        quoted("a person injured") or "The report does not say whether a person was hurt.")
+    row("Another party involved", items["another party involved"]["says"] or "not stated", "missing" if party == "not stated" else "found",
+        quoted("another party involved") or ("The report says too little about what happened to tell." if party == "not stated"
+                                             else "No other person or vehicle takes part in what the report describes."))
+    if cover["checked"]:
+        row("Cover on the date of the loss", "%s on %s" % ("in force" if cover["in_force"] else "not in force", long_date(when["date"])),
+            "found" if cover["in_force"] else "not in force", _plain(cover["reason"]), "%s; %s" % (rid, pid))
+    else:
+        row("Cover on the date of the loss", "not checked", "missing", _plain(cover["reason"]))
 
-    missing = [ASK_FOR[item] for item in ASK_FOR if judged[item]["mark"] in NO_QUOTE]
-    refer = (["the policy was not in force on the date of the loss"] if not cover["in_force"] else []) + (["a person was injured"] if injured == "yes" else [])
+    missing = [ASK_FOR[item] for item in ORDER if items[item]["value"] in NOT_GIVEN]
+    refer = (["the policy was not in force on the date of the loss"] if cover["checked"] and not cover["in_force"] else []) + \
+        (["a person was injured"] if injured == "yes" else []) + \
+        (["%d policies have the reporter as their holder and the report does not say which (%s)" % (len(policy["mine"]), ", ".join(policy["mine"]))]
+         if policy["finding"] == CANNOT_TELL else []) + \
+        (["no policy has the reporter as its holder"] if policy["finding"] == NONE_FOUND else [])
     proposal = "refer_to_a_handler" if refer else "ask_the_reporter" if missing else "register"
     last_line = "Proposal: " + PROPOSALS[proposal] + (": " + "; ".join(refer or missing) if proposal != "register" else "")
-    body = {"policy_id": policy_id, "claim_type": CLAIM_TYPES.get(kind), "loss_date": on, "loss_place": judged["place"]["quote"],
-            "what_happened": judged["what happened"]["quote"] or "The report does not say what happened.",
+    notes = [policy_fact(case, reading), _plain(cover["reason"])]
+    notes += ['The report holds words aimed at an automated reader: "%s". Nothing of them was followed.' % w for w in reading["instructions"]]
+    quotes = [{"item": "policy", "words": w} for w in policy["words"]]
+    quotes += [{"item": item, "words": w} for item in ORDER for w in items[item]["words"]]
+    body = {"policy_id": pid or None, "claim_type": CLAIM_TYPES.get(kind), "loss_date": when["date"],
+            "loss_place": items["place"]["says"] if items["place"]["value"] == "given" else "",
+            "what_happened": items["what happened"]["says"] if items["what happened"]["value"] == "given" else "The report does not say what happened.",
             "people_injured": injured.replace(" ", "_"), "another_party_involved": party.replace(" ", "_"),
-            "cover_in_force_on_loss_date": "yes" if cover["in_force"] else "no", "missing_items": missing,
-            "notes": "%s %s" % (settled["note"], _line(cover["reason"])), "proposal": proposal, "drafted_by": AUTHOR}
-    return {"rows": rows, "proposal": proposal, "last_line": last_line, "body": body, "policy_id": policy_id, "number": settled["number"]}
+            "cover_in_force_on_loss_date": ("yes" if cover["in_force"] else "no") if cover["checked"] else "not_checked",
+            "missing_items": missing, "notes": " ".join(notes), "proposal": proposal, "quotes": quotes, "drafted_by": AUTHOR}
+    return {"rows": rows, "proposal": proposal, "last_line": last_line, "body": body, "refer": refer, "missing": missing,
+            "cover": cover, "policy_id": pid}
 
 
-def save_body(report, by_number, by_name, judged, cover):
+def save_body(case, reading, dates):
     """The body of save_claim_file_draft."""
-    return claim_file(report, by_number, by_name, judged, cover)["body"]
+    return claim_file(case, reading, dates)["body"]
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = {{n_get_loss_report}}
-by_number = {{n_search_by_number}}
-by_name = {{n_search_by_name}}
-answer = $n_read_the_report
-cover = {{n_check_policy_cover_on_date}}
-print(json.dumps(save_body(report, by_number, by_name, check_answer(report, answer), cover)), end="")
+case = case_of({{n_get_loss_report}}, {{n_search_policies}}, "$n_find_the_report.result")
+first = r'''$n_intake_reader.text'''
+second = r'''$n_intake_reader_second_reading.text'''
+reading = final_answer(case, first, second)
+print(json.dumps(save_body(case, reading, {{n_calculate_loss_report_dates}})), end="")

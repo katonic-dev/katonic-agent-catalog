@@ -1,19 +1,9 @@
-# First Notice of Loss Intake, Code step 2: check the report and the two searches, find the policy, and build the question for the model.
-# The same text as prepare in step.py. A report with no policy that can be picked stops here, before the model is asked.
+# First Notice of Loss Intake, Code step 2: hold the loss report and the list of policies to the report asked for. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+from datetime import date
 
 NOTHING = "Nothing was saved or registered."
-CLAIM_TYPES = {"motor, damage to the insured vehicle": "motor_own_damage", "motor, theft of the insured vehicle": "motor_theft",
-               "motor, accident involving another party": "motor_third_party", "home, escape of water": "home_escape_of_water",
-               "home, theft": "home_theft", "home, fire": "home_fire"}
-ITEMS = {"claim type": tuple(CLAIM_TYPES) + ("not stated",),
-         "date of the loss": ("given", "not given"),
-         "place": ("given", "not given"),
-         "what happened": ("given", "not given"),
-         "a person injured": ("yes", "no", "not stated"),
-         "another party involved": ("yes", "no", "not stated"),
-         "address of the reporter": ("given", "not given")}
 
 
 def _loaded(value):
@@ -21,74 +11,30 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def _line(value):
-    """One line of text: no line break and no run of spaces."""
-    return " ".join(str(value if value is not None else "").split())
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
-def _name(value):
-    """A person's name for comparing: letter case and spacing set aside, nothing else."""
-    return _line(value).casefold()
-
-
-def read_report(report, asked_for=""):
-    """The loss report that was read, when it is one a claim file can be prepared from."""
-    report = _loaded(report)
+def check_reads(report, policies, asked_for=""):
+    """The two reads held to the report asked for: the report must be the one asked for, new and with a reporter and a
+    text, and the list of policies must have been read. Gives the report's id and its reporter."""
+    report, policies = _loaded(report), _loaded(policies)
     if not isinstance(report, dict) or not report.get("loss_report_id"):
         raise SystemExit("The loss report was not read. %s" % NOTHING)
-    report_id = report["loss_report_id"]
-    if asked_for and report_id != asked_for:
-        raise SystemExit("The message names %s and the loss report that was read is %s. %s" % (asked_for, report_id, NOTHING))
+    rid = report["loss_report_id"]
+    if asked_for and rid != asked_for:
+        raise SystemExit("The message names %s and the loss report that was read is %s. %s" % (asked_for, rid, NOTHING))
     if report.get("status") != "new" or report.get("claim_id"):
         raise SystemExit("Loss report %s is not new: the claims system gives its status as %s%s, so no claim file was prepared. %s"
-                         % (report_id, _line(report.get("status")) or "none", " and its claim as %s" % report["claim_id"] if report.get("claim_id") else "", NOTHING))
-    if not _line(report.get("reporter")) or not _line(report.get("text")):
-        raise SystemExit("Loss report %s holds no reporter or no text, so no claim file was prepared. %s" % (report_id, NOTHING))
-    return report
-
-
-def policy_rows(found):
-    """The rows of one search of the policies."""
-    found = _loaded(found)
-    rows = found.get("items") if isinstance(found, dict) else None
-    if not isinstance(rows, list):
-        raise SystemExit("A search of the policy system was not read, so no policy was looked for. %s" % NOTHING)
-    return [row for row in rows if isinstance(row, dict) and row.get("policy_id")]
-
-
-def find_policy(report, by_number, by_name):
-    """The policy of the report, by the rules of the chat form: the policy with the number given when its holder is the
-    reporter, otherwise the one policy that has the reporter as its holder. No policy is picked when the holder of the
-    number given is another person, or when no policy or more than one has the reporter as its holder."""
-    number, reporter = _line(report.get("policy_number_given")), _line(report["reporter"])
-    held = [row for row in policy_rows(by_number) if row["policy_id"] == number] if number else []
-    if held and _name(held[0].get("holder")) == _name(reporter):
-        return {"number": number, "policy": held[0], "by": "number", "why": ""}
-    if held:
-        return {"number": number, "policy": None, "by": "number",
-                "why": "the holder of %s is %s and the reporter is %s" % (number, _line(held[0].get("holder")), reporter)}
-    fits = [row for row in policy_rows(by_name) if _name(row.get("holder")) == _name(reporter)]
-    if len(fits) == 1:
-        return {"number": number, "policy": fits[0], "by": "name", "why": ""}
-    start = "the insurer holds no policy with the number %s, and " % number if number else "the reporter gave no policy number, and "
-    return {"number": number, "policy": None, "by": "name",
-            "why": start + ("no policy has the reporter, %s, as its holder" % reporter if not fits else
-                            "%d policies have the reporter, %s, as their holder (%s)" % (len(fits), reporter, ", ".join(row["policy_id"] for row in fits)))}
-
-
-def prepare(report, by_number, by_name, asked_for=""):
-    """Check the three reads, then build what the model is given: the report, and nothing about the policy.
-    A report with no policy that can be picked stops here, before the model is asked."""
-    report = read_report(report, asked_for)
-    found = find_policy(report, by_number, by_name)
-    if not found["policy"]:
-        raise SystemExit("Loss report %s is for a handler: %s. No claim file was prepared. %s" % (report["loss_report_id"], found["why"], NOTHING))
-    return {"loss_report_id": report["loss_report_id"], "reporter": _line(report["reporter"]), "channel": _line(report.get("channel")),
-            "items": {item: list(marks) for item, marks in ITEMS.items()}, "text": report["text"]}
+                         % (rid, _plain(report.get("status")) or "none", " and its claim as %s" % report["claim_id"] if report.get("claim_id") else "", NOTHING))
+    if not _plain(report.get("reporter")) or not _plain(report.get("text")) or not report.get("received"):
+        raise SystemExit("Loss report %s holds no reporter, no text or no date received, so no claim file was prepared. %s" % (rid, NOTHING))
+    rows = policies.get("items") if isinstance(policies, dict) else None
+    if not isinstance(rows, list) or not rows or policies.get("searched_for"):
+        raise SystemExit("The list of the insurer's policies was not read whole, so no policy could be checked. %s" % NOTHING)
+    return {"loss_report_id": rid, "reporter": _plain(report["reporter"])}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-report = {{n_get_loss_report}}
-by_number = {{n_search_by_number}}
-by_name = {{n_search_by_name}}
-print(json.dumps(prepare(report, by_number, by_name, "$n_find_the_report.result")), end="")
+print(json.dumps(check_reads({{n_get_loss_report}}, {{n_search_policies}}, "$n_find_the_report.result")), end="")
