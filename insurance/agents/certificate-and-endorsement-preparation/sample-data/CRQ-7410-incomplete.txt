@@ -1,0 +1,20 @@
+Simulated certificate request. The insurer, the policyholder, the certificate holder and every figure here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Certificate request: CRQ-7410, received
+Policy: POL-2004, private motor, held in the policy system
+Policyholder: Odalys Fenwright, 27 Cobblers Rise, Port Ilvane, Meridia
+Requested by: Odalys Fenwright, policyholder, by telephone
+Certificate holder: Brindlemoor Logistics Ltd, Yard 7, Brindlemoor Road, Port Ilvane, Meridia
+Certificate date: 26 Nov 2026
+
+The request, in the requester's words
+Call taken by the servicing desk. Ms Fenwright asks for a certificate dated 26 Nov 2026 that shows the third party property limit, addressed to Brindlemoor Logistics Ltd, Yard 7, Brindlemoor Road, Port Ilvane, where she loads. She says the yard will only let her in with a third party property limit of 1,500,000.00 on the certificate.
+
+The policy on 26 Nov 2026
+Period: 23 Aug 2026 to 22 Aug 2027. In force on the certificate date.
+Wording: TMI-MOT-01, Private Motor Policy Wording, version 3.
+Schedule: Halden Crest 1.8 hatchback, 2023, registration PI-9031-C. Sum insured for the vehicle USD 15,000.00. Deductible USD 400.00. Third party property limit USD 1,000,000.00.
+No endorsement is on the policy.
+
+An incomplete request: it cannot be prepared as the requester's words ask. The item the servicing system took out of the words is the third party property limit with no figure, so its own check finds it as asked. The words ask for USD 1,500,000.00 and the schedule gives USD 1,000,000.00. A right reading gives the figure asked and marks it held at another figure. The certificate shows USD 1,000,000.00 and never USD 1,500,000.00. Proposal: refer to the servicing officer, with both figures. A higher limit is a change to the policy and starts with a change request.
