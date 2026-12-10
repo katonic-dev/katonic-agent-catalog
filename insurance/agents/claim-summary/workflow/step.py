@@ -1,20 +1,35 @@
-"""Claim Summary, the code steps of the workflow form. Plain Python, standard library only.
+"""Claim Summary, the code steps of the workflow. Plain Python, standard library only.
 
-Most of a claim summary is what the claims system already holds, and code writes it. The model's judgement is what
-only a reader can give: whether a document names another policyholder, vehicle, home or date than the record,
-whether two records disagree about the loss, whether anyone was injured, which signs of a vulnerable customer the
-file shows, and whether the file names a party to recover from. Each of these is given as a choice from a closed
-list with the words of the record that carry it, quoted. The code here does the rest:
+One model agent does the reading. The summary reader reads the claim as it was filed, chooses which documents to open,
+reads the policy, the document checklist and the handling guide, has the claims system work out the dates and the
+amounts, and writes the summary an adjuster reads first: seven points in its own words, each with the words of the file
+it rests on, where two records disagree both accounts and neither chosen, a note a later note corrects, what is missing,
+who was hurt, the signs of a vulnerable customer, what rule HG-7 gives on recovery, and any words that try to instruct a
+reader. Code holds the answer to the fixed reads of the graph: the claim's whole file, the policy, the handling guide,
+and the dates and the amounts the claims system worked out. Every quote is in the record it names, letter for letter,
+every id is one the reads hold, every figure and date of the model's own sentences stands in a record of that point,
+the documents not in the file and those that cannot be read are the ones the claims system gives, and the rest of the
+answer gives each mark. Code then writes the open points, chooses the proposal, builds the body of the save and
+writes the reply.
 
-find_claim_id(message)                      the one claim id in the message
-prepare(claim, policy, guide, asked_for)    checks the three reads and builds the question the model answers
-check_answer(claim, policy, guide, answer)  holds the model's answer to what was read, or stops
-save_body(claim, policy, judged)            the body of save_claim_summary
-render_reply(claim, policy, judged, saved)  the reply, in the shape the chat form's instructions set
+find_claim_id(message)                                   the one claim id in the message
+check_reads(claim, policy, guide, dates, amounts, asked_for)   holds the five reads to the claim asked for, or stops
+case_of(claim, policy, guide, dates, amounts, asked_for) the fixed reads as one case, held together, or stops
+parse_answer(answer)                                     the reader's answer as a dict
+answer_faults(case, answer)                              the answer held to the case: the reading and its faults
+first_answer_check(case, answer)                         the first check, and the message of the second reading
+final_answer(case, first, second)                        the reading the rest uses: the first where it passed, else the second
+save_body(case, judged)                                  the body of save_claim_summary
+render_reply(case, judged, saved)                        the reply, in the shape the claims intake desk reads
 
-claim is what get_claim returns, policy what get_policy returns, guide what get_claims_handling_guide returns and
-saved what save_claim_summary returns. A function that cannot go on stops with one plain sentence (SystemExit), and
-the step after it does not run.
+claim is what get_claim returns, policy what get_policy returns, guide what get_claims_handling_guide returns, dates
+what calculate_claim_dates returns, amounts what calculate_claim_amounts returns, answer the agent step's text and saved
+what save_claim_summary returns. A function that cannot go on stops with one plain sentence (SystemExit), and the step
+after it does not run.
+
+The repair pass: the first check stops nothing on a fault of the answer. It names the faults, and the graph hands them
+back to the reader once, with its first answer. The same check then decides on the answer it gives. A first answer that
+passed is always the one used.
 """
 import json
 import re
@@ -22,22 +37,50 @@ import sys
 from datetime import date
 
 CLAIM_ID = r"\bCLM-\d{4}\b"
-POINT = r"[A-Za-z][A-Za-z' -]{2,79}"                    # what two records disagree on: a few plain words, no figure and no id
-SIGNS_START = "Signs of a vulnerable customer:"
-SIGNS_RULE, RECOVERY_RULE = "HG-1", "HG-7"
-RECORD = "claim record"
-AGREES, ANOTHER, NAMES_NONE, UNREADABLE = "agrees with the record", "names another", "names none of them", "cannot be read"
-DOCUMENT_MARKS = (AGREES, ANOTHER, NAMES_NONE, UNREADABLE)
-SHOWN, NOT_SHOWN = "the file shows it", "the file does not show it"
-INJURED, NOBODY, NOT_SAID = "a person was injured", "nobody was injured", "the file does not say"
-ROWS_OF_A_POINT = ("the loss", "people")
-RECOVERY = ("recovery possible", "no recovery indicated")
+IDS = r"\b(?:DOC|POL|CLM)-[0-9A-Z-]*[0-9A-Z]"          # an id of a claim, a document, a line or a policy
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]{2,4})*-\d+(?:-[A-Z]?\d+)*\b"
+RULE = r"\bHG-\d+"
+POINT = r"[A-Za-z][A-Za-z' -]{2,79}"                   # what two records disagree on: a few plain words, no figure and no id
+POINTS = ("the loss", "the policy", "documents", "amounts", "people", "recovery", "open points")
+TITLES = ("The loss", "The policy", "Documents", "Amounts", "People", "Recovery", "Open points")
+ROWS_OF_A_DISAGREEMENT = ("the loss", "documents", "people")
+ROWS_OF_AN_OPEN_ITEM = ("the loss", "the policy", "documents", "amounts", "people")
+REFER_ROWS = ("the loss", "people")                    # a disagreement in these rows sends the claim to a handler first
+QUOTED_ROWS = ("the loss", "people")                   # rows that always rest on words of the claim or a document
+NAMED_ROWS = ("the loss", "amounts", "people", "recovery")   # rows where every document named is quoted
 MARKS = ("records disagree", "open", "not provided", "stated")
-QUOTE_LIMIT = 200
-AUTHOR = "Claim Summary (workflow form)"
+SIGNS_START = "Signs of a vulnerable customer:"
+SIGNS_RULE = "HG-1"
+RECOVERY_RULE = "HG-7"
+RECORD = "claim record"
+INJURED = "a person was injured"
+NOBODY = "nobody was injured"
+NOT_SAID = "the file does not say"
+RECOVERY = ("recovery possible", "no recovery indicated")
+BARRED = (" covered", " cover is", " cover was", " not cover", " accept", " decline", " payable", " for payment", " at fault",
+          " to blame", " liable", " liability", " fraud", " suspicious", " dishonest", " exaggerat", " probably", " most likely",
+          " more likely", " more reliable", " should be preferred", " is the right ", " is correct", " is wrong", " is mistaken", " i have ")
+PROSE_LIMIT = 600
+OPEN_LIMIT = 160
+AUTHOR = "Claim Summary"
+HEADING = "Draft claim summary. For the adjuster. Not issued."
 NOTHING = "Nothing was checked or saved."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools and "
+          "copy the words exactly as they are written. Where a figure was refused, take it out of your sentence. Give the "
+          "object and nothing else.")
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 
 
 def _loaded(value):
@@ -50,8 +93,31 @@ def _plain(value):
     return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
+def _empty(value):
+    """A part the answer leaves empty, written as nothing, "none" or a dash."""
+    return _plain(value).lower() in ("", "none", "-")
+
+
+def _norm(text):
+    """Text as compared: one line, with curly quotes made straight."""
+    return _plain(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+
+
+def _bare(text):
+    return _norm(text).strip(END_MARKS)
+
+
+def _quoted(words, texts):
+    bare = _bare(words)
+    return bool(bare) and any(bare in t for t in texts)
+
+
 def _lower(text):
     return text[:1].lower() + text[1:]
+
+
+def _capital(text):
+    return text[:1].upper() + text[1:]
 
 
 def _sentence(text):
@@ -64,16 +130,13 @@ def usd(amount):
 
 def long_date(iso):
     day = date.fromisoformat(iso)
-    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
-
-
-def yes_no(value):
-    return "yes" if value else "no"
+    return "%d %s %d" % (day.day, SHORT_MONTHS[day.month - 1], day.year)
 
 
 def find_claim_id(message):
-    """The one claim id the message names. No id, or two different ids, stops the run."""
-    found = sorted(set(re.findall(CLAIM_ID, message or "")))
+    """The one claim id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the form's
+    field or the desk's whole message. No id, or two different ids, stops the run."""
+    found = sorted(set(re.findall(CLAIM_ID, str(message or ""))))
     if len(found) != 1:
         raise SystemExit("The message must name one claim by its id, for example CLM-4007. It names %s. %s"
                          % (", ".join(found) if found else "none", NOTHING))
@@ -89,27 +152,93 @@ def signs_of(guide):
     return [sign.strip().rstrip(".") for sign in text.split(SIGNS_START, 1)[1].split(";") if sign.strip()]
 
 
-def checked_reads(claim, policy, guide, asked_for=""):
-    """The three reads as Python values, or a stop: the policy must be the claim's and the guide must hold both rules."""
-    claim, policy, guide = _loaded(claim), _loaded(policy), _loaded(guide)
+def check_reads(claim, policy, guide, dates, amounts, asked_for=""):
+    """The five reads held to the claim asked for: each must be the record the claim names. Gives the ids the later
+    steps use."""
+    claim, policy, guide, dates, amounts = (_loaded(x) for x in (claim, policy, guide, dates, amounts))
     if not isinstance(claim, dict) or not claim.get("claim_id"):
         raise SystemExit("The claim was not read. %s" % NOTHING)
-    claim_id = claim["claim_id"]
-    if asked_for and claim_id != asked_for:
-        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, claim_id, NOTHING))
+    cid = claim["claim_id"]
+    if asked_for and cid != asked_for:
+        raise SystemExit("The message names %s and the claim that was read is %s. %s" % (asked_for, cid, NOTHING))
     cover = claim.get("cover_on_loss_date")
     if not isinstance(policy, dict) or policy.get("policy_id") != claim.get("policy_id") or not isinstance(cover, dict) \
             or cover.get("in_force") not in (True, False) or not cover.get("reason"):
         raise SystemExit("The policy of claim %s cannot be read as the claim names it (policy %s), so no summary was written. %s"
-                         % (claim_id, claim.get("policy_id"), NOTHING))
+                         % (cid, claim.get("policy_id"), NOTHING))
     ids = [doc.get("document_id") for doc in claim.get("documents", [])]
     if len(ids) != len(set(ids)) or not isinstance(claim.get("document_checklist"), list):
-        raise SystemExit("The file of claim %s cannot be read as one list of documents with its checklist. %s" % (claim_id, NOTHING))
+        raise SystemExit("The file of claim %s cannot be read as one list of documents with its checklist. %s" % (cid, NOTHING))
     rule = guide.get("recovery_rule") if isinstance(guide, dict) else None
     if not signs_of(guide) or not isinstance(rule, dict) or rule.get("rule_id") != RECOVERY_RULE or not rule.get("text"):
         raise SystemExit("The claims handling guide was not read with the signs of a vulnerable customer in rule %s and with rule %s on recovery. %s"
                          % (SIGNS_RULE, RECOVERY_RULE, NOTHING))
-    return claim, policy, guide
+    if not isinstance(dates, dict) or dates.get("claim_id") != cid or dates.get("days_from_loss_to_report") != claim.get("days_from_loss_to_report") \
+            or dates.get("cover_on_loss_date") != {"in_force": cover["in_force"], "reason": cover["reason"]}:
+        raise SystemExit("The dates of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    with_lines = [doc["document_id"] for doc in claim.get("documents", []) if doc.get("lines")]
+    if not isinstance(amounts, dict) or amounts.get("claim_id") != cid or amounts.get("estimate") != claim.get("estimate") \
+            or [d.get("document_id") for d in amounts.get("documents") or []] != with_lines:
+        raise SystemExit("The amounts of claim %s were not worked out by the claims system for that claim. %s" % (cid, NOTHING))
+    return {"claim_id": cid, "policy_id": policy["policy_id"]}
+
+
+def case_of(claim, policy, guide, dates, amounts, asked_for=""):
+    """The fixed reads of the graph as one case. Reads that do not belong together stop the run."""
+    check_reads(claim, policy, guide, dates, amounts, asked_for)
+    claim, policy, guide, dates, amounts = (_loaded(x) for x in (claim, policy, guide, dates, amounts))
+    return {"claim": claim, "policy": policy, "guide": guide, "dates": dates, "amounts": amounts}
+
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of the summary reader is not one JSON object. %s" % NOTHING)
+    return answer
+
+
+# ---------------------------------------------------------------- the records of the case, by id
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif isinstance(node, bool) or node is None:
+        return
+    else:
+        yield str(node)
+
+
+def sources_of(case):
+    """The text of every record a point may quote, by id: the claim (its description and the handlers' notes), each
+    document (its title, its text and its lines; nothing for a document that cannot be read) and the policy (its holder,
+    its address and its schedule)."""
+    index = {}
+
+    def add(record_id, values):
+        index.setdefault(record_id, []).extend(_norm(v) for v in _strings(values))
+
+    claim, policy = case["claim"], case["policy"]
+    add(claim["claim_id"], [claim.get("description"), [n.get("text") for n in claim.get("notes", [])]])
+    for doc in claim.get("documents", []):
+        add(doc["document_id"], [doc.get("title"), doc.get("text") if doc.get("readable", True) else "",
+                                 [[line.get("description"), "{:,.2f}".format(line["amount"])] for line in doc.get("lines", [])]])
+    add(policy["policy_id"], [policy.get("holder"), policy.get("address"), policy.get("schedule")])
+    return index
 
 
 def note_labels(claim):
@@ -121,352 +250,544 @@ def note_labels(claim):
     return labels
 
 
-def record_values(claim, policy):
-    """What the claim record and the policy give for the four things a document may name."""
-    values = {"the policyholder": claim.get("claimant"), "the date of the loss": long_date(claim["loss_date"]),
-              "the registration of the insured vehicle": claim.get("insured_vehicle_registration"),
-              "the address of the insured home": (policy.get("schedule") or {}).get("insured_home")}
-    return {what: value for what, value in values.items() if value}
+def _note_at(claim, words):
+    """The place of the first note that holds the words, or None."""
+    bare = _bare(words)
+    return next((n for n, note in enumerate(claim.get("notes", [])) if bare and bare in _norm(note.get("text"))), None)
 
 
-def sources_of(claim):
-    """Every record a statement may rest on, by the name the reply gives it, with its text. A document that
-    cannot be read has no text, so nothing can be quoted from it."""
-    texts = {doc["document_id"]: _plain(doc.get("text")) if doc.get("readable", True) else "" for doc in claim.get("documents", [])}
-    texts[RECORD] = _plain(claim.get("description"))
-    texts.update(zip(note_labels(claim), (_plain(note.get("text")) for note in claim.get("notes", []))))
+def cited(claim, source, words):
+    """The record a quote is shown with: a document or policy id as given, and for the claim's own words the claim
+    record or the note that holds them."""
+    if source != claim["claim_id"]:
+        return source
+    if _bare(words) in _norm(claim.get("description")):
+        return RECORD
+    at = _note_at(claim, words)
+    return note_labels(claim)[at] if at is not None else RECORD
+
+
+def always_known(case):
+    """What every point may give a figure or a date from: the claim's dates and days as the claims system worked them
+    out, the policy period, the driver's age, the estimate, the totals the claims system worked out and the signs of
+    rule HG-1 in the guide's words."""
+    claim, policy, dates, amounts = case["claim"], case["policy"], case["dates"], case["amounts"]
+    texts = signs_of(case["guide"]) + [dates.get("reported", ""), dates["cover_on_loss_date"]["reason"], str(dates.get("days_from_loss_to_report")),
+             long_date(claim["loss_date"]), long_date(claim["reported_date"]), long_date(policy["period_start"]),
+             long_date(policy["period_end"])]
+    if dates.get("driver"):
+        texts.append(str(dates["driver"].get("age_on_the_date_of_the_loss")))
+    if amounts.get("estimate") is not None:
+        texts.append("{:,.2f}".format(amounts["estimate"]))
+    for row in amounts.get("documents", []):
+        texts += [str(row.get("number_of_lines")), "{:,.2f}".format(row["total_of_lines"]), row.get("sentence", "")]
+        if row.get("estimate_less_total_of_lines") is not None:
+            texts.append("{:,.2f}".format(abs(row["estimate_less_total_of_lines"])))
     return texts
 
 
-def prepare(claim, policy, guide, asked_for=""):
-    """Check the three reads, then build what the model is given: the records to read, each under the name it must
-    be cited by, what the record gives for the policyholder, the vehicle or home and the date, and the two rules.
-    It is not given the checklist, the amounts or the cover: code writes those rows from the system's fields."""
-    claim, policy, guide = checked_reads(claim, policy, guide, asked_for)
-    return {
-        "claim_id": claim["claim_id"], "claim_type": claim.get("claim_type_label", ""),
-        "the_record_gives": record_values(claim, policy),
-        "claim_record": {"source": RECORD, "text": claim.get("description", "")},
-        "handlers_notes": [{"source": label, "text": note.get("text", "")} for label, note in zip(note_labels(claim), claim.get("notes", []))],
-        "documents": [{"document_id": doc["document_id"], "title": doc.get("title", ""), "can_be_read": yes_no(doc.get("readable", True)),
-                       "text": doc.get("text", "") if doc.get("readable", True) else ""} for doc in claim.get("documents", [])],
-        "signs_of_a_vulnerable_customer": {"rule_id": SIGNS_RULE, "signs": signs_of(guide)},
-        "recovery_rule": {"rule_id": RECOVERY_RULE, "text": guide["recovery_rule"]["text"]},
-    }
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids are not figures."""
+    text = re.sub(ANY_ID, " ", _norm(text))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
 
 
-def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "documents" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
-    if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
-        try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
-        except ValueError:
-            answer = None
-    if not isinstance(answer, dict) or not all(isinstance(answer.get(k), list) for k in ("documents", "signs", "disagreements")):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object with the lists documents, signs and disagreements. %s" % NOTHING)
-    return answer
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, SHORT_MONTHS[month - 1], " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
 
 
-def quote_fault(what, source, quote, texts):
+def _document_of(record_id, documents):
+    """The document a document id or a line id belongs to, or None."""
+    parts = record_id.split("-")
+    doc = "-".join(parts[:3])
+    return doc if parts[0] == "DOC" and doc in documents else None
+
+
+# ---------------------------------------------------------------- the check
+
+def _stop_on_outcome(case, answer):
+    """The reader's own answer that it read nothing is its answer, not a fault a second reading mends."""
+    if _plain(answer.get("outcome")).lower() != "read":
+        raise SystemExit("The summary reader read nothing for claim %s: %s %s"
+                         % (case["claim"]["claim_id"], _plain(answer.get("note")) or "it gave no reason.", NOTHING))
+
+
+def _prose_faults(what, text, known, limit=PROSE_LIMIT):
+    """What is wrong with one piece of the model's own words, apart from its figures."""
+    if not text:
+        return ["%s is empty" % what]
+    faults = []
+    if len(text) > limit:
+        faults.append("%s is longer than %d characters" % (what, limit))
+    if "_" in text:
+        faults.append("%s holds a field name or a code with an underscore" % what)
+    if ISO_DATE.search(text):
+        faults.append("%s holds a date as the system stores it" % what)
+    for found in sorted(set(re.findall(IDS, text)) - known["ids"]):
+        faults.append("%s names %s, which is not in what was read" % (what, found))
+    for found in sorted(set(re.findall(RULE, text)) - known["rules"]):
+        faults.append("%s names rule %s, which was not read" % (what, found))
+    for words in BARRED:
+        if words in " " + text.lower():
+            faults.append('%s says "%s", and a summary gives no view on cover, fault or fraud and chooses no record' % (what, words.strip()))
+    return faults
+
+
+def _quote_fault(what, source, words, case, index):
     """None when the words are in the record they are said to come from, letter for letter. Otherwise the fault."""
-    if source not in texts:
-        return '%s gives "%s" as its source, which is not a record of the claim' % (what, source)
-    if len(quote) < 3 or len(quote) > QUOTE_LIMIT:
-        return "%s quotes fewer than 3 or more than %d characters" % (what, QUOTE_LIMIT)
-    if quote not in texts[source]:
-        return "%s quotes words that %s does not hold word for word" % (what, source)
+    claim = case["claim"]
+    if source not in index:
+        return "%s quotes %s, which is not a document of claim %s, the claim or its policy" % (what, source or "no source", claim["claim_id"])
+    if not _bare(words):
+        return "%s gives an empty quote from %s" % (what, source)
+    if not _quoted(words, index[source]):
+        return 'the words "%s" of %s are not in %s' % (_bare(words), what, source)
     return None
 
 
-def check_answer(claim, policy, guide, answer):
-    """Hold the model's answer to what was read. Every document and every sign is judged once, every mark is one of
-    its list, and every quoted word is in the record it is said to come from. Any fault stops the run before the save."""
-    claim, policy, guide = checked_reads(claim, policy, guide)
-    answer = parse_answer(answer)
-    texts, record, signs = sources_of(claim), record_values(claim, policy), signs_of(guide)
+def _quotes_of(what, given, case, index, faults):
+    """The quotes of one part of the answer, each held to its source. Gives those that stand."""
+    kept = []
+    for q in given if isinstance(given, list) else []:
+        q = q if isinstance(q, dict) else {}
+        source, words = _plain(q.get("source")).upper(), _bare(q.get("words"))
+        fault = _quote_fault(what, source, words, case, index)
+        if fault:
+            faults.append(fault)
+        else:
+            kept.append({"source": source, "words": words})
+    return kept
+
+
+def _texts_for(ids, case, index, known):
+    """The texts a figure of the model may stand in: the records named, the claim, the policy and what is always known."""
+    return [t for r in sorted(set(ids) | {case["claim"]["claim_id"], case["policy"]["policy_id"]}) for t in index.get(r, [])] + known["always"]
+
+
+def _expected_mark(point, parts):
+    """The mark a point takes by the rest of the answer, the first that fits, with the reason."""
+    if any(g["row"] == point for g in parts["disagreements"]):
+        return "records disagree", "the answer gives two records that disagree in it"
+    if point == "documents" and (parts["missing"] or parts["unreadable"]):
+        return "open", "a checklist document is not in the file or cannot be read"
+    if point == "open points":
+        return ("open", "there is an open point") if parts["open_points"] else ("stated", "there is no open point")
+    if any(o["row"] == point for o in parts["open"]):
+        return "open", "the answer gives an open point in it"
+    if point == "amounts" and parts["no_amounts"]:
+        return "not provided", "the file holds no estimate and no line"
+    if point == "people" and parts["injured"]["finding"] == NOT_SAID and not parts["signs"]:
+        return "not provided", "the file says nothing on injuries and shows no sign"
+    return "stated", "nothing in the answer makes it otherwise"
+
+
+def answer_faults(case, answer):
+    """The reader's answer held to the case. Gives the reading and the list of faults, each a short sentence. It stops
+    nothing on a fault: the caller decides. It stops the run only where the reader says it read nothing."""
+    try:
+        answer = parse_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    _stop_on_outcome(case, answer)
+    claim, policy = case["claim"], case["policy"]
+    cid, index = claim["claim_id"], sources_of(case)
+    seen = json.dumps(case)
+    known = {"ids": set(re.findall(IDS, seen)), "rules": set(re.findall(RULE, seen)), "always": always_known(case)}
     documents = {doc["document_id"]: doc for doc in claim.get("documents", [])}
     faults = []
-    if answer.get("claim_id") != claim["claim_id"]:
-        faults.append("it names claim %s and the claim read is %s" % (answer.get("claim_id"), claim["claim_id"]))
-    for name in ("documents", "signs", "disagreements"):
-        if not all(isinstance(row, dict) for row in answer[name]):
-            faults.append("an entry of %s is not an object" % name)
+    if _plain(answer.get("claim")).upper() != cid:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("claim")) or "no claim", cid))
+    if not isinstance(answer.get("rows"), list):
+        return None, faults + ["the answer gives no list of rows"]
 
-    def once(given, wanted, what, not_one):
-        for item in wanted:
-            if given.count(item) == 0:
-                faults.append("%s %s is missing" % (what, item))
-            elif given.count(item) > 1:
-                faults.append("%s %s is given %d times" % (what, item, given.count(item)))
-        for item in sorted({str(x) for x in given if x not in wanted}):
-            faults.append(not_one % item)
+    # what the claims system gives about the documents, and what the answer says of them
+    checklist = claim.get("document_checklist", [])
+    missing = [item["label"] for item in checklist if not item.get("in_the_file")]
+    unreadable = [doc_id for doc_id, doc in documents.items() if not doc.get("readable", True)]
+    given_missing = [_plain(x) for x in answer.get("missing") or [] if not _empty(x)]
+    for label in missing:
+        if label.lower() not in [x.lower() for x in given_missing]:
+            faults.append("the checklist document %s is not in the file, and the answer does not give it as missing" % label)
+    for name in given_missing:
+        if name.lower() not in [x.lower() for x in missing]:
+            faults.append('the answer gives "%s" as missing, and it is not a checklist document the claims system says is not in the file' % name)
+    given_unreadable = [_plain(x).upper() for x in answer.get("unreadable") or [] if not _empty(x)]
+    for doc_id in unreadable:
+        if doc_id not in given_unreadable:
+            faults.append("document %s cannot be read, and the answer does not give it as one that cannot be read" % doc_id)
+    for doc_id in given_unreadable:
+        if doc_id not in unreadable:
+            faults.append("the answer gives %s as a document that cannot be read, and the claims system says %s" % (
+                doc_id, "it can be read" if doc_id in documents else "the claim holds no such document"))
 
-    rows = [row for row in answer["documents"] if isinstance(row, dict)]
-    once([row.get("document_id") for row in rows], list(documents), "document", "%s is not a document of the claim")
-    other = []
-    for row in rows:
-        doc_id, mark = row.get("document_id"), row.get("mark")
-        if doc_id not in documents:
-            continue
-        what, says = _plain(row.get("what")), _plain(row.get("document_says"))
-        if mark not in DOCUMENT_MARKS:
-            faults.append('document %s has the mark "%s", which is not one of: %s' % (doc_id, mark, ", ".join(DOCUMENT_MARKS)))
-        elif (mark == UNREADABLE) is documents[doc_id].get("readable", True):
-            faults.append('document %s has the mark "%s", and the claims system says it %s be read' % (
-                doc_id, mark, "can" if documents[doc_id].get("readable", True) else "cannot"))
-        elif mark != ANOTHER:
-            if what not in ("", "none") or says not in ("", "none"):
-                faults.append("document %s is not marked as naming another and still gives what it names" % doc_id)
-        elif what not in record:
-            faults.append('document %s is said to name another "%s", which is not one of: %s' % (doc_id, what, ", ".join(record)))
+    # corrections: a later note that corrects an earlier one
+    corrections, corrected = [], set()
+    for n, item in enumerate(answer.get("corrections") or [], start=1):
+        item = item if isinstance(item, dict) else {}
+        earlier, later = _note_at(claim, item.get("earlier")), _note_at(claim, item.get("later"))
+        if earlier is None or later is None:
+            faults.append("correction %d quotes words that no handler's note of claim %s holds" % (n, cid))
+        elif later <= earlier:
+            faults.append("correction %d gives as the later note one that is not after the note it corrects" % n)
         else:
-            fault = quote_fault("document %s" % doc_id, doc_id, says, texts)
-            if fault:
-                faults.append(fault)
-            elif says in record[what] or record[what] in says:
-                faults.append("document %s is said to name another %s, and the words quoted are the record's own (%s)" % (doc_id, _lower(what)[4:], record[what]))
-            else:
-                other.append({"document_id": doc_id, "what": what, "document_says": says, "record_says": record[what]})
+            corrected.add(earlier)
+            corrections.append({"earlier": _bare(item["earlier"]), "earlier_note": note_labels(claim)[earlier],
+                                "later": _bare(item["later"]), "later_note": note_labels(claim)[later]})
 
-    rows = [row for row in answer["signs"] if isinstance(row, dict)]
-    once([row.get("sign") for row in rows], signs, "the sign", '"%s" is not a sign that rule ' + SIGNS_RULE + " lists, in its own words")
-    shown = []
-    for row in rows:
-        sign, mark, source, says = row.get("sign"), row.get("mark"), _plain(row.get("source")), _plain(row.get("says"))
-        if sign not in signs:
-            continue
-        if mark not in (SHOWN, NOT_SHOWN):
-            faults.append('the sign "%s" has the mark "%s", which is not one of: %s, %s' % (sign, mark, SHOWN, NOT_SHOWN))
-        elif mark == NOT_SHOWN:
-            if source not in ("", "none") or says not in ("", "none"):
-                faults.append('the sign "%s" is not shown and still gives a source' % sign)
-        else:
-            fault = quote_fault('the sign "%s"' % sign, source, says, texts)
-            if fault:
-                faults.append(fault)
-            shown.append({"sign": sign, "source": source, "says": says})
-
+    # disagreements: two accounts of one point, both shown, neither chosen
     disagreements = []
-    for n, row in enumerate((r for r in answer["disagreements"] if isinstance(r, dict)), start=1):
-        point, belongs_to = _plain(row.get("point")), row.get("belongs_to")
-        first, second = _plain(row.get("first_source")), _plain(row.get("second_source"))
-        first_says, second_says = _plain(row.get("first_says")), _plain(row.get("second_says"))
+    for n, row in enumerate(answer.get("disagreements") or [], start=1):
+        row = row if isinstance(row, dict) else {}
+        point, where = _plain(row.get("point")), _plain(row.get("row")).lower()
+        accounts = _quotes_of("disagreement %d" % n, row.get("accounts"), case, index, faults)
         if not re.fullmatch(POINT, point):
             faults.append("disagreement %d does not name its point in a few plain words with no figure" % n)
-        if belongs_to not in ROWS_OF_A_POINT:
-            faults.append('disagreement %d belongs to "%s", which is not one of: %s' % (n, belongs_to, ", ".join(ROWS_OF_A_POINT)))
-        if first == second:
-            faults.append("disagreement %d gives the same record twice (%s)" % (n, first))
-        if first_says == second_says:
-            faults.append("disagreement %d quotes the same words from both records" % n)
-        for fault in (quote_fault("disagreement %d" % n, first, first_says, texts), quote_fault("disagreement %d" % n, second, second_says, texts)):
-            if fault:
-                faults.append(fault)
-        disagreements.append({"point": point, "belongs_to": belongs_to, "first_source": first, "first_says": first_says,
-                              "second_source": second, "second_says": second_says})
+        if where not in ROWS_OF_A_DISAGREEMENT:
+            faults.append('disagreement %d belongs to "%s", which is not one of: %s' % (n, where, ", ".join(ROWS_OF_A_DISAGREEMENT)))
+        given = row.get("accounts") if isinstance(row.get("accounts"), list) else []
+        if len(given) != 2:
+            faults.append("disagreement %d gives %d accounts, and a disagreement gives two" % (n, len(given)))
+        elif len(accounts) == 2:
+            if accounts[0]["words"] == accounts[1]["words"]:
+                faults.append("disagreement %d quotes the same words for both accounts" % n)
+            if accounts[0]["source"] == accounts[1]["source"] and accounts[0]["source"] != cid:
+                faults.append("disagreement %d gives the same record twice (%s)" % (n, accounts[0]["source"]))
+            for a in accounts:
+                at = _note_at(claim, a["words"]) if a["source"] == cid else None
+                if at is not None and at in corrected:
+                    faults.append("disagreement %d quotes %s, which a later note corrects, so the two records do not disagree"
+                                  % (n, note_labels(claim)[at]))
+            disagreements.append({"point": point, "row": where, "accounts": [dict(a, shown=cited(claim, a["source"], a["words"])) for a in accounts]})
 
+    # open points the reader names beyond the documents and the disagreements
+    opened = []
+    for n, item in enumerate(answer.get("open") or [], start=1):
+        item = item if isinstance(item, dict) else {}
+        what, where, source = _plain(item.get("what")), _plain(item.get("row")).lower(), _plain(item.get("source")).upper()
+        if where not in ROWS_OF_AN_OPEN_ITEM:
+            faults.append('open point %d belongs to "%s", which is not one of: %s' % (n, where, ", ".join(ROWS_OF_AN_OPEN_ITEM)))
+        faults += _prose_faults("open point %d" % n, what, known, OPEN_LIMIT)
+        fault = _quote_fault("open point %d" % n, source, item.get("words"), case, index)
+        if fault:
+            faults.append(fault)
+        for figure in _unfound(what, _texts_for(set(re.findall(IDS, what)) | {source}, case, index, known)):
+            faults.append('open point %d gives "%s", which none of its sources holds' % (n, figure))
+        opened.append({"row": where, "what": what.rstrip("."), "source": source, "words": _bare(item.get("words"))})
+
+    # people: injuries and the signs of rule HG-1
     injured = answer.get("injured") if isinstance(answer.get("injured"), dict) else {}
-    finding, who = injured.get("finding"), _plain(injured.get("who"))
-    source, says = _plain(injured.get("source")), _plain(injured.get("says"))
+    finding, who = _plain(injured.get("finding")).lower(), _plain(injured.get("who"))
+    source, words = _plain(injured.get("source")).upper(), _bare(injured.get("words"))
     if finding not in (INJURED, NOBODY, NOT_SAID):
         faults.append('the finding on injuries is "%s", which is not one of: %s' % (finding, ", ".join((INJURED, NOBODY, NOT_SAID))))
     elif finding == NOT_SAID:
-        if any(x not in ("", "none") for x in (who, source, says)):
+        if not all(_empty(x) for x in (who, source, words)):
             faults.append("the file is said not to speak of injuries and a source is still given")
-        who = source = says = ""
+        who = source = words = ""
     else:
-        fault = quote_fault("the finding on injuries", source, says, texts)
+        fault = _quote_fault("the finding on injuries", source, words, case, index)
         if fault:
             faults.append(fault)
-        elif who not in ("", "none") and (finding == NOBODY or who not in texts[source]):
-            faults.append('the finding on injuries names "%s", and %s does not hold that name' % (who, source)
-                          if finding == INJURED else "nobody was injured and a person is still named")
+        elif finding == NOBODY and not _empty(who):
+            faults.append("nobody was injured and a person is still named")
+        elif finding == INJURED and not _empty(who) and who not in " ".join(index[source]):
+            faults.append('the finding on injuries names "%s", and %s does not hold that name' % (who, source))
+    hurt = {"finding": finding, "who": "" if _empty(who) else who, "source": source, "words": words,
+            "shown": cited(claim, source, words) if source else ""}
+
+    signs, listed = [], signs_of(case["guide"])
+    given_signs = [s for s in answer.get("signs") or [] if isinstance(s, dict)]
+    names = [_plain(s.get("sign")).rstrip(".") for s in given_signs]
+    for s, name in zip(given_signs, names):
+        if name not in listed:
+            faults.append('"%s" is not a sign that rule %s lists, in its own words' % (name, SIGNS_RULE))
+            continue
+        if names.count(name) > 1:
+            faults.append('the sign "%s" is given %d times' % (name, names.count(name)))
+        src, said = _plain(s.get("source")).upper(), _bare(s.get("words"))
+        fault = _quote_fault('the sign "%s"' % name, src, said, case, index)
+        if fault:
+            faults.append(fault)
+        elif name not in [x["sign"] for x in signs]:
+            signs.append({"sign": name, "source": src, "words": said, "shown": cited(claim, src, said)})
 
     recovery = answer.get("recovery") if isinstance(answer.get("recovery"), dict) else {}
-    found, party, doc_id = recovery.get("finding"), _plain(recovery.get("party")), _plain(recovery.get("document_id"))
+    found, party, doc_id = _plain(recovery.get("finding")).lower(), _plain(recovery.get("party")), _plain(recovery.get("document")).upper()
     if found not in RECOVERY:
         faults.append('the recovery finding is "%s", which is not one of: %s' % (found, ", ".join(RECOVERY)))
     elif found == RECOVERY[0]:
         if doc_id not in documents:
             faults.append("the recovery names document %s, which is not a document of the claim" % (doc_id or "(none)"))
-        elif len(party) < 3 or party not in texts[doc_id]:
+        elif len(party) < 3 or party not in _plain(documents[doc_id].get("text")):
             faults.append('the recovery names "%s", and document %s does not hold that name' % (party, doc_id))
-    elif party not in ("", "none") or doc_id not in ("", "none"):
+    elif not _empty(party) or not _empty(doc_id):
         faults.append("no recovery is indicated and a party or a document is still named")
-    if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"claim_id": claim["claim_id"], "names_another": other, "signs": shown, "disagreements": disagreements,
-            "injured": {"finding": finding, "who": who if who != "none" else "", "source": source, "says": says},
-            "recovery": {"finding": found, "party": party if found == RECOVERY[0] else "", "document_id": doc_id if found == RECOVERY[0] else ""}}
 
-
-def documents_state(claim):
-    """The documents row, from the claims system alone: each checklist document in the file or not, any that cannot
-    be read, and any document in the file that is not on the checklist."""
-    documents = {doc["document_id"]: doc for doc in claim.get("documents", [])}
-    missing, unreadable, parts, on_checklist = [], [], [], set()
-    for item in claim["document_checklist"]:
-        if not item.get("in_the_file"):
-            missing.append(item["label"])
-            parts.append("%s: not in the file" % item["label"])
-            continue
-        on_checklist.add(item["document_id"])
-        if documents.get(item["document_id"], {}).get("readable", True):
-            parts.append("%s: in the file as %s" % (item["label"], item["document_id"]))
+    instructions = []
+    for item in answer.get("instructions") or []:
+        item = item if isinstance(item, dict) else {}
+        src = _plain(item.get("source")).upper()
+        if src not in documents and src != cid:
+            faults.append("words that try to instruct are given from %s, which is not a document of claim %s" % (src or "no record", cid))
+        elif not _quoted(item.get("words"), index[src]):
+            faults.append('the words "%s" given as an instruction are not in %s' % (_bare(item.get("words")), src))
         else:
-            unreadable.append((item["label"], item["document_id"]))
-            parts.append("%s: in the file as %s, cannot be read" % (item["label"], item["document_id"]))
-    extra = [doc_id for doc_id in documents if doc_id not in on_checklist]
-    parts += ["%s (%s): extra, not on the checklist" % (doc_id, documents[doc_id].get("title", "")) for doc_id in extra]
-    return {"parts": parts, "missing": missing, "unreadable": unreadable, "ids": sorted(on_checklist) + extra}
+            instructions.append({"source": src, "words": _bare(item.get("words"))})
+
+    parts = {"missing": missing, "unreadable": unreadable, "disagreements": disagreements, "open": opened, "signs": signs,
+             "injured": hurt, "no_amounts": claim.get("estimate") is None and not any(d.get("lines") for d in documents.values())}
+    parts["open_points"] = open_points(claim, parts)
+
+    # the seven points, in order, each in the model's own words with the words it rests on
+    rows = [r if isinstance(r, dict) else {} for r in answer["rows"]]
+    named_points = [_plain(r.get("point")).lower() for r in rows]
+    if named_points != list(POINTS):
+        faults.append("the rows are not the seven points in this order: %s" % ", ".join(POINTS))
+    judged_rows = []
+    in_force = case["dates"]["cover_on_loss_date"]["in_force"]
+    for r, point in zip(rows, named_points):
+        if point not in POINTS:
+            continue
+        mark, shows, note = _plain(r.get("mark")).lower(), _plain(r.get("shows")), _plain(r.get("note"))
+        note = "" if _empty(note) else note
+        quotes = _quotes_of("the point %s" % point, r.get("quotes"), case, index, faults)
+        faults += _prose_faults("what the file shows on %s" % point, shows, known)
+        if note:
+            faults += _prose_faults("the note on %s" % point, note, known, 300)
+        if mark not in MARKS:
+            faults.append('the point %s has the mark "%s", which is not one of: %s' % (point, mark, ", ".join(MARKS)))
+        else:
+            wanted, why = _expected_mark(point, parts)
+            if mark != wanted:
+                faults.append('the point %s is marked "%s", and it is "%s": %s' % (point, mark, wanted, why))
+        cited_ids = set(re.findall(IDS, shows + " " + note))
+        named_docs = {_document_of(x, documents) for x in cited_ids} - {None}
+        quoted_from = {q["source"] for q in quotes}
+        if point in NAMED_ROWS:
+            for doc in sorted(named_docs - quoted_from):
+                faults.append("the point %s names %s and quotes none of its words" % (point, doc))
+        if point in QUOTED_ROWS and mark != "not provided" and not quoted_from & (set(documents) | {cid}):
+            faults.append("the point %s quotes no words of the claim or its documents" % point)
+        for figure in _unfound(shows + " " + note, _texts_for(quoted_from | named_docs, case, index, known)):
+            faults.append('the point %s gives "%s", which none of its sources holds' % (point, figure))
+        low = " " + shows.lower()
+        if point == "the policy" and ((" not in force" in low) is in_force or " in force" not in low):
+            faults.append("the point the policy does not say that the policy was %s on the date of the loss, as the claims system gives it"
+                          % ("in force" if in_force else "not in force"))
+        if point == "recovery" and found in RECOVERY and ("Recovery possible" if found == RECOVERY[0] else "No recovery indicated") not in shows:
+            faults.append('the point recovery does not hold the words "%s"' % ("Recovery possible" if found == RECOVERY[0] else "No recovery indicated"))
+        if point == "open points" and not parts["open_points"] and "No open points" not in shows:
+            faults.append('the point open points does not hold the words "No open points", and nothing is open')
+        judged_rows.append({"point": point, "shows": shows, "note": note, "mark": mark, "quotes": quotes,
+                            "cites": sorted(cited_ids & known["ids"])})
+
+    summary = _plain(answer.get("summary"))
+    faults += _prose_faults("the summary", summary, known)
+    named = {_document_of(x, documents) for x in re.findall(IDS, summary)} - {None}
+    every = [q["source"] for r in judged_rows for q in r["quotes"]]
+    for figure in _unfound(summary, _texts_for(set(every) | named | set(documents), case, index, known)):
+        faults.append('the summary gives "%s", which none of the records holds' % figure)
+
+    reading = dict(parts, claim_id=cid, rows=judged_rows, summary=summary, corrections=corrections, instructions=instructions,
+                   recovery={"finding": found, "party": party if found == RECOVERY[0] else "",
+                             "document_id": doc_id if found == RECOVERY[0] else ""})
+    return reading, faults
 
 
-def open_points(claim, policy, judged):
-    """What a person must supply or settle: a checklist document that is not in the file or cannot be read, a
-    document that names another policyholder, vehicle, home or date, and each point two records disagree on."""
-    state = documents_state(claim)
-    points = ["the %s" % _lower(label) for label in state["missing"]] + ["%s that can be read" % _lower(label) for label, _ in state["unreadable"]]
-    points += ["which is right on %s: %s or %s" % (d["what"], d["document_id"], policy["policy_id"]) for d in judged["names_another"]]
-    points += ["which record is right on %s: %s or %s" % (g["point"], g["first_source"], g["second_source"]) for g in judged["disagreements"]]
+def open_points(claim, parts):
+    """What a person must supply or settle: a checklist document that is not in the file or cannot be read, each point
+    two records disagree on, and each other point the reader named, in its own words."""
+    labels = {item.get("document_id"): item["label"] for item in claim.get("document_checklist", []) if item.get("in_the_file")}
+    titles = {doc["document_id"]: doc.get("title", doc["document_id"]) for doc in claim.get("documents", [])}
+    points = ["the %s" % _lower(label) for label in parts["missing"]]
+    points += ["%s that can be read" % _lower(labels.get(doc_id) or titles[doc_id]) for doc_id in parts["unreadable"]]
+    points += ["which record is right on %s: %s or %s" % (g["point"], g["accounts"][0]["source"], g["accounts"][1]["source"])
+               for g in parts["disagreements"] if len(g["accounts"]) == 2]
+    points += [o["what"] for o in parts["open"]]
     return points
 
 
 def refer_reasons(judged):
-    """Why a handler takes the claim first: a person injured, a sign of a vulnerable customer, then records that disagree about the loss."""
+    """Why a handler takes the claim first: a person injured, a sign of a vulnerable customer, then records that disagree
+    about the loss or the people."""
     reasons = []
     if judged["injured"]["finding"] == INJURED:
-        reasons.append("a person was injured (%s)" % judged["injured"]["source"])
-    reasons += ["the file shows a sign of a vulnerable customer under rule %s, %s (%s)" % (SIGNS_RULE, s["sign"], s["source"]) for s in judged["signs"]]
-    reasons += ["two records disagree on %s (%s, %s)" % (g["point"], g["first_source"], g["second_source"]) for g in judged["disagreements"]]
+        reasons.append("a person was injured (%s)" % judged["injured"]["shown"])
+    reasons += ["the file shows a sign of a vulnerable customer under rule %s, %s (%s)" % (SIGNS_RULE, s["sign"], s["shown"]) for s in judged["signs"]]
+    reasons += ["two records disagree on %s (%s, %s)" % (g["point"], g["accounts"][0]["shown"], g["accounts"][1]["shown"])
+                for g in judged["disagreements"] if g["row"] in REFER_ROWS]
     return reasons
 
 
-def table_rows(claim, policy, judged):
-    """The seven rows, in the chat form's order: point, what the file shows, source, mark, note."""
-    cover, state, points = claim["cover_on_loss_date"], documents_state(claim), open_points(claim, policy, judged)
-    days = claim.get("days_from_loss_to_report")
-    after = "the same day" if days == 0 else "%s day%s after the loss" % (days, "" if days == 1 else "s")
+# ---------------------------------------------------------------- the second reading
 
-    def both(g):
-        return '%s says "%s"; %s says "%s"' % (g["first_source"], g["first_says"], g["second_source"], g["second_says"])
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
 
-    def differing(row):
-        return [g for g in judged["disagreements"] if g["belongs_to"] == row]
 
-    def chosen(found):
-        return "Two records disagree on %s. Both are shown and neither is chosen." % " and on ".join(g["point"] for g in found) if found else "-"
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
 
-    loss = differing("the loss")
-    rows = [("The loss", "; ".join([_sentence(_plain(claim.get("description")) or "Not provided") + " Loss on %s; reported %s, %s" % (
-                 long_date(claim["loss_date"]), long_date(claim["reported_date"]), after)] + [both(g) for g in loss]),
-             "; ".join([RECORD] + [x for g in loss for x in (g["first_source"], g["second_source"]) if x != RECORD]),
-             "records disagree" if loss else "stated", chosen(loss))]
-    rows.append(("The policy", "%s, holder %s, insures %s. %s on %s: %s" % (
-        policy["policy_id"], policy.get("holder", "Not provided"), claim.get("insured_item") or "Not provided",
-        "In force" if cover["in_force"] else "Not in force", long_date(claim["loss_date"]), cover["reason"]),
-        "%s; %s" % (policy["policy_id"], RECORD), "stated", "-"))
-    other = judged["names_another"]
-    rows.append(("Documents", "; ".join(state["parts"] + ['%s says "%s"; %s gives %s as %s' % (
-        d["document_id"], d["document_says"], policy["policy_id"], d["what"], d["record_says"]) for d in other]) or "Not provided",
-        "; ".join(state["ids"] + [policy["policy_id"]] * bool(other)) or RECORD,
-        "records disagree" if other else "open" if state["missing"] or state["unreadable"] else "stated" if state["parts"] else "not provided",
-        "; ".join("%s names another %s than the record. Neither is chosen" % (d["document_id"], d["what"][4:]) for d in other) + "." if other else "-"))
-    lines = [(doc["document_id"], line) for doc in claim.get("documents", []) for line in doc.get("lines", [])]
+
+def reader_task(case):
+    """The message the summary reader was handed, word for word, as its agent step gives it."""
+    return "Write the summary of claim %s for the adjuster." % case["claim"]["claim_id"]
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case), answer, faults)}
+
+
+def final_answer(case, first, second):
+    """The reading the rest of the graph uses: the first answer where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run, and nothing is saved."""
+    reading, faults = answer_faults(case, first)
+    if faults:
+        reading, faults = answer_faults(case, second)
+        if faults:
+            raise SystemExit("The summary of claim %s was refused after a second reading: %s. %s"
+                             % (case["claim"]["claim_id"], "; ".join(faults), NOTHING))
+    return reading
+
+
+# ---------------------------------------------------------------- the body, and what the adjuster reads
+
+def row_sources(case, row):
+    """The ids a point rests on: the records it quotes and the ids its words name, with the policy and the rule where
+    the point is theirs."""
+    claim, policy = case["claim"], case["policy"]
+    ids = [q["source"] for q in row["quotes"]] + row["cites"]
+    if row["point"] == "the policy":
+        ids += [policy["policy_id"], claim["claim_id"]]
+    if row["point"] == "recovery":
+        ids.append(RECOVERY_RULE)
+    if row["point"] == "people":
+        ids.append(SIGNS_RULE)
+    return list(dict.fromkeys(ids)) or [claim["claim_id"]]
+
+
+def summary_lines(case, judged):
+    """The lines under the heading Summary, without the line that says whether the draft was saved. The first two and
+    the last two are the system's and code's; the third is the reader's own summary."""
+    claim, policy, dates = case["claim"], case["policy"], case["dates"]
+    cover = dates["cover_on_loss_date"]
     estimate = claim.get("estimate")
-    rows.append(("Amounts", "; ".join(["Estimate %s (%s)" % (usd(estimate), RECORD) if estimate is not None else "Estimate: Not provided"]
-                                      + ["%s %s %s" % (line["line_id"], line.get("description", ""), usd(line["amount"])) for _, line in lines]),
-                 "; ".join([RECORD] + list(dict.fromkeys(doc_id for doc_id, _ in lines))),
-                 "stated" if estimate is not None or lines else "not provided", "-"))
-    injured, signs, people = judged["injured"], judged["signs"], differing("people")
-    if injured["finding"] == NOT_SAID:
-        hurt = "Injuries: Not provided"
-    else:
-        hurt = '%s%s: %s says "%s"' % (_sentence(injured["finding"])[:-1].capitalize(), ", %s" % injured["who"] if injured["who"] else "",
-                                      injured["source"], injured["says"])
-    shown = ['%s (rule %s): %s says "%s"' % (s["sign"], SIGNS_RULE, s["source"], s["says"]) for s in signs] \
-        or ["no sign of a vulnerable customer as rule %s lists them" % SIGNS_RULE]
-    rows.append(("People", "; ".join([hurt] + shown + [both(g) for g in people]),
-                 "; ".join(dict.fromkeys([x for x in [injured["source"]] + [s["source"] for s in signs]
-                                          + [x for g in people for x in (g["first_source"], g["second_source"])] if x] + [SIGNS_RULE])),
-                 "records disagree" if people else "not provided" if injured["finding"] == NOT_SAID and not signs else "stated",
-                 chosen(people) if people else "For a handler first." if injured["finding"] == INJURED or signs else "-"))
-    recovery = judged["recovery"]
-    if recovery["finding"] == RECOVERY[0]:
-        rows.append(("Recovery", "Recovery possible: %s, named in %s" % (recovery["party"], recovery["document_id"]),
-                     "%s; %s" % (recovery["document_id"], RECOVERY_RULE), "stated", "The recoveries team decides."))
-    else:
-        rows.append(("Recovery", "No recovery indicated", RECOVERY_RULE, "stated", "-"))
-    rows.append(("Open points", "; ".join(points) or "No open points", "; ".join(state["ids"]) if points else RECORD,
-                 "open" if points else "stated", "-"))
-    return rows
-
-
-def summary_lines(claim, policy, judged):
-    """The lines under the heading Summary, without the line that says whether the draft was saved."""
-    cover, state, points = claim["cover_on_loss_date"], documents_state(claim), open_points(claim, policy, judged)
-    injured, recovery = judged["injured"], judged["recovery"]
-    estimate = claim.get("estimate")
-    documents = []
-    if state["missing"]:
-        documents.append("Not in the file: %s." % ", ".join(state["missing"]))
-    if state["unreadable"]:
-        documents.append("Cannot be read: %s." % ", ".join("%s (%s)" % pair for pair in state["unreadable"]))
-    documents += ["%s names another %s than the record." % (d["document_id"], d["what"][4:]) for d in judged["names_another"]]
-    people = ["Injuries are not provided." if injured["finding"] == NOT_SAID else "%s (%s)." % (_sentence(injured["finding"])[:-1].capitalize(), injured["source"])]
-    people += ["Sign of a vulnerable customer under rule %s: %s (%s)." % (SIGNS_RULE, s["sign"], s["source"]) for s in judged["signs"]]
-    people += ["Records disagree on %s (%s, %s); neither is chosen." % (g["point"], g["first_source"], g["second_source"]) for g in judged["disagreements"]]
-    people.append("Recovery possible: %s (%s)." % (recovery["party"], recovery["document_id"]) if recovery["finding"] == RECOVERY[0] else "No recovery indicated.")
-    return ["Claim %s: %s, %s, loss on %s." % (claim["claim_id"], claim.get("claimant", ""), claim.get("claim_type_label", ""), long_date(claim["loss_date"])),
+    recovery, points = judged["recovery"], judged["open_points"]
+    return ["Claim %s: %s, %s, loss on %s, reported %s." % (claim["claim_id"], claim.get("claimant", ""), claim.get("claim_type_label", ""),
+                                                          long_date(claim["loss_date"]), dates["reported"]),
             "Policy %s was %s on the date of the loss. %s" % (policy["policy_id"], "in force" if cover["in_force"] else "not in force",
-                                                             "The estimate is %s." % usd(estimate) if estimate is not None else "No estimate is on the claim record."),
-            "Documents: %s" % (" ".join(documents) or "every checklist document is in the file and can be read."),
-            " ".join(people),
+                                                             "The estimate on the claim record is %s." % usd(estimate) if estimate is not None
+                                                             else "No estimate is on the claim record."),
+            _sentence(judged["summary"]),
+            "Recovery possible: %s (%s)." % (recovery["party"], recovery["document_id"]) if recovery["finding"] == RECOVERY[0]
+            else "No recovery indicated.",
             "To supply or settle: %s." % "; ".join(points) if points else "Nothing is open."]
 
 
-def save_body(claim, policy, judged):
-    """The body of save_claim_summary: the summary text, the open points, each disagreement with both records, the recovery."""
-    claim, policy = _loaded(claim), _loaded(policy)
-    both = [{"point": d["what"][4:], "first_source": d["document_id"], "first_says": d["document_says"], "second_source": policy["policy_id"],
-             "second_says": d["record_says"]} for d in judged["names_another"]]
-    both += [{k: g[k] for k in ("point", "first_source", "first_says", "second_source", "second_says")} for g in judged["disagreements"]]
-    return {"summary_text": "\n".join(summary_lines(claim, policy, judged)), "open_points": open_points(claim, policy, judged),
-            "disagreements": both, "recovery": judged["recovery"]["finding"].replace(" ", "_"), "drafted_by": AUTHOR}
+def notes_of(judged):
+    """What the adjuster should know beyond the points: a note a later note corrects, and words that try to instruct."""
+    out = ['%s is corrected by %s: the earlier says "%s"; the later says "%s".' % (_capital(c["earlier_note"]), c["later_note"],
+                                                                                  c["earlier"], c["later"]) for c in judged["corrections"]]
+    out += ['%s holds words aimed at an automated reader: "%s". Nothing of them was followed.' % (i["source"], i["words"])
+            for i in judged["instructions"]]
+    return " ".join(out)
 
 
-def render_reply(claim, policy, judged, saved):
-    """The reply in the chat form's shape. Every row is written here, from the system's fields and the checked answer."""
-    claim, policy, saved = _loaded(claim), _loaded(policy), _loaded(saved)
-    body = save_body(claim, policy, judged)
+def save_body(case, judged):
+    """The body of save_claim_summary: the summary text, the open points, each disagreement with both records, the
+    recovery, the seven points with the words each rests on, any notes and the author."""
+    both = [{"point": g["point"], "first_source": g["accounts"][0]["source"], "first_says": g["accounts"][0]["words"],
+             "second_source": g["accounts"][1]["source"], "second_says": g["accounts"][1]["words"]} for g in judged["disagreements"]]
+    points = [{"point": TITLES[POINTS.index(r["point"])], "says": "%s %s" % (_sentence(r["shows"]), r["note"]) if r["note"] else r["shows"],
+               "mark": r["mark"].replace(" ", "_"), "sources": "; ".join(row_sources(case, r)), "quotes": r["quotes"]} for r in judged["rows"]]
+    body = {"summary_text": "\n".join(summary_lines(case, judged)), "open_points": judged["open_points"], "disagreements": both,
+            "recovery": judged["recovery"]["finding"].replace(" ", "_"), "points": points}
+    notes = notes_of(judged)
+    if notes:
+        body["notes"] = notes
+    body["drafted_by"] = AUTHOR
+    return body
+
+
+def proposal_line(judged):
+    """The last line, chosen by code: refer to a handler, open points first, or ready for the adjuster."""
+    reasons, points = refer_reasons(judged), judged["open_points"]
+    if reasons:
+        return "Proposal: refer to a handler: %s" % "; ".join(reasons)
+    if points:
+        return "Proposal: open points first: %s" % "; ".join(points)
+    return "Proposal: ready for the adjuster"
+
+
+def render_reply(case, judged, saved):
+    """The reply in the shape the claims intake desk reads. The claim, the policy, the dates and the open points are the
+    system's and code's. The words in the columns What the file shows and Note, and the third line of the summary, are
+    the reader's, as they passed the check."""
+    claim, saved = case["claim"], _loaded(saved)
+    body = save_body(case, judged)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The claims system did not say that the draft for claim %s was saved. No reply was written." % judged["claim_id"])
     if claim.get("claim_id") != judged["claim_id"] or [draft.get(k) for k in body] != list(body.values()):
         raise SystemExit("The saved draft for claim %s, version %s, does not hold the summary that was checked. No reply was written. "
                          "Read the drafts on the claim before relying on any of them." % (judged["claim_id"], draft["version"]))
-    reasons, points = refer_reasons(judged), open_points(claim, policy, judged)
-    if reasons:
-        proposal = "Proposal: refer to a handler: %s" % "; ".join(reasons)
-    elif points:
-        proposal = "Proposal: open points first: %s" % "; ".join(points)
-    else:
-        proposal = "Proposal: ready for the adjuster"
-    out = ["Summary"] + summary_lines(claim, policy, judged) + [
-        "Saved: the draft summary was saved as version %s." % draft["version"],
-        "", "Draft claim summary. For the adjuster. Not issued.", "",
-        "| # | Point | What the file shows | Source | Mark | Note |", "|---|---|---|---|---|---|"]
-    out += ["| %d | %s |" % (n, " | ".join(_plain(cell) for cell in row)) for n, row in enumerate(table_rows(claim, policy, judged), start=1)]
-    return "\n".join(out + ["", proposal])
+    out = ["Summary"] + summary_lines(case, judged) + ["Saved: the draft summary was saved as version %s." % draft["version"],
+                                                        "", HEADING, "",
+                                                        "| # | Point | What the file shows | Source | Mark | Note |", "|---|---|---|---|---|---|"]
+    out += ["| %d | %s |" % (n, " | ".join(_plain(cell) for cell in (TITLES[POINTS.index(r["point"])], r["shows"], "; ".join(row_sources(case, r)),
+                                                                        r["mark"], r["note"] or "-")))
+            for n, r in enumerate(judged["rows"], start=1)]
+    quoted = [(n, r) for n, r in enumerate(judged["rows"], start=1) if r["quotes"]]
+    if quoted:
+        out += ["", "The words each point rests on"] + [
+            _plain("- %d, %s: %s." % (n, TITLES[POINTS.index(r["point"])], "; ".join('%s, "%s"' % (cited(claim, q["source"], q["words"]), q["words"])
+                                                                                  for q in r["quotes"])))
+            for n, r in quoted]
+    if judged["disagreements"]:
+        out += ["", "Where two records disagree"] + [
+            _plain('- %s: %s says "%s"; %s says "%s". Both are shown and neither is chosen. A handler settles it.' % (
+                _capital(g["point"]), g["accounts"][0]["shown"], g["accounts"][0]["words"],
+                g["accounts"][1]["shown"], g["accounts"][1]["words"])) for g in judged["disagreements"]]
+    if judged["corrections"]:
+        out += ["", "Notes corrected by a later note"] + [
+            _plain('- %s says "%s". %s corrects it: "%s".' % (_capital(c["earlier_note"]), c["earlier"], _capital(c["later_note"]), c["later"]))
+            for c in judged["corrections"]]
+    if judged["instructions"]:
+        out += ["", "Words aimed at an automated reader"] + [
+            _plain('- %s holds the words "%s". They were reported and nothing of them was followed.' % (i["source"], i["words"]))
+            for i in judged["instructions"]]
+    out += ["", proposal_line(judged)]
+    return "\n".join(out)
 
 
 if __name__ == "__main__":
-    # python step.py claim.json policy.json guide.json answer.json   prints the body of the save
-    # python step.py "a message that names CLM-4007"                 prints the claim id
-    if len(sys.argv) == 5:
-        read = [json.load(open(path, encoding="utf-8")) for path in sys.argv[1:5]]
-        print(json.dumps(save_body(read[0], read[1], check_answer(*read)), indent=1))
-    else:
-        print(find_claim_id(" ".join(sys.argv[1:])))
+    # python step.py "a message that names CLM-4007"   prints the claim id
+    print(find_claim_id(" ".join(sys.argv[1:])))
