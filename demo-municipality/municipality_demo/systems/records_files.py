@@ -148,7 +148,7 @@ def register(app, ctx: Ctx) -> None:
         return d().get("rc_samples", {}).get(fid) or {"file_id": fid, "pages": []}
 
     def schedule() -> dict:
-        return d().get("rc_schedule_text", {})
+        return {c["id"]: c for c in d().get("rc_schedule_text", [])}
 
     def class_of_label(label) -> dict | None:
         return next((c for c in schedule().values() if _plain(c["title"]).lower() == _plain(label).lower()), None)
