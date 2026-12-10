@@ -23,7 +23,7 @@ The agents of [the government pack](../government/README.md) are built against t
 | council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, and public consultations (CST-) with their themes and responses (CSR-) | 17 |
 | parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-), the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, permits (PMT-), sign surveys, police reports and keepers the grounds are checked against | 8 |
 | housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard | 6 |
-| finance | `/finance` | Budget bids of the budget round (BBD-) with their lines, the bid rules BB-1 to BB-6 and the pay scale | 6 |
+| finance | `/finance` | Budget bids of the budget round (BBD-) with their lines and their parts as written (BBP-), the bid rules BB-1 to BB-6, the pay scale, the budget guidance (BGS-), the services' budgets and outturn (BSV-) and earlier bids (BBE-) | 12 |
 | records | `/records` | The retention schedule RS-1 to RS-5 and the file series the authority keeps (FSR-), each with its files (RCF-) | 6 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
@@ -175,6 +175,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - `get_budget_bid_review` gives one whole bid in one call: each line measured by BB-2 (evidence) or BB-3 (the pay scale), and the rules BB-1, BB-4, BB-5 and BB-6. `get_budget_bid` gives the bid as submitted.
 - On a limit: a line of USD 10,000.00 exactly needs evidence; an uplift of 3% exactly is met; a bid submitted on the day the round closes is in time.
 - A staff line at a point the pay scale does not hold stands as cannot tell. The save is a draft; nothing approves, cuts or ranks a bid.
+- A bid's words are kept as parts (BBP-), read raw with `get_budget_bid_file`, `get_budget_bid_part`, `get_budget_guidance`, `get_service_budget_history` and `list_earlier_budget_bids`. `work_out_budget_bid_figures` works out the sums from what a reader found and saves nothing. A review row's quotes must stand in the part, section or earlier bid they name.
 
 ### Records: retention
 
