@@ -56,7 +56,7 @@ def test_cover_for_the_four_loss_reports(client):
 
 def test_a_search_finds_a_holder_with_one_word_misspelt_and_lists_all_with_no_text(client):
     assert [p["policy_id"] for p in get(client, "/policy/policies?text=Elrick Stannaway")["items"]] == ["POL-2012"]
-    assert get(client, "/policy/policies")["count"] == 35
+    assert get(client, "/policy/policies")["count"] == 40
 
 
 def test_the_wordings_and_the_one_endorsement(client):
@@ -194,7 +194,7 @@ def test_the_loss_reports(client):
 def test_a_claim_file_is_a_draft_and_registers_nothing(client, store):
     r = post(client, "/claims/loss-reports/LR-3001/claim-file", FILE)
     assert r["kind"] == "draft" and r["draft"]["version"] == 1
-    assert store.data["loss_reports"]["LR-3001"]["status"] == "new" and len(store.data["claims"]) == 30
+    assert store.data["loss_reports"]["LR-3001"]["status"] == "new" and len(store.data["claims"]) == 35
 
 
 def test_a_claim_file_with_a_policy_the_insurer_does_not_hold_is_refused(client):

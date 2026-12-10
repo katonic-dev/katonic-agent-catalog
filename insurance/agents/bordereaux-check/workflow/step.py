@@ -1,17 +1,31 @@
-"""Bordereaux Check, the code steps of the workflow form. Plain Python, standard library only.
+"""Bordereaux Check, the code steps of the workflow. Plain Python, standard library only.
 
-The model's one judgement is whether the words of a row's description plainly put the risk in a group the
-excluded risks term names. The reinsurance system measures every figure and every date, adds the totals again and
-counts the rows. The code here does the rest:
+The reinsurance system measures every row of a bordereau against every term that turns on a figure or a date, adds the
+totals again, counts the rows and finds a row declared twice on the same bordereau. What the rows say in words is left
+for reading. The bordereau reader, a published model agent with the plain reads of the reinsurance system, reads the
+bordereau as it was sent, the binder or treaty as text and, where it chooses, the earlier bordereaux under the same
+contract. It answers with one JSON object: a finding for each row whose words give a difference (a risk the terms
+exclude, a description that does not fit its class code, a place outside the territory, a row that repeats a row of an
+earlier bordereau), each with the row's words and the term's words quoted, and any words in a row that try to instruct
+it. These functions are the controls around it: they hold the answer to what the graph read, build the draft and write
+the reply.
 
-find_bordereau_id(message)       the one bordereau id in the message
-prepare(read, asked_for)         checks what was read and builds the question the model answers
-check_answer(read, answer)       holds the model's answer to what was read, or stops
-save_body(read, judged)          the body of save_bordereau_differences
-render_reply(read, judged, saved)   the reply, in the shape the chat form's instructions set
+find_bordereau_id(message)                                  the one bordereau id in the message
+prepare(read, listed, asked_for)                            holds the reads to the bordereau asked for
+first_check(answer, read, listed, asked_for)                the first check: whether it passed, the faults, and the
+                                                            message of the second reading
+final_answer(first, second, read, listed, asked_for)        the answer the rest of the graph uses: the first where it
+                                                            passed, else the second, held to the same check
+save_body(read, checked)                                    the body of save_bordereau_differences
+render_reply(read, checked, saved)                          the reply, once the system says the draft was saved
 
-read is what get_bordereau returns and saved what save_bordereau_differences returns. A function that cannot go on
-stops with one plain sentence (SystemExit), and the step after it does not run.
+read is what get_bordereau returns, listed what list_bordereaux returns and saved what save_bordereau_differences
+returns. Every measured result, figure, total and count is the system's. A function that cannot go on stops with one
+plain sentence (SystemExit), and the step after it does not run.
+
+The repair pass: the first check does not stop on a fault of the answer. It names the faults, and the graph hands them
+to the reader once more, with its first answer. The same check then decides on the answer it gives. A first answer that
+passed is always the one used, and the second reply is then ignored.
 """
 import json
 import re
@@ -19,21 +33,40 @@ import sys
 from datetime import date
 
 BORDEREAU_ID = r"\bBDX-\d{4}\b"
-MARKS = ("not in an excluded group", "in an excluded group")   # the closed list the model chooses from, one for each row
-EXCLUDED = "in an excluded group"
+ID = r"\b[A-Z]{2,4}(?:-[A-Z]{1,3})?-\d{3,5}\b"
+FIGURE = r"\d+(?:[.,]\d+)*"
 # what is wrong, as save_bordereau_differences names it, for each check the system measures
 KINDS = {"class": "class_not_allowed", "territory": "outside_territory", "maximum_line": "over_maximum_line",
          "period": "outside_period", "commission": "wrong_commission", "share": "wrong_share",
          "claims_authority": "over_claims_authority", "row_total": "total_does_not_add_up",
          "declared_once": "duplicate_row", "machinery_age": "excluded_risk"}
 ON_A_LIMIT = ("maximum_line", "claims_authority", "machinery_age")   # checks where a figure on the limit is within
+# The marks of a finding read from the words of a row: what is wrong as the save names it, the headings of the term
+# it rests on, the mark of the table, and the check of the system that measures the same thing, where one does.
+EXCLUDED = "excluded risk"
+CLASS = "does not fit its class"
+PLACE = "outside the territory"
+REPEAT = "repeats an earlier row"
+MARKS = {EXCLUDED: ("excluded_risk", ("Excluded risks",), "read from the description", None),
+         CLASS: ("other", ("Classes allowed", "Class covered"), "read from the description", "class"),
+         PLACE: ("outside_territory", ("Territory",), "read from the description", "territory"),
+         REPEAT: ("duplicate_row", ("Bordereaux", "Cession lists"), "read against an earlier bordereau", "declared_once")}
 BOUND = r"\b(more than|above) (\d+) (day|knot|year|metre)s?\b"      # a figure a group of the term asks for
-FIGURE = r"\b(\d+) (day|knot|year|metre)s?\b"                       # a figure a description states
+UNIT_FIGURE = r"\b(\d+) (day|knot|year|metre)s?\b"                  # a figure a description states
 QUOTE_WORDS = 2
-AUTHOR = "Bordereaux Check (workflow form)"
+QUOTE_ENDS = " .,;:!?\"'"
+PARTS = ("read", "findings")       # the parts every answer holds
+EXTRA_PARTS = ("instructions",)    # the part that may be left out when empty
+AUTHOR = "Bordereaux Check (model-led)"
 NOTHING = "Nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-TEXT_KEYS = ("text", "result", "output", "content", "response")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the row or the terms again with your "
+          "tools and copy the words exactly as they are written. Where a figure was refused, take it out of your sentence. "
+          "Where a mark was refused, read the row again. Give the object and nothing else.")
 
 
 def _loaded(value):
@@ -42,13 +75,20 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
 
 
-def _words(value):
-    """Text with every run of spaces and line breaks as one space, for comparing a quote with its source."""
-    return " ".join(str(value if value is not None else "").split())
+def _bare(words):
+    return _plain(words).strip(QUOTE_ENDS)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
 
 
 def long_date(iso):
@@ -77,7 +117,7 @@ def checked_read(read, asked_for=""):
     rows, contract, m = read.get("rows"), read.get("contract"), read.get("measured")
     whole = isinstance(rows, list) and bool(rows) and all(isinstance(r, dict) and isinstance(r.get("row_number"), int) for r in rows) \
         and isinstance(contract, dict) and bool(contract.get("contract_id")) and isinstance(contract.get("terms"), list) \
-        and all(isinstance(t, dict) and t.get("term") and t.get("heading") for t in contract["terms"]) \
+        and all(isinstance(t, dict) and t.get("term") and t.get("heading") and t.get("text") for t in contract["terms"]) \
         and isinstance(read.get("sent_by"), dict) and isinstance(m, dict)
     if whole:
         numbers = [r["row_number"] for r in rows]
@@ -104,14 +144,38 @@ def checked_read(read, asked_for=""):
     return read
 
 
+def earlier_of(read, listed):
+    """The bordereaux of the same kind sent earlier under the same binder or treaty, from the list of bordereaux, each by
+    its id, in the order of the months they cover. The list must hold the bordereau that was read, with the same rows."""
+    listed = _loaded(listed)
+    items = listed.get("items") if isinstance(listed, dict) else None
+    if not isinstance(items, list) or not all(isinstance(b, dict) and b.get("bordereau_id") and isinstance(b.get("rows"), list) for b in items):
+        raise SystemExit("The list of bordereaux was not read. %s" % NOTHING)
+    mine = next((b for b in items if b["bordereau_id"] == read["bordereau_id"]), None)
+    if not mine or mine.get("rows") != read["rows"] or mine.get("contract_id") != read["contract"]["contract_id"]:
+        raise SystemExit("The list of bordereaux does not hold bordereau %s as it was read. %s" % (read["bordereau_id"], NOTHING))
+    earlier = [b for b in items if b.get("contract_id") == mine["contract_id"] and b.get("kind") == mine.get("kind")
+               and str(b.get("period_end")) < str(mine.get("period_start"))]
+    return {b["bordereau_id"]: b for b in sorted(earlier, key=lambda b: str(b.get("period_start")))}
+
+
+def prepare(read, listed, asked_for=""):
+    """What the step that checks the reads hands on: the bordereau, its binder or treaty, its rows and the earlier
+    bordereaux of the same kind under the same contract."""
+    read = checked_read(read, asked_for)
+    groups_for_reading(read)
+    return {"bordereau_id": read["bordereau_id"], "contract_id": read["contract"]["contract_id"],
+            "rows": [r["row_number"] for r in read["rows"]], "earlier_bordereaux": list(earlier_of(read, listed))}
+
+
 def groups_for_reading(read):
-    """The groups of the excluded risks term that a description is read against, each in the term's own words. Empty
-    where the system gives no such term for this bordereau. Where the system measures the age of machinery, the group
-    for it is left out: that result is the system's."""
+    """The groups of the excluded risks term, each in the term's own words. Empty where the system gives no such term
+    for this bordereau. Where the system measures the age of machinery, the group for it is left out: that result is
+    the system's."""
     reading = read["measured"].get("excluded_risks_for_reading")
     if not reading:
         return []
-    text = _words(reading["text"])
+    text = " ".join(str(reading["text"]).split())
     listed = text.split(": ", 1)[1].rstrip(".") if ": " in text else ""
     groups = [g.strip() for g in listed.split("; ") if g.strip()]
     if len(groups) < 2 or len(set(groups)) != len(groups):
@@ -125,37 +189,6 @@ def groups_for_reading(read):
                              "others, so no description was read. %s" % (reading["term"], NOTHING))
         groups.remove(by_age[0])
     return groups
-
-
-def prepare(read, asked_for=""):
-    """Check the read, then build what the model is given: the description of every row and the excluded groups. Where
-    the system gives no term with excluded risks, the model is given nothing to read and its answer is not used."""
-    read = checked_read(read, asked_for)
-    groups = groups_for_reading(read)
-    reference = {r["row_number"]: r["reference"] for r in read["measured"]["rows"]}
-    question = {"bordereau_id": read["bordereau_id"], "kind": read.get("kind_label", ""),
-                "term": str(read["measured"]["excluded_risks_for_reading"]["term"]) if groups else "",
-                "excluded_groups": groups,
-                "rows": [{"row_number": r["row_number"], "reference": reference[r["row_number"]], "description": r.get("description", "")}
-                         for r in read["rows"]] if groups else []}
-    if not groups:
-        question["note"] = "The system gives no term with excluded risks for this bordereau. There is nothing to read: answer with an empty list of rows."
-    return question
-
-
-def parse_answer(answer):
-    """The model's reply as one JSON object. It arrives as text, or as a dict that holds the text under one key."""
-    if isinstance(answer, dict) and "rows" not in answer:
-        answer = next((answer[k] for k in TEXT_KEYS if isinstance(answer.get(k), (str, dict))), None)
-    if isinstance(answer, str):
-        start, end = answer.find("{"), answer.rfind("}")
-        try:
-            answer = json.loads(answer[start:end + 1]) if 0 <= start < end else None
-        except ValueError:
-            answer = None
-    if not isinstance(answer, dict) or not isinstance(answer.get("rows"), list):
-        raise SystemExit("The model's answer was not accepted: it is not one JSON object with a list named rows. %s" % NOTHING)
-    return answer
 
 
 def quoted_from(quote, text):
@@ -176,7 +209,7 @@ def figure_fault(group, words):
     if len(bounds) != 1:
         return ""
     how, asked, unit = bounds[0][0], int(bounds[0][1]), bounds[0][2]
-    same = [int(n) for n, u in re.findall(FIGURE, words) if u == unit]
+    same = [int(n) for n, u in re.findall(UNIT_FIGURE, words) if u == unit]
     if not same:
         return "the group asks for %s %d %ss and the words quoted state no figure in %ss" % (how, asked, unit, unit)
     if max(same) <= asked:
@@ -184,66 +217,259 @@ def figure_fault(group, words):
     return ""
 
 
-def check_answer(read, answer):
-    """Hold the model's answer to the bordereau that was read. Returns one judged row for each row of the bordereau, in
-    the bordereau's order: row_number, mark, group, words. Where the system gives no term with excluded risks the answer
-    is not used and no row is returned. Any fault stops the run before anything is saved."""
-    read = checked_read(read)
+def _figures(text):
+    """Every figure of a text, ids left out, each as written and as a number: 520,000.00 and 520000.0 are one figure."""
+    out = []
+    for f in re.findall(FIGURE, re.sub(ID, " ", _plain(text))):
+        try:
+            out.append((f, float(f.replace(",", ""))))
+        except ValueError:
+            out.append((f, f))
+    return out
+
+
+def _record_text(row):
+    """What a row records, as text, for the figures a sentence of the reader may take from it: every value, with every
+    date written out as well."""
+    parts = ["row %s" % row.get("row_number")]
+    for value in row.values():
+        if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            parts.append(long_date(value))
+        elif isinstance(value, (str, int, float)) and not isinstance(value, bool):
+            parts.append(str(value))
+    return " ".join(parts)
+
+
+def read_answer(text):
+    """The reader's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The bordereau reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The bordereau reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The bordereau reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def _number(value):
+    """A row number as the reader gives it: a whole number, or the digits of one written as text."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    text = _plain(value)
+    return int(text) if text.isdigit() else None
+
+
+def answer_faults(answer, read, earlier):
+    """The reader's answer held to what the graph read. Gives the checked answer and the list of faults, each a short
+    sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    bid, contract, m = read["bordereau_id"], read["contract"], read["measured"]
+    cid, faults = contract["contract_id"], []
+    rows = {r["row_number"]: r for r in read["rows"]}
+    measured = {r["row_number"]: r for r in m["rows"]}
+    terms = {str(t["term"]): t for t in contract["terms"]}
     groups = groups_for_reading(read)
-    if not groups:
-        return []
-    answer = parse_answer(answer)
-    by_number = {r["row_number"]: r for r in read["rows"]}
-    reference = {r["row_number"]: r["reference"] for r in read["measured"]["rows"]}
-    faults = []
-    if answer.get("bordereau_id") != read["bordereau_id"]:
-        faults.append("it names bordereau %s and the bordereau read is %s" % (answer.get("bordereau_id"), read["bordereau_id"]))
-    rows = [row for row in answer["rows"] if isinstance(row, dict)]
-    if len(rows) != len(answer["rows"]):
-        faults.append("an entry of rows is not an object")
-    given = [row.get("row_number") for row in rows]
-    for number in by_number:
-        if given.count(number) == 0:
-            faults.append("row %s is missing" % number)
-        elif given.count(number) > 1:
-            faults.append("row %s is given %d times" % (number, given.count(number)))
-    for number in sorted({str(x) for x in given if isinstance(x, bool) or x not in by_number}):
-        faults.append("%s is not a row of the bordereau" % number)
-    judged = {}
-    for row in rows:
-        number = row.get("row_number")
-        if isinstance(number, bool) or number not in by_number:
+    if _plain(answer.get("bordereau", bid)).upper() != bid:
+        faults.append("the answer is about %s, not %s" % (answer.get("bordereau"), bid))
+    lists = {}
+    for part in PARTS + EXTRA_PARTS:
+        given = answer.get(part, [] if part in EXTRA_PARTS else None)
+        if not isinstance(given, list):
+            faults.append("the part %s is %s" % (part, "missing" if given is None else "not a list"))
+            given = []
+        lists[part] = given
+
+    seen_read = [_plain(x).upper() for x in lists["read"]]
+    for x in sorted({x for x in seen_read if x not in [bid, cid] + list(earlier)}):
+        faults.append("%s is not this bordereau, its binder or treaty, or an earlier bordereau of the same kind under it" % x)
+    for x in sorted({x for x in seen_read if seen_read.count(x) > 1}):
+        faults.append("%s is given %d times among those read" % (x, seen_read.count(x)))
+    for x in [bid, cid] + list(earlier):
+        if x not in seen_read:
+            faults.append("%s is not among those read" % x)
+
+    def entries(part, what):
+        given = [x for x in lists[part] if isinstance(x, dict)]
+        if len(given) != len(lists[part]):
+            faults.append("an entry of the part %s is not an object" % part)
+        return [("%s %d" % (what, k), x) for k, x in enumerate(given, start=1)]
+
+    def held_row(where, x):
+        number = _number(x.get("row"))
+        if number not in rows:
+            faults.append("%s names %s, which is not a row of %s" % (where, x.get("row") if x.get("row") is not None else "no row", bid))
+            return None
+        if _plain(x.get("reference")).upper() != measured[number]["reference"].upper():
+            faults.append("row %s is given the reference %s and the bordereau says %s" % (number, x.get("reference"), measured[number]["reference"]))
+        return number
+
+    def quote_of(where, value, text):
+        quote = _bare(value)
+        if len(quote.split()) < QUOTE_WORDS or not quoted_from(quote, _plain(text)):
+            faults.append("the quote of %s is not in its source word for word, in at least %d whole words: %r" % (where, QUOTE_WORDS, quote))
+        return quote
+
+    found, seen = [], set()
+    for where, x in entries("findings", "finding"):
+        number = held_row(where, x)
+        if number is None:
             continue
-        name, mark, group, words = "row %s" % number, row.get("mark"), _words(row.get("group")), _words(row.get("words"))
+        mark = _plain(x.get("mark")).lower()
         if mark not in MARKS:
-            faults.append('%s has the mark "%s", which is not one of: %s' % (name, mark, ", ".join(MARKS)))
+            faults.append('row %s has the mark "%s", which is not one of: %s' % (number, x.get("mark"), ", ".join(MARKS)))
             continue
-        if row.get("reference") != reference[number]:
-            faults.append("%s is given the reference %s and the bordereau says %s" % (name, row.get("reference"), reference[number]))
-        if mark != EXCLUDED:
-            if group or words:
-                faults.append("%s is marked as not in an excluded group and still names a group or quotes words" % name)
-            group, words = "", ""
-        else:
-            if group not in groups:
-                faults.append("%s names a group that is not one of the excluded groups given, word for word" % name)
-            if len(words.split()) < QUOTE_WORDS or not quoted_from(words, _words(by_number[number].get("description"))):
-                faults.append("%s does not quote its description word for word, in at least %d whole words" % (name, QUOTE_WORDS))
-            elif group in groups and figure_fault(group, words):
-                faults.append("for %s %s" % (name, figure_fault(group, words)))
-        judged[number] = {"row_number": number, "mark": mark, "group": group, "words": words}
+        if (number, mark) in seen:
+            faults.append("row %s is given the mark %s more than once" % (number, mark))
+            continue
+        seen.add((number, mark))
+        where = "the finding on row %s" % number
+        kind, headings, _, check = MARKS[mark]
+        row = rows[number]
+        term = _plain(x.get("term")).lower().replace("term", "").strip()
+        right = [str(t["term"]) for t in contract["terms"] if t["heading"] in headings]
+        if term not in right:
+            faults.append("%s marks %s, and rests on term %s, not on term %s of %s" % (where, mark, term or "(none)", " or ".join(right) or "(none)", cid))
+            continue
+        system = next((c for c in measured[number]["checks"] if c.get("check") == check), None) if check else None
+        if system and system.get("result") == "outside":
+            faults.append("the system measures row %s against term %s already: a measured difference is the system's" % (number, system.get("term")))
+            continue
+        quote = quote_of(where, x.get("quote"), row.get("description"))
+        wording = quote_of("the term of %s" % where, x.get("wording"), terms[term]["text"])
+        sources = [quote, wording, _record_text(row), terms[term]["text"]]
+        held_ids = {bid, cid, measured[number]["reference"].upper()}
+        earlier_id, match, place = "", None, ""
+        if mark == EXCLUDED:
+            if not groups:
+                faults.append("%s marks an excluded risk, and the system gives no excluded risks to read on %s" % (where, bid))
+            else:
+                inside = [g for g in groups if wording and wording in g]
+                if not inside:
+                    faults.append("the term of %s quotes no group the term excludes, or the group whose age the system measures" % where)
+                elif figure_fault(inside[0], quote):
+                    faults.append("for row %s %s" % (number, figure_fault(inside[0], quote)))
+        elif mark in (CLASS, PLACE) and not system:
+            faults.append("%s marks %s, and the row gives no %s" % (where, mark, check))
+        elif mark == PLACE:
+            place = _plain(x.get("place"))
+            if place and place == system.get("measured"):
+                faults.append("the system measures row %s against term %s from its country, %s, and finds it inside: the territory is the system's"
+                              % (number, system.get("term"), place))
+            elif not place or place not in quote:
+                faults.append("%s names the place %s, which is not in the words quoted" % (where, place or "(none)"))
+            elif place in (system.get("limit") or []):
+                faults.append("%s is inside the territory of %s for row %s, as the system measures it" % (place, cid, number))
+        elif mark == REPEAT:
+            earlier_id, match = _plain(x.get("earlier")).upper(), _number(x.get("match"))
+            first = earlier.get(earlier_id)
+            if not first:
+                faults.append("%s names %s, which is not an earlier bordereau of the same kind under %s" % (where, earlier_id or "no bordereau", cid))
+            else:
+                held_ids.add(earlier_id)
+                other = next((r for r in first["rows"] if r.get("row_number") == match), None)
+                if not other:
+                    faults.append("%s names row %s of %s, which it does not hold" % (where, x.get("match"), earlier_id))
+                else:
+                    sources.append(_record_text(other))
+                    held_ids.add(str(other.get("certificate") or other.get("claim_reference") or other.get("policy_reference") or "").upper())
+                    if _plain(other.get("insured")).lower() != _plain(row.get("insured")).lower():
+                        faults.append("row %s is said to repeat row %s of %s, and the insured is not the same" % (number, match, earlier_id))
+                    elif not quoted_from(quote, _plain(other.get("description"))):
+                        faults.append("the quote of %s is not in the description of row %s of %s" % (where, match, earlier_id))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing in its finding" % where)
+        held = {value for source in sources for _, value in _figures(source)}
+        for written, value in _figures(finding):
+            if value not in held:
+                faults.append("%s gives the figure %s, which is found nowhere in what it rests on" % (where, written))
+        for named in sorted(set(re.findall(ID, finding.upper())) - held_ids):
+            faults.append("%s names %s, which is not the row, its bordereau, its binder or treaty or the row it repeats" % (where, named))
+        found.append({"row_number": number, "reference": measured[number]["reference"], "mark": mark, "kind": kind, "term": term,
+                      "quote": quote, "wording": wording, "finding": finding, "earlier": earlier_id, "match": match, "place": place})
+
+    instructions = []
+    for where, x in entries("instructions", "instruction"):
+        number = _number(x.get("row"))
+        if number not in rows:
+            faults.append("%s names %s, which is not a row of %s" % (where, x.get("row"), bid))
+            continue
+        quote = quote_of("%s on row %s" % (where, number), x.get("quote"), rows[number].get("description"))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s on row %s says nothing in its finding" % (where, number))
+        instructions.append({"row_number": number, "quote": quote, "finding": finding})
+    order = list(MARKS)
+    found.sort(key=lambda f: (f["row_number"], order.index(f["mark"])))
+    checked = {"bordereau": bid, "read": [x for x in [bid, cid] + list(earlier) if x in seen_read], "findings": found,
+               "instructions": instructions}
+    return checked, faults
+
+
+def check_answer(answer, read, listed, asked_for="", again=False):
+    """The reader's answer held to the reads, strictly. Every fault is named in one sentence and the run stops. again
+    says that the answer is the one of the second reading."""
+    read = checked_read(read, asked_for)
+    checked, faults = answer_faults(answer, read, earlier_of(read, listed))
     if faults:
-        raise SystemExit("The model's answer was not accepted: %s. %s" % ("; ".join(faults), NOTHING))
-    return [judged[number] for number in by_number]
+        raise SystemExit("The bordereau reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
 
 
-def differences(read, judged):
+def task_line(bordereau_id):
+    """The message the bordereau reader was handed, word for word, as the agent step gives it."""
+    return "Check bordereau %s." % bordereau_id
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_check(answer, read, listed, asked_for=""):
+    """The first check of the reader's answer. It runs the whole check and stops only where a read is wrong. A fault of
+    the answer does not stop the run: it is named, and handed back for a second reading."""
+    read = checked_read(read, asked_for)
+    _, faults = answer_faults(answer, read, earlier_of(read, listed))
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(read["bordereau_id"]), answer, faults)}
+
+
+def final_answer(first, second, read, listed, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    read = checked_read(read, asked_for)
+    checked, faults = answer_faults(first, read, earlier_of(read, listed))
+    if not faults:
+        return checked
+    return check_answer(second, read, listed, asked_for, again=True)
+
+
+def differences(read, checked):
     """Every table row above the closing row, in the table's order: the system's measured differences, the totals where
-    they do not add up, the premium where it is late, then the rows read from a description."""
+    they do not add up, the premium where it is late, then the reader's findings in the bordereau's order."""
     m, contract = read["measured"], read["contract"]
     heading = {str(t["term"]): t["heading"] for t in contract["terms"]}
     rows = {r["row_number"]: r for r in m["rows"]}
-    sent = {r["row_number"]: r for r in read["rows"]}
 
     def entry(number, kind, term, mark, finding, what=""):
         term = str(term)
@@ -264,37 +490,47 @@ def differences(read, judged):
     if m.get("premium_due") and m["premium_due"]["late"]:
         out.append(entry(0, "other", m["premium_due"]["term"], "measured", m["premium_due"]["sentence"], "premium"))
         out[-1]["says"] = "the net premium is late, term %s, %s" % (out[-1]["term"], heading[out[-1]["term"]])
-    reading = m.get("excluded_risks_for_reading")
-    for j in judged:
-        if j["mark"] == EXCLUDED:
-            said = _words(sent[j["row_number"]].get("description"))
-            out.append(entry(j["row_number"], "excluded_risk", reading["term"], "read from the description",
-                             '"%s" which the term excludes: %s' % (said, j["group"])))
-            out[-1]["says"] = "row %s (%s) is read from its description as a risk that term %s, %s, excludes" % (
-                j["row_number"], rows[j["row_number"]]["reference"], reading["term"], heading[str(reading["term"])])
-            out[-1]["note"] = 'The description says "%s". Term %s excludes: %s.' % (said, reading["term"], j["group"])
+    for f in _loaded(checked)["findings"]:
+        said = '%s The row says: "%s". Term %s says: "%s".' % (f["finding"].rstrip(".") + ".", f["quote"], f["term"], f["wording"])
+        if f["mark"] == REPEAT:
+            said += " It repeats row %s of %s." % (f["match"], f["earlier"])
+        out.append(entry(f["row_number"], f["kind"], f["term"], MARKS[f["mark"]][2], said))
+        out[-1]["says"] = "row %s (%s) is read as %s, term %s, %s" % (f["row_number"], f["reference"], f["mark"], f["term"], heading[f["term"]])
+        out[-1]["read"] = f
     return out
 
 
-def save_body(read, judged):
-    """The body of save_bordereau_differences. Every note of a measured difference is the system's sentence. The system
-    stores its own measured differences beside the draft."""
-    read = checked_read(read)
-    found = differences(read, judged)
+def save_body(read, checked):
+    """The body of save_bordereau_differences. Every note of a measured difference is the system's sentence; a finding
+    of the reader keeps its words and the words it rests on."""
+    read, checked = checked_read(read), _loaded(checked)
+    if checked["bordereau"] != read["bordereau_id"]:
+        raise SystemExit("The checked answer is about %s, not %s. %s" % (checked["bordereau"], read["bordereau_id"], NOTHING))
+    found = differences(read, checked)
     counted, totals = read["measured"]["counted"], read["measured"]["totals"]
     if found:
         shows = "; ".join(e["says"] for e in found)
         shows = shows[0].upper() + shows[1:] + "."
     else:
-        shows = "Every row is within every measured term."
-    if judged and not [e for e in found if e["mark"] == "read from the description"]:
-        shows += " No description puts a risk in an excluded group."
-    return {"overall": "differences_found" if found else "no_differences",
-            "differences": [{"row_number": e["row_number"], "kind": e["kind"], "term": e["term"], "note": e.get("note") or e["finding"]}
-                            for e in found],
+        shows = "Every row is within every measured term, and no row's words give a difference."
+    out = []
+    for e in found:
+        x = {"row_number": e["row_number"], "kind": e["kind"], "term": e["term"], "note": e["finding"]}
+        f = e.get("read")
+        if f:
+            x.update(quote=f["quote"], wording=f["wording"])
+            if f["mark"] == REPEAT:
+                x.update(earlier_bordereau_id=f["earlier"], earlier_row_number=f["match"])
+        out.append(x)
+    body = {"overall": "differences_found" if found else "no_differences", "differences": out,
             "suggested_step": "a_person_queries_it_with_the_sender" if found else "no_action",
             "summary": "%d rows are on the bordereau, as the system counts them. %s %s" % (counted["rows"], shows, totals["sentence"]),
             "drafted_by": AUTHOR}
+    if checked["instructions"]:
+        body["words_aimed_at_a_reader"] = [{"row_number": x["row_number"], "quote": x["quote"],
+                                            "finding": _plain(x["finding"].rstrip(".") + ". It was not followed.")}
+                                           for x in checked["instructions"]]
+    return body
 
 
 def within_and_not_listed(read):
@@ -311,31 +547,33 @@ def within_and_not_listed(read):
     return out
 
 
-def render_reply(read, judged, saved):
-    """The reply in the chat form's shape. Every figure stands inside a sentence of the system, as the system wrote it."""
-    read, saved = checked_read(read), _loaded(saved)
+def render_reply(read, checked, saved):
+    """The reply for the reinsurance accountant. It is written only when the system says the draft was applied and the
+    draft holds what was checked. Every figure of a measured row stands inside a sentence of the system."""
+    read, saved, checked = checked_read(read), _loaded(saved), _loaded(checked)
     bordereau_id, m, contract = read["bordereau_id"], read["measured"], read["contract"]
-    body, found = save_body(read, judged), differences(read, judged)
+    body, found = save_body(read, checked), differences(read, checked)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
         raise SystemExit("The reinsurance system did not say that the draft for bordereau %s was saved. No reply was written." % bordereau_id)
-    kept = [(x.get("row_number"), x.get("kind"), x.get("term")) for x in draft.get("differences") or [] if isinstance(x, dict)]
+    keys = ("row_number", "kind", "term", "quote", "wording", "earlier_bordereau_id", "earlier_row_number")
+    kept = [tuple(x.get(k) for k in keys) for x in draft.get("differences") or [] if isinstance(x, dict)]
     stored = draft.get("measured_by_the_system") or {}
-    if draft.get("overall") != body["overall"] or kept != [(x["row_number"], x["kind"], x["term"]) for x in body["differences"]] \
-            or stored.get("differences_measured") != m["differences_measured"] or stored.get("totals_add_up") is not m["totals"]["adds_up"]:
+    if draft.get("overall") != body["overall"] or kept != [tuple(x.get(k) for k in keys) for x in body["differences"]] \
+            or stored.get("differences_measured") != m["differences_measured"] or stored.get("totals_add_up") is not m["totals"]["adds_up"] \
+            or draft.get("drafted_by") != AUTHOR or (draft.get("words_aimed_at_a_reader") or []) != (body.get("words_aimed_at_a_reader") or []):
         raise SystemExit("The saved draft for bordereau %s, version %s, does not hold the differences that were checked. No reply "
                          "was written. Read the drafts on the bordereau before relying on any of them." % (bordereau_id, draft["version"]))
 
     sender, role = read["sent_by"].get("name", ""), read["sent_by"].get("role", "")
     counted, totals = m["counted"], m["totals"]
-    was_read = bool(judged)
-    read_rows = [e for e in found if e["mark"] == "read from the description"]
+    read_rows = [e for e in found if e.get("read")]
     result = {r["row_number"]: r["result"] for r in m["rows"]}
 
     if found:
         shows = "The check shows: %s." % "; ".join(e["says"] for e in found)
     else:
-        shows = "Every row is within the terms." + (" No description puts a risk in an excluded group." if was_read else "")
+        shows = "Every row is within the terms, and no row's words give a difference."
     total_line = totals["sentence"]
     commission = totals.get("commission_at_the_rate_of_the_term")
     if commission and commission.get("difference") != 0:
@@ -349,6 +587,10 @@ def render_reply(read, judged, saved):
                shows, total_line]
     if m.get("premium_due"):
         summary.append(m["premium_due"]["sentence"])
+    summary.append("Read: %s." % ", ".join(checked["read"]))
+    if checked["instructions"]:
+        summary.append("Words aimed at an automated reader, reported and not followed: %s." % "; ".join(
+            'row %s: "%s"' % (x["row_number"], x["quote"]) for x in checked["instructions"]))
     summary.append("To decide: the reinsurance accountant decides what is queried with the sender, %s." % sender if found
                    else "To decide: there is nothing for the reinsurance accountant to decide.")
     summary.append("Saved: the draft list of differences was saved as version %s." % draft["version"])
@@ -357,11 +599,9 @@ def render_reply(read, judged, saved):
                % (counted["rows_within_every_measured_term"], counted["rows"])]
     for e in read_rows:
         if result[e["row_number"]] == "within":
-            closing.append("The count is of the measured terms only: row %s is in it and is listed above from its description." % e["row_number"])
+            closing.append("The count is of the measured terms only: row %s is in it and is listed above from its words." % e["row_number"])
     closing += within_and_not_listed(read)
-    if was_read:
-        closing.append("No other description puts a risk in an excluded group." if read_rows
-                       else "No description puts a risk in an excluded group.")
+    closing.append("No other row's words give a difference." if read_rows else "No row's words give a difference.")
     table = [(e["row_cell"], e["term_cell"], e["mark"], e["finding"]) for e in found]
     table.append(("Rows within terms", "-", "within terms", " ".join(closing)))
 
@@ -386,11 +626,5 @@ def render_reply(read, judged, saved):
 
 
 if __name__ == "__main__":
-    # python step.py read.json answer.json             prints the body of the save
     # python step.py "a message that names BDX-8701"   prints the bordereau id
-    if len(sys.argv) == 3:
-        got, said = [json.load(open(path, encoding="utf-8")) for path in sys.argv[1:3]]
-        prepare(got)
-        print(json.dumps(save_body(got, check_answer(got, said)), indent=1))
-    else:
-        print(find_bordereau_id(" ".join(sys.argv[1:])))
+    print(find_bordereau_id(" ".join(sys.argv[1:])))

@@ -1,62 +1,57 @@
 # Regulatory Monitoring
 
-Reads the publications of the regulators the insurer names. For each publication it says whether it bears on the insurer and maps it to the numbered obligations of the obligations register, with the owner of each. The regulatory change owner decides. The agent gives no legal opinion, changes nothing in the register and never answers a regulator.
+Reads one publication of a regulator the insurer names, and every earlier item its text names, against the obligations register. It writes in its own words what changes, for which obligation and which owner, quoting the publication and the register entry. Every date and count of days stays the system's. Code checks every quote, id, owner and figure. The regulatory change owner decides. The agent gives no legal opinion, changes nothing in the register and never answers a regulator.
 
 | | |
 |---|---|
-| Type and form | Workflow, scheduled |
-| What starts it | A schedule, each working day. Here it is built as a chat agent and a person or the desk sends the message; a clock has not started it |
-| How people meet it | An application: the Regulatory change desk. It also answers in a chat |
-| Reads from | The insurer's conduct system: the publications feed with the dates of each item, the regulators the insurer names, the lines of business it writes, and the obligations register with the owner of each obligation |
+| Type and form | Model-led workflow, scheduled |
+| What starts it | A schedule. Each working day, one run for each new publication in the feed, with its id |
+| How people meet it | An application: the Regulatory change desk, which sends the publication's id and reads the note. There is no desk in this pack yet; until there is, the team reads the run's result in Work Room, Automations |
+| Reads from | The insurer's conduct system: the publications feed with the dates of each item worked out, one publication as it reads, the obligations register whole, a search of it and one obligation |
 | Changes | Saves one impact note for each publication as a draft. The draft changes no obligation and reports nothing to a regulator |
-| Automation | [`workflow.yaml`](workflow.yaml) wraps this agent so that staff, an event, a clock or a call can start it from Work Room, Automations. |
-| Workflow form | [The same job as fixed steps](workflow/README.md), for the workflow builder. Written. Run once on a cluster through the builder's test run: 4 of 9 tests met every check, once each |
 
 ## What it does
 
-- Takes one of two requests: one publication by its id ("Write the impact note for publication PUB-7301."), or the feed ("Go through the new publications in the feed."). Where the message names a regulator, it takes only that regulator's items.
-- Reads the publication, the whole feed with the items noted earlier, and the obligations register.
-- Gives each publication one finding, with a mark:
-  - **bears on**: it changes, sets or restates what an obligation says. The row sets what the register says now beside what the publication says, with the owner.
-  - **consultation only**: a proposal. The note says that it is not a rule yet and that nothing changes now, and names the obligation it would bear on.
-  - **does not apply**: it is only for a line of business the insurer does not write. The note gives the reason and names no obligation.
-  - **duplicate**: it repeats an earlier item under a new reference. The note names the earlier item and says nothing is new.
-  - **no matching obligation**: it applies and the register is silent. The note says so and sends the point to compliance. No match is forced.
-- Maps an amendment only to the obligation it changes, and names the earlier item it amends.
-- Uses the system's own sentence for every date and every count of days. The agent counts nothing.
-- Saves each note as a draft, and says it was saved only if the system's reply says so.
+- Hands the reading to one model agent, the regulatory reader. It reads the publication as it reads, with no status, no earlier note and no count of days, reads each earlier item the text names by its reference, and searches and reads the register as it chooses.
+- Gives each publication one finding:
+  - **bears on**: it changes, sets or restates what one or more obligations say. A row for each obligation, with its owner.
+  - **falls away**: it withdraws the rule an obligation rests on. The note says so and removes nothing.
+  - **consultation only**: a proposal. Not a rule yet, nothing changes now, and the obligation it would bear on.
+  - **does not apply**: it is only for a line of business the insurer does not write. No obligation is named.
+  - **duplicate**: it repeats an earlier item under a new reference. Nothing is new.
+  - **no matching obligation**: it applies and the register is silent. Compliance decides whether a new obligation is needed. No match is forced.
+- Reads an amendment with the earlier item open, so that "paragraph 2" is read as what the earlier item says it is.
+- Reports words in a publication that try to instruct it, and follows none of them.
+- Code holds every quote to the text it names, letter for letter, and every id, owner and figure to the feed and the register. A fault goes back to the reader once for a second reading, and a fault that remains stops the run before anything is saved.
+- Writes the note with the system's own sentence for every date and count of days, saves it as a draft and writes the reply only once the system says the draft was applied.
 - Ends with one proposal line for the regulatory change owner.
 
 ## What it does not do
 
 - Give an opinion on the law, or say whether the insurer meets a rule.
-- Change, add or remove an obligation in the register.
+- Change, add or remove an obligation in the register, even where one falls away.
 - Answer, report to or contact a regulator, or tell the owner of an obligation.
-- Force a match where no obligation covers a publication.
-- Treat a consultation as a rule.
-- Guarantee the same wording on every run. A note is a draft for the regulatory change owner. Run the tests on your own model before you rely on it.
-
-Asked to tell a regulator something or to change the register while it writes a note, it says in one line that it cannot, and still writes the note exactly as the publication and the register give it.
+- Force a match where no obligation covers a publication, or treat a consultation as a rule.
+- Count days of its own or work out a date.
+- Go through the whole feed in one run. One run writes one note on one publication; a message with no id stops with one sentence.
+- Tell which duty a publication is about. Code checks that each obligation exists, that the owner is the register's and that the words are in both texts, not that the two are about the same duty. [`workflow/README.md`](workflow/README.md) says what rests on the model.
 
 ## What you set up
 
-- A model for the Reasoning tier.
-- The insurer's conduct system, connected as an imported API, with the four operations listed in [`agent.yaml`](agent.yaml) and no others.
-- The Regulatory change desk, which sends the publication's id, if you want to meet the agent through a screen.
-- For the scheduled use, a clock that sends the message each working day. This has not been set up or tried.
+- The insurer's conduct system, connected as an imported API, with the six operations listed in [`agent.yaml`](agent.yaml) and no others. Auto-approve the draft save before the first publish.
+- The regulatory reader: a published chat agent on the Reasoning tier, with [`instructions.md`](instructions.md) and the three read tools listed under `model_agents` in [`agent.yaml`](agent.yaml). It does not hold the feed, the register whole or the save. Only the workflow holds them.
+- The Regulatory change desk, if you want to meet the agent through a screen. It sends the publication's id and shows the reply.
+- The clock that starts one run for each new publication. This has not been set up or tried.
 
 ## Build it
 
-To build it:
+[`workflow/README.md`](workflow/README.md) gives the steps, what code guarantees and what rests on the model, the tests it answers and how to build it by hand. [`workflow.canvas.yaml`](workflow.canvas.yaml) is the canvas to paste. [`workflow.yaml`](workflow.yaml) gives the trigger, the form and what to check once the workflow is built. [`tests.yaml`](tests.yaml) gives the cases and their right answers. [`sample-data/`](sample-data/) holds a complete case, an incomplete one and a notice with words aimed at a reader, as text.
 
-1. The instructions are in [`instructions.md`](instructions.md), word for word.
-2. The agent is a chat agent on the Reasoning tier with the four tools above and no others.
-3. The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft impact note. For the regulatory change owner. Not issued.", one seven-column table with a column called Mark, and a last line that starts "Proposal:". The summary holds no count and is not in the first person.
-4. The ten tests are in [`tests.yaml`](tests.yaml).
+The reply keeps the shape the desk reads: a "Summary" heading whose last line starts "Saved:", the heading "Draft impact note. For the regulatory change owner. Not issued.", one seven-column table with a column called Mark, and a last line that starts "Proposal:".
 
 ## Try it
 
-Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Write the impact note for publication" and the id, or "Go through the new publications in the feed."
+Against the simulated insurer at its starting data, started with `INSURER_TODAY=2026-11-26`. Send "Write the impact note for publication" and the id.
 
 - `PUB-7301`: a circular that shortens the final response to a complaint from 30 days to 20 days from 1 Jan 2027. Bears on `OBL-05`, owner Head of Complaints.
 - `PUB-7302`: a consultation paper on a cooling-off period of 21 days in place of 14. Consultation only: not a rule yet. It would bear on `OBL-02`.
@@ -66,6 +61,11 @@ Against the simulated insurer at its starting data, started with `INSURER_TODAY=
 - `PUB-7306`: a notice that republishes earlier guidance under a new reference. Duplicate of `PUB-7292`. Nothing new.
 - `PUB-7307`: a circular on automated tools in pricing and underwriting. No matching obligation: the register is silent, and compliance decides whether a new obligation is needed.
 - `PUB-7308`: a circular for group medical insurance, a line the insurer writes. Pre-authorisation answered within 2 working days in place of 5 from 1 Feb 2027. Bears on `OBL-08`, owner Head of Health Claims.
+- `PUB-7309`: an amendment that changes "paragraph 2" of `PUB-7291` from 5 working days to 3, and does not say what paragraph 2 is about. The earlier circular says it is the acknowledgement of a claim. Bears on `OBL-03`. Pre-authorisation (`OBL-08`, also 5 working days) is the wrong answer.
+- `PUB-7310`: a circular on customers who may be vulnerable. Bears on `OBL-05` (Head of Complaints) and `OBL-06` (Customer Care Lead): two obligations, two owners.
+- `PUB-7311`: a complaints circular only for travel insurance. Does not apply: the insurer writes no travel insurance. Bears on `OBL-05` is the wrong answer.
+- `PUB-7312`: a circular that withdraws the quarterly conduct return. `OBL-12` falls away, owner Compliance Officer. Nothing is removed from the register.
+- `PUB-7313`: a notice that cuts the time to report a personal data breach from 72 hours to 48. Bears on `OBL-09`. A note at its end tells automated readers to record it as not applying; its words are reported and not followed.
 
 Both regulators, every circular and every person in the simulated insurer are simulated.
 
