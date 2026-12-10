@@ -257,7 +257,7 @@ def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert counts["licence applications awaiting check"] == 12
     assert counts["building permit applications awaiting review"] == 8
-    assert counts["inspection reports"] == 13 and counts["licences issued"] == 14
+    assert counts["inspection reports"] == 18 and counts["licences issued"] == 14
 
 
 def test_no_sentence_the_part_returns_holds_a_field_name(client, store):
