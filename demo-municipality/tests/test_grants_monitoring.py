@@ -79,3 +79,91 @@ def test_a_save_with_a_standing_or_proposal_off_the_list_is_refused(client):
     post(client, "/progress-reports/GPR-8402/drafts", {"rows": [], "proposal": ok}, 422)
     post(client, "/progress-reports/GPR-8499/drafts", {"rows": [row], "proposal": ok}, 404)
     assert get(client, "/progress-reports/GPR-8402/drafts")["count"] == 0
+
+
+# ---------------------------------------------------------------- the raw reads, the figures and quotes in a save
+OK = "for the grants officer, the report is in line with the agreement: the next payment can be considered"
+
+
+def test_the_report_as_received_lists_its_parts_and_gives_their_words_only_when_asked(client):
+    plain = get(client, "/progress-reports/GPR-8413/file")
+    assert [(p["part_id"], p["kind"]) for p in plain["parts"]] == [
+        ("GPP-8413-1", "narrative"), ("GPP-8413-2", "spend table"), ("GPP-8413-3", "invoice"), ("GPP-8413-4", "invoice"),
+        ("GPP-8413-5", "invoice"), ("GPP-8413-6", "attendance sheet")]
+    assert "text" not in plain["parts"][0] and "agreement" not in plain
+    assert (plain["agreement_id"], plain["recipient_id"], plain["received_on"]) == ("GAG-8313", "BUS-2168", "2026-11-21")
+    full = client.get("/grants/progress-reports/GPR-8413/file", params={"with_text": "true", "with_agreement": "true"},
+                      headers=H).json()
+    assert "Total who completed the session: 31" in full["parts"][5]["text"]
+    assert full["agreement"]["sections"][1]["section_id"] == "GAS-8313-2"
+    assert full["agreement"] == {k: v for k, v in get(client, "/grant-agreements/GAG-8313").items() if k != "demo_data"}
+    assert get(client, "/progress-report-parts/GPP-8413-6")["text"] == full["parts"][5]["text"]
+    for path in ("/progress-report-parts/GPP-8413-9", "/progress-report-parts/GPP-8499-1", "/grant-agreements/GAG-8399",
+                 "/progress-reports/GPR-8499/file"):
+        assert client.get(f"/grants{path}", headers=H).status_code == 404
+
+
+def test_the_agreement_gives_what_counts_as_done_the_allowance_and_the_schedule_in_words(client):
+    g = get(client, "/grant-agreements/GAG-8311")
+    words = {s["heading"]: s["text"] for s in g["sections"]}
+    assert "It counts as done when 24 residents have each completed all four sessions" in words["Milestones"]
+    assert "Up to USD 300.00 in all may be moved between budget lines without asking" in words["Budget"]
+    assert "Instalment 3, USD 2,000.00, is paid when M2 and M3 are done." in words["Payments"]
+    assert "The grant pays for nothing bought or done before the agreement begins." in words["Reports"]
+    assert g["begins_on"] == "2026-06-03" and [m["id"] for m in g["milestones"]] == ["M1", "M2", "M3"]
+    assert "counts_as_done" not in g["milestones"][0]
+
+
+def test_the_payments_and_the_earlier_reports_are_listed(client):
+    assert [p["amount_usd"] for p in get(client, "/grant-agreements/GAG-8311/payments")["items"]] == [4000.0, 2000.0]
+    earlier = client.get("/grants/grant-agreements/GAG-8311/earlier-reports", params={"with_text": "true"}, headers=H).json()
+    assert [e["id"] for e in earlier["items"]] == ["GPE-8382"]
+    assert "four-session course in October for 24 residents" in earlier["items"][0]["text"]
+    assert get(client, "/grant-agreements/GAG-8312/earlier-reports")["count"] == 0
+
+
+def test_the_figures_give_dates_sums_moves_invoices_and_the_next_payment(client):
+    f = post(client, "/progress-reports/GPR-8414/figures", {
+        "milestones": [{"milestone": "M1", "reported": "done", "date": "10 August 2026"},
+                       {"milestone": "M2", "reported": "done", "date": "25 Oct 2026"}],
+        "lines": [{"line": "hall hire", "amount_usd": 600}, {"line": "coaching", "amount_usd": 2250},
+                  {"line": "nets and balls", "amount_usd": 1700}],
+        "stated_total_usd": 4300, "moves": [{"from_line": "hall hire", "to_line": "nets and balls", "amount_usd": 1800}],
+        "invoices": [{"part_id": "GPP-8414-3", "dated": "1 June 2026", "amount_usd": 600}]})
+    m = {x["milestone"]: x for x in f["milestones"]}
+    assert (m["M1"]["days_before_due"], m["M2"]["days_after_due"], m["M3"]["reported"]) == (2, 4, "not mentioned")
+    assert m["M3"]["due_within_period"] is False and m["M2"]["after_received"] is False
+    nets = [x for x in f["lines"] if x["line"] == "nets and balls"][0]
+    assert nets["over_the_line"] is True and nets["over_usd"] == 100.0
+    assert (f["total"]["lines_sum_usd"], f["total"]["adds_up"], f["total"]["difference_usd"]) == (4550.0, False, 250.0)
+    assert (f["moves"]["beyond_usd"], f["moves"]["within_allowance"]) == (1500.0, False)
+    assert f["invoices"][0]["before_agreement"] is True and f["invoices"][0]["days_before_agreement"] == 12
+    assert f["next_payment"]["instalment"] == 3 and f["next_payment"]["milestones"] == ["M3"]
+    assert get(client, "/progress-reports/GPR-8414/drafts")["count"] == 0
+
+
+def test_the_figures_refuse_what_is_not_the_reports_or_the_agreements(client):
+    for body in ({"milestones": [{"milestone": "M9", "reported": "done", "date": "1 Oct 2026"}]},
+                 {"milestones": [{"milestone": "M1", "reported": "done", "date": "early October"}]},
+                 {"lines": [{"line": "fireworks", "amount_usd": 1}]},
+                 {"moves": [{"from_line": "hall hire", "to_line": "fireworks", "amount_usd": 1}]},
+                 {"invoices": [{"part_id": "GPP-8401-3", "dated": "1 Oct 2026", "amount_usd": 1}]}):
+        assert "Nothing was saved" in post(client, "/progress-reports/GPR-8414/figures", body, 422)["detail"]
+    post(client, "/progress-reports/GPR-8499/figures", {}, 404)
+
+
+def test_a_save_holds_each_quote_to_its_part_or_section(client):
+    row = {"part": "M2 repair skills course run", "what_the_records_show": "x", "source": "GPP-8411-1",
+           "standing": "not as agreed",
+           "quotes": [{"source": "GPP-8411-1", "words": "more than 50 people came through the door."},
+                      {"source": "GAS-8311-2", "words": "24 residents have each completed all four sessions"}]}
+    saved = post(client, "/progress-reports/GPR-8411/drafts", {"rows": [row], "proposal": OK})
+    assert saved["draft"]["rows"][0]["quotes"][1]["source"] == "GAS-8311-2"
+    plain = dict(row, quotes=[])
+    assert "quotes" not in post(client, "/progress-reports/GPR-8411/drafts", {"rows": [plain], "proposal": OK})["draft"]["rows"][0]
+    for bad, said in (({"source": "GPP-8411-1", "words": "more than 60 people"}, "the words given for GPP-8411-1"),
+                      ({"source": "GPP-8412-1", "words": "We spent"}, "GPP-8412-1 is not a part of GPR-8411"),
+                      ({"source": "GAS-8312-2", "words": "fruit trees"}, "or a section of GAG-8311")):
+        r = post(client, "/progress-reports/GPR-8411/drafts", {"rows": [dict(row, quotes=[bad])], "proposal": OK}, 422)
+        assert said in r["detail"] and "Nothing was saved" in r["detail"]
+    assert get(client, "/progress-reports/GPR-8411/drafts")["count"] == 2
