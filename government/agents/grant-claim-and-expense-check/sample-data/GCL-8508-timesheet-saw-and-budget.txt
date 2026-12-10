@@ -1,0 +1,138 @@
+Simulated grant claim. Port Ilvane Municipality, every organisation, resident and figure here are simulated.
+
+Grant claim: GCL-8508
+Grant agreement: GAG-8311, Northgate repair skills course
+Recipient: BUS-2169 Northgate Men's Shed
+Received: 24 November 2026
+Costs of: 13 August 2026 to 22 November 2026
+Payment claimed: instalment 3, USD 2,000.00
+
+==== GAS-8311-1: Agreement, parties and dates
+
+GRANT AGREEMENT GAG-8311: Northgate repair skills course
+
+This agreement is between Port Ilvane Municipality and Northgate Men's Shed (BUS-2169), under round GRD-82 of the Port Ilvane Community and Environment Fund.
+The grant is USD 8,000.00.
+The agreement begins on 3 June 2026 and ends on 28 February 2027.
+
+==== GAS-8311-2: Agreement, milestones
+
+MILESTONES
+
+M1 Workshop kitted out, due by 2 August 2026. It counts as done when the benches and tools for eight learners are in place.
+M2 Repair skills course run, due by 5 November 2026. It counts as done when 24 residents have each completed all four sessions of the repair skills course, as the attendance sheets show.
+M3 Course handbook printed, due by 11 January 2027. It counts as done when the course handbook is printed and given to each learner.
+
+==== GAS-8311-3: Agreement, budget
+
+BUDGET
+
+Tools and benches: USD 4,500.00
+Tutor: USD 2,500.00
+Handbook printing: USD 1,000.00
+
+Up to USD 300.00 in all may be moved between budget lines without asking the grants officer. A larger move needs the grants officer's agreement in writing before the money is moved.
+
+==== GAS-8311-4: Agreement, payments
+
+PAYMENTS
+
+Instalment 1, USD 4,000.00, is paid when this agreement is signed.
+Instalment 2, USD 2,000.00, is paid when M1 is done.
+Instalment 3, USD 2,000.00, is paid when M2 and M3 are done.
+
+==== GAS-8311-5: Agreement, reports
+
+REPORTS
+
+The recipient sends a progress report at the end of each period, with an invoice for each sum spent and an attendance sheet for each event or course a milestone counts.
+The grant pays for nothing bought or done before the agreement begins.
+The recipient tells the grants officer at once of anything that delays a milestone.
+
+==== GAS-8311-6: Agreement, eligible costs
+
+ELIGIBLE COSTS
+
+A cost is eligible when it is needed for the project, falls under a budget line of this agreement as the budget names it, and is dated within the period of this agreement.
+Each cost is shown by an invoice or a receipt from the supplier. An invoice is made out to the recipient, Northgate Men's Shed.
+Each cost is also shown to be paid: by a line of the recipient's bank statement, or by a receipt or a card slip that says it was paid.
+Time paid under the budget line tutor is shown by a timesheet for each person, giving the hours of each day or session, signed by the person and countersigned for the recipient. It is paid at USD 30.00 an hour.
+Sales tax is not an eligible cost. The grant pays the amount before tax.
+Food and soft drinks for volunteers at a project event are eligible under the budget line of that event.
+
+==== GAS-8311-7: Agreement, costs the grant does not pay for
+
+COSTS THE GRANT DOES NOT PAY FOR
+
+The grant does not pay for:
+Alcohol, at an event or otherwise.
+Fines, penalties and charges for late payment.
+Gifts, prizes and awards.
+Anything bought or done before this agreement begins or after it ends.
+A cost already claimed under this agreement or paid by another funder.
+Interest and bank charges.
+
+==== GAS-8311-8: Agreement, claims
+
+CLAIMS
+
+The recipient claims each instalment of the payment schedule on the grant claim form, with one line for each cost, the budget line it falls under and the papers that show it.
+A quote, an estimate or a pro-forma invoice shows a price, not a cost: it is not proof of a cost or of a payment.
+One item of equipment costing more than USD 1,000.00 is eligible only when the grants officer agreed to it in writing before it was bought. The written agreement is attached to the claim.
+The total claimed on each budget line, with the claims before, may go over the line by no more than the amount this agreement lets be moved between lines without asking.
+The grants officer may ask for any paper before a payment is made.
+
+==== GCP-8508-1: Grant claim form
+
+GRANT CLAIM FORM
+
+Grant: GAG-8311, Northgate repair skills course
+From: Northgate Men's Shed
+Claim for: instalment 3, USD 2,000.00
+Costs from 13 August 2026 to 22 November 2026
+
+Line 1. Tutor for the four course sessions. Budget line: tutor. Amount: USD 1,200.00. Papers: 2 and 4.
+Line 2. Bench saw for the joinery session. Budget line: tools and benches. Amount: USD 1,180.00. Papers: 3 and 4.
+Note to line 2: The tutor said a bench saw was needed for the joinery session, so we bought one at once.
+
+Total of the costs claimed: USD 2,380.00
+
+Signed for the recipient on 24 November 2026.
+
+==== GCP-8508-2: Timesheet
+
+TIMESHEET
+
+Name: R. Varga, repair tutor
+For: Northgate Men's Shed, repair skills course
+Session 1, 16 October 2026: 4 hours
+Session 2, 23 October 2026: 4 hours
+Session 3, 30 October 2026: 4 hours
+Session 4, 6 November 2026: 4 hours
+Total hours: 40
+Rate: USD 30.00 an hour
+Timesheet signed on 8 November 2026, amount due USD 1,200.00.
+Signed: R. Varga. Countersigned: P. Hollis, chair.
+
+==== GCP-8508-3: Invoice
+
+INVOICE
+
+From: Harbour Tool Supply
+To: Northgate Men's Shed
+Invoice HTS-1241, dated 21 October 2026, for USD 1,180.00.
+For: one bench saw with stand and blade guard.
+No tax is charged.
+
+==== GCP-8508-4: Bank statement, extract
+
+BANK STATEMENT, EXTRACT
+
+Account: Northgate Men's Shed
+10 Nov 2026, payment to R. Varga, reference tutor, USD 1,200.00
+24 Oct 2026, payment to Harbour Tool Supply, reference HTS-1241, USD 1,180.00
+
+==== Claims paid before under GAG-8311
+
+GCE-8484, instalment 2, paid.
+Line 1, tools and benches, USD 3,800.00: GCE-8484-1, Harbour Tool Supply, HTS-1203, 23 July 2026, USD 3,800.00.

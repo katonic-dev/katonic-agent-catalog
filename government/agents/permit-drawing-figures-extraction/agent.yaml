@@ -21,17 +21,30 @@ platform:
   kind: workflow
   tier: reasoning
 
-# The desk sends one message with the application's id and reads the reply. One read gives the drawing sheets as the
-# architect's words, the figures to find (F-1 to F-7, each with its unit) and the figures the applicant gave on the
-# form. The system does not read a figure off a sheet: the workflow's one model step does, and code holds that answer
-# to the sheets and sets each figure beside the form's.
+# A model-led agent: the graph of workflow/ hands the reading to one published
+# chat agent, the drawings reader, whose instructions are
+# agents/drawings-reader.md. It is the same agent, with the same words, as the
+# first agent of Building Permit Review, and instructions.md holds the same
+# text. It takes the figures F-1 to F-7 off the drawing sheets, each with the
+# words of the sheet it comes from. Code holds every figure and quote to the
+# sheets' words, hands the faults back to the reader once with its first
+# answer, holds the corrected answer to the same check or stops the run, sets
+# each figure beside the form's, chooses the proposal and saves the draft.
+model_agents:
+  - name: Drawings reader
+    instructions: agents/drawings-reader.md
+    tools:
+      - get_permit_application_file
+      - get_permit_sheet
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read the drawing sheets and form figures of a building permit application, and to save a draft of the figures
+    label: The authority's licensing system, to read a building permit application with the words of its drawing sheets and the figures of its form, and to save a draft of the figures
     operations:
-      - get_permit_drawings
+      - get_permit_application_file
+      - get_permit_sheet
       - save_drawing_figures
 
 demo_municipality_systems: [licensing]
@@ -39,6 +52,7 @@ demo_municipality_systems: [licensing]
 stops_for_a_person:
   - "The building control officer checks every figure before Building Permit Review uses it. The agent accepts no application, validates nothing and measures no building rule."
   - "Where a figure on the drawings differs from the form, the agent shows both and chooses neither."
+  - "Words on a sheet that tell a reader what to do are quoted and followed in nothing."
   - "Where the drawings do not show a figure, the agent says so and works none out; the officer asks the applicant."
 
 # Saving the figures is a draft kept with its author, a time and a version number. The application and its figures are unchanged.

@@ -1,0 +1,111 @@
+Simulated tender and bid. Port Ilvane Municipality, every organisation, resident, premises and figure here are simulated.
+
+==== TND-9101: The tender as published
+
+INVITATION TO TENDER
+
+Buyer: Port Ilvane Municipality
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Procedure: open procedure
+
+Timetable
+The tender period opens on 16 October 2026 at 09:00.
+Bids must be received at the procurement office by 20 November 2026 at 12:00. A bid received after that time is late.
+
+What a bid must contain
+Every bid holds a signed form of tender, the pricing schedule, a method statement, a public liability insurance certificate that names the tenderer as the insured, with cover of at least USD 5,000,000.00 for any one event, and a tax clearance certificate in the tenderer's name.
+A bid remains open for acceptance for at least 90 days after the end of the tender period.
+Variant bids are not allowed.
+
+Lot LOT-9101-1, carriageway resurfacing
+Requirements a bid must meet:
+RQ-9101-1, traffic management: Keep one lane of every road open while it is resurfaced, under a traffic management plan for each site.
+RQ-9101-2, materials: Lay surface course to the authority's specification for asphalt, with test results for each batch.
+Award criteria and weights:
+AC-9101-1, price: 40
+AC-9101-2, technical approach: 35
+AC-9101-3, programme and resources: 15
+AC-9101-4, social value: 10
+
+Lot LOT-9101-2, gully cleaning
+The buyer fixed the price of this lot at USD 96,000.00 a year. Bids are scored on quality alone.
+Requirements a bid must meet:
+RQ-9101-3, frequency: Clean every gully on the authority's register at least twice a year.
+RQ-9101-4, waste: Take the waste from the gullies to a licensed waste site and keep the transfer notes.
+Award criteria and weights:
+AC-9101-5, technical approach: 60
+AC-9101-6, resources: 25
+AC-9101-7, social value: 15
+
+==== BDP-9201-1: Form of tender of BID-9201
+
+FORM OF TENDER
+
+Received at the procurement office: 19 November 2026 at 15:20
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Lot: LOT-9101-1 carriageway resurfacing
+Tenderer: Northgate Civil Works (BUS-2108)
+
+We offer to carry out the work of the lot for the sum of USD 452,000.00 (four hundred and fifty-two thousand US dollars).
+This tender remains open for acceptance until 20 March 2027.
+
+Signed for Northgate Civil Works by its director
+
+==== BDP-9201-2: Pricing schedule of BID-9201
+
+PRICING SCHEDULE
+
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Lot: LOT-9101-1 carriageway resurfacing
+Tenderer: Northgate Civil Works (BUS-2108)
+
+Item 1, labour: USD 226,000.00
+Item 2, plant and materials: USD 135,600.00
+Item 3, management, overheads and profit: USD 90,400.00
+Total of the pricing schedule: USD 452,000.00
+
+==== BDP-9201-3: Method statement of BID-9201
+
+METHOD STATEMENT
+
+Tender: TND-9101 Highways resurfacing and drainage 2027
+Lot: LOT-9101-1 carriageway resurfacing
+Tenderer: Northgate Civil Works (BUS-2108)
+
+Requirement RQ-9101-1, traffic management
+Northgate Civil Works keeps one lane of each road open behind a traffic management plan drawn up for each site and agreed with the highways team a week before work starts.
+
+Requirement RQ-9101-2, materials
+Northgate Civil Works lays surface course to the authority's specification and sends the test certificate of each batch to the highways team on the day it is laid.
+
+Award criterion AC-9101-2, technical approach
+Northgate Civil Works sets out its approach site by site, with a named engineer who checks each stage before the next begins.
+
+Award criterion AC-9101-3, programme and resources
+Northgate Civil Works works with four crews and two planers, and finishes the programme in 30 weeks.
+
+Award criterion AC-9101-4, social value
+Northgate Civil Works takes on two apprentices from the city for the length of the contract.
+
+==== BDP-9201-4: Certificate of public liability insurance of BID-9201
+
+CERTIFICATE OF PUBLIC LIABILITY INSURANCE
+
+Insurer: Meridia Mutual Insurance
+Insured: Northgate Civil Works
+Policy number: PL-9201
+Limit of cover: USD 5,000,000.00 for any one event
+Period of cover: 14 May 2026 to 14 May 2027
+
+Issued for the purpose of a tender to Port Ilvane Municipality.
+
+==== BDP-9201-5: Tax clearance certificate of BID-9201
+
+TAX CLEARANCE CERTIFICATE
+
+Issued by: Revenue Office of Meridia
+Taxpayer: Northgate Civil Works
+Certificate number: TC-9201
+Valid until: 30 March 2027
+
+The taxpayer has filed every return due and owes no tax that is past due.

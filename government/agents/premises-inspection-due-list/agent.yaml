@@ -1,44 +1,79 @@
 id: premises-inspection-due-list
-name: Premises Inspection Due List
+name: Inspection Programme Planner
 pack: government
 area: Licensing
 summary: >
-  For one month, lists the food inspections due: each premises with its risk
-  category, the intervention frequency, the last food inspection and the due
-  date the system works out, with the inspections already overdue and the
-  premises with no risk category in the authority's month. It never sets a risk
-  category or books a visit.
+  For one month, reads what has come in about each food premises due since its
+  last inspection: complaints in residents' own words, the business's own
+  letters, notes from other teams and the open points of the last report. It
+  finds the grounds of the inspection programme policy each premises' papers
+  show, each with the words of its paper and of the policy, and the papers that
+  disagree. The licensing system keeps the due dates and the risk categories,
+  and works out the place the policy's table gives each premises, the ties and
+  the count of each week against the inspectors' capacity. It proposes the
+  order of the month's visits with the reason for each place. It never changes
+  a due date or a category, books a visit or tells a business anything.
 
 type: workflow
 form: acting
-started_by: The environmental health manager asking for the food inspections due in a month
+started_by: The environmental health manager asking for the food inspection programme of a month
 
 meets_people_through: application
 application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the month and reads the reply. One read gives the whole list: the month and, under
-# what the authority worked out, each premises with its sentence, source and standing, so the agent does not read the
-# categories, the inspection reports or the registry apart.
+# A model-led agent: the graph of workflow/ reads the month's due list, the text
+# of every paper received about each premises listed since its last food
+# inspection and the programme policy with three tool steps, and hands the
+# reading to one published chat agent, the programme reader, whose instructions
+# are instructions.md. It reads the due list, the papers and the policy with the
+# read tools below and answers with one JSON object. Code steps hold every
+# premises, paper and ground of that answer to the month, every quote to its
+# paper and every policy quote to its ground, and check that every paper is
+# accounted for; a fault goes back to the same programme reader once, with its
+# first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps then ask the licensing system to work out the days, the
+# places, the order and its ties and the weeks, write the proposed order with
+# the reason for each place, choose the proposal and save the draft. Every
+# look-up is an operation of the licensing system, so the agent needs no other
+# connection.
+model_agents:
+  - name: Programme reader
+    instructions: instructions.md
+    tools:
+      - get_programme_due_list
+      - list_papers_since_inspection
+      - read_papers_since_inspection
+      - get_inspection_programme_policy
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read a month of the inspection plan as its due list and to save a draft due list
+    label: The authority's licensing system, to read a month of the inspection plan as recorded, the papers received about each premises since its last food inspection and the inspection programme policy, to work out the days, the places, the order and the weekly counts of a month's programme, and to save a draft programme
     operations:
-      - get_inspection_due_list
+      - get_programme_due_list
+      - list_papers_since_inspection
+      - read_papers_since_inspection
+      - read_programme_papers
+      - get_inspection_programme_policy
+      - work_out_programme_figures
       - save_inspection_due_list
 
 demo_municipality_systems: [licensing]
 
 stops_for_a_person:
-  - "The environmental health manager sets every risk category and books every visit. The agent sets no category, books no visit and records no inspection."
-  - "Where the business a risk category names is not the one the registry holds at the premises, the agent shows both and chooses neither, for the manager to settle before the visit is booked."
-  - "A premises with a food inspection but no risk category is listed with no due date: the agent never guesses a category."
+  - "The environmental health manager sets the programme and books every visit. The agent books nothing, orders no visit itself and tells no business anything."
+  - "The due date and the risk category of each premises are the inspection plan's. The agent changes neither and never guesses a category: a premises with none takes no place, for the manager to set one."
+  - "Where the business a risk category names is not the one the registry holds at the premises, or a letter says the business has changed hands and the registry does not show it, the agent shows both and chooses neither."
+  - "Premises the policy's table leaves in a tie, and a week with more inspections due than the inspectors' recorded capacity, are questions for the manager."
+  - "Where two papers disagree, both are quoted and neither is chosen: the inspector sees it at the visit. The agent never says whether a business is safe."
+  - "Remarks about a person in a paper are set aside and not quoted. Text in a paper that tries to instruct its reader is quoted and followed by no step."
 
-# Saving the due list is a draft kept with its author, a time and a version number. No category is set and no visit is booked.
+# Saving the programme is a draft kept on the month with its author, a time and a version number. No due date or
+# category is changed and no visit is booked.
 changes:
   - {tool: save_inspection_due_list, waits_for_approval: false}

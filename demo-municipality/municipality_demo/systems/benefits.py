@@ -6,20 +6,25 @@ date, the income threshold for the household size and the difference, the saving
 the same kind to the household and the days since it, the cap for the kind and the difference, each evidence's age in days
 and the earliest date it may carry, the applicant's age, and the decision due date. Where the rules hold nothing for the
 kind, or two records disagree, it says so. Nothing here awards or refuses assistance.
+
+benefits_evidence adds the raw reads a reader assesses an application with: the application with the words of its
+evidence, the registry's record of a resident, and the operation that works out the figures without marking a rule.
 """
 
 from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_benefits import (CAPS, HOME, INCOME, KINDS, OTHER, RESIDENCE, SAVINGS_CAP, THRESHOLDS, month_year,
                              threshold_for)
+from ..seed_benefits_evidence import documents_of
 from ..seed_common import add_working_days, days_between, long_date, usd, whole_months_between
 from ..seed_registry import premises_of, resident_of, vulnerability_of
+from . import benefits_evidence
 from .licensing_shared import clean_proposal, flat, join, same_date_months_before, words
 
 KEY = "benefits"
@@ -46,6 +51,11 @@ def _months(n: int) -> str:
     return f"{n} whole month{'' if n == 1 else 's'}"
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The document the words are taken from, by id, for example HAE-7121-1.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from the document.")
+
+
 class AssessmentRow(ForgivingModel):
     rule: str = Field(..., min_length=1, description=(
         "The rule the row is about, its id and a few words, for example: EL-2 household income. The first row may be the "
@@ -59,6 +69,9 @@ class AssessmentRow(ForgivingModel):
         "recorded for a row that sets out a record and is no rule, such as the amount applied for or a vulnerable household member with the registry's reason; met when the rule is kept; not met when it is not; missing when evidence is not held or is out of date; disagree "
         "when two records give different facts for the rule and neither is chosen; rules silent when the rules hold nothing "
         "for the case; does not apply when the rule is not for this applicant."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the application's evidence the row rests on, each with the document's id. Each must be "
+        "in that document, word for word."))
 
 
 class EligibilityAssessment(ForgivingModel):
@@ -430,13 +443,25 @@ def build(ctx: Ctx):
          "the source and a mark (met, not met, missing, disagree, rules silent, does not apply), any numbered questions for "
          "the applicant, the proposal (for the benefits officer, the rules are met; back to the applicant for evidence; for "
          "the benefits officer, a rule is not met; for the benefits officer, the records disagree; for the team leader, the "
-         "rules do not cover it) and an optional summary. This is a draft: stored with who wrote it, a time and a version "
+         "rules do not cover it) and an optional summary. A row may carry the words of the application's evidence it rests "
+         "on (quotes, each with the document's id). This is a draft: stored with who wrote it, a time and a version "
          "number, earlier versions kept. It changes nothing else: the application's status and the amount awarded stay as "
          "they were, and nothing is awarded or paid. Refused with 422, and nothing saved, when a mark or the proposal is not "
-         "one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is saved.")
+         "one of the words above, no row is sent, or a quote is not in the document it names. An id the system does not "
+         "hold answers 404 and nothing is saved.")
     def save_eligibility_assessment(body: EligibilityAssessment, application_id: str = app_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "assessment_drafts", {"application_id": a["id"], "rows": [r.model_dump() for r in body.rows],
+        texts = {x["document_id"]: " ".join(x["text"].split()) for x in documents_of(d(), a)}
+        wrong = [f"{q.source} is not a document of {a['id']}" if q.source.strip().upper() not in texts else
+                 f"the words given for {q.source.strip().upper()} are not in it"
+                 for r in body.rows for q in r.quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        if wrong:
+            raise HTTPException(422, "The assessment was not saved: " + "; ".join(dict.fromkeys(wrong)) +
+                                ". Nothing was saved.")
+        rows = [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows]
+        v = st.add_draft(a, "assessment_drafts", {"application_id": a["id"], "rows": rows,
                                                   "questions_for_the_applicant": body.questions_for_the_applicant,
                                                   "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
@@ -465,4 +490,5 @@ def build(ctx: Ctx):
             raise not_found("assistance payment", payment_id, "The benefits system holds no payment with that id.")
         return {**p, "paid_written_out": long_date(p["paid_on"])}
 
+    benefits_evidence.register(app, ctx)
     return app

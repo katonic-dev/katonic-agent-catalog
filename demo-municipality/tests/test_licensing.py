@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from municipality_demo.seed import build_all
+from municipality_demo.systems.licensing_enforcement_file import OPERATIONS as ENFORCEMENT_FILE_OPS
 from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
@@ -28,11 +29,20 @@ ALL_OPS = {
     "get_inspection_due_list", "list_inspection_due_lists", "save_inspection_due_list",
     "get_premises_complaints", "list_complaint_reviews", "save_complaint_review",
     "get_licence_application_file", "get_application_document", "get_business_record", "list_money_owed_records",
-    "list_person_licences", "list_premises_inspections", "work_out_licence_figures"}
+    "list_person_licences", "list_premises_inspections", "work_out_licence_figures",
+    "get_permit_application_file", "get_permit_sheet", "get_permit_document", "get_permit_objection", "get_permit_premises",
+    "get_building_rule_matters", "work_out_permit_figures"} | ENFORCEMENT_FILE_OPS
 DRAFTS = {"save_licence_application_check", "save_building_permit_review", "save_inspection_follow_up", "save_renewal_list",
           "save_enforcement_case_file", "save_pre_inspection_brief", "save_drawing_figures",
           "save_inspection_due_list", "save_complaint_review"}
-SUMS = {"work_out_licence_figures"}  # a POST that works out figures from a body and saves nothing
+SUMS = {"work_out_licence_figures", "work_out_permit_figures", "read_enforcement_texts", "work_out_enforcement_figures"}  # a POST that works out figures from a body and saves nothing
+ALL_OPS.update({"get_inspection_report_as_filed", "get_inspection_report_part", "get_inspected_premises", "work_out_inspection_figures"}); SUMS.add("work_out_inspection_figures")  # the inspection report as filed, for a reader
+ALL_OPS |= {"get_inspection_booking_papers", "get_premises_paper", "read_premises_papers", "get_licence_conditions", "list_premises_follow_ups", "work_out_brief_figures"}
+SUMS |= {"work_out_brief_figures"}
+ALL_OPS |= {"get_programme_due_list", "list_papers_since_inspection", "read_papers_since_inspection", "read_programme_papers", "get_inspection_programme_policy", "work_out_programme_figures"}; SUMS |= {"work_out_programme_figures"}
+ALL_OPS |= {"list_renewal_month", "get_renewal_file", "get_renewal_file_part", "get_renewal_business", "get_renewal_rules_text", "read_renewal_files", "work_out_renewal_figures", "list_renewal_notice_drafts", "save_renewal_notices"}
+SUMS |= {"read_renewal_files", "work_out_renewal_figures"}; DRAFTS |= {"save_renewal_notices"}  # the renewal files, for a reader
+from municipality_demo.systems.licensing_complaint_file import OPERATIONS as COMPLAINT_FILE_OPS; ALL_OPS |= COMPLAINT_FILE_OPS; SUMS |= {"read_premises_file_texts", "work_out_complaint_figures"}  # the premises licences as written, for a reader of the complaints
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 
@@ -256,8 +266,8 @@ def test_a_new_licence_application_arrives_from_three_rotating_templates(client,
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
     assert counts["licence applications awaiting check"] == 12
-    assert counts["building permit applications awaiting review"] == 8
-    assert counts["inspection reports"] == 13 and counts["licences issued"] == 14
+    assert counts["building permit applications awaiting review"] == 16
+    assert counts["inspection reports"] == 18 and counts["licences issued"] == 14
 
 
 def test_no_sentence_the_part_returns_holds_a_field_name(client, store):

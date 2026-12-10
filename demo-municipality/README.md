@@ -15,16 +15,16 @@ The agents of [the government pack](../government/README.md) are built against t
 | System | Path | What it holds | Operations |
 |---|---|---|---|
 | registry | `/registry` | The fixed city register: 25 premises with district, zone, heritage flag, adjoining premises and heritage consents; 23 businesses with owner, beneficial owners and history; 30 residents with the registry's vulnerability flag and its reason; six staff; money owed to the authority with the days past due worked out | 9 |
-| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, and the renewal rules RN-1 to RN-7 | 44 |
-| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), and the service guide SG-1 to SG-40 with its reply standards | 44 |
-| benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 8 |
-| grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, and the grant reports owed by earlier recipients (GRP-) | 12 |
-| procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, and the due diligence rules SD-1 to SD-7 | 17 |
-| council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, and public consultations (CST-) with their themes and responses (CSR-) | 17 |
-| parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-), the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, permits (PMT-), sign surveys, police reports and keepers the grounds are checked against | 8 |
-| housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard | 6 |
-| finance | `/finance` | Budget bids of the budget round (BBD-) with their lines, the bid rules BB-1 to BB-6 and the pay scale | 6 |
-| records | `/records` | The retention schedule RS-1 to RS-5 and the file series the authority keeps (FSR-), each with its files (RCF-) | 6 |
+| licensing | `/licensing` | Business licence applications with their documents and the licence rules LR-1 to LR-9; building permit applications with the drawings' figures, the words of their sheets, documents and objections, the sums worked out from the figures read off the sheets, the zone limits and the building rules BR-1 to BR-9; inspection reports with their findings, the inspection standard IS-1 to IS-12 and the follow-up table FU-1 to FU-6; licences with their conditions, expiry and renewal, the renewal file of each lapsing or lapsed licence, the renewal rules RN-1 to RN-10 and the notice standards NS-1 to NS-10, the figures of a renewal and draft renewal notices | 92 |
+| cases | `/cases` | Residents' service requests and complaints in Open311 words with the service definitions, the routing rules RR-1 to RR-9 and their service levels, the clock and due dates, the team's work records, the residents' letters on a case (LTR-), replies sent (RPL-) and draft replies with the dates a reply gives, residents' contact preferences, information requests with the records held and the exemptions EX-1 to EX-8 (group 3), the service guide SG-1 to SG-40 with its reply standards, and the complaints register with the words, final reply and lesson note of each complaint and the reports published for earlier years | 91 |
+| benefits | `/benefits` | Hardship assistance applications with the household, income, savings and evidence, the eligibility rules EL-1 to EL-9 with their thresholds and caps, and the assistance already paid (PAY-) | 12 |
+| grants | `/grants` | The Port Ilvane Community and Environment Fund (PICEF) and its rounds GRD-81 to GRD-85, grant applications (GAP-) with their budgets and planned dates, the fund criteria GC-1 to GC-9, the grant reports owed by earlier recipients (GRP-), the progress reports of running grants (GPR-) with their agreements (GAG-), and the claims for the next payment of a grant (GCL-) with their papers and the claims paid before (GCE-) | 32 |
+| procurement | `/procurement` | Tenders (TND-) with their lots and published award criteria, bids (BID-) with the evaluators' marks, the evaluation rules TE-1 to TE-8, the debarment list (DEB-), suppliers' tax clearance certificates and insurance, contracts with the authority (CON-) with their milestones, the due diligence rules SD-1 to SD-7, and the supplier's papers as text (SDP-) with the raw reads and the figures of a supplier check | 39 |
+| council | `/council` | Agenda items (AGI-) with the council paper rules CP-1 to CP-7 and the committees with what each may decide, the working papers of each item as text (PPS-), the report template and the committees' minutes (CMD-); the agendas of meetings to come (AGD-) with their items' papers as text (AGP-), the register of members' interests as declared (MIR-) and the code of conduct COD-1 to COD-6; and public consultations (CST-) with their themes and responses (CSR-) | 27 |
+| parking | `/parking` | Penalty charge notices (PCN-), the appeals against them (PAP-) as written with their attachments, the grounds GR-1 to GR-6 and the time rule AP-1, with the restrictions, traffic orders (TRO-), permits and badges (PMT-), pay-by-phone sessions (PYS-), signage (SGN-), sign surveys, officer's notes (OFN-), photographs (PHR-), police reports and keepers the grounds are checked against | 17 |
+| housing | `/housing` | Applications to the social housing register (HRA-) with the eligibility and priority rules HR-1 to HR-6, the income limits, the savings cap and the bedroom standard, with each application's documents as text | 12 |
+| finance | `/finance` | Budget bids of the budget round (BBD-) with their lines and their parts as written (BBP-), the bid rules BB-1 to BB-6, the pay scale, the budget guidance (BGS-), the services' budgets and outturn (BSV-) and earlier bids (BBE-) | 12 |
+| records | `/records` | The retention schedule RS-1 to RS-7, also as text, and the file series the authority keeps (FSR-), each with its files (RCF-), a sample of each file's pages, the legal holds, the dates worked out for a reading and classifications saved as drafts | 14 |
 
 Each system serves, under its path: `openapi.json` (OpenAPI 3.0.3), `docs` (a page that loads nothing from the internet), and the MCP addresses `mcp` (streamable HTTP) and `sse`. Every operation is an MCP tool with the same name and description.
 
@@ -46,8 +46,8 @@ Where a public standard has words for the records, the systems use them: Open311
 
 ### Licensing: licence applications
 
-- `get_licence_application_check`, `get_building_permit_review`, `get_inspection_report_review` and `list_licences_for_renewal` (with `get_licence_renewal` for one licence) each give one whole case in one call; what the system worked out sits under `added_by_the_authority`.
-- A licence application's documents are held as text (`get_licence_application_file`, `get_application_document`, ids `LAD-`), with raw reads of the business, money owed, licences and inspections beside them; `work_out_licence_figures` is a POST that only works out dates, days, months and fees, and saves nothing.
+- `get_licence_application_check`, `get_building_permit_review`, `get_inspection_report_review` and `list_licences_for_renewal` (with `get_licence_renewal` for one licence) each give one whole case in one call; what the system worked out sits under `added_by_the_authority`. `read_renewal_files` gives the renewal files of several licences, with their businesses and the rules as text, in one call, and `work_out_renewal_figures` the dates and sums of a renewal from what a reader found.
+- A licence application's documents are held as text (`get_licence_application_file`, `get_application_document`, ids `LAD-`), with raw reads of the business, money owed, licences and inspections beside them; `work_out_licence_figures` is a POST that only works out dates, days, months and fees, and saves nothing. An inspection report is also held as the inspector filed it, in parts (`get_inspection_report_as_filed`, `get_inspection_report_part`), with `get_inspected_premises` beside it; `work_out_inspection_figures` is a POST that only measures the findings a reader proposes against the standard and the follow-up table, and saves nothing.
 - A value exactly on a limit meets it: a document expiring on the day of the check is in date; a debt due on the day of the check is not past due; a revocation or inspection on the same date 24 or 12 months before counts; a building figure on the zone limit meets it; a reading on the limit meets the item; a grace period ending on the day of the check has not lapsed.
 - Working days (comment periods, re-inspections, grace periods) pass over Saturdays, Sundays and the holidays of Meridia; Charter Day, 16 Nov 2026, falls inside several counts.
 - Where two records disagree (a floor area, a height, a reading, a holder), each figure stands with the record that gives it and neither is chosen.
@@ -63,6 +63,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - A saved draft reply takes the next free id from RPL-6221; once sent it is a reply record under that id.
 - The service guide is served as records and written as documents in `government/library/service-guide/` from the same texts (`tools/make_service_guide_documents.py`, kept in step by `tests/test_service_guide_documents.py`).
 - Arrivals: `service-request` and `case-ready-for-reply`, each adding a request from REQ-6170 upward from three rotating templates.
+- The resident portal (`cases_portal`): every operation takes a portal session (PSN-), never a resident's id, and gives only that resident's requests (REQ-6401 to REQ-6408, routed like the others). A request that is not the session's resident's answers 403 in the same words whether or not it is held; a session that has ended answers 403. `check_request_answer` is a POST that reads only and gives each request's due date, working days left or past and whether it is overdue; `save_request_draft` saves a new request as a draft for the contact team, and nothing is filed.
 - The system is built in parts (`cases`, `cases_replies`, `cases_guide`), so group 3 can add its information requests as a part of its own; `seed_cases.day_counted_from` is the same clock as IR-1.
 
 ### Cases: information requests
@@ -73,6 +74,13 @@ Where a public standard has words for the records, the systems use them: Open311
 - Not held is never a refusal: no exemption is applied, and the reply names another body where a search note names one.
 - The save is a draft; nothing releases or refuses a record.
 - Arrival: `information-request` (FOI-6370 onwards, records from DOC-6480, three rotating templates).
+
+### Cases: legislation, policies and rulings
+
+- Sixty-eight sources: the legislation of Meridia (LEG-), the by-laws of the city (BYL-), the authority's policies (POL-) and the rulings of the ombudsman, the appeal tribunal and the court on its cases (RUL-). The rules the other systems hold (EL-, LR-, RN-, BR-9, AP-1, GR-, IR-, EX-, HR-, the complaint stages) come from them, with the same figures.
+- `search_legal_sources` gives ids, headings and dates and never the text; `get_legal_source` reads one paragraph by paragraph; `list_source_versions` and `list_ruling_treatment` say what replaced a section and what became of a ruling. A replaced version is kept beside the one that replaced it, and a search may give it first.
+- `check_answer_passages` is a POST that reads only: for each passage an answer means to quote, the words in its source letter for letter and the source in force, or the ruling standing, on the day asked about; and the days, working days and whole months of a period, with the holidays of Meridia named.
+- The right answers of the sixteen seeded questions are kept with the seed (`seed_cases_rulings.right_answers`) and served by no operation. The same texts are written as documents in `government/library/policy-and-rulings/` (`tools/make_policy_and_rulings_documents.py`, kept in step by `tests/test_policy_and_rulings_documents.py`), for the authority date 2026-11-30.
 
 ### Cases: the inbox
 
@@ -85,9 +93,28 @@ Where a public standard has words for the records, the systems use them: Open311
 - The right answers of the twelve messages are kept with the seed (`seed_cases_inbox.right_answers`) and served by no operation.
 - Arrival: `inbound-message` (MSG-7170 onwards, three rotating templates).
 
+### Cases: the post
+
+- `get_post_item` gives an item the post room scanned or a shared mailbox received as it arrived, with the reference the sender quotes as written, and nothing more: no kind, no case, no urgency. Reading it is the reader's work.
+- `search_authority_cases` searches the cases of every system (benefits, housing, licensing, parking and the case system's own) by reference, by name and by address, open and closed, and gives each case's id, system, kind, party's name and address and status, and no more. `get_authority_case` reads one case's header. They read the same seed the other systems serve.
+- `get_post_kinds` gives the kinds of paper PK-1 to PK-13 with the team of each, and `get_post_urgency_rules` the urgency rules UR-1 to UR-3. `get_case_business` reads a business of the register.
+- `work_out_post_figures` takes the kind, the cases and the dates a reader found, and gives each date read and written out, the working days from the day of the check, the urgency rule it meets, the team of the kind and of each case, whether each case is open, and the registry flag of each resident named. It reads only.
+- The save is a draft; it refuses a quote not in the item and an id the authority does not hold. Nothing is filed.
+- The right answers of the nineteen items are kept with the seed (`seed_cases_post.right_answers`) and served by no operation.
+- Arrival: `post-item` (PST-7370 onwards, three rotating templates).
+
+### Cases: review files
+
+- `get_review_file` gives a file's cover and the list of its pages with no text; `get_review_page` and `read_review_pages` give the text as filed. None of them marks a page or says whether it belongs on the file.
+- `work_out_review_figures` takes the events a reader found, each with its page and the date as the page writes it, and gives each date read, the events in date order, the day the request counts as received, the due date 20 working days after, the working days left, the gaps the records team logged, the registry's flag and every id not held. It reads only.
+- The save is a draft; it refuses a page the file does not hold and a quote that is not on a page the row cites. Nothing is decided.
+- The right answers of the six files are kept with the seed (`seed_cases_review.right_answers`) and served by no operation.
+- Arrival: `review-file-ready` (RVF-9470 onwards, three rotating templates).
+
 ### Benefits
 
 - `get_assistance_assessment` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_assistance_application` gives the application as received.
+- An application's evidence is held as text (`get_assistance_application_file`, `get_evidence_document`, ids `HAE-`), with the registry's record of each resident beside it (`get_resident_record`); `work_out_assistance_figures` is a POST that only works out months, sums, ages and dates, and saves nothing.
 - On a limit: exactly 6 whole months is met; income equal to the threshold is met; savings of USD 3,000.00 exactly are not below the cap; a payment of the same kind on the same date 12 months before counts; income evidence dated the same day of the month three months before is in date.
 - A payment of another kind never counts for EL-4. A kind with no cap stands as rules silent under EL-5. EL-1 stands as disagree when the registry and the application's own date fall on either side of 6 months.
 - The amount applied for is kept apart from the amount awarded, which stays empty until the benefits officer decides. The save is a draft; nothing awards, refuses or pays.
@@ -97,15 +124,20 @@ Where a public standard has words for the records, the systems use them: Open311
 ### Grants
 
 - `get_grant_application_screening` gives one whole case in one call; what the system worked out sits under `added_by_the_authority`. `get_grant_application` gives the application as received.
+- Each document of an application is held as text (`get_grant_application_file`, `get_grant_application_document`), with raw reads of the applicant, its earlier grants, the money owed and the declarations. `work_out_grant_figures` adds up, compares and counts days from the facts read off the documents, and saves nothing.
 - On a limit: an amount equal to the cap meets GC-3; match funding exactly on the minimum meets GC-4 (the percentage to one decimal, from exact figures); a budget difference of USD 0.00 meets GC-5; a date on the window's first or last day is inside; a report received late is not overdue; a report or debt due on the day of the screening is not past due.
 - The amount applied for is kept apart from the amount awarded, which stays empty until the grants panel decides. The save is a draft; nothing awards a grant.
 - GC-9 never counts against the applicant: a declared staff member on the round's panel stands as `keep off the panel`, one not on it as `recorded`.
 - The clock run calls `list_grant_applications` with `closed_on` "working day before": it lists the submitted applications of the rounds that closed that day, never a withdrawn one.
-- No arrival: the screening starts on the clock.
+- No arrival for a screening: it starts on the clock.
+- A progress report (GPR-) is read whole against its agreement by `get_progress_report_review`, from its fields. Its words are held as parts (GPP-) and its agreement's words section by section (GAS-), read raw with `get_progress_report_file`, `get_progress_report_part`, `get_grant_agreement`, `list_grant_agreement_payments` and `list_earlier_progress_reports`. `work_out_progress_report_figures` works out dates, days and sums from what a reader found and saves nothing. A review row's quotes must stand in their part or section.
+- A grant claim (GCL-) is read raw with its papers (GCP-) as text, its agreement section by section with its sections on costs, and the claims paid before (GCE-), through `get_grant_claim_file`, `get_grant_claim_paper`, `get_grant_agreement_sections` and `list_earlier_grant_claims`. `work_out_claim_figures` works out sums, tax, dates, papers used before or on two lines, timesheet hours, the budget, the schedule and the form's total from what a reader found, and saves nothing. A check row's quotes must stand in their paper or section, and an id in its source must be held for the claim.
+- Arrival: `grant-claim` (GCL-8570 onwards, three rotating templates).
 
 ### Procurement
 
 - `get_tender_evaluation` gives one whole tender in one call; what the system worked out sits under `added_by_the_authority`, lot by lot. `get_tender` gives the tender and its bids as received.
+- Each tender is held as published (`get_tender_as_published`) with its requirements (RQ-) and award criteria (AC-), and each bid's papers as text (BDP-: `get_bid_papers`, `get_bid_paper`), with raw reads of the evaluators' marks and the timetable. `work_out_tender_figures` works out the scores, ranks, spreads, price checks, days and minutes from the facts read off the papers, and saves nothing. TND-9131 to TND-9135 have fields in order and one paper whose words carry the right answer.
 - Weighted scores are worked out from exact figures and given to two decimals, a half rounded up; equal totals share a rank. A late bid and a variant bid where the tender is silent are not scored, and their prices are not counted.
 - On a limit: a bid at the closing time exactly is on time; a valid-until date on the 90th day meets TE-2; a spread of exactly 3 is not flagged; a price exactly 20% below the mean or exactly 15% below the second lowest is not flagged; on a lot whose price the buyer fixed, TE-6 and TE-7 do not apply.
 - Where a bid's form of tender and pricing schedule differ, the evaluation gives a scenario for each record and names neither.
@@ -118,6 +150,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - On a limit: an expired debarment entry is recorded and does not count; a certificate expiring on the day of the check is in date; cover equal to the tender's minimum meets SD-3; a debt due on the day is not past due; exactly 3 late milestones does not meet SD-6; the 36 months run from 30 Nov 2023, which is inside.
 - SD-7 matches the scheme and the id together. A match on name alone is listed apart with the sentence "same name, different identifier: not a match" and names no conflict.
 - The save is a draft kept per supplier and tender; nothing excludes or clears a supplier.
+- A reader checks a supplier from the raw reads and the papers (`get_supplier_check_file`, `get_supplier_paper`), and asks `work_out_due_diligence_figures` for every date, sum, count and look-up. The figures mark no rule. The debarment search and the declaration search never say that an entry or a declaration is the supplier or its owner. The save refuses a quote that is not in the paper it names.
 
 ### Council: agenda items and papers
 
@@ -125,11 +158,14 @@ Where a public standard has words for the records, the systems use them: Open311
 - On a limit: a key decision spends USD 500,000.00 or more; exactly 28 days on the forward plan is met; a paper is published at least 5 clear working days before the meeting, the day it is published and the day of the meeting not counted, with the holidays of Meridia passed over.
 - Setting a fee or charge, adopting the budget and adopting a plan of the policy framework are reserved to Full Council: CP-1 is not met when another committee is asked to take one.
 - An item with no meeting date stands as cannot tell under CP-7. The save is a draft; nothing publishes a paper.
+- A reader drafts a paper from the raw reads, the working papers as text, the report template and the committees' minutes (`get_paper_item_file`, `get_paper_source`, `get_report_template`, `search_committee_minutes`), and asks `work_out_paper_figures` for the costs added up against the budget line, the forward plan, the day to publish and whether each comment was given on the current version. The figures mark no rule. The save refuses a quote that is not in the source it names.
+- A reader checks an agenda against the register from the raw reads, the items' papers as text, the register entries as declared and the code of conduct (`get_agenda_papers`, `get_agenda_paper`, `list_register_entries`, `get_code_of_conduct`), and asks `work_out_interest_matches` how each party a paper names and each entry that may touch it match in the council's index, whether the entry was in force on the meeting date and the code section it falls under. The look-up names no conflict, and a match on a name alone is never a match. The save refuses a quote that is not in the record it names.
 - `get_consultation_for_summary` gives a consultation with its themes, the responses that count (received on or before the closing day) and the late ones. The system never reads a response: which theme it raises is the reader's. A response received on the closing day counts.
 
 ### Parking: notices and appeals
 
-- `get_appeal_review` gives one whole appeal in one call: the appeal with the statement as written, and under `added_by_the_authority` the notice, AP-1 and every ground GR-1 to GR-6 measured against the records. `get_parking_appeal` gives the appeal as received.
+- The raw reads give the appeal as written with its attachments, the officer's notes, the photographs, the signage, permits, badges and sessions and the appeal policy; `work_out_appeal_figures` works out the minutes, days, coverage and amounts for the records a reader cites. The save refuses a quote not in the appeal or a record the row cites.
+- `get_appeal_review` gives one whole appeal of PAP-4201 to PAP-4206 in one call: the appeal with the statement as written, and under `added_by_the_authority` the notice, AP-1 and every ground GR-1 to GR-6 measured against the records. `get_parking_appeal` gives the appeal as received.
 - The system never reads the statement: it measures every ground whether or not the statement raises it. Which grounds a statement raises is the reader's judgement.
 - On a limit: an appeal received on the 28th day after the notice is in time.
 - A vehicle said to be stolen with no police report held stands as cannot tell under GR-4. The save is a draft; nothing cancels or upholds a notice.
@@ -137,6 +173,7 @@ Where a public standard has words for the records, the systems use them: Open311
 ### Housing: register applications
 
 - `get_housing_application_check` gives one whole application in one call; what the system worked out sits under `added_by_the_authority`. `get_housing_application` gives the application as received.
+- An application's documents are held as text (`get_housing_application_file`, `get_housing_document`, ids `HRD-`), with the registry's record of the applicant beside it (`get_housing_applicant_record`); `work_out_housing_figures` is a POST that only works out ages, bedrooms, sums, months, days and the band from the table, and saves nothing.
 - HR-1 reads the registry's date since which the applicant has lived in the city. Where the registry holds none, HR-1 stands as cannot tell.
 - On a limit: exactly 24 whole months is met; income equal to the limit is met; savings of USD 16,000.00 exactly are not below the cap.
 - The priority band is the system's: A for homelessness with a notice to quit, B for overcrowding or a medical need with proof, C otherwise. The save is a draft; nothing accepts, refuses or places an applicant.
@@ -146,12 +183,16 @@ Where a public standard has words for the records, the systems use them: Open311
 - `get_budget_bid_review` gives one whole bid in one call: each line measured by BB-2 (evidence) or BB-3 (the pay scale), and the rules BB-1, BB-4, BB-5 and BB-6. `get_budget_bid` gives the bid as submitted.
 - On a limit: a line of USD 10,000.00 exactly needs evidence; an uplift of 3% exactly is met; a bid submitted on the day the round closes is in time.
 - A staff line at a point the pay scale does not hold stands as cannot tell. The save is a draft; nothing approves, cuts or ranks a bid.
+- A bid's words are kept as parts (BBP-), read raw with `get_budget_bid_file`, `get_budget_bid_part`, `get_budget_guidance`, `get_service_budget_history` and `list_earlier_budget_bids`. `work_out_budget_bid_figures` works out the sums from what a reader found and saves nothing. A review row's quotes must stand in the part, section or earlier bid they name.
 
 ### Records: retention
 
 - `get_retention_check` gives one whole series in one call: for each file the day it falls due and its standing on the day of the check. `get_file_series` gives the series as kept.
 - On a limit: a file falls due on the same date the given years after the day it was closed, and a file that falls due on the day of the check is due.
 - A file under a legal hold stands as on hold, and so does a file that an open information request or ombudsman enquiry names; a series with no class stands as cannot tell. The save is a draft; nothing destroys, transfers or reviews a record.
+- `get_series_files` gives a series with each file's label and dates as recorded and no text; `get_file_sample` and `read_file_samples` give each file's sample pages as filed; `get_retention_schedule_text` gives the schedule as text, class by class; `list_legal_holds` the holds as recorded. None of them classifies or marks a file.
+- `work_out_retention_figures` takes, for each file, the class a reader puts it under with the trigger date as the page writes it, and gives each date read, the end of each period and whether it has passed, the class that governs a file of two kinds, the holds, the labels that name another class, a standing for each file and every id not held. It reads only.
+- The save of a classification is a draft; it refuses a class the schedule does not hold, a page or a file not of the series and a quote that is not on a page or in a class the row cites. The right answers of the eight series are kept with the seed (`seed_records_files.right_answers`) and served by no operation.
 
 ## Quick start
 
@@ -203,9 +244,12 @@ These routes need the key.
 - `POST /admin/simulate/case-ready-for-reply` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "case-ready-for-reply", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/evaluation-marks-in` makes one new item arrive in the procurement system and tells every subscriber: `{"message": "...", "event_type": "evaluation-marks-in", "item_id": "...", "system": "procurement", "demo_data": true}`.
 - `POST /admin/simulate/inbound-message` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "inbound-message", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/grant-claim` makes one new item arrive in the grants system and tells every subscriber: `{"message": "...", "event_type": "grant-claim", "item_id": "...", "system": "grants", "demo_data": true}`.
 - `POST /admin/simulate/information-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "information-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/inspection-booked` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "inspection-booked", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `POST /admin/simulate/licence-application` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "licence-application", "item_id": "...", "system": "licensing", "demo_data": true}`.
+- `POST /admin/simulate/post-item` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "post-item", "item_id": "...", "system": "cases", "demo_data": true}`.
+- `POST /admin/simulate/review-file-ready` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "review-file-ready", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/service-request` makes one new item arrive in the cases system and tells every subscriber: `{"message": "...", "event_type": "service-request", "item_id": "...", "system": "cases", "demo_data": true}`.
 - `POST /admin/simulate/violation-report` makes one new item arrive in the licensing system and tells every subscriber: `{"message": "...", "event_type": "violation-report", "item_id": "...", "system": "licensing", "demo_data": true}`.
 - `GET /admin/events` shows what was sent and the outcome.

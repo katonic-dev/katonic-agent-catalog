@@ -5,9 +5,11 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent: the
+# renewal investigator, whose instructions are the folder's instructions.md, and the notice drafter, whose instructions
+# are agents/notice-drafter.md. A Code step reads an agent's reply as $n_<step>.text.
 
-name: Licence Renewal and Lapse Check
+name: Licence Renewal Outreach
 connection: licensing system
 result: $n_write_the_reply.result
 nodes:
@@ -25,27 +27,146 @@ nodes:
     kind: tool
     title: Read the month's list
     args: {month: $n_find_the_month.result}
-  - id: n_build_the_list
+  - id: n_list_the_batch
     kind: code
-    title: Build the list
-    file: code-step-2-build-the-list.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: List the batch
+    file: code-step-2-list-the-batch.py.txt
+    does: check the read of the list and print the licences on it with no renewal received, for the read of their files
+    runs: [checked_read, batch_question]
     tail: |
       listing = {{n_list_licences_for_renewal}}
-      print(json.dumps(save_body(checked_read(listing, "$n_find_the_month.result"))), end="")
+      print(json.dumps(batch_question(checked_read(listing, "$n_find_the_month.result"))), end="")
+  - id: n_read_renewal_files
+    kind: tool
+    title: Read the renewal files
+    args: {licence_ids: $n_list_the_batch.json.licence_ids}
+  - id: n_hand_on_the_batch
+    kind: code
+    title: Hand on the batch
+    file: code-step-3-hand-on-the-batch.py.txt
+    does: hold the read of the files to the list, and print the month and the licences that have a renewal file
+    runs: [checked_read, checked_files, hand_on_batch]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      print(json.dumps(hand_on_batch(checked_read(listing, "$n_find_the_month.result"), checked_files(files, listing))), end="")
+  - id: n_renewal_investigator
+    kind: agent
+    title: Renewal investigator
+    display_name: Renewal investigator
+    message: "Find out why each licence below has not been renewed, from its renewal file, for the renewal list of $n_hand_on_the_batch.json.month. The licences: $n_hand_on_the_batch.json.licences."
+    timeout_s: 600
+  - id: n_check_the_first_findings
+    kind: code
+    title: Check the first findings
+    file: code-step-4-check-the-first-findings.py.txt
+    does: run the whole check on the investigator's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_findings_check]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      answer = r'''$n_renewal_investigator.text'''
+      print(json.dumps(first_findings_check(answer, listing, files, "$n_find_the_month.result")), end="")
+  - id: n_renewal_investigator_second_reading
+    kind: agent
+    title: Renewal investigator, second reading
+    display_name: Renewal investigator
+    message: $n_check_the_first_findings.json.message
+    timeout_s: 600
+  - id: n_check_the_findings
+    kind: code
+    title: Check the findings
+    file: code-step-5-check-the-findings.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the figures question
+    runs: [final_findings, figures_question]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      first = r'''$n_renewal_investigator.text'''
+      second = r'''$n_renewal_investigator_second_reading.text'''
+      checked = final_findings(first, second, listing, files, "$n_find_the_month.result")
+      print(json.dumps(figures_question(checked)), end="")
+  - id: n_work_out_renewal_figures
+    kind: tool
+    title: Work out the figures
+    args: {licences: $n_check_the_findings.json.licences}
+  - id: n_hand_on_the_findings
+    kind: code
+    title: Hand on the findings
+    file: code-step-6-hand-on-the-findings.py.txt
+    does: hold the figures to the checked findings, and print what the notice drafter is handed
+    runs: [final_findings, drafter_brief]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      figures = {{n_work_out_renewal_figures}}
+      first = r'''$n_renewal_investigator.text'''
+      second = r'''$n_renewal_investigator_second_reading.text'''
+      checked = final_findings(first, second, listing, files, "$n_find_the_month.result")
+      print(json.dumps(drafter_brief(checked, figures, listing)), end="")
+  - id: n_notice_drafter
+    kind: agent
+    title: Notice drafter
+    display_name: Notice drafter
+    message: "Draft the renewal notices for the renewal list of $n_hand_on_the_batch.json.month. The checked findings and the system's figures: $n_hand_on_the_findings.result"
+    timeout_s: 600
+  - id: n_check_the_first_notices
+    kind: code
+    title: Check the first notices
+    file: code-step-7-check-the-first-notices.py.txt
+    does: run the whole check on the drafter's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [final_findings, first_notices_check]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      figures = {{n_work_out_renewal_figures}}
+      first = r'''$n_renewal_investigator.text'''
+      second = r'''$n_renewal_investigator_second_reading.text'''
+      checked = final_findings(first, second, listing, files, "$n_find_the_month.result")
+      answer = r'''$n_notice_drafter.text'''
+      print(json.dumps(first_notices_check(answer, checked, figures, files, listing)), end="")
+  - id: n_notice_drafter_second_reading
+    kind: agent
+    title: Notice drafter, second reading
+    display_name: Notice drafter
+    message: $n_check_the_first_notices.json.message
+    timeout_s: 600
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-8-build-the-draft.py.txt
+    does: take the checked findings and notices, choose each licence's proposal and the list's, and print every field of both saves
+    runs: [final_findings, final_notices, draft_body]
+    tail: |
+      listing = {{n_list_licences_for_renewal}}
+      files = {{n_read_renewal_files}}
+      figures = {{n_work_out_renewal_figures}}
+      first = r'''$n_renewal_investigator.text'''
+      second = r'''$n_renewal_investigator_second_reading.text'''
+      checked = final_findings(first, second, listing, files, "$n_find_the_month.result")
+      draft_first = r'''$n_notice_drafter.text'''
+      draft_second = r'''$n_notice_drafter_second_reading.text'''
+      notices = final_notices(draft_first, draft_second, checked, figures, files)
+      print(json.dumps(draft_body(listing, files, checked, figures, notices)), end="")
   - id: n_save_renewal_list
     kind: tool
-    title: Save the draft
-    args: {month: $n_build_the_list.json.month, rows: $n_build_the_list.json.rows, proposal: $n_build_the_list.json.proposal,
-           summary: $n_build_the_list.json.summary, drafted_by: $n_build_the_list.json.drafted_by}
+    title: Save the list
+    args: {month: $n_build_the_draft.json.month, rows: $n_build_the_draft.json.rows, proposal: $n_build_the_draft.json.proposal,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
+  - id: n_save_renewal_notices
+    kind: tool
+    title: Save the notices
+    args: {month: $n_build_the_draft.json.month, notices: $n_build_the_draft.json.notices,
+           summary: $n_build_the_draft.json.summary, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
-    does: write the reply once the system says the draft was saved
+    file: code-step-9-write-the-reply.py.txt
+    does: write the reply once the system says both drafts were saved
     runs: [render_reply]
     tail: |
       listing = {{n_list_licences_for_renewal}}
-      saved = {{n_save_renewal_list}}
-      print(render_reply(listing, saved), end="")
+      body = json.loads(r'''$n_build_the_draft.result''')
+      saved_list = {{n_save_renewal_list}}
+      saved_notices = {{n_save_renewal_notices}}
+      print(render_reply(listing, body, saved_list, saved_notices), end="")

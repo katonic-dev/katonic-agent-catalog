@@ -1,0 +1,46 @@
+# Parking and Fine Appeal Review, Code step 7: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+AUTHOR = "Parking and Fine Appeal Review (model-led)"
+HEADING = "Draft appeal recommendation. For the appeals officer. Not decided."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def render_reply(appeal_read, body, saved):
+    """The reply, written only when the system says the draft that was built was saved."""
+    appeal_read, body, saved = _loaded(appeal_read), _loaded(body), _loaded(saved)
+    draft = saved.get("draft") if isinstance(saved, dict) else None
+    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
+        raise SystemExit("The parking system did not say that the recommendation on %s was saved. No reply was written."
+                         % appeal_read.get("id"))
+    if any(draft.get(k) != body[k] for k in ("rows", "proposal", "summary")) or draft.get("drafted_by") != AUTHOR:
+        raise SystemExit("The saved recommendation on %s, version %s, does not hold the recommendation that was built. No "
+                         "reply was written. Read the recommendations saved on the appeal before relying on any of them."
+                         % (appeal_read.get("id"), draft["version"]))
+    out = ["Summary"] + body["summary"].splitlines() + [
+        "Saved: version %s of the recommendation is saved as a draft. The notice is unchanged and nothing was cancelled."
+        % draft["version"], "", HEADING, "", "| # | Item | What the appeal and the records show | The words | Source | Mark |",
+        "|---|---|---|---|---|---|"]
+    for n, r in enumerate(body["rows"], start=1):
+        words = '"%s"' % _plain(r["quote"]) if r.get("quote") else "-"
+        out.append("| %d | %s | %s | %s | %s | %s |" % (n, r["item"], r["what_the_records_show"], words, r["source"],
+                                                         r["mark"]))
+    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+appeal_read = {{n_get_appeal_as_written}}
+body = json.loads(r'''$n_build_the_draft.result''')
+saved = {{n_save_appeal_recommendation}}
+print(render_reply(appeal_read, body, saved), end="")

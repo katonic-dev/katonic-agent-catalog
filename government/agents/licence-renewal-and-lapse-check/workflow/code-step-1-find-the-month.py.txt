@@ -1,4 +1,4 @@
-# Licence Renewal and Lapse Check, Code step 1: the month the message names, or none for the month of the day of the check. The same text as find_month in step.py.
+# Licence Renewal Outreach, Code step 1: the month the message names, or none for the month of the day of the check. The same text as find_month in step.py.
 import re
 
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -10,8 +10,11 @@ FRAME = r"\b(?:check\s+the\s+licences\s+due\s+for\s+renewal\s+in|month)\b"
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, straight quotes and apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
 
 
 def find_month(message):

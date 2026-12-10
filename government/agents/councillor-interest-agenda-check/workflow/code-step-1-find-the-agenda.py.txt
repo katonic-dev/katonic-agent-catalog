@@ -1,11 +1,11 @@
-# Councillor Interest Agenda Check, Code step 1: the one agenda id in the message. The same text as find_id in step.py.
+# Councillor Interest Agenda Check, Code step 1: the one agenda id in the message. The same text as find_agenda_id in step.py.
 import re
 
 ID = r"\bAGD-\d{4}\b"
 NOTHING = "Nothing was prepared or saved."
 
 
-def find_id(message):
+def find_agenda_id(message):
     """The one agenda id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
     builder's test line of the form, or the published form as JSON. No id, or two different ids, stops the run."""
     found = sorted({x.upper() for x in re.findall(ID, str(message or ""), re.I)})
@@ -17,4 +17,4 @@ def find_id(message):
 
 # A typed message reaches the step as $trigger.message, the form's field as $trigger.agenda_id: read both.
 message = r'''$trigger.message $trigger.agenda_id'''
-print(find_id(message), end="")
+print(find_agenda_id(message), end="")

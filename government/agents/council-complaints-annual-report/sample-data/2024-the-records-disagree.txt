@@ -1,0 +1,56 @@
+Simulated complaints register. Port Ilvane Municipality, every resident, complaint and figure here are simulated.
+
+Complaints of 2024: 12
+
+CPL-7101 | Waste | received Apr 2024 | stage 1 | not upheld
+Complaint: My bins were missed again on collection day. This is the fourth time since the new rounds started. Every time I report it I am told it will be collected, and it takes days.
+Final reply: We are sorry for the missed collections when the rounds changed. Each one was collected within our standard. We do not uphold your complaint.
+
+CPL-7102 | Waste | received Nov 2024 | stage 1 | not upheld
+Complaint: Our recycling was not collected over the holiday period and the bags were left out for two weeks. The street looked like a tip.
+Final reply: Collections over the holiday followed the published calendar. We do not uphold your complaint.
+
+CPL-7103 | Waste | received Jun 2024 | stage 1 | not upheld
+Complaint: I sent a letter to the waste team asking for an assisted collection for my father, who cannot move his bin. Nobody answered it. I sent an email and nobody answered that either.
+Final reply: We are sorry your letter was not answered. An assisted collection was set up after your email. We do not uphold your complaint, as the collection is now in place.
+
+CPL-7104 | Waste | received Oct 2024 | stage 1 | not upheld
+Complaint: The crew missed my bin and I reported it the same day. It was collected two days later. I want to know why it was missed in the first place.
+Final reply: The bin was missed because the road was closed for works. We do not uphold your complaint.
+
+CPL-7105 | Waste | received Aug 2024 | stage 1 | not upheld
+Complaint: After every collection my bin is left lying on its side across the drive. I have to move it before I can get the car out.
+Final reply: We have spoken to the crew on your round. We do not uphold your complaint.
+
+CPL-7106 | Waste | received Mar 2024 | stage 1 | not upheld
+Complaint: The garden waste was not collected for three rounds in a row. I was told the vehicle had broken down. I want a refund for the weeks I paid for and did not get.
+Final reply: The vehicle was repaired and the rounds restarted. The garden waste charge covers the year, and no refund is due. We do not uphold your complaint.
+
+CPL-7107 | Waste | received Oct 2024 | stage 1 | not upheld
+Complaint: I emailed the waste team three times about a bin that was taken away by mistake and never had a reply. In the end I bought my own bin.
+Final reply: We could not find your emails. A new bin has been delivered. We do not uphold your complaint.
+
+CPL-7108 | Streets | received May 2024 | stage 2 | upheld
+Complaint: The pothole outside number 40 on Quay Road was reported in the spring and is still there. My car tyre burst in it. I reported it a second time and was told it was on the list.
+Final reply: We uphold your complaint. The pothole should have been repaired within our standard, and we are sorry it was not. It has now been repaired, and we have sent you the form to claim for the tyre.
+Lesson note: Potholes on bus routes are now inspected every month.
+
+CPL-7109 | Streets | received Dec 2024 | stage 2 | upheld
+Complaint: The pavement outside the library has been dug up and left with a barrier for months. People with buggies have to walk in the road. Nobody can tell me when it will be finished.
+Final reply: We uphold your complaint. The works overran and we did not tell residents, and we are sorry. The pavement has now been relaid.
+Lesson note: Works that overrun now have a notice on site with the new date.
+
+CPL-7110 | Streets | received Jul 2024 | stage 1 | upheld
+Complaint: The road surface on Ferry Lane is breaking up and the patch repairs keep failing. I have reported it three times this year.
+Final reply: We uphold your complaint and are sorry the patches failed. The road has now been resurfaced.
+Lesson note: A road patched three times in a year is now put forward for resurfacing.
+
+CPL-7111 | Streets | received Feb 2024 | stage 1 | upheld
+Complaint: I wrote to Highways about an overhanging tree that blocks the street light. I had no reply to my letter. I phoned and was told there was no record of it.
+Final reply: We uphold your complaint. Your letter was received and not logged, and we are sorry. The tree has now been cut back.
+Lesson note: Letters are now scanned and logged on the day they arrive.
+
+CPL-7112 | Streets | received Sep 2024 | stage 1 | upheld
+Complaint: The lights on the footbridge have been off since the autumn. It is pitch dark and I have nearly fallen on the steps.
+Final reply: We uphold your complaint and are sorry for the delay. The lights have now been repaired.
+Lesson note: Lighting faults on steps and bridges are now repaired as urgent.

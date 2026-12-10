@@ -15,13 +15,15 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import Body, HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import MERIDIA_HOLIDAYS, add_working_days, long_date
-from ..seed_licensing_permits import (COMMENT_WORKING_DAYS, HERITAGE_HEIGHT_M, HERITAGE_PALETTE, PARKING_SQM_PER_SPACE,
-                                      STRUCTURAL_WORK, ZONE_LIMITS)
+from ..seed_licensing_drawings import form_figures_of, sheets_of
+from ..seed_licensing_permits import (COMMENT_WORKING_DAYS, HERITAGE_HEIGHT_M, HERITAGE_PALETTE, NOT_COVERED,
+                                      PARKING_SQM_PER_SPACE, RULE_MATTERS, STRUCTURAL_WORK, ZONE_LIMITS,
+                                      permit_document_of, permit_documents_of, permit_objection_of, permit_objections_of)
 from ..seed_registry import name_of, premises_of
 from .licensing_shared import clean_proposal, diff, fig, flat, join, one_place, received_only, words
 
@@ -31,6 +33,37 @@ PROPOSAL = Literal["for the building control officer to decide, every rule met",
                    "back to the applicant, the drawings do not meet the rules",
                    "for the building control officer, the records disagree",
                    "for the building control officer, the rules do not cover it"]
+
+
+COVERED = Literal["covered", "not covered", "not about this application"]
+
+
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description=(
+        "Where the words are taken from: a drawing sheet of the application by its reference (for example A-100), a "
+        "document by its id (for example BPD-5301-1) or an objection by its id (for example BPO-5301-1)."))
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that sheet, document or objection.")
+
+
+class SummarySentence(ForgivingModel):
+    sentence: str = Field(..., min_length=1, description="One sentence of the opening summary of the review.")
+    rests_on: list[str] = Field(default_factory=list, description=(
+        "The ids the sentence rests on: rule rows (BR-1 to BR-9), matters of the objections (M-1 and up), figures of "
+        "the drawings (F-1 to F-7) or records of the application."))
+
+
+class Matter(ForgivingModel):
+    matter_id: str = Field(..., min_length=1, description="The matter's number in the review, for example M-1.")
+    objection_id: str = Field(..., min_length=1, description="The objection that raises it, for example BPO-5301-1.")
+    matter: str = Field(..., min_length=1, description="The matter in a few plain words.")
+    quote: str = Field(..., min_length=1, description="The objector's words that raise it, copied exactly from the objection.")
+    covered: COVERED = Field(..., description=(
+        "covered when a building rule covers the matter (name the rule); not covered when the building rules do not "
+        "cover it; not about this application when it is not about the work applied for."))
+    rule: str = Field("", description="The rule that covers the matter, for example BR-4. Empty when none does.")
+    period: str = Field("", description="When the objection arrived: inside the comment period, or after it.")
+    drawings: list[Quote] = Field(default_factory=list, description=(
+        "Optional. Words of a drawing sheet or a document that bear on the matter, each with its source."))
 
 
 class ReviewRow(ForgivingModel):
@@ -48,6 +81,9 @@ class ReviewRow(ForgivingModel):
         "rule does not reach the work. disagree when the drawings and the application form give different figures that "
         "fall on different sides of a limit, and neither is chosen. rules silent when the rules turn on something the "
         "registry does not hold."))
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the application's sheets, documents or objections the row rests on, each with its "
+        "source. Each must be in that source, word for word."))
 
 
 class PermitReview(ForgivingModel):
@@ -58,12 +94,48 @@ class PermitReview(ForgivingModel):
         "meet the rules (a rule is not met); for the building control officer to decide, every rule met. Send the words "
         "without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the building control officer. May be left empty.")
+    summary_sentences: list[SummarySentence] = Field(default_factory=list, description=(
+        "Optional. The sentences of the opening summary, each with the ids it rests on."))
+    matters: list[Matter] = Field(default_factory=list, description=(
+        "Optional. The matters the objections raise, each with the objector's words and whether a building rule "
+        "covers it."))
+    questions_for_the_applicant: list[str] = Field(default_factory=list, description=(
+        "Optional. The questions the building control officer may put to the applicant, where a document is missing "
+        "or unclear."))
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
         return clean_proposal(value, PROPOSAL.__args__)
+
+
+class HeightRead(ForgivingModel):
+    by: str = Field(..., min_length=1, description="Which record gives the height, for example: the drawings, or the "
+                                                   "application form.")
+    height_m: float = Field(..., ge=0, description="The height in metres, as the record gives it.")
+
+
+class WidthRead(ForgivingModel):
+    what: str = Field(..., min_length=1, description="What the width is, as the sheet names it, for example: the east side "
+                                                     "setback, or the house with its new garage.")
+    width_m: float = Field(..., ge=0, description="The width in metres, as the sheet gives it.")
+
+
+class PermitFiguresAsked(ForgivingModel):
+    plot_area_sqm: float | None = Field(None, ge=0, description="The plot area read off the sheets, in square metres.")
+    footprint_sqm: float | None = Field(None, ge=0, description=(
+        "The footprint of every building on the plot after the work, read off the sheets, in square metres."))
+    heights: list[HeightRead] = Field(default_factory=list, description=(
+        "Each height a record gives: the drawings, the application form, a document, and so on."))
+    front_setback_m: float | None = Field(None, ge=0, description="The front setback read off the sheets, in metres.")
+    side_setback_m: float | None = Field(None, ge=0, description="The narrowest side setback read off the sheets, in metres.")
+    parking_spaces_shown: int | None = Field(None, ge=0, description="The parking spaces the sheets show.")
+    plot_width_m: float | None = Field(None, ge=0, description=(
+        "The width of the plot where a sheet states it, in metres. Give it with the widths across the plot."))
+    widths: list[WidthRead] = Field(default_factory=list, description=(
+        "Each width across the plot the same sheet gives: the side setbacks and the building. The system adds them up "
+        "and sets the total beside the plot width."))
 
 
 def _limit(value: float) -> str:
@@ -433,13 +505,350 @@ def register(app, ctx: Ctx) -> None:
          "proposal (for the "
          "building control officer to decide, every rule met; back to the applicant, the drawings do not meet the rules; for "
          "the building control officer, the records disagree; for the building control officer, the rules do not cover it) "
-         "and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier "
-         "versions kept. It changes nothing else: no permit is issued and the application's status stays as it was. Refused "
-         "with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent. An id the "
-         "system does not hold answers 404 and nothing is saved.")
+         "and an optional summary. Optional too: the quotes each row rests on (a source and the words), the summary "
+         "sentences each with the ids it rests on, the matters the objections raise each with the objector's words and "
+         "whether a building rule covers it, and questions for the applicant. This is a draft: stored with who wrote it, "
+         "a time and a version number, with earlier versions kept. It changes nothing else: no permit is issued and the "
+         "application's status stays as it was. Refused with 422, and nothing saved, when a mark or the proposal is not "
+         "one of the words above, no row is sent, a quote's source is not a sheet, document or objection of the "
+         "application, or a quote's words are not in its source. An id the system does not hold answers 404 and nothing "
+         "is saved.")
     def save_building_permit_review(body: PermitReview, application_id: str = bpa_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "review_drafts", {"application_id": a["id"], "rows": [r.model_dump() for r in body.rows],
-                                              "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        texts = words_of(a)
+        objections = {o["objection_id"]: " ".join(o["text"].split()) for o in permit_objections_of(d(), a)}
+
+        def fault(q: Quote) -> str | None:
+            src = q.source.strip().upper()
+            if src not in texts:
+                return f"{q.source} is not a sheet, document or objection of {a['id']}"
+            if " ".join(q.words.split()).strip(" .,;:") not in texts[src]:
+                return f"the words given for {src} are not in it"
+            return None
+
+        wrong = [fault(q) for r in body.rows for q in r.quotes]
+        for m in body.matters:
+            oid = m.objection_id.strip().upper()
+            if oid not in objections:
+                wrong.append(f"{m.objection_id} is not an objection to {a['id']}")
+            elif " ".join(m.quote.split()).strip(" .,;:") not in objections[oid]:
+                wrong.append(f"the words given for {m.matter_id} are not in {oid}")
+            wrong += [fault(q) for q in m.drawings]
+        wrong = [w for w in wrong if w]
+        if wrong:
+            raise HTTPException(422, "The review was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        draft = {"application_id": a["id"], "rows": [{k: v for k, v in r.model_dump().items() if k != "quotes" or v}
+                                                     for r in body.rows],
+                 "proposal": body.proposal, "summary": body.summary}
+        if body.summary_sentences:
+            draft["summary_sentences"] = [x.model_dump() for x in body.summary_sentences]
+        if body.matters:
+            draft["matters"] = [{k: v for k, v in m.model_dump().items() if k != "drawings" or v} for m in body.matters]
+        if body.questions_for_the_applicant:
+            draft["questions_for_the_applicant"] = body.questions_for_the_applicant
+        v = st.add_draft(a, "review_drafts", draft, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
                 "message": f"Review version {v['version']} is saved on {a['id']} as a draft. The application itself is unchanged."}
+
+    # ------------------------------------------------------------ the raw reads of an application and its sums
+    # A reader that reviews an application itself reads it here: the application as received with the list of its
+    # sheets, documents and objections, one sheet's, one document's and one objection's words, the premises as the
+    # authority records them, and the matters the building rules cover. None of these reads measures a rule. One
+    # operation works out the figures from the figures read off the sheets. It marks no rule.
+    def words_of(a: dict) -> dict:
+        """Every text of the application by its id: each sheet by its reference, each document, each objection."""
+        out = {s["sheet"].upper(): " ".join(s["text"].split()) for s in sheets_of(a)}
+        out.update({x["document_id"]: " ".join(x["text"].split()) for x in permit_documents_of(d(), a)})
+        out.update({x["objection_id"]: " ".join(x["text"].split()) for x in permit_objections_of(d(), a)})
+        return out
+
+    def address_of(pid: str | None) -> str | None:
+        prem = premises_of(d(), pid)
+        return f"{prem['address']}, {prem['district']}" if prem else None
+
+    @reg(app, "get", "/building-permit-applications/{application_id}/file", "get_permit_application_file",
+         "Get one building permit application as received, with the list of its sheets, documents and objections",
+         "Read one building permit application as the applicant sent it: the applicant (a business or a resident, by id "
+         "and name), the work described and its kind, the premises by id and address (or the site described, and the "
+         "adjoining premises the applicant names, where the registry holds no premises), the figures the applicant typed "
+         "on the form by figure id (F-1 to F-7, a blank one left out), the gross floor area by use and the dwellings the "
+         "form gives, and figures_to_find, the figures F-1 to F-7 with the words and unit of each. Then the list of its "
+         "drawing sheets (reference and title), its other documents (id BPD- and the application's number and place, "
+         "kind and title: the design and access statement, a heritage statement where the premises are in the heritage "
+         "area, the structural engineer's certificate where one is held, and the neighbour notice as sent) and its "
+         "objections (id BPO- and the application's number and place, the objector by id and name, the date received). "
+         "The words of each come with the read of the sheet, the document or the objection, or here with with_text set "
+         "to true. Nothing is worked out and no rule is measured. Saved reviews are not part of this read: drafts_on_file "
+         "only counts them. An id the system does not hold answers 404 with the id written out.")
+    def get_permit_application_file(
+            application_id: str = bpa_p,
+            with_text: bool = Query(False, description="True to give the words of every sheet, document and objection in "
+                                                       "the same read.")):
+        a = app_or_404(application_id)
+        dr = a["drawings"]
+
+        def keep(item: dict) -> dict:
+            return {k: v for k, v in item.items() if k != "application_id" and (with_text or k != "text")}
+
+        sheets = [keep(s) for s in sheets_of(a)]
+        docs = [keep(x) for x in permit_documents_of(d(), a)]
+        objections = [{**keep(o), "received_written_out": long_date(o["received_on"]) if o.get("received_on") else None}
+                      for o in permit_objections_of(d(), a)]
+        figure_drafts = d().get("lc_permit_drawings", {}).get("DRW-" + a["id"][4:], {}).get("figure_drafts", [])
+        return {"id": a["id"], "status": a["status"], "submitted_on": a["submitted_on"],
+                "submitted_written_out": long_date(a["submitted_on"]), "applicant_id": a.get("applicant_id"),
+                "applicant_name": name_of(d(), a.get("applicant_id")), "work_described": a.get("work_described"),
+                "work_kind": a.get("work_kind"), "premises_id": a.get("premises_id"),
+                "premises_address": address_of(a.get("premises_id")), "site_described": a.get("site_described"),
+                "adjoining_premises_named_by_the_applicant": a.get("adjoining_premises_named_by_the_applicant", []),
+                "form_figures": form_figures_of(a),
+                "floor_areas": [dict(x) for x in dr.get("gross_floor_area", [])], "dwellings": dr.get("dwellings", 0),
+                "figures_to_find": list(d().get("lc_drawing_figures", {}).values()),
+                "sheets": sheets, "documents": docs, "objections": objections,
+                "drafts_on_file": {"building permit reviews": len(a.get("review_drafts", [])),
+                                   "figure drafts": len(figure_drafts)},
+                "sentence": (f"{a['id']} as received, with {len(sheets)} drawing sheet{'' if len(sheets) == 1 else 's'} "
+                             f"({', '.join(s['sheet'] for s in sheets)}), {len(docs)} other "
+                             f"document{'' if len(docs) == 1 else 's'} and {len(objections)} "
+                             f"objection{'' if len(objections) == 1 else 's'}.")}
+
+    @reg(app, "get", "/building-permit-applications/{application_id}/sheets/{sheet}", "get_permit_sheet",
+         "Get the words of one drawing sheet of a building permit application",
+         "Read one drawing sheet of a building permit application, as the applicant's architect wrote it: the "
+         "application's id, the sheet's reference and title, and its words as text (the title block, the dimension "
+         "notes and the schedules). The words are the applicant's: the system reads no figure off them. An application "
+         "or a sheet the system does not hold answers 404 with the id written out.")
+    def get_permit_sheet(application_id: str = bpa_p,
+                         sheet: str = Path(..., description="The sheet's reference, for example A-100.")):
+        a = app_or_404(application_id)
+        found = next((s for s in sheets_of(a) if s["sheet"].upper() == sheet.strip().upper()), None)
+        if found is None:
+            raise not_found("drawing sheet", f"{sheet} of {a['id']}", "The licensing system holds no drawing sheet with "
+                                                                       "that reference for the application. Nothing else "
+                                                                       "was looked up.")
+        return {"application_id": a["id"], **found}
+
+    @reg(app, "get", "/permit-documents/{document_id}", "get_permit_document",
+         "Get the words of one document of a building permit application",
+         "Read one document of a building permit application other than a drawing sheet, as the applicant sent it or, "
+         "for the neighbour notice, as the authority sent it: its id, the application it belongs to, its kind (design and "
+         "access statement, heritage statement, structural engineer's certificate, neighbour notice as sent), its title "
+         "and its words as text. The system reads nothing in them. A document id the system does not hold answers 404 "
+         "with the id written out.")
+    def get_permit_document(document_id: str = Path(..., description="The document's id, for example BPD-5301-1.")):
+        doc = permit_document_of(d(), document_id)
+        if doc is None:
+            raise not_found("document", document_id, "The licensing system holds no document of a building permit "
+                                                      "application with that id. Nothing else was looked up.")
+        return doc
+
+    @reg(app, "get", "/permit-objections/{objection_id}", "get_permit_objection",
+         "Get one objection to a building permit application in the objector's own words",
+         "Read one objection to a building permit application as it was received: its id, the application it is about, "
+         "the objector by resident id and name, the date it was received, and its words as text. Nothing about the "
+         "objector's own circumstances is read or given, and the system weighs nothing in the words. Whether it arrived "
+         "inside the comment period is worked out by the operation that works out the figures of an application. An id "
+         "the system does not hold answers 404 with the id written out.")
+    def get_permit_objection(objection_id: str = Path(..., description="The objection's id, for example BPO-5301-1.")):
+        found = permit_objection_of(d(), objection_id)
+        if found is None:
+            raise not_found("objection", objection_id, "The licensing system holds no objection to a building permit "
+                                                        "application with that id. Nothing else was looked up.")
+        return {**found, "received_written_out": long_date(found["received_on"]) if found.get("received_on") else None}
+
+    @reg(app, "get", "/permit-premises/{premises_id}", "get_permit_premises",
+         "Get a premises as the authority records it, with its adjoining premises",
+         "Read one premises as the authority's register holds it: id, address, district, zone (residential, mixed use, "
+         "commercial or industrial), whether it is in the heritage area, each heritage consent with its reference, its "
+         "use and the date issued, and the adjoining premises, each with its id and address. Raw records: no rule is "
+         "measured. An id the register does not hold answers 404 with the id written out.")
+    def get_permit_premises(premises_id: str = Path(..., description="The premises id, for example PRM-1122.")):
+        prem = premises_of(d(), premises_id.strip().upper())
+        if prem is None:
+            raise not_found("premises", premises_id, "The register holds no premises with that id. Nothing else was "
+                                                      "looked up.")
+        adjoining = [{"id": x, "address": address_of(x)} for x in prem.get("adjoining_premises", [])]
+        return {"id": prem["id"], "address": prem["address"], "district": prem["district"], "zone": prem["zone"],
+                "heritage_area": bool(prem.get("heritage_area")), "heritage_consents": prem.get("heritage_consents", []),
+                "adjoining_premises": adjoining,
+                "sentence": (f"{prem['id']}, {prem['address']}, {prem['district']}: {prem['zone']}, "
+                             f"{'in the heritage area' if prem.get('heritage_area') else 'not in the heritage area'}; "
+                             f"adjoining premises: {join([x['id'] for x in adjoining])}.")}
+
+    @reg(app, "get", "/building-rule-matters", "get_building_rule_matters",
+         "Get the list of matters the building rules cover",
+         "Read the matters the building rules BR-1 to BR-9 cover, rule by rule, as the authority lists them for whoever "
+         "reads an objection, and a sentence on the matters they do not cover (light, privacy and overlooking, a view, "
+         "noise, dust or traffic, the value of a property, the conduct or character of a person). It weighs no "
+         "objection: the building control officer does that.")
+    def get_building_rule_matters():
+        rules = d().get("lc_building_rules", {})
+        items = [{"rule": r, "title": rules.get(r, {}).get("title"), "matters": m} for r, m in RULE_MATTERS]
+        return listing(items, not_covered=NOT_COVERED,
+                       sentence="The building rules cover the matters listed, each under its rule, and nothing else.")
+
+    @reg(app, "post", "/building-permit-applications/{application_id}/figures", "work_out_permit_figures",
+         "Work out the coverage, the margins, the parking and the comment period of a building permit application "
+         "(reads only)",
+         "Given a building permit application and the figures read off its sheets (the plot area, the footprint after "
+         "the work, each height a record gives, the front setback, the narrowest side setback, the parking spaces shown, "
+         "and where a sheet states the width of the plot, each width across it), work out the figures the building "
+         "rules turn on, for the day of the review, with the premises' zone from the register. The plot coverage in "
+         "percent to one decimal and its margin against the zone's limit in points; each height's margin against the "
+         "zone's limit and, in the heritage area, against the heritage limit of 12.0 m; the margin of the front setback "
+         "and of the narrowest side setback against the zone's minimum (a margin is positive on the side that meets the "
+         "limit; a figure exactly on a limit meets it); the widths across the plot added up and set beside the plot "
+         "width; the parking spaces required by the floor areas and dwellings of the application form (none in the "
+         "heritage area) and how many short; the last day of the comment period (15 working days after the day the "
+         "notice was sent, the holidays of Meridia not counted) and whether it ended before the day of the review; and "
+         "each objection's date against it. Where the register holds no premises for the site, no zone limit is held "
+         "and the sentences say so. records_read names the records the sums were drawn from. Sums only: it marks no "
+         "rule, weighs no objection, saves nothing and changes nothing. An application id the system does not hold "
+         "answers 404.")
+    def work_out_permit_figures(application_id: str = bpa_p, body: PermitFiguresAsked | None = Body(None)):
+        a = app_or_404(application_id)
+        body = body or PermitFiguresAsked()
+        prem = premises_of(d(), a.get("premises_id"))
+        lim = ZONE_LIMITS.get((prem or {}).get("zone"), {})
+        heritage = bool(prem and prem.get("heritage_area"))
+        none_held = (f"The registry holds no premises for {a.get('site_described') or a['id']}, so no zone limit is held "
+                     "and none is set against.")
+        zone = (prem or {}).get("zone")
+
+        def sentence_of(value, limit, most, unit, what, minimum_words):
+            ok, margin, said = against(value, limit, most=most, unit=unit)
+            return margin, f"{what} is {fig(value)} {unit}, {said} ({minimum_words})."
+
+        if prem is None:
+            coverage = {"coverage_percent": None, "limit_percent": None, "margin_points": None, "sentence": none_held}
+        elif body.plot_area_sqm and body.footprint_sqm is not None:
+            cov = one_place(Decimal(str(body.footprint_sqm)) / Decimal(str(body.plot_area_sqm)) * 100)
+            limit = lim["coverage_percent"]
+            margin = diff(limit, cov)
+            base = (f"A footprint of {fig(body.footprint_sqm)} square metres on a plot of {fig(body.plot_area_sqm)} square "
+                    f"metres is a coverage of {cov:.1f}%")
+            said = (f"exactly on the {zone} limit of {_limit(limit)}%, which meets it" if margin == 0 else
+                    f"{_points(margin)} under the {zone} limit of {_limit(limit)}%" if margin > 0 else
+                    f"over the {zone} limit of {_limit(limit)}% by {_points(-margin)}")
+            coverage = {"plot_area_sqm": body.plot_area_sqm, "footprint_sqm": body.footprint_sqm, "coverage_percent": cov,
+                        "limit_percent": limit, "margin_points": margin, "sentence": f"{base}, {said}."}
+        else:
+            coverage = {"coverage_percent": None, "limit_percent": lim["coverage_percent"], "margin_points": None,
+                        "sentence": "No plot area or no footprint was given, so no coverage is worked out."}
+
+        def heights_against(limit, label):
+            readings = []
+            for h in body.heights:
+                ok, margin, said = against(h.height_m, limit)
+                readings.append({"by": h.by.strip(), "height_m": h.height_m, "margin_m": margin,
+                                 "words": f"{fig(h.height_m)} m by {h.by.strip()}, {said}"})
+            if not readings:
+                return {"limit_m": limit, "readings": [], "sentence": f"No height was given. The {label} is {fig(limit)} m."}
+            return {"limit_m": limit, "readings": readings,
+                    "sentence": f"The {label} is {fig(limit)} m: " + "; ".join(r["words"] for r in readings) + "."}
+
+        heights = {"limit_m": None, "readings": [], "sentence": none_held} if prem is None else \
+            heights_against(lim["height_m"], f"{zone} height limit")
+        heritage_heights = heights_against(HERITAGE_HEIGHT_M, "heritage height limit") if heritage else None
+
+        if prem is None:
+            front = {"margin_m": None, "sentence": none_held}
+            side = {"margin_m": None, "sentence": none_held}
+        else:
+            if heritage:
+                front = {"margin_m": None, "sentence": f"{prem['id']} is in the heritage area, where the rules ask that new "
+                                                       "work keep to the existing building line; no setback is set "
+                                                       "against a minimum."}
+                side = {"margin_m": None, "sentence": f"{prem['id']} is in the heritage area, where the rules ask that new "
+                                                      "work keep to the existing side walls; no setback is set against a "
+                                                      "minimum."}
+            else:
+                front = {"margin_m": None, "sentence": "No front setback was given."}
+                side = {"margin_m": None, "sentence": "No side setback was given."}
+                if body.front_setback_m is not None:
+                    m, said = sentence_of(body.front_setback_m, lim["front_setback_m"], False, "m", "The front setback",
+                                          f"the {zone} minimum")
+                    front = {"setback_m": body.front_setback_m, "minimum_m": lim["front_setback_m"], "margin_m": m,
+                             "sentence": said}
+                if body.side_setback_m is not None:
+                    m, said = sentence_of(body.side_setback_m, lim["side_setback_m"], False, "m",
+                                          "The narrowest side setback", f"the {zone} minimum")
+                    side = {"setback_m": body.side_setback_m, "minimum_m": lim["side_setback_m"], "margin_m": m,
+                            "sentence": said}
+
+        widths = None
+        if body.plot_width_m is not None and body.widths:
+            tenths = sum(round(w.width_m * 10) for w in body.widths)
+            total, gap = tenths / 10, diff(body.plot_width_m, tenths / 10)
+            listed = "; ".join(f"{w.what.strip()} {fig(w.width_m)} m" for w in body.widths)
+            widths = {"widths_added_m": total, "plot_width_m": body.plot_width_m, "difference_m": gap,
+                      "sentence": (f"The widths across the plot add up to {total:.1f} m ({listed}); the plot width given is "
+                                   f"{fig(body.plot_width_m)} m, " + ("the same." if gap == 0 else
+                                                                         f"a difference of {fig(abs(gap))} m."))}
+
+        dr = a["drawings"]
+        if prem is None:
+            parking = {"required": None, "shown": body.parking_spaces_shown, "short_by": None, "sentence": none_held}
+        elif heritage:
+            parking = {"required": 0, "shown": body.parking_spaces_shown, "short_by": 0,
+                       "sentence": f"{prem['id']} is in the heritage area, where no parking spaces are required."}
+        else:
+            nonres = sum(x["sqm"] for x in dr.get("gross_floor_area", []) if not x.get("residential"))
+            for_floor = math.ceil(nonres / PARKING_SQM_PER_SPACE) if nonres else 0
+            homes = dr.get("dwellings", 0)
+            required = for_floor + homes
+            parts = ([f"{for_floor} for {fig(nonres)} square metres of non-residential floor area"] if nonres else []) + \
+                    ([f"{homes} for the dwelling{'' if homes == 1 else 's'}"] if homes else [])
+            why = f" ({join(parts)})" if parts else ""
+            head = f"{required} space{'' if required == 1 else 's'} required{why}"
+            if body.parking_spaces_shown is None:
+                parking = {"required": required, "shown": None, "short_by": None,
+                           "sentence": f"{head}; the spaces shown were not given."}
+            else:
+                short = max(0, required - body.parking_spaces_shown)
+                parking = {"required": required, "for_floor_area": for_floor, "for_dwellings": homes,
+                           "shown": body.parking_spaces_shown, "short_by": short,
+                           "sentence": f"{head}; {body.parking_spaces_shown} shown" + (f", short by {short}." if short else ".")}
+
+        notice = a.get("neighbour_notice") or {}
+        objections, period = [], None
+        if notice.get("sent_on"):
+            end = add_working_days(notice["sent_on"], COMMENT_WORKING_DAYS)
+            holidays, day = [], date.fromisoformat(notice["sent_on"])
+            while day < date.fromisoformat(end):
+                day += timedelta(days=1)
+                if (day.month, day.day) in MERIDIA_HOLIDAYS and day.weekday() < 5:
+                    holidays.append(f"{MERIDIA_HOLIDAYS[(day.month, day.day)]}, {long_date(day.isoformat())}")
+            ended = end < today()
+            period = {"notice_sent_on": notice["sent_on"], "notice_sent_written_out": long_date(notice["sent_on"]),
+                      "ends_on": end, "ends_written_out": long_date(end), "holidays_not_counted": holidays,
+                      "ended_before_the_review": ended,
+                      "sentence": (f"The notice was sent on {long_date(notice['sent_on'])}. The comment period of "
+                                   f"{COMMENT_WORKING_DAYS} working days"
+                                   + (f" ({join(holidays)}, not counted)" if holidays else "")
+                                   + f" ends on {long_date(end)}, {'before' if ended else 'not before'} the day of the "
+                                     f"review, {long_date(today())}.")}
+            for o in permit_objections_of(d(), a):
+                inside = o["received_on"] <= end
+                objections.append({"objection_id": o["objection_id"], "objector_resident_id": o["objector_resident_id"],
+                                   "received_on": o["received_on"], "received_written_out": long_date(o["received_on"]),
+                                   "inside_the_period": inside,
+                                   "sentence": (f"{o['objection_id']} was received on {long_date(o['received_on'])}, "
+                                                + ("inside the comment period." if inside else
+                                                   f"after the comment period, which ended on {long_date(end)}."))})
+        else:
+            period = {"ends_on": None, "ended_before_the_review": False, "sentence": "No neighbour notice was sent."}
+
+        return {"application_id": a["id"], "day_of_the_review": long_date(today()), "day_of_the_review_iso": today(),
+                "premises": ({"id": prem["id"], "zone": prem["zone"], "heritage_area": heritage} if prem else None),
+                "zone_limits": lim or None, "coverage": coverage, "heights": heights, "heritage_heights": heritage_heights,
+                "front_setback": front, "side_setback": side, "widths": widths, "parking": parking,
+                "comment_period": period, "objections": objections,
+                "records_read": {"premises_id": (prem or {}).get("id"),
+                                 "adjoining_premises": (prem or {}).get("adjoining_premises",
+                                                                        a.get("adjoining_premises_named_by_the_applicant", [])),
+                                 "notice_sent_to": notice.get("sent_to", []),
+                                 "sheets": [s["sheet"] for s in sheets_of(a)],
+                                 "documents": [x["document_id"] for x in permit_documents_of(d(), a)],
+                                 "objections": [o["objection_id"] for o in objections]},
+                "sentence": "Sums only, worked out for the day of the review. No rule is marked and nothing was saved."}

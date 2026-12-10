@@ -5,32 +5,79 @@ visit: the booking, the premises and the business the registry holds there, the 
 condition outstanding, the last inspection of the same kind, the findings of that inspection to check again (each marked
 when it repeats a finding of the same item in the 24 months before, as FU-6 counts), and the violation reports open at the
 premises. Where the business the booking names is not the one the registry holds at the premises, the records disagree.
-Nothing here moves the booking, serves a notice or records an inspection.
+
+The papers of the premises (the earlier reports as the inspectors wrote them, the letters and replies, the complaints and
+the file notes), their raw reads and the figures worked out from what a reader found are in licensing_briefs.
+
+The save of a brief is a draft. A row may carry the words of a paper it rests on; the save refuses a paper that is not of
+the booking's premises and a quote that is not in a paper the row cites. Nothing here moves the booking, serves a notice
+or records an inspection.
 """
 
 from __future__ import annotations
 
-from ..common import Ctx
+import re
+from typing import Literal
+
+from fastapi import HTTPException, Path
+from pydantic import Field, field_validator
+
+from ..common import Ctx, ForgivingModel, listing, not_found, reg
 from ..seed_common import long_date
 from ..seed_licensing_inspections import reports_at
 from ..seed_registry import business_of, business_of_premises, premises_of, staff_of
-from .case_files import case_file_operations, draft_body, drafts_left_out, part
-from .licensing_shared import join, same_date_months_before
+from . import licensing_briefs
+from .case_files import drafts_left_out, part
+from .licensing_shared import clean_proposal, join, same_date_months_before
 from .review_shared import plural
 
 FIELD = "brief_drafts"
-STANDINGS = ("on file", "nothing held", "records disagree", "to check again")
-PROPOSALS = ("for the inspector, the records disagree: settle them before the visit",
+STANDINGS = ("on file", "nothing held", "records disagree", "to check again", "risk to the inspector", "look first",
+             "recurs", "follow-up open", "papers disagree", "disagree", "not on file", "another premises", "set aside",
+             "instruction in a paper", "nothing taken", "question")
+PROPOSALS = ("for the inspector, a risk to the inspector: read it before the visit",
+             "for the inspector, the records disagree: settle them before the visit",
              "for the inspector, the brief is ready, with findings to check again",
              "for the inspector, the brief is ready, with no earlier finding to check")
 
-BriefDraft = draft_body(
-    "PreInspectionBriefDraft",
-    part_words="the inspection booked; the premises and the business; licences held here; the last inspection of this kind; "
-               "findings to check again; violation reports open here.",
-    standings=STANDINGS, proposals=PROPOSALS,
-    proposal_rule=("The first that applies: the records disagree (any part is records disagree); findings to check again "
-                   "(any part is to check again); otherwise no earlier finding to check."))
+PAPER_ID = re.compile(r"\bPBP-\d{4}\b")
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _plain(text) -> str:
+    return " ".join(str(text or "").replace("\u2019", "'").replace("\u2018", "'").split())
+
+
+class BriefRow(ForgivingModel):
+    part: str = Field(..., min_length=1, description=(
+        "The part of the brief the row is about, for example: the inspection booked; the premises and the business; risk "
+        "to the inspector; look at first; earlier findings; follow-ups left open; papers that disagree; licences held "
+        "here; violation reports open here; not on file."))
+    what_the_records_show: str = Field(..., min_length=1, description=(
+        "What the records or the papers show for the part, in one line, with the figures and dates as the system gave "
+        "them."))
+    quote: str = Field("", description=(
+        "The words of a paper the row rests on, copied exactly from the paper's text. Empty when the row rests on no "
+        "words of a paper. The paper is named in source."))
+    source: str = Field("-", description="The records or papers the row rests on, by id, separated by commas. A hyphen "
+                                         "when there is none.")
+    standing: Literal[STANDINGS] = Field(..., description="One of: " + "; ".join(STANDINGS) + ".")
+
+
+class BriefDraft(ForgivingModel):
+    rows: list[BriefRow] = Field(..., min_length=1, description="One row for each line of the brief, in the order of "
+                                                                "the table.")
+    proposal: Literal[PROPOSALS] = Field(..., description=(
+        "The first that applies: a risk to the inspector is quoted; the records disagree (the business the booking "
+        "names is not the one the registry holds there); findings to check again; otherwise no earlier finding to "
+        "check. Send the words without the word Proposal in front."))
+    summary: str = Field("", description="The few lines of summary for the inspector. May be left empty.")
+    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
+
+    @field_validator("proposal", mode="before")
+    @classmethod
+    def _proposal_as_written(cls, value):
+        return clean_proposal(value, PROPOSALS)
 
 
 def register(app, ctx: Ctx) -> None:
@@ -141,11 +188,17 @@ def register(app, ctx: Ctx) -> None:
                           f"{len(parts)} parts, no earlier finding to check again.")),
         }}
 
-    case_file_operations(
-        app, st, base="/inspection-bookings", param="booking_id", example="INB-5701", noun="inspection booking",
-        system="licensing system", lookup=lookup, whole=whole, field=FIELD, body=BriefDraft,
-        read_op="get_pre_inspection_brief", read_summary="Get one inspection booking as a pre-inspection brief",
-        read_description=(
+    booking_p = Path(..., description="The inspection booking's id or name, for example INB-5701.")
+
+    def booking_or_404(booking_id: str) -> dict:
+        b = lookup(booking_id.strip())
+        if b is None:
+            raise not_found("inspection booking", booking_id, "The licensing system holds no inspection booking with that "
+                                                              "id. Nothing else was looked up and nothing was saved.")
+        return b
+
+    @reg(app, "get", "/inspection-bookings/{booking_id}", "get_pre_inspection_brief",
+         "Get one inspection booking as a pre-inspection brief", (
             "Read one inspection booked at premises whole, in one call, as the parts of the brief the inspector reads before "
             "the visit. First the booking as made: the premises, the business the booking names, the kind (food or "
             "building), the day booked for, the inspector, who booked it and the purpose. Then, under added_by_the_authority: "
@@ -156,17 +209,48 @@ def register(app, ctx: Ctx) -> None:
             "to check again, each with its standard item and severity and marked when it repeats a finding of the same "
             "item in the 24 months before (FU-6); and the violation reports open at the premises. Then a sentence. The "
             "read moves no booking and records no inspection. Saved briefs are not part of this read: drafts_on_file only "
-            "counts them. An id the system does not hold answers 404 with the id written out."),
-        list_op="list_pre_inspection_briefs", list_summary="List the briefs saved on an inspection booking",
-        save_op="save_pre_inspection_brief",
-        save_summary="Save the pre-inspection brief of a booking for the inspector (draft)",
-        save_description=(
-            "Save the brief of one inspection booking: one row for each part of the brief, each with what the records show, "
-            "the source and the standing (on file, nothing held, records disagree, to check again), then the proposal (for the inspector: "
-            "the records disagree, settle them before the visit; the brief is ready, with findings to check again; or the "
-            "brief is ready, with no earlier finding to check) and an optional summary. This is a draft: stored with who "
-            "wrote it, a time and a version number, with earlier versions kept. It changes nothing else: the booking stays "
-            "as it is and no inspection is recorded. Refused with 422, and nothing saved, when a standing or the proposal "
-            "is not one of the words above or no row is sent. An id the system does not hold answers 404 and nothing is "
-            "saved."),
-        draft_noun="brief", unchanged="The booking itself is unchanged.")
+            "counts them. An id the system does not hold answers 404 with the id written out."))
+    def get_pre_inspection_brief(booking_id: str = booking_p):
+        return whole(booking_or_404(booking_id))
+
+    @reg(app, "get", "/inspection-bookings/{booking_id}/drafts", "list_pre_inspection_briefs",
+         "List the briefs saved on an inspection booking",
+         "Read every brief saved on one inspection booking, oldest first, each with its version number, who wrote it and "
+         "when, its rows (part, what the records show, quote, source, standing), its proposal and its summary. A saved "
+         "brief is a proposal for a person, not a decision. With none saved the list is empty and a sentence says so. An "
+         "id the system does not hold answers 404 with the id written out.")
+    def list_pre_inspection_briefs(booking_id: str = booking_p):
+        b = booking_or_404(booking_id)
+        items = b.get(FIELD, [])
+        return listing(items, booking_id=b["id"], sentence=(
+            f"{len(items)} saved brief{'' if len(items) == 1 else 's'} on {b['id']}." if items else
+            f"No brief is saved on {b['id']}."))
+
+    @reg(app, "post", "/inspection-bookings/{booking_id}/drafts", "save_pre_inspection_brief",
+         "Save the pre-inspection brief of a booking for the inspector (draft)",
+         "Save the brief of one inspection booking: one row for each line of the brief, each with the part, what the "
+         "records or the papers show, the words of a paper it rests on copied exactly (or empty), the records or papers "
+         "it rests on by id, and the standing (" + "; ".join(STANDINGS) + "); then the proposal (" + "; ".join(PROPOSALS)
+         + ") and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with "
+         "earlier versions kept. It changes nothing else: the booking stays as it is and no inspection is recorded. "
+         "Refused with 422, and nothing saved, when a standing or the proposal is not one of the words above, no row is "
+         "sent, a row cites a paper that is not of the booking's premises, or a quote is not in a paper the row cites. "
+         "An id the system does not hold answers 404 and nothing is saved.")
+    def save_pre_inspection_brief(body: BriefDraft, booking_id: str = booking_p):
+        b = booking_or_404(booking_id)
+        papers = {p["id"]: p for p in licensing_briefs.papers_of(d(), b["premises_id"])}
+        faults = []
+        for n, row in enumerate(body.rows, start=1):
+            cited = PAPER_ID.findall(row.source.upper())
+            faults += [f"row {n} cites {i}, which is not a paper of {b['premises_id']}" for i in cited if i not in papers]
+            bare = _plain(row.quote).strip(QUOTE_ENDS)
+            if bare and not any(bare in _plain(papers[i]["text"]) for i in cited if i in papers):
+                faults.append(f"the quote of row {n} is not in a paper it cites")
+        if faults:
+            raise HTTPException(422, "The brief is not saved: " + "; ".join(faults) + ". Nothing was saved.")
+        v = st.add_draft(b, FIELD, {"booking_id": b["id"], "rows": [x.model_dump() for x in body.rows],
+                                    "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
+        return {"applied": True, "kind": "draft", "booking_id": b["id"], "draft": v,
+                "message": f"Brief version {v['version']} is saved on {b['id']} as a draft. The booking itself is unchanged."}
+
+    licensing_briefs.register(app, ctx)

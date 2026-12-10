@@ -5,11 +5,17 @@ ombudsman's decisions on the year's complaints. Merged in seed_cases.build_cases
 The register holds the authority's year and the three before it. It counts each stage in working days; where a service
 entered a stage's dates by hand, it keeps the two dates as entered. A complaint here is counted, never named: it keeps no
 resident and no officer. Nothing here answers, closes or publishes anything.
+
+The words of each complaint (the complaint as the resident wrote it, the final reply, the lesson note) and the yearly
+reports the authority published are in seed_cases_complaint_texts, merged here under their own keys. A complaint's words
+are as the resident wrote them, and may name a person: no count and no field of the register does.
 """
 
 from __future__ import annotations
 
 from datetime import date, timedelta
+
+from .seed_cases_complaint_texts import complaint_texts, published_reports
 
 STAGE_1_DAYS = 10
 STAGE_2_DAYS = 20
@@ -64,4 +70,7 @@ def register_years(today: date) -> list[dict]:
 
 
 def build_complaints(today: date) -> dict:
-    return {"cs_complaint_years": {str(r["year"]): {"id": str(r["year"]), **r} for r in register_years(today)}}
+    years = register_years(today)
+    return {"cs_complaint_years": {str(r["year"]): {"id": str(r["year"]), **r} for r in years},
+            "cs_complaint_texts": complaint_texts(),
+            "cs_complaint_reports": published_reports(today, years)}

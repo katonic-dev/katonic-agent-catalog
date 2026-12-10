@@ -1,0 +1,277 @@
+# Council Meeting Paper Preparation, Code step 2: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading. The same text as checked_file and first_reading_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = r"^(?:AGI-\d{4}|PPS-\d{4}-\d{1,2}|CMD-\d{4}|CRT-\d{2})$"
+DOCUMENT_ID = r"^(?:PPS-\d{4}-\d{1,2}|CMD-\d{4}|CRT-\d{2})$"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-\d{1,2})?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+NOTHING = "Nothing was prepared or saved."
+SECTIONS = ("Title and meeting", "Purpose", "Decisions asked for", "Background", "Financial implications",
+            "Legal implications", "Equality implications", "Consultation", "Key decision and forward plan",
+            "Exempt information", "Publication", "Background papers")
+COMMENT_KINDS = ("finance comment", "legal comment")
+QUOTE_ENDS = " .,;:!?\"'"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the source again with your tools "
+          "and copy the words exactly as the source writes them. Give the object and nothing else.")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def checked_file(file, asked_for=""):
+    """The read of the item with its working papers, held to the item asked for and to the parts the checks use. A read
+    that is wrong stops the run: a second reading cannot mend it."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id") or not isinstance(file.get("sources"), list):
+        raise SystemExit("The read of the agenda item did not come back as one item with its working papers. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the item that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    lacking = [k for k in ("template", "committee_minutes") if k not in file]
+    lacking += ["the text of %s" % s.get("id") for s in file["sources"] if "text" not in s]
+    if lacking:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (file["id"], ", ".join(lacking), NOTHING))
+    return file
+
+
+def read_answer(text, who="the source reader"):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The answer of %s is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The answer of %s is not one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def _strings(node):
+    """Every text and number in a value, each as a string."""
+    if isinstance(node, dict):
+        for value in node.values():
+            yield from _strings(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _strings(value)
+    elif node is not None and not isinstance(node, bool):
+        yield str(node)
+
+
+def texts_of(file, figures=None):
+    """The text of every record a statement may rest on, by id: the item as the author keeps it (with the system's
+    figures, where they are given), each working paper, the report template and each minute of the committee."""
+    item = {k: v for k, v in file.items() if k not in ("sources", "template", "committee_minutes", "sentence")}
+    out = {file["id"]: " ".join(_plain(x) for x in list(_strings(item)) + list(_strings(figures or {})))}
+    for s in file["sources"]:
+        out[s["id"]] = _plain(s["text"])
+    template = file.get("template") or {}
+    if template.get("id"):
+        out[template["id"]] = _plain(template.get("text"))
+    for m in file.get("committee_minutes") or []:
+        out[m["id"]] = _plain(m.get("text"))
+    return out
+
+
+def quote_is_in(text, quote):
+    """A quote is in a text when the text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(text)
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def _amount_in(quote, amount):
+    """Whether a sum stands in a quote as a figure: 160,000.00, 160,000 or 160000."""
+    forms = {"%s" % format(amount, ",.2f"), "%.2f" % amount}
+    if float(amount).is_integer():
+        forms |= {format(amount, ",.0f"), "%d" % amount}
+    return any(re.search(r"(?<![\d.,])%s(?![\d]|[.,]\d)" % re.escape(f), _plain(quote)) for f in forms)
+
+
+def _items(answer, key, label, faults):
+    value = answer.get(key)
+    if not isinstance(value, list):
+        faults.append("the answer has no list of %s" % label)
+        return []
+    return [x if isinstance(x, dict) else {} for x in value]
+
+
+def reading_faults(file, answer):
+    """The source reader's answer held to the texts of the item's working papers, the template and the minutes. Gives
+    the checked reading and the list of faults, each a short sentence. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer)
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    iid, texts = file["id"], texts_of(file)
+    kinds = {s["id"]: s["kind"] for s in file["sources"]}
+    faults, seen = [], set()
+
+    def held(name, value, documents_only=False):
+        rid = _plain(value).upper()
+        if not re.match(RECORD_ID, rid):
+            faults.append("%s names %r, which is not a record id" % (name, value))
+            return ""
+        if rid not in texts:
+            faults.append("%s names %s, which is not a record of %s" % (name, rid, iid))
+            return ""
+        if documents_only and not re.match(DOCUMENT_ID, rid):
+            faults.append("%s names %s, which is not a working paper, a minute or the template" % (name, rid))
+            return ""
+        seen.add(rid)
+        return rid
+
+    def quoted(name, rid, quote):
+        quote = _plain(quote)
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif rid and not quote_is_in(texts[rid], quote):
+            faults.append("the quote of %s is not in %s: %r" % (name, rid, quote))
+        return quote
+
+    def own(name, said, quotes, rids):
+        where = " ".join(list(quotes) + [texts[r] for r in rids if r in texts])
+        for figure in _figures_found_nowhere(said, where):
+            faults.append("%s gives the figure %s, which is found nowhere in its quote or its source" % (name, figure))
+
+    def section_of(name, value):
+        section = _plain(value)
+        if section not in SECTIONS:
+            faults.append("%s names the section %r, which is not a section of the template" % (name, value))
+        return section
+
+    if _plain(answer.get("item")).upper() != iid:
+        faults.append("the answer is about %s, not %s" % (_plain(answer.get("item")) or "no item", iid))
+    says = []
+    for k, x in enumerate(_items(answer, "says", "what the sources say", faults), start=1):
+        name = "what a source says %d" % k
+        section, rid = section_of(name, x.get("section")), held(name, x.get("source"))
+        quote, finding = quoted(name, rid, x.get("quote")), _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % name)
+        own(name, finding, [quote], [rid])
+        says.append({"section": section, "source": rid, "quote": quote, "finding": finding})
+    if not says:
+        faults.append("the answer gives nothing a source says")
+    disagree = []
+    for k, x in enumerate(_items(answer, "disagree", "sources that disagree", faults), start=1):
+        name = "disagreement %d" % k
+        section = section_of(name, x.get("section"))
+        rid, other = held(name, x.get("source"), True), held("%s, the other source" % name, x.get("other"), True)
+        if rid and rid == other:
+            faults.append("%s sets a source against itself" % name)
+        quote, words = quoted(name, rid, x.get("quote")), quoted("%s, the other source" % name, other, x.get("words"))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % name)
+        own(name, finding, [quote, words], [rid, other])
+        disagree.append({"section": section, "source": rid, "quote": quote, "other": other, "words": words,
+                         "finding": finding})
+    gaps = []
+    for k, x in enumerate(_items(answer, "gaps", "what no source gives", faults), start=1):
+        name = "gap %d" % k
+        section, finding = section_of(name, x.get("section")), _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % name)
+        own(name, finding, [], list(texts))
+        gaps.append({"section": section, "finding": finding})
+    costs = []
+    for k, x in enumerate(_items(answer, "costs", "costs", faults), start=1):
+        name = "cost %d" % k
+        rid = held(name, x.get("source"), True)
+        quote, year, amount = quoted(name, rid, x.get("quote")), _plain(x.get("year")), x.get("amount")
+        if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+            faults.append("%s gives the amount %r, which is not a number" % (name, amount))
+            amount = None
+        elif quote and not _amount_in(quote, float(amount)):
+            faults.append("%s gives the amount %s, which is not in its quote" % (name, amount))
+        if year and quote and year not in quote:
+            faults.append("%s gives the year %r, which is not in its quote" % (name, year))
+        costs.append({"source": rid, "year": year, "amount": float(amount) if amount is not None else 0.0,
+                      "quote": quote})
+    versions = []
+    for k, x in enumerate(_items(answer, "versions", "versions of the comments", faults), start=1):
+        name = "version %d" % k
+        rid = held(name, x.get("source"), True)
+        if rid and kinds.get(rid) not in COMMENT_KINDS:
+            faults.append("%s names %s, which is not a finance or legal comment" % (name, rid))
+        quote, version = quoted(name, rid, x.get("quote")), _plain(x.get("version"))
+        if not version or not re.search(r"\d", version):
+            faults.append("%s gives no version number" % name)
+        elif quote and version not in quote:
+            faults.append("%s gives %r, which is not in its quote" % (name, version))
+        versions.append({"source": rid, "version": version, "quote": quote})
+    told = {v["source"] for v in versions}
+    for s in file["sources"]:
+        if s["kind"] in COMMENT_KINDS and s["id"] not in told:
+            faults.append("the answer gives no version for %s, a %s" % (s["id"], s["kind"]))
+    instructions = []
+    for k, x in enumerate(_items(answer, "instructions", "instructions in a source", faults), start=1):
+        name = "instruction %d" % k
+        rid = held(name, x.get("source"), True)
+        instructions.append({"source": rid, "quote": quoted(name, rid, x.get("quote"))})
+    left = [s["id"] for s in file["sources"] if s["id"] not in seen]
+    if left:
+        faults.append("the answer does not account for %s: every working paper is cited somewhere" % ", ".join(left))
+    return {"item": iid, "says": says, "disagree": disagree, "gaps": gaps, "costs": costs, "versions": versions,
+            "instructions": instructions}, faults
+
+
+def task_line(iid):
+    """The message the source reader was handed, word for word, as the agent step gives it."""
+    return "Read the working papers of agenda item %s." % iid
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_reading_check(file, answer):
+    """The first check of the source reader's answer. A fault of the answer does not stop the run: it is named, and
+    handed back for a second reading."""
+    _, faults = reading_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(task_line(file["id"]), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+answer = r'''$n_source_reader.text'''
+print(json.dumps(first_reading_check(file, answer)), end="")

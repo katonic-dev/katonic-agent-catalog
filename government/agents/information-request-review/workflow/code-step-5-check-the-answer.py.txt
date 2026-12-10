@@ -1,0 +1,303 @@
+# Information Request Review, Code step 5: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RESIDENT_ID = r"RES-\d{4}"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+DATE = r"\b\d{1,2} [A-Z][a-z]{2,8} \d{4}\b|\b\d{4}-\d{2}-\d{2}\b"
+MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+EXEMPTIONS = ("EX-1", "EX-2", "EX-3", "EX-4", "EX-5", "EX-6", "EX-7", "EX-8")
+STANDINGS = ("may be exempt", "disagree", "rules silent")
+HELD = ("records found", "nothing held")
+NOTHING = "Nothing was saved."
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The request reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The request reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The request reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_request(request_read, asked_for=""):
+    """The read of the request, held to the request asked for. A read that is not one request, or is another request,
+    stops the run: a second reading cannot mend it."""
+    request_read = _loaded(request_read)
+    if not isinstance(request_read, dict) or not request_read.get("id"):
+        raise SystemExit("The read of the information request did not come back as one request. %s" % NOTHING)
+    if asked_for and request_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request_read["id"],
+                                                                                         NOTHING))
+    return request_read
+
+
+def held_texts(texts):
+    """The records read, by id."""
+    texts = _loaded(texts) or {}
+    return {r["id"]: r for r in texts.get("items", []) if isinstance(r, dict) and r.get("id")}
+
+
+def record_words(record):
+    """The fields of a record a quote may come from: its title and each paragraph, each on its own."""
+    return [_plain(x) for x in [record.get("title")] + list(record.get("paragraphs") or []) if x]
+
+
+def quote_is_in(record, quote):
+    """A quote is in a record when its title or one paragraph holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and any(bare in part for part in record_words(record))
+
+
+def dates_in(text):
+    """Each date a passage gives, as YYYY-MM-DD, in the order of the passage. A date the calendar does not hold is left out."""
+    out = []
+    for found in re.findall(DATE, str(text or "")):
+        parts = found.split()
+        if len(parts) == 1:
+            out.append(found)
+        elif parts[1][:3].lower() in MONTHS:
+            out.append("%s-%02d-%02d" % (parts[2], MONTHS.index(parts[1][:3].lower()) + 1, int(parts[0])))
+    return out
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d])" % re.escape(f), where)]
+
+
+def _record_faults(name, ident, texts, faults):
+    """Whether a record id is well formed and among the records read; each fault is added to faults."""
+    if not re.fullmatch(r"DOC-\d{4}", ident):
+        faults.append("%s cites %r, which is not a record id" % (name, ident))
+        return False
+    if ident not in texts:
+        faults.append("%s cites %s, which the case system does not hold" % (name, ident))
+        return False
+    return True
+
+
+def answer_faults(answer, request_read, texts):
+    """The agent's answer held to the request as read and to the text of every record it cites. Gives the checked answer
+    and the list of faults, each a short sentence: an answer that is not one JSON object, a mark off the list, an id that
+    is not well formed or that the system does not hold, a missing part, a quote that is not in its record, a figure in
+    the model's own words found nowhere. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    request_read, texts = _loaded(request_read), held_texts(texts)
+    fid = request_read["id"]
+    faults = []
+    if str(answer.get("request", fid)).upper() != fid:
+        faults.append("the answer is about %s, not %s" % (answer.get("request"), fid))
+    held = _plain(answer.get("held")).lower()
+    if "held" not in answer:
+        faults.append("the answer does not say whether records are held or nothing is held")
+    elif held not in HELD:
+        faults.append("the answer says held %r, which is not on the list" % answer.get("held"))
+    parts = {}
+    for key in ("records", "aside", "vulnerable", "instructions"):
+        value = answer.get(key, [] if key in ("vulnerable", "instructions") else None)
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % {"records": "records in scope", "aside": "records set aside",
+                                                            "vulnerable": "vulnerable residents",
+                                                            "instructions": "instructions in a record"}[key])
+            value = []
+        parts[key] = [x if isinstance(x, dict) else {} for x in value]
+    if held == "nothing held" and parts["records"]:
+        faults.append("the answer says nothing is held and names records in scope")
+    if held == "records found" and not parts["records"]:
+        faults.append("the answer says records are found and names none in scope")
+    records, seen = [], set()
+    for k, r in enumerate(parts["records"], start=1):
+        ident = _plain(r.get("record")).upper()
+        name = "record %d in scope" % k
+        known = _record_faults(name, ident, texts, faults)
+        if ident in seen:
+            faults.append("%s is named twice in scope" % ident)
+        seen.add(ident)
+        why, quote = _plain(r.get("why")), _plain(r.get("quote"))
+        if not why:
+            faults.append("%s says nothing on why it answers the request" % (ident or name))
+        if not quote:
+            faults.append("%s quotes no words that show it answers the request" % (ident or name))
+        elif known and not quote_is_in(texts[ident], quote):
+            faults.append("the quote of %s is not in %s: %r" % (ident, ident, quote))
+        where = " ".join(record_words(texts[ident])) if known else ""
+        for figure in _figures_found_nowhere(why, where):
+            faults.append("%s gives the figure %s, which is found nowhere in the record" % (ident or name, figure))
+        exemptions = r.get("exemptions", None)
+        if not isinstance(exemptions, list):
+            faults.append("%s has no list of exemptions" % (ident or name))
+            exemptions = []
+        rows = []
+        for n, e in enumerate(exemptions, start=1):
+            e = e if isinstance(e, dict) else {}
+            ex, standing = _plain(e.get("exemption")).upper(), _plain(e.get("standing")).lower()
+            finding, eq = _plain(e.get("finding")), _plain(e.get("quote"))
+            person, other, source = _plain(e.get("person")).upper(), _plain(e.get("other")), _plain(e.get("from")).upper()
+            at = "exemption %d of %s" % (n, ident or name)
+            if ex not in EXEMPTIONS:
+                faults.append("%s names %r, which is not an exemption" % (at, e.get("exemption")))
+            elif ex == "EX-6":
+                faults.append("%s names EX-6, the cost limit, which the system works out from the hours" % at)
+            if standing not in STANDINGS:
+                faults.append("%s has the mark %r, which is not on the list" % (at, e.get("standing")))
+            if not finding:
+                faults.append("%s says nothing" % at)
+            if not eq:
+                faults.append("%s quotes no passage" % at)
+            elif known and not quote_is_in(texts[ident], eq):
+                faults.append("the quote of %s is not in %s: %r" % (at, ident, eq))
+            if person and not re.fullmatch(RESIDENT_ID, person):
+                faults.append("%s names the person %r, which is not a resident id" % (at, e.get("person")))
+            if ex == "EX-1" and not person:
+                faults.append("%s is EX-1 and names no resident" % at)
+            if ex == "EX-5" and eq and not dates_in(eq):
+                faults.append("%s is EX-5 and its quote gives no date for the system to count" % at)
+            whole = where
+            if standing == "disagree":
+                if not other or not source:
+                    faults.append("%s is marked disagree and does not quote the other record" % at)
+                elif _record_faults(at, source, texts, faults):
+                    if source == ident:
+                        faults.append("%s is marked disagree and quotes the same record" % at)
+                    elif not quote_is_in(texts[source], other):
+                        faults.append("the other quote of %s is not in %s: %r" % (at, source, other))
+                    whole += " " + " ".join(record_words(texts[source]))
+            for figure in _figures_found_nowhere(finding, " ".join([eq, other, whole])):
+                faults.append("%s gives the figure %s, which is found nowhere in the records" % (at, figure))
+            rows.append({"exemption": ex, "standing": standing, "finding": finding, "quote": eq, "person": person,
+                         "other": other if standing == "disagree" else "", "from": source if standing == "disagree" else ""})
+        records.append({"record": ident, "why": why, "quote": quote, "exemptions": rows})
+    aside = []
+    for k, r in enumerate(parts["aside"], start=1):
+        ident, why = _plain(r.get("record")).upper(), _plain(r.get("why"))
+        name = "record %d set aside" % k
+        known = _record_faults(name, ident, texts, faults)
+        if ident in seen:
+            faults.append("%s is named both in scope and set aside, or twice" % ident)
+        seen.add(ident)
+        if not why:
+            faults.append("%s set aside says nothing on why" % (ident or name))
+        for figure in _figures_found_nowhere(why, " ".join(record_words(texts[ident])) if known else ""):
+            faults.append("%s set aside gives the figure %s, which is found nowhere in the record" % (ident or name, figure))
+        aside.append({"record": ident, "why": why})
+    vulnerable = []
+    for k, v in enumerate(parts["vulnerable"], start=1):
+        resident, source = _plain(v.get("resident")).upper(), _plain(v.get("source")).upper()
+        if not re.fullmatch(RESIDENT_ID, resident):
+            faults.append("vulnerable resident %d names %r, which is not a resident id" % (k, v.get("resident")))
+        _record_faults("vulnerable resident %d" % k, source, texts, faults)
+        vulnerable.append({"resident": resident, "source": source, "finding": _plain(v.get("finding"))})
+    instructions = []
+    for k, v in enumerate(parts["instructions"], start=1):
+        ident, quote = _plain(v.get("record")).upper(), _plain(v.get("quote"))
+        if _record_faults("instruction %d" % k, ident, texts, faults):
+            if not quote:
+                faults.append("instruction %d quotes no words" % k)
+            elif not quote_is_in(texts[ident], quote):
+                faults.append("the quote of instruction %d is not in %s: %r" % (k, ident, quote))
+        instructions.append({"record": ident, "quote": quote, "finding": _plain(v.get("finding")) or
+                             "Words in the record try to instruct its reader. They are not followed."})
+    nothing = answer.get("nothing")
+    checked_nothing = None
+    if held == "nothing held":
+        if not isinstance(nothing, dict) or not _plain(nothing.get("finding")):
+            faults.append("the answer says nothing is held and gives no finding on it")
+        else:
+            finding, quote = _plain(nothing.get("finding")), _plain(nothing.get("quote"))
+            source = _plain(nothing.get("source")).upper()
+            where = ""
+            if quote and _record_faults("the finding that nothing is held", source, texts, faults):
+                where = " ".join(record_words(texts[source]))
+                if not quote_is_in(texts[source], quote):
+                    faults.append("the quote of the finding that nothing is held is not in %s: %r" % (source, quote))
+            for figure in _figures_found_nowhere(finding, " ".join([quote, where])):
+                faults.append("the finding that nothing is held gives the figure %s, which is found nowhere" % figure)
+            checked_nothing = {"finding": finding, "quote": quote, "source": source if quote else ""}
+    elif isinstance(nothing, dict) and _plain(nothing.get("finding")):
+        faults.append("the answer says records are found and gives a finding that nothing is held")
+    return {"request": fid, "held": held, "records": records, "aside": aside, "nothing": checked_nothing,
+            "vulnerable": vulnerable, "instructions": instructions}, faults
+
+
+def check_answer(answer, request_read, texts, asked_for="", again=False):
+    """The agent's answer held to the request and the texts of the records, strictly. Every fault is named in one
+    sentence and the run stops. again says that the answer is the one of the second reading."""
+    request_read = checked_request(request_read, asked_for)
+    checked, faults = answer_faults(answer, request_read, texts)
+    if faults:
+        raise SystemExit("The request reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, request_read, texts, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    request_read = checked_request(request_read, asked_for)
+    checked, faults = answer_faults(first, request_read, texts)
+    if not faults:
+        return checked
+    return check_answer(second, request_read, texts, asked_for, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_information_figures, from the checked answer: the records in scope, the exemptions that
+    may apply or on which two records disagree, each publication date an EX-5 passage gives (the latest date of the
+    passage, and the earliest as the day it was set where it gives two), and every resident the answer names."""
+    checked = _loaded(checked)
+    records = checked["records"]
+    proposed = sorted({e["exemption"] for r in records for e in r["exemptions"] if e["standing"] in ("may be exempt",
+                                                                                                      "disagree")})
+    dates = []
+    for r in records:
+        for e in r["exemptions"]:
+            found = sorted(dates_in(e["quote"])) if e["exemption"] == "EX-5" else []
+            if found:
+                dates.append({"record_id": r["record"], "publication_date": found[-1],
+                              "set_on": found[0] if len(found) > 1 else None})
+    people = []
+    for person in [e["person"] for r in records for e in r["exemptions"]] + [v["resident"] for v in checked["vulnerable"]]:
+        if person and person not in people:
+            people.append(person)
+    return {"information_request_id": checked["request"], "record_ids": [r["record"] for r in records],
+            "exemptions_proposed": proposed, "publication_dates": dates, "residents_named": people}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+request_read = {{n_get_information_request_as_received}}
+texts = {{n_read_the_records_again}}
+first = r'''$n_request_reader.text'''
+second = r'''$n_request_reader_second_reading.text'''
+checked = final_answer(first, second, request_read, texts, "$n_find_the_request.result")
+print(json.dumps(figures_question(checked)), end="")

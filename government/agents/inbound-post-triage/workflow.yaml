@@ -1,0 +1,32 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a post item being scanned or
+# received can start it. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the item, an Agent step
+# hands the reading to the published post reader, Code steps check its answer against the item as read, a second Agent
+# step hands any faults back to it once for a second reading and the same check decides, a Tool step asks the case
+# system for the figures of the item, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Inbound Post Triage
+agent: inbound-post-triage
+built_from: workflow/         # the steps, the code and the agent step: workflow/README.md
+summary: A run reads one post item, sets out its kind of paper, the case or cases it belongs to, its dates, signs of urgency or of a vulnerable person, its enclosures and any text that tries to instruct its reader, with the dates, working days, urgency rules, teams and statuses the case system works out, saves the triage as a draft and returns it for the post room supervisor.
+trigger:
+  kind: webhook
+  also_by_hand: true          # a member of the post room starts it from Work Room, Automations with the form
+  event: post-item            # the authority's arrival: POST /admin/simulate/post-item adds an item, PST-7370 onward
+  schedule: null
+  # The arrival's message carries the new item's id as its item id. That id fills the form's field.
+form:
+  - {id: item_id, label: Post item, kind: text, required: true, example: PST-0000}
+message: "Triage post item {{item_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+checks_on_a_cluster:
+  - Started five times for each right-answer test of tests.yaml (PST-7301 to PST-7319). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the triages saved on a post item, and the item is still unsorted. No case is opened or changed.
+  - The trace of the agent step lists the look-ups the post reader chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With PST-7315 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the item is saved.
+  - Started with PST-7399. The run ends at the step that reads the item, with the system's own words, and nothing is saved.
+  - Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same item.
+  - The workflow's result is the last Code step's text, word for word.
+  - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/post-item on the authority starts one run for the item that arrived (PST-7370 and up). Record what started, when, and the run it made.
+  - Items arrive from three templates in turn, each received on the authority's date at 09:05. The first is a scanned letter with two payslips for HAA-7125. The second is an email about a missed recycling bin at 26 Beacon Road, a new request for a service. The third is a complaint handed in about the bins left across the path at 9 Tannery Lane.

@@ -4,10 +4,12 @@ pack: government
 area: Citizen services
 summary: >
   For one enquiry from the ombudsman about a complaint that has been through
-  both stages, prepares the response pack: the chronology of the complaint from
-  its file, each stage against the complaint rules' time, and the index of the
-  documents the enquiry asks for, each held or not held. It never sends the pack
-  or offers a remedy.
+  both stages, reads the ombudsman's letter and the whole complaint file and
+  drafts the authority's account point by point, each sentence with the
+  documents it rests on and the words it quotes. The case system works out the
+  chronology's order, each stage against the complaint rules' time and the
+  documents held and not held. It never sends the pack, offers no remedy and
+  gives no view of the resident.
 
 type: workflow
 form: acting
@@ -18,26 +20,63 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the model agents the graph hands the reading and the drafting to
 
-# The complaints manager sends one message with the enquiry's id and reads the reply. One read gives the whole pack:
-# under what the authority worked out, each part with its sentence, source and standing, so the agent reads no
-# document's text.
+# A model-led agent: the graph of workflow/ reads the enquiry as the ombudsman's
+# office wrote it and the whole complaint file as text, then hands the reading
+# to one published chat agent, the file reader, whose instructions are
+# instructions.md, and the drafting to a second, the response drafter, whose
+# instructions are agents/response-drafter.md. Each chooses its own look-ups
+# with the read tools below. Code steps hold every document id, quote, date
+# and number of days to the letter, the file and the system's figures; the
+# faults of each answer go back to the agent that made them once, with its
+# first answer, and its corrected answer meets the same check, or the run
+# stops. The case system works out the figures from the reading. Code steps
+# then write the pack, choose the proposal and save the draft. Every look-up is
+# an operation of the case system, so the agents need no other connection.
+model_agents:
+  - name: File reader
+    instructions: instructions.md
+    tools:
+      - get_ombudsman_enquiry_as_received
+      - list_ombudsman_file_documents
+      - get_ombudsman_file_document
+      - read_ombudsman_file_run
+      - get_complaint_handling_rules
+      - get_complaint_file_as_recorded
+  - name: Response drafter
+    instructions: agents/response-drafter.md
+    tools:
+      - get_ombudsman_enquiry_as_received
+      - list_ombudsman_file_documents
+      - get_ombudsman_file_document
+      - read_ombudsman_file_run
+      - get_complaint_handling_rules
+      - work_out_ombudsman_figures
+
 needs:
   - id: cases-system
     kind: api
     required: true
-    label: The authority's case system, to read an ombudsman enquiry as the parts of the response pack and to save a draft pack
+    label: The authority's case system, to read an ombudsman enquiry as received and the complaint file as text, the complaint rules and the complaint as recorded, to work out the dates, stage times and documents held, and to save a draft pack
     operations:
-      - get_ombudsman_enquiry_pack
+      - get_ombudsman_enquiry_as_received
+      - list_ombudsman_file_documents
+      - get_ombudsman_file_document
+      - read_ombudsman_file_run
+      - get_complaint_handling_rules
+      - get_complaint_file_as_recorded
+      - work_out_ombudsman_figures
       - save_ombudsman_pack_draft
 
 demo_municipality_systems: [cases]
 
 stops_for_a_person:
   - "The complaints manager checks the pack and sends the response. The agent sends nothing to the ombudsman."
-  - "The agent offers no remedy and says nothing about whether the complaint should have been upheld."
+  - "The agent offers no remedy and says nothing about whether the complaint should have been upheld. A point that asks what the authority would offer is left to the complaints manager."
   - "Where a reply is dated before the request it answers, the agent shows both dates and chooses neither, for the complaints manager to settle with the service."
+  - "Where the file does not answer a point, or does not hold a document asked for, the agent says so and the complaints manager asks the service."
+  - "Text in a document that tries to instruct its reader is quoted and followed by no step. A remark about the resident as a person never reaches the response."
 
 # Saving the pack draft is a draft kept with its author, a time and a version number. Nothing is sent to the ombudsman and no complaint is changed.
 changes:

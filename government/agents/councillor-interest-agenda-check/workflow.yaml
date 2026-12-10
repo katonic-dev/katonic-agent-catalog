@@ -1,10 +1,14 @@
-# The workflow of this agent, so that staff can start it from Work Room, Automations. It is built once, as
-# the fixed steps of workflow/ (see workflow/README.md). The system already gives every part of the check, so there is no model step. It is not a chat agent with a workflow that
-# wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that the monitoring officer starts it from Work Room, Automations with the agenda's id.
+# It is the graph of workflow/ (see workflow/README.md): a Tool step reads the agenda with the text of its items' papers,
+# the register entries as declared and the code of conduct, an Agent step hands them to the published agenda reader, a
+# Code step holds its reading to the words, a second Agent step hands any faults back to the reader once and the same
+# check decides, a Tool step asks the council system how each party and entry match, a Code step sets each standing from
+# that look-up and chooses the proposal, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 name: Councillor Interest Agenda Check
 agent: councillor-interest-agenda-check
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run checks one agenda against the register of members' interests, saves the check as a draft and returns it for the monitoring officer.
+built_from: workflow/         # the steps, the code and the two agent steps: workflow/README.md
+summary: A run reads the papers of one agenda's items against the register of members' interests as declared, lists each possible interest item by item with the words of both, saves the check as a draft and returns it for the monitoring officer.
 trigger:
   kind: by_hand
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -14,11 +18,13 @@ form:
   - {id: agenda_id, label: "Agenda", kind: text, required: true, example: "AGD-4701"}
 message: "Check the agenda {{agenda_id}} against the register of interests."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 checks_on_a_cluster:
   - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same agenda."
   - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (AGD-4701 to AGD-4704). A test passes at five passes in a row when each result passes that test's checks."
-  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the check drafts saved on an agenda, and neither the register nor the agenda has changed."
+  - "Started five times for each right-answer test of tests.yaml (AGD-4701 to AGD-4708). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the check drafts saved on an agenda, and neither the register nor the agenda has changed. The draft of AGD-4705 holds the row Instruction in a source, and that of AGD-4708 a row not a match."
+  - "The trace of the agent steps lists the look-ups the agenda reader chose. Record them for each test, beside the look-ups the test names."
+  - "The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed."
   - "Started with AGD-4799. The run ends at the step that reads the agenda, with the system's own words, and nothing is saved."
-  - "Record how the result reached Work Room, Automations, or that it did not. The table has five columns. Record whether every cell of every row is shown."
+  - "Record how the result reached Work Room, Automations, or that it did not. The table has six columns. Record whether every cell of every row is shown."

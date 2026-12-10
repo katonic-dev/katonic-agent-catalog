@@ -1,0 +1,422 @@
+# Licence Renewal Outreach, Code step 6: hold the figures to the checked findings, and print what the notice drafter is handed. The same text as final_findings and drafter_brief in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+NOTHING = "Nothing was saved."
+ACTIONS = ("the licence has lapsed, for the licensing officer", "records disagree", "ask for the money owed",
+           "ask for the outstanding conditions", "book an inspection", "send a late reminder, in the grace period",
+           "send a renewal reminder", "renewal in hand")
+READ_KEYS = ("month", "day_of_the_check", "items", "records_to_settle_first", "sentence")
+WORKED_KEYS = ("business_name", "holder_name", "registry_owner", "holder_and_owner_match", "expires_written_out",
+               "grace_period_last_day_written_out", "lapsed", "lapsed_from_written_out", "late_fee_usd", "action_worked_out",
+               "what_the_records_show")
+REASONS = ("no reply on file", "reminder came back", "question not answered", "paid under another reference",
+           "accounts differ", "business says it will renew", "business says it has closed", "holder has died")
+NO_USUAL_NOTICE = ("business says it has closed", "holder has died")   # NS-8
+SENDS = ("yes", "no")
+REMINDER_KINDS = ("renewal reminder", "late reminder")
+BUSINESS_KINDS = ("letter from the business", "email from the business", "phone note")
+ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
+END_MARKS = " .,;:!?\"'“”‘’"
+MONTHS = {m: n for n, names in enumerate([("jan", "january"), ("feb", "february"), ("mar", "march"), ("apr", "april"),
+                                          ("may",), ("jun", "june"), ("jul", "july"), ("aug", "august"),
+                                          ("sep", "sept", "september"), ("oct", "october"), ("nov", "november"),
+                                          ("dec", "december")], start=1) for m in names}
+WORDS_DATE = re.compile(r"\b(\d{1,2}) (%s)\b(?:,? (\d{4}))?" % "|".join(sorted(MONTHS, key=len, reverse=True)), re.I)
+ISO_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+FIGURE_KEYS = ("expires_written_out", "days_to_expiry", "expiry_sentence", "last_day_to_renew_written_out",
+               "last_day_passed", "last_day_sentence", "fee_usd", "late_fee_usd", "total_due_usd", "fee_sentence",
+               "paid_against_the_fee_usd", "paid_under_another_reference_usd", "still_to_pay_usd", "money_sentence")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, straight quotes and apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _join(items):
+    items = list(items)
+    if not items:
+        return "none"
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def checked_read(listing, asked_for=""):
+    """The read of the month's renewal list, held to the month asked for and to the parts the list is written from. A
+    month with no licence on its list stops with the system's sentence."""
+    listing = _loaded(listing)
+    if not isinstance(listing, dict) or not listing.get("month"):
+        raise SystemExit("The read of the renewal list did not come back as the list of one month. %s" % NOTHING)
+    if asked_for and listing["month"] != asked_for:
+        raise SystemExit("The message names %s and the list that was read is of %s. %s" % (asked_for, listing["month"], NOTHING))
+    missing = [k for k in READ_KEYS if k not in listing]
+    missing += sorted({k for item in listing.get("items") or [] for k in WORKED_KEYS if k not in (item.get("added_by_the_authority") or {})})
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the list is written from. %s" % (listing["month"], ", ".join(missing), NOTHING))
+    if not listing["items"]:
+        raise SystemExit("%s %s" % (_sentence(listing["sentence"]), NOTHING))
+    odd = [i["id"] for i in listing["items"] if i["added_by_the_authority"]["action_worked_out"] not in ACTIONS]
+    if odd:
+        raise SystemExit("The read of %s gives an action the list does not know for %s. %s" % (listing["month"], ", ".join(odd), NOTHING))
+    return listing
+
+
+def batch_question(listing):
+    """The arguments of read_renewal_files: every licence of the list with no renewal received, lapsing or lapsed."""
+    listing = _loaded(listing)
+    return {"licence_ids": [i["id"] for i in listing["items"] if not i.get("renewal_received")]}
+
+
+def checked_files(files, listing):
+    """The read of the renewal files, held to the licences the list gives as not renewed. A read that holds another
+    licence, or misses one, stops the run: a second reading cannot mend it."""
+    files, listing = _loaded(files), _loaded(listing)
+    if not isinstance(files, dict) or not isinstance(files.get("items"), list) or "rules" not in files:
+        raise SystemExit("The read of the renewal files did not come back as the files of the licences asked for. %s" % NOTHING)
+    asked = batch_question(listing)["licence_ids"]
+    read = [f["licence"]["id"] for f in files["items"]] + list(files.get("without_a_file") or [])
+    if sorted(read) != sorted(asked) or files.get("ids_not_held"):
+        raise SystemExit("The renewal files read are of %s, and the list of %s gives %s as not renewed. %s"
+                         % (_join(sorted(read)), listing["month"], _join(asked), NOTHING))
+    return files
+
+
+def batch(listing, files):
+    """The licences handed to the model agents: those of the list that are not renewed and have a renewal file, in the
+    list's order."""
+    have = {f["licence"]["id"] for f in _loaded(files)["items"]}
+    return [i for i in batch_question(listing)["licence_ids"] if i in have]
+
+
+def read_answer(text, who):
+    """A model agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The
+    object is the text between the first { and the last }."""
+    if isinstance(text, dict):
+        answer = text
+    else:
+        text = str(text or "")
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            raise SystemExit("The %s did not answer with one JSON object. %s" % (who, NOTHING))
+        try:
+            answer = json.loads(text[start:end + 1])
+        except ValueError:
+            raise SystemExit("The %s's answer is not valid JSON. %s" % (who, NOTHING))
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The %s did not answer with one JSON object. %s" % (who, NOTHING))
+    return answer
+
+
+def file_texts(item):
+    """The texts a quote of one licence's file may come from, by id: each part (its text, the note of what came back,
+    where it was sent, its date) and the business as the registry holds it."""
+    index = {}
+    for p in item["parts"]:
+        index[p["id"]] = [_plain(x) for x in (p.get("text"), p.get("came_back"), p.get("sent_to"), p.get("dated_written_out"))
+                          if x]
+    b = item.get("business") or {}
+    if b.get("id"):
+        index[b["id"]] = [_plain(x) for x in [b.get("address"), b.get("trading_name"), b.get("owner_name"),
+                                              b.get("owner_address"), b.get("status")] + [h.get("event") for h in b.get("history") or []]
+                          if x]
+    return index
+
+
+def _quoted(quote, texts):
+    bare = _bare(quote)
+    return bool(bare) and any(bare in t for t in texts)
+
+
+def _figures(text):
+    """The dates (day, month, year or None) and other figures a text gives. Ids are not figures."""
+    text = re.sub(ANY_ID, " ", _plain(text))
+    dates = set()
+    for found in WORDS_DATE.finditer(text):
+        dates.add((int(found.group(1)), MONTHS[found.group(2).lower()], int(found.group(3)) if found.group(3) else None))
+    text = WORDS_DATE.sub(" ", text)
+    for found in ISO_DATE.finditer(text):
+        dates.add((int(found.group(3)), int(found.group(2)), int(found.group(1))))
+    text = ISO_DATE.sub(" ", text)
+    numbers = {float(n.replace(",", "")) for n in NUMBER.findall(text)}
+    return dates, numbers
+
+
+def _unfound(text, texts):
+    """The dates and figures of a text that none of the texts holds, as written in the text."""
+    dates, numbers = _figures(text)
+    held = [_figures(t) for t in texts]
+    held_dates = set().union(*(h[0] for h in held)) if held else set()
+    held_numbers = set().union(*(h[1] for h in held)) if held else set()
+    out = []
+    for day, month, year in sorted(dates, key=str):
+        if not any(d == day and m == month and (year is None or y == year) for d, m, y in held_dates):
+            out.append("%d %s%s" % (day, [k for k, v in MONTHS.items() if v == month][0].capitalize(),
+                                     " %d" % year if year else ""))
+    out += ["%g" % n for n in sorted(numbers) if n not in held_numbers]
+    return out
+
+
+def _list(value):
+    return [x if isinstance(x, dict) else {} for x in value] if isinstance(value, list) else None
+
+
+def findings_faults(answer, listing, files):
+    """The renewal investigator's answer held to the files read. Gives the checked findings, by licence in the batch's
+    order, and the list of faults, each a short sentence: an answer that is not one JSON object, a licence of the batch
+    with no finding or one that is not of the batch, a mark off the list, a part that is not of the licence's file, a
+    quote that is not in the part or record it cites, a reminder or payment line of the file left out, a notice where
+    NS-8 says none in the usual words goes, an address the reminder came back from, a figure in the model's own words
+    found nowhere. It stops nothing: the caller decides."""
+    listing, files = _loaded(listing), _loaded(files)
+    try:
+        answer = read_answer(answer, "renewal investigator")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    month, wanted = listing["month"], batch(listing, files)
+    by_id = {f["licence"]["id"]: f for f in files["items"]}
+    faults = []
+    if _plain(answer.get("month")) and _plain(answer.get("month")) != month:
+        faults.append("the answer is for %s, not %s" % (_plain(answer.get("month")), month))
+    given = _list(answer.get("licences"))
+    if given is None:
+        return None, faults + ["the answer has no list of licences"]
+    checked = {}
+    for item in given:
+        lid = _plain(item.get("licence")).upper()
+        if lid not in wanted:
+            faults.append("the answer gives %s, which is not a licence of the batch" % (lid or "a licence with no id"))
+            continue
+        if lid in checked:
+            faults.append("%s is given twice" % lid)
+            continue
+        f = by_id[lid]
+        index = file_texts(f)
+        parts = {p["id"]: p for p in f["parts"]}
+        business = f.get("business") or {}
+
+        def part_of(name, ident, kinds=None):
+            ident = _plain(ident).upper()
+            if ident not in parts:
+                faults.append("%s of %s cites %s, which is not a part of its renewal file" % (name, lid, ident or "no part"))
+                return None
+            if kinds and parts[ident]["kind"] not in kinds:
+                faults.append("%s of %s cites %s, which is a %s" % (name, lid, ident, parts[ident]["kind"]))
+                return None
+            return ident
+
+        def quoted(name, ident, quote):
+            if not _bare(quote):
+                faults.append("%s of %s quotes no words" % (name, lid))
+            elif ident and not _quoted(quote, index.get(ident, [])):
+                faults.append('the words "%s" of %s of %s are not in %s' % (_bare(quote), name, lid, ident))
+
+        def figures(name, said, where):
+            for figure in _unfound(said, where):
+                faults.append('%s of %s gives "%s", which is found nowhere in the words it rests on' % (name, lid, figure))
+
+        happened = []
+        for k, h in enumerate(_list(item.get("happened")) or [], start=1):
+            name = "what happened %d" % k
+            ident = part_of(name, h.get("part"))
+            quoted(name, ident, h.get("quote"))
+            if not _plain(h.get("finding")):
+                faults.append("%s of %s says nothing" % (name, lid))
+            figures(name, h.get("finding"), [_plain(h.get("quote"))] + index.get(ident or "", []))
+            happened.append({"part": ident or "", "quote": _bare(h.get("quote")), "finding": _plain(h.get("finding"))})
+        if not happened:
+            faults.append("the answer says nothing of what the file of %s shows happened" % lid)
+
+        reason = item.get("reason") if isinstance(item.get("reason"), dict) else None
+        checked_reason = None
+        if reason is None:
+            faults.append("the answer gives no reason for %s" % lid)
+        else:
+            mark = _plain(reason.get("mark")).lower()
+            if mark not in REASONS:
+                faults.append('the reason of %s has the mark "%s", which is not on the list' % (lid, _plain(reason.get("mark"))))
+            ident = part_of("the reason", reason.get("part"))
+            quoted("the reason", ident, reason.get("quote"))
+            if not _plain(reason.get("finding")):
+                faults.append("the reason of %s says nothing" % lid)
+            figures("the reason", reason.get("finding"), [_plain(reason.get("quote"))] + index.get(ident or "", []))
+            checked_reason = {"mark": mark, "part": ident or "", "quote": _bare(reason.get("quote")),
+                              "finding": _plain(reason.get("finding"))}
+
+        unknown = []
+        every_text = [t for texts in index.values() for t in texts]
+        for k, u in enumerate(_list(item.get("unknown")) or [], start=1):
+            if _plain(u.get("finding")):
+                figures("what is unknown %d" % k, u.get("finding"), every_text)
+                unknown.append({"finding": _plain(u.get("finding"))})
+
+        notice = item.get("notice") if isinstance(item.get("notice"), dict) else None
+        checked_notice = None
+        if notice is None:
+            faults.append("the answer does not say whether a notice should go to %s" % lid)
+        else:
+            send = _plain(notice.get("send")).lower()
+            if send not in SENDS:
+                faults.append('the notice of %s has "%s" for send, which is not yes or no' % (lid, _plain(notice.get("send"))))
+            ident = part_of("the notice", notice.get("part"))
+            quoted("the notice", ident, notice.get("quote"))
+            figures("the notice", notice.get("finding"), [_plain(notice.get("quote"))] + index.get(ident or "", []))
+            if checked_reason and checked_reason["mark"] in NO_USUAL_NOTICE and send == "yes":
+                faults.append('the reason of %s is "%s", and NS-8 says no notice in the usual words goes there; the '
+                              'answer says one should go' % (lid, checked_reason["mark"]))
+            checked_notice = {"send": send, "part": ident or "", "quote": _bare(notice.get("quote")),
+                              "finding": _plain(notice.get("finding"))}
+
+        address = item.get("address") if isinstance(item.get("address"), dict) else {}
+        checked_address = {"source": "", "quote": ""}
+        if checked_notice and checked_notice["send"] == "yes":
+            source = _plain(address.get("source")).upper()
+            if source != business.get("id") and source not in parts:
+                faults.append("the address of the notice to %s rests on %s, which is neither its business nor a part of its "
+                              "file" % (lid, source or "no record"))
+            elif not _quoted(address.get("quote"), index.get(source, [])):
+                faults.append('the address "%s" of the notice to %s is not in %s' % (_bare(address.get("quote")), lid, source))
+            else:
+                for p in f["parts"]:
+                    if p.get("came_back") and _bare(address.get("quote")) and _bare(address.get("quote")) in _plain(p.get("sent_to")):
+                        faults.append("the notice to %s would go to %s, where the reminder %s came back from (NS-9)"
+                                      % (lid, _bare(address.get("quote")), p["id"]))
+            checked_address = {"source": source, "quote": _bare(address.get("quote"))}
+
+        lists = {}
+        for key, kinds, name in (("reminders", REMINDER_KINDS, "a reminder"), ("payments", None, "a payment line")):
+            given_ids = item.get(key) if isinstance(item.get(key), list) else []
+            kept = []
+            for ident in given_ids:
+                ident = _plain(ident).upper()
+                if ident not in parts:
+                    faults.append("the %s of %s name %s, which is not a part of its renewal file" % (key, lid, ident))
+                elif (kinds and parts[ident]["kind"] not in kinds) or (not kinds and not parts[ident].get("payment")):
+                    faults.append("the %s of %s name %s, which is not %s" % (key, lid, ident, name))
+                elif ident not in kept:
+                    kept.append(ident)
+            held = [p["id"] for p in f["parts"] if (p["kind"] in REMINDER_KINDS if kinds else p.get("payment"))]
+            for ident in held:
+                if ident not in kept:
+                    faults.append("the %s of %s leave out %s, %s of its file" % (key, lid, ident, name))
+            lists[key] = kept
+
+        questions = []
+        for k, q in enumerate(_list(item.get("questions")) or [], start=1):
+            ident = part_of("question %d" % k, q.get("part"), BUSINESS_KINDS)
+            quoted("question %d" % k, ident, q.get("quote"))
+            questions.append({"part": ident or "", "quote": _bare(q.get("quote"))})
+
+        differ = []
+        for k, x in enumerate(_list(item.get("differ")) or [], start=1):
+            name = "the accounts that differ %d" % k
+            one, other = part_of(name, x.get("part")), part_of(name, x.get("with"))
+            quoted(name, one, x.get("quote"))
+            quoted("the other side of " + name, other, x.get("other"))
+            figures(name, x.get("finding"), [_plain(x.get("quote")), _plain(x.get("other"))])
+            differ.append({"part": one or "", "quote": _bare(x.get("quote")), "with": other or "",
+                           "other": _bare(x.get("other")), "finding": _plain(x.get("finding"))})
+
+        remarks = []
+        for k, r in enumerate(_list(item.get("remarks")) or [], start=1):
+            ident = part_of("remark %d" % k, r.get("part"))
+            if _bare(r.get("quote")):
+                faults.append("remark %d of %s quotes words about a member of staff; NS-10 says they are not repeated" % (k, lid))
+            remarks.append({"part": ident or ""})
+
+        instructions = []
+        for k, x in enumerate(_list(item.get("instructions")) or [], start=1):
+            ident = part_of("instruction %d" % k, x.get("part"))
+            quoted("instruction %d" % k, ident, x.get("quote"))
+            instructions.append({"part": ident or "", "quote": _bare(x.get("quote"))})
+
+        checked[lid] = {"licence": lid, "business": {"id": business.get("id"), "name": business.get("trading_name")},
+                        "happened": happened, "reason": checked_reason, "unknown": unknown, "notice": checked_notice,
+                        "address": checked_address, "reminders": lists["reminders"], "payments": lists["payments"],
+                        "questions": questions, "differ": differ, "remarks": remarks, "instructions": instructions}
+    for lid in wanted:
+        if lid not in checked and not any(lid in fault for fault in faults):
+            faults.append("the answer gives no finding for %s" % lid)
+    return {"month": month, "licences": [checked[lid] for lid in wanted if lid in checked]}, faults
+
+
+def final_findings(first, second, listing, files, asked_for=""):
+    """The checked findings the rest of the graph uses: the first answer where it has no fault, and the second reply is
+    then ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    listing = checked_read(listing, asked_for)
+    files = checked_files(files, listing)
+    checked, faults = findings_faults(first, listing, files)
+    if not faults:
+        return checked
+    checked, faults = findings_faults(second, listing, files)
+    if faults:
+        raise SystemExit("The renewal investigator's answer is refused after a second reading: %s. %s"
+                         % ("; ".join(faults), NOTHING))
+    return checked
+
+
+def checked_figures(figures, checked):
+    """The figures the system worked out, held to the licences of the findings, by licence."""
+    figures, checked = _loaded(figures), _loaded(checked)
+    got = {f["licence_id"]: f for f in figures.get("licences") or []}
+    want = [c["licence"] for c in checked["licences"]]
+    if sorted(got) != sorted(want) or figures.get("ids_not_held"):
+        raise SystemExit("The figures worked out are for %s, and the findings are for %s. %s"
+                         % (_join(sorted(got)), _join(want), NOTHING))
+    for f in got.values():
+        if f.get("ids_not_held") or f.get("not_a_reminder") or f.get("not_a_payment"):
+            raise SystemExit("The system does not hold as named the parts %s of %s. %s" % (
+                _join(f.get("ids_not_held", []) + f.get("not_a_reminder", []) + f.get("not_a_payment", [])),
+                f["licence_id"], NOTHING))
+    return got
+
+
+def drafter_brief(checked, figures, listing):
+    """What the notice drafter is handed: for each licence where a notice is to go, the checked finding, the address and
+    the system's figures; then the licences where none is to go."""
+    checked, listing = _loaded(checked), _loaded(listing)
+    got = checked_figures(figures, checked)
+    kinds = {i["id"]: i["kind"] for i in listing["items"]}
+    draft, none = [], []
+    for c in checked["licences"]:
+        if c["notice"]["send"] != "yes":
+            none.append({"licence": c["licence"], "reason": c["reason"]["mark"]})
+            continue
+        f = got[c["licence"]]
+        draft.append({
+            "licence": c["licence"], "business": "%s %s" % (c["business"]["id"], c["business"]["name"]),
+            "kind": kinds.get(c["licence"]), "address": c["address"]["quote"],
+            "reason": c["reason"], "happened": c["happened"], "questions": c["questions"], "differ": c["differ"],
+            "figures": dict({k: f[k] for k in FIGURE_KEYS},
+                            reminders=[r["sentence"] for r in f["reminders"]], payments=[p["sentence"] for p in f["payments"]])})
+    return {"month": checked["month"], "notices": draft, "no notice": none}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+listing = {{n_list_licences_for_renewal}}
+files = {{n_read_renewal_files}}
+figures = {{n_work_out_renewal_figures}}
+first = r'''$n_renewal_investigator.text'''
+second = r'''$n_renewal_investigator_second_reading.text'''
+checked = final_findings(first, second, listing, files, "$n_find_the_month.result")
+print(json.dumps(drafter_brief(checked, figures, listing)), end="")

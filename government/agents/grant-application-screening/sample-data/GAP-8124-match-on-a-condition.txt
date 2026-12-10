@@ -1,0 +1,81 @@
+Simulated grant application. Port Ilvane Municipality, every organisation, resident, premises and figure here are simulated.
+
+Grant application: GAP-8124
+Round: GRD-84
+Applicant: BUS-2151 Ferry Row Repair Cafe
+Project: Repair cafe tool library
+Sites: PRM-1151, 3 Chandlers Walk, Ferry Row
+Planned dates on the form: 1 Apr 2027 to 29 Nov 2027
+Project cost: USD 15,000.00
+Amount applied for: USD 9,000.00
+Match funding on the form: Harbourside Community Foundation, USD 6,000.00
+Submitted: 26 Nov 2026 at 11:30
+
+==== GAD-8124-1: Project proposal
+
+PROJECT PROPOSAL
+
+Project: Repair cafe tool library
+Applicant: Ferry Row Repair Cafe
+Fund: Port Ilvane Community and Environment Fund, round GRD-84
+
+What we will do: A library of tools that residents borrow for a week at a time, run by the cafe's volunteers.
+The library is for every resident of Ferry Row.
+The project takes place at 3 Chandlers Walk, Ferry Row, Port Ilvane.
+The project starts on 1 April 2027 and ends on 29 November 2027.
+Volunteers of Ferry Row Repair Cafe run the project, with help from the people it is for.
+We will tell the fund how the project went in a report at its end.
+
+==== GAD-8124-2: Budget
+
+PROJECT BUDGET
+
+Project: Repair cafe tool library
+Applicant: Ferry Row Repair Cafe
+
+Costs
+Tools: USD 7,800.00
+Shelving and lockers: USD 3,200.00
+Lending software: USD 1,400.00
+Volunteer training: USD 2,600.00
+Total project cost: USD 15,000.00
+
+Of this, the fund is asked for USD 9,000.00 and the match funding gives USD 6,000.00.
+
+==== GAD-8124-3: Match funding letter
+
+LETTER OFFERING MATCH FUNDING
+
+From: Harbourside Community Foundation, 7 Custom House Quay, Old Harbour, Port Ilvane
+To: Ferry Row Repair Cafe
+Date: 20 November 2026
+Project: Repair cafe tool library
+
+We are pleased to offer Ferry Row Repair Cafe USD 6,000.00 towards the project.
+This offer is subject to the approval of our board of trustees at its meeting in March 2027, and is not a commitment until that approval is given.
+
+Signed for the foundation: the grants officer
+
+==== GAD-8124-4: Governing document
+
+ARTICLES OF ASSOCIATION
+
+Name: Ferry Row Repair Cafe
+Legal form: community interest company
+Objects: To help the residents of Ferry Row repair what they own and waste less.
+Adopted: 15 August 2022
+
+The members elect a committee each year. The committee appoints a chair, a secretary and a treasurer.
+No income or property of Ferry Row Repair Cafe is paid to its members, except to repay costs they have met for it.
+
+==== GAD-8124-5: Accounts summary
+
+SUMMARY OF THE LATEST ACCOUNTS
+
+Name: Ferry Row Repair Cafe
+Year ended: 31 March 2026
+Income: USD 26,500.00
+Expenditure: USD 23,800.00
+Reserves at the year end: USD 12,000.00
+
+The accounts were examined by an independent examiner, who reported no matter of concern.

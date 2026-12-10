@@ -18,6 +18,10 @@ from datetime import date, datetime, timedelta
 
 from . import (seed_cases_complaints, seed_cases_guide, seed_cases_inbox, seed_cases_information, seed_cases_ombudsman,
                seed_cases_release, seed_registry)
+from . import seed_cases_post  # the post room's items, the kinds of paper and the urgency rules
+from . import seed_cases_rulings  # the legislation, policies and rulings
+from . import seed_cases_review  # the review files a reviewing officer reads (RVF-)
+from . import seed_cases_portal  # the resident portal's sessions (PSN-) and its residents' requests
 from .seed_common import MERIDIA_HOLIDAYS, add_working_days, at, d_ago, is_working_day, long_date, long_time
 
 # ------------------------------------------------------------------ services (Open311 service definitions)
@@ -393,6 +397,7 @@ def _routed(d: dict, req: dict) -> None:
 def build_cases(today: date) -> dict:
     register = seed_registry.build_registry(today)
     requests = {r["id"]: r for r in request_records(today)}
+    requests.update(seed_cases_portal.portal_requests(today))  # the portal residents' requests, routed below
     view = {**register, "cs_requests": requests}
     for req in requests.values():
         _routed(view, req)
@@ -415,6 +420,10 @@ def build_cases(today: date) -> dict:
         **seed_cases_complaints.build_complaints(today),  # the complaints register, by year
         **seed_cases_ombudsman.build_ombudsman(today),  # the ombudsman's enquiries, with the complaint files
         **seed_cases_inbox.build_inbox(today),  # the messages residents send in their own words, unsorted
+        **seed_cases_post.build_post(today),  # the post items the post room scans and the shared mailboxes receive
+        **seed_cases_rulings.build_rulings(today),  # the legislation, by-laws, policies and rulings
+        **seed_cases_review.build_review(today),  # the review files, each with its pages
+        **seed_cases_portal.build_portal(today),  # the resident portal's sessions
     }
 
 
@@ -424,7 +433,8 @@ def counts(d: dict) -> dict:
             "service requests awaiting triage": sum(1 for r in reqs if (r.get("added_by_the_authority") or {}).get("stage")
                                                     == "awaiting triage"),
             "service guide sections": len(d.get("cs_guide_sections", {})),
-            **seed_cases_information.counts(d), **seed_cases_inbox.counts(d)}
+            **seed_cases_information.counts(d), **seed_cases_inbox.counts(d), **seed_cases_post.counts(d),
+            **seed_cases_review.counts(d)}
 
 
 # ------------------------------------------------------------------ arrivals
@@ -484,4 +494,5 @@ def _ready_for_reply(store, n: int) -> tuple[str, str]:
 
 
 EVENTS = {"service-request": _new_request, "case-ready-for-reply": _ready_for_reply, **seed_cases_information.EVENTS,
-          **seed_cases_inbox.EVENTS}
+          **seed_cases_inbox.EVENTS, **seed_cases_post.EVENTS,
+          **seed_cases_review.EVENTS}

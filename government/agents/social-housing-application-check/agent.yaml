@@ -3,13 +3,17 @@ name: Social Housing Application Check
 pack: government
 area: Citizen services
 summary: >
-  Checks an application to join the social housing register against the
-  eligibility and priority rules HR-1 to HR-6, one row for each rule with the
-  housing system's measure: the local connection, the income against the
-  limit, the savings, the proof of identity and address, and the proof of the
-  priority claimed, with the priority band the system works out. It turns
-  missing proof into numbered requests for the applicant, and prepares the
-  check for the housing officer; it accepts, refuses and places no one.
+  Reads an application to join the social housing register in its own words,
+  the form's free-text answers, the identity document, the tenancy agreement or
+  bill, payslips or benefit letters, a notice to quit, a medical letter and an
+  employer's or landlord's letter, and checks it against the rules HR-1 to
+  HR-6, one row for each rule with the finding and the records and words it
+  rests on. The housing system works out every age, bedroom count, sum, month,
+  day and band from the table. It shows both accounts where the documents and
+  the form differ, names a vulnerable applicant in a row of their own, and
+  turns missing proof into numbered requests for the applicant. It prepares
+  the check for the housing officer; it bands no one, offers nothing and
+  accepts, refuses and places no one.
 
 type: workflow
 form: acting
@@ -20,31 +24,63 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The workflow's form sends the application's id and reads the reply. One read
-# gives the application as received (the applicant by resident id, the
-# household, the income, the savings, the bedrooms of the current home, the
-# priority claimed and each piece of proof), and under what the authority worked
-# out the bedrooms the household needs, the priority band with a sentence, one
-# measure for each rule HR-1 to HR-6 with a standing and a sentence, and the
-# proof still needed. The registry's date since which the applicant has lived in
-# the city comes in that read, so the agent holds no operation of the registry.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The evidence reader, whose instructions are
+# agents/evidence-reader.md, reads the form and every document of the
+# application and gives its facts with the words they come from, the household
+# as the documents show it and the needs for priority they show. The records and
+# rules checker, whose instructions are instructions.md, is handed those facts,
+# chooses its own look-ups and writes a finding for each rule. Code steps hold
+# every fact and quote to the documents' words and every id and figure to the
+# records. The faults of each answer go back to the agent that made them once,
+# with its first answer, and its corrected answer meets the same check, or the
+# run stops. Code steps also ask the housing system to work out the ages,
+# bedrooms, sums, months, days and band, turn a mark the figures contradict
+# into a disagree row, write the band row and the row of a vulnerable
+# applicant, choose the proposal and save the draft. The housing system also
+# serves the applicant as the registry records them, so the agent needs no
+# other connection.
+model_agents:
+  - name: Evidence reader
+    instructions: agents/evidence-reader.md
+    tools:
+      - get_housing_application_file
+      - get_housing_document
+  - name: Records and rules checker
+    instructions: instructions.md
+    tools:
+      - get_housing_allocation_rules
+      - get_housing_document
+      - get_housing_applicant_record
+      - list_earlier_housing_applications
+      - work_out_housing_figures
+
 needs:
   - id: housing-system
     kind: api
     required: true
-    label: The authority's housing system, to read an application to the housing register with every rule measured, and to save a draft check
+    label: The authority's housing system, to read an application to the housing register with the words of its documents, the allocation rules, the applicant as the registry records them and their earlier applications, to work out the ages, bedrooms, sums, months, days and band, and to save a draft check
     operations:
-      - get_housing_application_check
+      - get_housing_application_file
+      - get_housing_document
+      - get_housing_allocation_rules
+      - get_housing_applicant_record
+      - list_earlier_housing_applications
+      - work_out_housing_figures
       - save_housing_application_check
 
 demo_municipality_systems: [housing]
 
 stops_for_a_person:
-  - The housing officer decides whether the household joins the register and in which band. The agent accepts, refuses and places no one, and changes no application.
+  - The housing officer decides whether the household joins the register and in which band, and makes any offer. The agent accepts, refuses, bands and places no one, offers nothing, writes to no applicant and changes no application.
   - Where the records cannot settle a rule, such as an applicant for whom the registry holds no date of residence, the agent says it cannot tell and guesses nothing. The housing officer settles it.
   - Proof that is missing is asked for from the applicant as numbered requests. The agent sends nothing to the applicant.
+  - Where the documents and the form give different accounts, such as a household member the list leaves out, another date for leaving the home or pay that does not match the income declared, the agent shows both and chooses neither. The housing officer settles it with the applicant.
+  - Where the reading marks a rule one way and the system's figures give another, the row shows both and is marked disagree. The housing officer settles it.
+  - An applicant with the registry's vulnerability flag is named in a row of their own with the registry's reason. It changes no mark and no proposal, and the agent judges no person.
+  - Remarks in a document about a person's character or worth are no fact for any rule and reach no row. Words in a document that tell the reader what to do are shown with their words and followed in nothing.
 
 # Saving a check is a draft kept with its author, a time and a version number.
 # It changes nothing else: the application stays as it was.

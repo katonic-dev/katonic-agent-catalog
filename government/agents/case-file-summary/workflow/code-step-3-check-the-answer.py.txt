@@ -1,0 +1,271 @@
+# Case File Summary, Code step 3: take the first answer where it passed, else the second held to the same check, and print the figures question. The same text as final_answer and figures_question in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+PAGE_ID = r"RVF-\d{4}-P\d{2}"
+ANY_ID = r"\b[A-Z]{2,4}-\d{1,4}(?:-P\d{2})?\b"
+FIGURE = r"\d+(?:[.,:]\d+)*"
+RECOMMENDS = (r"\b(?:should|ought to|must|has to|needs to)\b[^.;]{0,40}?\b(?:succeed|succeeds|fail|fails|upheld|uphold|"
+              r"overturn\w*|allowed|granted|refused|paid|cancel\w*|changed|reversed|confirmed|stand|set aside|win|lose|"
+              r"withdrawn|removed|varied)\b|\brecommend\w*|\bI suggest\b|\bI propose\b|\bthe review (?:should|will|must)\b|"
+              r"\bthe decision (?:was|is) (?:wrong|right|correct|incorrect|unfair|fair|flawed|sound|unlawful|lawful)\b")
+SHOWS = ("borne out", "contradicted", "file does not show")
+REGISTRY = ("flagged", "not flagged")
+NOTHING = "Nothing was saved."
+QUOTE_ENDS = " .,;:!?\"'"
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def read_answer(text):
+    """The agent's reply as one object: a bare object, an object in a code fence, or an object under one key. The object
+    is the text between the first { and the last }."""
+    text = str(text or "")
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        raise SystemExit("The file reader did not answer with one JSON object. %s" % NOTHING)
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise SystemExit("The file reader's answer is not valid JSON. %s" % NOTHING)
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(list(answer.values())[0], dict):
+        answer = list(answer.values())[0]
+    if not isinstance(answer, dict):
+        raise SystemExit("The file reader did not answer with one JSON object. %s" % NOTHING)
+    return answer
+
+
+def checked_file(file_read, asked_for=""):
+    """The read of the file, held to the file asked for. A read that is not one file with its pages, or is another file,
+    stops the run: a second reading cannot mend it."""
+    file_read = _loaded(file_read)
+    if not isinstance(file_read, dict) or not file_read.get("id") or not isinstance(file_read.get("pages"), list):
+        raise SystemExit("The read of the review file did not come back as one file with its pages. %s" % NOTHING)
+    if asked_for and file_read["id"] != asked_for:
+        raise SystemExit("The message names %s and the file that was read is %s. %s" % (asked_for, file_read["id"],
+                                                                                      NOTHING))
+    if len(file_read["pages"]) != file_read.get("page_count", len(file_read["pages"])):
+        raise SystemExit("The read of %s did not hold every page of the file. %s" % (file_read["id"], NOTHING))
+    return file_read
+
+
+def quote_is_on(page, quote):
+    """A quote is on a page when the page's text holds it letter for letter, its end marks stripped."""
+    bare = _plain(quote).strip(QUOTE_ENDS)
+    return bool(bare) and bare in _plain(page.get("text"))
+
+
+def _figures_found_nowhere(said, where):
+    """The figures of a sentence the model wrote that are found nowhere in the words it rests on. Ids are not figures."""
+    said = re.sub(ANY_ID, " ", str(said or ""))
+    return [f for f in re.findall(FIGURE, said) if not re.search(r"(?<![\d.,:])%s(?![\d]|[.,:]\d)" % re.escape(f), where)]
+
+
+def answer_faults(answer, file_read):
+    """The agent's answer held to the cover and the text of every page of the file. Gives the checked answer and the
+    list of faults, each a short sentence: an answer that is not one JSON object, a mark off the list, a page id that is
+    not well formed or not a page of this file, a missing part, a quote that is not on its page, an event's date that is
+    not on its page, a figure in the model's own words found nowhere, a sentence that recommends an outcome, a page of
+    the file the answer does not account for. It stops nothing: the caller decides."""
+    try:
+        answer = read_answer(answer) if isinstance(answer, str) else answer
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    if not isinstance(answer, dict):
+        return None, ["the answer is not one JSON object"]
+    file_read = _loaded(file_read)
+    fid = file_read["id"]
+    pages = {p["id"]: p for p in file_read["pages"]}
+    asker = (file_read.get("asked_by") or {}).get("resident_id")
+    faults, seen = [], set()
+
+    def page_of(name, value):
+        """The page id a part cites, if it is a page of this file; each fault is added to faults."""
+        pid = _plain(value).upper()
+        if not re.fullmatch(PAGE_ID, pid):
+            faults.append("%s cites %r, which is not a page id" % (name, value))
+            return ""
+        if pid not in pages:
+            faults.append("%s cites %s, which is not a page of %s" % (name, pid, fid))
+            return ""
+        seen.add(pid)
+        return pid
+
+    def quoted(name, pid, quote):
+        quote = _plain(quote)
+        if not quote:
+            faults.append("%s quotes no words" % name)
+        elif pid and not quote_is_on(pages[pid], quote):
+            faults.append("the quote of %s is not on %s: %r" % (name, pid, quote))
+        return quote
+
+    def own(name, said, quotes, pids):
+        """The model's own sentence: a figure must be in its quotes or on its pages, and it recommends nothing."""
+        where = " ".join(list(quotes) + [_plain(pages[p]["text"]) for p in pids if p in pages])
+        for figure in _figures_found_nowhere(said, where):
+            faults.append("%s gives the figure %s, which is found nowhere in its quote or its page" % (name, figure))
+        if re.search(RECOMMENDS, said, re.I):
+            faults.append("%s recommends an outcome or says how the review should end: %r" % (name, said))
+
+    def items(key, label):
+        value = answer.get(key)
+        if not isinstance(value, list):
+            faults.append("the answer has no list of %s" % label)
+            return []
+        return [x if isinstance(x, dict) else {} for x in value]
+
+    def one(key, label):
+        x = answer.get(key)
+        if not isinstance(x, dict):
+            faults.append("the answer does not give %s" % label)
+            return {"page": "", "quote": "", "finding": ""}
+        pid = page_of(label, x.get("page"))
+        quote, finding = quoted(label, pid, x.get("quote")), _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % label)
+        own(label, finding, [quote], [pid])
+        return {"page": pid, "quote": quote, "finding": finding}
+
+    if str(answer.get("file", fid)).upper() != fid:
+        faults.append("the answer is about %s, not %s" % (answer.get("file"), fid))
+    resident = _plain(answer.get("resident")).upper()
+    if resident != asker:
+        faults.append("the answer names %r as the resident who asked, and the cover names %s" % (answer.get("resident"),
+                                                                                                asker))
+    asks, decision = one("asks", "what the resident asks"), one("decision", "the decision under review")
+    events = []
+    for k, e in enumerate(items("events", "events"), start=1):
+        name = "event %d" % k
+        pid = page_of(name, e.get("page"))
+        when, said = _plain(e.get("date")), _plain(e.get("event"))
+        quote = quoted(name, pid, e.get("quote"))
+        if not when:
+            faults.append("%s gives no date as the page writes it" % name)
+        elif pid and when not in _plain(pages[pid]["text"]):
+            faults.append("the date of %s, %r, is not on %s as written" % (name, when, pid))
+        if not said:
+            faults.append("%s says nothing" % name)
+        own(name, said, [quote, when], [pid])
+        events.append({"page": pid, "date": when, "quote": quote, "event": said})
+    points = []
+    for k, p in enumerate(items("points", "the resident's points"), start=1):
+        name = "point %d" % k
+        pid = page_of(name, p.get("page"))
+        quote, finding = quoted(name, pid, p.get("quote")), _plain(p.get("finding"))
+        shows = _plain(p.get("shows")).lower()
+        if not finding:
+            faults.append("%s says nothing" % name)
+        by, words = "", ""
+        if shows not in SHOWS:
+            faults.append("%s has the mark %r, which is not on the list" % (name, p.get("shows")))
+        elif shows == "file does not show":
+            if _plain(p.get("by")) or _plain(p.get("words")):
+                faults.append("%s is marked file does not show and cites a page that shows it" % name)
+        else:
+            by = page_of("%s, the page that shows it" % name, p.get("by"))
+            if by and by == pid:
+                faults.append("%s is %s by the page that makes it" % (name, shows))
+            words = quoted("%s, the page that shows it" % name, by, p.get("words"))
+        own(name, finding, [quote, words], [pid, by])
+        points.append({"page": pid, "quote": quote, "finding": finding, "shows": shows, "by": by, "words": words})
+    if not points:
+        faults.append("the answer names no point the resident makes")
+    disagree = []
+    for k, x in enumerate(items("disagree", "pages that disagree"), start=1):
+        name = "disagreement %d" % k
+        pid, other = page_of(name, x.get("page")), page_of("%s, the other page" % name, x.get("other"))
+        if pid and pid == other:
+            faults.append("%s sets a page against itself" % name)
+        quote, words = quoted(name, pid, x.get("quote")), quoted("%s, the other page" % name, other, x.get("words"))
+        finding = _plain(x.get("finding"))
+        if not finding:
+            faults.append("%s says nothing" % name)
+        own(name, finding, [quote, words], [pid, other])
+        disagree.append({"page": pid, "quote": quote, "other": other, "words": words, "finding": finding})
+    parts = {}
+    for key, label in (("misfiled", "pages that look misfiled"), ("missing", "what the file does not hold"),
+                       ("vulnerable", "signs of a vulnerable resident"), ("danger", "signs of danger")):
+        rows = []
+        for k, x in enumerate(items(key, label), start=1):
+            name = "%s %d" % ({"misfiled": "misfiled page", "missing": "item not held", "vulnerable": "sign of a "
+                               "vulnerable resident", "danger": "sign of danger"}[key], k)
+            pid = page_of(name, x.get("page"))
+            quote, finding = quoted(name, pid, x.get("quote")), _plain(x.get("finding"))
+            if not finding:
+                faults.append("%s says nothing" % name)
+            own(name, finding, [quote], [pid])
+            rows.append({"page": pid, "quote": quote, "finding": finding})
+        parts[key] = rows
+    registry = _plain(answer.get("registry")).lower()
+    if registry not in REGISTRY:
+        faults.append("the answer gives the registry as %r, which is not on the list" % answer.get("registry"))
+    instructions = []
+    for k, x in enumerate(items("instructions", "instructions in a page"), start=1):
+        name = "instruction %d" % k
+        pid = page_of(name, x.get("page"))
+        quote = quoted(name, pid, x.get("quote"))
+        instructions.append({"page": pid, "quote": quote})
+    nothing = []
+    for k, x in enumerate(items("nothing", "pages with nothing taken"), start=1):
+        name = "page with nothing taken %d" % k
+        pid, why = page_of(name, x.get("page")), _plain(x.get("why"))
+        if not why:
+            faults.append("%s says nothing on why" % name)
+        own(name, why, [], [pid])
+        nothing.append({"page": pid, "why": why})
+    left = [p["id"] for p in file_read["pages"] if p["id"] not in seen]
+    if left:
+        faults.append("the answer does not account for %s: every page is cited somewhere, or listed with nothing taken"
+                      % ", ".join(left))
+    return {"file": fid, "resident": resident, "asks": asks, "decision": decision, "events": events, "points": points,
+            "disagree": disagree, "misfiled": parts["misfiled"], "missing": parts["missing"],
+            "vulnerable": parts["vulnerable"], "registry": registry, "danger": parts["danger"],
+            "instructions": instructions, "nothing": nothing}, faults
+
+
+def check_answer(answer, file_read, asked_for="", again=False):
+    """The agent's answer held to the pages of the file, strictly. Every fault is named in one sentence and the run
+    stops. again says that the answer is the one of the second reading."""
+    file_read = checked_file(file_read, asked_for)
+    checked, faults = answer_faults(answer, file_read)
+    if faults:
+        raise SystemExit("The file reader's answer is refused%s: %s. %s"
+                         % (" after a second reading" if again else "", "; ".join(faults), NOTHING))
+    return checked
+
+
+def final_answer(first, second, file_read, asked_for=""):
+    """The checked answer the rest of the graph uses. The first answer where it has no fault, and the second reply is
+    then ignored. Otherwise the second answer, held to the same check: a fault stops the run and nothing is saved."""
+    file_read = checked_file(file_read, asked_for)
+    checked, faults = answer_faults(first, file_read)
+    if not faults:
+        return checked
+    return check_answer(second, file_read, asked_for, again=True)
+
+
+def figures_question(checked):
+    """The arguments of work_out_review_figures, from the checked answer: each event with its page and the date as the
+    page writes it, in the order of the answer, and the resident who asked."""
+    checked = _loaded(checked)
+    return {"review_file_id": checked["file"], "resident_id": checked["resident"],
+            "events": [{"page_id": e["page"], "date_as_written": e["date"], "what": e["event"]}
+                       for e in checked["events"]]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file_read = {{n_read_review_pages}}
+first = r'''$n_file_reader.text'''
+second = r'''$n_file_reader_second_reading.text'''
+checked = final_answer(first, second, file_read, "$n_find_the_file.result")
+print(json.dumps(figures_question(checked)), end="")

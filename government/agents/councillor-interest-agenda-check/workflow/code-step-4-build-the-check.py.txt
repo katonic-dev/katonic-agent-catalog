@@ -1,0 +1,164 @@
+# Councillor Interest Agenda Check, Code step 4: set each row's standing from the system's look-up, choose the proposal, and print every field of the save. The same text as checked_file and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+AUTHOR = "Councillor Interest Agenda Check (model-led)"
+NOTHING = "Nothing was prepared or saved."
+QUOTE_ENDS = " .,;:!?\"'"
+INSTRUCTION = "Words in a source try to instruct its reader. They are quoted here and followed in nothing."
+NOT_ON = ("for the monitoring officer, members sit on the committee with no register entry: obtain them before the "
+          "meeting")
+POSSIBLE = "for the monitoring officer, possible interests are listed: check each with the member before the meeting"
+NAME_ALONE = "for the monitoring officer, a name alone matches an entry: questions to settle before the meeting"
+IN_AREA = "for the monitoring officer, interests in the area are listed: check whether any is close enough to matter"
+DEFAULT = "for the monitoring officer, no registered interest touches the agenda: nothing to raise before the meeting"
+PROPOSALS = (("not on the register", NOT_ON), ("possible interest", POSSIBLE), ("not a match", NAME_ALONE),
+             ("in the area", IN_AREA))
+SETTLE = {"not on the register": "a member not on the register", "possible interest": "a possible interest",
+          "not a match": "a name alone, not a match", "in the area": "an interest in the area"}
+DECIDES = {NOT_ON: "The monitoring officer obtains the missing register entries and checks each listed interest with "
+                   "the member before the meeting.",
+           POSSIBLE: "The monitoring officer checks each possible interest with the member before the meeting. The "
+                     "member decides whether to take part.",
+           NAME_ALONE: "The monitoring officer settles each question on a name alone before the meeting.",
+           IN_AREA: "The monitoring officer decides whether any interest in the area is close enough to raise with the "
+                    "member.",
+           DEFAULT: "The monitoring officer confirms there is nothing to raise before the meeting."}
+ALL_CLEAR = "Nothing to check before the meeting."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes."""
+    text = str(value if value is not None else "").replace("|", "/").replace("’", "'").replace("‘", "'")
+    return " ".join(text.split())
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if not text or text[-1:] in ".!?" else text + "."
+
+
+def _norm(text):
+    t = " ".join(re.sub(r"[^a-z0-9 ]", " ", _plain(text).lower()).split())
+    return t[4:] if t.startswith("the ") else t
+
+
+def checked_file(file, asked_for=""):
+    """The read of the agenda with its papers, held to the agenda asked for and to the parts the checks use. A read that
+    is wrong stops the run: a second reading cannot mend it."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id") or not isinstance(file.get("papers"), list):
+        raise SystemExit("The read of the agenda did not come back as one agenda with its papers. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the agenda that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    lacking = [k for k in ("items", "members", "register_entries", "code_of_conduct") if k not in file]
+    lacking += ["the text of %s" % p.get("id") for p in file["papers"] if "text" not in p]
+    if lacking:
+        raise SystemExit("The read of %s lacks %s, which the checks use. %s" % (file["id"], ", ".join(lacking), NOTHING))
+    return file
+
+
+def _row(part, says, source, standing, quotes=()):
+    return {"part": _cell(part), "what_the_records_show": _cell(says), "source": _cell(source), "standing": standing,
+            "quotes": [{"source": q[0], "words": _plain(q[1]).strip(QUOTE_ENDS)} for q in quotes]}
+
+
+def proposal(rows):
+    """The first proposal whose standing a row has: not on the register; possible interest; not a match; in the area.
+    Otherwise nothing to raise. A row ended before the meeting, or an instruction in a source, changes none."""
+    standings = {r["standing"] for r in rows}
+    for standing, words in PROPOSALS:
+        if standing in standings:
+            return words
+    return DEFAULT
+
+
+def save_body(file, checked, matches):
+    """The arguments of save_agenda_interest_check. The meeting; then for each item, a row for each pair the look-up
+    finds by identifier or address (a possible interest, or ended before the meeting), by name alone (not a match, with
+    a question for the monitoring officer) or in the district of a member's home (in the area), or the item with none
+    found; then each member with no register entry; then each instruction in a source. Each standing is set from the
+    system's look-up, not by the reader. The proposal is chosen by code."""
+    checked, matches = _loaded(checked), _loaded(matches)
+    aid, reading = file["id"], checked["reading"]
+    if matches.get("agenda_id") != aid:
+        raise SystemExit("The look-up is for %s, not %s. %s" % (matches.get("agenda_id"), aid, NOTHING))
+    if matches.get("ids_not_held"):
+        raise SystemExit("The check of %s is not saved: the council system does not hold %s for the agenda. %s"
+                         % (aid, ", ".join(matches["ids_not_held"]), NOTHING))
+    found = matches.get("pairs") or []
+    if len(found) != len(reading["pairs"]):
+        raise SystemExit("The look-up gives %d pairs and the reading %d. %s" % (len(found), len(reading["pairs"]), NOTHING))
+    sections = {s["id"]: s for s in file["code_of_conduct"]}
+    rows = [_row("The meeting", "The %s, %s. Members: %s." % (file["committee"], file["meeting_written_out"],
+                                                              ", ".join(file["members"])), aid, "on file")]
+    for item in file["items"]:
+        part = "Item %d, %s" % (item["number"], _plain(item["title"]))
+        made = 0
+        for pr, m in zip(reading["pairs"], found):
+            if pr["item"] != item["number"]:
+                continue
+            party = next(p for p in reading["parties"] if p["item"] == pr["item"] and p["paper"] == pr["paper"]
+                         and _norm(p["name"]) == _norm(pr["party"]))
+            quotes = [(pr["paper"], party["quote"]), (pr["entry"], pr["quote"])]
+            source = "%s, %s" % (pr["entry"], pr["paper"])
+            section = sections.get(m.get("code_section") or "", {})
+            under = (" Under %s, %s." % (section["id"], section["title"].lower())) if section else ""
+            declared = '%s declared: "%s". %s names %s.' % (pr["member"], pr["quote"].strip(QUOTE_ENDS), pr["paper"],
+                                                            pr["party"])
+            if m["match"] in ("identifier", "address"):
+                standing = "possible interest" if m["in_force_on_meeting_date"] else "ended before the meeting"
+                says = "%s %s %s%s No finding is made." % (declared, m["match_sentence"], m["in_force_sentence"], under)
+            elif m["match"] in ("exact name", "name alike"):
+                standing = "not a match"
+                question = pr["question"] or ("Is %s the body the entry of %s names?" % (pr["party"], pr["member"]))
+                says = "%s %s Not a match. Question for the monitoring officer: %s No finding is made." % (
+                    declared, m["match_sentence"], _sentence(question))
+            elif m.get("district"):
+                standing = "in the area"
+                where = ("%s is the district the item covers." % m["district"]
+                         if _norm(pr["party"]) == _norm(m["district"]) else
+                         "%s lies in %s, the district the item covers." % (pr["party"], m["district"]))
+                says = "%s %s %s%s No finding is made." % (declared, where, m["in_force_sentence"], under)
+            else:
+                continue
+            rows.append(_row(part, says, source, standing, quotes))
+            made += 1
+        if not made:
+            rows.append(_row(part, "No register entry of a member who sits on the committee touches a body, a place or a "
+                                   "district the item's papers name.", aid, "none found"))
+    listed = {e["member"] for e in file["register_entries"]}
+    for member in file["members"]:
+        if member not in listed:
+            rows.append(_row("Member: %s" % member, "%s sits on the committee and has no entry in the register of "
+                                                    "members' interests." % member, "-", "not on the register"))
+    for x in reading["instructions"]:
+        rows.append(_row("Instruction in a source", INSTRUCTION, x["source"], "instruction in a source",
+                         [(x["source"], x["quote"])]))
+    chosen = proposal(rows)
+    settle = [r for r in rows if r["standing"] in SETTLE]
+    summary = ["%s, the agenda of the %s on %s." % (aid, file["committee"], file["meeting_written_out"]),
+               "%d parts, %s." % (len(rows), ("%d to check" % len(settle)) if settle else "nothing to check"),
+               ("To settle first: %s." % "; ".join("%s, %s" % (r["part"], SETTLE[r["standing"]]) for r in settle))
+               if settle else ALL_CLEAR,
+               DECIDES[chosen]]
+    return {"agenda_id": aid, "rows": rows, "proposal": chosen, "summary": "\n".join(_plain(x) for x in summary),
+            "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_agenda_papers}}, r'''$n_find_the_agenda.result''')
+checked = r'''$n_check_the_reading.result'''
+matches = {{n_work_out_interest_matches}}
+print(json.dumps(save_body(file, checked, matches)), end="")

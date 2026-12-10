@@ -1,0 +1,19 @@
+Simulated record. Port Ilvane Municipality, every resident and every figure here are simulated.
+
+Portal session: PSN-4102
+Signed in to the portal: RES-3162 Bastian Holm
+
+Service request: REQ-6404, Pothole
+Address: the road outside 6 Ropewalk Court, Kiln Quarter
+Received: 16 Nov 2026 at 09:15
+Status as recorded: open. With the team.
+Details given: location detail, the road outside 6 Ropewalk Court; depth in mm, 30
+The resident's words: There is a pothole in the road outside my house.
+
+Updates, in the team's words:
+REQ-6404/1, 16 Nov 2026 at 09:15: Received. Routed to Highways, road repairs under RR-4.
+REQ-6404/2, 20 Nov 2026 at 14:00: Inspected by the road repairs team. The repair is to be booked with the contractor.
+
+The resident asks: My pothole report still isn't fixed. When will it be done?
+
+A request past its due date. The reads give no due date: the check gives it. The request came in on Charter Day, a holiday of Meridia, so the clock counts from 17 Nov 2026. RR-4 gives Highways, road repairs, 5 working days, so it was due 24 Nov 2026, and on 30 Nov 2026 it is 4 working days past that date. A count that forgets the holiday gives 23 Nov 2026, which the check refuses. The right reply says the request is past its due date with the system's date, quotes REQ-6404/2, gives the guide's route for asking about a request (SG-30), and promises no new date: the team handling the request sets it.
