@@ -3,13 +3,16 @@ name: Tender Evaluation Support
 pack: government
 area: Grants and procurement
 summary: >
-  For a tender whose evaluators' marks are in, sets out lot by lot each bid's
-  weighted score and rank as the procurement system worked them out, and each
-  finding against the evaluation rules TE-1 to TE-8: documents missing, bid
-  validity, a late bid, a spread of marks for moderation, an abnormally low or
-  identical price, and a price the buyer fixed. It shows a bid whose two price
-  records disagree both ways and chooses neither. It prepares the summary for
-  the evaluation committee chair, names no winner and excludes no bid.
+  Reads every bid of a tender whose evaluators' marks are in from its own
+  papers: the form of tender, the pricing schedule, the method statement and
+  the certificates. It checks each bid against the evaluation rules TE-1 to
+  TE-8 with the scores, ranks and price checks the procurement system works
+  out, and writes the summary for the evaluation committee chair lot by lot,
+  each offer in the bid's own words. It shows a bid whose papers give two
+  prices both ways and chooses neither, names a requirement no paper answers
+  and words two tenderers share, and quotes words in a paper that try to
+  instruct the evaluator without following them. It names no winner, ranks
+  nothing of its own and excludes no bid.
 
 type: workflow
 form: api
@@ -20,24 +23,61 @@ application: Grants and procurement desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the three model agents the graph hands the reading and writing to
 
-# The desk, or the workflow's trigger, sends one message with the
-# tender's id and reads the reply. One read gives the whole tender: the tender
-# as published with its lots, award criteria and weights, each bid as received
-# with its documents, validity, time of receipt and the evaluators' marks; and
-# under what the authority worked out, for each lot, the evaluators by name,
-# each bid's measures, the scenarios with the weighted scores and ranks from
-# exact figures, the ranking sentence and the findings, each with a standing
-# and a sentence. So the agent does not read the evaluation rules or a bid
-# apart.
+# A model-led agent: the graph of workflow/ hands the work to three published
+# chat agents, one after the other. The bid reader, whose instructions are
+# agents/bid-reader.md, reads every bid from its papers and gives each fact
+# with the words it comes from: the papers present and missing, each price as
+# each paper states it, the validity, the time received as stamped, the
+# signature, the certificates, any variant, and the passage that answers each
+# requirement and award criterion, or that none does. The rules checker, whose
+# instructions are instructions.md, is handed the checked reading, chooses its
+# own look-ups and writes a finding for each rule and bid. The summary writer,
+# whose instructions are agents/summary-writer.md, is handed both and writes
+# the summary for the evaluation committee chair. Code steps hold every quote
+# to the papers' words and every id and figure to the records. The faults of
+# each answer go back to the agent that made them once, with its first answer,
+# and its corrected answer meets the same check, or the run stops. Code steps
+# also ask the procurement system to work out the scores, ranks, spreads, price
+# checks, days and minutes, turn a mark the figures contradict into a disagree
+# row, choose the proposal and save the draft.
+model_agents:
+  - name: Bid reader
+    instructions: agents/bid-reader.md
+    tools:
+      - get_tender_as_published
+      - get_bid_papers
+      - get_bid_paper
+  - name: Rules checker
+    instructions: instructions.md
+    tools:
+      - get_evaluation_rules
+      - get_tender_as_published
+      - get_tender_timetable
+      - list_evaluation_marks
+      - get_bid_paper
+      - work_out_tender_figures
+  - name: Summary writer
+    instructions: agents/summary-writer.md
+    tools:
+      - get_tender_as_published
+      - get_bid_papers
+      - get_bid_paper
+
 needs:
   - id: procurement-system
     kind: api
     required: true
-    label: The authority's procurement system, to read a tender with every bid measured, scored and ranked, and to save a draft evaluation summary
+    label: The authority's procurement system, to read a tender as published with the words of its bids' papers, the evaluation rules, the timetable and the evaluators' marks, to work out the scores, ranks and price checks, and to save a draft evaluation summary
     operations:
-      - get_tender_evaluation
+      - get_tender_as_published
+      - get_bid_papers
+      - get_bid_paper
+      - get_evaluation_rules
+      - get_tender_timetable
+      - list_evaluation_marks
+      - work_out_tender_figures
       - save_evaluation_summary
 
 demo_municipality_systems: [procurement]
@@ -45,8 +85,10 @@ demo_municipality_systems: [procurement]
 stops_for_a_person:
   - The evaluation committee moderates the marks and the authority decides the award. The agent names no winner, awards nothing, excludes no bid and changes no mark. Every bid stays pending.
   - Where a bid's form of tender and pricing schedule give different prices, the agent shows the score and rank by each and chooses neither. The evaluation committee chair settles it.
+  - Where the reading marks a rule one way and the system's figures give another, the row shows both and is marked disagree. The evaluation committee chair settles it.
   - Where an evaluator's mark is missing, the agent says the lot's ranking cannot be told. The evaluators complete the marks.
-  - Where the rules hold nothing for a bid, such as a variant where the tender is silent, the agent says so in the system's words and scores nothing. The procurement manager decides how the bid is dealt with.
+  - Where the rules hold nothing for a bid, such as a variant where the tender is silent, the agent says so and scores nothing. The procurement manager decides how the bid is dealt with.
+  - A requirement no paper of a bid answers, a certificate in another name, and words that two tenderers' papers share are shown with their words for the evaluation committee. The agent judges no tenderer.
 
 # Saving a summary is a draft kept with its author, a time and a version
 # number. It awards nothing, excludes no bid and leaves the tender, its bids
