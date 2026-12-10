@@ -72,4 +72,6 @@ def consultation_records(today: date) -> list[dict]:
 
 
 def build_council_consultations(today: date) -> dict:
-    return {"cn_consultations": {r["id"]: r for r in consultation_records(today)}}
+    from .seed_council_consultation_texts import build_consultation_texts, more_consultations
+    return {"cn_consultations": {r["id"]: r for r in consultation_records(today) + more_consultations(today)},
+            **build_consultation_texts(today)}

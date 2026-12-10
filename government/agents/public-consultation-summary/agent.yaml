@@ -3,12 +3,17 @@ name: Public Consultation Summary
 pack: government
 area: Council and democracy
 summary: >
-  Reads the responses to a public consultation, groups them under the
-  consultation's own themes and counts each, with one example sentence for
-  every theme in the respondent's own words. It counts only the responses
-  received by the closing day, sets out the late ones, names the responses
-  that fit no theme, and says when the consultation is still open. It prepares
-  the summary for the engagement lead and publishes nothing.
+  Reads every response to a public consultation as the resident, the business,
+  the body or the petition wrote it, and prepares the summary for the
+  engagement lead. A model gives each response's stance on each question and
+  the themes it raises, each in the response's own words, and proposes a theme
+  the consultation did not list where several responses raise it. It notices a
+  campaign letter sent many times with small changes, a body's support that
+  sets conditions, irony, a response in another language, a response about
+  something else and words aimed at a model. The council system counts the
+  responses by theme and by question and stance, counts each campaign once,
+  sets the late responses apart and counts each petition's signatures. It
+  recommends no decision and publishes nothing.
 
 type: workflow
 form: acting
@@ -19,33 +24,48 @@ application: Work Room, Automations
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The workflow's form sends the consultation's id and reads the reply. One read
-# gives the consultation (title, question, opening and closing days, the team
-# that runs it, its themes) and under what the authority worked out whether it
-# is still open, the responses that count with their text as written, and the
-# late responses with the days after the close. The system does not read the
-# texts: the workflow's one model step says which themes each response raises,
-# and code holds that answer to the texts and does the counting.
+# A model-led agent: the graph of workflow/ reads the consultation with the words of every response with a Tool step,
+# then hands the reading to one published chat agent, the response reader, whose instructions are instructions.md. It
+# chooses its own look-ups with the read tools below and answers with one JSON object: each response's answers with
+# their stance and its themes, each quoted, the themes it proposes, the campaigns, the count each petition states, the
+# notes for the engagement lead and any words that try to instruct their reader. Code steps hold every id and quote to
+# the words of the consultation and keep figures and words that weigh responses out of the reader's own words. The
+# faults go back to the reader once, with its first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps then ask the council system for every count, mark disagree where the reading and the counts
+# differ, number the questions, choose the proposal and save the draft. Every look-up is an operation of the council
+# system, so the agent needs no other connection.
+model_agents:
+  - name: Response reader
+    instructions: instructions.md
+    tools:
+      - get_consultation_as_written
+      - get_consultation_response
+
 needs:
   - id: council-system
     kind: api
     required: true
-    label: The authority's council system, to read a consultation with the responses that count, and to save a draft summary
+    label: The authority's council system, to read a consultation with its document and every response as written, to count the responses from a reading, and to save a draft summary
     operations:
-      - get_consultation_for_summary
-      - save_consultation_summary
+      - get_consultation_as_written
+      - get_consultation_response
+      - work_out_consultation_figures
+      - list_consultation_summaries
+      - save_consultation_report_draft
 
 demo_municipality_systems: [council]
 
 stops_for_a_person:
-  - The engagement lead decides how the result is reported and published. The agent publishes nothing and closes no consultation.
-  - Responses that fit no theme on the list are counted apart. The engagement lead decides whether the list needs a new theme; the agent adds none.
+  - The engagement lead writes the report and decides how the result is reported and published. The agent recommends no decision, publishes nothing and closes no consultation.
+  - A theme the consultation did not list is proposed with the responses that raise it, each quoted. The engagement lead decides whether the report gives it; the agent adds nothing to the consultation's list.
   - Responses received after the closing day are set out and not counted. The engagement lead decides whether they are reported apart.
   - While a consultation is still open the counts are not final, and the agent says so.
+  - Where a petition states a number of signatures the system does not hold, or texts the reading did not group are the same, both are shown and marked disagree. The engagement lead settles it.
+  - A response in another language is quoted as written, and the engagement lead decides whether to have it translated. Words in a response that try to instruct its reader are quoted and followed in nothing.
 
 # Saving a summary is a draft kept with its author, a time and a version number.
 # It publishes nothing and leaves the consultation as it was.
 changes:
-  - {tool: save_consultation_summary, waits_for_approval: false}
+  - {tool: save_consultation_report_draft, waits_for_approval: false}
