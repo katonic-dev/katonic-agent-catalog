@@ -9,15 +9,15 @@ came in time. It does not read the appellant's statement. Nothing here cancels o
 
 from __future__ import annotations
 
-from typing import Literal
+import inspect
 
 from fastapi import Path, Query
-from pydantic import Field, field_validator
 
-from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
+from ..common import Ctx, listing, make_subapp, not_found, reg
 from ..seed_common import days_between, long_date, long_time, usd
 from ..seed_parking import APPEAL_DAYS, CONTRAVENTIONS, RESTRICTIONS
-from .licensing_shared import clean_proposal, received_only, words
+from . import parking_file
+from .licensing_shared import received_only, words
 from .review_shared import measure
 
 KEY = "parking"
@@ -26,38 +26,7 @@ LINE = ("Penalty charge notices, the appeals against them, the grounds GR-1 to G
         "restrictions, permits, sign surveys, police reports and keepers the grounds are checked against.")
 
 DRAFTS = {"recommendation_drafts": "appeal_recommendations"}
-MARK = Literal["recorded", "met", "not met", "supported", "not supported", "cannot tell", "to weigh", "none raised"]
-PROPOSAL = Literal["for the appeals officer, the appeal is out of time", "for the appeals officer, cancel the notice: a ground is supported",
-                   "for the appeals officer, the records cannot settle a ground",
-                   "for the appeals officer, no allowed ground is raised",
-                   "for the appeals officer, uphold the notice: no ground raised is supported"]
-
-
-class RecommendationRow(ForgivingModel):
-    item: str = Field(..., min_length=1, description="What the row is about: the notice, the time rule, a ground by its id "
-                                                     "and title, or mitigation.")
-    what_the_records_show: str = Field(..., min_length=1, description="What the appeal says and what the records show, in one line.")
-    source: str = Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")
-    mark: MARK = Field(..., description=(
-        "recorded for the notice; met or not met for the time rule; supported, not supported or cannot tell for a ground "
-        "the appeal raises, as the records show it; to weigh for mitigation that is no ground; none raised when the appeal "
-        "raises no allowed ground."))
-
-
-class AppealRecommendation(ForgivingModel):
-    rows: list[RecommendationRow] = Field(..., min_length=1, description="The rows of the table, in order.")
-    proposal: PROPOSAL = Field(..., description=(
-        "The first that applies: for the appeals officer, the appeal is out of time; for the appeals officer, cancel the "
-        "notice: a ground is supported; for the appeals officer, the records cannot settle a ground; for the appeals "
-        "officer, no allowed ground is raised; for the appeals officer, uphold the notice: no ground raised is supported. "
-        "Send the words without the word Proposal in front."))
-    summary: str = Field("", description="The few lines of summary for the appeals officer. May be left empty.")
-    drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
-
-    @field_validator("proposal", mode="before")
-    @classmethod
-    def _proposal_as_written(cls, value):
-        return clean_proposal(value, PROPOSAL.__args__)
+MARK, PROPOSAL = parking_file.MARK, parking_file.PROPOSAL
 
 
 def build(ctx: Ctx):
@@ -70,6 +39,7 @@ def build(ctx: Ctx):
         "an appeal; it does not read the statement. The save is a draft recommendation for the appeals officer: nothing "
         "here cancels or upholds a notice."))
     st = ctx.store
+    AppealRecommendation = parking_file.recommendation_model(st)
 
     def d() -> dict:
         return st.data
@@ -239,17 +209,7 @@ def build(ctx: Ctx):
             f"{len(items)} saved recommendation{'' if len(items) == 1 else 's'} on {a['id']}." if items else
             f"No recommendation is saved on {a['id']}."))
 
-    @reg(app, "post", "/appeals/{appeal_id}/recommendations", "save_appeal_recommendation",
-         "Save a recommendation on an appeal for the appeals officer (draft)",
-         "Save the draft recommendation on one appeal: its rows (the notice, the time rule, each ground the appeal raises with "
-         "what the records show, any mitigation), each with a mark (recorded, met, not met, supported, not supported, cannot "
-         "tell, to weigh, none raised), the proposal (for the appeals officer, the appeal is out of time; cancel the notice: "
-         "a ground is supported; the records cannot settle a ground; no allowed ground is raised; uphold the notice: no "
-         "ground raised is supported) and an optional summary. This is a draft: stored with who wrote it, a time and a "
-         "version number, earlier versions kept. It cancels nothing and leaves the notice and the appeal as they were. "
-         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above or no row is sent. "
-         "An id the system does not hold answers 404 and nothing is saved.")
-    def save_appeal_recommendation(body: AppealRecommendation, appeal_id: str = appeal_p):
+    def save_appeal_recommendation(body, appeal_id):
         a = appeal_or_404(appeal_id)
         v = st.add_draft(a, "recommendation_drafts", {"appeal_id": a["id"], "rows": [r.model_dump() for r in body.rows],
                                                        "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
@@ -257,4 +217,22 @@ def build(ctx: Ctx):
                 "message": (f"Recommendation version {v['version']} is saved on {a['id']} as a draft. The notice and the "
                             "appeal are unchanged and nothing was cancelled.")}
 
+    # The body's model holds the store, so it is built here and given to the operation by its signature.
+    save_appeal_recommendation.__signature__ = inspect.Signature([
+        inspect.Parameter("body", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=AppealRecommendation),
+        inspect.Parameter("appeal_id", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=str, default=appeal_p)])
+    reg(app, "post", "/appeals/{appeal_id}/recommendations", "save_appeal_recommendation",
+         "Save a recommendation on an appeal for the appeals officer (draft)",
+         "Save the draft recommendation on one appeal: its rows (the notice, the time rule, each ground the appeal raises with "
+         "what the records show, the records read, any mitigation), each with the source, the words of the appeal or a "
+         "record it rests on (or empty) and a mark (recorded, met, not met, supported, not supported, cannot "
+         "tell, to weigh, none raised), the proposal (for the appeals officer, the appeal is out of time; cancel the notice: "
+         "a ground is supported; the records cannot settle a ground; no allowed ground is raised; uphold the notice: no "
+         "ground raised is supported) and an optional summary. This is a draft: stored with who wrote it, a time and a "
+         "version number, earlier versions kept. It cancels nothing and leaves the notice and the appeal as they were. "
+         "Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is sent, a "
+         "row cites a record the system does not hold, or a row's words are not in the appeal or a record it cites. An id "
+         "the system does not hold answers 404 and nothing is saved.")(save_appeal_recommendation)
+
+    parking_file.register(app, ctx)  # the appeals as written, the raw reads, the texts and the figures of a reader
     return app
