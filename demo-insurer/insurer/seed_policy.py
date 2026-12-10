@@ -177,6 +177,16 @@ def build_policies(today: date) -> dict:
         # A second policy held by the name Barnaby Quenell, for a second home. The loss report LR-3006 gives that name, no
         # policy number and no address, so the report cannot tell the two policies apart.
         _home("POL-2031", "Barnaby Quenell", "9 Mallow Court, Tallowby, Meridia", 214000, 28000, 250, 90),
+        # The five policies of the sorting claims CLM-4026 to CLM-4030. Each was in force on every date its claim's file gives.
+        _motor("POL-2032", "Tamsin Rookwood", "21 Slipway Terrace, Tallowby, Meridia", "Halden Crest 1.4 hatchback, 2021", "TB-5512-N",
+               10800, 300, 160),
+        _home("POL-2033", "Winifred Alderidge", "5 Orchard Steps, Marlow Reach, Meridia", 236000, 31000, 250, 280),
+        _motor("POL-2034", "Corentin Halloway", "17 Brindle Lane, Marlow Reach, Meridia", "Tarn Vale 1.2 hatchback, 2019", "MR-6630-J",
+               7400, 300, 110),
+        _motor("POL-2035", "Margery Hartwell", "3 Linnet Close, Tallowby, Meridia", "Vesper Lane 1.4 hatchback, 2018", "TB-2047-E",
+               6900, 250, 240),
+        _motor("POL-2036", "Desmond Arkle", "48 Pier Road, Port Ilvane, Meridia", "Orrin Bay 2.0 saloon, 2022", "PI-8126-G",
+               17200, 350, 190),
     ]
     policies = {}
     for row in rows:
