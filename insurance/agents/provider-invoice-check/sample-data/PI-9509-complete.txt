@@ -1,0 +1,14 @@
+Simulated provider invoice of the simulated insurer. A clean invoice: its words, its codes and its prices agree, and no line repeats an earlier invoice.
+
+The lines as the health system holds them:
+PI-9509-L1: code TMI-T-1030, Consultation, specialist, quantity 1, 100.00 charged
+PI-9509-L2: code TMI-T-2010, Blood test, full count, quantity 1, 22.00 charged
+
+PI-9509-D1, the invoice as the provider sent it:
+Marlow Reach Medical Centre, Marlow Reach, Meridia
+Invoice PI-9509 to the insurer, sent on 24 Nov 2026
+Patient: member MEM-7205
+1. Consultation with Dr Emrys Calloway, specialist, 21 Nov 2026: 100.00
+2. Blood test, full count, 21 Nov 2026: 22.00
+Total: 122.00 USD
+Note: Both services were given at the same visit.
