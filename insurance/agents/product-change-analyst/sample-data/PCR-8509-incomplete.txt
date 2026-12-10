@@ -1,0 +1,15 @@
+Simulated proposed product change of the simulated insurer Thornmere. Every person, document and figure is simulated.
+
+PCR-8509. Raise the private motor hire car limit to USD 60 a day where hire costs most.
+Proposed by Ottilie Farnaby, product manager, personal lines. Received 26 Nov 2026. Product PRD-8301, Private motor.
+
+Proposal of 26 Nov 2026. Clause 3.4 of TMI-MOT-01 pays a hire car at up to USD 40 a day, for up to 10 days. In the regions where hire cars cost the most, USD 40 no longer buys a small car. We propose USD 60 a day there, still for up to 10 days.
+
+Clause 3.4 of TMI-MOT-01, Hire car: The most we pay under clause 1.5 is USD 40 a day, for up to 10 days, for any one claim.
+
+The system's trace: PCR-8509 touches the wording TMI-MOT-01 itself and 2 items of the catalogue: DEP-8404, DEP-8405.
+
+DEP-8404, Broker guide to private motor, clause 3, Hire car: A hire car is paid at up to USD 40 a day, for up to 10 days, for any one claim. The same limit applies in every region, and the guide prints it once.
+DEP-8405, Private motor filing, clause 1, What the filing covers: Filing MIA-F-MOT-2025-02 covers sections 1 to 4 of the wording TMI-MOT-01. Section 5, the conditions, is not part of the filing.
+
+An incomplete proposal: it does not say in which regions the new limit applies. That is an open question for the proposer, at DEP-8404 clause 3, and not a conflict. No region is filled in by the reader.
