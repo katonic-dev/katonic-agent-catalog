@@ -39,6 +39,7 @@ SUMS = {"work_out_licence_figures", "work_out_permit_figures", "read_enforcement
 ALL_OPS.update({"get_inspection_report_as_filed", "get_inspection_report_part", "get_inspected_premises", "work_out_inspection_figures"}); SUMS.add("work_out_inspection_figures")  # the inspection report as filed, for a reader
 ALL_OPS |= {"get_inspection_booking_papers", "get_premises_paper", "read_premises_papers", "get_licence_conditions", "list_premises_follow_ups", "work_out_brief_figures"}
 SUMS |= {"work_out_brief_figures"}
+ALL_OPS |= {"get_programme_due_list", "list_papers_since_inspection", "read_papers_since_inspection", "read_programme_papers", "get_inspection_programme_policy", "work_out_programme_figures"}; SUMS |= {"work_out_programme_figures"}
 TRAPS = ["LAP-5121", "LAP-5122", "LAP-5123", "LAP-5124"]
 
 

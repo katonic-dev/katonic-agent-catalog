@@ -4,7 +4,8 @@ Each food business at premises has a risk category, A to E, set by the environme
 intervention frequency, the months between food inspections (IF-1 to IF-5). The next inspection falls due that many months
 after the last food inspection, which is the latest food inspection report held at the premises or, where none is held,
 the date the category records. The months the system plans are the authority's month and the three after it. Nothing here
-sets a category, books a visit or records an inspection.
+sets a category, books a visit or records an inspection. The papers a planner of the programme reads, the programme
+policy and the inspectors' weekly capacity are in seed_licensing_programme.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago
+from .seed_licensing_programme import build_programme
 
 FREQUENCIES = {
     "IF-1": {"id": "IF-1", "category": "A", "months": 6, "rule": "Category A premises are inspected every 6 months."},
@@ -55,7 +57,8 @@ def _month(today: date, ahead: int) -> dict:
 def build_due(today: date) -> dict:
     return {"lc_food_ratings": {r["id"]: r for r in rating_records(today)},
             "lc_intervention_frequencies": dict(FREQUENCIES),
-            "lc_due_months": {m["id"]: m for m in (_month(today, n) for n in range(4))}}
+            "lc_due_months": {m["id"]: m for m in (_month(today, n) for n in range(4))},
+            **build_programme(today)}
 
 
 def counts(d: dict) -> dict:
