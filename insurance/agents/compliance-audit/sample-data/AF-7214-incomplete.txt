@@ -1,0 +1,28 @@
+Simulated audit file. The insurer, the people and every date here are simulated.
+The insurer's date is 26 Nov 2026.
+
+Audit file: AF-7214, sales file, of audit sample AUD-7210
+Customer: Cosmo Pellow
+Product: private motor
+
+Record:
+- policy issued on: 14 Oct 2026
+- cooling off notice sent on: 19 Oct 2026
+Note on the file: none
+Conduct rules for this kind of file: CND-4, CND-5
+
+Document AF-7214-D1, Proposal form, dated 14 Oct 2026
+PROPOSAL FORM, PRIVATE MOTOR INSURANCE
+Completed on 14 Oct 2026.
+Proposer: Cosmo Pellow.
+Vehicle: a small hatchback of 2020, kept on a driveway.
+Cover asked for: loss or damage, theft and damage to other people's property.
+Needs statement: completed with the proposer on 13 Oct 2026 and held as document NS-4471.
+Declaration signed by the proposer.
+
+Document AF-7214-D2, Cooling-off notice, dated 19 Oct 2026
+THORNMERE MUTUAL INSURANCE
+19 Oct 2026
+Dear Mr Pellow,
+Your private motor policy started on 14 Oct 2026. You may cancel it within 14 days of that day and we will return the premium in full. This letter is your cooling-off notice.
+Policy Servicing

@@ -3,9 +3,10 @@ name: Policy Servicing
 pack: insurance
 area: Policy servicing and distribution
 summary: >
-  For servicing staff. Prepares a mid-term change from a change request: what
-  is asked, which numbered servicing rule it touches, the premium adjustment as
-  the system worked it out, and any gap in cover. The servicing officer decides
+  For servicing staff. Reads a mid-term change request in the requester's
+  words, finds each change asked and anything missing, and prepares the change:
+  which numbered servicing rule each change touches, the premium adjustment as
+  the system works it out, and any gap in cover. The servicing officer decides
   and makes the change. The agent never changes a policy, charges or returns a
   premium, cancels a policy or contacts a customer or a broker. It does not
   prepare renewal documents.
@@ -22,17 +23,24 @@ platform:
   tier: reasoning
 
 # The desk sends the officer's request with the change request's id and reads
-# the reply. The change request comes whole in one read: who asked, what
-# changes, the policy as it stands on the effective date, each referral rule
-# with whether it applies, the premium adjustment with its working, the gap
-# check and the points to raise. No other read is needed.
+# the reply. The agent reads the request as it arrived, in the requester's
+# words, with nothing measured, and plans its own reads: the policy as it
+# stands, the claims on it, the broker, the rules. It sends each change it
+# reads to the system's measure, which applies the servicing rules and does the
+# pro rata sum and the gap count. The change request read whole, with the
+# system's measure of the keyed change, is not among its tools.
 needs:
   - id: servicing-system
     kind: api
     required: true
-    label: The insurer's policy servicing system, to read a change request measured against the servicing rules, with the premium adjustment and the gap check, and to save the change as a draft
+    label: The insurer's policy servicing system, to read a change request as it arrived, the policy as it stands, its claims, the broker and the servicing rules, to measure each change read against the rules with the premium adjustment and the gap check, and to save the change as a draft
     operations:
-      - get_change_request
+      - read_request_as_it_reads
+      - get_policy_as_it_stands_on_date
+      - list_claims_on_policy
+      - get_broker
+      - get_servicing_rules
+      - measure_change_as_read
       - save_change_draft
 
 demo_insurer_systems: [servicing]
@@ -42,11 +50,15 @@ stops_for_a_person:
   - Where rule SR-2, SR-3 or SR-5 applies, the request goes to underwriting before anything is changed.
   - Where rule SR-1, SR-4 or SR-8 applies, the request goes to the servicing team leader before anything is changed.
   - A gap in cover, and an effective date before the insurer date, are pointed out to the servicing officer under rule SR-7. A person decides what is done about them.
-  - A person contacts the customer or the broker. The agent contacts nobody.
+  - A person contacts the customer or the broker. The agent contacts nobody. Where the words leave out what a change needs, such as the effective date, the draft holds the question and a person asks it.
   - Renewal documents are prepared by a person. The servicing system has no operation for them.
 
 # Saving a change is a draft kept with its author, a time and a version
 # number. It changes no policy, charges and returns no premium, cancels nothing
-# and contacts nobody.
+# and contacts nobody. The system refuses the draft when a quote is not in the
+# request letter for letter, a date or value of a change is not in the words,
+# a date, figure or id is in no record read, or the rules, next step or gap
+# answer differ from its own measure of the changes read. The measure only
+# reads, so it is not listed here.
 changes:
   - {tool: save_change_draft, waits_for_approval: false}

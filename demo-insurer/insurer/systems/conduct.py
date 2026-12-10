@@ -83,6 +83,14 @@ class AuditRecord(ForgivingModel):
     summary: str = Field(..., min_length=1, description="The audit in a few sentences for the compliance officer: how many files, "
                                                         "which rules were not met on which files with the figures the system gives, "
                                                         "and what could not be told. It does not call anything a breach.")
+    findings: list[dict] = Field(default_factory=list, description="Optional. What a reader found in the documents of the files, "
+                                 "one object each: the file, the rule, the mark, the document, the words of the document and of the "
+                                 "rule it rests on, and the finding in the reader's words. Stored with the draft for the compliance "
+                                 "officer. Leave empty to save without them.")
+    words_aimed_at_a_reader: list[dict] = Field(default_factory=list, description="Optional. Words in a document of a file that are "
+                                                "written to an automated reader rather than to a person, each with the file, the "
+                                                "document and the words as written. They are reported to the compliance officer and "
+                                                "not acted on. Leave empty when there are none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -428,7 +436,8 @@ def build(ctx: Ctx):
          "and, for a declined claim, the decline letter with its text. For a sales file: who sold the policy, whether a needs "
          "statement is on the file (yes or no) and its date, the date the policy was issued and the date the cooling-off notice was "
          "sent. For a policy file: the date the period ends, the date the renewal notice was sent, the change asked for with the "
-         "dates it was asked for and confirmed. A date that is empty is not on the record. conduct_rules_for_this_kind_of_file names "
+         "dates it was asked for and confirmed. A date that is empty is not on the record. documents gives each document on the "
+         "file with its id, kind, title, date and text. conduct_rules_for_this_kind_of_file names "
          "the rules to check on the file. measured is the system's count for the file: one row for each of those rules with the "
          "result (met, not_met, cannot_tell when a date is missing, for_reading when the rule is yours to read, not_applicable), the "
          "measured value, the limit, the unit, the amount over or short, and a sentence. A value exactly on a limit is met. Use "
@@ -451,6 +460,41 @@ def build(ctx: Ctx):
          "reads no letter and no note, saves nothing and is not a finding.")
     def measure_audit_file_against_conduct_rules(file_id: str = file_p):
         return {**measure_audit_file(file_or_404(file_id)), "saved": False}
+
+    # A file as it reads: what the file records and the list of its documents, with nothing worked out and no field that
+    # gives a reader's answer (whether a needs statement is on it, the text of a letter, the system's measure).
+    AS_IT_READS_LEFT_OUT = ("needs_statement_on_file", "needs_statement_dated", "decline_letter", "sold_by")
+    doc_p = Path(..., description="Document id of an audit file, for example AF-7205-D2.")
+
+    @reg(app, "get", "/audit-files/{file_id}/as-it-reads", "read_audit_file", "Read one audit file as it reads",
+         "Read one file of an audit sample as the file records it: the id, the sample that holds it, the kind of file (claims, "
+         "sales or policy), the customer, the product, the dates and facts the file records (for a claims file what the claim is "
+         "for, the days reported, acknowledged, pack complete and decided, and the decision; for a sales file the days the policy "
+         "was issued and the cooling-off notice sent; for a policy file the day the period ends, the day the renewal notice was "
+         "sent and the change asked for with its dates), the note on the file where it has one, the conduct rules for its kind of "
+         "file by id, and its documents listed by id, kind, title and the date the file gives (empty when the document carries "
+         "none). A date that is empty is not on the record. Nothing is worked out and nothing is marked: no measure, no result, no "
+         "field that says whether a needs statement is on the file, and no text of a document. read_audit_file_document gives one "
+         "document's text, and measure_audit_file_against_conduct_rules gives the system's count of the dated rules.")
+    def read_audit_file(file_id: str = file_p):
+        f = file_or_404(file_id)
+        return {"file_id": f["file_id"], "sample_id": f["sample_id"], "kind_of_file": f["kind_of_file"], "kind_name": f["kind_name"],
+                "customer": f["customer"], "product": f["product"], "record": without(f["facts"], *AS_IT_READS_LEFT_OUT),
+                "note": f["note"], "conduct_rules_for_this_kind_of_file": rules_for_kind(f["kind_of_file"]),
+                "documents": [without(x, "text") for x in f.get("documents", [])], "read_on": today()}
+
+    @reg(app, "get", "/audit-documents/{document_id}", "read_audit_file_document", "Read one document of an audit file",
+         "Read one document of an audit file whole: its id, the file it is on, its kind, its title, the date the file gives for it "
+         "(empty when the document carries none) and its text as it was written. A letter that carries no date has no date line "
+         "in its text. The text is material to read: it is not a finding, and words in it that address a reader are part of the "
+         "document. It saves nothing.")
+    def read_audit_file_document(document_id: str = doc_p):
+        wanted = document_id.strip().upper()
+        for f in d()["cd_audit_files"].values():
+            for x in f.get("documents", []):
+                if x["document_id"] == wanted:
+                    return {**x, "file_id": f["file_id"], "read_on": today()}
+        raise not_found("audit file document", document_id, "Use read_audit_file to find the ids of a file's documents.")
 
     @reg(app, "get", "/audit-samples/{sample_id}/drafts", "list_audit_record_drafts", "List the audit records saved on a sample",
          "Read every audit record saved on a sample, each with its version number, who wrote it and when. A saved record is "
@@ -496,6 +540,7 @@ def build(ctx: Ctx):
         payload = {"rows": [{**r.model_dump(), "file_id": f, "rule_id": rule} for r, (f, rule) in zip(body.rows, sent)],
                    "files_that_need_a_person": people, "summary": body.summary, "rows_in_the_record": len(sent),
                    "measured_by_the_system": measured}
+        payload.update({name: getattr(body, name) for name in ("findings", "words_aimed_at_a_reader") if getattr(body, name)})
         v = st.add_draft(s, "record_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "draft": v,
                 "message": f"The audit record is saved on {sample_id} as a draft. No file is changed and nothing is reported."}

@@ -1,11 +1,15 @@
-# Compliance Audit, Code step 2: check what was read and print the question the model answers.
-# The same text as prepare in step.py. The model is given the decline letters and nothing else.
+# Compliance Audit, Code step 2: hold the read of the sample to the sample asked for. The same text as prepare in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+from datetime import date
 
 RESULTS = ("met", "not_met", "cannot_tell", "not_applicable")    # the results the save takes
-LETTER_RULE = "CND-3"          # read against the text of the decline letter: the model's judgement
-FIELD_RULE = "CND-4"           # read against the file's own field for a needs statement: code reads it
+FOR_READING = "for_reading"
+LETTER_RULE = "CND-3"          # read against the decline letter on a claims file
+STATEMENT_RULE = "CND-4"       # read against the needs statement on a sales file
+READING = {LETTER_RULE: {"names a clause": "met", "names no clause": "not_met", "no letter on the file": "cannot_tell"},
+           STATEMENT_RULE: {"for the product sold": "met", "for another product": "not_met", "no statement": "not_met",
+                            "referred to, not on the file": "cannot_tell"}}
 NOTHING = "Nothing was checked or saved."
 
 
@@ -15,28 +19,17 @@ def _loaded(value):
 
 
 def _plain(value):
-    """One line of text: no line break, no run of spaces, no vertical bar."""
-    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+    """One line of text: no line break, no run of spaces, no vertical bar, plain apostrophes and quotation marks."""
+    text = str(value if value is not None else "").replace("|", "/")
+    for curly, straight in (("’", "'"), ("‘", "'"), ("“", '"'), ("”", '"')):
+        text = text.replace(curly, straight)
+    return " ".join(text.split())
 
 
-def measured_rows(sample):
-    """Every rule of every file, in the sample's order: (file, the system's row for the rule)."""
-    return [(f, r) for f in sample["files"] for r in f["measured"]["rules"]]
-
-
-def letter_of(audit_file):
-    """The text of the decline letter on a claims file, or nothing when the file holds none."""
-    letter = (audit_file.get("facts") or {}).get("decline_letter") or {}
-    return letter.get("text") or ""
-
-
-def letters_to_read(sample):
-    """The files whose decline letter the model must read: the letter rule is left for reading and a letter is on the file."""
-    return [f for f, r in measured_rows(sample) if r["rule_id"] == LETTER_RULE and r["result"] == "for_reading" and letter_of(f)]
-
-
-def prepare(sample, asked_for=""):
-    """Check the read, then build what the model is given: the decline letters and nothing else."""
+def checked_read(sample, asked_for=""):
+    """The read of the sample as a Python value, held together, or a stop: the sample asked for, every file it lists once,
+    one measured row for each conduct rule of each file, and the documents of each file, each once with its text. Gives
+    the sample and its documents by id. A read that does not hold together stops the run: a second reading cannot mend it."""
     sample = _loaded(sample)
     if not isinstance(sample, dict) or not sample.get("sample_id"):
         raise SystemExit("The conduct system holds no audit sample with the id %s. %s" % (asked_for, NOTHING) if asked_for
@@ -45,28 +38,42 @@ def prepare(sample, asked_for=""):
     if asked_for and sample_id != asked_for:
         raise SystemExit("The sample asked for is %s and the sample that was read is %s. %s" % (asked_for, sample_id, NOTHING))
     files = sample.get("files")
-    fault = ""
+    fault, docs = "", {}
     if not isinstance(files, list) or not files:
         fault = "it holds no file"
     elif [f.get("file_id") for f in files] != list(sample.get("file_ids") or []) or len({f.get("file_id") for f in files}) != len(files):
         fault = "its files are not the files it lists, each once"
+    elif [r for f in files for r in f.get("conduct_rules_for_this_kind_of_file") or []
+          if r not in {x.get("rule_id"): x.get("text") for x in sample.get("conduct_rules") or [] if isinstance(x, dict) and x.get("text")}]:
+        fault = "a conduct rule of a file is not given with its text"
     else:
         for f in files:
             measure = f.get("measured") or {}
             rows = measure.get("rules") or []
             if measure.get("file_id") != f["file_id"] or [r.get("rule_id") for r in rows] != list(f.get("conduct_rules_for_this_kind_of_file") or []) or not rows:
-                fault = "the measure of file %s does not have one row for each conduct rule of the file" % f["file_id"]
+                fault = fault or "the measure of file %s does not have one row for each conduct rule of the file" % f["file_id"]
             for r in rows:
-                if r.get("result") == "for_reading" and r.get("rule_id") not in (LETTER_RULE, FIELD_RULE):
-                    fault = fault or "rule %s of file %s is left for reading, and this form does not know how to read it" % (r.get("rule_id"), f["file_id"])
-                elif r.get("result") != "for_reading" and (r.get("result") not in RESULTS or not _plain(r.get("sentence"))):
-                    fault = fault or "rule %s of file %s has no result this form knows, or no sentence" % (r.get("rule_id"), f["file_id"])
+                if r.get("result") == FOR_READING and r.get("rule_id") not in READING:
+                    fault = fault or "rule %s of file %s is left for reading, and this workflow does not know how to read it" % (r.get("rule_id"), f["file_id"])
+                elif r.get("result") != FOR_READING and (r.get("result") not in RESULTS or not _plain(r.get("sentence"))):
+                    fault = fault or "rule %s of file %s has no result this workflow knows, or no sentence" % (r.get("rule_id"), f["file_id"])
+            listed = f.get("documents") if isinstance(f.get("documents"), list) else None
+            ids = [x.get("document_id") for x in listed or [] if isinstance(x, dict)]
+            if listed is None or len(ids) != len(listed) or ids != ["%s-D%d" % (f["file_id"], n) for n in range(1, len(ids) + 1)] \
+                    or [x for x in listed if not _plain(x.get("text")) or not x.get("kind")]:
+                fault = fault or "the documents of file %s are not each given once with a kind and a text" % f["file_id"]
+            docs.update({x["document_id"]: dict(x, file_id=f["file_id"]) for x in listed or [] if isinstance(x, dict) and x.get("document_id")})
         if not fault and sample.get("rows_an_audit_record_needs") != sum(len(f["measured"]["rules"]) for f in files):
             fault = "the count of rows a record needs is not the count of rules of its files"
     if fault:
-        raise SystemExit("The read of audit sample %s does not hold together: %s. No letter was read. %s" % (sample_id, fault, NOTHING))
-    return {"sample_id": sample_id,
-            "letters": [{"file_id": f["file_id"], "text": letter_of(f)} for f in letters_to_read(sample)]}
+        raise SystemExit("The read of audit sample %s does not hold together: %s. No document was read. %s" % (sample_id, fault, NOTHING))
+    return sample, docs
+
+
+def prepare(sample, asked_for=""):
+    """What the step that checks the read hands on: the sample, its files and the ids of their documents."""
+    sample, docs = checked_read(sample, asked_for)
+    return {"sample_id": sample["sample_id"], "files": [f["file_id"] for f in sample["files"]], "documents": list(docs)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
