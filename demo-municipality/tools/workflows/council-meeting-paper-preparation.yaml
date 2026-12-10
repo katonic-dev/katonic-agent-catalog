@@ -5,7 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the source reader, whose instructions are the folder's agents/source-reader.md, and the paper drafter, whose
+# instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Council Meeting Paper Preparation
 connection: council system
@@ -21,19 +23,94 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.item_id: read both.
       message = r'''$trigger.message $trigger.item_id'''
       print(find_item_id(message), end="")
-  - id: n_get_council_paper_check
+  - id: n_get_paper_item_file
     kind: tool
-    title: Read the item
-    args: {item_id: $n_find_the_item.result}
+    title: Read the item and its working papers
+    args: {item_id: $n_find_the_item.result, with_text: true}
+  - id: n_source_reader
+    kind: agent
+    title: Source reader
+    display_name: Source reader
+    message: Read the working papers of agenda item $n_find_the_item.result.
+    timeout_s: 240
+  - id: n_check_the_first_reading
+    kind: code
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_reading_check]
+    tail: |
+      file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+      answer = r'''$n_source_reader.text'''
+      print(json.dumps(first_reading_check(file, answer)), end="")
+  - id: n_source_reader_second_reading
+    kind: agent
+    title: Source reader, second reading
+    display_name: Source reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 240
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the reading with the question for the figures
+    runs: [checked_file, final_reading]
+    tail: |
+      file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+      first = r'''$n_source_reader.text'''
+      second = r'''$n_source_reader_second_reading.text'''
+      print(json.dumps(final_reading(file, first, second)), end="")
+  - id: n_work_out_paper_figures
+    kind: tool
+    title: Work out the figures
+    args: {item_id: $n_find_the_item.result, costs: $n_check_the_reading.json.ask_costs,
+           comments: $n_check_the_reading.json.ask_comments}
+  - id: n_hand_on_the_reading
+    kind: code
+    title: Hand on the reading
+    file: code-step-4-hand-on-the-reading.py.txt
+    does: print the message the paper drafter is handed
+    runs: [drafter_message]
+    tail: |
+      print(drafter_message(r'''$n_check_the_reading.result''', {{n_work_out_paper_figures}}), end="")
+  - id: n_paper_drafter
+    kind: agent
+    title: Paper drafter
+    display_name: Paper drafter
+    message: $n_hand_on_the_reading.result
+    timeout_s: 300
+  - id: n_check_the_first_draft
+    kind: code
+    title: Check the first draft
+    file: code-step-5-check-the-first-draft.py.txt
+    does: run the whole check of the draft on the drafter's first answer, and print whether it passed, its faults and the message of the drafter's second reading
+    runs: [checked_file, first_draft_check]
+    tail: |
+      file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_paper_figures}}
+      answer = r'''$n_paper_drafter.text'''
+      print(json.dumps(first_draft_check(file, checked, figures, answer)), end="")
+  - id: n_paper_drafter_second_reading
+    kind: agent
+    title: Paper drafter, second reading
+    display_name: Paper drafter
+    message: $n_check_the_first_draft.json.message
+    timeout_s: 300
   - id: n_build_the_paper
     kind: code
     title: Build the paper
-    file: code-step-2-build-the-paper.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    file: code-step-6-build-the-paper.py.txt
+    does: take the drafter's first answer where it passed, else the second held to the same check, hold its marks to the system's figures, and print every field of the save
+    runs: [checked_file, final_draft, save_body]
     tail: |
-      case = {{n_get_council_paper_check}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_item.result"))), end="")
+      file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+      checked = r'''$n_check_the_reading.result'''
+      figures = {{n_work_out_paper_figures}}
+      first = r'''$n_paper_drafter.text'''
+      second = r'''$n_paper_drafter_second_reading.text'''
+      draft = final_draft(file, checked, figures, first, second)
+      print(json.dumps(save_body(file, checked, draft, figures)), end="")
   - id: n_save_council_paper
     kind: tool
     title: Save the draft
@@ -44,10 +121,11 @@ nodes:
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, render_reply]
     tail: |
-      case = {{n_get_council_paper_check}}
+      file = checked_file({{n_get_paper_item_file}}, r'''$n_find_the_item.result''')
+      body = r'''$n_build_the_paper.result'''
       saved = {{n_save_council_paper}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, body, saved), end="")
