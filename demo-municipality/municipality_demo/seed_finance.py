@@ -5,12 +5,16 @@ A bid gives the department, the title, the amount asked for, whether the cost go
 of each year where it does, the date submitted, and its lines: each with a description, an amount, the basis of the
 figure (a quote, a contract, the pay scale or an estimate), the evidence held, a pay scale point and posts for a staff
 line, and any uplift for inflation. The system measures each rule and each line. Nothing here approves or cuts a bid.
+
+The bids as the services wrote them (their business cases, cost tables and attachments), the budget guidance, the
+services' budgets and outturn and the earlier bids are in seed_finance_bids, with the eight bids BBD-4511 to BBD-4518.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
+from . import seed_finance_bids
 from .seed_common import d_ago, d_ahead
 
 EVIDENCE_FROM_USD = 10000.0
@@ -69,11 +73,13 @@ def bid_records(today: date) -> list[dict]:
 
 
 def build_finance(today: date) -> dict:
-    return {"fn_bids": {r["id"]: r for r in bid_records(today)},
+    bids = bid_records(today) + seed_finance_bids.new_bid_records(today)
+    return {"fn_bids": {r["id"]: r for r in bids},
             "fn_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in BID_RULES},
             "fn_round": {"name": "the budget round for the coming year", "opened_on": d_ago(today, 40),
                          "closes_on": d_ahead(today, 4)},
-            "fn_pay_scale": {"points": dict(PAY_SCALE)}}
+            "fn_pay_scale": {"points": dict(PAY_SCALE)},
+            **seed_finance_bids.build_written(today, bids)}  # the bids as written, the guidance and the services
 
 
 def counts(d: dict) -> dict:
