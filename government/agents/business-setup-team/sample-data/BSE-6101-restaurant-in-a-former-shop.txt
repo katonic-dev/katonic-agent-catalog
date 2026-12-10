@@ -1,0 +1,38 @@
+Simulated business setup enquiry. Port Ilvane Municipality, every resident, business, premises and figure here are simulated.
+
+Business setup enquiry: BSE-6101
+Received: 27 Nov 2026
+Business: a restaurant
+Premises: PRM-1181, 43 Ferry Row, Ferry Row: mixed use zone; not in the heritage area; not a listed building.
+Use as last recorded: shops. Last occupier: Quill and Last, a shoe shop, which closed on 13 Jul 2026. Floor area: 120 square metres.
+
+==== The resident's words
+
+I have taken the lease of the empty shop on the ground floor of 43 Ferry Row, which was a shoe shop until the summer. I want to open a restaurant there with about 40 covers, serving lunch and dinner.
+The kitchen will be at the back. We need a cooker hood with an extraction flue that goes out through the back wall and up to the roof. Nothing else is built.
+We will put a lit sign over the front window, about 2 m wide and 0.6 m high.
+We would like to open in the spring. What do we need, and in what order?
+Thank you, Rosa Quintrell
+
+==== BSH-6101-1: fire safety visit, 26 Oct 2025
+
+Fire safety visit to Quill and Last, 43 Ferry Row, a shoe shop. Fire exits clear, extinguishers serviced, emergency lighting works. No finding.
+
+==== BSD-6101-1: lease or title
+
+Lease of the ground floor shop, 43 Ferry Row, Ferry Row.
+Tenant: Rosa Quintrell.
+Term: 10 years from 10 Nov 2026.
+Permitted use: any use the authority permits for the premises.
+
+==== BSD-6101-2: proof of identity of the owner
+
+Identity card of Rosa Quintrell.
+Valid until 30 Sep 2030.
+
+==== BSD-6101-3: public liability insurance
+
+Public liability insurance.
+Insured: Rosa Quintrell, trading as Quintrell Street Food.
+Insured premises: Stall 4, Harbour Market, Saltmarsh.
+Period of cover: to 28 Jun 2027.
