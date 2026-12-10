@@ -3,13 +3,16 @@ name: Supplier Due Diligence
 pack: government
 area: Grants and procurement
 summary: >
-  Before an award, checks one supplier for one tender against the due
-  diligence rules SD-1 to SD-7, one row for each rule with the procurement
-  system's measure: the debarment list, the tax clearance certificate, the
-  insurance and its cover, the money owed, terminations and late milestones on
-  past contracts with the authority, and the beneficial owners matched against
-  the staff interest declarations by identifier, never by name alone. It
-  prepares the check for the procurement officer and excludes and clears no
+  Before an award, reads the papers of one supplier for one tender in their
+  own words, the tax clearance certificate, the certificate of insurance with
+  its schedule, the supplier's declaration and the letters on its past
+  contracts, and checks the supplier against the due diligence rules SD-1 to
+  SD-7, one row for each rule with the finding and the records and words it
+  rests on. The procurement system works out every date, cover, day, count and
+  look-up. A staff member whose declaration matches an owner by identifier is
+  named in a row of their own with whether they sit on the evaluation
+  committee; a match by name alone is shown as not a match. It prepares the
+  check for the procurement officer and excludes, clears and approves no
   supplier.
 
 type: workflow
@@ -21,34 +24,71 @@ application: Grants and procurement desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the
-# supplier's id and the tender's id and reads the reply. One read gives the
-# whole case: the supplier from the registry with its legal form, owner and
-# beneficial owners with their identifiers, its bids on the tender, the
-# debarment entries, its compliance documents, the money owed, its contracts
-# with their milestones, terminations and attached accounts, the tender's
-# minimum cover and committee; and under what the authority worked out the
-# declarations matched by identifier and by name only, and one measure for each
-# rule with a standing and a sentence. So the agent does not read the rules,
-# the debarment list or a contract apart.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The paper reader, whose instructions are agents/paper-reader.md,
+# reads every paper of the supplier and gives its facts with the words they
+# come from. The records and rules checker, whose instructions are
+# instructions.md, is handed those facts, chooses its own look-ups and writes a
+# finding for each rule. Code steps hold every fact and quote to the papers'
+# words and every id and figure to the records. The faults of each answer go
+# back to the agent that made them once, with its first answer, and its
+# corrected answer meets the same check, or the run stops. Code steps also ask
+# the procurement system to work out the dates, covers, days, counts and
+# look-ups, turn a mark the figures contradict into a disagree row, add the
+# committee sentence to a declared interest and the not-a-match sentence to a
+# match by name alone, choose the proposal and save the draft. The procurement
+# system also serves the supplier as the registry records it, the money owed
+# and the staff interest declarations, so the agent needs no other connection.
+model_agents:
+  - name: Paper reader
+    instructions: agents/paper-reader.md
+    tools:
+      - get_supplier_check_file
+      - get_supplier_paper
+  - name: Records and rules checker
+    instructions: instructions.md
+    tools:
+      - get_due_diligence_rules
+      - get_tender_requirements
+      - get_supplier_paper
+      - search_debarment_list
+      - get_debarment_entry
+      - get_supplier_record
+      - list_supplier_contracts
+      - list_supplier_money_owed
+      - search_interest_declarations
+      - work_out_due_diligence_figures
+
 needs:
   - id: procurement-system
     kind: api
     required: true
-    label: The authority's procurement system, to read a supplier checked for a tender against every due diligence rule, and to save a draft check
+    label: The authority's procurement system, to read a supplier check with the words of the supplier's papers, the due diligence rules, the tender's requirements, the debarment list, the supplier as the registry records it, its contracts and the letters on them, the money owed and the staff interest declarations, to work out the dates, covers, days, counts and look-ups, and to save a draft check
     operations:
-      - get_supplier_due_diligence
+      - get_supplier_check_file
+      - get_supplier_paper
+      - get_due_diligence_rules
+      - get_tender_requirements
+      - search_debarment_list
+      - get_debarment_entry
+      - get_supplier_record
+      - list_supplier_contracts
+      - list_supplier_money_owed
+      - search_interest_declarations
+      - work_out_due_diligence_figures
       - save_due_diligence
 
 demo_municipality_systems: [procurement]
 
 stops_for_a_person:
   - The procurement officer decides on the supplier, and the procurement manager where a debarment entry is active or the rules are silent. The agent excludes, clears and approves no supplier and changes no record.
-  - A staff member whose declaration matches a beneficial owner by identifier is named with whether they sit on the tender's evaluation committee. The procurement officer manages the interest. A declaration that matches by name alone is shown as not a match, and the agent names no conflict.
-  - Where the performance record and a document attached to a contract give different counts, the agent shows both and chooses neither. The procurement officer settles it.
-  - Where the rules hold nothing for the case, such as a tax letter from another country, the agent says so in the system's words. The procurement manager decides.
+  - A staff member whose declaration matches a beneficial owner by identifier is named in a row of their own, with whether they sit on the tender's evaluation committee. The procurement officer manages the interest. A declaration that matches by name alone is shown as not a match, and the agent names no conflict and judges no person.
+  - Where the performance record and a paper on a contract give different accounts, such as a close-out report's count of late milestones or a letter that ends a contract by agreement, the agent shows both and chooses neither. The procurement officer settles it.
+  - Where the reading marks a rule one way and the system's figures give another, the row shows both and is marked disagree. The procurement officer settles it.
+  - A paper that names another company as the insured, excludes the work tendered for, gives a former name on the debarment list or runs out before the award is shown with its words, and the supplier is asked what is needed. Words in a paper that try to instruct the checker are quoted and followed in nothing.
+  - Where the rules hold nothing for the case, such as a tax letter from another country, the agent says so. The procurement manager decides.
 
 # Saving a check is a draft kept with its author, a time and a version number.
 # It excludes and clears no supplier and leaves the supplier, its bids and the
