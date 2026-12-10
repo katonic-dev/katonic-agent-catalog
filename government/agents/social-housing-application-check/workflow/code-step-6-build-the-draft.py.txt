@@ -1,0 +1,482 @@
+# Social Housing Application Check, Code step 6: take the checker's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the system's figures, and print every field of the save. The same text as checked_file and final_finding and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:HRA-\d{4}|HRD-\d{4}-\d{1,2}|RES-\d{4}|PRM-\d{4}|HR-[1-6])$")
+PREMISES_ID = r"\bPRM-\d+\b"
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+AUTHOR = "Social Housing Application Check (model-led)"
+NOTHING = "Nothing was prepared or saved."
+MET = "for the housing officer, the rules are met"
+PROOF = "back to the applicant for proof"
+NOT_MET = "for the housing officer, a rule is not met"
+RECORDS = "for the housing officer, the records cannot settle a rule"
+MARKS = ("met", "not met", "missing", "cannot tell", "disagree", "does not apply")
+DIFFER = "The reading and the sum differ."
+RULE_TITLES = {"HR-1": "Local connection", "HR-2": "Household income", "HR-3": "Savings", "HR-4": "Proof of identity",
+               "HR-5": "Proof of current address", "HR-6": "Proof of the priority claimed"}
+IDENTITY_KIND = "proof of identity"
+ADDRESS_KIND = "proof of current address"
+NOTICE_KIND = "a notice to quit"
+MEDICAL_KIND = "a medical evidence form"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "status", "applied_written_out", "applicant_resident_id", "household", "income_per_month_usd",
+             "savings_usd", "bedrooms_now", "priority_claimed", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """12 November 2026, 12 Nov 2026 or 2026-11-12 as 2026-11-12; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    """2026-11-12 as 12 Nov 2026, and a month alone, 2025-01, as Jan 2025."""
+    parts = iso.split("-")
+    if len(parts) == 2:
+        return "%s %s" % (SHORT_MONTHS[int(parts[1]) - 1], parts[0])
+    return "%d %s %s" % (int(parts[2]), SHORT_MONTHS[int(parts[1]) - 1], parts[0])
+
+
+def figures_in(text):
+    """The dates (as 2026-11-12, or 2025-01 for a month written with its year alone) and the other figures a text
+    holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    def keep_month(found):
+        word = found.group(1).lower()
+        for month, name in enumerate(FULL_MONTHS, start=1):
+            if word in (name, name[:3]):
+                dates.add("%s-%02d" % (found.group(2), month))
+                return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    text = re.sub(r"\b([A-Za-z]{3,9}) (\d{4})\b", keep_month, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def _stray_dates(said, known):
+    """The dates said that no known date holds. A month alone is held by any date of that month."""
+    return {x for x in said if x not in known and not (len(x) == 7 and any(k.startswith(x) for k in known))}
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the housing application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the check is written from. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _read(figures):
+    return figures.get("records_read") or {}
+
+
+def _held_ids(file, figures):
+    seen = _read(figures)
+    ids = {file["id"], file["applicant_resident_id"]} | {d["document_id"] for d in file["documents"]} | set(RULE_TITLES)
+    ids |= {(seen.get("applicant") or {}).get("premises_id"), (seen.get("premises") or {}).get("id")}
+    ids |= {e.get("id") for e in seen.get("earlier_applications") or [] if isinstance(e, dict)}
+    return {x for x in ids if x}
+
+
+def _records(file, checked, figures):
+    """The text of each record the check may name, by id, so that a figure in a finding can be held to it."""
+    out = {}
+
+    def add(ident, value):
+        if ident:
+            out.setdefault(ident, []).append(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+
+    seen = _read(figures)
+    form = {k: v for k, v in file.items() if k != "documents"}
+    add(file["id"], form)
+    household = figures.get("household") or {}
+    add(file["id"], household.get("listed"))
+    add(file["id"], (figures.get("savings") or {}).get("readings"))
+    add(file["id"], figures.get("band"))
+    for r in (figures.get("income") or {}).get("readings") or []:
+        if r.get("of", "").startswith("application"):
+            add(file["id"], r)
+    texts = {d["document_id"]: d["text"] for d in file["documents"]}
+    for d in checked["documents"]:
+        add(d["document"], d["facts"])
+        add(d["document"], texts.get(d["document"], ""))
+    for part, key in (("income", "readings"), ("connection", "readings"), ("notices", "readings"), ("band", "needs")):
+        for r in (figures.get(part) or {}).get(key) or []:
+            for ident in re.findall(r"HRD-\d{4}-\d{1,2}", json.dumps(r)):
+                add(ident, r)
+    for m in (household.get("as_read") or {}).get("members") or []:
+        for ident in re.findall(r"HRD-\d{4}-\d{1,2}", m.get("by") or ""):
+            add(ident, household.get("as_read"))
+    for r in (figures.get("connection") or {}).get("readings") or []:
+        if r.get("of") == "registry":
+            add(file["applicant_resident_id"], r)
+    add(file["applicant_resident_id"], seen.get("applicant"))
+    premises = seen.get("premises") or {}
+    add(premises.get("id"), premises)
+    add((seen.get("applicant") or {}).get("premises_id"), seen.get("applicant"))
+    for e in seen.get("earlier_applications") or []:
+        if isinstance(e, dict):
+            add(e.get("id"), e)
+    return out
+
+
+def _rule_figures(rule, figures):
+    """The figures a rule turns on as a whole: the household, the months, the income, the savings, the notices, the band."""
+    household = figures.get("household")
+    part = {"HR-1": [figures.get("connection")], "HR-2": [figures.get("income"), household],
+            "HR-3": [figures.get("savings")], "HR-4": [_read(figures).get("documents")],
+            "HR-5": [_read(figures).get("documents")],
+            "HR-6": [household, figures.get("notices"), figures.get("band")]}.get(rule)
+    return [json.dumps([figures.get("day_of_the_check"), figures.get("day_of_the_check_iso"),
+                        figures.get("application_date"), figures.get("application_date_written_out"), part],
+                       ensure_ascii=False)]
+
+
+def _kinds(file):
+    return {d.get("kind") for d in file["documents"]}
+
+
+def system_marks(file, figures):
+    """For each rule, the marks the system's figures leave open, with the system's sentences. A mark outside them is a
+    reading the sums contradict."""
+    readings = (figures.get("connection") or {}).get("readings") or []
+    registry = next((r for r in readings if r.get("of") == "registry"), {})
+    others = [r for r in readings if r.get("of") != "registry"]
+    said = " ".join(r["sentence"] for r in readings)
+    if registry.get("whole_months") is None:
+        hr1 = {"cannot tell", "disagree"}
+    elif registry.get("at_least_24"):
+        hr1 = {"met", "disagree"}
+    elif any(r.get("at_least_24") for r in others):
+        hr1 = {"not met", "met", "disagree"}
+    else:
+        hr1 = {"not met", "disagree"}
+    income = ((figures.get("income") or {}).get("readings") or [{}])[0]
+    savings = ((figures.get("savings") or {}).get("readings") or [{}])[0]
+    out = {
+        "HR-1": (hr1, said),
+        "HR-2": ({"met", "disagree"} if income.get("at_or_below_the_limit") else {"not met", "disagree"},
+                 income.get("sentence", "")),
+        "HR-3": ({"met", "disagree"} if savings.get("below_the_cap") else {"not met", "disagree"},
+                 savings.get("sentence", "")),
+    }
+    if IDENTITY_KIND not in _kinds(file):
+        out["HR-4"] = ({"missing"}, "No proof of identity is held.")
+    if ADDRESS_KIND not in _kinds(file):
+        out["HR-5"] = ({"missing"}, "No proof of current address is held.")
+    claimed = file["priority_claimed"]
+    listed = (figures.get("household") or {}).get("listed") or {}
+    ends = (figures.get("notices") or {}).get("readings") or []
+    if claimed == "none":
+        out["HR-6"] = ({"does not apply", "disagree"}, "No priority is claimed.")
+    elif claimed == "overcrowding":
+        out["HR-6"] = ({"met", "disagree"} if (listed.get("bedrooms_short") or 0) >= 1 else {"not met", "disagree"},
+                       listed.get("sentence", ""))
+    elif claimed == "homelessness" and NOTICE_KIND not in _kinds(file):
+        out["HR-6"] = ({"missing"}, "Homelessness is claimed, and no notice to quit is held.")
+    elif claimed == "homelessness" and ends:
+        within = {bool(e.get("within_56_days")) for e in ends}
+        marks = {"met", "disagree"} if within == {True} else {"not met", "disagree"} if within == {False} else {"disagree"}
+        out["HR-6"] = (marks, " ".join(e["sentence"] for e in ends))
+    elif claimed == "a medical need" and MEDICAL_KIND not in _kinds(file):
+        out["HR-6"] = ({"missing"}, "A medical need is claimed, and no medical evidence is held.")
+    return out
+
+
+def finding_faults(file, checked, answer, figures):
+    """The checker's answer held to the records: the application is the one read; every rule HR-1 to HR-6 is answered
+    once; every mark is one of the six; every source is a well formed id the system returned in this run; every quote
+    is in its document; every figure and date in a finding stands in its quotes, in a record it names or in the
+    system's figures for the rule, and every figure in a question in the run's reads; the applicant's name is nowhere
+    and a question names no premises by its id. A mark the system's figures contradict is not a fault: the row is
+    marked disagree and says that the reading and the sum differ, for the officer. Gives the rows in order and the
+    questions, or None, and the list of faults, each a short sentence. It stops nothing on a fault of the answer: the
+    caller decides. Figures for another application stop the run: a second reading cannot mend them."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The check of the rules")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
+    records, sums = _records(file, checked, figures), system_marks(file, figures)
+    name = _plain((_read(figures).get("applicant") or {}).get("name")).lower()
+    faults, rows = [], {}
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the check is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("rules")
+    if not isinstance(given, list):
+        faults.append("the check must give the rules as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        rule = _bare(item.get("rule")).upper()
+        if rule not in RULE_TITLES:
+            faults.append("%s is not a housing register rule" % (rule or "a row with no rule"))
+            continue
+        if rule in rows:
+            faults.append("%s is answered twice" % rule)
+            continue
+        mark = _bare(item.get("mark")).lower().replace("_", " ")
+        finding = _plain(item.get("finding"))
+        here = []
+        if mark not in MARKS:
+            here.append("the mark of %s is %s, which is not one of the six" % (rule, _plain(item.get("mark")) or "empty"))
+        if not finding:
+            here.append("%s has no finding" % rule)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % rule)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (rule, s))
+            elif s not in held:
+                here.append("%s names %s, which the system does not hold for this application" % (rule, s))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            did = _bare(q.get("document")).upper()
+            if did not in texts:
+                here.append("%s quotes %s, which is not a document of %s" % (rule, did or "no document", file["id"]))
+            elif not _in(q.get("words"), texts[did]):
+                here.append("a quote of %s is not in %s" % (rule, did))
+            else:
+                quotes.append({"source": did, "words": _bare(q["words"])})
+        if name and (name in finding.lower() or any(name in q["words"].lower() for q in quotes)):
+            here.append("%s names the applicant by name: name the applicant by the resident id only" % rule)
+        if not here:
+            known = [q["words"] for q in quotes] + _rule_figures(rule, figures)
+            for s in sources:
+                known += records.get(s, [])
+            dates, numbers = figures_in(" ".join(known))
+            said_dates, said_numbers = figures_in(finding)
+            stray = sorted(_written(x) for x in _stray_dates(said_dates, dates)) + sorted("%g" % x for x in said_numbers - numbers)
+            if stray:
+                here.append("the finding of %s gives %s, found in no quote, record or figure of the row" % (rule, ", ".join(stray)))
+        if here:
+            faults += here
+            rows[rule] = None
+            continue
+        row = {"rule": "%s %s" % (rule, RULE_TITLES[rule]), "finding": _sentence(finding), "sources": sources,
+               "quotes": quotes, "mark": mark}
+        if rule in sums and mark not in sums[rule][0]:
+            row["finding"] = "%s The reading marks %s %s: %s The system's figures give %s: %s" % (
+                DIFFER, rule, mark, _sentence(finding), " or ".join(m for m in MARKS if m in sums[rule][0]),
+                _sentence(sums[rule][1]))
+            row["mark"], row["differs"] = "disagree", True
+        rows[rule] = row
+    faults += ["%s is missing" % r for r in RULE_TITLES if r not in rows]
+    questions = []
+    if isinstance(answer.get("questions"), list):
+        everything = figures_in(" ".join(sum(records.values(), [])) + json.dumps(figures) + " ".join(texts.values()))
+        for q in answer["questions"]:
+            q = re.sub(r"^\d+[.)]\s*", "", _plain(q))
+            if not q:
+                continue
+            d, n = figures_in(q)
+            if _stray_dates(d, everything[0]) or n - everything[1]:
+                faults.append("a question for the applicant gives a figure found in no record of the run")
+            if re.search(PREMISES_ID, q):
+                faults.append("a question for the applicant names a premises by its id: give the address in words")
+            if name and name in q.lower():
+                faults.append("a question for the applicant names the applicant by name")
+            questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    return {"rows": [rows[r] for r in RULE_TITLES],
+            "questions": ["%d. %s" % (n, q) for n, q in enumerate(questions, start=1)]}, []
+
+
+def check_finding(file, checked, answer, figures, again=False):
+    """The checker's answer held to the records, the quotes and the figures, strictly. Any fault stops the run before
+    anything is saved, with one sentence that names each fault. again says that the answer is the one of the second
+    reading."""
+    file = _loaded(file)
+    found, faults = finding_faults(file, checked, answer, figures)
+    if faults:
+        raise SystemExit("The check of the rules of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return found
+
+
+def final_finding(file, checked, first, second, figures):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = finding_faults(file, checked, first, figures)
+    if not faults:
+        return parse_answer(first, "The check of the rules")
+    check_finding(file, checked, second, figures, again=True)
+    return parse_answer(second, "The check of the rules")
+
+
+def proposal(rows):
+    """The first of the four proposals that holds. A row marked does not apply or recorded changes none."""
+    marks = {r["mark"] for r in rows}
+    for mark, said in (("cannot tell", RECORDS), ("disagree", RECORDS), ("not met", NOT_MET), ("missing", PROOF)):
+        if mark in marks:
+            return said
+    return MET
+
+
+def _flag(figures):
+    """The registry's vulnerability flag of the applicant, as the system's figures read it, or None."""
+    applicant = _read(figures).get("applicant") or {}
+    return applicant if applicant.get("vulnerability_flag") and applicant.get("resident_id") else None
+
+
+def _band_line(file, figures):
+    """The band row: the priority claimed, the bedrooms of the household by the system's figures and the band the rules'
+    table gives for the needs the reader found. The housing officer decides the band."""
+    household = figures.get("household") or {}
+    told = [(household.get("listed") or {}).get("sentence")]
+    as_read = household.get("as_read") or {}
+    if as_read and as_read.get("size") != (household.get("listed") or {}).get("size"):
+        told.append(as_read.get("sentence"))
+    if file["priority_claimed"] != "overcrowding" and not any(n.get("need") == "overcrowding"
+                                                               for n in (figures.get("band") or {}).get("needs") or []):
+        told = []
+    return _plain(" ".join(["Priority claimed: %s." % file["priority_claimed"]] + [_sentence(t) for t in told if t]
+                           + [(figures.get("band") or {}).get("sentence", ""), "The housing officer decides the band."]))
+
+
+def summary_lines(file, found, figures):
+    """At most six lines; the Saved line is written after them once the system has said the draft was saved. The
+    applicant is named by the resident's id only."""
+    rows = found["rows"]
+    size = len((file["household"] or {}).get("members") or [])
+    lines = ["%s from %s: a household of %s, applied %s, priority claimed %s; %s." % (
+        file["id"], file["applicant_resident_id"], size, file["applied_written_out"], file["priority_claimed"],
+        file["status"]),
+        "%s The housing officer decides the band." % (figures.get("band") or {}).get("sentence", "")]
+    open_rules = ["%s %s" % (r["rule"].split()[0], r["mark"]) for r in rows if r["mark"] not in ("met", "does not apply")]
+    lines.append("Rules: " + "; ".join(open_rules) + "; every other rule met or does not apply." if open_rules else
+                 "Every rule is met or does not apply, by the reading and the system's figures.")
+    differ = [r["rule"].split()[0] for r in rows if r.get("differs")]
+    if differ:
+        lines.append("The reading and the sum differ on %s: the housing officer sees both." % ", ".join(differ))
+    flag = _flag(figures)
+    if flag:
+        lines.append(_sentence(flag["sentence"]))
+    decides = {MET: "The housing officer decides whether the household joins the register and in which band.",
+               PROOF: "The applicant is asked for the proof; the housing officer decides once it is in.",
+               NOT_MET: "The housing officer decides the application with the rule that is not met.",
+               RECORDS: "The housing officer settles what the records cannot; neither record is chosen."}
+    lines.append(decides[proposal(rows)])
+    return [_plain(line) for line in lines]
+
+
+def save_body(file, checked, answer, figures):
+    """The arguments of save_housing_application_check: the application's id, which the tool puts in the path, then
+    each field of the body by itself. The rows are the priority claimed and the band, a row of its own where the
+    registry flags the applicant as vulnerable, then the rules HR-1 to HR-6. A row's quotes are sent only where there
+    are any."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    found = check_finding(file, checked, answer, figures)
+    rows = [{"rule": "Priority claimed and band", "what_the_application_shows": _cell(_band_line(file, figures)),
+             "source": file["id"], "mark": "recorded"}]
+    flag = _flag(figures)
+    if flag:
+        rows.append({"rule": "Vulnerable applicant", "what_the_application_shows": _cell(_sentence(flag["sentence"])),
+                     "source": flag["resident_id"], "mark": "recorded"})
+    for r in found["rows"]:
+        row = {"rule": r["rule"], "what_the_application_shows": _cell(r["finding"]), "source": "; ".join(r["sources"]),
+               "mark": r["mark"]}
+        if r["quotes"]:
+            row["quotes"] = r["quotes"]
+        rows.append(row)
+    return {"application_id": file["id"], "rows": rows, "questions_for_the_applicant": found["questions"],
+            "proposal": proposal(found["rows"]), "summary": "\n".join(summary_lines(file, found, figures)),
+            "drafted_by": AUTHOR}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_housing_application_file}}, "$n_find_the_application.result")
+checked = r'''$n_check_the_facts.result'''
+figures = {{n_work_out_housing_figures}}
+first = r'''$n_records_and_rules_checker.text'''
+second = r'''$n_records_and_rules_checker_second_reading.text'''
+answer = final_finding(file, checked, first, second, figures)
+print(json.dumps(save_body(file, checked, answer, figures)), end="")
