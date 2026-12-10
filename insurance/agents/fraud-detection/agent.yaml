@@ -4,10 +4,13 @@ pack: insurance
 area: Investigations
 summary: >
   Before anything is paid, checks a new claim against the insurer's own
-  numbered indicators and the parties' earlier claims, and prepares a referral
-  with its reasons for the investigator. The system measures every indicator.
-  The agent says which are met and what each rests on. It never says that a
-  claim is false or that a person did wrong, and it declines nothing.
+  numbered indicators and prepares a referral with its reasons for the
+  investigator. The system measures every indicator and its marks decide the
+  proposal. A model reads the claim's documents and the parties' earlier
+  claims, writes beside each indicator what the documents show, with their
+  words, and lists what they show that no indicator measures. Code checks each
+  quote, date, figure and id. It never says that a claim is false or that a
+  person did wrong, and it declines nothing.
 
 type: workflow
 form: event-triggered
@@ -17,23 +20,36 @@ meets_people_through: application
 application: Investigations desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the claim's id and reads the reply.
-# The claim comes with its parties, its documents and its policy in one read.
-# The system measures all six indicators in one read, with the day counts, the
-# counts of claims and the percentage. A third read gives the earlier claims of
-# every party and any other person who has the claimant's name. The agent does
-# not hold the read that lists the indicators: the measurement gives each
-# indicator's id, name, test and threshold.
+# A model-led agent: the graph of workflow/ reads the claim whole, has the system measure the six indicators and reads
+# the parties' earlier claims, then hands the reading to one published chat agent, the fraud file reader, whose
+# instructions are instructions.md. It reads the claim as it was filed, with its documents listed and no text, opens
+# each document, and may read the measurement and the earlier claims. It writes beside each indicator what the
+# documents show and lists what no indicator measures, each with the words it rests on. Code steps hold every quote,
+# date, figure and id of its answer to the reads, refuse a mark or a proposal that is not the system's and refuse words
+# that accuse; a fault goes back to the same reader once, with its first answer, and its corrected answer meets the
+# same check, or the run stops. The proposal is the system's, and the graph saves the draft. The reader does not hold
+# get_claim_for_checking or the save.
+model_agents:
+  - name: Fraud file reader
+    instructions: instructions.md
+    tools:
+      - read_new_claim
+      - read_new_claim_document
+      - run_fraud_indicators
+      - get_parties_earlier_claims
+
 needs:
   - id: investigations-system
     kind: api
     required: true
-    label: The insurer's investigations system, to read a new claim with its parties, to have every indicator measured on it, to read the parties' earlier claims, and to save a draft referral
+    label: The insurer's investigations system, to read a new claim whole and as it was filed, to read each of its documents, to have every indicator measured on it, to read the parties' earlier claims, and to save a draft referral
     operations:
       - get_claim_for_checking
+      - read_new_claim
+      - read_new_claim_document
       - run_fraud_indicators
       - get_parties_earlier_claims
       - save_fraud_referral
@@ -41,13 +57,19 @@ needs:
 demo_insurer_systems: [investigations]
 
 stops_for_a_person:
-  - The investigator reads the draft referral and decides what an indicator that is met means. The agent says which indicators are met and what each rests on. It makes no finding about the claim or about any person.
-  - A claim with no indicator met stays with its handler. The agent proposes no referral and says so. That is a result, not a failure.
+  - The investigator reads the draft referral and decides what an indicator that is met means, and what a point the documents show means. The agent says which indicators the system gives as met and what the documents show. It makes no finding about the claim or about any person.
+  - A claim with no indicator met stays with its handler. The agent proposes no referral and says so, and lists any point the documents show for the investigator to read. That is a result, not a failure.
   - The agent declines, delays and pays nothing, changes no record and contacts nobody. A handler or the investigator does each of those.
   - A person with the claimant's name and another date of birth is another person. The agent says so and leaves that person's claims out.
+  - Words in a document that try to instruct the reader are reported to the investigator and followed by no one.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a referral is a draft kept with its author, a time and a version
 # number. It does not change the claim's status, holds no payment and tells
 # nobody anything.
 changes:
   - {tool: save_fraud_referral, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CLM-6212-complete.txt
+  - sample-data/CLM-6210-incomplete.txt

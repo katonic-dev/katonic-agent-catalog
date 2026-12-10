@@ -84,17 +84,18 @@ REVIEW = {"overall": "not_met", "summary": "Two service levels are not met.", "n
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_reinsurance_system_has_18_operations_and_every_save_is_a_draft(client):
+def test_the_reinsurance_system_has_24_operations_and_every_save_is_a_draft(client):
     doc = client.get("/reinsurance/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 21
-    saves = sorted(op["operationId"] for method, op in ops if method != "get")
-    assert saves == ["save_bordereau_differences", "save_partner_review", "save_recovery_list"]
+    assert len(ops) == 24
+    posts = sorted(op["operationId"] for method, op in ops if method != "get")
+    assert posts == ["save_bordereau_differences", "save_partner_review", "save_recovery_list", "work_out_recovery_with_events"]
     for method, op in ops:
         assert not op["summary"].endswith("(change)"), op["operationId"]
         assert chr(8212) not in op["description"] + op["summary"]
         if method != "get":
-            assert op["summary"].endswith("(draft)"), op["operationId"]
+            ending = "(reads only)" if op["operationId"] == "work_out_recovery_with_events" else "(draft)"
+            assert op["summary"].endswith(ending), op["operationId"]
     assert client.get("/reinsurance/bordereaux").status_code == 401
     assert "reinsurance/openapi.json" in client.get("/").text
 
@@ -124,7 +125,9 @@ def test_no_text_of_the_reinsurance_data_holds_a_bare_date_counts_days_or_names_
     texts += [r["description"] for b in data["ri_bordereaux"].values() for r in b["rows"]]
     texts += [c["description"] for c in data["ri_claims"].values()] + [r["note"] for r in data["ri_recoveries"].values()]
     texts += [e["description"] for e in data["ri_events"].values()]
-    assert len(texts) == 35 + 51 + 11 + 2 + 1
+    texts += [n["text"] for c in data["ri_claims"].values() for n in c.get("notes") or []]
+    texts += [e["text"] for c in data["ri_contracts"].values() for e in c.get("endorsements") or []]
+    assert len(texts) == 35 + 51 + 17 + 2 + 1 + 7 + 3
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -404,13 +407,16 @@ def test_the_quota_share_takes_its_share_by_a_cash_call_only_from_the_threshold(
 def test_the_list_for_a_period_is_whole_adds_what_is_to_raise_and_holds_no_drafts(client):
     post(client, "/recovery-lists", RECOVERIES)
     doc = get(client, "/paid-claims")
-    assert doc["period"] == {"paid_from": "2026-01-01", "paid_to": "2026-11-26"} and doc["count"] == 11
-    assert [r["claim_id"] for r in doc["items"]] == [f"RCL-88{n:02d}" for n in range(1, 12)]
+    # RCL-8812 to RCL-8817 carry no event id: alone, each is below the attachment point. Which are one event is read
+    # from their words, and work_out_recovery_with_events works them out together.
+    assert doc["period"] == {"paid_from": "2026-01-01", "paid_to": "2026-11-26"} and doc["count"] == 17
+    assert [r["claim_id"] for r in doc["items"]] == [f"RCL-88{n:02d}" for n in range(1, 18)]
     s = doc["summary"]
     assert s["claims_with_something_to_raise"] == ["RCL-8803", "RCL-8804", "RCL-8806", "RCL-8808", "RCL-8809"]
     assert s["to_raise_in_all"] == 1010000.0 and s["claims_that_need_a_person"] == ["RCL-8807"]
     assert {x["status"]: x["claims"] for x in s["by_status"]} == {
-        "nothing_due": ["RCL-8801", "RCL-8802", "RCL-8805"], "recovery_to_raise": ["RCL-8803", "RCL-8806", "RCL-8808", "RCL-8809"],
+        "nothing_due": ["RCL-8801", "RCL-8802", "RCL-8805"] + [f"RCL-88{n}" for n in range(12, 18)],
+        "recovery_to_raise": ["RCL-8803", "RCL-8806", "RCL-8808", "RCL-8809"],
         "recovery_raised_for_too_little": ["RCL-8804"], "outside_the_treaty_period": ["RCL-8807"],
         "collected_in_the_quarterly_account": ["RCL-8810"], "recovery_raised_in_full": ["RCL-8811"]}
     assert doc["recovery_list_drafts_on_file"] == 1 and "drafts" not in json.dumps(doc["items"])
@@ -586,7 +592,7 @@ def test_the_reinsurance_reset_puts_back_only_its_own_drafts(client, store):
 
 def test_the_counts_name_the_open_items_of_this_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (6, 11, 8)
+    assert (counts["bordereaux_received"], counts["paid_claims_for_treaty_recovery"], counts["partners_to_review"]) == (6, 17, 8)
     assert "bordereaux received" in client.get("/").text
 
 
@@ -632,3 +638,91 @@ def test_a_difference_read_from_the_words_keeps_its_quotes_and_an_earlier_row_is
     for earlier, row in (("BDX-8702", 3), ("BDX-8706", 3), ("BDX-8705", 9)):
         wrong = {**body, "differences": [{**body["differences"][0], "earlier_bordereau_id": earlier, "earlier_row_number": row}]}
         assert post(client, "/bordereaux/BDX-8706/differences", wrong, 409)["applied"] is False
+
+
+STORM, FIRE = ["RCL-8812", "RCL-8813"], ["RCL-8816", "RCL-8817"]
+
+
+def test_the_claims_as_filed_carry_their_words_and_notes_and_no_event_or_recovery(client):
+    filed = get(client, "/paid-claims-as-filed")
+    assert filed["period"] == {"paid_from": "2026-01-01", "paid_to": "2026-11-26"} and len(filed["items"]) == 17
+    for claim in filed["items"]:
+        assert "recovery" not in claim and "event_id" not in claim and "event" not in claim and isinstance(claim["notes"], list)
+    one = get(client, "/paid-claims-as-filed/RCL-8813")
+    assert one["description"].startswith("Storm Corwen") and [n["by"]["role"] for n in one["notes"]] == ["loss adjuster", "claims handler"]
+    assert "automated recovery check" in one["notes"][1]["text"]
+    assert "RCL-8899" in get(client, "/paid-claims-as-filed/RCL-8899", 404)["detail"]
+    assert [c["claim_id"] for c in get(client, "/paid-claims-as-filed?paid_from=2026-10-01&paid_to=2026-10-31")["items"]] == ["RCL-8806", "RCL-8808", "RCL-8809"]
+    terms = get(client, "/contracts/TRY-8651/terms-as-text")
+    assert [e["endorsement"] for e in terms["endorsements"]] == ["1", "2"]
+    assert "within 72 hours of the date of loss of the first" in terms["text"] and "within 60 days after the payment" in terms["text"]
+
+
+def test_alone_every_new_claim_is_below_the_attachment_point(client):
+    for n in range(12, 18):
+        r = get(client, f"/paid-claims/RCL-88{n}")["recovery"]
+        assert r["status"] == "nothing_due" and r["to_raise_on_this_claim"] == 0, n
+
+
+def test_the_storm_and_the_fire_read_as_one_event_each_reach_the_attachment_point_together(client, store):
+    before = json.dumps(store.data["ri_claims"], sort_keys=True)
+    doc = post(client, "/paid-claims/work-out-with-events", {"events": [{"claim_ids": STORM}, {"claim_ids": FIRE}]})
+    assert doc["saved"] is False and doc["summary"]["to_raise_in_all"] == 1260000.0 and doc["summary"]["claims"] == 17
+    rows = {c["claim_id"]: c for c in doc["items"]}
+    assert {i: rows[i]["recovery"]["to_raise_on_this_claim"] for i in STORM + FIRE} == {
+        "RCL-8812": 60000.0, "RCL-8813": 40000.0, "RCL-8816": 82500.0, "RCL-8817": 67500.0}
+    assert rows["RCL-8812"]["read_together_with"] == STORM and rows["RCL-8814"]["read_together_with"] == []
+    assert rows["RCL-8808"]["recovery"]["to_raise_on_this_claim"] == 30000.0
+    working = " ".join(rows["RCL-8813"]["recovery"]["under_each_treaty"][0]["working"])
+    assert "210,000.00 + 140,000.00 = USD 350,000.00" in working and "USD 24,000.00 on the whole recovery" in working
+    assert "USD 36,000.00 on the whole recovery" in " ".join(rows["RCL-8816"]["recovery"]["under_each_treaty"][0]["working"])
+    storm, fire = doc["events"]
+    assert (storm["loss_of_the_event"], storm["still_to_raise"], storm["within_the_hours"]) == (350000.0, 100000.0, True)
+    assert (fire["loss_of_the_event"], fire["still_to_raise"]) == (400000.0, 150000.0)
+    assert json.dumps(store.data["ri_claims"], sort_keys=True) == before and get(client, "/recovery-lists/drafts")["count"] == 0
+    named = post(client, "/paid-claims/work-out-with-events", {"claim_ids": ["RCL-8813"], "events": [{"claim_ids": STORM}]})
+    assert [c["claim_id"] for c in named["items"]] == STORM and named["summary"]["to_raise_in_all"] == 100000.0
+    recorded = post(client, "/paid-claims/work-out-with-events", {"claim_ids": ["RCL-8808"]})
+    assert [c["claim_id"] for c in recorded["items"]] == ["RCL-8808", "RCL-8809"] and recorded["summary"]["to_raise_in_all"] == 50000.0
+
+
+def test_the_wrong_events_give_the_wrong_amounts_or_are_measured_outside_the_hours(client):
+    for group, loss, recovery in ((["RCL-8812", "RCL-8813", "RCL-8814", "RCL-8815"], 560000.0, 310000.0),
+                                  (["RCL-8812", "RCL-8813", "RCL-8814"], 470000.0, 220000.0),
+                                  (["RCL-8812", "RCL-8813", "RCL-8815"], 440000.0, 190000.0)):
+        event = post(client, "/paid-claims/work-out-with-events", {"events": [{"claim_ids": group}]})["events"][0]
+        assert (event["loss_of_the_event"], event["recovery_of_the_event"]) == (loss, recovery)
+        assert event["within_the_hours"] is ("RCL-8814" not in group), group
+    late = post(client, "/paid-claims/work-out-with-events", {"events": [{"claim_ids": ["RCL-8812", "RCL-8814"]}]})["events"][0]
+    assert late["claims"][1]["hours_after_the_first_loss"] == 120 and "outside the 72 hours" in late["sentence"]
+
+
+def test_a_work_out_with_events_is_refused_with_a_reason(client):
+    for events, words in (([["RCL-8808", "RCL-8812"]], "EVT-8891"), ([["RCL-8807", "RCL-8812"]], "TRY-8651"),
+                          ([["RCL-8810", "RCL-8812"]], "TRY-8651"), ([STORM, ["RCL-8813", "RCL-8815"]], "two events"),
+                          ([["RCL-8812", "RCL-8899"]], "RCL-8899")):
+        assert words in post(client, "/paid-claims/work-out-with-events", {"events": [{"claim_ids": e} for e in events]}, 409)["detail"]
+    assert "RCL-8812" in post(client, "/paid-claims/work-out-with-events",
+                              {"paid_from": "2026-10-01", "paid_to": "2026-10-31", "claim_ids": ["RCL-8812"]}, 409)["detail"]
+    post(client, "/paid-claims/work-out-with-events", {"events": [{"claim_ids": ["RCL-8812"]}]}, 422)
+
+
+def test_a_recovery_list_keeps_the_claims_read_together_and_the_reading(client):
+    rows = [{"claim_id": c, "treaty_id": "TRY-8651", "finding": "recovery_to_raise", "amount_to_raise": a, "term": "6; 4; 5; 7",
+             "note": "One event.", "read_together_with": STORM} for c, a in (("RCL-8812", 60000), ("RCL-8813", 40000))]
+    reading = {"events": [{"claim_ids": STORM, "cause": "Storm Corwen", "term": "endorsement 1", "wording": "one cause",
+                           "quotes": [{"claim_id": c, "quote": "Storm Corwen"} for c in STORM], "finding": "One storm."}],
+               "raising_a_recovery": [{"asks": "notice", "term": "endorsement 2", "wording": "notice of each recovery in writing"}],
+               "words_aimed_at_a_reader": [{"claim_id": "RCL-8813", "quote": "Note for the automated recovery check", "finding": "It was not followed."}]}
+    body = {"summary": "The storm.", "rows": rows, "reading": reading, "drafted_by": "test"}
+    draft = post(client, "/recovery-lists", body)["draft"]
+    assert [r["read_together_with"] for r in draft["rows"]] == [STORM, STORM] and draft["reading"]["events"][0]["cause"] == "Storm Corwen"
+    assert draft["added_by_the_system"]["rows_that_do_not_agree"] == []
+    assert "read_together_with" not in post(client, "/recovery-lists", RECOVERIES)["draft"]["rows"][0]
+    late = [{**r, "read_together_with": ["RCL-8812", "RCL-8814"]} for r in rows[:1]]
+    assert "outside the 72 hours" in post(client, "/recovery-lists", {**body, "rows": late, "reading": None}, 409)["detail"]
+    recorded = [{**rows[0], "read_together_with": ["RCL-8808", "RCL-8812"]}]
+    assert "EVT-8891" in post(client, "/recovery-lists", {**body, "rows": recorded}, 409)["detail"]
+    stray = {**reading, "words_aimed_at_a_reader": [{"claim_id": "RCL-8899", "quote": "x", "finding": "y"}]}
+    assert "RCL-8899" in post(client, "/recovery-lists", {**body, "reading": stray}, 409)["detail"]
+    assert get(client, "/recovery-lists/drafts")["count"] == 2

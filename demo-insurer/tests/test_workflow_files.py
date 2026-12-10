@@ -158,7 +158,7 @@ def test_a_workflow_file_keeps_no_record_of_our_own_runs(folder):
 CANVAS_FOLDERS = sorted(p.parent for p in AGENTS.glob("*/workflow.canvas.yaml"))
 WORKFLOW_STEP_FOLDERS = sorted(p.parent.parent for p in AGENTS.glob("*/workflow/README.md"))
 # The workflow agents whose canvas cannot be written from the folder; tools/make_canvases.py names what is missing.
-LEFT_OUT = {"investigation-case-file", "treaty-recovery"}
+LEFT_OUT = {"investigation-case-file"}
 
 
 def test_every_workflow_of_fixed_steps_has_a_canvas_but_those_left_out():
