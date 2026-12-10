@@ -1,5 +1,5 @@
-# Medical Claims Adjudication Support, Code step 1: the one medical claim id in the message. The same text as
-# find_claim_id in step.py.
+# Medical Claims Adjudication Support, Code step 1: the one medical claim id in the message. The same text as find_claim_id in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
 import re
 
 CLAIM_ID = r"\bMC-\d{4}\b"
