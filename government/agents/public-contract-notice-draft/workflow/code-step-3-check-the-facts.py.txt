@@ -1,0 +1,238 @@
+# Public Contract Notice Draft, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures. The same text as checked_award and final_facts in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+FIELDS = {"CN-1": "Title", "CN-2": "Buyer and procedure", "CN-3": "Supplier", "CN-4": "Small or medium business",
+          "CN-5": "Value", "CN-6": "Contract period", "CN-7": "Award and signature", "CN-8": "Bids received",
+          "CN-9": "Publication"}
+FACTS = {"title": "CN-1", "buyer": "CN-2", "procedure": "CN-2", "tender": "CN-2", "supplier": "CN-3",
+         "small or medium": "CN-4", "value": "CN-5", "option": "CN-5", "start": "CN-6", "end": "CN-6", "awarded": "CN-7",
+         "signed": "CN-7", "bids": "CN-8"}
+MAY_LACK = ("option",)
+DATE_FACTS = ("start", "end", "awarded", "signed")
+NUMBER_FACTS = ("value", "option", "bids")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+AWARD_KEYS = ("id", "tender_id", "title", "buyer", "supplier_id", "papers")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """24 November 2026, 24 Nov 2026 or 2026-11-24 as 2026-11-24; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def figures_in(text):
+    """The dates (as 2026-11-24) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def checked_award(award, asked_for=""):
+    """The read of the award with the words of its papers, held to the award asked for."""
+    award = _loaded(award)
+    if not isinstance(award, dict) or not award.get("id"):
+        raise SystemExit("The read of the contract award did not come back as one contract award. %s" % NOTHING)
+    if asked_for and award["id"] != asked_for:
+        raise SystemExit("The message names %s and the contract award that was read is %s. %s" % (asked_for, award["id"], NOTHING))
+    missing = [k for k in AWARD_KEYS if k not in award]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the notice is written from. %s" % (award["id"], ", ".join(missing), NOTHING))
+    if not award["papers"] or any(not p.get("text") for p in award["papers"]):
+        raise SystemExit("The read of %s does not give the words of every paper: read it with the words. %s"
+                         % (award["id"], NOTHING))
+    return award
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def facts_faults(award, answer):
+    """The reader's answer held to the papers' words: the award is the one read; every fact a field needs is given at
+    least once, with a value or as given by no paper; every quote is in its paper; every value stands in its quote; a
+    date is a date and a figure a number; every note quotes its paper. Gives the facts, each with an id (F1, F2, ...),
+    the facts no paper gives, the notes and the question for the system's figures, or None, and the list of faults, each
+    a short sentence. It stops nothing: the caller decides."""
+    award = _loaded(award)
+    try:
+        answer = parse_answer(answer, "The reading of the papers")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    texts = {p["paper_id"]: p["text"] for p in award["papers"]}
+    faults, facts, named, seen = [], [], set(), set()
+    if _bare(answer.get("award")).upper() != award["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("award")) or "no award", award["id"]))
+    given = answer.get("facts")
+    if not isinstance(given, list):
+        faults.append("the reading must give the facts as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        name = _bare(item.get("fact")).lower()
+        value, quote = item.get("value"), item.get("quote") or ""
+        paper = _bare(item.get("paper")).upper()
+        if name not in FACTS:
+            faults.append("%s is not a fact a field of the notice needs" % (name or "a fact with no name"))
+            continue
+        named.add(name)
+        if value is None or _plain(value) == "":
+            if _bare(quote):
+                faults.append("the %s is given with no value but with words quoted" % name)
+            continue
+        if paper not in texts:
+            faults.append("the %s is given from %s, which is not a paper of %s" % (name, paper or "no paper", award["id"]))
+            continue
+        if (name, paper) in seen:
+            faults.append("%s gives the %s twice" % (paper, name))
+            continue
+        seen.add((name, paper))
+        if not _in(quote, texts[paper]):
+            faults.append("the quote given for the %s of %s is not in the paper" % (name, paper))
+            continue
+        if name in DATE_FACTS:
+            iso = read_date(value)
+            if iso is None:
+                faults.append("the %s of %s is not a date: %s" % (name, paper, _plain(value)))
+                continue
+            if iso not in figures_in(quote)[0]:
+                faults.append("the %s given for %s is not the date its quote gives" % (name, paper))
+                continue
+            value = iso
+        elif name in NUMBER_FACTS:
+            number = _number(value)
+            if number is None or number not in figures_in(quote)[1]:
+                faults.append("the %s given for %s is not a figure its quote gives" % (name, paper))
+                continue
+            value = number
+        elif _bare(value).lower() not in _plain(quote).lower():
+            faults.append("the %s given for %s is not in its quote" % (name, paper))
+            continue
+        facts.append({"field": FACTS[name], "fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                      "paper": paper, "quote": _bare(quote)})
+    faults += ["the reading gives no %s: give it, or give it with the value null where no paper gives it" % n
+               for n in FACTS if n not in named and n not in MAY_LACK]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        paper = _bare(note.get("paper")).upper()
+        if paper not in texts:
+            faults.append("a note names %s, which is not a paper of %s" % (paper or "no paper", award["id"]))
+        elif not _in(note.get("quote"), texts[paper]):
+            faults.append("the quote of a note on %s is not in the paper" % paper)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % paper)
+        else:
+            notes.append({"paper": paper, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    order = {p["paper_id"]: n for n, p in enumerate(award["papers"])}
+    fields = list(FIELDS)
+    facts.sort(key=lambda f: (fields.index(f["field"]), list(FACTS).index(f["fact"]), order[f["paper"]]))
+    for n, f in enumerate(facts, start=1):
+        f["id"] = "F%d" % n
+    absent = [{"field": FACTS[n], "fact": n} for n in FACTS if n not in MAY_LACK and not any(f["fact"] == n for f in facts)]
+    return {"award_id": award["id"], "tender_id": award["tender_id"], "supplier_id": award["supplier_id"],
+            "title": award["title"], "facts": facts, "absent": absent, "notes": notes,
+            "papers": [{"paper": p["paper_id"], "kind": p["paper"], "marking": p.get("marking") or ""} for p in award["papers"]],
+            "ask_values": [{"paper_id": f["paper"], "value_usd": f["value"]} for f in facts if f["fact"] == "value"],
+            "ask_options": [{"paper_id": f["paper"], "value_usd": f["value"]} for f in facts if f["fact"] == "option"],
+            "ask_dates": [{"paper_id": f["paper"], "fact": f["fact"], "date": f["value"]} for f in facts
+                          if f["fact"] in DATE_FACTS]}, []
+
+
+def check_facts(award, answer, again=False):
+    """The reader's answer held to the papers' words, strictly. Any fault stops the run before anything is saved, with
+    one sentence that names each fault. again says that the answer is the one of the second reading."""
+    award = _loaded(award)
+    checked, faults = facts_faults(award, answer)
+    if faults:
+        raise SystemExit("The reading of the papers of %s was refused%s, so nothing was saved: %s."
+                         % (award["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return checked
+
+
+def final_facts(award, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run."""
+    checked, faults = facts_faults(award, first)
+    if not faults:
+        return checked
+    return check_facts(award, second, again=True)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+award = checked_award({{n_get_contract_award_papers}}, "$n_find_the_award.result")
+first = r'''$n_paper_reader.text'''
+second = r'''$n_paper_reader_second_reading.text'''
+print(json.dumps(final_facts(award, first, second)), end="")

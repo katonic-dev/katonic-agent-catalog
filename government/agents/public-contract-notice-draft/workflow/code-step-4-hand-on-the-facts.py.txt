@@ -1,0 +1,39 @@
+# Public Contract Notice Draft, Code step 4: print the message the notice drafter is handed. The same text as drafter_message in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+
+NOTHING = "Nothing was prepared or saved."
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _supplier(figures):
+    return (figures.get("records_read") or {}).get("supplier") or {}
+
+
+def drafter_message(checked, figures):
+    """The message the notice drafter is handed: the award, the facts that were held, the facts no paper gives, the
+    notes, and the system's figures as its sentences."""
+    checked, figures = _loaded(checked), _loaded(figures)
+    if not isinstance(checked, dict) or not checked.get("facts") or not isinstance(figures, dict):
+        raise SystemExit("The facts of the papers or the system's figures were not handed on. %s" % NOTHING)
+    if figures.get("award_id") != checked["award_id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (checked["award_id"], NOTHING))
+    given = {"award": {"id": checked["award_id"], "tender": checked["tender_id"], "supplier": checked["supplier_id"],
+                       "title": checked["title"], "papers": checked["papers"]},
+             "facts": [{k: f[k] for k in ("id", "field", "fact", "value", "paper", "quote")} for f in checked["facts"]],
+             "absent": checked["absent"], "notes": checked["notes"],
+             "figures": {"day": figures.get("day_of_the_figures"), "value": figures["value"]["sentence"],
+                         "period": figures["period"]["sentence"], "signature": figures["award_and_signature"]["sentence"],
+                         "publication": figures["publication"]["sentence"], "supplier": _supplier(figures).get("sentence")}}
+    return ("Draft the contract details notice of %s under the notice rules CN-1 to CN-9. The award, the facts read off "
+            "its papers, each held to the paper's words, and the system's figures are in this JSON object:\n%s"
+            % (checked["award_id"], json.dumps(given, ensure_ascii=False)))
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+figures = {{n_work_out_contract_notice_figures}}
+print(drafter_message(r'''$n_check_the_facts.result''', figures), end="")

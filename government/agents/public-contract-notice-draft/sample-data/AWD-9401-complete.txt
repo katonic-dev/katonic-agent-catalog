@@ -1,0 +1,62 @@
+Simulated papers of the simulated authority: AWD-9401, a complete award, as the procurement system serves them with MUNICIPALITY_TODAY=2026-11-30.
+
+=== AWP-9401-1, award decision record ===
+AWARD DECISION RECORD
+Port Ilvane Municipality, procurement team
+
+Award: AWD-9401
+Tender: TND-9120
+Contract: Footway resurfacing, Old Harbour 2027
+Buyer: Port Ilvane Municipality
+Procedure: open procedure
+Awarded to: Coldharbour Paving (BUS-2154)
+Value as awarded: USD 215,000.00
+Bids received: 4
+The supplier is a small or medium business, as it declared at award.
+Decided on 16 November 2026, by the head of procurement.
+
+=== AWP-9401-2, contract front sheet ===
+CONTRACT, FRONT SHEET
+
+Contract for: Footway resurfacing, Old Harbour 2027
+Buyer: Port Ilvane Municipality
+Supplier: Coldharbour Paving
+Supplier's address: Unit 4, Northgate Trading Estate, Northgate, Port Ilvane
+Contract value: USD 215,000.00
+Start date: 31 December 2026
+End date: 31 December 2027
+Signed for both parties on: 24 November 2026
+Award reference: AWD-9401, tender TND-9120
+
+The schedule of prices is part of this contract.
+
+=== AWP-9401-3, schedule of prices ===
+SCHEDULE OF PRICES
+
+Contract: Footway resurfacing, Old Harbour 2027
+Supplier: Coldharbour Paving
+
+Item 1, works and labour: USD 107,500.00
+Item 2, materials: USD 64,500.00
+Item 3, site set-up and supervision: USD 43,000.00
+Total of the schedule: USD 215,000.00
+
+=== AWP-9401-4, evaluation report summary ===
+EVALUATION REPORT, SUMMARY
+
+Tender: TND-9120, Footway resurfacing, Old Harbour 2027
+Procedure: open procedure
+Bids received: 4, each evaluated against the published award criteria.
+Most economically advantageous bid: Coldharbour Paving
+Report agreed by the evaluation panel on 14 November 2026.
+
+=== AWP-9401-5, standstill letter ===
+STANDSTILL LETTER
+
+From: Port Ilvane Municipality, procurement team
+To: each bidder for tender TND-9120 that was not chosen
+Date: 16 November 2026
+
+We intend to award the contract for Footway resurfacing, Old Harbour 2027 to Coldharbour Paving, at a value of USD 215,000.00.
+The contract will not be signed before the standstill period of this letter has ended.
+You may ask us for the reasons the bid was not chosen.

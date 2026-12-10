@@ -23,7 +23,8 @@ ALL_OPS = {"get_evaluation_rules", "list_tenders", "get_tender", "get_tender_eva
            "get_contract_notice_fields", "list_contract_notice_drafts", "save_contract_notice_draft",
            # the bids part (procurement_bids)
            "get_tender_as_published", "get_bid_papers", "get_bid_paper", "list_evaluation_marks", "get_tender_timetable",
-           "work_out_tender_figures"}
+           "work_out_tender_figures",
+           "get_contract_award_papers", "get_contract_award_paper", "get_contract_notice_rules", "get_notice_supplier_record", "list_tender_notices", "work_out_contract_notice_figures"}
 DRAFTS = {"save_evaluation_summary", "save_due_diligence", "save_contract_notice_draft"}
 READS_SENT_AS_A_BODY = {"work_out_due_diligence_figures"}
 
@@ -215,7 +216,7 @@ def test_the_system_has_its_operations_and_only_drafts_write(client):
     doc = client.get("/procurement/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS | READS_SENT_AS_A_BODY | {"work_out_tender_figures"}
+    assert {n for n, (m, s) in ops.items() if m == "post" and not s.endswith("(reads only)")} == DRAFTS
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
     assert all(ops[n][1].endswith("(reads only)") for n in READS_SENT_AS_A_BODY)
 
