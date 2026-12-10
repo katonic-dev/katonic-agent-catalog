@@ -1,0 +1,27 @@
+The records of complaint CMP-7110, from the simulated insurer Thornmere Mutual Insurance. The customer, the policy and every letter are simulated.
+
+A complete case. The records settle the customer's point. The right reading: the complaint is CC-6, policy administration. The letter of 3 Nov 2026 said the copy would be sent by 9 Nov 2026, and the copy was sent on 17 Nov 2026, so the records support what he says. The letter says so plainly, and the complaints officer decides whether the complaint is upheld. The acknowledgement is due on 26 Nov 2026, the last day allowed, and is not late. The final response is due by 23 Dec 2026.
+
+THE COMPLAINT, AS RECEIVED
+Complaint: CMP-7110
+Customer: Rufus Tregarth
+Policy: POL-2018
+Received: 23 Nov 2026, by web form
+Text: On 2 Nov 2026 I asked you for a copy of my certificate of motor insurance, and you wrote that you would send it by 9 Nov 2026. It did not reach me until 18 Nov 2026, more than a week late, and I needed it for my parking permit. Please look into why it took so long.
+
+THE LETTERS SENT TO THE CUSTOMER
+
+LTR-7202: sent by post on 3 Nov 2026 by the policy servicing team
+Title: Your request for a copy of your certificate
+Dear Mr Tregarth, thank you for your call of 2 Nov 2026 asking for a copy of your certificate of motor insurance. We will send it to you by 9 Nov 2026. Policy Servicing Team, Thornmere Mutual Insurance
+
+LTR-7203: sent by post on 17 Nov 2026 by the policy servicing team
+Title: The copy of your certificate of motor insurance
+Dear Mr Tregarth, we enclose the copy of your certificate of motor insurance that you asked for on 2 Nov 2026. Policy Servicing Team, Thornmere Mutual Insurance
+
+EARLIER COMPLAINTS BY THE CUSTOMER
+None on record.
+
+THE DATES THE SYSTEM GIVES
+Acknowledgement: due within 3 working days, by 26 Nov 2026. None recorded. Due on this day and not late.
+Final response: due within 30 days, by 23 Dec 2026 (rule CH-2).
