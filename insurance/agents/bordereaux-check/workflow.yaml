@@ -1,10 +1,13 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and another system can start it with a call. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
-name: Bordereaux Check (automation)
-wraps: bordereaux-check
-summary: "A run checks one bordereau against the treaty or binder terms and saves the differences as a draft, and returns the reply for the reinsurance desk."
+# The workflow of this agent, so that another system starts it with a call and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): Tool steps read the bordereau whole with the
+# system's measure and the list of bordereaux, an Agent step hands the reading of the words to the published bordereau
+# reader, Code steps check its answer against what was read, a second Agent step hands any faults back to it once for
+# a second reading and the same check decides, and the draft is saved. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
+name: Bordereaux Check
+agent: bordereaux-check
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one bordereau with the system's measure, has the words of its rows read against the terms and the earlier bordereaux, saves the list of differences as a draft, and returns it for the reinsurance accountant.
 trigger:
   kind: call
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -15,17 +18,16 @@ trigger:
   # The call carries the id that fills the form's field.
 form:
   - {id: bordereau_id, label: Bordereau, kind: text, required: true, example: BDX-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: bordereaux-check
-    tier: reasoning
-    message: "Check bordereau {{bordereau_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Check bordereau {{bordereau_id}}."   # what the Request step receives: the plain message the tests send
+steps: []                    # no change waits for a person: the only save is a draft. Queries to the sender are the accountant's, and no step reaches them
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (BDX-8701, BDX-8702, BDX-8703, BDX-8704). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with BDX-8799, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - The work step is an Agent step whose specialist is the published Bordereaux Check agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started five times for each right-answer test of tests.yaml (BDX-8701 to BDX-8706). A test passes at five passes in a row when each result passes that test's checks. A saved draft is not part of a bordereau's read, so no reset is needed between runs; a second run saves the next version.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_bordereau_difference_drafts, and nothing else on the bordereau has changed.
+  - The trace of the agent step lists the look-ups the bordereau reader chose. Record them for each test, beside the look-ups the test names. A right run of BDX-8706 reads BDX-8705 and lists row 3 as repeating its row 3.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With BDX-8706 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the words of row 6 is saved.
+  - Started once with BDX-8799. The run fails at the step that reads the bordereau, with the system's sentence, and nothing is saved.
+  - Record how the body of save_bordereau_differences had to be given, the body's fields one by one or the body under one name.
+  - The workflow's result is the last Code step's text, word for word.
   - One real start by a call from outside the platform, with the id in the call. Record how the call was made, what it carried, and the run it made.

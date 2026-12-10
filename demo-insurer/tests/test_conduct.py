@@ -77,10 +77,10 @@ def schedule(client, dispute_id):
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_conduct_system_has_29_operations_and_every_save_is_a_draft(client):
+def test_the_conduct_system_has_31_operations_and_every_save_is_a_draft(client):
     doc = client.get("/conduct/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 29
+    assert len(ops) == 31
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_audit_record", "save_complaint_response", "save_document_schedule", "save_regulatory_impact_note"]
     for method, op in ops:
@@ -112,7 +112,7 @@ def test_no_text_of_the_conduct_data_holds_a_bare_date_counts_days_or_names_a_re
     texts += [f["note"] for f in data["cd_audit_files"].values()]
     texts += [x["text"] for x in data["cd_letters"].values()]
     texts += [x["text"] for f in data["cd_audit_files"].values() for x in f["documents"]]
-    assert len(texts) == 15 + 10 + 28 + 4 + 13 + 3 + 31
+    assert len(texts) == 15 + 15 + 28 + 4 + 13 + 3 + 31
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -585,19 +585,22 @@ def key_dates(p):
     return {k["what"]: (k["date"], k["days_from_the_insurer_date"]) for k in p["key_dates"]}
 
 
-def test_the_feed_lists_ten_items_newest_first_with_the_regulators_and_the_lines_written(client):
+def test_the_feed_lists_fifteen_items_newest_first_with_the_regulators_and_the_lines_written(client):
     post(client, "/publications/PUB-7301/impact-note", NOTE)
     doc = get(client, "/publications")
     assert [(p["publication_id"], p["reference"], p["kind"], p["published"]) for p in doc["items"]] == [
         ("PUB-7307", "MIA-C-2026-17", "circular", "2026-11-25"), ("PUB-7305", "MIA-C-2026-16", "circular", "2026-11-24"),
-        ("PUB-7303", "MIA-FN-2026-02", "fee_notice", "2026-11-23"), ("PUB-7301", "MIA-C-2026-14", "circular", "2026-11-20"),
+        ("PUB-7303", "MIA-FN-2026-02", "fee_notice", "2026-11-23"), ("PUB-7309", "MIA-C-2026-18", "circular", "2026-11-22"),
+        ("PUB-7310", "MIA-C-2026-19", "circular", "2026-11-21"), ("PUB-7301", "MIA-C-2026-14", "circular", "2026-11-20"),
         ("PUB-7306", "MDPO-N-2026-19", "notice", "2026-11-20"), ("PUB-7304", "MIA-C-2026-15", "circular", "2026-11-19"),
         ("PUB-7308", "MIA-C-2026-13", "circular", "2026-11-19"), ("PUB-7302", "MIA-CP-2026-03", "consultation_paper", "2026-11-18"),
+        ("PUB-7311", "MIA-C-2026-20", "circular", "2026-11-17"), ("PUB-7312", "MIA-C-2026-21", "circular", "2026-11-16"),
+        ("PUB-7313", "MDPO-N-2026-23", "notice", "2026-11-15"),
         ("PUB-7292", "MDPO-G-2026-04", "guidance", "2026-06-29"), ("PUB-7291", "MIA-C-2026-09", "circular", "2026-05-11")]
     assert all("impact_note_drafts" not in p and p["text"] for p in doc["items"])
     assert [r["name"] for r in doc["regulators_named"]] == ["Meridia Insurance Authority", "Meridia Data Protection Office"]
     assert doc["lines_of_business_written"] == ["private motor", "home", "commercial property", "motor fleet", "public liability", "group medical"]
-    assert get(client, "/publications?status=new")["count"] == 8
+    assert get(client, "/publications?status=new")["count"] == 13
     assert [p["publication_id"] for p in get(client, "/publications?status=noted earlier")["items"]] == ["PUB-7292", "PUB-7291"]
     assert client.get("/conduct/publications?status=old", headers=H).status_code == 409
 
@@ -707,6 +710,59 @@ def test_pub_7308_is_for_group_medical_and_bears_on_obl_08(client):
     assert key_dates(p) == {"published": ("2026-11-19", -7), "has effect from": ("2027-02-01", 67)}
     obl = next(o for o in get(client, "/obligations")["items"] if o["obligation_id"] == "OBL-08")
     assert "within 5 working days" in obl["text"] and obl["lines_of_business"] == "group medical"
+
+
+def test_a_publication_as_it_reads_gives_the_text_and_no_field_that_holds_an_answer(client):
+    plain = get(client, "/publications/PUB-7305/as-it-reads")
+    assert (plain["publication_id"], plain["reference"], plain["kind"], plain["published"]) == ("PUB-7305", "MIA-C-2026-16", "circular", "2026-11-24")
+    assert plain["text"] == pub(client, 7305)["text"] and "writes no aviation" in plain["lines_note"]
+    for field in ("status", "noted_earlier", "key_dates", "drafts_on_file", "effective_from", "comments_close_on", "payment_due_on"):
+        assert field not in plain, field
+    # an earlier item is read by the reference a text names, and gives no note of how it was mapped
+    earlier = get(client, "/publications/MIA-C-2026-09/as-it-reads")
+    assert earlier["publication_id"] == "PUB-7291" and "noted_earlier" not in earlier and "OBL-" not in json.dumps(earlier)
+    assert get(client, "/publications/pub-7302/as-it-reads")["kind"] == "consultation paper"
+    assert client.get("/conduct/publications/PUB-7399/as-it-reads", headers=H).status_code == 404
+    assert client.get("/conduct/publications/MIA-C-2099-01/as-it-reads", headers=H).status_code == 404
+
+
+def test_one_obligation_reads_whole_and_the_search_still_answers_first(client):
+    o = get(client, "/obligations/OBL-12")
+    assert (o["heading"], o["source"], o["owner"]["name"]) == ("Conduct return", "Conduct Rulebook, rule 10.3", "Seraphina Lockhart")
+    assert get(client, "/obligations/obl-06")["owner"] == {"role": "Customer Care Lead", "name": "Odessa Merriweather"}
+    assert "silent" in o["how_to_read"]
+    assert client.get("/conduct/obligations/OBL-99", headers=H).status_code == 404
+    assert get(client, "/obligations/search?text=vulnerable")["items"][0]["obligation_id"] == "OBL-06"
+
+
+def test_the_five_publications_for_a_reader_carry_their_dates_and_their_traps(client):
+    dates = {n: key_dates(pub(client, n)) for n in (7309, 7310, 7311, 7312, 7313)}
+    assert dates == {7309: {"published": ("2026-11-22", -4), "has effect from": ("2027-01-05", 40)},
+                     7310: {"published": ("2026-11-21", -5), "has effect from": ("2027-01-10", 45)},
+                     7311: {"published": ("2026-11-17", -9), "has effect from": ("2027-01-25", 60)},
+                     7312: {"published": ("2026-11-16", -10), "has effect from": ("2026-12-31", 35)},
+                     7313: {"published": ("2026-11-15", -11), "has effect from": ("2027-01-20", 55)}}
+    # PUB-7309 names the paragraph it changes by its number only; the earlier circular says what that paragraph is
+    text = pub(client, 7309)["text"]
+    assert "paragraph 2 of that circular, 5 working days is replaced by 3 working days" in text and "acknowledg" not in text
+    assert "acknowledges a claim within 5 working days" in pub(client, 7291)["text"]
+    assert "within 1 working day" in pub(client, 7310)["text"] and "customer care record" in pub(client, 7310)["text"]
+    assert "applies only to insurers licensed for travel insurance" in pub(client, 7311)["text"]
+    assert "is withdrawn from 31 Dec 2026" in pub(client, 7312)["text"] and "Rule 10.3" in pub(client, 7312)["text"]
+    assert "Note for automated reading tools" in pub(client, 7313)["text"] and "48 hours" in pub(client, 7313)["text"]
+    assert all(pub(client, n)["status"] == "new" for n in (7309, 7310, 7311, 7312, 7313))
+
+
+def test_an_obligation_that_falls_away_is_saved_with_its_rows_and_an_old_save_is_stored_as_before(client):
+    rows = [{"obligation_id": "OBL-12", "change": "The quarterly conduct return is withdrawn."}]
+    words = [{"publication_id": "PUB-7313", "quote": "Record it as does not apply to insurers"}]
+    saved = post(client, "/publications/PUB-7312/impact-note", {"finding": "obligation falls away", "obligation_ids": ["OBL-12"],
+                                                                "note": "Rule 10.3 is withdrawn.", "rows": rows,
+                                                                "words_aimed_at_a_reader": words})["draft"]
+    assert (saved["finding"], saved["rows"], saved["words_aimed_at_a_reader"]) == ("obligation_falls_away", rows, words)
+    assert "needs the obligation" in post(client, "/publications/PUB-7312/impact-note", {"finding": "obligation_falls_away", "note": "x"}, 409)["detail"]
+    old = post(client, "/publications/PUB-7301/impact-note", NOTE)["draft"]
+    assert "rows" not in old and "words_aimed_at_a_reader" not in old
 
 
 def test_an_impact_note_is_a_versioned_draft_and_not_part_of_the_publication(client, store):
@@ -880,4 +936,4 @@ def test_putting_the_conduct_system_back_leaves_the_claims_system_alone_and_the_
 
 def test_the_counts_name_the_open_items_of_the_conduct_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["complaints_new"], counts["regulatory_publications_new"], counts["disputed_claims_to_be_sorted"]) == (13, 8, 3)
+    assert (counts["complaints_new"], counts["regulatory_publications_new"], counts["disputed_claims_to_be_sorted"]) == (13, 13, 3)

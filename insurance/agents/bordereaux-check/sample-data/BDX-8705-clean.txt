@@ -1,0 +1,17 @@
+Simulated bordereau of the simulated insurer Thornmere Mutual Insurance. Every name, place and figure is simulated.
+A clean bordereau: every row is within the terms.
+
+Bordereau BDX-8705: risks bound in the month, under binder BND-8601.
+Sent by Pellowmere Cover Agency, coverholder, to Thornmere Mutual Insurance.
+Month: 1 Aug 2026 to 31 Aug 2026. Received on 9 Sep 2026.
+
+Row 1. Certificate PCA-10301. Insured: Wilhelmina Strand. Class HH. Marlow Reach, Meridia. Sum insured USD 265,000.00. Starts 4 Aug 2026. Gross premium USD 530.00, commission USD 132.50, net premium USD 397.50.
+    Two-bedroom flat on the ground floor, owner occupied.
+Row 2. Certificate PCA-10302. Insured: Garrick Thorne. Class LL. Tallowby, Meridia. Sum insured USD 310,000.00. Starts 11 Aug 2026. Gross premium USD 744.00, commission USD 186.00, net premium USD 558.00.
+    Semi-detached house let to one family on a 12 month tenancy.
+Row 3. Certificate PCA-10303. Insured: Lysander Hollis. Class HH. Port Ilvane, Meridia. Sum insured USD 520,000.00. Starts 18 Aug 2026. Gross premium USD 1,040.00, commission USD 260.00, net premium USD 780.00.
+    Detached brick house with a tiled roof and a double garage, owner occupied.
+Row 4. Certificate PCA-10304. Insured: Perpetua Lund. Class HH. Tallowby, Meridia. Sum insured USD 285,000.00. Starts 25 Aug 2026. Gross premium USD 570.00, commission USD 142.50, net premium USD 427.50.
+    Bungalow with a tiled roof, owner occupied.
+
+Totals stated: gross premium USD 2,884.00, commission USD 721.00, net premium USD 2,163.00.

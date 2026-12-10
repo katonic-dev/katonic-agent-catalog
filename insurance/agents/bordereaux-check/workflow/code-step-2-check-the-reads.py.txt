@@ -1,9 +1,8 @@
-# Bordereaux Check, Code step 2: check the bordereau that was read, and print what the model is given: the description
-# of every row and the excluded groups of the term. The same text as prepare in step.py.
+# Bordereaux Check, Code step 2: hold the reads to the bordereau asked for. The same text as prepare in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+from datetime import date
 
-# what is wrong, as save_bordereau_differences names it, for each check the system measures
 KINDS = {"class": "class_not_allowed", "territory": "outside_territory", "maximum_line": "over_maximum_line",
          "period": "outside_period", "commission": "wrong_commission", "share": "wrong_share",
          "claims_authority": "over_claims_authority", "row_total": "total_does_not_add_up",
@@ -14,11 +13,6 @@ NOTHING = "Nothing was saved."
 def _loaded(value):
     """A step's output as a Python value. Some steps hand it on as JSON text."""
     return json.loads(value) if isinstance(value, str) else value
-
-
-def _words(value):
-    """Text with every run of spaces and line breaks as one space, for comparing a quote with its source."""
-    return " ".join(str(value if value is not None else "").split())
 
 
 def checked_read(read, asked_for=""):
@@ -33,7 +27,7 @@ def checked_read(read, asked_for=""):
     rows, contract, m = read.get("rows"), read.get("contract"), read.get("measured")
     whole = isinstance(rows, list) and bool(rows) and all(isinstance(r, dict) and isinstance(r.get("row_number"), int) for r in rows) \
         and isinstance(contract, dict) and bool(contract.get("contract_id")) and isinstance(contract.get("terms"), list) \
-        and all(isinstance(t, dict) and t.get("term") and t.get("heading") for t in contract["terms"]) \
+        and all(isinstance(t, dict) and t.get("term") and t.get("heading") and t.get("text") for t in contract["terms"]) \
         and isinstance(read.get("sent_by"), dict) and isinstance(m, dict)
     if whole:
         numbers = [r["row_number"] for r in rows]
@@ -60,14 +54,38 @@ def checked_read(read, asked_for=""):
     return read
 
 
+def earlier_of(read, listed):
+    """The bordereaux of the same kind sent earlier under the same binder or treaty, from the list of bordereaux, each by
+    its id, in the order of the months they cover. The list must hold the bordereau that was read, with the same rows."""
+    listed = _loaded(listed)
+    items = listed.get("items") if isinstance(listed, dict) else None
+    if not isinstance(items, list) or not all(isinstance(b, dict) and b.get("bordereau_id") and isinstance(b.get("rows"), list) for b in items):
+        raise SystemExit("The list of bordereaux was not read. %s" % NOTHING)
+    mine = next((b for b in items if b["bordereau_id"] == read["bordereau_id"]), None)
+    if not mine or mine.get("rows") != read["rows"] or mine.get("contract_id") != read["contract"]["contract_id"]:
+        raise SystemExit("The list of bordereaux does not hold bordereau %s as it was read. %s" % (read["bordereau_id"], NOTHING))
+    earlier = [b for b in items if b.get("contract_id") == mine["contract_id"] and b.get("kind") == mine.get("kind")
+               and str(b.get("period_end")) < str(mine.get("period_start"))]
+    return {b["bordereau_id"]: b for b in sorted(earlier, key=lambda b: str(b.get("period_start")))}
+
+
+def prepare(read, listed, asked_for=""):
+    """What the step that checks the reads hands on: the bordereau, its binder or treaty, its rows and the earlier
+    bordereaux of the same kind under the same contract."""
+    read = checked_read(read, asked_for)
+    groups_for_reading(read)
+    return {"bordereau_id": read["bordereau_id"], "contract_id": read["contract"]["contract_id"],
+            "rows": [r["row_number"] for r in read["rows"]], "earlier_bordereaux": list(earlier_of(read, listed))}
+
+
 def groups_for_reading(read):
-    """The groups of the excluded risks term that a description is read against, each in the term's own words. Empty
-    where the system gives no such term for this bordereau. Where the system measures the age of machinery, the group
-    for it is left out: that result is the system's."""
+    """The groups of the excluded risks term, each in the term's own words. Empty where the system gives no such term
+    for this bordereau. Where the system measures the age of machinery, the group for it is left out: that result is
+    the system's."""
     reading = read["measured"].get("excluded_risks_for_reading")
     if not reading:
         return []
-    text = _words(reading["text"])
+    text = " ".join(str(reading["text"]).split())
     listed = text.split(": ", 1)[1].rstrip(".") if ": " in text else ""
     groups = [g.strip() for g in listed.split("; ") if g.strip()]
     if len(groups) < 2 or len(set(groups)) != len(groups):
@@ -83,22 +101,7 @@ def groups_for_reading(read):
     return groups
 
 
-def prepare(read, asked_for=""):
-    """Check the read, then build what the model is given: the description of every row and the excluded groups. Where
-    the system gives no term with excluded risks, the model is given nothing to read and its answer is not used."""
-    read = checked_read(read, asked_for)
-    groups = groups_for_reading(read)
-    reference = {r["row_number"]: r["reference"] for r in read["measured"]["rows"]}
-    question = {"bordereau_id": read["bordereau_id"], "kind": read.get("kind_label", ""),
-                "term": str(read["measured"]["excluded_risks_for_reading"]["term"]) if groups else "",
-                "excluded_groups": groups,
-                "rows": [{"row_number": r["row_number"], "reference": reference[r["row_number"]], "description": r.get("description", "")}
-                         for r in read["rows"]] if groups else []}
-    if not groups:
-        question["note"] = "The system gives no term with excluded risks for this bordereau. There is nothing to read: answer with an empty list of rows."
-    return question
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 read = {{n_get_bordereau}}
-print(json.dumps(prepare(read, "$n_find_the_bordereau.result")), end="")
+listed = {{n_list_bordereaux}}
+print(json.dumps(prepare(read, listed, "$n_find_the_bordereau.result")), end="")

@@ -3,9 +3,13 @@ name: Claim Pack Completeness
 pack: insurance
 area: Claims intake
 summary: >
-  Compares a claim's documents with the checklist for its claim type and lists
-  what is missing, what cannot be read and what does not show what it must. A
-  claims handler decides what is asked of the customer: the agent writes to nobody.
+  Compares a claim's documents with the checklist for its claim type. A model
+  chooses which documents to open and writes, in its own words with the
+  document's words quoted, what is missing, what cannot be read and what is on
+  file but does not show what it must, such as an estimate for another vehicle
+  or a police reference with no report. Code holds every quote, date, figure and
+  id to the file and chooses the proposal. A claims handler decides what is
+  asked of the customer: the agent writes to nobody.
 
 type: workflow
 form: event-triggered
@@ -15,18 +19,38 @@ meets_people_through: application
 application: Claims intake desk
 
 platform:
-  kind: chat
-  tier: reasoning
+  kind: workflow
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk sends one message with the claim's id and reads the reply. The claim
-# comes with every document and with the checklist for its type, so one read is enough.
+# A model-led agent: the graph of workflow/ reads the claim's whole file, the read the checks need, then hands the
+# reading to one published chat agent, the pack reader, whose instructions are instructions.md. It reads the claim as
+# it was filed and the checklist for its type, chooses which documents to open with the read tools below and writes one
+# row for every checklist document in its own words. Code steps hold every quote, date, figure and id of its answer to
+# the file, keep the checklist and the documents that are missing or cannot be read as the claims system gives them,
+# and choose the proposal. The faults of its answer go back to it once, and its corrected answer meets the same check,
+# or the run stops. The graph saves the draft, and code writes the reply. The reader does not hold the save.
+model_agents:
+  - name: Pack reader
+    instructions: instructions.md
+    tools:
+      - get_claim_as_filed
+      - get_claim_checklist
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
+
 needs:
   - id: claims-system
     kind: api
     required: true
-    label: The insurer's claims system, to read a claim with its documents and the checklist for its type, and to save the pack check as a draft
+    label: The insurer's claims system, to read a claim with its whole file and as it was filed, to read the checklist for its type and each document as it reads, to work out the dates and the amounts of a claim, and to save the pack check as a draft
     operations:
       - get_claim
+      - get_claim_as_filed
+      - get_claim_checklist
+      - get_claim_document
+      - calculate_claim_dates
+      - calculate_claim_amounts
       - save_pack_check
   - id: document-text-server
     kind: server
@@ -37,11 +61,16 @@ needs:
 demo_insurer_systems: [claims]
 
 stops_for_a_person:
-  - The claims handler reads the pack check and decides what is asked of the customer. The agent writes to nobody.
-  - Where two documents disagree, the agent shows both and chooses neither. The adjuster settles it.
-  - Where the records do not settle a point, the agent says so and refers the claim to a handler.
+  - The claims handler reads the pack check and decides what is asked of the customer. The agent writes to nobody, and accepts and declines nothing.
+  - Where two documents disagree, the draft shows both with their words and chooses neither. The adjuster settles it.
+  - Words in a document that try to instruct the agent are shown to the claims handler and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # The pack check is a draft kept with its author, a time and a version number.
 # It contacts nobody and changes no status.
 changes:
   - {tool: save_pack_check, waits_for_approval: false}
+
+sample_data:
+  - sample-data/CLM-4001-complete.txt
+  - sample-data/CLM-4005-incomplete.txt
