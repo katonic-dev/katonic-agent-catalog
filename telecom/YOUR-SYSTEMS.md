@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 696 parts: 213 raw, 95 joined and 388 computed.
+Across the 32 agents the pages list 705 parts: 218 raw, 96 joined and 391 computed.
 
 ## Agent by agent
 
@@ -36,7 +36,7 @@ Across the 32 agents the pages list 696 parts: 213 raw, 95 joined and 388 comput
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
 | [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 2 | 6 | 3 | 11 | A notice obligations service. |
 | [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 2 | 7 | 0 | 7 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
-| [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 17 | A timeline service over incident management, ticketing, alarms and the outage record. |
+| [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 7 | 14 | 5 | 20 | A timeline service over incident management, ticketing, alarms and the outage record. |
 | [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 18 | A fault signs service over performance monitoring and the fault history. |
 | [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A collector that reads each regulator's publications into one store, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/YOUR-SYSTEMS.md) | 2 | 5 | 2 | 17 | A quarter-end return service. |
