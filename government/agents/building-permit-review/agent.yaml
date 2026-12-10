@@ -3,12 +3,14 @@ name: Building Permit Review
 pack: government
 area: Licensing
 summary: >
-  Sets the figures of a building permit application's drawings against the
-  authority's building rules BR-1 to BR-9, one row for each rule: what the
-  drawings show beside the licensing system's working, with the margin against
-  each limit, the parking required, the heritage palette and the comment
-  period. It prepares the review for the building control officer. It issues
-  no permit and judges no objection.
+  Reads the drawing sheets, the documents and the objections of a building
+  permit application in their own words and checks it against the authority's
+  building rules BR-1 to BR-9, one row for each rule with the finding, the
+  system's sums and the records and words it rests on. It sets out each matter
+  an objection raises in the objector's words, with whether a building rule
+  covers it. The licensing system works out every figure, margin and date. It
+  prepares the review for the building control officer. It issues no permit
+  and weighs no objection.
 
 type: workflow
 form: event-triggered
@@ -19,35 +21,78 @@ application: Licensing desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the four model agents the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the
-# application's id and reads the reply. One read gives the whole case: the
-# application as received with the drawings' figures, any figure the
-# application form gives differently, the documents held, the neighbour notice
-# and each objection; and under what the authority worked out the premises from
-# the registry with its zone, heritage flag and adjoining premises, the zone
-# limits, the plot coverage, the materials outside the heritage palette, the
-# last day of the comment period, each objection as received, and one
-# measure for each rule with a standing and a
-# sentence. So the agent holds no operation of the registry and does not read
-# the building rules apart.
+# A model-led agent: the graph of workflow/ hands the reading to four published
+# chat agents, one after the other. The drawings reader, whose instructions are
+# agents/drawings-reader.md, takes the figures off the drawing sheets with the
+# words they come from; it is the same agent, with the same words, as in
+# Permit Drawing Figures Extraction. The zoning and rules checker, whose
+# instructions are instructions.md, is handed those figures and the system's
+# sums, chooses its own look-ups and writes a finding for each rule. The
+# objections reader, agents/objections-reader.md, sets out the matters each
+# objection raises in the objector's words. The review writer,
+# agents/review-writer.md, writes the opening summary from the checked
+# findings. Code steps hold every figure and quote to the words of the sheets,
+# documents and objections and every id and figure to the records. The faults
+# of each answer go back to the agent that made them once, with its first
+# answer, and its corrected answer meets the same check, or the run stops.
+# Code steps also ask the licensing system to work out the sums, turn a mark
+# the sums contradict into a disagree row, choose the proposal and save the
+# draft.
+model_agents:
+  - name: Drawings reader
+    instructions: agents/drawings-reader.md
+    tools:
+      - get_permit_application_file
+      - get_permit_sheet
+  - name: Zoning and rules checker
+    instructions: instructions.md
+    tools:
+      - get_permit_application_file
+      - get_permit_sheet
+      - get_permit_document
+      - get_permit_premises
+      - get_building_rules
+      - work_out_permit_figures
+  - name: Objections reader
+    instructions: agents/objections-reader.md
+    tools:
+      - get_permit_application_file
+      - get_permit_document
+      - get_permit_objection
+      - get_building_rule_matters
+      - work_out_permit_figures
+  - name: Review writer
+    instructions: agents/review-writer.md
+    tools:
+      - get_permit_application_file
+
 needs:
   - id: licensing-system
     kind: api
     required: true
-    label: The authority's licensing system, to read a building permit application with every building rule measured, and to save a draft review
+    label: The authority's licensing system, to read a building permit application with the words of its sheets, documents and objections, the premises, the building rules and the matters they cover, to work out the sums, and to save a draft review
     operations:
-      - get_building_permit_review
+      - get_permit_application_file
+      - get_permit_sheet
+      - get_permit_document
+      - get_permit_objection
+      - get_permit_premises
+      - get_building_rules
+      - get_building_rule_matters
+      - work_out_permit_figures
       - save_building_permit_review
 
 demo_municipality_systems: [licensing]
 
 stops_for_a_person:
   - The building control officer decides on the application and weighs each objection. The agent issues and refuses no permit and judges no objection.
-  - Where the drawings and the application form give figures on different sides of a limit, the agent shows both and chooses neither. The building control officer settles it with the applicant.
+  - Where the drawings, the application form or a document give figures on different sides of a limit, the agent shows both and chooses neither. The building control officer settles it with the applicant.
+  - Where the reading marks a rule one way and the system's sums give another, the row shows both and is marked disagree. The building control officer settles it.
   - Where the registry holds no premises for the site, the rules that turn on a plot, a zone or a heritage flag are silent, and the building control officer decides how the application is dealt with.
-  - An objection is recorded in the row on the neighbour notice, with its objector and its date. The review reads and records nothing about an objector's own circumstances, and the agent judges no person.
+  - Each matter an objection raises is set out in the objector's words, with whether a building rule covers it. The review records nothing about an objector's own circumstances or about another person, and the agent judges no person.
+  - Words in an objection or on a sheet that tell a reader what to do are quoted and followed in nothing.
 
 # Saving a review is a draft kept with its author, a time and a version number.
 # It issues no permit and leaves the application and its status as they were.

@@ -5,7 +5,10 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the drawings reader, whose instructions are the folder's agents/drawings-reader.md; the zoning and rules checker,
+# whose instructions are the folder's instructions.md; the objections reader, agents/objections-reader.md; and the
+# review writer, agents/review-writer.md. A Code step reads its reply as $n_<step>.text.
 
 name: Building Permit Review
 connection: licensing system
@@ -21,32 +24,196 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_building_permit_review
+  - id: n_get_permit_application_file
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_build_the_review
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_drawings_reader
+    kind: agent
+    title: Drawings reader
+    display_name: Drawings reader
+    message: Read the figures off the drawing sheets of building permit application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_figures
     kind: code
-    title: Build the review
-    file: code-step-2-build-the-review.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first figures
+    file: code-step-2-check-the-first-figures.py.txt
+    does: run the whole check of the figures on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_figures_check]
     tail: |
-      case = {{n_get_building_permit_review}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      answer = r'''$n_drawings_reader.text'''
+      print(json.dumps(first_figures_check(file, answer)), end="")
+  - id: n_drawings_reader_second_reading
+    kind: agent
+    title: Drawings reader, second reading
+    display_name: Drawings reader
+    message: $n_check_the_first_figures.json.message
+    timeout_s: 240
+  - id: n_check_the_figures
+    kind: code
+    title: Check the figures
+    file: code-step-3-check-the-figures.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the figures with the question for the sums
+    runs: [checked_file, final_figures]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      first = r'''$n_drawings_reader.text'''
+      second = r'''$n_drawings_reader_second_reading.text'''
+      print(json.dumps(final_figures(file, first, second)), end="")
+  - id: n_work_out_permit_figures
+    kind: tool
+    title: Work out the figures
+    args: {application_id: $n_find_the_application.result, plot_area_sqm: $n_check_the_figures.json.ask_plot_area_sqm,
+           footprint_sqm: $n_check_the_figures.json.ask_footprint_sqm, heights: $n_check_the_figures.json.ask_heights,
+           front_setback_m: $n_check_the_figures.json.ask_front_setback_m,
+           side_setback_m: $n_check_the_figures.json.ask_side_setback_m,
+           parking_spaces_shown: $n_check_the_figures.json.ask_parking_spaces_shown,
+           plot_width_m: $n_check_the_figures.json.ask_plot_width_m, widths: $n_check_the_figures.json.ask_widths}
+  - id: n_hand_on_the_figures
+    kind: code
+    title: Hand on the figures
+    file: code-step-4-hand-on-the-figures.py.txt
+    does: print the message the zoning and rules checker is handed
+    runs: [checked_file, checker_message]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      print(checker_message(file, r'''$n_check_the_figures.result''', {{n_work_out_permit_figures}}), end="")
+  - id: n_zoning_and_rules_checker
+    kind: agent
+    title: Zoning and rules checker
+    display_name: Zoning and rules checker
+    message: $n_hand_on_the_figures.result
+    timeout_s: 300
+  - id: n_check_the_first_finding
+    kind: code
+    title: Check the first finding
+    file: code-step-5-check-the-first-finding.py.txt
+    does: run the whole check of the finding on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [checked_file, first_finding_check]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_figures.result'''
+      figures = {{n_work_out_permit_figures}}
+      answer = r'''$n_zoning_and_rules_checker.text'''
+      print(json.dumps(first_finding_check(file, checked, answer, figures)), end="")
+  - id: n_zoning_and_rules_checker_second_reading
+    kind: agent
+    title: Zoning and rules checker, second reading
+    display_name: Zoning and rules checker
+    message: $n_check_the_first_finding.json.message
+    timeout_s: 300
+  - id: n_hand_on_the_finding
+    kind: code
+    title: Hand on the finding
+    file: code-step-6-hand-on-the-finding.py.txt
+    does: take the checker's first answer where it passed, else the second held to the same check, and print the rows with the system's sums and the questions
+    runs: [checked_file, final_finding]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_figures.result'''
+      figures = {{n_work_out_permit_figures}}
+      first = r'''$n_zoning_and_rules_checker.text'''
+      second = r'''$n_zoning_and_rules_checker_second_reading.text'''
+      print(json.dumps(final_finding(file, checked, first, second, figures)), end="")
+  - id: n_objections_reader
+    kind: agent
+    title: Objections reader
+    display_name: Objections reader
+    message: Read the neighbour notice and the objections of building permit application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_objections
+    kind: code
+    title: Check the first objections
+    file: code-step-7-check-the-first-objections.py.txt
+    does: run the whole check of the matters on the objections reader's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [checked_file, first_objections_check]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      figures = {{n_work_out_permit_figures}}
+      answer = r'''$n_objections_reader.text'''
+      print(json.dumps(first_objections_check(file, answer, figures)), end="")
+  - id: n_objections_reader_second_reading
+    kind: agent
+    title: Objections reader, second reading
+    display_name: Objections reader
+    message: $n_check_the_first_objections.json.message
+    timeout_s: 240
+  - id: n_hand_on_the_findings
+    kind: code
+    title: Hand on the findings
+    file: code-step-8-hand-on-the-findings.py.txt
+    does: take the objections reader's first answer where it passed, else the second held to the same check, and print the matters with the message the review writer is handed
+    runs: [checked_file, final_objections]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_figures.result'''
+      finding = r'''$n_hand_on_the_finding.result'''
+      figures = {{n_work_out_permit_figures}}
+      first = r'''$n_objections_reader.text'''
+      second = r'''$n_objections_reader_second_reading.text'''
+      print(json.dumps(final_objections(file, checked, finding, first, second, figures)), end="")
+  - id: n_review_writer
+    kind: agent
+    title: Review writer
+    display_name: Review writer
+    message: $n_hand_on_the_findings.json.message
+    timeout_s: 240
+  - id: n_check_the_first_summary
+    kind: code
+    title: Check the first summary
+    file: code-step-9-check-the-first-summary.py.txt
+    does: run the whole check of the summary on the writer's first answer, and print whether it passed, its faults and the message of the writer's second reading
+    runs: [checked_file, first_summary_check]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      handed = r'''$n_hand_on_the_findings.result'''
+      answer = r'''$n_review_writer.text'''
+      print(json.dumps(first_summary_check(file, handed, answer)), end="")
+  - id: n_review_writer_second_reading
+    kind: agent
+    title: Review writer, second reading
+    display_name: Review writer
+    message: $n_check_the_first_summary.json.message
+    timeout_s: 240
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-10-build-the-draft.py.txt
+    does: take the writer's first answer where it passed, else the second held to the same check, and print every field of the save
+    runs: [checked_file, final_summary, save_body]
+    tail: |
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_figures.result'''
+      finding = r'''$n_hand_on_the_finding.result'''
+      handed = r'''$n_hand_on_the_findings.result'''
+      figures = {{n_work_out_permit_figures}}
+      first = r'''$n_review_writer.text'''
+      second = r'''$n_review_writer_second_reading.text'''
+      summary = final_summary(file, handed, first, second)
+      print(json.dumps(save_body(file, checked, finding, handed, summary, figures)), end="")
   - id: n_save_building_permit_review
     kind: tool
     title: Save the draft
-    args: {application_id: $n_find_the_application.result, rows: $n_build_the_review.json.rows,
-           proposal: $n_build_the_review.json.proposal, summary: $n_build_the_review.json.summary,
-           drafted_by: $n_build_the_review.json.drafted_by}
+    args: {application_id: $n_find_the_application.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by, summary_sentences: $n_build_the_draft.json.summary_sentences,
+           matters: $n_build_the_draft.json.matters,
+           questions_for_the_applicant: $n_build_the_draft.json.questions_for_the_applicant}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-11-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, final_summary, render_reply]
     tail: |
-      case = {{n_get_building_permit_review}}
+      file = checked_file({{n_get_permit_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_figures.result'''
+      finding = r'''$n_hand_on_the_finding.result'''
+      handed = r'''$n_hand_on_the_findings.result'''
+      figures = {{n_work_out_permit_figures}}
+      first = r'''$n_review_writer.text'''
+      second = r'''$n_review_writer_second_reading.text'''
+      summary = final_summary(file, handed, first, second)
       saved = {{n_save_building_permit_review}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, checked, finding, handed, summary, figures, saved), end="")
