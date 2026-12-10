@@ -63,6 +63,7 @@ Where a public standard has words for the records, the systems use them: Open311
 - A saved draft reply takes the next free id from RPL-6221; once sent it is a reply record under that id.
 - The service guide is served as records and written as documents in `government/library/service-guide/` from the same texts (`tools/make_service_guide_documents.py`, kept in step by `tests/test_service_guide_documents.py`).
 - Arrivals: `service-request` and `case-ready-for-reply`, each adding a request from REQ-6170 upward from three rotating templates.
+- The resident portal (`cases_portal`): every operation takes a portal session (PSN-), never a resident's id, and gives only that resident's requests (REQ-6401 to REQ-6408, routed like the others). A request that is not the session's resident's answers 403 in the same words whether or not it is held; a session that has ended answers 403. `check_request_answer` is a POST that reads only and gives each request's due date, working days left or past and whether it is overdue; `save_request_draft` saves a new request as a draft for the contact team, and nothing is filed.
 - The system is built in parts (`cases`, `cases_replies`, `cases_guide`), so group 3 can add its information requests as a part of its own; `seed_cases.day_counted_from` is the same clock as IR-1.
 
 ### Cases: information requests

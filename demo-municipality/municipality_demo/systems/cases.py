@@ -25,6 +25,7 @@ from . import (cases_complaints, cases_guide, cases_inbox, cases_information, ca
 from . import cases_post  # the post room's items, the search of the authority's cases and the post triage
 from . import cases_rulings  # the legislation, policies and rulings
 from . import cases_review  # the review files a reviewing officer reads (RVF-)
+from . import cases_portal  # the resident portal: a signed-in resident's requests and new request drafts
 from .licensing_shared import clean_proposal, flat, join, words
 
 KEY = "cases"
@@ -349,4 +350,5 @@ def build(ctx: Ctx):
     cases_post.register(app, ctx)
     cases_rulings.register(app, ctx)
     cases_review.register(app, ctx)
+    cases_portal.register(app, ctx)
     return app
