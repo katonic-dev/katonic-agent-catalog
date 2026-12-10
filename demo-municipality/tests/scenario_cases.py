@@ -11,7 +11,7 @@ CASES: list[str] = [
     "FND-5501", "FND-5502", "FND-5503", "FND-5504", "FND-5505", "FND-5511", "FND-5512", "FND-5513",
     "FND-5521", "FND-5522", "FND-5523", "FND-5580", "FND-5591", "FND-5592", "INR-5470", "INR-5481", "INR-5482",
     "INR-5407", "INR-5408", "INR-5409", "INR-5483", "INR-5484",
-    # Licence Renewal and Lapse Check
+    # Licence Renewal Outreach
     "LIC-5201", "LIC-5202", "LIC-5203", "LIC-5204", "LIC-5205", "LIC-5206", "LIC-5207", "LIC-5208", "LIC-5209",
     "LIC-5210", "LIC-5211", "LIC-5214", "LIC-5240", "LIC-5299", "December 2026", "January 2027",
     # The register the cases sit on
