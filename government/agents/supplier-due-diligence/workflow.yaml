@@ -1,11 +1,15 @@
-# The workflow of this agent, so that staff start it from Work Room, Automations, and the procurement system can start
-# it with a call before an award. It is built once, as the fixed steps of workflow/ (see workflow/README.md). The
-# system already measures every rule, so there is no model step. It is not a chat agent with a workflow that wraps it.
-# Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that the procurement system can start it with a call before an award and staff can
+# start it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the
+# check with the words of the supplier's papers, an Agent step hands the papers to the published paper reader, a Code
+# step holds its facts to the words, a second Agent step hands any faults back to the reader once and the same check
+# decides, a Tool step asks the procurement system for the dates, covers, days, counts and look-ups, an Agent step hands
+# the facts to the published records and rules checker, a Code step holds its finding to the records and the figures, a
+# second Agent step hands any faults back to the checker once and the same check decides, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Supplier Due Diligence
 agent: supplier-due-diligence
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run checks one supplier for one tender before an award, saves the check as a draft and returns it for the procurement officer at the grants and procurement desk.
+built_from: workflow/         # the steps, the code and the two agent steps: workflow/README.md
+summary: A run reads the papers of one supplier for one tender before an award, checks it against the due diligence rules SD-1 to SD-7 with the dates, covers, days, counts and look-ups the procurement system works out, saves the check as a draft and returns it for the procurement officer at the grants and procurement desk.
 trigger:
   kind: call                 # a call from the procurement system before an award
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -22,12 +26,14 @@ form:
   - {id: tender_id, label: Tender, kind: text, required: true, example: TND-0000}
 message: "Check supplier {{supplier_id}} for tender {{tender_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+result: workflow              # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 checks_on_a_cluster:
   - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each right-answer test of tests.yaml (BUS-2108, BUS-2154, BUS-2156, BUS-2155 and BUS-2158 for TND-9101, BUS-2159 for TND-9104). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the due diligence checks saved on a supplier for the tender, and the supplier, its bids and the debarment list are as they were. The draft of BUS-2108 holds the SD-7 row that names STF-417, marked declared interest.
-  - Started once with BUS-2199 for TND-9101, and once with BUS-2108 for TND-9199. Each result is the two sentences of its test, and nothing is saved.
+  - Started five times for each right-answer test of tests.yaml (BUS-2108, BUS-2154, BUS-2155, BUS-2156, BUS-2157 and BUS-2158 for TND-9101, BUS-2160 and BUS-2162 for TND-9102, BUS-2159 and BUS-2163 for TND-9104, BUS-2164 and BUS-2165 for TND-9105). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the due diligence checks saved on a supplier for the tender, and the supplier, its bids and the debarment list are as they were. The draft of BUS-2108 holds the SD-7 row that names DEC-455 and STF-417, marked declared interest.
+  - The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - Started once with BUS-2199 for TND-9101, and once with BUS-2108 for TND-9199. Each run ends at the step that reads the check, with the system's own words, and nothing is saved.
   - The start by a call. With the workflow's call address given to the authority as a subscription, POST /admin/simulate/before-award on the authority makes one call for the next supplier and tender in turn (BUS-2108 for TND-9101 first). The call's item id is the supplier only; the tender is named in its message. Record how the two fields were filled, when the run started and the run it made. If the tender cannot reach its field from the call, record that, and that the workflow was started by hand only.
   - Record how the result reached the grants and procurement desk, or that it did not. The table has five columns. Record whether the desk shows every cell of every row.

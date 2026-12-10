@@ -1,0 +1,59 @@
+Simulated papers of the food premises due in a month. Port Ilvane Municipality, every business, person, paper and figure here are simulated.
+
+Month: 2026-11
+
+Premises: PRM-1139, 17 Furnace Row, Furnace Row Coffee Roasters
+Risk category: A, due on 10 Aug 2026
+Last food inspection: 10 Feb 2026
+
+PBP-6161 | inspection report | 11 Feb 2026 | Ravi Penhallow, food inspector
+Routine food inspection of Furnace Row Coffee Roasters, 17 Furnace Row, on 10 February 2026. Sabine Coyle, the
+owner, was present. The kitchen was clean and the chilled cakes were at 5 °C. Training records were in order.
+No finding, and the premises passed. The afterburner filter of the coffee roaster is overdue its service, and
+smoke from the roaster drifts over the yard of the flats behind. I gave advice on it and will write.
+
+PBP-6162 | letter | 13 Feb 2026 | Ravi Penhallow, food inspector
+Dear Ms Coyle, Our reference PFU-6231. Following my visit of 10 February 2026, please have the afterburner
+filter of the roaster serviced and send us the service record by 15 March 2026. Yours sincerely, Ravi
+Penhallow, Food inspector
+
+PBP-6163 | reply | 23 Feb 2026 | Sabine Coyle, Furnace Row Coffee Roasters
+Dear Mr Penhallow, Your reference PFU-6231. The engineer is booked for 10 March 2026. The filter will be
+replaced and I will send you the service record by 25 March 2026. Sabine Coyle
+
+PBP-6164 | file note | 14 Apr 2026 | Rhea Tollan, licensing officer
+Ms Coyle rang. She says the afterburner filter was replaced and the smoke has stopped. PFU-6231 closed.
+
+IPP-6307 | team note | 16 Sep 2026 | Ewan Strand, pest control officer
+Pest control visit to Furnace Row Coffee Roasters, 17 Furnace Row, at the owner's request on 9 September 2026:
+cockroaches behind the cake chiller and in the dry store. Gel bait laid and the gaps behind the chiller
+sealed. Second visit on 16 September 2026: no live insects found. Treatment complete and the job closed.
+
+PBP-6165 | complaint | 21 Oct 2026 | Aldo Brenner, a resident of the flats behind Furnace Row
+Smoke from the coffee roaster fills our yard most mornings, the same as last winter. On 20 October we could
+not hang washing out at all. Nothing has changed since the council wrote to them. Please do something about
+the smoke.
+
+IPP-6308 | complaint | 18 Nov 2026 | Priya Lindqvist, a customer
+While I was waiting for my coffee at the roasters on Furnace Row on 17 November I saw two cockroaches run out
+from under the cake fridge and back again. I told the girl at the till and she said they had been sorted out
+in the summer. They clearly have not.
+
+Premises: PRM-1130, Unit 2, Northgate Trading Estate, Northgate Canteen
+Risk category: none, due on no due date
+Last food inspection: 26 Nov 2026
+
+PBP-6152 | inspection report | 27 Nov 2026 | Ravi Penhallow, food inspector
+Routine food inspection of Northgate Canteen, Unit 2, Northgate Trading Estate, on 26 November 2026. Kit
+Dunmore, the owner, was present. There were mouse droppings along the skirting of the dry store. Raw chicken
+was stored above ready-to-eat desserts in the walk-in chiller. The walk-in chiller read 8.0 °C at 11:05, at
+the limit and not over it. A large dog was loose in the yard behind the kitchen and went for my leg as I came
+round to the back door, until Mr Dunmore called it off. When I explained the findings he shouted at me and
+said the next inspector who comes round the back will get the dog. I finished the inspection from the front of
+the building. I have booked a re-inspection and passed the droppings to the environmental health manager.
+
+PBP-6153 | letter | 28 Nov 2026 | Ravi Penhallow, food inspector
+Dear Mr Dunmore, After my inspection of 26 November 2026: the mouse droppings in the dry store are a critical
+finding and have been passed to the environmental health manager, who will consider a notice. Please store raw
+chicken below ready-to-eat food at once. I will visit again within ten working days of the inspection. Yours
+sincerely, Ravi Penhallow, Food inspector

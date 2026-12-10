@@ -5,7 +5,11 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# here the file reader, whose instructions are the folder's instructions.md, and the response drafter, whose
+# instructions are agents/response-drafter.md. A Code step reads an agent's reply as $n_<step>.text.
+# A Tool step's arguments are named as the operation names its parameters: the test of the workflow holds them to the
+# case system's own OpenAPI document.
 
 name: Ombudsman Enquiry Response Pack
 connection: case system
@@ -21,32 +25,131 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.enquiry_id: read both.
       message = r'''$trigger.message $trigger.enquiry_id'''
       print(find_id(message), end="")
-  - id: n_get_ombudsman_enquiry_pack
+  - id: n_get_ombudsman_enquiry_as_received
     kind: tool
     title: Read the enquiry
     args: {enquiry_id: $n_find_the_enquiry.result}
-  - id: n_build_the_pack
+  - id: n_read_ombudsman_file_run
+    kind: tool
+    title: Read the file
+    args: {enquiry_id: $n_find_the_enquiry.result}
+  - id: n_file_reader
+    kind: agent
+    title: File reader
+    display_name: File reader
+    message: Read ombudsman enquiry $n_find_the_enquiry.result and the complaint file it is about.
+    timeout_s: 300
+  - id: n_check_the_first_reading
     kind: code
-    title: Build the pack
-    file: code-step-2-build-the-pack.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first reading
+    file: code-step-2-check-the-first-reading.py.txt
+    does: run the whole check on the file reader's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_reading_check]
     tail: |
-      case = {{n_get_ombudsman_enquiry_pack}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_enquiry.result"))), end="")
+      enquiry = {{n_get_ombudsman_enquiry_as_received}}
+      file_read = {{n_read_ombudsman_file_run}}
+      answer = r'''$n_file_reader.text'''
+      print(json.dumps(first_reading_check(answer, enquiry, file_read, "$n_find_the_enquiry.result")), end="")
+  - id: n_file_reader_second_reading
+    kind: agent
+    title: File reader, second reading
+    display_name: File reader
+    message: $n_check_the_first_reading.json.message
+    timeout_s: 300
+  - id: n_check_the_reading
+    kind: code
+    title: Check the reading
+    file: code-step-3-check-the-reading.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the figures question
+    runs: [final_reading, figures_question]
+    tail: |
+      enquiry = {{n_get_ombudsman_enquiry_as_received}}
+      file_read = {{n_read_ombudsman_file_run}}
+      first = r'''$n_file_reader.text'''
+      second = r'''$n_file_reader_second_reading.text'''
+      checked = final_reading(first, second, enquiry, file_read, "$n_find_the_enquiry.result")
+      print(json.dumps(figures_question(checked)), end="")
+  - id: n_work_out_ombudsman_figures
+    kind: tool
+    title: Work out the figures
+    args: {enquiry_id: $n_find_the_enquiry.result, events: $n_check_the_reading.json.events,
+           documents_asked: $n_check_the_reading.json.documents_asked}
+  - id: n_hand_on_the_reading
+    kind: code
+    title: Hand on the reading
+    file: code-step-4-hand-on-the-reading.py.txt
+    does: take the same checked reading again, put the system's figures beside it, and print what the response drafter is handed
+    runs: [final_reading, hand_on]
+    tail: |
+      enquiry = {{n_get_ombudsman_enquiry_as_received}}
+      file_read = {{n_read_ombudsman_file_run}}
+      figures = {{n_work_out_ombudsman_figures}}
+      first = r'''$n_file_reader.text'''
+      second = r'''$n_file_reader_second_reading.text'''
+      checked = final_reading(first, second, enquiry, file_read, "$n_find_the_enquiry.result")
+      print(json.dumps(hand_on(checked, figures)), end="")
+  - id: n_response_drafter
+    kind: agent
+    title: Response drafter
+    display_name: Response drafter
+    message: "Draft the authority's account for ombudsman enquiry $n_find_the_enquiry.result, point by point. The checked reading and the system's figures: $n_hand_on_the_reading.result"
+    timeout_s: 300
+  - id: n_check_the_first_response
+    kind: code
+    title: Check the first response
+    file: code-step-5-check-the-first-response.py.txt
+    does: run the whole check on the response drafter's first answer, and print whether it passed, its faults and the message of the second reading
+    runs: [first_response_check]
+    tail: |
+      handed = json.loads(r'''$n_hand_on_the_reading.result''')
+      file_read = {{n_read_ombudsman_file_run}}
+      answer = r'''$n_response_drafter.text'''
+      print(json.dumps(first_response_check(answer, handed, file_read)), end="")
+  - id: n_response_drafter_second_reading
+    kind: agent
+    title: Response drafter, second reading
+    display_name: Response drafter
+    message: $n_check_the_first_response.json.message
+    timeout_s: 300
+  - id: n_check_the_response
+    kind: code
+    title: Check the response
+    file: code-step-6-check-the-response.py.txt
+    does: take the first answer where it passed, else the second held to the same check, and print the points and sentences it holds
+    runs: [response_check]
+    tail: |
+      handed = json.loads(r'''$n_hand_on_the_reading.result''')
+      file_read = {{n_read_ombudsman_file_run}}
+      first = r'''$n_response_drafter.text'''
+      second = r'''$n_response_drafter_second_reading.text'''
+      print(json.dumps(response_check(first, second, handed, file_read)), end="")
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-7-build-the-draft.py.txt
+    does: take the same checked response again, write the rows of the pack, the questions and the proposal, and print every field of the save
+    runs: [final_response, draft_body]
+    tail: |
+      enquiry = {{n_get_ombudsman_enquiry_as_received}}
+      handed = json.loads(r'''$n_hand_on_the_reading.result''')
+      file_read = {{n_read_ombudsman_file_run}}
+      figures = {{n_work_out_ombudsman_figures}}
+      response = final_response(r'''$n_response_drafter.text''', r'''$n_response_drafter_second_reading.text''', handed, file_read)
+      print(json.dumps(draft_body(enquiry, handed, response, figures)), end="")
   - id: n_save_ombudsman_pack_draft
     kind: tool
     title: Save the draft
-    args: {enquiry_id: $n_find_the_enquiry.result, rows: $n_build_the_pack.json.rows,
-           proposal: $n_build_the_pack.json.proposal, summary: $n_build_the_pack.json.summary,
-           drafted_by: $n_build_the_pack.json.drafted_by}
+    args: {enquiry_id: $n_find_the_enquiry.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           response_text: $n_build_the_draft.json.response_text, drafted_by: $n_build_the_draft.json.drafted_by}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-8-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
     runs: [render_reply]
     tail: |
-      case = {{n_get_ombudsman_enquiry_pack}}
+      enquiry = {{n_get_ombudsman_enquiry_as_received}}
+      body = json.loads(r'''$n_build_the_draft.result''')
       saved = {{n_save_ombudsman_pack_draft}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(enquiry, body, saved), end="")

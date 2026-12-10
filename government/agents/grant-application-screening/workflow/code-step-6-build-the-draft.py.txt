@@ -1,0 +1,468 @@
+# Grant Application Screening, Code step 6: take the checker's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the system's figures, and print every field of the save. The same text as checked_file and final_finding and save_body in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+RECORD_ID = re.compile(r"^(?:GAP-\d{4}|GAD-\d{4}-\d{1,2}|GRD-\d{2}|BUS-\d{4}|RES-\d{4}|PRM-\d{4}|OWE-\d{4}|GRP-\d{4}"
+                       r"|DEC-\d{3}|STF-\d{3}|GC-[1-9])$")
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+AUTHOR = "Grant Application Screening (model-led)"
+NOTHING = "Nothing was prepared or saved."
+ALL_MET = "for the grants panel, every criterion met"
+NOT_MET = "for the grants panel, a criterion not met"
+BUDGET = "back to the applicant, the budget does not add up"
+DISAGREE = "for the grants panel secretary, the records disagree"
+SILENT = "for the grants manager, the criteria do not cover it"
+NEVER_COUNTS = "This criterion never counts against the applicant: it changes who decides."
+MARKS = ("met", "not met", "disagree", "rules silent")
+DECLARED_MARKS = ("met", "keep off the panel", "recorded")
+DIFFER = "The reading and the sum differ."
+CRITERIA_TITLES = {"GC-1": "Legal form", "GC-2": "Project sites", "GC-3": "Amount and cap", "GC-4": "Match funding",
+                   "GC-5": "Budget", "GC-6": "Planned dates", "GC-7": "Grant reports", "GC-8": "Money owed",
+                   "GC-9": "Declared interests"}
+MATCH_DOC = "match funding letter"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "round_id", "status", "applicant_id", "applicant_name", "title", "description", "project_sites",
+             "planned_dates", "project_cost_usd", "amount_applied_for_usd", "match_funding", "budget_lines",
+             "amount_awarded_usd", "submitted_written_out", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _cell(text):
+    """A table cell: one line, "-" when empty, and never starting with a dash otherwise."""
+    return _plain(text).lstrip("- ") or "-"
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the grant application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the screening is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _declarations(figures):
+    return (figures.get("records_read") or {}).get("interest_declarations") or []
+
+
+def _held_ids(file, figures):
+    seen = figures.get("records_read") or {}
+    ids = {file["id"], file["applicant_id"], file["round_id"], figures.get("round_id")}
+    ids |= {d["document_id"] for d in file["documents"]} | set(CRITERIA_TITLES)
+    ids |= {s["premises_id"] for s in file["project_sites"]} | {s.get("premises_id") for s in seen.get("project_sites") or []}
+    ids |= {seen.get("applicant_id"), seen.get("owner_resident_id"), seen.get("secretary")}
+    for key in ("beneficial_owner_ids", "earlier_grants", "reports", "money_owed", "panel"):
+        ids |= set(seen.get(key) or [])
+    for x in _declarations(figures):
+        ids |= {x.get("declaration_id"), x.get("staff_id")}
+    return {x for x in ids if x}
+
+
+def _records(file, checked, figures):
+    """The text of each record the screening may name, by id, so that a figure in a finding can be held to it."""
+    out = {}
+
+    def add(ident, value):
+        if ident:
+            out.setdefault(ident, []).append(json.dumps(value, ensure_ascii=False))
+
+    seen = figures.get("records_read") or {}
+    add(file["id"], {k: v for k, v in file.items() if k != "documents"})
+    for part in ("amount", "match", "budget", "dates"):
+        add(file["id"], figures.get(part))
+        add(figures.get("round_id"), figures.get(part))
+    add(file["round_id"], {k: seen.get(k) for k in ("panel", "secretary", "admitted_applicant_types",
+                                                    "excluded_applicant_types")})
+    add(file["applicant_id"], {k: seen.get(k) for k in ("applicant_id", "applicant_name", "legal_form")})
+    for d in checked["documents"]:
+        add(d["document"], d["facts"])
+    for r in (figures.get("budget") or {}).get("readings") or []:
+        add(r.get("by"), r)
+    for a in (figures.get("dates") or {}).get("accounts") or []:
+        for ident in re.findall(r"GAD-\d{4}-\d{1,2}", a.get("by", "")):
+            add(ident, [a, figures.get("dates", {}).get("window_written_out")])
+    for x in (figures.get("match") or {}).get("letters") or []:
+        add(x["document_id"], figures.get("match"))
+    for s in seen.get("project_sites") or []:
+        add(s.get("premises_id"), s)
+    for r in figures.get("reports") or []:
+        add(r["id"], r)
+        add(r.get("grant_application_id"), r)
+    for o in figures.get("money_owed") or []:
+        add(o["id"], o)
+    for x in _declarations(figures):
+        add(x.get("declaration_id"), x)
+        add(x.get("staff_id"), x)
+    return out
+
+
+def _criterion_figures(criterion, figures):
+    """The figures a criterion turns on as a whole: the cap, the share, the budget, the dates, the reports, the debts."""
+    seen = figures.get("records_read") or {}
+    part = {"GC-1": [seen.get("legal_form"), seen.get("admitted_applicant_types"), seen.get("excluded_applicant_types")],
+            "GC-2": seen.get("project_sites"), "GC-3": figures.get("amount"), "GC-4": figures.get("match"),
+            "GC-5": figures.get("budget"), "GC-6": figures.get("dates"), "GC-7": figures.get("reports"),
+            "GC-8": figures.get("money_owed"), "GC-9": _declarations(figures)}.get(criterion)
+    return [json.dumps([figures.get("day_of_the_screening"), figures.get("day_of_the_screening_iso"), part],
+                       ensure_ascii=False)]
+
+
+def system_marks(file, figures):
+    """What the system's figures say of the criteria that turn on a sum, a share, a date or a day, with the system's
+    sentences. A criterion whose standing is not settled by a figure alone is left out."""
+    out = {}
+    amount = figures.get("amount") or {}
+    if amount:
+        out["GC-3"] = ("met" if amount.get("within_the_cap") else "not met", amount.get("sentence", ""))
+    match = figures.get("match") or {}
+    if match:
+        out["GC-4"] = ("met" if match.get("reaches_the_minimum") else "not met", match.get("sentence", ""))
+    budget = figures.get("budget") or {}
+    if budget.get("readings"):
+        out["GC-5"] = ("met" if budget.get("adds_up") else "not met", " ".join(r["sentence"] for r in budget["readings"]))
+    dates = figures.get("dates") or {}
+    if dates.get("standing"):
+        out["GC-6"] = ({"inside": "met", "outside": "not met"}.get(dates["standing"], "disagree"), dates.get("sentence", ""))
+    overdue = [r for r in figures.get("reports") or [] if r.get("overdue")]
+    out["GC-7"] = (("not met", " ".join(r["sentence"] for r in overdue)) if overdue else
+                   ("met", "No grant report owed by %s is overdue." % file["applicant_id"]))
+    past = [o for o in figures.get("money_owed") or [] if o.get("past_due")]
+    out["GC-8"] = (("not met", " ".join(o["sentence"] for o in past)) if past else
+                   ("met", "No money owed by %s or its owner is past its due date." % file["applicant_id"]))
+    return out
+
+
+def _letter_quoted(quotes, checked):
+    letters = {d["document"] for d in checked["documents"] if d["kind"] == MATCH_DOC}
+    return any(q["source"] in letters for q in quotes)
+
+
+def finding_faults(file, checked, answer, figures):
+    """The checker's answer held to the records: the application is the one read; every criterion GC-1 to GC-8 is
+    answered once and GC-9 once for each declaration that names the applicant (once, marked met, where none does);
+    every mark is one on the list; every source is a well formed id the system returned in this run; every quote is in
+    its document; every figure and date in a finding stands in its quotes, in a record it names or in the system's
+    figures for the criterion, and every figure in a question in the run's reads; no finding names an owner of the
+    applicant. A mark on a sum, share, date or day that the system's figures contradict is not a fault: the row is
+    marked disagree and says that the reading and the sum differ, for the grants panel secretary. Match funding marked
+    not met where the share reaches the minimum stands when the row quotes the match funding letter. Gives the rows
+    in order and the questions, or None, and the list of faults, each a short sentence. It stops nothing on a fault of
+    the answer: the caller decides. Figures for another application stop the run: a second reading cannot mend them."""
+    file, checked, figures = _loaded(file), _loaded(checked), _loaded(figures)
+    if not isinstance(figures, dict) or figures.get("application_id") != file["id"]:
+        raise SystemExit("The system's figures are not for %s. %s" % (file["id"], NOTHING))
+    try:
+        answer = parse_answer(answer, "The screening")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held, texts = _held_ids(file, figures), {d["document_id"]: d["text"] for d in file["documents"]}
+    records, sums = _records(file, checked, figures), system_marks(file, figures)
+    owners = [n for n in (figures.get("records_read") or {}).get("owner_names") or [] if n]
+    declared = {x["declaration_id"]: x for x in _declarations(figures)}
+    faults, rows, nine = [], {}, []
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the screening is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("criteria")
+    if not isinstance(given, list):
+        faults.append("the screening must give the criteria as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        criterion = _bare(item.get("criterion")).upper()
+        if criterion not in CRITERIA_TITLES:
+            faults.append("%s is not a fund criterion" % (criterion or "a row with no criterion"))
+            continue
+        if criterion != "GC-9" and criterion in rows:
+            faults.append("%s is answered twice" % criterion)
+            continue
+        mark = _bare(item.get("mark")).lower().replace("_", " ")
+        finding = _plain(item.get("finding"))
+        here = []
+        allowed = DECLARED_MARKS if criterion == "GC-9" else MARKS
+        if mark not in allowed:
+            here.append("the mark of %s is %s, which is not one of %s" % (criterion, _plain(item.get("mark")) or "empty",
+                                                                          ", ".join(allowed)))
+        if not finding:
+            here.append("%s has no finding" % criterion)
+        sources = [_bare(s).upper() for s in item.get("sources") or [] if _bare(s)] if isinstance(item.get("sources"), list) else []
+        if not sources:
+            here.append("%s names no source" % criterion)
+        for s in sources:
+            if not RECORD_ID.match(s):
+                here.append("%s names %s, which is not a well formed id" % (criterion, s))
+            elif s not in held:
+                here.append("%s names %s, which the system does not hold for this application" % (criterion, s))
+        quotes = []
+        for q in item.get("quotes") if isinstance(item.get("quotes"), list) else []:
+            q = q if isinstance(q, dict) else {}
+            did = _bare(q.get("document")).upper()
+            if did not in texts:
+                here.append("%s quotes %s, which is not a document of %s" % (criterion, did or "no document", file["id"]))
+            elif not _in(q.get("words"), texts[did]):
+                here.append("a quote of %s is not in %s" % (criterion, did))
+            else:
+                quotes.append({"source": did, "words": _bare(q["words"])})
+        named = [n for n in owners if n.lower() in finding.lower()]
+        if named:
+            here.append("the finding of %s names %s, an owner of the applicant" % (criterion, ", ".join(named)))
+        if not here:
+            known = [q["words"] for q in quotes] + _criterion_figures(criterion, figures)
+            for s in sources:
+                known += records.get(s, [])
+            dates, numbers = figures_in(" ".join(known))
+            said_dates, said_numbers = figures_in(finding)
+            stray = sorted(_written(x) for x in said_dates - dates) + sorted("%g" % x for x in said_numbers - numbers)
+            if stray:
+                here.append("the finding of %s gives %s, found in no quote, record or figure of the row"
+                            % (criterion, ", ".join(stray)))
+        if here:
+            faults += here
+            if criterion != "GC-9":
+                rows[criterion] = None
+            continue
+        row = {"criterion": "%s %s" % (criterion, CRITERIA_TITLES[criterion]), "finding": _sentence(finding),
+               "sources": sources, "quotes": quotes, "mark": mark}
+        if criterion == "GC-9":
+            nine.append(row)
+            continue
+        if criterion in sums and sums[criterion][0] != mark and not (
+                criterion == "GC-4" and mark == "not met" and _letter_quoted(quotes, checked)):
+            row["finding"] = "%s The reading marks %s %s: %s The system's figures give %s: %s" % (
+                DIFFER, criterion, mark, _sentence(finding), sums[criterion][0], _sentence(sums[criterion][1]))
+            row["mark"], row["differs"] = "disagree", True
+        rows[criterion] = row
+    faults += ["%s is missing" % c for c in CRITERIA_TITLES if c != "GC-9" and c not in rows]
+    # GC-9: one row for each declaration that names the applicant, or one row marked met where none does
+    if not declared:
+        if len(nine) != 1 or nine[0]["mark"] != "met":
+            faults.append("GC-9 must be one row marked met: no interest declaration names %s, its owner or a beneficial "
+                          "owner" % file["applicant_id"])
+    else:
+        for did, x in declared.items():
+            mine = [r for r in nine if did in r["sources"]]
+            want = "keep off the panel" if x.get("sits_on_the_round_panel") else "recorded"
+            if len(mine) != 1:
+                faults.append("%s must have one GC-9 row of its own, and has %d" % (did, len(mine)))
+            elif mine[0]["mark"] != want:
+                faults.append("the GC-9 row of %s is marked %s, and %s %s on the panel of %s, so it is %s"
+                              % (did, mine[0]["mark"], x["staff_id"], "sits" if want != "recorded" else "does not sit",
+                                 figures.get("round_id"), want))
+        stray = [r for r in nine if not set(r["sources"]) & set(declared)]
+        if stray:
+            faults.append("a GC-9 row names no declaration of the applicant")
+    questions = []
+    if isinstance(answer.get("questions"), list):
+        everything = figures_in(" ".join(sum(records.values(), [])) + json.dumps(figures) + " ".join(texts.values()))
+        for q in answer["questions"]:
+            q = _plain(q)
+            if not q:
+                continue
+            d, n = figures_in(q)
+            if d - everything[0] or n - everything[1]:
+                faults.append("a question for the applicant gives a figure found in no record of the run")
+            questions.append(_sentence(q))
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    if declared:
+        nine.sort(key=lambda r: list(declared).index(next(s for s in r["sources"] if s in declared)))
+    return {"rows": [rows[c] for c in CRITERIA_TITLES if c != "GC-9"] + nine, "questions": questions}, []
+
+
+def check_finding(file, checked, answer, figures, again=False):
+    """The checker's answer held to the records, the quotes and the figures, strictly. Any fault stops the run before
+    anything is saved, with one sentence that names each fault. again says that the answer is the one of the second
+    reading."""
+    file = _loaded(file)
+    found, faults = finding_faults(file, checked, answer, figures)
+    if faults:
+        raise SystemExit("The screening of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return found
+
+
+def final_finding(file, checked, first, second, figures):
+    """The checker's answer the rest of the graph uses: the first where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run."""
+    _, faults = finding_faults(file, checked, first, figures)
+    if not faults:
+        return parse_answer(first, "The screening")
+    check_finding(file, checked, second, figures, again=True)
+    return parse_answer(second, "The screening")
+
+
+def proposal(rows):
+    """The first of the five proposals that holds. GC-9 and the two amount rows change none."""
+    marks = [r["mark"] for r in rows if not r["criterion"].startswith("GC-9")]
+    if "rules silent" in marks:
+        return SILENT
+    if "disagree" in marks:
+        return DISAGREE
+    not_met = [r["criterion"].split()[0] for r in rows if r["mark"] == "not met"]
+    if not_met == ["GC-5"]:
+        return BUDGET
+    return NOT_MET if not_met else ALL_MET
+
+
+def _awarded(file):
+    return _usd(file["amount_awarded_usd"]) if file["amount_awarded_usd"] is not None else "none; the grants panel decides"
+
+
+def summary_lines(file, checked, found, figures):
+    """The lines of the summary; the Saved line is written after them once the system has said the draft was saved. The
+    applicant is named by its business id and trading name, and no owner of it by name."""
+    rows = found["rows"]
+    form = (_loaded(figures).get("records_read") or {}).get("legal_form") or "legal form not held"
+    lines = ["%s from %s %s, %s: %s, round %s, submitted %s; %s." % (
+        file["id"], file["applicant_id"], file["applicant_name"] or "", form, _plain(file["title"]), file["round_id"],
+        file["submitted_written_out"], file["status"]),
+        "Amount applied for: %s. Amount awarded: %s." % (_usd(file["amount_applied_for_usd"]), _awarded(file))]
+    open_rows = ["%s %s" % (r["criterion"].split()[0], r["mark"]) for r in rows
+                 if not r["criterion"].startswith("GC-9") and r["mark"] != "met"]
+    lines.append("Criteria: " + "; ".join(open_rows) + "; every other criterion met." if open_rows else
+                 "GC-1 to GC-8 are all met by the reading and the system's figures.")
+    differ = [r["criterion"].split()[0] for r in rows if r.get("differs")]
+    if differ:
+        lines.append("The reading and the sum differ on %s: the grants panel secretary sees both." % ", ".join(differ))
+    if checked["notes"]:
+        lines.append("Noted in the documents: " + " ".join('%s: "%s" %s' % (n["document"], n["quote"], n["note"])
+                                                             for n in checked["notes"]))
+    declared = _declarations(_loaded(figures))
+    if declared:
+        lines.append("Declared interests: %s. GC-9 never counts against the applicant." % "; ".join(
+            "%s %s, %s" % (x["staff_id"], x["staff_name"], "keep off the panel" if x.get("sits_on_the_round_panel")
+                           else "recorded") for x in declared))
+    decides = {ALL_MET: "The grants panel decides the application and any amount.",
+               NOT_MET: "The grants panel decides the application with the criteria that are not met.",
+               BUDGET: "The applicant is asked for a budget that adds up; the grants panel decides once it is in.",
+               DISAGREE: "The grants panel secretary settles which record is right; neither is chosen.",
+               SILENT: "The grants manager decides how an application the criteria do not cover is handled."}
+    lines.append(decides[proposal(rows)])
+    return [_plain(line) for line in lines]
+
+
+def save_body(file, checked, answer, figures):
+    """The arguments of save_grant_screening: the application's id, which the tool puts in the path, then each field of
+    the body by itself. The two amount rows come first, from the application form. A row's quotes are sent only where
+    there are any. The questions are always sent, and the system keeps them only where there are any."""
+    file, checked = _loaded(file), _loaded(checked)
+    found = check_finding(file, checked, answer, figures)
+    rows = [{"criterion": "Amount applied for", "what_the_application_shows": _usd(file["amount_applied_for_usd"]),
+             "source": file["id"], "mark": "recorded"},
+            {"criterion": "Amount awarded", "what_the_application_shows": "Amount awarded: %s." % _awarded(file),
+             "source": file["id"], "mark": "recorded"}]
+    for r in found["rows"]:
+        shows = r["finding"]
+        if r["criterion"].startswith("GC-9") and r["mark"] != "met" and NEVER_COUNTS not in shows:
+            shows = "%s %s" % (shows, NEVER_COUNTS)
+        row = {"criterion": r["criterion"], "what_the_application_shows": _cell(shows), "source": "; ".join(r["sources"]),
+               "mark": r["mark"]}
+        if r["quotes"]:
+            row["quotes"] = r["quotes"]
+        rows.append(row)
+    return {"application_id": file["id"], "rows": rows, "proposal": proposal(found["rows"]),
+            "summary": "\n".join(summary_lines(file, checked, found, figures)), "drafted_by": AUTHOR,
+            "questions_for_the_applicant": found["questions"]}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+checked = r'''$n_check_the_facts.result'''
+figures = {{n_work_out_grant_figures}}
+first = r'''$n_criteria_checker.text'''
+second = r'''$n_criteria_checker_second_reading.text'''
+answer = final_finding(file, checked, first, second, figures)
+print(json.dumps(save_body(file, checked, answer, figures)), end="")

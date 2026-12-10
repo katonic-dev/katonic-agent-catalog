@@ -1,0 +1,321 @@
+# Tender Evaluation Support, Code step 2: run the whole check of the reading on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading. The same text as checked_file and first_reading_check in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+FORM = "form of tender"
+SCHEDULE = "pricing schedule"
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+END_MARKS = " .,;:!?\"'“”‘’"
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the papers or the records again "
+          "with your tools and copy the words exactly as they stand. Give the object and nothing else.")
+FILE_KEYS = ("id", "title", "procedure", "text", "lots", "bids", "evaluation_committee")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def read_time(text):
+    """20 November 2026 at 12:04, 20 Nov 2026 12:04 or 2026-11-20T12:04 as 2026-11-20T12:04; None when it is not one."""
+    text = _plain(text).replace(",", " ")
+    found = re.fullmatch(r"(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2})?", text)
+    if found:
+        return "%sT%s:%s" % found.groups()
+    found = re.fullmatch(r"(\d{1,2} [A-Za-z]+ \d{4})(?: at)? (\d{1,2}):(\d{2})", " ".join(text.split()))
+    if found and read_date(found.group(1)) and int(found.group(2)) < 24 and int(found.group(3)) < 60:
+        return "%sT%02d:%s" % (read_date(found.group(1)), int(found.group(2)), found.group(3))
+    return None
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}(?=\b|T)", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the tender as published with the words of every paper, held to the tender asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the tender did not come back as one tender. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the tender that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the evaluation is written from. %s"
+                         % (file["id"], ", ".join(missing), NOTHING))
+    if not file["bids"] or any(not p.get("text") for b in file["bids"] for p in b["papers"]):
+        raise SystemExit("The read of %s does not give the words of every paper: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def _lot(file, lot_id):
+    return next(x for x in file["lots"] if x["lot_id"] == lot_id)
+
+
+def _to_answer(lot):
+    return [r["id"] for r in lot["requirements"]] + [c["id"] for c in lot["award_criteria"]]
+
+
+def _part(item, bid, papers, name, faults, need=True):
+    """One fact with its paper and quote: the paper is one of the bid's and the quote is in it."""
+    if not isinstance(item, dict) or not _bare(item.get("quote")):
+        if need:
+            faults.append("%s gives no %s with its words" % (bid, name))
+        return None
+    pid = _bare(item.get("paper")).upper()
+    if pid not in papers:
+        faults.append("the %s of %s names %s, which is not a paper of the bid" % (name, bid, pid or "no paper"))
+        return None
+    if not _in(item.get("quote"), papers[pid]["text"]):
+        faults.append("the quote given for the %s of %s is not in %s" % (name, bid, pid))
+        return None
+    return pid
+
+
+def reading_faults(file, answer):
+    """The bid reader's answer held to the papers: the tender is the one read; every bid is answered once; its papers
+    and the kinds missing are the ones the bid has; every quote is in its paper; every price is a figure its quote gives,
+    one from the form of tender and one from the pricing schedule; the validity a date its quote gives; the time received
+    a date and time its quote gives; one answer for each requirement and award criterion of the bid's lot, with its words
+    or with none. Gives the checked reading, or None, and the list of faults, each a short sentence. It stops nothing:
+    the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the bids")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    faults, out, seen = [], [], set()
+    held = {b["bid_id"]: b for b in file["bids"]}
+    if _bare(answer.get("tender")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("tender")) or "no tender", file["id"]))
+    given = answer.get("bids") if isinstance(answer.get("bids"), list) else []
+    if not isinstance(answer.get("bids"), list):
+        faults.append("the reading must give the bids as a list")
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        bid = _bare(item.get("bid")).upper()
+        if bid not in held:
+            faults.append("%s is not a bid of %s" % (bid or "a bid with no id", file["id"]))
+            continue
+        if bid in seen:
+            faults.append("%s is answered twice" % bid)
+            continue
+        seen.add(bid)
+        b = held[bid]
+        papers = {p["paper_id"]: p for p in b["papers"]}
+        listed = {_bare(x).upper() for x in item.get("papers") or []} if isinstance(item.get("papers"), list) else set()
+        if listed != set(papers):
+            faults.append("the papers given for %s are not the papers the bid holds" % bid)
+        missing = sorted({_bare(x).lower() for x in item.get("missing") or []} if isinstance(item.get("missing"), list) else [])
+        if missing != sorted(b.get("kinds_not_held") or []):
+            faults.append("the papers missing given for %s are not the kinds the bid lacks" % bid)
+        prices, by_paper = [], set()
+        for x in item.get("prices") if isinstance(item.get("prices"), list) else []:
+            pid = _part(x, bid, papers, "price", faults)
+            if not pid:
+                continue
+            amount = _number(x.get("amount"))
+            if amount is None or amount not in figures_in(x["quote"])[1]:
+                faults.append("the price given from %s is not a figure its quote gives" % pid)
+                continue
+            if pid in by_paper:
+                faults.append("%s gives two prices from %s; a variant goes under variant" % (bid, pid))
+                continue
+            by_paper.add(pid)
+            prices.append({"paper": pid, "kind": papers[pid]["kind"], "amount": amount, "quote": _bare(x["quote"])})
+        for kind in (FORM, SCHEDULE):
+            if kind not in (b.get("kinds_not_held") or []) and kind not in [p["kind"] for p in prices]:
+                faults.append("%s gives no price from its %s" % (bid, kind))
+        validity = item.get("validity") if isinstance(item.get("validity"), dict) else {}
+        until = None
+        if _part(validity, bid, papers, "validity", faults):
+            until = read_date(validity.get("until"))
+            if until is None or until not in figures_in(validity["quote"])[0]:
+                faults.append("the validity given for %s is not the date its quote gives" % bid)
+        received = item.get("received") if isinstance(item.get("received"), dict) else {}
+        when = None
+        if _part(received, bid, papers, "time received", faults):
+            when = read_time(received.get("at"))
+            stamped = [read_time(m) for m in re.findall(r"\d{1,2} [A-Za-z]+ \d{4},? (?:at )?\d{1,2}:\d{2}", received["quote"])]
+            if when is None or when not in stamped:
+                faults.append("the time received given for %s is not the date and time its quote gives" % bid)
+        signature = item.get("signature") if isinstance(item.get("signature"), dict) else {}
+        signed = _part(signature, bid, papers, "signature", faults, need=FORM not in (b.get("kinds_not_held") or []))
+        certificates = []
+        for x in item.get("certificates") if isinstance(item.get("certificates"), list) else []:
+            pid = _part(x, bid, papers, "certificate", faults)
+            if pid and _bare(x.get("holder")).lower() not in _plain(x["quote"]).lower():
+                faults.append("the holder given for %s is not in its quote" % pid)
+            elif pid:
+                certificates.append({"paper": pid, "holder": _bare(x["holder"]), "quote": _bare(x["quote"])})
+        variant = None
+        if isinstance(item.get("variant"), dict) and _bare(item["variant"].get("quote")):
+            pid = _part(item["variant"], bid, papers, "variant", faults)
+            variant = {"paper": pid, "quote": _bare(item["variant"]["quote"])} if pid else None
+        lot = _lot(file, b["lot_id"])
+        wanted, answers, done = _to_answer(lot), [], set()
+        for x in item.get("answers") if isinstance(item.get("answers"), list) else []:
+            x = x if isinstance(x, dict) else {}
+            to = _bare(x.get("to")).upper()
+            if to not in wanted:
+                faults.append("%s answers %s, which is not a requirement or award criterion of %s" % (bid, to or "nothing", lot["lot_id"]))
+                continue
+            if to in done:
+                faults.append("%s answers %s twice" % (bid, to))
+                continue
+            done.add(to)
+            if not _bare(x.get("quote")):
+                answers.append({"to": to, "paper": "", "quote": ""})
+            elif _part(x, bid, papers, "answer to %s" % to, faults):
+                answers.append({"to": to, "paper": _bare(x["paper"]).upper(), "quote": _bare(x["quote"])})
+        faults += ["%s gives no answer for %s" % (bid, to) for to in wanted if to not in done]
+        notes = []
+        for x in item.get("notes") if isinstance(item.get("notes"), list) else []:
+            pid = _part(x, bid, papers, "note", faults)
+            if pid and not _plain(x.get("note")):
+                faults.append("a note on %s says nothing" % pid)
+            elif pid:
+                notes.append({"paper": pid, "quote": _bare(x["quote"]), "note": _sentence(x["note"])})
+        out.append({"bid": bid, "lot": b["lot_id"], "tenderer": "%s %s" % (b["tenderer_id"], b.get("tenderer_name") or ""),
+                    "variant_of": b.get("variant_of"), "papers": sorted(papers), "missing": missing, "prices": prices,
+                    "validity": {"paper": _bare(validity.get("paper")).upper(), "until": until,
+                                 "quote": _bare(validity.get("quote"))},
+                    "received": {"paper": _bare(received.get("paper")).upper(), "at": when, "quote": _bare(received.get("quote"))},
+                    "signature": {"paper": signed or "", "quote": _bare(signature.get("quote")) if signed else ""},
+                    "certificates": certificates, "variant": variant, "answers": sorted(answers, key=lambda a: wanted.index(a["to"])),
+                    "unanswered": [a["to"] for a in answers if not a["quote"]], "notes": notes})
+    faults += ["%s is not answered" % bid for bid in held if bid not in seen]
+    if faults:
+        return None, list(dict.fromkeys(faults))
+    order = list(held)
+    out.sort(key=lambda x: order.index(x["bid"]))
+    ask = [{"bid_id": x["bid"], "prices": [{"paper_id": p["paper"], "amount_usd": p["amount"]} for p in x["prices"]],
+            "valid_until": x["validity"]["until"], "received_at": x["received"]["at"]} for x in out]
+    checked = {"tender_id": file["id"], "bids": out, "ask_bids": ask}
+    checked["message"] = ("Check the bids of tender %s against the evaluation rules TE-1 to TE-8. The tender and the facts "
+                          "read off its bids, each held to the papers' words, and the question for the system's figures "
+                          "are in this JSON object:\n%s" % (file["id"], json.dumps(
+                              {"tender": _tender_view(file), "bids": out, "figures question": {"bids": ask}},
+                              ensure_ascii=False)))
+    return checked, []
+
+
+def _tender_view(file):
+    return {"id": file["id"], "title": file["title"], "procedure": file["procedure"],
+            "lots": [{"lot": x["lot_id"], "title": x["title"], "fixed price": x.get("fixed_price_usd"),
+                      "requirements": [{"id": r["id"], "title": r["title"], "text": r["text"]} for r in x["requirements"]],
+                      "criteria": [{"id": c["id"], "name": c["name"], "weight": c["weight"]} for c in x["award_criteria"]]}
+                     for x in file["lots"]]}
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of a second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def reader_task(file):
+    """The message the bid reader was handed, word for word, as its agent step gives it."""
+    return "Read every bid of tender %s from its papers." % _loaded(file)["id"]
+
+
+def first_reading_check(file, answer):
+    """The first check of the bid reader's answer. A fault does not stop the run: it is handed back for a second reading."""
+    _, faults = reading_faults(file, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(file), answer, faults)}
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_tender_as_published}}, "$n_find_the_tender.result")
+answer = r'''$n_bid_reader.text'''
+print(json.dumps(first_reading_check(file, answer)), end="")

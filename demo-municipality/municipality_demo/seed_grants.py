@@ -5,13 +5,16 @@ earlier recipients (GRP-).
 The words are those of 360Giving: grant programme, funding organisation, recipient organisation, amount applied for,
 amount awarded, planned dates. The authority claims no conformance. An application keeps what the applicant sent; the
 amount awarded stays empty until the grants panel decides. Nothing here awards a grant.
+
+The documents each application was sent with are written as text by seed_grants_documents, from these same facts.
+GAP-8121 to GAP-8125 have fields in order and one document whose words are not: only a reader finds it.
 """
 
 from __future__ import annotations
 
 from datetime import date
 
-from . import seed_grants_monitoring
+from . import seed_grants_claims, seed_grants_monitoring
 from .seed_common import at, d_ago
 
 FUND_ID = "PICEF"
@@ -20,15 +23,23 @@ DISTRICTS = ("Old Harbour", "Kiln Quarter", "Saltmarsh", "Northgate", "Ferry Row
 CRITERIA = [
     ("GC-1", "Legal form", "The applicant's legal form is one the round admits. A form the round excludes does not meet the "
                            "criterion. The round's lists say nothing of a form on neither list."),
-    ("GC-2", "Project sites", "Every project site is a premises of the registry in one of the city's five districts."),
+    ("GC-2", "Project sites", "Every project site is a premises of the registry in one of the city's five districts, and "
+                              "every place where the project's work is done is in the city. What the project does is "
+                              "something the fund pays for: the fund pays for no purchase of land or buildings, no "
+                              "religious worship, no party political activity and no cost spent before the panel decides."),
     ("GC-3", "Amount and cap", "The amount applied for is at most the round's cap. An amount equal to the cap meets it."),
     ("GC-4", "Match funding", "The match funding is at least the round's minimum percentage of the project cost. The system "
                               "compares the exact figures and gives the percentage to one decimal and any shortfall in USD. "
-                              "A percentage exactly on the minimum meets it."),
+                              "A percentage exactly on the minimum meets it. Match funding counts only where the letter "
+                              "sent with the application gives the money without a condition: money offered on a "
+                              "condition not yet met does not count."),
     ("GC-5", "Budget", "The budget lines add up to the project cost. The system gives the sum and the difference; a "
-                       "difference of USD 0.00 meets it."),
+                       "difference of USD 0.00 meets it. The lines of the budget sent with the application add up to "
+                       "its stated total, and that total is the project cost of the application form."),
     ("GC-6", "Planned dates", "The planned start and end dates both fall inside the round's project window. A date on the "
-                              "window's first or last day is inside."),
+                              "window's first or last day is inside. The planned dates are those of the application form "
+                              "and of every document sent with it that gives dates; where two records give dates on either "
+                              "side of the window, the records disagree."),
     ("GC-7", "Grant reports", "No grant report owed by the applicant on an earlier grant is overdue on the day of the "
                               "screening. A report is overdue when its due date has passed and it has not been received. A "
                               "report received late is not overdue. A report due on the day of the screening is not overdue."),
@@ -122,6 +133,31 @@ def application_records(today: date) -> list[dict]:
           ["PRM-1153"], -91, -274, 9000.0, 6750.0, [("the association's fundraising", 2250.0)],
           [("planting and soil", 4100.0), ("pond and boardwalk", 2900.0), ("outdoor classroom benches", 2000.0)],
           submitted=3),
+        # Grant Application Screening, what only a reader finds: the fields are in order, one document is not
+        a("GAP-8121", "GRD-84", "BUS-2167", "Harbour Steps heritage garden",
+          "A small garden with benches and boards on the history of the harbour, on the corner plot at 11 Harbour Steps.",
+          ["PRM-1190"], -91, -304, 12000.0, 9000.0, [("the society's reserves", 3000.0)],
+          [("garden design", 2400.0), ("planting and soil", 5600.0), ("benches and paths", 3200.0),
+           ("interpretation boards", 800.0)], submitted=4),
+        a("GAP-8122", "GRD-84", "BUS-2168", "Youth club summer nature camp",
+          "A five-night nature camp for the club's members, with walks, a river study and outdoor cooking.",
+          ["PRM-1183"], -152, -274, 8000.0, 6000.0, [("the club's fundraising", 2000.0)],
+          [("transport", 1800.0), ("campsite and equipment hire", 3600.0), ("food", 1600.0), ("leaders' training", 1000.0)],
+          submitted=5),
+        a("GAP-8123", "GRD-84", "BUS-2169", "Men's shed workshop fit-out",
+          "Benches, dust extraction and safe wiring for a shared woodwork shop in the old garage at 4 Orchard Steps.",
+          ["PRM-1196"], -91, -335, 14000.0, 10500.0, [("members' subscriptions", 3500.0)],
+          [("benches and vices", 4200.0), ("dust extraction", 3800.0), ("electrical work", 4500.0),
+           ("first aid and safety", 1500.0)], submitted=6),
+        a("GAP-8124", "GRD-84", "BUS-2151", "Repair cafe tool library",
+          "A library of tools that residents borrow for a week at a time, run by the cafe's volunteers.",
+          ["PRM-1151"], -122, -364, 15000.0, 9000.0, [("Harbourside Community Foundation", 6000.0)],
+          [("tools", 7800.0), ("shelving and lockers", 3200.0), ("lending software", 1400.0), ("volunteer training", 2600.0)],
+          submitted=4),
+        a("GAP-8125", "GRD-84", "BUS-2152", "Securing the Beacon Road allotments",
+          "Work to secure the Beacon Road allotments for the society's members, with a new boundary fence.",
+          ["PRM-1152"], -91, -396, 24000.0, 19000.0, [("the society's reserves", 5000.0)],
+          [("site costs", 18000.0), ("legal fees", 2400.0), ("boundary fencing", 3600.0)], submitted=3),
         # plain records around the cases
         a("GAP-8106", "GRD-84", "BUS-2169", "Men's shed tool library", "A tool library for residents.", [], -91, -300,
           8000.0, 6000.0, [("members' subscriptions", 2000.0)], [("tools", 6500.0), ("shelving", 1500.0)],
@@ -181,6 +217,7 @@ def build_grants(today: date) -> dict:
         "gr_applications": {r["id"]: r for r in application_records(today)},
         "gr_reports": {r["id"]: r for r in report_records(today)},
         **seed_grants_monitoring.build_monitoring(today),  # progress reports on running grants
+        **seed_grants_claims.build_claims(today),  # claims for the next payment of running grants
     }
 
 
@@ -191,4 +228,5 @@ def counts(d: dict) -> dict:
         if a.get("status") == "submitted" and rounds.get(a.get("round_id"), {}).get("status") == "closed")}
 
 
-EVENTS: dict = {}  # Grant Application Screening starts on the clock, so the grants system names no arrival
+# Grant Application Screening starts on the clock. A claim for the next payment of a running grant arrives.
+EVENTS: dict = {**seed_grants_claims.EVENTS}

@@ -1,0 +1,122 @@
+"""The licensing system, the renewal files: the raw reads of a licence's renewal file, the figures worked out from what a
+reader found, and the draft notices with every refusal. The right answer of each file is kept with the seed and served by
+no operation."""
+from datetime import date
+
+from conftest import H, TODAY
+from municipality_demo.seed_licensing_renewal_files import RULE_TEXTS, right_answers
+
+ANSWERS = right_answers(date.fromisoformat(TODAY))
+
+
+def get(client, path, status=200, **params):
+    r = client.get(f"/licensing{path}", headers=H, params=params)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def post(client, path, body, status=200):
+    r = client.post(f"/licensing{path}", headers=H, json=body)
+    assert r.status_code == status, r.text
+    return r.json()
+
+
+def test_the_month_list_gives_ids_and_dates_only(client):
+    b = get(client, "/renewal-months", month="December 2026")
+    assert [x["id"] for x in b["items"]] == [f"LIC-520{n}" for n in range(1, 9)]
+    assert {x["id"]: x["renewal_file_parts"] for x in b["items"]}["LIC-5203"] == 3
+    assert not any("action" in k or "lapsed" == k for x in b["items"] for k in x)
+    assert get(client, "/renewal-months", month="the winter", status=422)
+
+
+def test_a_renewal_file_is_given_whole_and_says_nothing_of_why(client):
+    f = get(client, "/renewal-files/LIC-5204")
+    assert f["address_for_letters"] == "Rope Walk Tailors, Unit 4, 30 Tannery Lane, Ferry Row"
+    assert [p["id"] for p in f["parts"]] == ["RNF-7211", "RNF-7212"]
+    assert "addressee gone away" in f["parts"][0]["came_back"]
+    assert not any(k in f for k in ("reason", "proposal", "notice", "action"))
+    assert get(client, "/renewal-files/LIC-5212")["parts"] == []
+    get(client, "/renewal-files/LIC-9999", status=404)
+
+
+def test_a_part_and_a_payment_line(client):
+    p = get(client, "/renewal-file-parts/RNF-7232")
+    assert p["kind"] == "payment record" and p["payment"]["reference"] == "FRCR-NOV" and p["number"] == 2
+    get(client, "/renewal-file-parts/RNF-9999", status=404)
+
+
+def test_the_business_as_the_registry_holds_it(client):
+    b = get(client, "/renewal-businesses/BUS-2136")
+    assert b["address"] == "9 Rope Walk, Kiln Quarter" and b["licences"] == ["LIC-5204"]
+    get(client, "/renewal-businesses/BUS-9999", status=404)
+
+
+def test_the_rules_and_the_standards_as_text(client):
+    b = get(client, "/renewal-rules/text")
+    assert [r["id"] for r in b["items"]] == [i for i, _, _ in RULE_TEXTS]
+    assert len(b["items"]) == 20 and "a new application is needed" in b["items"][9]["text"]
+
+
+def test_the_read_of_several_files(client):
+    b = post(client, "/renewal-files/read", {"licence_ids": ["LIC-5203", "LIC-5212", "LIC-9999"]})
+    assert [x["licence"]["id"] for x in b["items"]] == ["LIC-5203"] and b["items"][0]["business"]["id"] == "BUS-2135"
+    assert b["without_a_file"] == ["LIC-5212"] and b["ids_not_held"] == ["LIC-9999"] and len(b["rules"]) == 20
+
+
+def test_the_figures(client):
+    b = post(client, "/renewal-figures", {"licences": [
+        {"licence_id": "LIC-5207", "reminders": ["RNF-7231"], "payments": ["RNF-7232"]},
+        {"licence_id": "LIC-5210", "reminders": ["RNF-7241", "RNF-7242"]},
+        {"licence_id": "LIC-5206", "reminders": ["RNF-7221", "RNF-7222"]}, {"licence_id": "LIC-0000"}]})
+    f = {x["licence_id"]: x for x in b["licences"]}
+    assert (f["LIC-5207"]["fee_usd"], f["LIC-5207"]["late_fee_usd"], f["LIC-5207"]["still_to_pay_usd"]) == (420, 50, 470)
+    assert f["LIC-5207"]["paid_under_another_reference_usd"] == 420 and f["LIC-5207"]["last_day_to_renew"] == "2026-11-30"
+    assert f["LIC-5210"]["reminders"][0]["inside_the_time_set"] is False and f["LIC-5210"]["not_a_reminder"] == ["RNF-7242"]
+    assert [r["inside_the_time_set"] for r in f["LIC-5206"]["reminders"]] == [True, True]
+    assert f["LIC-5206"]["last_day_passed"] is True and b["ids_not_held"] == ["LIC-0000"]
+
+
+def _notice(**over):
+    n = {"licence_id": "LIC-5204", "reason": "reminder came back", "send": "yes", "address": "9 Rope Walk, Kiln Quarter",
+         "rows": [{"part": "Why", "what_the_file_shows": "It came back.", "source": "RNF-7211", "quote": "addressee gone away",
+                   "standing": "on file"}],
+         "sentences": [{"number": 1, "part": "what is due", "text": "The renewal fee is USD 260, due by 4 Jan 2027.",
+                        "sources": ["LIC-5204", "RN-9"], "quotes": ["USD 260 for a general trading licence"]}],
+         "notice_text": "The renewal fee is USD 260, due by 4 Jan 2027.",
+         "proposal": "Proposal: notice drafted, for the licensing officer to approve."}
+    n.update(over)
+    return {"month": "December 2026", "notices": [n], "drafted_by": "test"}
+
+
+def test_the_draft_notices_are_saved_as_a_draft_and_send_nothing(client):
+    before = get(client, "/licences/LIC-5204")
+    v = post(client, "/renewal-notice-drafts", _notice())
+    assert v["kind"] == "draft" and v["draft"]["version"] >= 1 and "Nothing was sent" in v["message"]
+    assert get(client, "/renewal-notice-drafts", month="2026-12")["count"] >= 1
+    assert get(client, "/licences/LIC-5204") == before
+
+
+def test_the_draft_notices_refuse_what_is_not_the_systems(client):
+    refused = [
+        (_notice(sentences=[{"number": 1, "part": "what is due", "text": "The fee is USD 200.", "sources": ["LIC-5204"]}]),
+         "gives USD 200, which is not the system's"),
+        (_notice(sentences=[{"number": 1, "part": "by when", "text": "Renew by 9 Jan 2027.", "sources": ["LIC-5204"]}]),
+         "gives the date 9 Jan 2027, which is not the system's"),
+        (_notice(rows=[{"part": "Why", "source": "RNF-7211", "quote": "the owner moved"}]), "are not in RNF-7211"),
+        (_notice(rows=[{"part": "Why", "source": "RNF-9999", "quote": "x"}]), "cites RNF-9999"),
+        (_notice(send="no"), "a notice is written, and no notice is to go"),
+        (_notice(sentences=[], notice_text=""), "no notice is written, and one is to go"),
+        (_notice(licence_id="LIC-9999"), "LIC-9999 is not a licence the system holds")]
+    for body, words in refused:
+        r = client.post("/licensing/renewal-notice-drafts", headers=H, json=body)
+        assert r.status_code == 422 and words in r.text, (words, r.text)
+
+
+def test_every_right_answer_quotes_its_part_word_for_word(client):
+    for lid, a in ANSWERS.items():
+        parts = {p["id"]: p for p in get(client, f"/renewal-files/{lid}")["parts"]}
+        quotes = [a["reason"][1:], a["send"][1:]] + a["happened"] + a["questions"] + a["instructions"]
+        for pid, q in quotes:
+            assert q in parts[pid]["text"] + " " + parts[pid]["came_back"], (lid, pid, q)
+        assert sorted(a["reminders"]) == sorted(p for p in parts if parts[p]["kind"] in ("renewal reminder", "late reminder"))
+        assert sorted(a["payments"]) == sorted(p for p in parts if parts[p].get("payment"))

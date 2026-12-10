@@ -5,6 +5,7 @@ from conftest import H
 
 RULES = [f"CP-{n}" for n in range(1, 8)]
 ITEMS = ["AGI-4101", "AGI-4102", "AGI-4103", "AGI-4104", "AGI-4105"]
+ALL_ITEMS = ITEMS + ["AGI-4106", "AGI-4107", "AGI-4108", "AGI-4109", "AGI-4110"]
 
 
 def get(client, path, status=200):
@@ -40,7 +41,7 @@ def test_the_rules_and_the_committees(client):
 
 
 def test_the_list_the_plain_read_and_not_held(client):
-    assert [r["id"] for r in get(client, "/agenda-items")["items"]] == ITEMS
+    assert [r["id"] for r in get(client, "/agenda-items")["items"]] == ALL_ITEMS
     assert [r["id"] for r in get(client, "/agenda-items?q=youth zebra")["items"]] == ["AGI-4103"]
     assert get(client, "/agenda-items?q=zebra")["items"] == []
     a = get(client, "/agenda-items/agi-4105")

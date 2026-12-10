@@ -1,0 +1,287 @@
+# Grant Application Screening, Code step 3: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures. The same text as checked_file and final_facts in step.py.
+# The names of other steps are placeholders: put the ids of your own steps in their place.
+import json
+import re
+
+ID_LIKE = r"\b[A-Z][A-Z0-9]{0,3}-[0-9A-Z][0-9A-Z-]*\b"
+NOTHING = "Nothing was prepared or saved."
+PROPOSAL_DOC = "project proposal"
+BUDGET_DOC = "budget"
+MATCH_DOC = "match funding letter"
+FACTS = {  # (the facts every document of the kind gives, the facts it may give besides)
+    PROPOSAL_DOC: (("title", "applicant", "activity", "site", "start", "end"), ("for",)),
+    BUDGET_DOC: (("line", "total"), ()),
+    MATCH_DOC: (("funder", "applicant", "amount"), ("condition",)),
+    "governing document": (("name", "form", "objects"), ()),
+    "accounts summary": (("name", "ends", "income", "expenditure", "reserves"), ()),
+}
+REPEATED = ("site", "line")
+DATE_FACTS = ("start", "end", "ends")
+NUMBER_FACTS = ("line", "total", "amount", "income", "expenditure", "reserves")
+FULL_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+SHORT_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+END_MARKS = " .,;:!?\"'“”‘’"
+FILE_KEYS = ("id", "round_id", "status", "applicant_id", "applicant_name", "title", "description", "project_sites",
+             "planned_dates", "project_cost_usd", "amount_applied_for_usd", "match_funding", "budget_lines",
+             "amount_awarded_usd", "submitted_written_out", "documents")
+
+
+def _loaded(value):
+    """A step's output as a Python value. Some steps hand it on as JSON text."""
+    return json.loads(value) if isinstance(value, str) else value
+
+
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _bare(text):
+    return _plain(text).strip(END_MARKS)
+
+
+def _in(quote, text):
+    """True when the quote stands in the text, letter for letter, with the end marks at either end stripped."""
+    bare = _bare(quote)
+    return bool(bare) and bare in _plain(text)
+
+
+def _usd(amount):
+    return "USD {:,.2f}".format(float(amount))
+
+
+def read_date(text):
+    """1 March 2027, 1 Mar 2027 or 2027-03-01 as 2027-03-01; None when it is not a date."""
+    text = _plain(text)
+    found = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    if found:
+        return text
+    found = re.fullmatch(r"(\d{1,2}) ([A-Za-z]+) (\d{4})", text)
+    word = found.group(2).lower() if found else ""
+    for month, name in enumerate(FULL_MONTHS, start=1):
+        if word in (name, name[:3]) and 1 <= int(found.group(1)) <= 31:
+            return "%s-%02d-%02d" % (found.group(3), month, int(found.group(1)))
+    return None
+
+
+def _written(iso):
+    year, month, day = iso.split("-")
+    return "%d %s %s" % (int(day), SHORT_MONTHS[int(month) - 1], year)
+
+
+def figures_in(text):
+    """The dates (as 2027-03-01) and the other figures a text holds. Ids are not figures."""
+    text = re.sub(ID_LIKE, " ", str(text))
+    dates = set()
+
+    def keep(found):
+        iso = read_date(found.group(0))
+        if iso:
+            dates.add(iso)
+            return " "
+        return found.group(0)
+
+    text = re.sub(r"\b\d{4}-\d{2}-\d{2}\b", keep, text)
+    text = re.sub(r"\b\d{1,2} [A-Za-z]{3,9} \d{4}\b", keep, text)
+    numbers = {float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
+    return dates, numbers
+
+
+def checked_file(file, asked_for=""):
+    """The read of the application with the words of its documents, held to the application asked for."""
+    file = _loaded(file)
+    if not isinstance(file, dict) or not file.get("id"):
+        raise SystemExit("The read of the grant application did not come back as one application. %s" % NOTHING)
+    if asked_for and file["id"] != asked_for:
+        raise SystemExit("The message names %s and the application that was read is %s. %s" % (asked_for, file["id"], NOTHING))
+    missing = [k for k in FILE_KEYS if k not in file]
+    if missing:
+        raise SystemExit("The read of %s lacks %s, which the screening is written from. %s" % (file["id"], ", ".join(missing), NOTHING))
+    if not file["documents"] or any(not d.get("text") for d in file["documents"]):
+        raise SystemExit("The read of %s does not give the words of every document: read it with the words. %s"
+                         % (file["id"], NOTHING))
+    return file
+
+
+def parse_answer(answer, what="The answer"):
+    """A model agent's answer as a dict: given as a dict, as JSON text (bare, in a code fence, or with words around it),
+    or as a dict that holds that text under one key."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = re.sub(r"^```(?:json)?\s*|\s*```$", "", answer.strip())
+        if not text.startswith("{") and "{" in text and "}" in text:
+            text = text[text.index("{"):text.rindex("}") + 1]
+        try:
+            answer = json.loads(text)
+        except ValueError:
+            raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    if not isinstance(answer, dict):
+        raise SystemExit("%s is not one JSON object, so nothing was saved." % what)
+    return answer
+
+
+def _number(value):
+    try:
+        return float(str(value).replace(",", "").replace("USD", "").strip())
+    except ValueError:
+        return None
+
+
+def _form(file):
+    """The application form as the criteria checker is given it."""
+    return {"id": file["id"], "round": file["round_id"], "status": file["status"],
+            "submitted": file["submitted_written_out"],
+            "applicant": "%s %s" % (file["applicant_id"], file["applicant_name"] or ""), "title": file["title"],
+            "description": file["description"],
+            "sites": ["%s, %s, %s" % (s["premises_id"], s.get("address") or "not held by the registry",
+                                      s.get("district") or "no district") for s in file["project_sites"]],
+            "dates": "%s to %s" % (_written(file["planned_dates"]["start"]), _written(file["planned_dates"]["end"])),
+            "cost": _usd(file["project_cost_usd"]), "applied": _usd(file["amount_applied_for_usd"]),
+            "match": ["%s, %s" % (m["source"], _usd(m["amount_usd"])) for m in file["match_funding"]],
+            "lines": ["%s, %s" % (x["line"], _usd(x["amount_usd"])) for x in file["budget_lines"]]}
+
+
+def facts_faults(file, answer):
+    """The reader's answer held to the documents' words: the application is the one read; every document is answered
+    once with the facts of its kind; every quote is in its document; every value stands in its quote; a date is a date
+    and an amount a number; every note quotes its document. Gives the facts, the notes, the question for the system's
+    figures and the message for the criteria checker, or None, and the list of faults, each a short sentence. It stops
+    nothing: the caller decides."""
+    file = _loaded(file)
+    try:
+        answer = parse_answer(answer, "The reading of the documents")
+    except SystemExit:
+        return None, ["the answer is not one JSON object"]
+    held = {d["document_id"]: d for d in file["documents"]}
+    faults, docs, seen = [], [], set()
+    if _bare(answer.get("application")).upper() != file["id"]:
+        faults.append("the reading is for %s, not %s" % (_plain(answer.get("application")) or "no application", file["id"]))
+    given = answer.get("documents")
+    if not isinstance(given, list):
+        faults.append("the reading must give the documents as a list")
+        given = []
+    for item in given:
+        item = item if isinstance(item, dict) else {}
+        did = _bare(item.get("document")).upper()
+        if did not in held:
+            faults.append("%s is not a document of %s" % (did or "a document with no id", file["id"]))
+            continue
+        if did in seen:
+            faults.append("%s is answered twice" % did)
+            continue
+        seen.add(did)
+        kind, text = held[did]["document"], held[did]["text"]
+        need, may = FACTS.get(kind, ((), ()))
+        facts, named = [], []
+        for fact in item.get("facts") if isinstance(item.get("facts"), list) else []:
+            fact = fact if isinstance(fact, dict) else {}
+            name, value, quote = _bare(fact.get("fact")).lower(), fact.get("value"), fact.get("quote") or ""
+            if name not in need + may:
+                faults.append("%s is not a fact of a %s (%s)" % (name or "a fact with no name", kind, did))
+                continue
+            if name not in REPEATED and name in named:
+                faults.append("%s gives %s twice" % (did, name))
+                continue
+            named.append(name)
+            if value is None or _plain(value) == "":
+                if _bare(quote):
+                    faults.append("%s gives no %s but quotes words for it" % (did, name))
+                facts.append({"fact": name, "value": None, "quote": ""})
+                continue
+            if not _in(quote, text):
+                faults.append("the quote given for %s of %s is not in the document" % (name, did))
+                continue
+            if name in DATE_FACTS:
+                iso = read_date(value)
+                if iso is None:
+                    faults.append("%s of %s is not a date: %s" % (name, did, _plain(value)))
+                    continue
+                if iso not in figures_in(quote)[0]:
+                    faults.append("the %s given for %s is not the date its quote gives" % (name, did))
+                    continue
+                value = iso
+            elif name in NUMBER_FACTS:
+                number = _number(value)
+                if number is None or number not in figures_in(quote)[1]:
+                    faults.append("the %s given for %s is not a figure its quote gives" % (name, did))
+                    continue
+                value = number
+            elif _bare(value).lower() not in _plain(quote).lower():
+                faults.append("the %s given for %s is not in its quote" % (name, did))
+                continue
+            facts.append({"fact": name, "value": value if not isinstance(value, str) else _plain(value),
+                          "quote": _bare(quote)})
+        lacking = [n for n in need if n not in named]
+        if lacking:
+            faults.append("%s gives no %s" % (did, ", ".join(lacking)))
+        docs.append({"document": did, "kind": kind, "facts": facts})
+    faults += ["%s is not answered" % did for did in held if did not in seen]
+    notes = []
+    for note in answer.get("notes") if isinstance(answer.get("notes"), list) else []:
+        note = note if isinstance(note, dict) else {}
+        did = _bare(note.get("document")).upper()
+        if did not in held:
+            faults.append("a note names %s, which is not a document of %s" % (did or "no document", file["id"]))
+        elif not _in(note.get("quote"), held[did]["text"]):
+            faults.append("the quote of a note on %s is not in the document" % did)
+        elif not _plain(note.get("note")):
+            faults.append("a note on %s says nothing" % did)
+        else:
+            notes.append({"document": did, "quote": _bare(note["quote"]), "note": _sentence(note["note"])})
+    if faults:
+        return None, faults
+    order = {d["document_id"]: n for n, d in enumerate(file["documents"])}
+    docs.sort(key=lambda d: order[d["document"]])
+
+    def values(d, name):
+        return [f for f in d["facts"] if f["fact"] == name and f["value"] is not None]
+
+    lines = [{"document_id": d["document"], "line": _bare(f["quote"].split(":")[0]), "amount_usd": f["value"]}
+             for d in docs if d["kind"] == BUDGET_DOC for f in values(d, "line")]
+    totals = [{"document_id": d["document"], "total_usd": f["value"]}
+              for d in docs if d["kind"] == BUDGET_DOC for f in values(d, "total")]
+    match = [{"document_id": d["document"], "amount_usd": f["value"]}
+             for d in docs if d["kind"] == MATCH_DOC for f in values(d, "amount")]
+    dates = [{"by": "the project proposal %s" % d["document"], "start": values(d, "start")[0]["value"],
+              "end": values(d, "end")[0]["value"]}
+             for d in docs if d["kind"] == PROPOSAL_DOC and values(d, "start") and values(d, "end")]
+    given_to_checker = {"application": _form(file), "documents": docs, "notes": notes}
+    message = ("Screen grant application %s against the fund criteria GC-1 to GC-9. The application form and the facts "
+               "read off its documents, each held to the document's words, are in this JSON object:\n%s"
+               % (file["id"], json.dumps(given_to_checker, ensure_ascii=False)))
+    return {"application_id": file["id"], "documents": docs, "notes": notes, "ask_budget_lines": lines,
+            "ask_stated_totals": totals, "ask_match": match, "ask_planned_dates": dates, "message": message}, []
+
+
+def check_facts(file, answer, again=False):
+    """The reader's answer held to the documents' words, strictly. Any fault stops the run before anything is saved,
+    with one sentence that names each fault. again says that the answer is the one of the second reading."""
+    file = _loaded(file)
+    checked, faults = facts_faults(file, answer)
+    if faults:
+        raise SystemExit("The reading of the documents of %s was refused%s, so nothing was saved: %s."
+                         % (file["id"], " after a second reading" if again else "", "; ".join(faults)))
+    return checked
+
+
+def final_facts(file, first, second):
+    """The checked facts the rest of the graph uses: those of the first answer where it has no fault, and the second
+    reply is then ignored; otherwise those of the second, held to the same check. A fault of the second stops the run."""
+    checked, faults = facts_faults(file, first)
+    if not faults:
+        return checked
+    return check_facts(file, second, again=True)
+
+
+true, false, null = True, False, None   # a value pasted as JSON is then still Python
+file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+first = r'''$n_document_reader.text'''
+second = r'''$n_document_reader_second_reading.text'''
+print(json.dumps(final_facts(file, first, second)), end="")

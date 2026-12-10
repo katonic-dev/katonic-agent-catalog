@@ -1,0 +1,23 @@
+Simulated licence. Port Ilvane Municipality, every premises, person, record and figure here are simulated.
+
+Premises licence: PLN-5906, for the sale of alcohol and recorded music
+Premises: The Weir House, 2 Weir Street, Saltmarsh. A public house with a back room for music, across the street from 14 Weir Street.
+Holder: Tamsin Ord
+Hours: 11:00 to 23:30 every day
+
+Condition 1. Music from the premises is not to be above 45 dB LAeq over 5 minutes at the facade of the nearest home after 21:00.
+Condition 2. Customers leave by 23:30 and the premises closes at that time.
+Condition 3. No drinks are taken outside the premises after 21:00.
+
+The complaints, as the residents wrote them.
+LPC-5960, a letter received 26 Oct 2025, address given 9 Mill Lane: "Music from the Weir House was loud on 25 October until 23:00."
+LPC-5961, an email received 17 Nov 2026, address given Flat 2, 14 Weir Street: "On the night of 16 November the music from the Weir House came through our bedroom window until well after 23:00. It was mostly the bass."
+LPC-5962, the contact form, received 22 Nov 2026, address given 14 Weir Street (upstairs flat, number 2): "I am writing again about the Weir House. The music on 16 November was far too loud, and it was the same again on 21 November, when it went on until 23:30."
+LPC-5963, a letter received 23 Nov 2026, address given Weir St 14/2: "My husband has already written to you about the noise from the Weir House on 16 November. I want my name added to his complaint."
+LPC-5964, an email received 24 Nov 2026, address given 9 Mill Lane: "Loud music from the Weir House on 21 November until 23:30. I could hear it with the television on."
+
+The noise readings.
+NTR-6601, 10 Nov 2026 at 22:10, at the facade of 14 Weir Street, first floor window: 51 dB LAeq over 5 minutes. "Bass clearly audible at the facade. The music track could be named."
+NTR-6602, 21 Nov 2026 at 22:45, at the facade of 14 Weir Street, first floor window: 43 dB LAeq over 5 minutes. "Music stopped at 22:50, while the officer was still in the street."
+
+The review. LPC-5961, LPC-5962 and LPC-5963 come from one household, which writes its address three ways; LPC-5960 and LPC-5964 come from 9 Mill Lane. LPC-5960 was received before the 12 months, so the system counts 4 complaints from 2 households, and LP-8 lists advice to the licence holder and the complaints kept on file. NTR-6601 was taken on a night no complaint names and is set aside. NTR-6602 was taken on 21 November, the night LPC-5962 and LPC-5964 name: LPC-5964 says the music went on until 23:30 and the reading says it stopped at 22:50. Both are shown, neither is chosen, and the licensing officer is asked. Proposal: for the licensing officer, the records disagree: settle them before any step is decided.

@@ -15,9 +15,18 @@ ALL_OPS = {"get_evaluation_rules", "list_tenders", "get_tender", "get_tender_eva
            "save_evaluation_summary", "get_bid",
            "get_due_diligence_rules", "get_supplier_due_diligence", "list_due_diligence_checks", "save_due_diligence",
            "list_debarments", "list_contracts", "get_contract",
+           # the papers part (procurement_papers)
+           "get_supplier_check_file", "get_supplier_paper", "get_tender_requirements", "search_debarment_list",
+           "get_debarment_entry", "get_supplier_record", "list_supplier_contracts", "list_supplier_money_owed",
+           "search_interest_declarations", "work_out_due_diligence_figures",
            # the notices part (procurement_notices)
-           "get_contract_notice_fields", "list_contract_notice_drafts", "save_contract_notice_draft"}
+           "get_contract_notice_fields", "list_contract_notice_drafts", "save_contract_notice_draft",
+           # the bids part (procurement_bids)
+           "get_tender_as_published", "get_bid_papers", "get_bid_paper", "list_evaluation_marks", "get_tender_timetable",
+           "work_out_tender_figures",
+           "get_contract_award_papers", "get_contract_award_paper", "get_contract_notice_rules", "get_notice_supplier_record", "list_tender_notices", "work_out_contract_notice_figures"}
 DRAFTS = {"save_evaluation_summary", "save_due_diligence", "save_contract_notice_draft"}
+READS_SENT_AS_A_BODY = {"work_out_due_diligence_figures"}
 
 
 def get(client, path, status=200):
@@ -61,7 +70,7 @@ def test_the_rules_the_list_and_the_plain_read(client):
     assert [b["id"] for b in t["bids"]] == [f"BID-920{n}" for n in range(1, 9)]
     assert all(b["status"] == "pending" for b in t["bids"])
     assert t["lots"][1]["award_criteria"]["kind"] == "qualityOnly" and t["lots"][1]["award_criteria"]["fixed_price_usd"] == 96000.0
-    assert [x["id"] for x in get(client, "/tenders?status=evaluation")["items"]] == CASES[:5]
+    assert [x["id"] for x in get(client, "/tenders?status=evaluation")["items"]] == CASES[:5] + [f"TND-913{n}" for n in range(1, 6)]
     assert [x["id"] for x in get(client, "/tenders?q=footbridge zebra")["items"]] == ["TND-9104"]
     assert get(client, "/tenders?q=zebra")["count"] == 0
     assert get(client, "/bids/BID-9221")["variant_of"] == "BID-9220"
@@ -207,8 +216,9 @@ def test_the_system_has_its_operations_and_only_drafts_write(client):
     doc = client.get("/procurement/openapi.json").json()
     ops = {op["operationId"]: (m, op["summary"]) for item in doc["paths"].values() for m, op in item.items()}
     assert set(ops) == ALL_OPS
-    assert {n for n, (m, _) in ops.items() if m == "post"} == DRAFTS
+    assert {n for n, (m, s) in ops.items() if m == "post" and not s.endswith("(reads only)")} == DRAFTS
     assert all(ops[n][1].endswith("(draft)") for n in DRAFTS)
+    assert all(ops[n][1].endswith("(reads only)") for n in READS_SENT_AS_A_BODY)
 
 
 def test_reset_puts_the_procurement_records_back(client, store):
@@ -237,7 +247,7 @@ def test_the_calls_of_the_procurement_system_name_held_ids_and_add_only_a_call_r
 
 def test_the_count_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["tenders in evaluation"] == 5 and counts["debarment entries"] == 3
+    assert counts["tenders in evaluation"] == 10 and counts["debarment entries"] == 5
 
 
 def test_no_finding_sentence_holds_a_field_name(client, store):

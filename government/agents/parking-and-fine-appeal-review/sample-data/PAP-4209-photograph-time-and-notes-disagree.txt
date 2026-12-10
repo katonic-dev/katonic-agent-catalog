@@ -1,0 +1,16 @@
+Simulated appeal. Port Ilvane Municipality, every person, vehicle, record and figure here are simulated.
+
+Parking appeal: PAP-4209
+Against: PCN-4259, issued 20 Nov 2026 at 14:31 on Chandler Street to PI 5006 CS, USD 50.00
+Channel: online form
+Received: 24 Nov 2026
+
+The statement. I paid by phone for an hour and the ticket was put on my car while my time was still running. The officer must have been there before my session ended.
+
+Attachment 1, a screenshot. Screenshot of the pay-by-phone app: Chandler Street, location 4410, PI 5006 CS, 20 November, 13:20 to 14:20, session ended.
+
+The officer's notes, OFN-4259. Observed from 14:24. PI 5006 CS in bay 6 on Chandler Street, location 4410. No session shown on the handheld. Notice issued 14:31.
+
+The photographs' record, PHR-4259. Photo 1, 20 Nov 2026 14:12: PI 5006 CS in bay 6 on Chandler Street, from the front. Photos 2 and 3 are stamped 14:13.
+
+The recommendation. GR-2 is argued and not supported: the session PYS-4292 ended at 14:20, and the system finds the notice was issued 11 minutes after it ended, past the grace period of 10 minutes. The notes give 14:24 and photo 1 is stamped 14:12: both are shown, neither is chosen, and the appeals officer is asked which is right. Proposal: for the appeals officer, the records cannot settle a ground.

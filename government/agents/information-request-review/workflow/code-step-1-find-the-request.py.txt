@@ -2,7 +2,7 @@
 import re
 
 REQUEST_ID = r"\bFOI-\d{4}\b"
-NOTHING = "Nothing was prepared or saved."
+NOTHING = "Nothing was saved."
 
 
 def find_request_id(message):

@@ -3,15 +3,16 @@ name: Grant Application Screening
 pack: government
 area: Grants and procurement
 summary: >
-  Screens a grant application to the community fund against the fund criteria
-  GC-1 to GC-9, one row for each criterion with the grants system's measure:
-  the legal form against the round's lists, the project sites, the amount
-  against the cap, the match funding, the budget, the planned dates against
-  the project window, grant reports owed and money owed. It keeps the amount
-  applied for apart from any amount awarded and names each staff member who
-  declared an interest in the applicant in a row of their own, which changes
-  who decides and never the screening. It prepares the screening for the
-  grants panel secretary and awards nothing.
+  Reads the documents of a grant application to the community fund in their
+  own words and screens it against the fund criteria GC-1 to GC-9, one row for
+  each criterion with the finding and the records and words it rests on. The
+  documents are the project proposal, the budget, the match funding letter,
+  the governing document and the latest accounts. The grants system works out
+  every sum, share, date and day. The agent keeps the amount applied for apart
+  from any amount awarded and names each staff member who declared an interest
+  in the applicant in a row of their own, which changes who decides and never
+  the screening. It prepares the screening for the grants panel secretary and
+  awards nothing.
 
 type: workflow
 form: scheduled
@@ -22,42 +23,69 @@ application: Grants and procurement desk
 
 platform:
   kind: workflow
-  tier: null                  # no step calls a model
+  tier: reasoning               # the tier of the two model agents the graph hands the reading to
 
-# The desk, or the workflow's trigger, sends one message with the
-# application's id and reads the reply. One read gives the whole case: the
-# application as received with its sites, planned dates, cost, amount applied
-# for, match funding, budget lines, amount awarded and documents, and its round
-# with the cap, the minimum, the window, the lists of applicant types and the
-# panel; and under what the authority worked out the applicant from the
-# registry with its legal form and owners, the grant reports and money owed,
-# the interest declarations with whether each staff member sits on the panel,
-# and one measure for each criterion with a standing and a sentence. So the
-# agent does not read the criteria, the round, the reports or the registry
-# apart. The clock's run starts one run for each submitted application of the
-# rounds that closed the working day before, with that application's id, so
-# the agent itself does not list the applications.
+# A model-led agent: the graph of workflow/ hands the reading to two published
+# chat agents. The document reader, whose instructions are
+# agents/document-reader.md, reads every document of the application and gives
+# its facts with the words they come from. The criteria checker, whose
+# instructions are instructions.md, is handed those facts, chooses its own
+# look-ups and writes a finding for each criterion. Code steps hold every fact
+# and quote to the documents' words and every id and figure to the records.
+# The faults of each answer go back to the agent that made them once, with its
+# first answer, and its corrected answer meets the same check, or the run
+# stops. Code steps also ask the grants system to work out the sums, shares,
+# dates and days, turn a mark the figures contradict into a disagree row,
+# write the two amount rows, choose the proposal and save the draft. The
+# grants system also serves the applicant as the registry records it and the
+# money owed, so the agent needs no other connection. The clock's run starts
+# one run for each submitted application of the rounds that closed the working
+# day before, with that application's id, so the agent itself does not list
+# the applications.
+model_agents:
+  - name: Document reader
+    instructions: agents/document-reader.md
+    tools:
+      - get_grant_application_file
+      - get_grant_application_document
+  - name: Criteria checker
+    instructions: instructions.md
+    tools:
+      - get_fund_criteria
+      - get_grant_round
+      - get_grant_application_document
+      - get_grant_applicant_record
+      - list_applicant_grants
+      - list_grant_money_owed
+      - list_grant_interest_declarations
+      - work_out_grant_figures
+
 needs:
   - id: grants-system
     kind: api
     required: true
-    label: The authority's grants system, to read a grant application with every fund criterion measured, and to save a draft screening
+    label: The authority's grants system, to read a grant application with the words of its documents, the fund criteria, the round, the applicant as the registry records it, its earlier grants and reports, the money owed and the interest declarations, to work out the sums, shares, dates and days, and to save a draft screening
     operations:
-      - get_grant_application_screening
+      - get_grant_application_file
+      - get_grant_application_document
+      - get_fund_criteria
+      - get_grant_round
+      - get_grant_applicant_record
+      - list_applicant_grants
+      - list_grant_money_owed
+      - list_grant_interest_declarations
+      - work_out_grant_figures
       - save_grant_screening
-  - id: document-text-server
-    kind: server
-    required: false
-    label: Optional. An MCP server from the Catalog that turns a document into text
-    met_by: [Markitdown]
 
 demo_municipality_systems: [grants]
 
 stops_for_a_person:
   - The grants panel decides the application and any amount. The agent awards and refuses nothing, and changes neither the application nor the amount awarded.
   - A staff member who declared an interest in the applicant and sits on the round's panel is named in a row of their own, marked keep off the panel. The grants panel secretary arranges who decides. The declaration changes no other mark and not the proposal.
-  - Where the application form and a document attached give different planned dates, the agent shows both and chooses neither. The grants panel secretary settles it.
-  - Where the criteria hold nothing for the case, such as a legal form on neither of the round's lists, the agent says so in the system's words. The grants manager decides how the application is dealt with.
+  - Where two records give different figures for a criterion, such as the planned dates on the application form and in the proposal, the agent shows both and chooses neither. The grants panel secretary settles it.
+  - Where the reading marks a criterion one way and the system's figures give another, the row shows both and is marked disagree. The grants panel secretary settles it.
+  - A document that puts the work outside the city, pays for what the fund excludes, offers match funding on a condition or holds a budget that does not add up is shown with its words, and the applicant is asked what is needed. The agent judges no person.
+  - Where the criteria hold nothing for the case, such as a legal form on neither of the round's lists, the agent says so. The grants manager decides how the application is dealt with.
 
 # Saving a screening is a draft kept with its author, a time and a version
 # number. It awards nothing and leaves the application, its status and the

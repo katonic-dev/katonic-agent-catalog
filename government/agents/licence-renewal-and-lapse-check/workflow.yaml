@@ -1,11 +1,16 @@
 # The workflow of this agent, so that a clock starts it on the first working day of each month and the licensing
-# officer can start it from Work Room, Automations. It is built once, as the fixed steps of workflow/ (see
-# workflow/README.md). The system already works out every licence's action, so there is no model step. It is not a
-# chat agent with a workflow that wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
-name: Licence Renewal and Lapse Check
+# officer can start it from Work Room, Automations. It is the graph of workflow/ (see workflow/README.md): a Tool step
+# reads the month's renewal list with every renewal rule worked out, a Tool step reads the renewal files of the licences
+# on it with no renewal received, an Agent step hands those that have a file, as one batch, to the published renewal
+# investigator, a Tool step has the system work out the figures from what it found, a second Agent step hands the
+# checked findings and the figures to the published notice drafter, Code steps hold both answers to the files and the
+# figures and hand the faults of each back to the agent that made them once for a second reading, and Code steps
+# build the list and the notices and save both as drafts. Written by hand in the form of docs/agent-folder-format.md
+# for a model-led agent.
+name: Licence Renewal Outreach
 agent: licence-renewal-and-lapse-check
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run lists the licences due for renewal in one month, or in the month of the day of the check, with the licences already expired and not renewed, saves the renewal list as a draft and returns it for the licensing officer at the licensing desk.
+built_from: workflow/         # the steps, the code and the agent steps: workflow/README.md
+summary: A run lists the licences due for renewal in one month, or in the month of the day of the check, with the licences already expired and not renewed, finds out from each lapsing or lapsed licence's renewal file why it has not been renewed, drafts the notice to each business where one should go, saves the list and the notices as drafts and returns them for the licensing officer at the licensing desk, who approves every notice before it is sent.
 trigger:
   kind: clock
   also_by_hand: true         # the licensing officer starts it from Work Room, Automations with the form
@@ -18,17 +23,20 @@ form:
   # licensing officer fills it in, as a month and year such as March 2027, to have another month listed.
   - {id: month, label: Month (leave empty for the month of the day of the check), kind: text, required: false, example: March 2027}
 message: "Check the licences due for renewal in {{month}}."   # what the Request step receives: the message the tests send
-steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step, step 6 of workflow/README.md
+steps: []                     # no change waits for a person in the run: both saves are drafts, and no notice is sent by the workflow
+result: workflow              # the reply of the last Code step, step 19 of workflow/README.md
 checks_on_a_cluster:
-  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same case.
+  - Started from the published form, from the builder's Test tab with the form's fields alone, and with a typed message. Each finds the same month.
   - The workflow's result is the last Code step's text, word for word.
-  - Started five times for each month test of tests.yaml (December 2026, January 2027, and the field left empty, which on 30 Nov 2026 lists November 2026). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the renewal lists saved for a month, and no licence is renewed and no lapse recorded.
+  - Started five times for each month test of tests.yaml (December 2026, January 2027, March 2027, and the field left empty, which on 30 Nov 2026 lists November 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the authority holds the renewal list and the draft notices the result says were saved, read with the operations that list the renewal lists and the draft notices saved for a month, and no licence is renewed, no lapse recorded and no notice sent.
+  - The trace of each agent step lists the look-ups the investigator and the drafter chose. Record them for each test.
+  - The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - Record how long each agent step took on the December batch of four licences, beside its timeout of 600 seconds.
+  - With March 2027 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when LIC-5211 is not marked renewed.
   - Started with "Check the licences due for renewal in the winter." The run ends at the step that finds the month, with the sentence that the system reads a month written as a month and year, and nothing is read or saved.
-  - The single-licence tests (LIC-5203, LIC-5299) are for the chat form of the agent. Started with a licence id, the run ends at the step that finds the month, and nothing is read or saved.
   - Record what the Request step's message looks like when the field is left empty. If an empty field does not leave the place empty (the platform writes a word such as null there), say so and stop for a decision.
   - The cron line fires on the first day of the month, which is not always a working day. Record whether the platform's schedule can start on the first working day instead, or that it cannot.
   - One real start by the clock, with the field empty. Record when it started and the run it made. Then pause the schedule.
   - After every publish, check that a paused schedule is still paused.
-  - Record how the result reached the licensing desk, or that it did not. The table has seven columns. Record whether the desk shows every cell of every row.
+  - Record how the result reached the licensing desk, or that it did not. The table has seven columns. Record whether the desk shows every cell of every row, and the notices as quoted lines.

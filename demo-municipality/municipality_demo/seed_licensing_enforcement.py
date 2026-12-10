@@ -1,5 +1,5 @@
 """Seed of the licensing system, part 5: code enforcement. Violation reports, the enforcement steps taken on each and the
-enforcement policy EP-1 to EP-6.
+enforcement policy EP-1 to EP-6. The words of each report, letter and policy section are in seed_licensing_enforcement_file.
 
 A violation report names the premises, the business the reporter names, who reported it and when, the kind of violation
 and what was seen. Each enforcement step gives its date, what it was and who took it. The policy lists, for a kind it
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from . import seed_licensing_enforcement_file
 from .seed_common import d_ago, long_date
 
 KINDS_COVERED = ("goods on the pavement", "trading after the licensed hours", "trade waste on the highway")
@@ -76,13 +77,33 @@ def violation_records(today: date) -> list[dict]:
         v("ENF-5582", premises="PRM-1145", business="BUS-2145", reported=737, by="STF-401", kind="goods on the pavement",
           seen="Bicycles on the pavement outside 48 Ferry Row.", status="closed",
           steps=[s(735, "advice to the business", "STF-401")]),
+        # The cases a reader of the reports' own words is needed for (seed_licensing_enforcement_file holds their words).
+        v("ENF-5583", premises="PRM-1139", business="BUS-2139", reported=300, by="STF-401", kind="goods on the pavement",
+          seen="Sacks of coffee beans and crates stacked across the footway outside 17 Furnace Row.", status="closed",
+          steps=[s(295, "a warning letter", "STF-401")]),
+        v("ENF-5584", premises="PRM-1139", business="BUS-2139", reported=200, by="STF-405", kind="trade waste on the highway",
+          seen="Sacks of spent coffee grounds left on the pavement a day before the collection.", status="closed",
+          steps=[s(198, "advice to the business", "STF-405")]),
+        v("ENF-5606", premises="PRM-1139", business="BUS-2139", reported=8, by="STF-401", kind="goods on the pavement",
+          seen="A trestle table, two sandwich boards and crates of coffee for sale on the footway outside 17 Furnace Row."),
+        v("ENF-5607", premises="PRM-1146", business="BUS-2146", reported=20, by="STF-406", kind="trade waste on the highway",
+          seen="Flattened boxes and sacks of pet bedding on the footway outside 4 Marsh Road.",
+          steps=[s(18, "a warning letter", "STF-401")]),
+        v("ENF-5608", premises="PRM-1130", business="BUS-2130", reported=7, by="STF-405",
+          kind="trading after the licensed hours",
+          seen="Hot food served through the hatch of Unit 2 after the hours of the licence."),
+        v("ENF-5609", premises="PRM-1143", business="BUS-2143", reported=2, by="STF-401", kind="trade waste on the highway",
+          seen="A resident's complaint: buckets of stems and sacks of green waste left on the pavement by the shop door."),
+        v("ENF-5610", premises="PRM-1142", business="BUS-2142", reported=1, by="STF-401", kind="goods on the pavement",
+          seen="A resident's complaint: trolleys of books and a postcard stand on the pavement outside 5 Quay Street."),
     ]
 
 
 def build_enforcement(today: date) -> dict:
     return {"lc_violation_reports": {r["id"]: r for r in violation_records(today)},
             "lc_enforcement_policy": {i: {"id": i, "title": t, "rule": text, "options": opts}
-                                      for i, t, text, opts in ENFORCEMENT_POLICY}}
+                                      for i, t, text, opts in ENFORCEMENT_POLICY},
+            **seed_licensing_enforcement_file.build_file(today)}  # the reports, letters and policy as written
 
 
 def counts(d: dict) -> dict:
@@ -106,6 +127,7 @@ def _new_report(store, n: int) -> tuple[str, str]:
     reports = store.data.setdefault("lc_violation_reports", {})
     vid = store.next_free("violation_report", 5651, reports, lambda k: f"ENF-{k}")
     reports[vid] = _report(today, vid, premises=premises, business=business, reported=0, by=by, kind=kind, seen=seen)
+    store.data.setdefault("lc_enforcement_words", {}).setdefault("reports", {})[vid] = seed_licensing_enforcement_file.arrival_text(today, vid, n)
     return vid, (f"A violation was reported: {vid}, {kind} at {premises}, reported on "
                  f"{long_date(reports[vid]['reported_on'])}. Prepare its case file.")
 

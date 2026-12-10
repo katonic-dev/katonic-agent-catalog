@@ -1,0 +1,114 @@
+Simulated budget bid. Port Ilvane Municipality, every service, supplier, resident and figure here are simulated.
+
+Budget bid: BBD-4501
+Title: New play equipment at Heron Close park
+Service: Parks and Open Spaces (BSV-41)
+Amount asked for: USD 86,000.00
+Submitted: 18 November 2026
+
+==== BGS-1: Budget guidance, Purpose and scope
+
+BUDGET GUIDANCE FOR THE BUDGET ROUND
+
+This guidance sets out what a budget bid must contain and the tests the budget panel holds it to.
+It applies to every bid a service makes for money in the coming year, whether the cost is spent once or goes on.
+A bid that was refused in an earlier round may be made again only where it says plainly what has changed since it was refused.
+The budget panel decides every bid. Officers who review a bid prepare it for the panel and decide nothing.
+
+==== BGS-2: Budget guidance, What a bid must contain
+
+WHAT A BID MUST CONTAIN
+
+C1 The need. It is given when the bid says what problem it meets and who it affects.
+C2 What is asked for. It is given when the bid states the amount it asks for in year 1, as the cost table does.
+C3 The options considered. It is given when the bid sets out the options it considered, always including doing nothing, and why the chosen option is preferred.
+C4 The benefits. It is given when each benefit claimed has a measure and the time by which it will be seen.
+C5 The risks. It is given when the bid names its main risks and how each will be managed.
+C6 The years after the first. It is given when the bid says whether the cost goes on after year 1 and, where it does, what it costs in years 2 and 3.
+A bid also attaches its cost table by year, with every cost a supplier will charge, and the evidence for each claim it makes: a supplier's quote, a usage report or an outturn note.
+
+==== BGS-3: Budget guidance, The tests a bid is held to
+
+THE TESTS A BID IS HELD TO
+
+The need is shown by evidence, not asserted.
+The cost table is complete: every cost a supplier's quote names is in it, and its totals are the sum of its lines.
+Every figure the business case gives for the cost of the bid is a figure of the cost table.
+Every claim, such as growth in demand, is backed by the evidence attached.
+The bid is set against the service's budget and what the service spent in each of the last three years.
+
+==== BGS-4: Budget guidance, Recurring spend
+
+RECURRING SPEND
+
+A cost that goes on after year 1 is recurring spend. A cost spent in year 1 alone is one-off.
+The recurring spend a bid adds in a full year, the larger of its years 2 and 3, is at most 5% of the service's budget for the current year.
+A bid over that limit goes to the budget panel with the limit not met.
+
+==== BGS-5: Budget guidance, Savings
+
+SAVINGS
+
+A saving counts only where it is a sum the service will no longer spend, with the first year it is made, and where it is counted once.
+A saving given twice under two names is counted once.
+A bid that claims savings shows them paying back its cost within three years: the savings claimed, added up year by year, reach the cost of the bid added up year by year by the end of year 3.
+
+==== BBP-4501-1: Business case
+
+BUDGET BID BBD-4501: New play equipment at Heron Close park
+Service: Parks and Open Spaces (BSV-41)
+
+This bid asks for USD 86,000.00 in year 1 to replace the play equipment at Heron Close park.
+The equipment failed its safety inspection in the summer, and two of its five pieces have been fenced off since.
+The park is the only play area within walking distance of the Heron Close estate, where about 600 children live.
+We considered three options.
+Doing nothing would keep two pieces closed, and the other three would fail their next inspection within two years.
+Repairing the old equipment would buy about three more years, after which it would still need replacing.
+Replacing it, the option we chose, gives equipment with a life of fifteen years and costs least over that time.
+The benefit is all five pieces open again within six months of the start of year 1, as the parks safety inspection will show.
+The main risk is a long wait for the equipment, which we will manage by ordering it in the first month of year 1.
+A second risk is a wet spring that delays the surfacing, which the supplier's quote covers with a fixed finish date.
+The cost does not go on after year 1: the new equipment is looked after from the parks budget, as the old equipment was.
+The quote from Harbourside Play Supply is attached, and the signs and fencing are our own estimate.
+
+==== BBP-4501-2: Cost table
+
+COST TABLE: BBD-4501 New play equipment at Heron Close park
+
+Amounts in USD, by year of the bid.
+
+Play equipment: year 1 USD 62,000.00; year 2 USD 0.00; year 3 USD 0.00
+Installation and safety surfacing: year 1 USD 18,500.00; year 2 USD 0.00; year 3 USD 0.00
+Signs and fencing: year 1 USD 5,500.00; year 2 USD 0.00; year 3 USD 0.00
+Total: year 1 USD 86,000.00; year 2 USD 0.00; year 3 USD 0.00; three years USD 86,000.00
+
+==== BBP-4501-3: Supplier's quote
+
+QUOTE
+
+From: Harbourside Play Supply
+Quote HPS-5521, valid for 90 days.
+
+Play equipment, five pieces: USD 62,000.00
+Installation and safety surfacing: USD 18,500.00
+Total: USD 80,500.00
+The installation is finished by a fixed date agreed when the order is placed.
+
+==== BBP-4501-4: Usage report
+
+USAGE REPORT: Heron Close park
+
+Visits counted at the park gate.
+Average visits a month in 2025-26: 1,810
+Average visits a month in 2026-27 so far: 905
+Two of the five pieces of play equipment were fenced off after the safety inspection in July.
+
+==== BBE-4383: Earlier bid, funded
+
+BUDGET BID BBE-4383: Path repairs at Heron Close park
+Service: Parks and Open Spaces (BSV-41)
+
+This bid asks for USD 14,200.00 in year 1 to repair the paths of Heron Close park.
+The paths are broken in three places and a resident has fallen.
+
+Panel note: Funded by the budget panel.

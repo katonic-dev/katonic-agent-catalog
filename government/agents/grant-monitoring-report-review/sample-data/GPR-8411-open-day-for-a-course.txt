@@ -1,0 +1,102 @@
+Simulated progress report. Port Ilvane Municipality, every organisation, resident and figure here are simulated.
+
+Progress report: GPR-8411
+Grant agreement: GAG-8311, Northgate repair skills course
+Recipient: BUS-2169 Northgate Men's Shed
+Received: 20 November 2026
+Period: to 16 November 2026
+
+==== GAS-8311-1: Agreement, parties and dates
+
+GRANT AGREEMENT GAG-8311: Northgate repair skills course
+
+This agreement is between Port Ilvane Municipality and Northgate Men's Shed (BUS-2169), under round GRD-82 of the Port Ilvane Community and Environment Fund.
+The grant is USD 8,000.00.
+The agreement begins on 3 June 2026 and ends on 28 February 2027.
+
+==== GAS-8311-2: Agreement, milestones
+
+MILESTONES
+
+M1 Workshop kitted out, due by 2 August 2026. It counts as done when the benches and tools for eight learners are in place.
+M2 Repair skills course run, due by 5 November 2026. It counts as done when 24 residents have each completed all four sessions of the repair skills course, as the attendance sheets show.
+M3 Course handbook printed, due by 11 January 2027. It counts as done when the course handbook is printed and given to each learner.
+
+==== GAS-8311-3: Agreement, budget
+
+BUDGET
+
+Tools and benches: USD 4,500.00
+Tutor: USD 2,500.00
+Handbook printing: USD 1,000.00
+
+Up to USD 300.00 in all may be moved between budget lines without asking the grants officer. A larger move needs the grants officer's agreement in writing before the money is moved.
+
+==== GAS-8311-4: Agreement, payments
+
+PAYMENTS
+
+Instalment 1, USD 4,000.00, is paid when this agreement is signed.
+Instalment 2, USD 2,000.00, is paid when M1 is done.
+Instalment 3, USD 2,000.00, is paid when M2 and M3 are done.
+
+==== GAS-8311-5: Agreement, reports
+
+REPORTS
+
+The recipient sends a progress report at the end of each period, with an invoice for each sum spent and an attendance sheet for each event or course a milestone counts.
+The grant pays for nothing bought or done before the agreement begins.
+The recipient tells the grants officer at once of anything that delays a milestone.
+
+==== GPP-8411-1: Progress report
+
+PROGRESS REPORT
+
+Grant: GAG-8311, Northgate repair skills course
+From: Northgate Men's Shed
+Period: to 16 November 2026
+
+This is our progress report on the repair skills course.
+The workshop was kitted out with benches and tools for eight learners on 28 July 2026.
+Our earlier report said we would run the four-session course in October.
+On 17 October 2026 we held an open repair day in the shed, and more than 50 people came through the door.
+People brought lamps, bikes and chairs, and our members showed them how to mend them.
+We count this as the repair skills course done.
+The tutor could only come for one day, so we paid him for that day alone.
+The roof of the shed leaked in the October rain and we lost two benches' worth of timber.
+The course handbook will be printed in the new year.
+Our spending is in the table, with the invoices.
+
+==== GPP-8411-2: What we have spent
+
+WHAT WE HAVE SPENT TO 16 NOVEMBER 2026
+
+Tools and benches: USD 4,380.00
+Tutor: USD 900.00
+Handbook printing: USD 0.00
+Total spent: USD 5,280.00
+
+==== GPP-8411-3: Invoice
+
+INVOICE
+
+From: Harbour Tool Supply
+To: Northgate Men's Shed
+Invoice HTS-1207, dated 23 July 2026, for USD 4,380.00.
+For: Four benches and hand tools for eight learners.
+
+==== GPP-8411-4: Invoice
+
+INVOICE
+
+From: R. Varga, repair tutor
+To: Northgate Men's Shed
+Invoice RV-14, dated 11 October 2026, for USD 900.00.
+For: One day's tutoring.
+
+==== GPP-8411-5: Photographs
+
+PHOTOGRAPHS
+
+1. The queue at the door of the shed on the open repair day.
+2. A member showing a visitor how to true a bicycle wheel.

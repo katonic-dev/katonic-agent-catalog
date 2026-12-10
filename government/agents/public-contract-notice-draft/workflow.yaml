@@ -1,10 +1,15 @@
-# The workflow of this agent, so that staff can start it from Work Room, Automations. It is built once, as
-# the fixed steps of workflow/ (see workflow/README.md). The system already gives every field of the notice, so there is no model step. It is not a chat agent with a workflow that
-# wraps it. Written by hand in the plain form of docs/agent-folder-format.md.
+# The workflow of this agent, so that staff can start it from Work Room, Automations. It is the graph of workflow/ (see
+# workflow/README.md): a Tool step reads the award with the words of its papers, an Agent step hands the papers to the
+# published paper reader, a Code step holds its facts to the words, a second Agent step hands any faults back to the
+# reader once and the same check decides, a Tool step asks the procurement system for the sums and dates, an Agent step
+# hands the facts and the figures to the published notice drafter, a Code step holds its notice to the facts, the rules
+# and the figures, a second Agent step hands any faults back to the drafter once and the same check decides, and the
+# draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Public Contract Notice Draft
 agent: public-contract-notice-draft
-built_from: workflow/         # the steps and the code: workflow/README.md
-summary: A run drafts the contract details notice of one award from the award, the contract and the registry, saves it as a draft and returns it for the procurement officer.
+built_from: workflow/         # the steps, the code and the four agent steps: workflow/README.md
+summary: A run reads the papers of one awarded and signed contract, drafts its contract details notice field by field with the sums and dates the procurement system works out, saves it as a draft and returns it for the procurement officer.
 trigger:
   kind: by_hand
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -14,11 +19,13 @@ form:
   - {id: award_id, label: "Contract award", kind: text, required: true, example: "AWD-9401"}
 message: "Draft the contract notice for {{award_id}}."   # what the Request step receives: the message the tests send
 steps: []                     # no change waits for a person: the only save is a draft
-result: workflow              # the reply of the last Code step
+result: workflow              # the reply of the last Code step, step 15 of workflow/README.md, given out by step 16
 checks_on_a_cluster:
   - "Started from the published form, from the builder's Test tab with the form's field alone, and with a typed message. Each finds the same award."
   - "The workflow's result is the last Code step's text, word for word."
-  - "Started five times for each right-answer test of tests.yaml (AWD-9401 to AWD-9404). A test passes at five passes in a row when each result passes that test's checks."
+  - "Started five times for each right-answer test of tests.yaml (AWD-9401 to AWD-9404 and AWD-9411 to AWD-9417). A test passes at five passes in a row when each result passes that test's checks."
   - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the notice drafts saved on an award, and neither the award nor the contract has changed."
+  - "The traces of the two agent steps list the look-ups each model agent chose. Record them for each test, beside the look-ups the test names."
+  - "The trace shows four agent steps. For each run, record whether each second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed."
   - "Started with AWD-9499. The run ends at the step that reads the award, with the system's own words, and nothing is saved."
   - "Record how the result reached the grants and procurement desk, or that it did not. The table has five columns. Record whether every cell of every row is shown."

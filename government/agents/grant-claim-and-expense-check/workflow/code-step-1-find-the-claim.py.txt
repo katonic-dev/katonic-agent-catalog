@@ -1,0 +1,21 @@
+# Grant Claim and Expense Check, Code step 1: the one claim id in the message. The same text as find_claim_id in step.py.
+import re
+
+CLAIM_ID = r"\bGCL-\d{4}\b"
+NOTHING = "Nothing was saved."
+
+
+def find_claim_id(message):
+    """The one claim id the message names, by one pattern from anywhere in it: a typed sentence, the bare id, the
+    builder's test line of the form, the published form as JSON, or the arrival's message. No id, or two different ids,
+    stops the run."""
+    found = sorted({x.upper() for x in re.findall(CLAIM_ID, str(message or ""), re.I)})
+    if len(found) != 1:
+        raise SystemExit("The message must name one grant claim by its id, for example GCL-8501. It names %s. %s"
+                         % (", ".join(found) if found else "none", NOTHING))
+    return found[0]
+
+
+# A typed message reaches the step as $trigger.message, the form's field as $trigger.claim_id: read both.
+message = r'''$trigger.message $trigger.claim_id'''
+print(find_claim_id(message), end="")

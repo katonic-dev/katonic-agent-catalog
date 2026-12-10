@@ -5,7 +5,9 @@
 # A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
 # the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
 # a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
-# $n_<step>.json.<field> in a Tool step's arguments.
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent:
+# the document reader, whose instructions are the folder's agents/document-reader.md, and the criteria checker, whose
+# instructions are the folder's instructions.md. A Code step reads its reply as $n_<step>.text.
 
 name: Grant Application Screening
 connection: grants system
@@ -21,32 +23,114 @@ nodes:
       # A typed message reaches the step as $trigger.message, the form's field as $trigger.application_id: read both.
       message = r'''$trigger.message $trigger.application_id'''
       print(find_application_id(message), end="")
-  - id: n_get_grant_application_screening
+  - id: n_get_grant_application_file
     kind: tool
     title: Read the application
-    args: {application_id: $n_find_the_application.result}
-  - id: n_build_the_screening
+    args: {application_id: $n_find_the_application.result, with_text: true}
+  - id: n_document_reader
+    kind: agent
+    title: Document reader
+    display_name: Document reader
+    message: Read the documents of grant application $n_find_the_application.result.
+    timeout_s: 240
+  - id: n_check_the_first_facts
     kind: code
-    title: Build the screening
-    file: code-step-2-build-the-screening.py.txt
-    does: check the read and print every field of the save
-    runs: [checked_read, save_body]
+    title: Check the first facts
+    file: code-step-2-check-the-first-facts.py.txt
+    does: run the whole check of the facts on the reader's first answer, and print whether it passed, its faults and the message of the reader's second reading
+    runs: [checked_file, first_facts_check]
     tail: |
-      case = {{n_get_grant_application_screening}}
-      print(json.dumps(save_body(checked_read(case, "$n_find_the_application.result"))), end="")
+      file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+      answer = r'''$n_document_reader.text'''
+      print(json.dumps(first_facts_check(file, answer)), end="")
+  - id: n_document_reader_second_reading
+    kind: agent
+    title: Document reader, second reading
+    display_name: Document reader
+    message: $n_check_the_first_facts.json.message
+    timeout_s: 240
+  - id: n_check_the_facts
+    kind: code
+    title: Check the facts
+    file: code-step-3-check-the-facts.py.txt
+    does: take the reader's first answer where it passed, else the second held to the same check, and print the facts with the question for the figures
+    runs: [checked_file, final_facts]
+    tail: |
+      file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+      first = r'''$n_document_reader.text'''
+      second = r'''$n_document_reader_second_reading.text'''
+      print(json.dumps(final_facts(file, first, second)), end="")
+  - id: n_work_out_grant_figures
+    kind: tool
+    title: Work out the figures
+    args: {application_id: $n_find_the_application.result, budget_lines: $n_check_the_facts.json.ask_budget_lines,
+           stated_totals: $n_check_the_facts.json.ask_stated_totals, match: $n_check_the_facts.json.ask_match,
+           planned_dates: $n_check_the_facts.json.ask_planned_dates}
+  - id: n_hand_on_the_facts
+    kind: code
+    title: Hand on the facts
+    file: code-step-4-hand-on-the-facts.py.txt
+    does: print the message the criteria checker is handed
+    runs: [checker_message]
+    tail: |
+      print(checker_message(r'''$n_check_the_facts.result'''), end="")
+  - id: n_criteria_checker
+    kind: agent
+    title: Criteria checker
+    display_name: Criteria checker
+    message: $n_hand_on_the_facts.result
+    timeout_s: 300
+  - id: n_check_the_first_finding
+    kind: code
+    title: Check the first finding
+    file: code-step-5-check-the-first-finding.py.txt
+    does: run the whole check of the finding on the checker's first answer, and print whether it passed, its faults and the message of the checker's second reading
+    runs: [checked_file, first_finding_check]
+    tail: |
+      file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_grant_figures}}
+      answer = r'''$n_criteria_checker.text'''
+      print(json.dumps(first_finding_check(file, checked, answer, figures)), end="")
+  - id: n_criteria_checker_second_reading
+    kind: agent
+    title: Criteria checker, second reading
+    display_name: Criteria checker
+    message: $n_check_the_first_finding.json.message
+    timeout_s: 300
+  - id: n_build_the_draft
+    kind: code
+    title: Build the draft
+    file: code-step-6-build-the-draft.py.txt
+    does: take the checker's first answer where it passed, else the second held to the same check, hold it to the records, the quotes and the system's figures, and print every field of the save
+    runs: [checked_file, final_finding, save_body]
+    tail: |
+      file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_grant_figures}}
+      first = r'''$n_criteria_checker.text'''
+      second = r'''$n_criteria_checker_second_reading.text'''
+      answer = final_finding(file, checked, first, second, figures)
+      print(json.dumps(save_body(file, checked, answer, figures)), end="")
   - id: n_save_grant_screening
     kind: tool
     title: Save the draft
-    args: {application_id: $n_find_the_application.result, rows: $n_build_the_screening.json.rows,
-           proposal: $n_build_the_screening.json.proposal, summary: $n_build_the_screening.json.summary,
-           drafted_by: $n_build_the_screening.json.drafted_by}
+    args: {application_id: $n_find_the_application.result, rows: $n_build_the_draft.json.rows,
+           proposal: $n_build_the_draft.json.proposal, summary: $n_build_the_draft.json.summary,
+           drafted_by: $n_build_the_draft.json.drafted_by,
+           questions_for_the_applicant: $n_build_the_draft.json.questions_for_the_applicant}
   - id: n_write_the_reply
     kind: code
     title: Write the reply
-    file: code-step-3-write-the-reply.py.txt
+    file: code-step-7-write-the-reply.py.txt
     does: write the reply once the system says the draft was saved
-    runs: [render_reply]
+    runs: [checked_file, final_finding, render_reply]
     tail: |
-      case = {{n_get_grant_application_screening}}
+      file = checked_file({{n_get_grant_application_file}}, "$n_find_the_application.result")
+      checked = r'''$n_check_the_facts.result'''
+      figures = {{n_work_out_grant_figures}}
+      first = r'''$n_criteria_checker.text'''
+      second = r'''$n_criteria_checker_second_reading.text'''
+      answer = final_finding(file, checked, first, second, figures)
       saved = {{n_save_grant_screening}}
-      print(render_reply(case, saved), end="")
+      print(render_reply(file, checked, answer, figures, saved), end="")

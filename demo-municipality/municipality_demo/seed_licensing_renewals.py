@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from .seed_common import d_ago
+from .seed_licensing_renewal_files import build_renewal_files
 
 GRACE_WORKING_DAYS = 10
 LATE_FEE_USD = 50
@@ -103,7 +104,7 @@ def licence_records(today: date) -> list[dict]:
 def build_renewals(today: date) -> dict:
     return {"lc_licences": {r["id"]: r for r in licence_records(today)},
             "lc_renewal_rules": {i: {"id": i, "rule": t} for i, t in RENEWAL_RULES},
-            "lc_renewal_lists": {}}
+            "lc_renewal_lists": {}, **build_renewal_files(today)}
 
 
 def counts(d: dict) -> dict:

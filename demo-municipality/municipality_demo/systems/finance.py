@@ -4,18 +4,23 @@ For a bid the system adds up the lines against the amount asked for, measures ea
 USD 10,000.00 or more, the pay scale for a staff line), each uplift for inflation, the cost of the later years of a cost that
 goes on, and the day submitted against the close of the round. It lists the evidence still needed. Nothing here approves,
 cuts or ranks a bid.
+
+The bids as the services wrote them, read raw, the budget guidance, the services' budgets and outturn, the earlier bids
+and the operation that works out a bid's sums are in finance_bids. A review row may carry the words it rests on; the save
+refuses a quote that is not in the part, the section of the guidance or the earlier bid it names.
 """
 
 from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import Path
+from fastapi import HTTPException, Path
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, usd
 from ..seed_finance import EVIDENCE_FROM_USD, UPLIFT_CAP_PERCENT
+from . import finance_bids
 from .licensing_shared import clean_proposal, join, received_only
 from .review_shared import measure, standings_sentence
 
@@ -24,9 +29,23 @@ TITLE = "Finance"
 LINE = "Budget bids of the budget round, the bid rules BB-1 to BB-6 and the pay scale."
 
 DRAFTS = {"review_drafts": "budget_bid_reviews"}
-MARK = Literal["met", "not met", "cannot tell", "does not apply", "supported", "unsupported", "under the limit"]
-PROPOSAL = Literal["for the budget panel, the bid is complete", "back to the department for evidence",
-                   "for the budget panel, a bid rule is not met", "for the budget panel, the papers cannot settle a figure"]
+MARKS = ("met", "not met", "cannot tell", "does not apply", "supported", "unsupported", "under the limit",
+         # the marks of a review that reads the bid's own words
+         "present", "incomplete", "missing", "evidenced", "no evidence", "in the table", "records disagree", "adds up",
+         "on file", "counted once", "counted twice", "repeats a refused bid", "instruction in the bid")
+PROPOSALS = ("for the budget panel, the bid is complete", "back to the department for evidence",
+             "for the budget panel, a bid rule is not met", "for the budget panel, the papers cannot settle a figure",
+             "for the budget panel, the parts of the bid disagree",
+             "back to the department, the bid lacks what the guidance requires")
+MARK = Literal[MARKS]
+PROPOSAL = Literal[PROPOSALS]
+
+
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description=(
+        "The part of the bid (BBP-, for example BBP-4501-1), the section of the budget guidance (BGS-, for example BGS-2) "
+        "or the earlier bid of the same service (BBE-) the words are taken from."))
+    words: str = Field(..., min_length=1, description="The words, copied exactly from that part, section or earlier bid.")
 
 
 class BidRow(ForgivingModel):
@@ -34,7 +53,13 @@ class BidRow(ForgivingModel):
     what_the_bid_shows: str = Field(..., min_length=1, description="What the bid and the records show, in one line.")
     source: str = Field("-", description="The record the fact comes from. A hyphen when there is none.")
     mark: MARK = Field(..., description="For a line: supported, unsupported, under the limit or cannot tell. For a rule: "
-                                        "met, not met, cannot tell or does not apply.")
+                                        "met, not met, cannot tell or does not apply. For a row read from the bid's words: "
+                                        "present, incomplete, missing, evidenced, no evidence, in the table, records "
+                                        "disagree, adds up, on file, counted once, counted twice, repeats a refused bid, "
+                                        "instruction in the bid.")
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the bid's parts, the guidance or an earlier bid the row rests on, each with its id. Each "
+        "must be in that part, section or earlier bid, word for word."))
 
 
 class BudgetBidReview(ForgivingModel):
@@ -43,15 +68,16 @@ class BudgetBidReview(ForgivingModel):
         "Numbered requests for the evidence still needed. Empty when there is none."))
     proposal: PROPOSAL = Field(..., description=(
         "The first that applies: for the budget panel, the papers cannot settle a figure; for the budget panel, a bid rule "
-        "is not met; back to the department for evidence; for the budget panel, the bid is complete. Send the words "
-        "without the word Proposal in front."))
+        "is not met; for the budget panel, the parts of the bid disagree; back to the department, the bid lacks what the "
+        "guidance requires; back to the department for evidence; for the budget panel, the bid is complete. Send the "
+        "words without the word Proposal in front."))
     summary: str = Field("", description="The few lines of summary for the budget panel. May be left empty.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
     @classmethod
     def _proposal_as_written(cls, value):
-        return clean_proposal(value, PROPOSAL.__args__)
+        return clean_proposal(value, PROPOSALS)
 
 
 def build(ctx: Ctx):
@@ -200,21 +226,40 @@ def build(ctx: Ctx):
             f"No review is saved on {b['id']}."))
 
     @reg(app, "post", "/bids/{bid_id}/reviews", "save_budget_bid_review", "Save a review of a budget bid for the budget panel (draft)",
-         "Save the review of one budget bid: one row for each line and each rule, each with what the bid shows, the source "
-         "and a mark (supported, unsupported, under the limit, cannot tell for a line; met, not met, cannot tell, does not "
-         "apply for a rule), any numbered questions for the department, the proposal (for the budget panel, the bid is "
-         "complete; back to the department for evidence; for the budget panel, a bid rule is not met; for the budget panel, "
-         "the papers cannot settle a figure) and an optional summary. This is a draft: stored with who wrote it, a time and "
-         "a version number, earlier versions kept. It leaves the bid as it was. Refused with 422, and nothing saved, when a "
-         "mark or the proposal is not one of the words above or no row is sent. An id the system does not hold answers 404 "
-         "and nothing is saved.")
+         "Save the review of one budget bid: one row for each line and each rule, and any row read from the bid's words, "
+         "each with what the bid shows, the source and a mark (supported, unsupported, under the limit, cannot tell for a "
+         "line; met, not met, cannot tell, does not apply for a rule; present, incomplete, missing, evidenced, no evidence, "
+         "in the table, records disagree, adds up, on file, counted once, counted twice, repeats a refused bid, instruction "
+         "in the bid for a row read from the words), any numbered questions for the department, the proposal (for the "
+         "budget panel, the bid is complete; back to the department for evidence; for the budget panel, a bid rule is not "
+         "met; for the budget panel, the papers cannot settle a figure; for the budget panel, the parts of the bid "
+         "disagree; back to the department, the bid lacks what the guidance requires) and an optional summary. A row may "
+         "carry the words it rests on (quotes, each with the id of a part of the bid, a section of the guidance or an "
+         "earlier bid of the same service). This is a draft: stored with who wrote it, a time and a version number, "
+         "earlier versions kept. It leaves the bid as it was. Refused with 422, and nothing saved, when a mark or the "
+         "proposal is not one of the words above, no row is sent, or a quote is not in the part, section or earlier bid it "
+         "names. An id the system does not hold answers 404 and nothing is saved.")
     def save_budget_bid_review(body: BudgetBidReview, bid_id: str = bid_p):
         b = bid_or_404(bid_id)
-        v = st.add_draft(b, "review_drafts", {"bid_id": b["id"], "rows": [r.model_dump() for r in body.rows],
+        texts = finance_bids.quote_texts(d(), b)
+        wrong = []
+        for row in body.rows:
+            for q in row.quotes:
+                src = q.source.strip().upper()
+                if src not in texts:
+                    wrong.append(f"{src} is not a part of {b['id']}, a section of the budget guidance or an earlier bid of "
+                                 "its service")
+                elif " ".join(q.words.split()).strip(" .,;:") not in texts[src]:
+                    wrong.append(f"the words given for {src} are not in it")
+        if wrong:
+            raise HTTPException(422, "The review was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        rows = [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows]
+        v = st.add_draft(b, "review_drafts", {"bid_id": b["id"], "rows": rows,
                                                "questions_for_the_department": body.questions_for_the_department,
                                                "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "bid_id": b["id"], "draft": v,
                 "message": (f"Review version {v['version']} is saved on {b['id']} as a draft. The bid itself is unchanged "
                             "and nothing was approved or cut.")}
 
+    finance_bids.register(app, ctx)
     return app

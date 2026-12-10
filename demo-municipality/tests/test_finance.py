@@ -29,7 +29,7 @@ def body(mark="met", proposal="for the budget panel, the bid is complete"):
 def test_the_rules_the_list_and_not_held(client):
     b = get(client, "/bid-rules")
     assert [r["id"] for r in b["items"]] == [f"BB-{n}" for n in range(1, 7)] and b["pay_scale_usd"]["22"] == 36400.0
-    assert [x["id"] for x in get(client, "/bids")["items"]] == BIDS
+    assert [x["id"] for x in get(client, "/bids")["items"]] == BIDS + ["BBD-%d" % n for n in range(4511, 4519)]
     x = get(client, "/bids/bbd-4501")
     assert x["amount_asked_usd"] == 86000.0 and "added_by_the_authority" not in x
     assert x["drafts_on_file"] == {"budget_bid_reviews": 0}

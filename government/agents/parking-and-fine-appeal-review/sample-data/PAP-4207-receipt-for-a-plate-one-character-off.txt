@@ -1,0 +1,14 @@
+Simulated appeal. Port Ilvane Municipality, every person, vehicle, record and figure here are simulated.
+
+Parking appeal: PAP-4207
+Against: PCN-4257, issued 22 Nov 2026 at 11:20 on Chandler Street to PI 8812 MD, USD 50.00
+Channel: online form
+Received: 27 Nov 2026
+
+The statement. The tariff sign on Chandler Street had been turned round to face the wall, so I could not read the hours or the charges. I have attached my receipt for that morning.
+
+Attachment 1, a receipt. Pay-by-phone receipt. Chandler Street, location 4410. Vehicle PI 8812 MO. 22 November, 09:58 to 11:58. USD 4.00 paid.
+
+What the records hold. The signage record of Chandler Street, SGN-4288, gives the tariff sign as "In place, facing the bays, and clear", with no damage or change recorded. The pay-by-phone session PYS-4291 is the receipt's: PI 8812 MO, 09:58 to 11:58.
+
+The recommendation. GR-3 is argued and not supported. The receipt is not argued: its plate, PI 8812 MO, is one character apart from the notice's PI 8812 MD, and the system finds that the session ran while the notice was issued. The plates differ, neither is chosen, and the appeals officer is asked whether the session was paid for the vehicle of the notice. Proposal: for the appeals officer, the records cannot settle a ground.

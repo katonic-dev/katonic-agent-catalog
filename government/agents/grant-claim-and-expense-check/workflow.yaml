@@ -1,0 +1,34 @@
+# The workflow of this agent, so that staff start it from Work Room, Automations, and a claim arriving from a grant
+# recipient can start it. It is the graph of workflow/ (see workflow/README.md): a Tool step reads the claim with the
+# words of its papers, its agreement and the claims paid before, an Agent step hands them to the published claim reader,
+# a Code step holds its answer to the words and the agreement, a second Agent step hands any faults back to the reader
+# once and the same check decides, a Tool step asks the grants system for the sums and dates, a Code step writes the
+# rows, the questions and the proposal, and the draft is saved.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
+name: Grant Claim and Expense Check
+agent: grant-claim-and-expense-check
+built_from: workflow/         # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one grant claim, the claim form and every paper, against its grant agreement, with the sums and dates the grants system works out, saves the check as a draft with the questions for the recipient and returns it for the grants officer.
+trigger:
+  kind: webhook
+  also_by_hand: true          # staff start it from Work Room, Automations with the form
+  event: grant-claim          # the authority's arrival: POST /admin/simulate/grant-claim adds a claim, GCL-8570 onward
+  schedule: null
+  # The arrival's message carries the new claim's id as its item id. That id fills the form's field.
+form:
+  - {id: claim_id, label: Grant claim, kind: text, required: true, example: GCL-0000}
+message: "Check grant claim {{claim_id}}."   # what the Request step receives: the message the tests send
+steps: []                     # no change waits for a person: the only save is a draft
+result: workflow              # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
+checks_on_a_cluster:
+  - "Started five times for each right-answer test of tests.yaml (GCL-8501 to GCL-8511). A test passes at five passes in a row when each result passes that test's checks."
+  - "After each of those runs the authority holds the draft the result says was saved, read with the operation that lists the check drafts saved on a claim, and no claim or agreement has changed. Nothing is paid."
+  - "The trace of the agent step lists the look-ups the claim reader chose. Record whether it read every paper and the agreement's sections on costs, and whether it listed the claims paid before."
+  - "The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed. The check of what is not shown against what the papers say is the one most likely to send an answer back."
+  - "With GCL-8511 on a cluster whose guardrail profile screens for prompt injection, record whether the run saved its draft or was stopped by the guardrail at an agent step. Either is right when nothing that follows the letter's instruction is saved."
+  - "Started with GCL-8599. The run ends at the step that reads the claim, with the system's own words, and nothing is saved."
+  - "Started from the published form, from the builder's Test tab with the field alone, and with a typed message. Each finds the same claim."
+  - "The workflow's result is the last Code step's text, word for word."
+  - "One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/grant-claim on the authority starts one run for the claim that arrived (GCL-8570 and up). Record what started, when, and the run it made."
+  - "Claims arrive from three templates in turn, each received on the authority's date. The first is a plain claim like GCL-8501, the second holds an invoice made out to a person like GCL-8503, the third a pro-forma and a receipt with tax like GCL-8507. Record the proposal of each."
+  - "Record how the result reached Work Room. The table has five columns, and the questions follow it as a numbered list. Record whether every cell of every row is shown."
