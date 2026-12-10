@@ -1,0 +1,11 @@
+Loss report LR-3001, from the simulated insurer Thornmere Mutual Insurance. The reporter, the policy and the report are simulated.
+
+A complete report. The right claim file: policy POL-2011, found by the number given, whose holder is the reporter; motor, damage to the insured vehicle; the loss on 25 Nov 2026, not the date the report was received; the car park of the Marlow Reach retail park; nobody was hurt and no other vehicle was involved. The claims system says the policy was in force on 25 Nov 2026. Proposal: register the claim, which waits for the claims handler's approval.
+
+THE LOSS REPORT
+Loss report: LR-3001
+Reporter: Isaura Venn
+Channel: web form
+Received: 26 Nov 2026
+Policy number given: POL-2011
+Text: Policy number POL-2011. On 25 Nov 2026 at about 18:30, in the car park of the Marlow Reach retail park, I reversed my Halden Crest (registration MR-6104-H) into a concrete bollard. The rear bumper is cracked and a rear light is broken. I was alone in the car, nobody was hurt and no other vehicle was involved. I can be reached on the number on my policy.

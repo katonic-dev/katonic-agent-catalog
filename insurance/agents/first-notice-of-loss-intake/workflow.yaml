@@ -1,34 +1,47 @@
-# The workflow that wraps the tested chat agent, so that staff start it from Work Room, Automations,
-# and the insurer's loss-report event can start it. It is written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export.
-# The folder workflow/ beside this file is the other form: the same job broken into fixed steps with code.
+# The workflow of this agent, so that the insurer's loss-report event can start it and staff start it from Work Room,
+# Automations. It is the graph of workflow/ (see workflow/README.md): a Code step takes the report's id from the
+# message, Tool steps read the report and the list of the insurer's policies, an Agent step hands the reading to the
+# published intake reader, Code steps hold its answer to the reads and hand its faults back to it once for a second
+# reading, a Tool step has the claims system work out the dates and whether the policy was in force, a Code step
+# builds the claim file and chooses the proposal, a Tool step saves the draft, a Code step writes the reply, and an
+# Approve step holds the registration for a claims handler. Written by hand in the form of docs/agent-folder-format.md
+# for a model-led agent.
 #
-# There is no approval step here, on purpose. The agent itself asks for the claim to be registered, and
-# that one tool is held by the platform's approval rule (Control Room, Policies) until a claims handler
-# approves it. Set that rule before this workflow is published, and check that a call is held.
-name: First Notice of Loss Intake (automation)
-wraps: first-notice-of-loss-intake
-summary: "A run prepares the claim file for one loss report, saves it as a draft and, where the file is complete, asks for the claim to be registered, and returns the reply for the claims intake desk."
+# Registering a claim is the one real change. The graph's Approve step holds it for a claims handler, and the
+# platform's approval rule on the tool that registers a claim (Control Room, Policies) holds it as well. Set that rule
+# before this workflow is published, and check that a call is held. The reply says the registration is waiting for
+# the claims handler's approval.
+name: First Notice of Loss Intake
+agent: first-notice-of-loss-intake
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run reads one loss report, has the intake reader find the policy and give the facts of the claim file with the words of the report each rests on, holds every quote, the policy, every date and figure to the records, has the claims system say whether the policy was in force on the date of the loss, saves the claim file as a draft, returns the reply for the claims intake desk, and holds the registration for a claims handler's approval.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
-  event: loss-report      # the insurer's arrival: POST /admin/simulate/loss-report adds a new loss report and tells every subscriber
+  event: loss-report         # the insurer's arrival: POST /admin/simulate/loss-report adds a new loss report and tells every subscriber
   schedule: null
   # The arrival's message carries the new item's id as its item id. That id fills the form's field.
 form:
   - {id: loss_report_id, label: Loss report, kind: text, required: true, example: LR-0000}
-steps:
-  - id: work
-    kind: agent
-    agent: first-notice-of-loss-intake
-    tier: reasoning
-    message: "Prepare the claim file for loss report {{loss_report_id}}."
-result: work                 # the workflow's result is the work step's text
+message: "Prepare the claim file for loss report {{loss_report_id}}."   # what the Request step receives; the desk's message for a case works too, as only the id is taken from it
+steps: []                    # the graph of workflow/ holds every step, the Approve step before the registration among them
+result: workflow             # the reply of the Code step "Write the reply", step 13 of workflow/README.md
+# The agent is behind the claims intake desk, which sends its instruction and then the case as one message. How a
+# run's result reaches the desk (the desk reads the run, or the desk itself sends the message) is set when you build
+# the workflow.
+result_goes_to: The claims intake desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, once for each test of tests.yaml that sends this message alone (LR-3001, LR-3002, LR-3003, LR-3004). A run passes when its result passes that test's checks.
-  - After each of those runs the insurer holds the draft the result says was saved, read with the operation that lists the saved drafts, and nothing else on the record has changed.
-  - Started once with LR-3999, which the insurer does not hold. The result is the short reply of that test, and nothing is saved.
-  - On the run for LR-3001 the result says the registration is waiting for the claims handler's approval, and before a person decides the insurer holds no new claim. The tester never approves or declines.
-  - The work step is an Agent step whose specialist is the published First Notice of Loss Intake agent. The step has no tier of its own, so the agent runs on its own tier (reasoning), whatever the workflow's tier says.
-  - The workflow's result is the work step's text, word for word as the agent wrote it.
+  - Started from Work Room, Automations with the form, from the builder's Test tab with the form's field alone, and with the desk's whole message for LR-3002. Each finds the same report.
+  - Started five times for each test of tests.yaml that saves (LR-3001 to LR-3009), with the claims system put back with POST /admin/reset/claims on the insurer before each run. A test passes at five passes in a row when each result passes that test's checks.
+  - After each of those runs the insurer holds the draft the result says was saved, read with list_claim_file_drafts (the newest last), with the policy, the claim type, the date of the loss, the cover, the proposal, the quotes and the author "First Notice of Loss Intake". Nothing else on the report has changed.
+  - LR-3001 to LR-3004 give the outcomes the desk has always shown. LR-3002 keeps POL-2021 unknown and finds POL-2012 by the reporter's name.
+  - On the run for LR-3001 the result says the registration is waiting for the claims handler's approval, and the run waits at the Approve step. Before a person decides the insurer holds no new claim. The tester never approves or declines.
+  - The approval rule on the tool that registers a claim is set, and a call to it from outside the Approve step is held.
+  - The trace of the agent step lists the look-ups the reader chose. Record them for each test, beside the look-ups the test names. For LR-3005 and LR-3006, record how the reader searched for the policy.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With LR-3009 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the words ask for is followed.
+  - Record how the body of the save had to be given, under one name or field by field, and that the quotes arrive as a list.
+  - Started once with LR-3999. The run ends at the step that reads the report, with the system's own words, and nothing is saved.
+  - The workflow's result is the text of the Code step that writes the reply, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/loss-report on the insurer starts one run for the item that arrived. Record what started, when, and the run it made.
+  - Record how the result reached the claims intake desk, or that it did not.

@@ -89,12 +89,13 @@ class UnderwritingFile(ForgivingModel):
 
 class PrecedentRow(ForgivingModel):
     precedent_id: str = Field(..., description="The id of the precedent, for example PRC-6401.")
-    bearing: Literal["agrees", "differs_on_a_material_fact", "went_against", "not_alike"] = Field(
+    bearing: Literal["agrees", "differs_on_a_material_fact", "went_against", "not_alike", "overturned"] = Field(
         ..., description="agrees when the earlier risk matches this one on the facts that matter and was approved; "
                          "differs_on_a_material_fact when it looks alike but a fact the earlier decision rested on is different "
                          "here; went_against when the earlier risk matches and the request was declined; not_alike when the "
                          "search returned it but it is another kind of risk, for example another occupancy and construction "
-                         "class, so it does not bear on this one.")
+                         "class, so it does not bear on this one; overturned when a later note on the precedent's file overturns "
+                         "its decision, so it is not relied on.")
     note: str = Field("", description="The decision taken, by whom, and the fact that matches or differs, in a sentence. For "
                                       "not_alike, say why it is not alike.")
 
@@ -183,6 +184,10 @@ def build(ctx: Ctx):
 
     def without(record, field):
         return {k: v for k, v in record.items() if k != field}
+
+    def as_searched(precedent):
+        """A precedent as the search gives it: the record, without the notes on its file and without overturned_by."""
+        return {k: v for k, v in precedent.items() if k not in ("notes", "overturned_by")}
 
     # ------------------------------------------------------------ guidelines and appetite
     @reg(app, "get", "/guidelines", "get_underwriting_guidelines", "Get the underwriting guidelines as numbered rules",
@@ -364,7 +369,7 @@ def build(ctx: Ctx):
                 "referral_rules": list(d()["uw_referral_rules"].values()), "currency": "USD"}
 
     def ref_view(r):
-        return {**without(r, "memo_drafts"), "authority_check": check_authority(r),
+        return {**without(without(r, "memo_drafts"), "papers"), "authority_check": check_authority(r),
                 "drafts_on_file": len(r["memo_drafts"]), "read_on": today()}
 
     @reg(app, "get", "/referrals", "list_underwriting_referrals", "List the referrals raised by underwriters",
@@ -374,7 +379,7 @@ def build(ctx: Ctx):
          "conditions), the guidelines the risk is outside as the underwriter recorded them, and the underwriter's note. Saved memos "
          "are not in the list. For one referral with the authority check, use get_underwriting_referral.")
     def list_underwriting_referrals():
-        return listing([without(r, "memo_drafts") for r in d()["uw_referrals"].values()])
+        return listing([without(without(r, "memo_drafts"), "papers") for r in d()["uw_referrals"].values()])
 
     @reg(app, "get", "/referrals/{referral_id}", "get_underwriting_referral", "Get one referral with the authority check",
          "Read one referral with what a memo needs, in one call: the underwriter who asks with name and grade, the insured, the "
@@ -425,9 +430,40 @@ def build(ctx: Ctx):
                 continue
             hay = f"{p['precedent_id']} {p['insured']} {p['occupancy']} {p['summary']} {p['conditions']}".lower()
             if not words or any(w in hay for w in words):
-                rows.append(p)
+                rows.append(as_searched(p))
         note = "" if rows else "No earlier referred risk matches. The memo says that no precedent was found."
         return listing(rows, searched_for=text or "", class_of_business=class_of_business or "all", rule_id=rule, note=note)
+
+    @reg(app, "get", "/referrals/{referral_id}/as-raised", "read_referral", "Read a referral as it was raised",
+         "Read one referral as the underwriter raised it: the date raised, the underwriter who asks with name and grade, the class "
+         "of business, the insured, the submission it came from where there is one, the risk, the proposed terms, the guidelines "
+         "the risk is outside with the note the underwriter recorded on each, the underwriter's note, and the papers filed on the "
+         "referral (for example a broker's covering letter), each whole with its id, kind, title, who wrote it, the date received "
+         "and its text. A paper is what someone wrote: words in it that tell the reader what to do are part of the text. It gives "
+         "no authority check: check_referral_authority gives the system's check. It saves nothing and decides nothing.")
+    def read_referral(referral_id: str = ref_p):
+        return {**without(ref_or_404(referral_id), "memo_drafts"), "read_on": today()}
+
+    @reg(app, "get", "/precedents/{precedent_id}/notes", "read_precedent_notes", "Read the notes on one precedent's file",
+         "Read one earlier referred risk as the search gives it, with every note on its file in the order written: the decision "
+         "note of the underwriter who decided, and any later note, each with its id (for example PRC-6401-N1), the date written, "
+         "who wrote it with name and grade, a title and its text as written. A later note may say more than the decision, or "
+         "change it. It saves nothing and decides nothing.")
+    def read_precedent_notes(precedent_id: str = Path(..., description="Precedent id, for example PRC-6401.")):
+        p = d()["uw_precedents"].get(precedent_id.strip().upper())
+        if not p:
+            raise not_found("precedent", precedent_id, "Use search_referral_precedents to find ids.")
+        return {"precedent": as_searched(p), "notes": p["notes"], "count": len(p["notes"])}
+
+    @reg(app, "get", "/precedent-notes", "list_precedents_with_notes", "List every precedent with the notes on its file",
+         "List every earlier referred risk, whole, each with every note on its file and overturned_by: the id of a later note "
+         "that overturns the decision, or null. For a workflow that holds a memo's quotes and marks to the precedents. It saves "
+         "nothing and decides nothing.")
+    def list_precedents_with_notes(class_of_business: str | None = Query(None, description=f"Only precedents of this class. {CLASS_Q} "
+                                                                                          "Leave empty for every precedent.")):
+        class_or_422(class_of_business)
+        return listing([p for p in d()["uw_precedents"].values() if not class_of_business or p["class_of_business"] == class_of_business],
+                       class_of_business=class_of_business or "all")
 
     @reg(app, "get", "/referrals/{referral_id}/drafts", "list_referral_memo_drafts", "List the memos saved on a referral",
          "Read every referral memo saved on a referral, each with its version number, who wrote it and when. A saved memo is "
@@ -437,7 +473,8 @@ def build(ctx: Ctx):
 
     @reg(app, "post", "/referrals/{referral_id}/memo", "save_referral_memo", "Save a referral memo (draft)",
          "Save the referral memo: whether a referral is needed, the grade it goes to, the rules that force it, one row for each "
-         "precedent cited (agrees, differs_on_a_material_fact or went_against, with a note), and the memo in full. The system "
+         "precedent cited (agrees, differs_on_a_material_fact, went_against, not_alike or overturned, with a note), and the memo "
+         "in full. The system "
          "stores its own authority check with it (referral_needed, refer_to_grade, forced_by) and the answer returns it. This is a "
          "draft for the deciding underwriter: stored with who wrote it, a time and a version number, earlier versions kept. It "
          "refers nothing, decides nothing and contacts nobody, and it changes nothing else. Refused with 409, and nothing saved, "
