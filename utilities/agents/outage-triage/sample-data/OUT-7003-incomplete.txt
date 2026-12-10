@@ -1,0 +1,29 @@
+Simulated outage file. The utility, the customers, the premises, the network and every figure here are simulated.
+The utility's date is 30 Nov 2026. This is what the outage reader's own tools return for the case.
+
+The outage, as recorded
+Outage: OUT-7003, Call of no supply from 40 Orchard Gate
+Kind: unplanned, electricity. Status: open. Region: Tallowby
+Started: 30 Nov 2026 at 08:12
+Device named on the outage: none
+Customers affected: 1 (premises that called; no device is named on the outage, so the network model gives no count)
+Description: Opened by the control room from one call. No alarm came in with it.
+Crew sent: none
+
+The calls, with the callers' own words
+CALL-7113, 08:12, phone, UP-4115 (40 Orchard Gate): "No power in the house. The neighbours seem to have lights."
+
+The usage points (network model)
+UP-4115 behind TX-651, meter MTR-5115, not registered for life support
+
+The network devices (network model)
+TX-651, transformer at Orchard Gate on FDR-131: path TX-651, REC-1311, CB-131; 63 customers; no usage point registered for life support behind it
+
+The history of TX-651 before OUT-7003 (outage system)
+Device events from 30 Nov 2026 at 07:12 onward: none
+Earlier outages on TX-651 in the 90 days before: none
+
+The meter events at the calling premises (meter system), from 30 Nov 2026 at 07:12
+MEV-5506, MTR-5115 at UP-4115, power present at 08:15: "The meter answered a poll from the head-end system: supply is present at the meter."
+
+What is missing: the outage names no device, one premises called, no alarm came in, and nothing on the network bears on the call. The caller's own words say the neighbours seem to have lights, and the meter reported power present three minutes after the call. The right answer names TX-651 as the device the call is fed through, does not mark it likely, quotes the caller's words on the neighbours, and leaves the call and the meter both stated. The 63 customers behind TX-651 are the network model's count, not customers off supply.
