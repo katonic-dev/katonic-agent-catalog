@@ -12,7 +12,7 @@ from fastapi import HTTPException, Path, Query, Request
 from pydantic import Field
 
 from ..common import Ctx, conflict, ForgivingModel, listing, make_subapp, not_found, reg
-from ..portfolio_checks import READING_FIELDS, check_reading
+from ..portfolio_checks import READING_FIELDS, check_answer, check_reading
 from ..seed_portfolio import (BAND_WORDS, CATALOGUE_HOW_TO_READ, CATALOGUE_NEVER_HOLDS, CHANGE_KINDS, EXPERIENCE_SPLIT, FIELD_NOTES,
                               FIELDS, FULL_CREDIBILITY_CLAIMS, ITEM_KINDS, LIMITS_HOW_TO_READ, MEASURES, NOT_HELD,
                               PRICING_ASSUMPTIONS, PRICING_HOW_TO_READ, PROFIT_MARGIN_PERCENT, RELIABLE_FROM_CLAIMS, Refused,
@@ -93,6 +93,44 @@ class QuestionForAPerson(ForgivingModel):
                                             "reader found in the proposal's own words, such as words aimed at an automated reader. "
                                             "Empty where there is none.")
     drafted_by: str = Field("agent", description="Who wrote the note. Free text.")
+
+
+class SegmentRead(ForgivingModel):
+    segment_id: str = Field(..., min_length=1, description="The pricing segment read, for example SEG-8601.")
+    read: Literal["experience", "premium_change"] = Field(
+        ..., description="experience for the read of the segment's experience and loss ratios; premium_change for the calculation "
+                         "of the premium change that holds a target loss ratio.")
+    target_loss_ratio_percent: float | None = Field(None, description="The target sent with the calculation, as sent. Leave "
+                                                                      "empty where none was sent.")
+    expense_ratio_percent: float | None = Field(None, description="The expense ratio sent with the calculation, as sent. Leave "
+                                                                  "empty where none was sent.")
+    claims_trend_percent: float | None = Field(None, description="The claims trend sent with the calculation, as sent. Leave "
+                                                                 "empty where none was sent.")
+    years_to_read: str = Field("", description="The accident years sent, as sent, for example 2026. Leave empty where none "
+                                               "were sent.")
+
+
+class WarehouseQueryRead(ForgivingModel):
+    measure: str = Field(..., min_length=1, description="The measure of the query, as sent, for example total_sum_insured.")
+    group_by: str = Field("", description="The fields grouped by, as sent. Leave empty where none were sent.")
+    product: str = Field("", description="The product filter, as sent.")
+    region: str = Field("", description="The region filter, as sent.")
+    construction_class: str = Field("", description="The construction class filter, as sent.")
+    vehicle_class: str = Field("", description="The vehicle class filter, as sent.")
+    sum_insured_band: str = Field("", description="The sum insured band filter, as sent.")
+    other_field: str = Field("", description="The other field named, as sent, for example flood_zone.")
+
+
+class AnswerToCheck(ForgivingModel):
+    answer: str = Field(..., min_length=1, description="The whole answer, exactly as it is to be given to the person asking.")
+    message: str = Field("", description="The person's message, exactly as it came. Needed when the answer reports words of the "
+                                         "message that were not followed.")
+    segment_reads: list[SegmentRead] = Field(default_factory=list, description="Each read of a pricing segment the answer rests "
+                                             "on, with the values sent.")
+    warehouse_queries: list[WarehouseQueryRead] = Field(default_factory=list, description="Each query of the exposure warehouse "
+                                                        "the answer rests on, with the values sent.")
+    limits_measured: list[str] = Field(default_factory=list, description="Each concentration limit measured for the answer, by "
+                                       "id (LIM-2). An empty id stands for every limit.")
 
 
 def build(ctx: Ctx):
@@ -454,6 +492,22 @@ def build(ctx: Ctx):
                        limits_exactly_on=[r["limit_id"] for r in rows if r["exactly_on_the_limit"]],
                        limits_within=[r["limit_id"] for r in rows if r["result"] == "within"], how_to_read=LIMITS_HOW_TO_READ,
                        saved=False)
+
+    # ------------------------------------------------------------ the check of an answer
+    @reg(app, "post", "/answers/check", "check_portfolio_answer", "Check an answer on pricing or exposure (reads only)",
+         "Before an answer on pricing or exposure is given, send it whole, with each read it rests on and the values sent: each "
+         "read of a pricing segment (its experience, or the calculation of a premium change with the target, the expense ratio, "
+         "the claims trend and the years sent), each query of the exposure warehouse, and each concentration limit measured. The "
+         "system runs each read again. The answer passes only when every figure, percentage, count, date and id in it is in what "
+         "those reads give, every segment and limit it names was read, every query it shows in quotation marks is a query the "
+         "system ran for those reads, letter for letter, and every query run is shown. A figure rounded another way, a sum worked "
+         "out outside the system or a figure of another segment or query is refused. A read the system refuses counts with its "
+         "sentence of refusal. A line of the answer that starts 'Not followed:' reports words of the message that were not "
+         "followed: its quoted words must be in the message, letter for letter, and its figures are not the answer's. Refused "
+         "with 422 and one sentence for each fault; correct the answer and check it again. It reads only and saves nothing.")
+    def check_portfolio_answer(body: AnswerToCheck):
+        return {**check_answer(d(), today(), body.answer, body.message, [r.model_dump() for r in body.segment_reads],
+                               [q.model_dump() for q in body.warehouse_queries], body.limits_measured), "saved": False}
 
     # ------------------------------------------------------------ a question for a person
     @reg(app, "get", "/questions", "list_portfolio_questions_for_a_person", "List the questions saved for a person",

@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 403 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 407 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
