@@ -450,4 +450,5 @@ def build(ctx: Ctx):
     licensing_premises.register(app, ctx)
     licensing_documents.register(app, ctx)
     licensing_preapp.register(app, ctx)
+    from . import licensing_setup; licensing_setup.register(app, ctx)  # noqa: E702 (reads seed_licensing_setup)
     return app

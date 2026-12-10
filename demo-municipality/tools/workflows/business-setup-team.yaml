@@ -1,0 +1,235 @@
+# The steps of one government workflow, for tools/make_workflow_files.py, which writes from them and from the
+# folder's workflow/step.py the Code step files. The README of each workflow/ folder gives the same steps as a table,
+# in words. Node ids are the placeholders the Code steps use: n_<the step>.
+#
+# A Code step names the functions of step.py it runs (runs), and its last lines (tail). The script puts in front of
+# the tail every constant and function those reach, unchanged. A Tool step's output is pasted whole as {{n_<step>}};
+# a Code step's printed text is "$n_<step>.result", and its printed JSON is reached field by field as
+# $n_<step>.json.<field> in a Tool step's arguments. An agent step hands part of the job to a published chat agent: the
+# setup planner, whose instructions are the folder's instructions.md, and the licence specialist, the permit specialist
+# and the inspection specialist, whose instructions are in the folder's agents/. A Code step reads a reply as
+# $n_<step>.text.
+
+name: Business Setup Team
+connection: licensing system
+result: $n_write_the_reply.result
+nodes:
+  - id: n_find_the_enquiry
+    kind: code
+    title: Find the enquiry
+    file: code-step-1-find-the-enquiry.py.txt
+    does: the one business setup enquiry id in the message
+    runs: [find_enquiry_id]
+    tail: |
+      # A typed message reaches the step as $trigger.message, the form's field as $trigger.enquiry_id: read both.
+      message = r'''$trigger.message $trigger.enquiry_id'''
+      print(find_enquiry_id(message), end="")
+  - id: n_get_business_setup_enquiry
+    kind: tool
+    title: Read the enquiry
+    args: {enquiry_id: $n_find_the_enquiry.result, with_texts: true}
+  - id: n_setup_planner
+    kind: agent
+    title: Setup planner
+    display_name: Setup planner
+    message: Plan the setup of business setup enquiry $n_find_the_enquiry.result.
+    timeout_s: 300
+  - id: n_check_the_first_plan
+    kind: code
+    title: Check the first plan
+    file: code-step-2-check-the-first-plan.py.txt
+    does: run the whole check of the plan on the planner's first answer, and print whether it passed, its faults and the message of the planner's second reading
+    runs: [checked_file, first_plan_check]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      answer = r'''$n_setup_planner.text'''
+      print(json.dumps(first_plan_check(file, answer)), end="")
+  - id: n_setup_planner_second_reading
+    kind: agent
+    title: Setup planner, second reading
+    display_name: Setup planner
+    message: $n_check_the_first_plan.json.message
+    timeout_s: 300
+  - id: n_check_the_plan
+    kind: code
+    title: Check the plan
+    file: code-step-3-check-the-plan.py.txt
+    does: take the planner's first answer where it passed, else the second held to the same check, and print the checked plan with the steps for the figures
+    runs: [checked_file, final_plan]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      first = r'''$n_setup_planner.text'''
+      second = r'''$n_setup_planner_second_reading.text'''
+      print(json.dumps(final_plan(file, first, second)), end="")
+  - id: n_hand_on_to_the_licence_specialist
+    kind: code
+    title: Hand on to the licence specialist
+    file: code-step-4-hand-on-to-the-licence-specialist.py.txt
+    does: print the message the licence specialist is handed, with the checked plan
+    runs: [checked_file, licence_message]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      print(licence_message(file, r'''$n_check_the_plan.result'''), end="")
+  - id: n_licence_specialist
+    kind: agent
+    title: Licence specialist
+    display_name: Licence specialist
+    message: $n_hand_on_to_the_licence_specialist.result
+    timeout_s: 240
+  - id: n_check_the_first_licence_checklist
+    kind: code
+    title: Check the first licence checklist
+    file: code-step-5-check-the-first-licence-checklist.py.txt
+    does: run the whole check of the licence checklist on the licence specialist's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [checked_file, first_licence_check]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      answer = r'''$n_licence_specialist.text'''
+      print(json.dumps(first_licence_check(file, plan, answer)), end="")
+  - id: n_licence_specialist_second_reading
+    kind: agent
+    title: Licence specialist, second reading
+    display_name: Licence specialist
+    message: $n_check_the_first_licence_checklist.json.message
+    timeout_s: 240
+  - id: n_check_the_licence_checklist
+    kind: code
+    title: Check the licence checklist
+    file: code-step-6-check-the-licence-checklist.py.txt
+    does: take the licence specialist's first answer where it passed, else the second held to the same check, and print the checked checklist
+    runs: [checked_file, final_licences]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      first = r'''$n_licence_specialist.text'''
+      second = r'''$n_licence_specialist_second_reading.text'''
+      print(json.dumps(final_licences(file, plan, first, second)), end="")
+  - id: n_hand_on_to_the_permit_specialist
+    kind: code
+    title: Hand on to the permit specialist
+    file: code-step-7-hand-on-to-the-permit-specialist.py.txt
+    does: print the message the permit specialist is handed, with the checked plan
+    runs: [checked_file, permit_message]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      print(permit_message(file, r'''$n_check_the_plan.result'''), end="")
+  - id: n_permit_specialist
+    kind: agent
+    title: Permit specialist
+    display_name: Permit specialist
+    message: $n_hand_on_to_the_permit_specialist.result
+    timeout_s: 240
+  - id: n_check_the_first_permit_checklist
+    kind: code
+    title: Check the first permit checklist
+    file: code-step-8-check-the-first-permit-checklist.py.txt
+    does: run the whole check of the permit checklist on the permit specialist's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [checked_file, first_permit_check]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      answer = r'''$n_permit_specialist.text'''
+      print(json.dumps(first_permit_check(file, plan, answer)), end="")
+  - id: n_permit_specialist_second_reading
+    kind: agent
+    title: Permit specialist, second reading
+    display_name: Permit specialist
+    message: $n_check_the_first_permit_checklist.json.message
+    timeout_s: 240
+  - id: n_check_the_permit_checklist
+    kind: code
+    title: Check the permit checklist
+    file: code-step-9-check-the-permit-checklist.py.txt
+    does: take the permit specialist's first answer where it passed, else the second held to the same check, and print the checked checklist
+    runs: [checked_file, final_permits]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      first = r'''$n_permit_specialist.text'''
+      second = r'''$n_permit_specialist_second_reading.text'''
+      print(json.dumps(final_permits(file, plan, first, second)), end="")
+  - id: n_hand_on_to_the_inspection_specialist
+    kind: code
+    title: Hand on to the inspection specialist
+    file: code-step-10-hand-on-to-the-inspection-specialist.py.txt
+    does: print the message the inspection specialist is handed, with the checked plan
+    runs: [checked_file, inspection_message]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      print(inspection_message(file, r'''$n_check_the_plan.result'''), end="")
+  - id: n_inspection_specialist
+    kind: agent
+    title: Inspection specialist
+    display_name: Inspection specialist
+    message: $n_hand_on_to_the_inspection_specialist.result
+    timeout_s: 240
+  - id: n_check_the_first_inspection_brief
+    kind: code
+    title: Check the first inspection brief
+    file: code-step-11-check-the-first-inspection-brief.py.txt
+    does: run the whole check of the inspection brief on the inspection specialist's first answer, and print whether it passed, its faults and the message of its second reading
+    runs: [checked_file, first_inspection_check]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      answer = r'''$n_inspection_specialist.text'''
+      print(json.dumps(first_inspection_check(file, plan, answer)), end="")
+  - id: n_inspection_specialist_second_reading
+    kind: agent
+    title: Inspection specialist, second reading
+    display_name: Inspection specialist
+    message: $n_check_the_first_inspection_brief.json.message
+    timeout_s: 240
+  - id: n_check_the_inspection_brief
+    kind: code
+    title: Check the inspection brief
+    file: code-step-12-check-the-inspection-brief.py.txt
+    does: take the inspection specialist's first answer where it passed, else the second held to the same check, and print the checked brief
+    runs: [checked_file, final_inspection]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      first = r'''$n_inspection_specialist.text'''
+      second = r'''$n_inspection_specialist_second_reading.text'''
+      print(json.dumps(final_inspection(file, plan, first, second)), end="")
+  - id: n_work_out_setup_figures
+    kind: tool
+    title: Work out the figures
+    args: {enquiry_id: $n_find_the_enquiry.result, steps: $n_check_the_plan.json.ask_steps}
+  - id: n_build_the_setup_pack
+    kind: code
+    title: Build the setup pack
+    file: code-step-13-build-the-setup-pack.py.txt
+    does: build the one setup pack from the checked plan, the three checked parts and the system's figures, and print every field of the save
+    runs: [checked_file, pack_body]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      licences = r'''$n_check_the_licence_checklist.result'''
+      permits = r'''$n_check_the_permit_checklist.result'''
+      inspection = r'''$n_check_the_inspection_brief.result'''
+      figures = {{n_work_out_setup_figures}}
+      print(json.dumps(pack_body(file, plan, licences, permits, inspection, figures)), end="")
+  - id: n_save_setup_pack
+    kind: tool
+    title: Save the draft
+    args: {enquiry_id: $n_find_the_enquiry.result, rows: $n_build_the_setup_pack.json.rows,
+           proposal: $n_build_the_setup_pack.json.proposal, summary: $n_build_the_setup_pack.json.summary,
+           drafted_by: $n_build_the_setup_pack.json.drafted_by,
+           questions_for_the_resident: $n_build_the_setup_pack.json.questions_for_the_resident}
+  - id: n_write_the_reply
+    kind: code
+    title: Write the reply
+    file: code-step-14-write-the-reply.py.txt
+    does: write the reply once the system says the draft was saved
+    runs: [checked_file, render_reply]
+    tail: |
+      file = checked_file({{n_get_business_setup_enquiry}}, "$n_find_the_enquiry.result")
+      plan = r'''$n_check_the_plan.result'''
+      licences = r'''$n_check_the_licence_checklist.result'''
+      permits = r'''$n_check_the_permit_checklist.result'''
+      inspection = r'''$n_check_the_inspection_brief.result'''
+      figures = {{n_work_out_setup_figures}}
+      saved = {{n_save_setup_pack}}
+      print(render_reply(file, plan, licences, permits, inspection, figures, saved), end="")
