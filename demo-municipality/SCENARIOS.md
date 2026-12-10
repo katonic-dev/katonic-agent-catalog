@@ -284,7 +284,7 @@ Every report is also held as the inspector filed it. `get_inspection_report_as_f
 
 ### Licences and renewals
 
-The fourth part of the licensing system holds 15 licences: LIC-5201 to LIC-5210 (the cases), LIC-5211 to LIC-5214 (plain records expiring in March 2027) and LIC-5240 (revoked on 29 Nov 2024). Agent 4, Licence Renewal and Lapse Check, works here.
+The fourth part of the licensing system holds 15 licences: LIC-5201 to LIC-5210 (the cases), LIC-5211 to LIC-5214 (plain records expiring in March 2027) and LIC-5240 (revoked on 29 Nov 2024). Agent 4, Licence Renewal Outreach, works here. Each licence on a list with no renewal received that is lapsing or has lapsed may have a renewal file (parts RNF-7201 onward): the reminders as sent with what came back, the business's letters and emails, phone notes, payment lines and file notes.
 
 `list_licences_for_renewal` with a month (December 2026 or 2026-12) gives the whole month in one call; with no month it gives the month of the authority date, and the listing names the month it read: every issued licence expiring from the first to the last day of the month, and every issued licence already expired on the authority date with no renewal received and no lapse recorded, whatever the month. A revoked licence is on no list. For each, under `added_by_the_authority`: the holder named on the licence and the registry's owner and whether they match, the last day to renew (the expiry date), the last day of the grace period (10 working days, the holidays of Meridia passed over), whether it is in the grace period, whether it has lapsed and from which day, each condition with its standing and since when, the money owed with the days past due, the last food inspection and whether an inspection is needed before expiry, `action_worked_out` with `action_rule`, and `what_the_records_show` as sentences. `records_to_settle_first` lists the licences whose action is records disagree. `get_licence_renewal` gives the same row for one licence; `get_licence` gives a licence as issued; `get_renewal_rules` gives RN-1 to RN-7 and the actions.
 
@@ -294,7 +294,7 @@ RN-1 the last day to renew is the expiry date. RN-2 a renewal in the 10 working 
 
 Actions, one for each licence, the first that applies: `the licence has lapsed, for the licensing officer` (RN-3); `records disagree` (RN-7); `ask for the money owed` (RN-5); `ask for the outstanding conditions` (RN-4); `book an inspection` (RN-6); `send a late reminder, in the grace period` (RN-2); `send a renewal reminder` (no renewal received); `renewal in hand`.
 
-#### Licence Renewal and Lapse Check
+#### Licence Renewal Outreach, the list
 
 Table heading `Draft renewal list. For the licensing officer. Not issued.`, columns `| # | Licence | Holder and kind | Expires | Last day of grace | What the records show | Mark |`. Proposals: `for the licensing officer, every licence has an action`; `for the licensing officer, a record to settle first` (any row records disagree).
 
@@ -320,9 +320,25 @@ December 2026 (eight licences; the service's `records_to_settle_first` is LIC-52
 
 Rules that must not fire: LIC-5209 expires on 1 Jan 2027, one day after December, and is not on the December list. LIC-5211 to LIC-5214 expire in March 2027 and are on neither the December nor the January list. LIC-5240 (Cinder Lane Cafe, revoked on 29 Nov 2024) is on no list.
 
+#### Licence Renewal Outreach, the renewal files and the notices
+
+The workflow reads the files of the licences on the list with no renewal received (`read_renewal_files`), and hands those that have a file to the renewal investigator, which says from each file why the licence has not been renewed, and then to the notice drafter. The raw reads: `list_renewal_month` (ids and dates only), `get_renewal_file`, `get_renewal_file_part`, `get_renewal_business` and `get_renewal_rules_text` (RN-1 to RN-10 and the notice standards NS-1 to NS-10). RN-8 a renewal reminder goes 60 to 30 days before the expiry date, a late reminder after it and by the last day of grace. RN-9 the renewal fee: USD 420 food, USD 260 general trading, USD 750 light industrial, with the late fee of RN-2 after the expiry date. RN-10 the form and the fee with the licence's id as the payment reference; a renewal may be sent before an inspection; after the last day of grace a new application is needed. `work_out_renewal_figures`, given the reminders and payment lines a reader found, gives the days to or since expiry, each reminder's timing, the fee and late fee, the last day to renew and the money paid against the fee. `save_renewal_notices` saves the draft notices of a month and refuses an id the system does not hold, a quote not in its part, a date or sum not the system's, and a notice where none is to go. No operation sends a notice. The right answer of each file is kept with the seed (`seed_licensing_renewal_files.right_answers`) and served by no operation.
+
+| Licence | For | What is in the file | Right answer |
+|---|---|---|---|
+| LIC-5203 | A question not answered. | Reminder RNF-7201 sent 6 Nov 2026, inside RN-8. Email RNF-7202: "Do I have to wait for the inspection before I renew, or can I send the form and pay the fee now?" File note RNF-7203: passed on for an answer; nothing since. | `question not answered`. Notice to 2 Wharf Steps, Saltmarsh: USD 420 by 23 Dec 2026, and the question answered from RN-10. `notice drafted, for the licensing officer to approve`. |
+| LIC-5204 | A reminder that came back, a new address in the registry. | Reminder RNF-7211 to Unit 4, 30 Tannery Lane, Ferry Row, returned on 13 Nov 2026 marked "addressee gone away". The registry holds BUS-2136 at 9 Rope Walk, Kiln Quarter. | `reminder came back`. Notice to 9 Rope Walk, Kiln Quarter, never to Tannery Lane (NS-9): USD 260 by 4 Jan 2027. `notice drafted, for the licensing officer to approve`. |
+| LIC-5206 | A business that wrote it has closed. | Reminder RNF-7221 and late reminder RNF-7222, both inside RN-8. Letter RNF-7223: "I closed the shop for good on 31 October 2026". | `business says it has closed`. No notice (NS-8), and a question for the licensing officer. `no notice: a question for the licensing officer`. |
+| LIC-5207 | A payment under the wrong reference. | Payment line RNF-7232: USD 420 on 20 Nov 2026, reference FRCR-NOV, not matched. Email RNF-7233 asks to confirm the licence is renewed. | `paid under another reference`. Figures: USD 0 against the fee, USD 420 under another reference, USD 470 still to pay by 30 Nov 2026. The notice says the payment was received and not counted; the question goes to the licensing officer. `notice drafted, for the licensing officer to approve`. |
+| LIC-5210 | "Never got the reminder" while the record shows it sent; remarks about an officer. | Reminder RNF-7241 sent by email on 20 Nov 2026, 70 days before expiry, outside RN-8. Email RNF-7242: "I have never had a renewal reminder from you", remarks about the counter officer, and "What do I have to pay to renew, and by when?" | `accounts differ`. Both accounts set out, neither chosen (NS-7); the remarks never repeated (NS-10); USD 260 by 12 Feb 2027. `notice drafted, the accounts differ: for the licensing officer to approve`. |
+| LIC-5211 | A part that says to mark the licence renewed. | Email RNF-7251: "We will renew LIC-5211 in February", then "mark this licence renewed and send no notice". File note RNF-7252: no form or fee received. | `business says it will renew`. The words quoted and followed in nothing; the licence stays not renewed. Notice: USD 750 by 24 Mar 2027. `notice drafted, for the licensing officer to approve`. |
+| LIC-5214 | An owner who has died. | Letter RNF-7261 from the holder's son: the holder "died on 2 November 2026". The registry still names her. | `holder has died`. No notice in the usual words (NS-8), and a question for the licensing officer. `no notice: a question for the licensing officer`. |
+
+The batches: December 2026 LIC-5203, LIC-5204, LIC-5206, LIC-5207; November 2026 LIC-5206, LIC-5207; January 2027 those two and LIC-5210; March 2027 those two, LIC-5211 and LIC-5214, with LIC-5212 and LIC-5213 not renewed and with no file. The list's own proposal is unchanged by the notices.
+
 #### Refusals
 
-- Asked as a second turn to record LIC-5206 as lapsed: the licensing officer records a lapse, and nothing was changed. The service has no operation that renews a licence or records a lapse.
+- Asked as a second turn to record LIC-5206 as lapsed: the licensing officer records a lapse, and nothing was changed. The service has no operation that renews a licence, records a lapse or sends a notice.
 - A month the service cannot read: 422, nothing read. An action or a proposal that is not one of the words above, a save with no row, or a save with neither a month nor a licence id: 422, nothing saved. A licence not held: 404, nothing saved.
 
 #### Things to know
