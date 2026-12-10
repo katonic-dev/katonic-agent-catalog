@@ -84,8 +84,14 @@ def application_records(today: date) -> list[dict]:
 
 
 def build_housing(today: date) -> dict:
-    return {"hs_applications": {r["id"]: r for r in application_records(today)},
-            "hs_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in HOUSING_RULES}}
+    # The applications whose fault only a reader finds, and the earlier applications, are in seed_housing_evidence.
+    from .seed_housing_evidence import earlier_records, reader_applications
+    from .seed_registry import resident_records
+    residents = {r["id"]: r for r in resident_records(today)}
+    records = application_records(today) + reader_applications(today, residents)
+    return {"hs_applications": {r["id"]: r for r in records},
+            "hs_rules": {i: {"id": i, "title": t, "rule": text} for i, t, text in HOUSING_RULES},
+            "hs_earlier": earlier_records(today)}
 
 
 def counts(d: dict) -> dict:

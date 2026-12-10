@@ -5,19 +5,25 @@ For an application the system measures each rule: whole months in the city on th
 date, the income against the limit for the household size, the savings against the cap, the proof held, and the proof of
 the priority claimed, with the bedrooms the household needs by the bedroom standard against the bedrooms it has. It works
 out the priority band and lists the proof still needed. Nothing here accepts, refuses or places an applicant.
+
+housing_evidence adds the raw reads a reader checks an application with: the application with the words of its
+documents, the allocation rules as text, the applicant as the registry records them, the earlier applications, and the
+one operation that works out the figures.
 """
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
-from fastapi import Path, Query
+from fastapi import HTTPException, Path, Query
 from pydantic import Field, field_validator
 
 from ..common import Ctx, ForgivingModel, listing, make_subapp, not_found, reg
 from ..seed_common import long_date, usd, whole_months_between
 from ..seed_housing import (ADDRESS, BEDROOM_STANDARD, HOMELESS, IDENTITY, INCOME_LIMITS, LOCAL_MONTHS, MEDICAL,
                             MEDICAL_PROOF, NONE, NOTICE, OVERCROWDED, SAVINGS_CAP)
+from ..seed_housing_evidence import documents_of
 from ..seed_registry import resident_of
 from .licensing_shared import clean_proposal, flat, received_only
 from .review_shared import measure, plural, standings_sentence
@@ -28,7 +34,7 @@ LINE = ("Applications to the social housing register, the eligibility and priori
         "the savings cap and the bedroom standard.")
 
 DRAFTS = {"check_drafts": "housing_application_checks"}
-MARK = Literal["recorded", "met", "not met", "missing", "cannot tell", "does not apply"]
+MARK = Literal["recorded", "met", "not met", "missing", "cannot tell", "disagree", "does not apply"]
 PROPOSAL = Literal["for the housing officer, the rules are met", "back to the applicant for proof",
                    "for the housing officer, a rule is not met", "for the housing officer, the records cannot settle a rule"]
 
@@ -44,12 +50,21 @@ def bedrooms_needed(members: list[dict]) -> int:
     return 1 + (len(adults) - (2 if couple else 1)) + (children + 1) // 2
 
 
+class Quote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The document the words are taken from, by id, for example HRD-4321-1.")
+    words: str = Field(..., min_length=1, description="The words, copied exactly from the document.")
+
+
 class CheckRow(ForgivingModel):
     rule: str = Field(..., min_length=1, description="The rule the row is about, its id and title, or the priority band.")
     what_the_application_shows: str = Field(..., min_length=1, description="What the application and the records show, in one line.")
     source: str = Field("-", description="The record the fact comes from, by id. A hyphen when there is none.")
-    mark: MARK = Field(..., description="recorded for the priority band; otherwise the rule's standing: met, not met, "
-                                        "missing, cannot tell or does not apply.")
+    mark: MARK = Field(..., description="recorded for the priority band or a vulnerable applicant; otherwise the rule's "
+                                        "standing: met, not met, missing, cannot tell, disagree (two records give "
+                                        "different facts for the rule and neither is chosen) or does not apply.")
+    quotes: list[Quote] = Field(default_factory=list, description=(
+        "Optional. The words of the application's documents the row rests on, each with the document's id. Each must be "
+        "in that document, word for word."))
 
 
 class HousingApplicationCheck(ForgivingModel):
@@ -247,20 +262,40 @@ def build(ctx: Ctx):
     @reg(app, "post", "/applications/{application_id}/checks", "save_housing_application_check",
          "Save a check of a housing application for the housing officer (draft)",
          "Save the check of one application to the social housing register: the priority band and one row for each rule, "
-         "each with what the application shows, the source and a mark (recorded, met, not met, missing, cannot tell, does "
-         "not apply), any numbered questions for the applicant, the proposal (for the housing officer, the rules are met; "
-         "back to the applicant for proof; for the housing officer, a rule is not met; for the housing officer, the records "
-         "cannot settle a rule) and an optional summary. This is a draft: stored with who wrote it, a time and a version "
-         "number, earlier versions kept. It changes nothing else: the application stays as it was. Refused with 422, and "
-         "nothing saved, when a mark or the proposal is not one of the words above or no row is sent. An id the system does "
-         "not hold answers 404 and nothing is saved.")
+         "each with what the application shows, the source and a mark (recorded, met, not met, missing, cannot tell, "
+         "disagree, does not apply), any numbered questions for the applicant, the proposal (for the housing officer, the "
+         "rules are met; back to the applicant for proof; for the housing officer, a rule is not met; for the housing "
+         "officer, the records cannot settle a rule) and an optional summary. A row may carry the words of the "
+         "application's documents it rests on (quotes, each with the document's id). This is a draft: stored with who "
+         "wrote it, a time and a version number, earlier versions kept. It changes nothing else: the application stays as "
+         "it was. Refused with 422, and nothing saved, when a mark or the proposal is not one of the words above, no row is "
+         "sent, a quote is not in the document it names, or a source names an id the system does not hold for the "
+         "application. An id the system does not hold answers 404 and nothing is saved.")
     def save_housing_application_check(body: HousingApplicationCheck, application_id: str = app_p):
         a = app_or_404(application_id)
-        v = st.add_draft(a, "check_drafts", {"application_id": a["id"], "rows": [r.model_dump() for r in body.rows],
+        texts = {x["document_id"]: " ".join(x["text"].split())
+                 for x in documents_of(st.settings.municipality_today, d(), a)}
+        applicant = resident_of(d(), a["applicant_resident_id"]) or {}
+        held = {a["id"], a["applicant_resident_id"], applicant.get("premises_id"), *texts,
+                *(e["id"] for e in d().get("hs_earlier", {}).values()
+                  if e["applicant_resident_id"] == a["applicant_resident_id"])}
+        wrong = [f"{q.source} is not a document of {a['id']}" if q.source.strip().upper() not in texts else
+                 f"the words given for {q.source.strip().upper()} are not in it"
+                 for r in body.rows for q in r.quotes
+                 if q.source.strip().upper() not in texts
+                 or " ".join(q.words.split()).strip(" .,;:") not in texts[q.source.strip().upper()]]
+        wrong += [f"{x} is not a record the housing system holds for {a['id']}" for r in body.rows
+                  for x in re.findall(r"\b(?:HRA|HRD|RES|PRM)-\d+(?:-\d+)?\b", r.source.upper()) if x not in held]
+        if wrong:
+            raise HTTPException(422, "The check was not saved: " + "; ".join(dict.fromkeys(wrong)) + ". Nothing was saved.")
+        rows = [{k: v for k, v in r.model_dump().items() if k != "quotes" or v} for r in body.rows]
+        v = st.add_draft(a, "check_drafts", {"application_id": a["id"], "rows": rows,
                                               "questions_for_the_applicant": body.questions_for_the_applicant,
                                               "proposal": body.proposal, "summary": body.summary}, body.drafted_by)
         return {"applied": True, "kind": "draft", "application_id": a["id"], "draft": v,
                 "message": (f"Check version {v['version']} is saved on {a['id']} as a draft. The application itself is "
                             "unchanged and no one was accepted, refused or placed.")}
 
+    from . import housing_evidence  # the raw reads and the figures; it imports from this module
+    housing_evidence.register(app, ctx)
     return app

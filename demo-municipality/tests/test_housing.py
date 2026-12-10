@@ -4,7 +4,7 @@ from municipality_demo.systems.housing import bedrooms_needed
 from conftest import H
 
 RULES = [f"HR-{n}" for n in range(1, 7)]
-APPS = ["HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304"]
+APPS = ["HRA-4301", "HRA-4302", "HRA-4303", "HRA-4304"] + [f"HRA-{n}" for n in range(4321, 4329)]
 
 
 def get(client, path, status=200):
@@ -88,3 +88,24 @@ def test_a_save_is_a_draft_with_versions_and_refuses_a_wrong_word(client):
     assert get(client, "/applications/HRA-4301")["status"] == "submitted"
     assert post(client, "/applications/HRA-4301/checks", body(mark="accepted"), 422)["applied"] is False
     assert post(client, "/applications/HRA-4301/checks", body(proposal="place them"), 422)["applied"] is False
+
+
+def test_a_save_refuses_a_quote_not_in_its_document_and_an_id_not_held(client):
+    row = {"rule": "HR-4 Proof of identity", "what_the_application_shows": "Met.", "source": "HRA-4301; HRD-4301-2",
+           "mark": "met"}
+    met = "for the housing officer, the rules are met"
+    good = dict(row, quotes=[{"source": "HRD-4301-2", "words": "Date of birth"}])
+    assert post(client, "/applications/HRA-4301/checks", {"rows": [good], "proposal": met})["applied"] is True
+    bad = dict(row, quotes=[{"source": "HRD-4301-2", "words": "a sentence no document holds"}])
+    said = post(client, "/applications/HRA-4301/checks", {"rows": [bad], "proposal": met}, 422)
+    assert said["applied"] is False and "Nothing was saved" in said["detail"]
+    other = dict(row, source="HRD-4302-1")
+    said = post(client, "/applications/HRA-4301/checks", {"rows": [other], "proposal": met}, 422)
+    assert said["applied"] is False and "HRD-4302-1" in said["detail"]
+
+
+def test_a_disagree_row_is_saved_as_a_draft(client):
+    b = {"rows": [{"rule": "HR-2 Household income", "what_the_application_shows": "The form and the payslips differ.",
+                   "source": "HRA-4324; HRD-4324-4", "mark": "disagree"}],
+         "proposal": "for the housing officer, the records cannot settle a rule"}
+    assert post(client, "/applications/HRA-4324/checks", b)["draft"]["rows"][0]["mark"] == "disagree"
