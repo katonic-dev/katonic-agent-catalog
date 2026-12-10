@@ -251,7 +251,7 @@ def test_putting_assurance_back_removes_the_requests_the_tests_and_the_jobs(clie
 def test_the_part_has_these_operations_and_the_two_requests_are_changes(client):
     doc = client.get(f"{A}/openapi.json").json()
     ops = {op["operationId"]: (method, op) for item in doc["paths"].values() for method, op in item.items()}
-    assert OPERATIONS <= set(ops) and len(ops) == 28
+    assert OPERATIONS <= set(ops) and len(ops) == 31
     assert ops["save_fault_diagnosis"][1]["summary"].endswith("(draft)")
     for name in ("run_intrusive_line_test", "request_field_visit", "approve_line_test", "approve_field_visit"):
         assert ops[name][0] == "post" and ops[name][1]["summary"].endswith("(change)"), name

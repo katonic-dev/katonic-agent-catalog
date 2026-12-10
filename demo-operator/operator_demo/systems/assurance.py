@@ -48,6 +48,8 @@ READ_PAST = "read past ticket {ticket} first, the system matched it on the same 
 FIRST_ALARM = "start from the first alarm on the ticket's equipment, {alarm}, raised {raised}"
 MARKS_REVIEW = Literal["recorded", "gap", "disagree", "not stated"]
 PROPOSAL_REVIEW = Literal["for the incident manager to check", "for the incident manager, with a cause the records do not show"]
+REVIEW_PART = Literal["cause", "decision", "gap", "ruled out"]
+REVIEW_FINDING_MARK = Literal["", "stated", "suggested", "none", "disagree", "not recorded", "contradicted"]
 CAUSE_STATEMENT = Literal["The records show the cause:", "The records suggest a cause and do not confirm it:", "The records name no cause."]
 TICKET_STATUS = Literal["acknowledged", "rejected", "pending", "held", "inProgress", "cancelled", "closed", "resolved"]
 
@@ -183,6 +185,19 @@ class ReviewRow(Loose):
                                "disagree: two records give different accounts. not stated: no record says it.")
 
 
+class ReviewQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words are from, for example INC-8001 note 5, TT-6012 note 2 or ALM-5001.")
+    words: str = Field(..., min_length=1, description="The words as the record holds them, letter for letter.")
+
+
+class ReviewFinding(Loose):
+    part: REVIEW_PART = Field(..., description="Which part of the review the finding belongs to: cause, decision, gap or ruled out.")
+    mark: REVIEW_FINDING_MARK = Field("", description="For the cause: stated, suggested, none or disagree. For a gap: not recorded "
+                                      "or contradicted. Leave empty for a decision and for what the records rule out.")
+    says: str = Field(..., min_length=1, description="The finding in one or two plain sentences.")
+    quotes: list[ReviewQuote] = Field(default_factory=list, description="The words of the records the finding rests on.")
+
+
 class IncidentReview(Loose):
     rows: list[ReviewRow] = Field(default_factory=list, description="One row for each timeline entry that matters and one for each "
                                   "gap. Leave empty only when the incident has no timeline.")
@@ -200,6 +215,11 @@ class IncidentReview(Loose):
     proposal: PROPOSAL_REVIEW = Field(..., description="One of the two proposals, without the word Proposal: for the incident manager "
                                       "to check; or for the incident manager, with a cause the records do not show, when the records "
                                       "do not state the cause.")
+    findings: list[ReviewFinding] | None = Field(None, description="Optional. The findings the review rests on: the cause, the "
+                                                 "decisions, the gaps and what the records rule out, each with the words of its "
+                                                 "records. Leave out when the review has none to give.")
+    notes: str | None = Field(None, description="Optional. A note for the incident manager about the records, for example words in "
+                              "a record that were aimed at an automated reader. Leave out when there is none.")
     drafted_by: str = DRAFTED_BY
 
 
@@ -898,6 +918,17 @@ def build(ctx: Ctx):
         return listing(items, resource_id=rid, window={"from": start, "to": end, "anchor_time": anchor},
                        alarms_elsewhere_in_the_window=len(rows) - len(items), sentence=note)
 
+    @reg(app, "get", "/alarms/{alarm_id}", "get_alarm", "Get one alarm as the network sent it",
+         "Read one alarm as the network sent it: the standard's fields (raised and cleared times, severity, alarm type, probable "
+         "cause, specific problem, state, acknowledgement, the alarmed object and the services it names) with the details text, "
+         "repeat_count, first_raised and last_raised. Nothing is added to it: no marking, no window, no reading of what it means. "
+         "An alarm the system does not hold answers 404 with the id written out.")
+    def get_alarm(alarm_id: str = Path(..., description="The alarm's id, for example ALM-5001.")):
+        a = d()["as_alarms"].get(alarm_id.strip().upper())
+        if a is None:
+            raise not_found("alarm", alarm_id, "The assurance system holds no alarm with that id. Nothing was read.")
+        return copy.deepcopy(a)
+
     # ============================================================ operations: trouble tickets
     @reg(app, "get", "/tickets", "list_trouble_tickets", "List the trouble tickets",
          "List trouble tickets, each as a whole record: id, name, description, status (acknowledged, pending, held and inProgress "
@@ -960,6 +991,16 @@ def build(ctx: Ctx):
          "which alarm or change caused the fault. A ticket the system does not hold answers 404 with the id written out.")
     def get_trouble_ticket(ticket_id: str = ticket_p):
         return full_ticket(ticket_or_404(ticket_id))
+
+    @reg(app, "get", "/tickets/{ticket_id}/as-recorded", "get_trouble_ticket_as_recorded", "Get one trouble ticket as it was recorded",
+         "Read one trouble ticket as it was recorded and nothing more: id, name, description, status, severity, priority, the "
+         "times it was created and resolved, the equipment or service it names, who reported it, its notes each with an id such "
+         "as TT-6012 note 2, the author's role and the time, the history of its status, the site it names where it names one, and "
+         "for a closed ticket the recorded cause and fix where one was entered. Nothing is worked out: no window of alarms, no "
+         "marking, no services depending, no matched past tickets. Saved drafts are not part of it. A ticket the system does not "
+         "hold answers 404 with the id written out.")
+    def get_trouble_ticket_as_recorded(ticket_id: str = ticket_p):
+        return plain_ticket(ticket_or_404(ticket_id))
 
     @reg(app, "get", "/tickets/{ticket_id}/enrichments", "list_ticket_enrichments", "List the enrichment drafts saved on a ticket",
          "Read every enrichment draft saved on one trouble ticket, each with its version number, who wrote it and when, the summary, "
@@ -1135,6 +1176,18 @@ def build(ctx: Ctx):
     def get_incident(incident_id: str = incident_p):
         return full_incident(incident_or_404(incident_id))
 
+    @reg(app, "get", "/incidents/{incident_id}/as-recorded", "get_incident_as_recorded", "Get one incident as it was recorded",
+         "Read one incident as it was recorded: id, name, status, the times it was opened and closed, the restore time the duty "
+         "manager entered (empty when none was entered) and who entered it, the ids of its outage, tickets, alarms and changes, "
+         "and the bridge notes, the notes people typed during the incident call, as one text and line by line in bridge_note_lines, "
+         "each line with an id such as INC-8001 note 4, its time, the role of who typed it and its words. Nothing is worked out: "
+         "the records are not put in order, the restore times are not compared, no wait is measured and no gap is marked. The "
+         "tickets, alarms and outage are not part of it: read each by its id. Saved reviews are not part of it. An incident the "
+         "system does not hold answers 404 with the id written out.")
+    def get_incident_as_recorded(incident_id: str = incident_p):
+        inc = incident_or_404(incident_id)
+        return {**plain_incident(inc), "bridge_note_lines": note_lines(inc), "read_on": today()}
+
     @reg(app, "get", "/incidents/{incident_id}/gaps", "get_incident_gaps", "Get the waits between the steps of an incident",
          "Read the minutes between the steps the review format names, worked out by the system. steps gives each step with its "
          "recorded time and source: first alarm (the earliest alarm linked to the incident), detection (the first ticket created), "
@@ -1173,15 +1226,18 @@ def build(ctx: Ctx):
     @reg(app, "post", "/incidents/{incident_id}/reviews", "save_incident_review", "Save a post-incident review (draft)",
          "Save the post-incident review prepared for the incident manager: the table rows (each with a time, what happened, the id "
          "of the source and one of the four marks: recorded, gap, disagree, not stated), the seven sections RV-1 to RV-7 as text, "
-         "the cause statement, which is exactly one of the three sentences of the review format, and one of the two proposals. This "
+         "the cause statement, which is exactly one of the three sentences of the review format, and one of the two proposals. Two "
+         "parts are optional and are stored only when given: findings, each with its part of the review (cause, decision, gap or "
+         "ruled out), a mark, what it says and the words of its records; and notes for the incident manager. This "
          "is a draft: stored with who wrote it, a time and a version number, earlier versions kept. It changes nothing else: not the "
          "incident, not a ticket. It sends the review to nobody. A choice may be written in plain words as in a reply; a closing "
-         "full stop or colon and a leading 'Proposal:' make no difference. Refused with 422, with nothing saved, when a mark, the "
+         "full stop or colon and a leading 'Proposal:' make no difference. Refused with 422, with nothing saved, when a mark, a part, the "
          "cause statement or the proposal is not one of the fixed choices, or when section RV-1 or RV-4 is empty. An incident the "
          "system does not hold answers 404 and saves nothing.")
     def save_incident_review(body: IncidentReview, incident_id: str = incident_p):
         inc = incident_or_404(incident_id)
-        payload = {"incident_id": inc["id"], **body.model_dump(exclude={"drafted_by"})}
+        optional = {name for name in ("findings", "notes") if getattr(body, name) is None}
+        payload = {"incident_id": inc["id"], **body.model_dump(exclude={"drafted_by"} | optional)}
         v = st.add_draft(inc, "review_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "incident_id": inc["id"], "draft": v,
                 "message": f"Version {v['version']} of the review of {inc['id']} was saved as a draft. The incident itself is unchanged."}
