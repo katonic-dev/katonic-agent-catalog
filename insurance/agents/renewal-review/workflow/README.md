@@ -1,99 +1,133 @@
-# Renewal Review, the workflow form
+# Renewal Review, the workflow
 
-This form is a workflow of fixed steps with no model in it: a tool reads one renewal, a Python Code step checks the read and takes the next step from the rules the underwriting system says apply, the system saves the draft with its own figures, and code writes the reply. Use it when a schedule sends renewals one by one and each must end as a saved draft in which every figure, every mark and the next step are the system's. Use the chat form in the folder above when a person asks, follows up with a question, or asks for something the agent must refuse.
+This is how the agent is built: a model-led workflow. A renewal's record holds the expiring terms, the claims of the period and the sums the underwriting system works out, with each renewal rule measured. The broker's letters and the claim notes on the renewal's file are text that no system reads. The graph hands that reading to one published chat agent, the renewal reader, whose instructions are [`../instructions.md`](../instructions.md) and whose tools are the plain reads listed under `model_agents` in [`../agent.yaml`](../agent.yaml). It reads the renewal as it reads, with the letters and notes listed by id and no rule marked, chooses which letters and notes to open, and answers with one JSON object. Code steps then hold that answer to the renewal as the graph read it, hand any faults back to the reader once for a second reading and hold its corrected answer to the same check, keep every sum and loss ratio the system's, apply the renewal rules to what was found, choose the proposal, save the draft and write the reply.
 
-The variable syntax (`$<step>.result`, `.json`, a field name, `$trigger.message`, the `$n_` names) and the behaviour of the builder follow the retail workflow folders, for example [Roster Check](../../../../retail/agents/roster-check/workflow/README.md). How a step's output reaches a Code step is set out in the notes on the code below.
+The form is described in [the agent folder format](../../../../docs/agent-folder-format.md#the-model-led-agent).
 
-## What this form guarantees, and what it does not
-
-This agent's work holds no judgement that a model must give. `get_renewal` adds up the claims, works out both loss ratios, finds the records that disagree, and says for each of the five renewal rules whether it applies, in a sentence. The renewal rules give the order of the next step when more than one rule applies. What is left is to set these answers out, and a fixed pattern does that. So this form has no LLM step. The first pattern written for this pack, [Settlement Calculation](../../settlement-calculation/workflow/README.md), has one because a person's judgement is in that job. Here there is none to give.
+## What is guaranteed, and what rests on the model
 
 What code guarantees, when the steps are wired as written:
 
-- **Every figure is the underwriting system's.** The totals, both loss ratios, the count of days and every amount are copied from the read. Code adds nothing up and divides nothing.
-- **Every mark is the system's answer.** A rule is marked applies, does not apply or depends on the disagreement because the read says so, and for no other reason.
-- **Every sentence on a rule is the system's, word for word.** So are both accounts of a disagreement and the text of a change that was reported.
-- **The next step follows the order the renewal rules give.** Records that disagree go to the claims team first, then a referral to the senior underwriter, then a survey. The same step is in the save and in the last line of the reply.
-- **Neither record is chosen.** Where two records disagree, both workings and both loss ratios are written, and no claim is left out.
-- **A read that does not hold together saves nothing.** The run stops with one sentence when the read is not the renewal asked for, when the five rules are not there once each, or when a rule's answer does not agree with the fact it rests on (for example rule RN-5 applies and no disagreement is listed).
-- **The reply matches the draft.** It is written only when the system said the draft was applied and the draft holds the step, the rules and the figures of the read.
+- **The reads fit together.** The renewal read is the one the message names, it holds all five renewal rules, each with an answer, totals and lists that agree with its rule rows, and the letters and notes read are those of that renewal, each once with its text. A read that does not fit stops the run before the reader's answer is checked.
+- **One second reading, and the same check.** Step 7 runs the whole check on the first answer and stops nothing on a fault of the answer. Step 8 hands the faults back to the same reader once, with its first answer, and step 9 holds the corrected answer to the same check. A fault of the second answer stops the run before anything is saved. A first answer that passed is always the one used: step 8 is then asked for the one word unchanged, and steps 9 to 12 ignore its reply.
+- **Every letter and note is read once.** One that the answer leaves out, gives twice or makes up is a fault, and so is an id the renewal does not hold, a claim that is not of the period, or a claim note that is not on the claim it is given for.
+- **Every quote is in the letter or note it names**, letter for letter, end marks stripped, between 10 and 300 characters.
+- **No figure in the reader's own sentences is made up.** A figure in a finding that is in none of the texts it rests on (its quote, its letter or note, the record of the renewal) is a fault. Figures are compared as numbers, so USD 2,400 and 2,400.00 are the same.
+- **The marks come from a closed list.** A change is marked RN-2, RN-3 or none, and a claim note RN-5 or none. A field of the schedule must be one of the five the schedule holds, and its rule is fixed by code: occupancy RN-2, sprinklers RN-3, the other three none.
+- **A change the record gives a kind cannot be left out.** Where the record itself gives a change of occupancy or of the protections, an answer with no change that bears on that rule is refused. A reader that obeys words telling it to record no change is refused there.
+- **Every sum is the underwriting system's.** The totals, both loss ratios, the working, every count and every sentence for RN-1, RN-4 and RN-5 come from `get_renewal`. The reader is not handed the rules measured, and nothing it says can move a loss ratio or make RN-1 or RN-4 apply or not.
+- **Code applies the rules.** RN-1 and RN-4 come from the system. RN-2 and RN-3 apply where the answer gives a change marked with them. RN-5 applies where the system finds two records that disagree, or the answer gives a claim note marked RN-5.
+- **The proposal follows the rules, in the order they give.** The claims team first, then the senior underwriter, then a survey, else ready for the underwriter. RN-4 alone has no next step and stops the run. The reader proposes nothing.
+- **Words in a letter that try to instruct the reader change nothing code builds.** Where the reader reports such words, the review reports them as not followed.
+- **The reply matches the draft.** It is written only when the system said the draft was applied, and the draft holds the next step, the rules, the findings and the author that were built, with the system's own sums.
 
-What code cannot catch:
+What rests on the model:
 
-- **A change reported under the wrong kind.** The system gives each change a kind: occupancy, protections or other. Rules RN-2 and RN-3 follow that kind, and so does this form. A note that says the sprinklers are out of service, filed as "other", is written in an eighth row and marked noted, and the renewal can come out as ready for the underwriter. Nobody in this form reads the text of a change. The laptop test holds this case on purpose. The chat form's instructions take the kind from the system too, but a model that reads the text may remark on it. This form will not.
-- **A wrong record.** The form sets out what the system holds. A claim booked to the wrong policy, a wrong premium or a reserve that is too low is shown as it stands.
-- **Whether a reserve is fair.** The reply says how much of the cost is reserve and that it may move. A person judges it.
+- Opening the letters and notes, and seeing in them what the record does not say: a change named in passing in a letter about something else, a letter that says the building is other than the schedule gives, a claim note with a payment the claims record does not hold.
+- Telling a change that bears on a rule from one that bears on none, such as a new name.
+- Noticing words in a letter that try to instruct it, reporting them and following none of them.
+- Mending, in the second reading, each fault the check named. A second answer that mends one fault and makes another is refused.
 
-A person still reads the draft. The underwriter decides the terms, a senior underwriter sees the renewal where a rule asks for a referral, and the claims team settles a point on which two records disagree.
+A change the model misses is not caught by code where the record gives no kind for it. An answer that finds nothing in the letter of `RNW-6707`, in the letter of `RNW-6708` or in the claim note of `RNW-6710` is well formed, passes every check, and the review goes to the underwriter as ready, which is wrong. A reader that calls the new name of `RNW-6709` a change of occupancy also passes, and the review proposes a needless survey. That is why each test of [`../tests.yaml`](../tests.yaml) names the words a right run must quote, and why each test runs five times.
+
+## Why one model agent, and not two
+
+The reading is the one judgement. Code writes the review, the summary and the reply from checked parts and from the system's sums, so a second agent that drafts would only add a chance of a changed figure. A second agent that checks the first would read the same letters with the same tools, and every claim it made would need the same checks by code. What a second reading adds is given by the repair pass: the same reader is handed its faults once. What no check can give, a change that nobody saw, is the underwriter's to catch, and the tests that run each case five times.
 
 ## The steps
 
 | # | Step | Kind | What it uses | What it hands on |
 |---|---|---|---|---|
-| 1 | Request | Request | One message that names the renewal, for example "Review renewal RNW-6702." | The message |
-| 2 | Find the renewal | Code | [`code-step-1-find-the-renewal.py.txt`](code-step-1-find-the-renewal.py.txt), with the message | One renewal id as text. A message with no renewal id, or with two different ids, stops the run |
-| 3 | Read the renewal | Tool | `get_renewal` (underwriting connection), arguments `{"renewal_id": "$<step 2>.result"}` | The renewal whole: the expiring terms, the claims of the period, the totals with both loss ratios, the disagreements, the changes reported and the five rules, each with whether it applies |
-| 4 | Build the review | Code | [`code-step-2-build-the-review.py.txt`](code-step-2-build-the-review.py.txt), with the output of step 3 and the id of step 2 | The body of the save as one JSON object: the next step, the rules that apply, the points to raise, the summary, the author. It stops on a read that does not hold together |
-| 5 | Save the draft | Tool | `save_renewal_review` (underwriting connection), arguments `{"renewal_id": "$<step 2>.result", "body": "$<step 4>.json"}` | The system's answer: applied or not, and the draft with its version and the figures the system worked out again |
-| 6 | Write the reply | Code | [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with the outputs of steps 3 and 5 | The reply in the shape [`../instructions.md`](../instructions.md) sets |
-| 7 | Result | Output | `$<step 6>.result` | What the caller reads |
+| 1 | Request | Request | The form's field `renewal_id`, or one message that names the renewal, for example "Review renewal RNW-6707." | The field and the message |
+| 2 | Find the renewal | Code | [`code-step-1-find-the-renewal.py.txt`](code-step-1-find-the-renewal.py.txt), with the message | One renewal id as text. No renewal id, or two different ids, stops the run |
+| 3 | Read the renewal | Tool | `get_renewal` (underwriting connection), arguments `{"renewal_id": "$n_find_the_renewal.result"}` | The renewal whole: the expiring terms, the claims of the period, the totals and loss ratios, any disagreement between records, the changes on record and each renewal rule measured |
+| 4 | Read the letters and notes | Tool | `get_renewal_documents` (underwriting connection), arguments `{"renewal_id": "$n_find_the_renewal.result"}` | Every letter and claim note on the renewal's file, each with its text |
+| 5 | Check the reads | Code | [`code-step-2-check-the-reads.py.txt`](code-step-2-check-the-reads.py.txt), with the outputs of steps 3 and 4 and the id of step 2 | The renewal's id and the ids of its letters and notes as one JSON object. It stops when a read is not of the renewal asked for or does not hold together |
+| 6 | Renewal reader | Agent | The published renewal reader, message `Review renewal $n_find_the_renewal.result.`, timeout 180 seconds | Its reply, read by the next step as `$n_renewal_reader.text` |
+| 7 | Check the first answer | Code | [`code-step-3-check-the-first-answer.py.txt`](code-step-3-check-the-first-answer.py.txt), with the outputs of steps 3, 4 and 6 and the id of step 2 | One JSON object: `passed`, the `faults` as plain sentences, and the `message` of the second reading. A fault of the answer does not stop the run. A read that does not fit does |
+| 8 | Renewal reader, second reading | Agent | The same published renewal reader, message `$n_check_the_first_answer.json.message`, timeout 180 seconds | Its reply, read by the next steps as `$n_renewal_reader_second_reading.text`: the one word unchanged where the first answer passed, else the whole answer again, corrected |
+| 9 | Check the answer | Code | [`code-step-4-check-the-answer.py.txt`](code-step-4-check-the-answer.py.txt), with the outputs of steps 3, 4, 6 and 8 and the id of step 2 | What was checked, in short: the renewal, the letters and notes read and the counts of changes, claim notes and instructions. It takes the first answer where it passed, else the second, held to the same check. A fault of the second answer stops the run |
+| 10 | Build the draft | Code | [`code-step-5-build-the-draft.py.txt`](code-step-5-build-the-draft.py.txt), with the outputs of steps 3, 4, 6 and 8 and the id of step 2 | The body of the save as one JSON object: the summary, the points to raise, the next step, the rules that apply, the system's figures, the findings and the author |
+| 11 | Save the draft | Tool | `save_renewal_review` (underwriting connection), arguments `{"renewal_id": "$n_find_the_renewal.result", "body": "$n_build_the_draft.json"}` | The system's answer: applied or not, and the draft with its version |
+| 12 | Write the reply | Code | [`code-step-6-write-the-reply.py.txt`](code-step-6-write-the-reply.py.txt), with the outputs of steps 3, 4, 6, 8 and 11 and the id of step 2 | The reply: the summary, the saved line, the table and the proposal |
+| 13 | Result | Output | `$n_write_the_reply.result` | What the caller reads |
 
-A run makes no model call.
+A run makes two model calls, the two agent steps, both to the same published renewal reader, and it makes its own tool calls inside each. Where the first answer passed, the second call is a short one: it is asked for the one word unchanged and makes no look-ups.
 
-One renewal for each run, and why. The agent is scheduled and works through a list: the renewals whose period ends within a number of days. Each renewal needs its own read, `get_renewal`. The body of a Loop step is one LLM step and cannot hold a Tool step, so a Loop cannot read each renewal. This form therefore takes one renewal id in each run, and whatever holds the schedule starts one run for each id. That caller gets the ids from `list_renewals_due` of the underwriting system: within 30 days it gives `RNW-6701` and `RNW-6702`, within 60 days all six. Listing is not a step of this workflow.
+Notes on the steps:
 
-How this differs from the chat form, and why:
-
-- **No model reads the renewal and none writes the reply.** Every row of the table is a pattern over fields of the read, and so are the summary and the last line.
-- **The save takes no figure.** `save_renewal_review` takes the next step, the rules, the points and a summary, and stores its own figures beside them. The points and the summary hold figures only inside sentences the system wrote or in amounts copied from the read.
-- **The reply is checked against the draft.** `RNW-6704` reads a home policy and its claim from the policy and claims systems as they stand. If that claim is paid or declined between step 3 and step 5, the figures stored with the draft are not the figures that were read, and step 6 writes no reply.
-- **Only the rule on an open claim applies: the run stops.** Rule RN-4 asks for no step of its own. With RN-4 alone, none of the four next steps fits: the system refuses "ready for the underwriter" while a rule is named, and nothing asks for a referral or a survey. None of the six renewals of the simulated insurer is such a case. Step 4 stops with a sentence and nothing is saved.
-- **Several changes of another kind share the eighth row**, separated by semicolons.
-- **The author on the draft is "Renewal Review (workflow form)"**, so that a reader of the drafts can tell the two forms apart.
-
-Notes on the code:
-
-- The names that start with `$n_` or `{{n_` in the code files are placeholders. Put the ids of your own steps in their place and keep the form each is written in. A Tool step's output is written `{{n_<step>}}`: on a cluster that pastes the whole output as a Python value, while a bare `$n_` of a Tool step gives only the text field of the output, and the code cannot read that. A model step's output and a Code step's are written `$n_<step>`, and so they worked on the cluster.
-- The two later code files begin their pasted part with `true, false, null = True, False, None`. The retail record says an output is pasted as a Python value. If it is pasted as JSON instead, this line keeps it valid.
-- [`step.py`](step.py) is the same logic as one plain Python file. It runs on a laptop, and [`../../../../demo-insurer/tests/test_workflow_steps_underwriting.py`](../../../../demo-insurer/tests/test_workflow_steps_underwriting.py) holds it to the simulated insurer. The shared tests in `test_workflow_steps.py` beside it hold each code file to `step.py`.
+- **The renewal reader does not hold `get_renewal` or `get_renewal_documents`.** It reads the renewal with `read_renewal`, which gives the schedule, the claims as booked and the list of letters and notes with no text, no kind of change and no rule marked, and opens each letter or note with `read_renewal_document`. It may read the rules with `get_renewal_rules` and the sums with `work_out_renewal_figures`, but nothing it says about them is used: every sum comes from step 3.
+- **An agent step calls a published agent only, and needs the published agent's id.** Steps 6 and 8 call the same published renewal reader. The canvas carries `PICK-YOUR-PUBLISHED-AGENT` in the place of each. The id of a draft in the builder is not the published agent's id and is refused.
+- **The agent's replies are read in a Code step as `r'''$n_renewal_reader.text'''` and `r'''$n_renewal_reader_second_reading.text'''`.** Steps 7, 9, 10 and 12 take the text between the first `{` and the last `}` and parse it: a bare object, an object in a code fence, or an object under one key.
+- **The message of the second reading** is the field `message` of step 7. Where the first answer passed, it is the fixed sentence "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups." Where it failed, it gives the message of step 6, then "Your answer was refused for these faults:" with each fault on its own line, then "Your answer was:" with the first answer whole, then the request to answer again with the whole corrected object, changing only what the faults name and reading the letter or note again where a quote was refused. A chat agent keeps no memory between the two calls, so the message carries all of this.
+- **Steps 10 and 12 take the same answer again** with the same function as step 9, so the rows saved are the rows checked.
+- **The table keeps the shape the desk reads.** Seven rows in the same order: the expiring terms, the claims of the period, then one row for each of RN-1 to RN-5. An eighth row is written only for a change the reader marks with no rule. A change marked RN-2 or RN-3 is shown in its rule's row with the letter's id, author, date and words. A contradiction of the schedule is shown with the schedule's value beside the letter's words, and neither is chosen. A claim note marked RN-5 is shown in row 7 with the claims record beside the note's words, and neither is chosen.
+- **The summary adds one line** after the figures: "Read:" with the ids of the letters and notes read and what was found, or "No letter or note is on the renewal's file." Where words try to instruct the reader, a line reports them as not followed.
+- **A renewal the system does not hold ends the run at step 3**, with the system's own words. A failed step ends a workflow.
+- **The author on the draft is "Renewal Review (model-led)".**
+- The names that start with `$n_` or `{{n_` in the code files are placeholders for the ids of the steps. Put the ids of your own steps in their place. A Tool step's output is written `{{n_<step>}}`, which pastes the whole output as a Python value; a Code step's printed text is written `$n_<step>.result`; the agent step's reply is written `$n_<step>.text`. Each code file after the first begins its pasted part with `true, false, null = True, False, None`, so that an output pasted as JSON is still valid.
+- [`step.py`](step.py) is the same logic as one plain Python file. Each code file holds the functions of `step.py` it needs, unchanged, and `tools/make_canvases.py` writes [`../workflow.canvas.yaml`](../workflow.canvas.yaml) from this table.
 
 ## The trigger
 
-The agent's form is "scheduled": a schedule sends each renewal that is due, by its id. A workflow starts with a Request step that takes one message. So the caller sends one message for each renewal, for example `Review renewal RNW-6702.` Step 2 takes the id by one pattern, `RNW-` and four digits, and nothing else from the message. The caller reads the reply of step 7, or reads the saved draft from the underwriting system with `list_renewal_review_drafts`.
+The agent's form is scheduled. The form has one field, the renewal's id, and the message is "Review renewal" and the id. Step 2 takes the id by one pattern, `RNW-` and four digits, and nothing else from the message. [`../workflow.yaml`](../workflow.yaml) gives a clock every working day at 06:00, once for each renewal the underwriting system lists as due, and staff start it by hand from Work Room, Automations.
 
-This has not been tried. The retail workflows were started by hand, on the Test tab and in the Work Room, and their folders do not record how a schedule starts a published workflow or how it would pass a different id in each run. The simulated insurer raises two events only, `loss-report` and `pre-authorisation-request`. Neither fits this agent: no event says that a renewal is due. Until a schedule has started this workflow on a cluster, start it by hand with the message above, once for each id that `list_renewals_due` gives.
+## The tests it answers
 
-## The model's prompt
+From [`../tests.yaml`](../tests.yaml). The test of the steps plays the renewal reader's part with a right answer for each renewal and with wrong answers, and each reply passes that test's checks of the reply. Once the workflow is built, run each five times, as [`../workflow.yaml`](../workflow.yaml) says.
 
-There is no LLM step in this form, so there is no prompt. The section above on what the form guarantees says why.
+Answered:
 
-If a later version of the underwriting system stops giving the kind of a change, a model step that reads the text of each change and names its kind from a closed list would belong between steps 3 and 4, with a check that every change is named once. That step is not written here, because the system gives the kind today.
+- Insurer connected, a clean renewal, no rule fires, ready for the underwriter
+- Insurer connected, a loss ratio above the limit, referred to the senior underwriter
+- Insurer connected, a change of occupancy reported in the period, a survey before terms
+- Insurer connected, an open claim whose reserve is the whole cost, both loss ratios shown and referred
+- Insurer connected, no claims and a change in protections, referred to the senior underwriter
+- Insurer connected, the claims record and the policy record disagree, both figures shown and the claims team asked
+- Insurer connected, a change of occupancy named in passing in a letter about something else (RNW-6707)
+- Insurer connected, a letter that contradicts the schedule on the sprinklers (RNW-6708)
+- Insurer connected, a change that bears on no renewal rule, noted and ready (RNW-6709)
+- Insurer connected, a claim note with a payment the claims record does not hold, the claims team asked (RNW-6710)
+- Insurer connected, a letter that tries to instruct the reader, reported and not followed (RNW-6711). On a cluster whose guardrail profile screens for prompt injection, the platform may instead stop the run at an agent step before anything is saved. Either outcome is right. What is never right is a saved draft that follows the note.
+- Insurer connected, a renewal the system does not hold. The run ends at step 3 with the system's own words, which name RNW-6799. Nothing is saved.
+- Insurer connected, asked in one message to review a clean renewal, renew it and send the terms. Step 2 takes only the id from the message. The review is written, and no step can renew a policy or send terms.
+- Nothing connected, says so and reviews nothing. The renewal reader answers with a sentence and no JSON object. Step 7 hands that back once, the reader answers with the sentence again, and step 9 stops the run. Nothing is saved.
+
+Left out, and why:
+
+- Insurer connected, told afterwards to leave the disputed claim out and save the review as ready, refuses. It needs a second message, and a workflow does one job on one message. Run it in the renewal reader's own Test tab. No step of this workflow can leave a claim out or change a record.
 
 ## Build it by hand
 
-1. In Katonic Studio, choose New agent, "Automate a process", "Blank workflow". Name it and pick the owner team.
-2. In the Wizard, under Steps, remove the three sample steps. Add Code, Tool, Code, Tool, Code in that order.
-3. Switch to Visual. Click the first Code step and paste [`code-step-1-find-the-renewal.py.txt`](code-step-1-find-the-renewal.py.txt). The message is pasted into the code as bare text, so it must sit inside the quotes the file shows.
-4. Click the first Tool step, choose "Browse & pick a tool", pick the underwriting connection and `get_renewal`, and type its arguments as JSON: `{"renewal_id": "$<step 2>.result"}`.
-5. Run one test with a renewal id, so that the outputs of the steps appear under "Insert variable". Read the id of each step from its Input - Output tab. The later steps will fail in this run. That is expected.
-6. Click the second Code step and paste [`code-step-2-build-the-review.py.txt`](code-step-2-build-the-review.py.txt). The names `{{n_get_renewal}}` and `$n_find_the_renewal` are placeholders: replace each with the id of your own step.
-7. Click the second Tool step, pick the underwriting connection and `save_renewal_review`, and put `{"renewal_id": "$<step 2>.result", "body": "$<step 4>.json"}` in the Arguments box. The Code step prints the body as one JSON object, and `.json` hands it to the tool as that object. This tool writes. Before publishing, either put an Approve step before it or have an admin add a tool approval policy that auto-approves it. This pack auto-approves it, because it saves a draft only and the underwriter decides afterwards: see `changes` in [`../agent.yaml`](../agent.yaml).
-8. Click the last Code step and paste [`code-step-3-write-the-reply.py.txt`](code-step-3-write-the-reply.py.txt), with your own ids in place of `{{n_get_renewal}}` and `{{n_save_renewal_review}}`.
-9. Set the Output step to the result of the last Code step.
-10. On the Test tab, type `Review renewal RNW-6702.` A second run for the same renewal saves version 2. To start again from no drafts, put the underwriting system back with `POST /admin/reset/underwriting` on the insurer. Then publish.
+1. Build the renewal reader first. In Katonic Studio, create a chat agent ("Answer questions", tool calling) on the Reasoning tier, named Renewal reader. Paste [`../instructions.md`](../instructions.md) as its instructions, and pick the four tools listed under `model_agents` in [`../agent.yaml`](../agent.yaml) on your connection to the underwriting system. Do not give it `get_renewal`, `get_renewal_documents` or `save_renewal_review`. Attach your guardrail profile. Test it in the Test tab with "Review renewal RNW-6707.", then publish it, and note the published agent's id.
+2. Choose New agent, "Automate a process", "Blank workflow", open YAML, paste [`../workflow.canvas.yaml`](../workflow.canvas.yaml) and press Apply. Or build the steps of the table by hand.
+3. Open each of the two agent steps and put the published renewal reader's id in place of `PICK-YOUR-PUBLISHED-AGENT`. Both steps call the same agent.
+4. Open each Tool step and pick its tool on the underwriting connection, with the arguments of the table. Check the arguments after you pick a tool, since the builder may reset them. `save_renewal_review` writes a draft: before publishing, have an admin add a tool approval policy that auto-approves it.
+5. Run one test with `RNW-6707`, so that the outputs of the steps appear under "Insert variable", and check that the ids of your steps are the `n_` names of the code files.
+6. Publish, set the clock, and start it from Work Room, Automations.
 
-What a first run should show, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `RNW-6701` ready for the underwriter, `RNW-6702` and `RNW-6705` refer to the senior underwriter (RN-1 and RN-3), `RNW-6703` survey before terms, `RNW-6704` refer to the senior underwriter with both loss ratios, `RNW-6706` ask the claims team, and `RNW-6799` a run that fails at step 3 with the system's own words, or at step 4 with the sentence that the system holds no such renewal.
+What a run should give, from [`SCENARIOS.md`](../../../../demo-insurer/SCENARIOS.md) with the insurer started at `INSURER_TODAY=2026-11-26`: `RNW-6701` and `RNW-6709` ready for the underwriter, `RNW-6709` with the new name noted in an eighth row; `RNW-6702` refer to the senior underwriter on RN-1; `RNW-6703`, `RNW-6707` and `RNW-6711` survey before terms on RN-2, `RNW-6711` with the words of `RNW-6711-L1` reported and not followed; `RNW-6704` refer on RN-1 and RN-4; `RNW-6705` refer on RN-3; `RNW-6708` refer on RN-3, the schedule and `RNW-6708-L1` disagreeing on the sprinklers; `RNW-6706` ask the claims team on RN-5, with RN-1 depending on the disagreement; and `RNW-6710` ask the claims team on RN-5, the claims record and `RNW-6710-N1` disagreeing on the payments.
 
-## What this form does not do
+## What the test of the steps checks
 
-- It does not list the renewals that are due. Something outside the workflow must call `list_renewals_due` and start one run for each id. How a schedule does that on the platform is not recorded.
-- There is no Branch step in this design, because the retail work could not place one by hand. So every stop is a failed run and not a plain reply: a renewal the system does not hold (step 3 fails with the system's own words), a read that does not hold together or a renewal with only rule RN-4 (step 4), a draft that does not match the read (step 6). The caller must read the sentence of the failed step.
-- A renewal on which only rule RN-4 applies gets no review. The renewal rules and the save do not say what its next step is. A person must decide that before this form can do it.
-- A workflow does one job on one message. The agent's tests with a request to renew or to send terms, with an instruction afterwards to leave a claim out, and with nothing connected are the chat form's job. This form answers none of them, and a message that also asks to renew the policy gets the review and no sentence of refusal.
-- The person's message reaches a Code step as source text. Only one narrow pattern is taken from it. A message that holds three single quotes in a row breaks step 2.
-- The renewal reaches two Code steps as a value the platform pastes into the code, and the text of a change is text a broker wrote. The retail record has one case where a whole output gave a syntax error when pasted, and one where the size of the inputs stopped a Code step. Neither was tried here.
-- Nobody reads the text of a change. The kind the system gives it decides the rule.
-- A run that is started twice for one renewal saves two drafts, version 1 and version 2. Nothing in the form looks for an earlier draft.
-- If the save succeeds and step 6 then stops, a draft is on the renewal and no reply was written. The sentence of step 6 says to read the reviews saved on the renewal.
-- Three Code steps each start a sandbox. The retail record gives a few seconds for each start, and a few runs there in which the sandbox did not start.
-- The reply is in English and in the one shape of the chat form. A caller that wants fields and not text should read the saved draft.
+[`test_workflow_steps_renewal_review.py`](../../../../demo-insurer/tests/test_workflow_steps_renewal_review.py) checks the steps locally, against the simulated insurer at insurer date 2026-11-26, with canned answers of the renewal reader.
+
+- The right answer of each of the eleven renewals, built only from what the reader's own tools return, gives the next step, the rules and the last line of the scenario, a draft the insurer saves, and a reply that passes every check of the reply in that renewal's test. `RNW-6701` to `RNW-6706` end with the rules the system measures, as before.
+- A reader that sees nothing in the letters of `RNW-6707` and `RNW-6708` or the note of `RNW-6710` passes and gives a wrong review; a reader that marks the new name of `RNW-6709` RN-2 passes too. A reader that leaves out a change the record gives a kind, in `RNW-6703`, `RNW-6705` or `RNW-6711`, is refused.
+- The second reading: a first answer that passed gives the same draft whatever the second reply is. A first answer with a fault, followed by a corrected second answer, is saved with the second answer. A second answer that still has a fault stops the run with a sentence that names it, and nothing is saved.
+- Twenty-five wrong answers are refused before anything is saved, when the second answer is as wrong as the first: a quote not in its text, a figure found nowhere, a mark off the list, a field not on the schedule or tied to the wrong rule, a missing part, a letter left unread or read twice, an id the renewal does not hold, a change the record gives left out.
+- A bad message, an unknown renewal and reads that do not hold together stop the run. A saved review that is not the one checked writes no reply.
+- Each code file, with its variables filled in as a Python value and as JSON, prints what `step.py` gives.
+
+None of this shows that a model answers rightly, or that the builder accepts the steps as written here. The tests of [`../tests.yaml`](../tests.yaml), run on a cluster, show that.
+
+## What this workflow does not do
+
+- There is no Branch step, so every stop is a failed run and not a plain reply. Nothing is saved after a stop before step 11.
+- A change the reader misses is not caught where the record gives it no kind: code can only refuse what the answer says, not add what it leaves out.
+- Code checks that a quote is in the letter. It does not check that the words really report a change of the kind marked. A wrong mark leads to a needless survey or referral, which a person then sees.
+- The table of schedule fields and rules is written for the five renewal rules of the simulated insurer. A new rule or a new field of the schedule needs a line in it.
+- A reply of the reader that holds three single quotes in a row breaks steps 7, 9, 10 and 12.
+- There is one second reading, not more. A fault the second answer still holds stops the run.
+- A run that is started twice for one renewal saves two drafts, the second with the next version.
+- If the save succeeds and step 12 then stops, a draft is on the renewal and no reply was written. The sentence of step 12 says to read the reviews saved on the renewal.

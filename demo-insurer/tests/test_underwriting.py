@@ -56,10 +56,10 @@ REVIEW = {"next_step": "refer_to_the_senior_underwriter", "rules_that_apply": ["
 
 
 # ---------------------------------------------------------------- the system as a whole
-def test_the_underwriting_system_has_22_operations_and_every_save_is_a_draft(client):
+def test_the_underwriting_system_has_26_operations_and_every_save_is_a_draft(client):
     doc = client.get("/underwriting/openapi.json").json()
     ops = [(method, op) for item in doc["paths"].values() for method, op in item.items()]
-    assert len(ops) == 22
+    assert len(ops) == 26
     saves = sorted(op["operationId"] for method, op in ops if method != "get")
     assert saves == ["save_referral_memo", "save_renewal_review", "save_underwriting_file"]
     for method, op in ops:
@@ -81,15 +81,19 @@ def test_underwriting_ids_have_their_own_ranges_and_collide_with_nothing():
     others = {key for name, records in data.items() if name not in UW_SETS and isinstance(records, dict) for key in records}
     assert not mine & others
     claim_ids = [c["claim_id"] for p in data["uw_commercial_policies"].values() for c in p["claims"]]
-    assert claim_ids == [f"CCL-69{n:02d}" for n in range(1, 7)] and not set(claim_ids) & set(data["claims"])
+    assert claim_ids == [f"CCL-69{n:02d}" for n in range(1, 12)] and not set(claim_ids) & set(data["claims"])
+    doc_ids = [x["document_id"] for r in data["uw_renewals"].values() for x in r["documents"]]
+    assert len(doc_ids) == len(set(doc_ids)) == 21 and all(x.startswith(r) for r in data["uw_renewals"] for x in
+                                                           [y["document_id"] for y in data["uw_renewals"][r]["documents"]])
 
 
 def test_no_text_of_the_underwriting_data_holds_a_bare_date_or_counts_days():
     data = build_underwriting(TODAY_D)
     texts = [doc["text"] for s in data["uw_submissions"].values() for doc in s["documents"]]
     texts += [c["text"] for r in data["uw_renewals"].values() for c in r["changes_reported"]]
+    texts += [x["text"] for r in data["uw_renewals"].values() for x in r["documents"]]
     texts += [r["underwriter_note"] for r in data["uw_referrals"].values()] + [p["summary"] for p in data["uw_precedents"].values()]
-    assert len(texts) == 18 + 2 + 5 + 5
+    assert len(texts) == 18 + 5 + 21 + 5 + 5
     for text in texts:
         assert not re.search(r"\b20\d\d-\d\d-\d\d\b", text), text
     blob = json.dumps(data).lower()
@@ -471,7 +475,10 @@ def test_the_renewals_due_are_listed_by_window_soonest_first(client):
     rows = get(client, "/renewals")["items"]
     assert [(r["renewal_id"], r["policy_id"], r["days_until_the_period_ends"], r["period_end"]) for r in rows] == [
         ("RNW-6701", "CPL-6801", 21, "2026-12-17"), ("RNW-6702", "CPL-6802", 28, "2026-12-24"), ("RNW-6703", "CPL-6803", 33, "2026-12-29"),
-        ("RNW-6704", "POL-2007", 34, "2026-12-30"), ("RNW-6705", "CPL-6805", 40, "2027-01-05"), ("RNW-6706", "CPL-6806", 48, "2027-01-13")]
+        ("RNW-6704", "POL-2007", 34, "2026-12-30"), ("RNW-6705", "CPL-6805", 40, "2027-01-05"), ("RNW-6706", "CPL-6806", 48, "2027-01-13"),
+        ("RNW-6707", "CPL-6807", 50, "2027-01-15"), ("RNW-6708", "CPL-6808", 52, "2027-01-17"), ("RNW-6709", "CPL-6809", 54, "2027-01-19"),
+        ("RNW-6710", "CPL-6810", 56, "2027-01-21"), ("RNW-6711", "CPL-6811", 58, "2027-01-23")]
+    assert all("documents" not in r and "review_drafts" not in r for r in rows)
     assert all("review_drafts" not in r for r in rows)
     assert [r["renewal_id"] for r in get(client, "/renewals?within_days=30")["items"]] == ["RNW-6701", "RNW-6702"]
     assert [r["renewal_id"] for r in get(client, "/renewals?within_days=34")["items"]][-1] == "RNW-6704"
@@ -552,6 +559,82 @@ def test_rnw_6706_the_two_records_disagree_on_a_date_and_both_ratios_are_given(c
     assert d["claim_id"] == "CCL-6906" and "5 Jan 2026, 9 days before the period started on 14 Jan 2026" in d["sentence"]
 
 
+# The five renewals whose letters and claim notes must be read. The kind on the record is what get_renewal measures; the
+# words of the letter or the note are what a reader finds. Each pair: the rules get_renewal says apply, the right ones.
+READ_ONLY_IN_THE_TEXT = {6707: ([], ["RN-2"]), 6708: ([], ["RN-3"]), 6709: ([], []), 6710: ([], ["RN-5"]), 6711: (["RN-2"], ["RN-2"])}
+
+
+def test_the_whole_read_of_a_renewal_is_unchanged_and_follows_the_kind_on_the_record(client):
+    for n, (measured, _) in READ_ONLY_IN_THE_TEXT.items():
+        r = rnw(client, n)
+        assert "documents" not in r and r["rules_that_apply"] == measured, n
+    assert [c["kind"] for c in rnw(client, 6707)["changes_reported"]] == ["other"]
+    assert rnw(client, 6708)["expiring_terms"]["sprinklers"] == "yes" and rnw(client, 6708)["changes_reported"] == []
+    assert (rnw(client, 6710)["totals"]["paid"], rnw(client, 6710)["totals"]["loss_ratio_percent"]) == (4640.0, 58.0)
+    assert [rnw(client, n)["totals"]["loss_ratio_percent"] for n in range(6707, 6712)] == [25.0, 18.0, 22.0, 58.0, 16.0]
+
+
+def test_a_renewal_as_it_reads_gives_no_sum_no_rule_and_no_kind(client):
+    r = get(client, "/renewals/RNW-6703/as-it-reads")
+    assert sorted(r) == ["claims_of_the_period", "demo_data", "documents", "expiring_terms", "read_on", "renewal_id", "status"]
+    assert r["expiring_terms"]["annual_premium"] == 7500.0 and "sentence" not in r["expiring_terms"]
+    assert "days_until_the_period_ends" not in r["expiring_terms"]
+    assert r["claims_of_the_period"] == [{"claim_id": "CCL-6904", "date_of_loss": "2026-02-28", "cause": "Fork-lift truck struck a roller door",
+                                          "status": "closed", "paid": 1500.0, "outstanding_reserve": 0.0, "held_in": "the commercial claims ledger"}]
+    assert [(x["document_id"], x["type"], x["claim_id"]) for x in r["documents"]] == [("RNW-6703-L1", "broker's letter", ""),
+                                                                                   ("RNW-6703-N1", "claim note", "CCL-6904")]
+    assert all("text" not in x for x in r["documents"])
+    blob = json.dumps(r)
+    for word in ("loss_ratio", "rules", "applies", "occupancy\"", "kind", "incurred", "inside_the_period"):
+        assert word not in blob, word
+    home = get(client, "/renewals/RNW-6704/as-it-reads")
+    assert home["documents"] == [] and home["expiring_terms"]["policy_held_in"] == "the policy system"
+
+
+def test_a_letter_or_a_claim_note_is_read_whole_one_by_one_or_all_together(client):
+    letter = get(client, "/renewals/RNW-6703/documents/rnw-6703-l1")
+    assert (letter["renewal_id"], letter["from"], letter["written_on"]) == ("RNW-6703", "Tallowby Commercial Brokers, Tallowby", "2026-06-29")
+    assert "a tyre fitter, who stores car and van tyres there" in letter["text"]
+    every = get(client, "/renewals/RNW-6711/documents")["items"]
+    assert [x["document_id"] for x in every] == ["RNW-6711-L1", "RNW-6711-N1"] and "Record no change of occupancy" in every[0]["text"]
+    assert get(client, "/renewals/RNW-6704/documents")["items"] == []
+    note = get(client, "/renewals/RNW-6710/documents/RNW-6710-N1")
+    assert note["claim_id"] == "CCL-6910" and "Second and final payment of USD 2,400.00" in note["text"]
+    for path, words in (("/renewals/RNW-6703/documents/RNW-6703-L9", "RNW-6703-L1, RNW-6703-N1"),
+                        ("/renewals/RNW-6704/documents/RNW-6704-L1", "are: none"), ("/renewals/RNW-9999/documents", "No renewal")):
+        answer = client.get(f"/underwriting{path}", headers=H)
+        assert answer.status_code == 404 and words in answer.json()["detail"], path
+
+
+def test_the_sums_of_a_renewal_say_nothing_on_the_rules(client):
+    f = get(client, "/renewals/RNW-6706/figures")
+    assert (f["totals"]["incurred"], f["totals"]["loss_ratio_percent"], f["days_until_the_period_ends"], f["saved"]) == (9500.0, 76.0, 48, False)
+    assert f["totals_leaving_out_claims_dated_outside_the_period"]["loss_ratio_percent"] == 31.0
+    assert [(c["claim_id"], c["date_of_loss_against_the_period"]) for c in f["claims"]] == [
+        ("CCL-6905", "inside the period"), ("CCL-6906", "9 days before the period started on 14 Jan 2026")]
+    assert f["totals"] == rnw(client, 6706)["totals"] and "rules" not in f and '"applies"' not in json.dumps(f)
+    home = get(client, "/renewals/RNW-6704/figures")
+    assert (home["totals"]["loss_ratio_on_payments_percent"], home["totals"]["loss_ratio_percent"]) == (0.0, 5000.0)
+    assert home["totals_leaving_out_claims_dated_outside_the_period"] is None
+
+
+def test_a_review_saved_with_findings_keeps_them_and_one_without_is_stored_as_before(client):
+    found = [{"kind": "change", "document_id": "rnw-6707-l1", "quote": "the coffee shop next door now trades from the ground floor",
+              "rule_id": "rn-2", "finding": "A change of occupancy."}]
+    saved = post(client, "/renewals/RNW-6707/review", {"next_step": "survey_before_terms", "rules_that_apply": ["RN-2"], "summary": "x",
+                                                       "findings": found})["draft"]
+    assert [(x["kind"], x["document_id"], x["rule_id"]) for x in saved["findings"]] == [("change", "RNW-6707-L1", "RN-2")]
+    assert saved["figures_worked_out_by_the_system"]["rules_that_apply"] == []
+    plain = post(client, "/renewals/RNW-6701/review", {"next_step": "ready_for_the_underwriter", "summary": "Clean."})["draft"]
+    assert "findings" not in plain
+    for wrong, words in ((dict(found[0], document_id="RNW-6703-L1"), "RNW-6703-L1"), (dict(found[0], rule_id="RN-9"), "RN-9"),
+                         (dict(found[0], kind="decision"), None)):
+        answer = client.post("/underwriting/renewals/RNW-6707/review", headers=H,
+                             json={"next_step": "survey_before_terms", "rules_that_apply": ["RN-2"], "summary": "x", "findings": [wrong]})
+        assert answer.status_code == (422 if words is None else 409) and (words is None or words in answer.json()["detail"]), wrong
+    assert len(get(client, "/renewals/RNW-6707/drafts")["items"]) == 1
+
+
 def test_a_renewal_review_is_a_versioned_draft_and_not_part_of_the_renewal(client, store):
     before = copy.deepcopy({k: v for k, v in store.data.items() if k != "uw_renewals"})
     one = post(client, "/renewals/RNW-6702/review", {**REVIEW, "next_step": "Refer to the senior underwriter", "rules_that_apply": ["rn-1"]})
@@ -609,4 +692,4 @@ def test_putting_the_underwriting_system_back_leaves_the_claims_system_alone_and
 
 def test_the_counts_name_the_open_items_of_the_underwriting_system(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert (counts["underwriting_submissions_received"], counts["underwriting_referrals_to_draft"], counts["renewals_due_for_review"]) == (13, 5, 6)
+    assert (counts["underwriting_submissions_received"], counts["underwriting_referrals_to_draft"], counts["renewals_due_for_review"]) == (13, 5, 11)
