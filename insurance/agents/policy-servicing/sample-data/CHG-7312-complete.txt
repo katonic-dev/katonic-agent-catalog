@@ -1,0 +1,11 @@
+Simulated change request of a simulated insurer, Thornmere Mutual Insurance. Nothing here is a real person or a real policy.
+
+Change request: CHG-7312
+Policy: POL-2823
+Received: 25 Nov 2026, by web form
+From: Perpetua Hallowell, policyholder
+Effective date on the request: 2 Dec 2026
+
+Please add my partner, Lucan Merriweather, born 2 Dec 2001, as a named driver from 2 Dec 2026. Perpetua Hallowell
+
+Rating engine quote on the request: RQ-7312, new annual premium USD 702.00.
