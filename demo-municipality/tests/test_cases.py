@@ -50,16 +50,20 @@ ALL_OPS = {
     "list_visit_note_drafts", "save_visit_note_draft",
     # the redaction part read page by page (cases_redaction)
     "get_record_pages", "read_record_pages", "get_exemption_sections", "get_redaction_guidance",
-    "work_out_redaction_figures", "list_redaction_drafts", "save_redaction_draft"}
+    "work_out_redaction_figures", "list_redaction_drafts", "save_redaction_draft",
+    # the member enquiries (cases_member_enquiries)
+    "get_member_enquiry", "list_earlier_member_enquiries", "get_member_enquiry_protocol",
+    "work_out_member_enquiry_figures", "list_member_enquiry_briefings", "save_member_enquiry_briefing"}
 DRAFTS = {"save_request_triage", "save_case_reply", "save_information_request_review", "save_redaction_proposal",
           "save_complaints_report_draft", "save_ombudsman_pack_draft", "save_message_triage",
           "save_review_file_summary", "save_post_triage", "save_request_draft", "save_visit_note_draft",
-          "save_redaction_draft"}
+          "save_redaction_draft", "save_member_enquiry_briefing"}
 CHANGES = {"send_case_reply"}
 READS = {"work_out_message_routes", "read_record_texts", "work_out_information_figures",
          "work_out_review_figures", "work_out_post_figures", "check_answer_passages", "work_out_ombudsman_figures",
          "work_out_complaint_theme_figures", "check_request_answer", "work_out_visit_note_figures",
-         "read_record_pages", "work_out_redaction_figures"}
+         "read_record_pages", "work_out_redaction_figures",
+         "work_out_member_enquiry_figures"}
 
 
 def get(client, path, status=200):

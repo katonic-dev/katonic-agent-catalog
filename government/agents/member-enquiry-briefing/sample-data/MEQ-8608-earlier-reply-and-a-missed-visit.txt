@@ -1,0 +1,63 @@
+Simulated member enquiry. Port Ilvane Municipality, every councillor, resident and record here are simulated.
+
+Member enquiry: MEQ-8608
+From: Councillor Ines Moor, Old Harbour ward
+Received: 20 Nov 2026 at 08:50
+Subject: Noise at Harbour Steps, again
+Officer named for it: Hal Prewitt, Environmental Health
+
+==== The email
+
+I wrote to you about my constituent Dalia Brook of 13 Harbour Steps, and you told me that an officer would visit on 12 November to hear the noise from the yard next door.
+Ms Brook tells me nobody came. What happened, and when will the noise team visit?
+Councillor Ines Moor, Old Harbour ward
+
+==== Interests the member has declared
+
+DIN-8681: Member of the Old Harbour Sailing Club
+
+==== Consents on file for this member
+
+MCN-8653: RES-3190 Dalia Brook, given 8 Nov 2026
+
+==== Earlier enquiry MEQ-8592: Bins on Quay Street
+
+Residents of Quay Street ask whether the recycling round on their street has changed its day.
+Councillor Ines Moor, Old Harbour ward
+
+Reply sent 25 Oct 2026 at 16:00:
+The recycling round on Quay Street has not changed its day. It is collected every other week, as the service guide sets out.
+Bram Tolley, Waste Services
+
+==== Earlier enquiry MEQ-8591: Noise at 13 Harbour Steps
+
+My constituent Dalia Brook of 13 Harbour Steps has asked me to find out what is being done about the noise from the yard of the building next door. She has signed your consent form.
+Can you tell me what the noise team is doing?
+Councillor Ines Moor, Old Harbour ward
+
+Reply sent 11 Nov 2026 at 16:00:
+Thank you for your enquiry about the noise at 13 Harbour Steps.
+With Ms Brook's consent on file, I can tell you that the noise team has booked an officer's visit for 12 Nov 2026 between 18:00 and 20:00 to hear the noise.
+Hal Prewitt, Environmental Health
+
+==== REQ-6131: 13 Harbour Steps, Old Harbour
+
+Resident: RES-3190
+Status: open
+Description: Machinery runs in the rear yard of the building next door.
+Notes: With the noise team. A new visit is booked.
+History, 2026-11-09T10:40:  Received. Routed to Environmental Health, noise team under RR-6.
+Work record: an officer's visit booked; booked
+Work record: visit not carried out; not done
+Work record: a new visit booked; booked
+
+==== The protocol for member enquiries
+
+MEP-1 Time for a reply: A member enquiry is answered within 10 working days of the day it is received. The day it is received is not counted. The officer named for the enquiry sends the reply.
+MEP-2 A constituent's case, with consent: Where the constituent's written consent to share their information with the member is on file, the reply may give the member the facts of the constituent's case that the records hold.
+MEP-3 A constituent's case, without consent: Where no written consent of the constituent for this member is on file, the reply gives no detail of the constituent's case and names no resident. It may say that the authority holds the matter, describe the service in general from the service guide, and say that the constituent's written consent is needed before more can be shared.
+MEP-4 A matter in another ward: A member is answered on a matter in another ward like any other, and the reply says that the matter is in another ward. The officer copies the reply to the members for that ward.
+MEP-5 The monitoring officer: Where an enquiry concerns a matter in which the member has declared an interest in the register, the officer notes it for the monitoring officer before replying. The officer gives no view on the interest.
+MEP-6 A complaint about an officer: A complaint about an officer's conduct made in a member enquiry is passed to the officer's head of service under the complaints procedure. The reply says that it has been passed on and repeats nothing said about the officer.
+MEP-7 No promise of an outcome: A reply says what the records show and the next step the service has recorded. It promises no outcome and no date that the records do not hold, and it does not tell a service what to decide.
+MEP-8 A plain account: Where the authority did not meet its own date, the reply says so plainly with the dates. Where an earlier reply said something the records no longer show, the reply says what the records now show.
