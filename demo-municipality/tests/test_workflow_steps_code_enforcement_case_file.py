@@ -535,3 +535,9 @@ def test_ce_a_second_answer_that_still_has_a_fault_stops_the_run_and_names_it(au
     assert "..." not in said
     said = stops(authority, "ENF-5602", a, "unchanged")
     assert "after a second reading: the answer is not one JSON object" in said
+
+
+def test_ce_a_letter_given_twice_among_the_steps_is_refused(authority):
+    a = wrong("ENF-5603")
+    a["steps"].append(dict(a["steps"][-1]))
+    assert "is given twice among the steps taken" in stops(authority, "ENF-5603", a)
