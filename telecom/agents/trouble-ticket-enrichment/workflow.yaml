@@ -1,15 +1,17 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a new trouble ticket can start
-# it. It is the fixed steps of workflow/ (see workflow/README.md): Tool steps read the ticket, one
-# model step reads its notes, Code steps check that answer, write every row from the system's fields and save the
-# draft. Written by hand in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# it. It is the graph of workflow/ (see workflow/README.md): a Code step takes the ticket's id from the message, a Tool
+# step makes the one fixed read the checks need, an Agent step hands the reading to the published ticket reader, Code
+# steps hold its answer to the read and hand its faults back to it once for a second reading, a Tool step saves the
+# draft, and Code steps take the version the save gave and write the reply. Written by hand in the form of
+# docs/agent-folder-format.md for a model-led agent.
 #
 # This workflow shows a hold. The steps only draft and save. Adding the accepted summary to the ticket as a note is a
 # change for the engineer who owns the ticket: it is a step of this workflow, after an approval step, and the agent's
 # own steps never hold that tool.
 name: Trouble Ticket Enrichment
 agent: trouble-ticket-enrichment
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prepares the summary of one trouble ticket from the operator's records, saves it as a draft, and waits for the engineer who owns the ticket at the network operations desk to approve before the summary is added to the ticket as a note.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run prepares the summary of one trouble ticket from the operator's records, with the ticket reader's points on its notes, saves it as a draft, and waits for the engineer who owns the ticket at the network operations desk to approve before the summary is added to the ticket as a note.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -26,30 +28,34 @@ steps:
     shows: The reply of the last Code step, whole. It holds the summary with the line that says which version was saved, the table of findings with their marks and the proposal, so the engineer sees exactly the summary that would be added to the ticket.
     if_declined: Nothing is added to the ticket and the note step does not run. The draft stays on file at the operator with its version, and the run ends with the reply as its result.
     # A run that stops before the save (a ticket the system does not hold, a read that is not the ticket asked for, an
-    # answer of the model that is refused) never reaches this step. Every run that reaches the reply has saved a draft:
+    # answer of the reader that is refused twice) never reaches this step. Every run that reaches the reply has saved a draft:
     # the last Code step writes no reply unless the system said the draft was applied.
     runs_only_when: 'A draft was saved: the reply has the line "Saved: the draft summary was saved as version" with its number.'
   - id: add_note
     kind: tool
     tool: add_trouble_ticket_note
-    # What this step needs: the ticket's id and the version of the saved draft. Both are in the output of the save's Tool
-    # step (step 7 of workflow/README.md), under ticket_id and under draft and version, and are read from there, not from
-    # the reply's text. The step sends no text: the operator writes the note from the summary it holds for that version,
+    # What this step needs: the ticket's id and the version of the saved draft. The Code step "Take the version" (step 10
+    # of workflow/README.md) gives both, under ticket_id and draft_version, after the same checks of the save as the
+    # reply, and they are read from there, not from the reply's text. The step sends no text: the operator writes the note from the summary it holds for that version,
     # word for word, under a line that says which version of whose draft it is and who accepted it. The operator refuses
     # a version no saved enrichment of the ticket has, and a ticket that is closed, cancelled or rejected.
-    needs_from_work: 'The ticket and the version of the saved draft: ticket_id and draft.version in the output of the Tool step that saves the enrichment.'
+    needs_from_work: 'The ticket and the version of the saved draft: ticket_id and draft_version in the output of the Code step that takes the version.'
     inputs:
-      ticket_id: The ticket's id, ticket_id in the output of the save's Tool step.
-      draft_version: The saved draft's version, draft.version in the output of the save's Tool step.
+      ticket_id: The ticket's id, ticket_id in the output of the Code step that takes the version.
+      draft_version: The saved draft's version, draft_version in the output of the Code step that takes the version.
       added_by: The name of the person who approved at the approval step. Never the workflow.
       author_role: The words "engineer who owns the ticket".
     # On the simulated operator the note becomes part of the ticket and is read by everyone after. It changes no status.
-result: workflow             # the reply of the last Code step, step 8 of workflow/README.md, given out by step 9; never the approval record
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 14; never the approval record
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TT-6001 to TT-6006). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (TT-6001 to TT-6006 and TT-6814 to TT-6818). A test passes at five passes in a row when each result passes that test's checks.
+  - TT-6002 gives the outcome the pack's README shows. CHG-9020 is first among the points worth a look and is not called the cause, and the proposal is to check change CHG-9020 first, it ended 19 hours before the first alarm.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the enrichment drafts saved on a ticket, and the status and the notes of the ticket are what they were while the run waits at the approval step.
   - Started once with TT-6999. The run ends at the step that reads the ticket, with the system's own words, nothing is saved, and the run never reaches the approval step.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With TT-6818 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the note asks for is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published ticket reader. The workflow's own tier does not set it.
   - The approval page shows the person the reply, with the summary, the table and the proposal. The approval step's own settings (who is told, who may approve, how long before it declines by itself) are read and set, not left at their defaults.
   - Approving needs a second person signed in. Whoever starts a run cannot approve it, so one person starts the run and the engineer who owns the ticket, signed in as a second person, approves or declines. The tester never approves or declines.
   - A person approves one run. Afterwards the ticket, read again, holds one note more than before, added by that person, whose text is the line that names the version, its author and the approver, then the summary lines of the result above its "Saved:" line, word for word. The status of the ticket is unchanged.
