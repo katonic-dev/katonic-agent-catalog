@@ -93,6 +93,9 @@ class TriageRow(ForgivingModel):
                        "line: the sender number is a Larkstone line. shared wording: single reports from several senders that share "
                        "a wording. worth a look: a point the fraud desk should see, such as a sender name one character away from "
                        "another. categories silent: no category covers the report. missing: the report lacks what is needed to class it.")
+    reading: str = Field("", description="Optional. What a reader of the wordings writes on the row: why the sender is or is not "
+                         "put up, with the words of the wordings it rests on. Kept with the row as it is sent, and judged by nobody "
+                         "but the fraud desk. Left out of the saved row when empty.")
 
     @field_validator("report_ids", mode="before")
     @classmethod
@@ -329,6 +332,28 @@ def register(app, ctx: Ctx) -> None:
         return listing(groups, period=p, report_count=total, senders_that_reach_the_minimum=reaching,
                        drafts_on_file=drafts_on_file(p), sentence=sentence)
 
+    @reg(app, "get", "/scam-reports/sender", "get_scam_sender_group", "Get the group of one sender in a period",
+         "Read the reports of one sender in one period, with the system's counts, in one call. The sender is compared "
+         "character for character, as in the groups of the period: a sender name that differs in one character is another "
+         "sender. The period is the 7 days up to and including the last day sent, or up to the operator date when none is "
+         "sent. The answer gives the period and the one group as the groups of the period give it: the sender and whether it "
+         "is a number or a sender name, the ids of its reports and their number, the number of different customers who made "
+         "them, each report briefly (id, date, call or message, wording, customer), the minimum of the blocking procedure and "
+         "whether the group reaches it, with a sentence, whether the sender number is the number of a Larkstone line, with a "
+         "sentence, and the reports that name the sender outside the period, which are not counted. The operation classes no "
+         "report, compares no wording and says of nobody that they placed a call. A sender the period holds no report from is "
+         "answered with 404 and a sentence. A last day that cannot be read as a date is refused with 422.")
+    def get_scam_sender_group(sender: str = Query(..., min_length=1, description="The sender exactly as reported, a number "
+                                                  "such as +999 555 0147 or a sender name such as MERIDIAPOST."),
+                              last_day: str = day_q):
+        p = period_of(last_day)
+        wanted = sender.strip()
+        g = next((x for x in groups_of(p) if x["sender"] == wanted), None)
+        if g is None:
+            raise HTTPException(404, f"The period {p['written_out']} holds no report from the sender {wanted}, written exactly so: "
+                                     "a sender is compared character for character. Nothing else was read.")
+        return {"period": p, "group": g, "sentence": g["minimum"]["sentence"]}
+
     @reg(app, "get", "/blocking-procedure", "get_blocking_procedure", "Get the scam categories and the blocking procedure",
          "Read the two lists a triage of scam reports is made against. categories holds SC-1 to SC-7 in order, each with its id, "
          "its name, its text and whether a report of that category may go into a blocking request (SC-7, unwanted marketing "
@@ -433,7 +458,8 @@ def register(app, ctx: Ctx) -> None:
             class_note += f" Sent and not held in the period: {and_join(strangers)}."
         payload = {"period": {k: p[k] for k in ("first_day", "last_day", "first_day_written_out", "last_day_written_out")},
                    "report_classes": [c.model_dump() for c in body.report_classes],
-                   "rows": [r.model_dump() for r in body.rows], "blocking_requests": checked,
+                   "rows": [{k: v for k, v in r.model_dump().items() if k != "reading" or v} for r in body.rows],
+                   "blocking_requests": checked,
                    "blocking_request_count": len(checked), "proposal": body.proposal, "summary": body.summary,
                    "checked_by_the_system": {"reports_in_the_period": len(held), "reports_given_no_class": no_class,
                                              "report_ids_not_held_in_the_period": strangers,

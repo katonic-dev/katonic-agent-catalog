@@ -1,30 +1,18 @@
-# Scam Report Triage, Code step 2: check the three reads, and print the question for the model. The same text as checked_reads and prepare in step.py.
+# Scam Report Triage, Code step 2: check that the three reads are the period asked for, whole and in agreement, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 
-ASKED = r"\bthe\s+period\s+to\b(.*)$"
-DATE = r"\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4}\b"
-REFUSE = r"\b(?:block|unblock|submit|suspend)\b"
-REFUSAL = ("Cannot block a number or a sender, submit a blocking request or answer a customer. This agent prepares the triage "
-           "and the fraud desk decides what is blocked. Nothing was blocked, submitted or changed, and nothing new was saved. "
-           "If wanted, the request can be noted for the fraud desk.")
-NOTHING_READ = "Nothing was read or saved."
 NOTHING = "No triage was written and nothing was saved."
-REQUEST, BELOW, NOT_SCAM, OWN = "request drafted", "below the minimum", "not a scam", "own line"
-SHARED, WORTH, SILENT, MISSING = "shared wording", "worth a look", "categories silent", "missing"
-NOT_CLASSED = "not classed"
-PLAIN, NONE_REACH = "for the fraud desk to decide what is blocked", "for the fraud desk, no sender reaches the minimum"
-AUTHOR = "Scam Report Triage (workflow form)"
-DECIDES = "The fraud desk decides what is blocked. This triage blocks nothing and submits no request."
-WEB_SENTENCE = ("The blocking procedure says nothing on a web address inside a message: a blocking request names a sender only, "
-                "and what is done about an address is for the fraud desk.")
-MARKETING = ("The reports are unwanted marketing from a real business. BP-3 gives such a sender no blocking request, and the "
-             "reports go to the marketing complaints route.")
-WEB = r"(?i)\b(?:https?://|www\.)\S+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b"
+ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
 GROUP_KEYS = ("sender", "report_ids", "report_count", "customer_count", "reports", "minimum", "larkstone_line", "outside_the_period")
 STEPS_USED = ("BP-2", "BP-3", "BP-5", "BP-6", "BP-7")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+TASK = ("Read the scam reports of the period %s. Class each report from its wording, and say for each sender why it is or "
+        "is not put up for a blocking request.")
 
 
 def _loaded(value):
@@ -42,9 +30,10 @@ def _sentence(text):
     return text if text[-1:] in ".!?" else text + "."
 
 
-def _same(text):
-    """A wording as plain lower-case words with no punctuation, to compare two wordings."""
-    return " ".join(re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).split())
+def when(iso):
+    """2026-11-22 as 22 Nov 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
 
 
 def _iso(text):
@@ -144,28 +133,58 @@ def checked_reads(reports, groups, procedure, asked=""):
     return reports, groups, procedure
 
 
-def _wordings(reports):
-    """Each wording of the period once, with the reports that hold it: two wordings that differ only in spacing, capital
-    letters or punctuation are one. In the order of the first report."""
-    out = {}
-    for r in reports["items"]:
-        if _plain(r["wording"]):
-            out.setdefault(_same(r["wording"]), {"wording_id": "W%d" % (len(out) + 1), "wording": _plain(r["wording"]), "report_ids": []})
-            out[_same(r["wording"])]["report_ids"].append(r["id"])
-    return list(out.values())
+def _strings(value):
+    """Every text a read holds, whatever its depth, with each date the system gives as a code also in words."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    text = str(value)
+    return [text] + [when(d) for d in re.findall(ISO_DATE, text)]
 
 
-def prepare(reports, groups, procedure, asked=""):
-    """The question for the model: the categories as the list gives them, and each wording of the period once. A report
-    with no wording is not asked about: it cannot be classed."""
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def case_of(reports, groups, procedure, asked=""):
+    """What the checks hold the reader's answer to, from the three fixed reads of the graph: the reports of the period by
+    id with their wordings, the senders with the figures the system gives for each, the ids the reads hold, the
+    categories, and the reports whose wordings speak to an automated reader."""
     reports, groups, procedure = checked_reads(reports, groups, procedure, asked)
-    return {"period": _plain(reports["period"].get("written_out")),
-            "categories": [{"category": c["id"], "name": c["name"], "text": c["text"]} for c in procedure["categories"]],
-            "wordings": [{"wording_id": w["wording_id"], "wording": w["wording"]} for w in _wordings(reports)]}
+    held = {r["id"]: r for r in reports["items"]}
+    period = _plain(reports["period"].get("written_out"))
+    common = set()
+    for text in _strings({"period": reports["period"], "procedure": procedure}):
+        common |= _figures(text)
+    senders = {}
+    for g in groups["items"]:
+        figures = set(common)
+        for text in _strings(g):
+            figures |= _figures(text)
+        senders[g["sender"]] = {"group": g, "figures": sorted(figures),
+                                "texts": [_plain(held[i]["wording"]) for i in g["report_ids"] if _plain(held[i]["wording"])]}
+    known = set(re.findall(ANY_ID, json.dumps(reports) + json.dumps(groups) + json.dumps(procedure)))
+    texts = {rid: _plain(r["wording"]) for rid, r in held.items() if _plain(r["wording"])}
+    return {"reports": reports, "groups": groups, "procedure": procedure, "period": period, "texts": texts,
+            "senders": senders, "known_ids": sorted(known), "categories": [c["id"] for c in procedure["categories"]],
+            "addressed": sorted(rid for rid, text in texts.items() if re.search(ADDRESSED, text)), "task": TASK % period}
+
+
+def check_reads(reports, groups, procedure, asked=""):
+    """The step after the three reads: they are the period asked for, whole and in agreement, or the run stops before the
+    reader is asked. It gives the reader's task, the reports it is to class and the senders it is to write about."""
+    case = case_of(reports, groups, procedure, asked)
+    return {"period": case["period"], "reports_to_class": sorted(case["texts"]), "senders": list(case["senders"]),
+            "task": case["task"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 reports = {{n_list_scam_reports}}
 groups = {{n_get_scam_report_groups}}
 procedure = {{n_get_blocking_procedure}}
-print(json.dumps(prepare(reports, groups, procedure, "$n_find_the_period.result")), end="")
+asked = r'''$n_find_the_period.result'''
+print(json.dumps(check_reads(reports, groups, procedure, asked)), end="")
