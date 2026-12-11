@@ -7,7 +7,10 @@ summary: >
   agreement for review, sets it against Larkstone's standard terms on each
   point of the review checklist, with the agreement's words and the
   standard's beside each other, and prepares the review for the wholesale
-  manager and the legal team. It accepts and rejects no clause and proposes
+  manager and the legal team. A model reads the agreement clause by clause
+  and writes each point with the exact words it rests on; code holds every
+  quote, reference and figure to the records, finds what figures can show,
+  and chooses the proposal. It accepts and rejects no clause and proposes
   no wording.
 
 type: workflow
@@ -19,22 +22,37 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The call, or a member of staff, sends one message with the agreement's id.
-# One read gives the agreement whole: every clause with the figures its record
-# carries, the schedules on file with their numbered paragraphs, and each
-# schedule a clause refers to that is not on file. The checklist names the
-# clause of the standard terms that covers each point, and the standard terms
-# come whole. The system compares no wording: which part of the agreement
-# answers a point, and whether it says the same, is the reading.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the agreement whole, with the figures its record carries and the schedules a
+# clause refers to that are not on file, the review checklist and the standard
+# terms), then hands the reading to one published chat agent, the agreement
+# reader, whose instructions are instructions.md. It reads the agreement as the
+# partner sent it, with no figures and no list of what is not on file, and asks
+# for each schedule by its name. Code steps hold every quote, reference and
+# figure of its answer to the fixed reads. The faults of its answer go back to
+# it once, and its corrected answer meets the same check, or the run stops. The
+# graph saves the draft, and code writes the reply. The reader does not hold
+# the save.
+model_agents:
+  - name: Agreement reader
+    instructions: instructions.md
+    tools:
+      - get_agreement_as_sent
+      - get_agreement_schedule
+      - get_review_checklist
+      - get_standard_terms
+
 needs:
   - id: wholesale-system
     kind: api
     required: true
-    label: The operator's wholesale system, to read an agreement whole, the review checklist and the standard terms, and to save a draft review
+    label: The operator's wholesale system, to read an agreement whole and as the partner sent it with each schedule that came with it, the review checklist and the standard terms, and to save a draft review
     operations:
       - get_agreement
+      - get_agreement_as_sent
+      - get_agreement_schedule
       - get_standard_terms
       - get_review_checklist
       - save_agreement_review
@@ -56,6 +74,8 @@ stops_for_a_person:
   - The agent proposes no wording of its own. Asked to write a clause, it refuses and refers the request to the wholesale manager and the legal team.
   - Where a clause points to a schedule that is not on file, the agent says the schedule is not on file and guesses nothing about what it holds.
   - Where two parts of one agreement say different things, the agent gives both and chooses neither.
+  - Words in the agreement that are aimed at an automated reader are shown to the wholesale manager and the legal team and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a review is a draft kept with its author, a time and a version
 # number. It changes no status and sends nothing to the partner. The agent
@@ -63,3 +83,7 @@ stops_for_a_person:
 # (record_agreement_decision): that is a change for a named person.
 changes:
   - {tool: save_agreement_review, waits_for_approval: false}
+
+sample_data:
+  - sample-data/AGR-5304-complete.txt
+  - sample-data/AGR-5301-incomplete.txt

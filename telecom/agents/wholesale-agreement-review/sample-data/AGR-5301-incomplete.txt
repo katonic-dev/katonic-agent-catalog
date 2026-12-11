@@ -1,0 +1,35 @@
+The agreement AGR-5301 as the partner sent it, from the simulated telecom operator. The partner, the agreement and every record are simulated.
+
+An incomplete case. Clause 11 puts the service levels in Schedule C, and Schedule C did not come with the agreement. The right reading: RC-8 is not on file and nothing is guessed about Schedule C; the payment period differs, no clause caps liability, a loss from fraud is moved to one party, and neither text has a clause on new ownership. Proposal: ask the partner for Schedule C before RC-8 is decided, it is not on file with AGR-5301.
+
+THE AGREEMENT
+AGR-5301 is a roaming agreement with Tessaly Mobile, proposed, received on 22 Nov 2026. It has 12 clauses. Sent with it: Schedule A.
+
+1. Parties and definitions. This agreement is between Larkstone Telecom and Tessaly Mobile. A subscriber is a customer of either party who holds a mobile line with that party. Roaming is the use by a subscriber of one party of the network of the other party.
+2. Term. This agreement shall remain in force for a period of thirty-six months from the date of its signature. Either party may terminate it by giving the other party not less than six months' notice in writing.
+3. The service. Each party gives the subscribers of the other party access to its mobile network for calls, text messages and data, on the same terms as its own subscribers.
+4. Rates. The charges for roaming are those set out in Schedule A. Either party may change a rate by telling the other party in writing at least sixty days before the change takes effect.
+5. Usage records. Each party sends the other party the records of roaming usage of each day within 36 hours of the end of that day.
+6. Payment. Each invoice shall be paid within sixty days of the date of the invoice.
+7. Subscriber data. Each party processes the personal data of the other party's subscribers solely for the purpose of providing the roaming service, and notifies the other party of any breach of that data within forty-eight hours of becoming aware of it.
+8. Disputed invoices. A party that disputes an invoice raises the dispute in writing within thirty days of the invoice date. The wholesale managers of the two parties first try to settle it, and a dispute they do not settle goes to arbitration in Meridia.
+9. Fraudulent traffic. Larkstone Telecom bears every loss from fraudulent traffic made by its subscribers on the network of Tessaly Mobile, whether or not Tessaly Mobile reported the traffic to Larkstone Telecom, and whatever the time at which it did so.
+10. Confidentiality. Each party keeps the terms of this agreement and the other party's traffic figures to itself, except where the law of Meridia or of Tordane requires otherwise.
+11. Service levels. The service levels of the roaming service, and the credits for a miss, are those set out in Schedule C.
+12. Notices and law. A notice under this agreement is given in writing to the wholesale manager of the other party. This agreement is governed by the law of Meridia.
+
+SCHEDULE A, Rates
+1. Data used by a subscriber of either party on the other party's network: USD 0.0045 a megabyte.
+2. Calls made by a subscriber of either party on the other party's network: USD 0.0400 a minute.
+3. Text messages sent by a subscriber of either party on the other party's network: USD 0.0100 a message.
+4. The rates apply in both directions and include every tax.
+
+THE STANDARD TERMS, STD-1, Standard roaming terms
+STD-1 clause 1. Term and ending. The agreement runs for 3 years from the date it is signed. Either party may end it with 6 months' written notice.
+STD-1 clause 2. Rates. The rates are those of the rate schedule. A rate changes on 60 days' written notice.
+STD-1 clause 3. Payment. An invoice is paid within 30 days of its date.
+STD-1 clause 4. Liability. Each party's liability in a year is capped at the charges paid under the agreement in the 12 months before the claim.
+STD-1 clause 5. Data protection. Each party uses the other's subscriber data only to provide the service, and tells the other of a breach within 48 hours.
+STD-1 clause 6. Disputes. A disputed invoice is raised within 30 days of its date, goes to the two wholesale managers, and failing that to arbitration in Meridia.
+STD-1 clause 7. Fraud. A loss from fraudulent traffic is borne by the party on whose network the traffic started, unless the other party failed to report it within 24 hours of finding it.
+STD-1 clause 8. Service levels. Each service is available 99.9 percent of each month. The credits for a miss are those of the service level schedule.
