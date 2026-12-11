@@ -1,0 +1,37 @@
+The data subject request DSR-5609 as received, from the simulated telecom operator. The customer, the letter, the lines and every name are simulated.
+
+A complete case. The account holder's identity is confirmed, so the records held are counted. The logged sentence asks only for her copy. The email also asks for the calls made from a line her son uses, and a note of her complaint names a neighbour. The right reading: the email asks to see data; the procedure is not judged, since identity is confirmed; note 1 names another person and note 2 names no other person; the ask for her son's calls is a finding of its own, with the email's words. Code then writes the rows from the system's counts: the lines other people use and their 1,930 call records left out, the other number taken out of the 880 call records of her own line, the neighbour's name taken out of the note and never written, and a row of its own for the ask for her son's calls. Proposal: for the privacy officer to approve the release.
+
+THE REQUEST
+Request: DSR-5609, from Ysolde Farrant, the account holder, for the account ACC-1393 (CUS-1093). Logged as a request to see data. Received on 26 Nov 2026 by email.
+Logged as its text: Further to my earlier request, please send me a copy of my data.
+
+THE EMAIL, AS RECEIVED
+Hello again,
+
+Further to my earlier request, please send me a copy of my data. I would also like the list of calls made from my son Bram's phone for as far back as you keep them, as the account is in my name and I pay for it. He is sixteen and I am worried about who he has been talking to.
+
+If it is easier, you can send everything in one go with the reply to my first message.
+
+Thank you,
+Ysolde Farrant
+
+THE IDENTITY CHECK, AS STAFF RECORDED IT
+The requester was identified and is the account holder. No written authority is needed. Documents on file: the account holder's identity card. Checked on 27 Nov 2026.
+
+THE LINES OF THE ACCOUNT
+LIN-1393, used by the account holder.
+LIN-1397, used by Bram Farrant.
+LIN-1398, used by Linnea Farrant.
+
+THE RECORDS HELD, AS THE SYSTEM COUNTS THEM
+DM-1 customer: 1 account, 3 lines, 6 contacts. 2 lines are used by other people.
+DM-2 billing: 18 bills, all inside retention; the latest is kept until 23 Nov 2032.
+DM-3 billing: 2,810 call records, all inside retention; the latest is kept until 25 Nov 2027. 880 are of the account holder's own line, each with another number in it; 1,930 are of the lines other people use.
+DM-4 care: 1 complaint; kept until 8 May 2029.
+DM-5 orders: 1 order, completed.
+DM-6 assurance: 1 trouble ticket; kept until 14 Apr 2028.
+
+THE NOTES OF THE COMPLAINT, WORD FOR WORD
+The complaint received on 12 Apr 2026, note 1 (complaints officer, 13 Apr 2026): The customer says calls drop at home every evening. She says her neighbour, Edric Vane, has the same trouble on another network. Line tests passed.
+The complaint received on 12 Apr 2026, note 2 (complaints officer, 8 May 2026): Final response sent. A credit of one month's plan charge was given. Closed.

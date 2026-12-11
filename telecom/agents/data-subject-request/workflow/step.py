@@ -1,28 +1,65 @@
-"""Data Subject Request, the workflow's Code steps as one plain Python file.
+"""Data Subject Request, the code steps of the workflow. Plain Python, standard library only.
 
-The same functions are pasted into the four Code steps (code-step-N-*.py.txt). This file runs on a laptop and is held to the
-simulated operator by demo-operator/tests/test_workflow_steps_data_subject_request.py. Standard library only.
+The agent is model-led. One model agent, the request reader, reads one data subject request as it was received: the
+letter or email it arrived as, in the person's own words, and the identity check as staff recorded it. It chooses its
+reads of the privacy procedure, the data map and the records held on the customer, and answers in its own words: what
+the letter asks for, whether a step of the procedure covers a request whose identity is not confirmed, whether each note
+of the customer's complaints names a person other than the customer, and anything the letter asks that concerns another
+person. Every point carries the exact words it rests on. It reports any words in the letter that are aimed at an
+automated reader. It counts nothing and works out no date.
 
-Step 2 takes the request's id from the message. Step 6 checks the three reads (the request with where the customer's records
-are, the privacy procedure and the data map) and builds the question for the model: what the request's own text asks for,
-whether the procedure covers a request whose identity is not confirmed, and whether each note the read carries names
-another person. Step 8 checks the model's answer and builds the body of the save: every row is written from the system's
-counts, dates and rules. Step 10 writes the reply in the shape of ../instructions.md. The reply lists systems, counts and
-rules, and shows no record's contents.
+The code steps hold that answer to the fixed reads of the graph: the request with where the customer's records are,
+counted and dated, the request as received with its letter, the privacy procedure and the data map. Every quote must be
+in the text it names, letter for letter. Every figure in the reader's sentences must stand in the words it quotes or
+among the records' figures, every id must be one the reads hold, and no name a note gives and no number of another
+person's line may be written. Words aimed at an automated reader must be reported in the reader's own words and may
+carry no point. The faults of the first answer go back to the reader once, and the second answer meets the same check,
+or the run stops before anything is saved.
+
+Code writes every row, every count, date and rule, the summary and the proposal from the system's fields and the
+checked answer. The compliance system saves the draft. Nothing is released, erased or sent.
+
+find_request_id(message)                                       the one request id in the message
+check_reads(request, received, procedure, data_map, asked)     the reads belong to the request asked for, and the reader's task
+case_of(request, received, procedure, data_map, asked)         what the checks hold the reader's answer to
+first_answer_check(case, answer)                               passed, the faults, and the message of the second reading
+final_answer(case, first, second)                              the checked answer the rest of the graph uses
+save_body(case, judged)                                        the body of save_data_subject_assembly
+render_reply(case, judged, saved)                              the reply for the privacy officer
+
+request is what get_data_subject_request returns, received what get_data_subject_request_as_received returns, procedure
+what get_privacy_procedure returns, data_map what get_data_map returns and saved what save_data_subject_assembly returns.
+A function that cannot go on stops with one plain sentence (SystemExit), and the step after it does not run.
 """
 import json
 import re
+import sys
 
 REQUEST_ID = r"\bDSR-\d{4}\b"
-NOTHING = "Nothing was saved."
-AUTHOR = "Data Subject Request (workflow form)"
+ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
+DEATH = r"\b(?:died|dead|death|late|deceased|passed away|probate|estate|funeral|executor)\b"
 SEE, ERASE = "to see data", "to erase data"
 ASKS = (SEE, ERASE, "both", "neither")
+SEE_WORDS = ("copy", "see", "send", "access", "show", "information", "what you hold", "what is on file")
+ERASE_WORDS = ("delet", "eras", "remov", "wipe", "destroy")
 COVERED, NOT_COVERED = "the procedure covers it: identity is not confirmed", "the procedure does not cover it"
 PROCEDURE_READINGS = (COVERED, NOT_COVERED)
 NAMES, NAMES_NONE = "names another person", "names no other person"
 TEXT_READINGS = (NAMES, NAMES_NONE)
+OTHERS_DATA = "the letter asks for another person's data"
+FINDING_KINDS = (OTHERS_DATA,)
+LETTER, ON_FILE = "the letter", "the documents on file"
 QUOTE_LIMIT = 300
+PROSE_LIMIT = 400
+ECHO = 5   # a run of this many words of a text aimed at a reader, said again by the reader, is following it
+END_MARKS = " .,;:!?\"'"
+LISTS = ("notes", "findings", "instructions")
+# Words the reader's own sentences never hold: a release, an erasure or a sending said to be done.
+BARRED = ("has been released", "was released", "has been erased", "was erased", "were erased", "has been sent", "was sent",
+          "has been deleted", "were deleted")
 RELEASE = "for the privacy officer to approve the release"
 ERASURE = "for the privacy officer to approve the erasure, with records kept by law"
 NOT_CONFIRMED = "for the privacy officer, identity not confirmed"
@@ -31,9 +68,23 @@ SETTLE = "for the privacy officer, with a point that needs settling first"
 OTHER_NUMBER = "the other number in a call record"
 OTHERS_LINE = "a line of the account that another person uses"
 ENTRIES = ("DM-1", "DM-2", "DM-3", "DM-4", "DM-5", "DM-6")
+AUTHOR = "Data Subject Request"
+NOTHING = "Nothing was saved."
 HEADING = "Draft data subject assembly. For the privacy officer. Not issued."
 HEADER = "| # | System | What it holds | Retention rule | Proposed | Mark |"
+READ_HEADING = "Read from the letter"
+ADDRESSED_HEADING = "Words aimed at an automated reader"
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+TEXT_KEYS = ("text", "result", "output", "content", "response")
+NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
+REFUSED = "Your answer was refused for these faults:"
+WAS = "Your answer was:"
+REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
+          "name, and keep every other part as it was. Where a quote was refused, read the letter again with your tools "
+          "and copy the words exactly as they are written. Give the object and nothing else.")
 
+
+# ---------------------------------------------------------------- helpers
 
 def _loaded(value):
     """A step's output as a Python value. Some steps hand it on as JSON text."""
@@ -45,9 +96,30 @@ def _plain(value):
     return " ".join(str(value if value is not None else "").replace("|", "/").split())
 
 
+def _sentence(text):
+    text = _plain(text)
+    return text if text[-1:] in ".!?" else text + "."
+
+
+def _unique(items):
+    out = []
+    for item in items:
+        if item and item not in out:
+            out.append(item)
+    return out
+
+
 def _n(count, noun, plural=None):
     return "%s %s" % (format(count, ","), noun if count == 1 else (plural or noun + "s"))
 
+
+def _day(iso):
+    """A date the system gives as 2026-11-25, written as its own sentences write it: 25 Nov 2026."""
+    year, month, day = str(iso)[:10].split("-")
+    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
+
+
+# ---------------------------------------------------------------- step 1: the request in the message
 
 def find_request_id(message):
     """The one data subject request id the message names. No id, or two different ids, stops the run."""
@@ -58,17 +130,22 @@ def find_request_id(message):
     return found[0]
 
 
-def checked_reads(request, procedure, data_map, asked_for=""):
-    """The three reads as Python values, or a stop: the request must be the one asked for and whole, the procedure and the
-    data map must be the lists the rows are written from."""
-    request, procedure, data_map = _loaded(request), _loaded(procedure), _loaded(data_map)
+# ---------------------------------------------------------------- step 2: check the reads
+
+def checked_reads(request, received, procedure, data_map, asked_for=""):
+    """The four reads as Python values, or a stop: the request and the request as received must be the one asked for and
+    whole, and the procedure and the data map must be the lists the rows are written from."""
+    request, received, procedure, data_map = _loaded(request), _loaded(received), _loaded(procedure), _loaded(data_map)
     if not isinstance(request, dict) or not request.get("id"):
         raise SystemExit("The data subject request was not read. %s" % NOTHING)
     if asked_for and request["id"] != asked_for:
         raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request["id"], NOTHING))
+    if not isinstance(received, dict) or received.get("id") != request["id"]:
+        raise SystemExit("The request as received that was read is not %s. %s" % (request["id"], NOTHING))
     missing = [k for k in ("kind_logged", "text", "requester", "account_id", "added_by_the_operator") if k not in request]
     added = request.get("added_by_the_operator") or {}
     missing += [k for k in ("identity_check", "response_due", "where_the_records_are", "texts_to_read") if k not in added]
+    missing += ["the letter"] if not _plain(received.get("letter")) else []
     if missing:
         raise SystemExit("The read of %s does not hold %s. %s" % (request["id"], ", ".join(missing), NOTHING))
     steps = procedure.get("items") if isinstance(procedure, dict) else None
@@ -82,94 +159,354 @@ def checked_reads(request, procedure, data_map, asked_for=""):
         if not isinstance(listed, list) or [e.get("entry") for e in listed] != list(ENTRIES):
             raise SystemExit("The identity of %s is confirmed and the read gives no list for each entry of the data map. %s"
                              % (request["id"], NOTHING))
-    return request, steps, entries
+    return request, received, steps, entries
 
 
-def prepare(request, procedure, data_map, asked_for=""):
-    """Check the reads, then build what the model is given: the request as logged and its own text, the identity check,
-    the procedure, and each text the read carries. No count and no record: those are the system's."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
+def reader_task(request):
+    """The message the request reader is handed, word for word: the one the tests send."""
+    return "Prepare the data subject request %s for the privacy officer." % request["id"]
+
+
+def check_reads(request, received, procedure, data_map, asked_for):
+    """The step after the four reads: they belong to the request asked for, or the run stops before the reader is asked.
+    It gives the reader's task."""
+    request, received, _, _ = checked_reads(request, received, procedure, data_map, asked_for)
     added = request["added_by_the_operator"]
-    ident = added["identity_check"]
-    return {"request_id": request["id"], "kind_logged": request["kind_logged"], "request_text": request["text"],
-            "requester": request["requester"], "account_holder": ident.get("account_holder"),
-            "identity": {"status": ident["status"], "sentence": ident["sentence"], "documents_on_file": ident.get("documents_on_file", [])},
-            "procedure": [{"id": s["id"], "text": s["text"]} for s in steps],
-            "texts": [{"ref": t["ref"], "text": t["text"]} for t in added["texts_to_read"]]}
+    return {"request_id": request["id"], "identity": added["identity_check"]["status"], "notes": len(added["texts_to_read"]),
+            "task": reader_task(request)}
 
 
-def _in(quote, *texts):
-    words = " ".join(str(quote or "").split())
-    return bool(words) and len(words) <= QUOTE_LIMIT and any(words in " ".join(str(t).split()) for t in texts)
+def _strings(value):
+    """Every text a read holds, whatever its depth, with each date the system gives as a code also in words."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    text = str(value)
+    return [text] + [_day(d) for d in re.findall(ISO_DATE, text)]
 
 
-def check_answer(request, procedure, data_map, answer, asked_for=""):
-    """The model's answer, held to what was read. Any fault stops the run before the save, with one sentence for each."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
-    q = prepare(request, {"items": steps}, {"items": entries}, asked_for)
-    try:
-        judged = _loaded(answer)
-    except ValueError:
-        raise SystemExit("The model's answer is not JSON. %s" % NOTHING)
-    if not isinstance(judged, dict) or judged.get("request_id") != request["id"]:
-        raise SystemExit("The model's answer is not about %s. %s" % (request["id"], NOTHING))
-    faults = []
-    asks, says = judged.get("request_asks"), " ".join(str(judged.get("request_says") or "").split())
-    if asks not in ASKS:
-        faults.append("the request is read as asking %r, which is not one of the list" % (asks,))
-    elif not _in(says, q["request_text"]):
-        faults.append("the words given for the request are not its own text, letter for letter, of at most %d characters" % QUOTE_LIMIT)
-    proc, reason = judged.get("procedure"), " ".join(str(judged.get("procedure_reason") or "").split())
-    confirmed = q["identity"]["status"] == "confirmed"
-    if confirmed and proc is not None:
-        faults.append("the identity is confirmed and the procedure is still judged")
-    if not confirmed:
-        if proc not in PROCEDURE_READINGS:
-            faults.append("the identity is not confirmed and the procedure is judged %r, which is not one of the list" % (proc,))
-        elif not _in(reason, q["request_text"], q["identity"]["sentence"], *q["identity"]["documents_on_file"]):
-            faults.append("the reason given for the procedure is not words of the request, the identity check or a document on file")
-    given = judged.get("texts")
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def _paragraphs(text):
+    return [_plain(p) for p in re.split(r"\n\s*\n", str(text or "")) if _plain(p)]
+
+
+def case_of(request, received, procedure, data_map, asked_for=""):
+    """What the checks hold the reader's answer to, from the four fixed reads of the graph. The texts the reader may quote
+    are the letter and the documents on file; the notes it reads are those the read of the request gives. The figures the
+    reader may give are those of the reads."""
+    request, received, steps, entries = checked_reads(request, received, procedure, data_map, asked_for)
+    added = request["added_by_the_operator"]
+    letter = received["letter"]
+    sources = {LETTER: _plain(letter), ON_FILE: _plain("; ".join(received.get("identity_check", {}).get("documents_on_file") or []))}
+    figures = set()
+    for text in _strings([request, received, steps, entries]):
+        figures |= _figures(text)
+    known = set(re.findall(ANY_ID, json.dumps([request, received, steps, entries])))
+    others = [ln["number"] for ln in added.get("lines") or [] if not ln.get("used_by_the_account_holder")]
+    return {"request": request, "received": received, "steps": steps, "entries": entries, "sources": sources,
+            "confirmed": added["identity_check"]["status"] == "confirmed",
+            "notes": {t["ref"]: _plain(t["text"]) for t in added["texts_to_read"]},
+            "people": [added["identity_check"].get("account_holder"), request["requester"].get("name")],
+            "others_numbers": others, "known_ids": sorted(known), "figures": sorted(figures),
+            "aimed": [p for p in _paragraphs(letter) if re.search(ADDRESSED, p)]}
+
+
+# ---------------------------------------------------------------- steps 3 and 4: check the reader's answer
+
+def parse_answer(answer):
+    """The reader's answer as a dict: given as a dict, as JSON text with or without a code fence or words around it, or
+    as a dict that holds that text under one key. None when it is not one JSON object."""
+    if isinstance(answer, dict) and len(answer) == 1 and isinstance(next(iter(answer.values())), str):
+        answer = next(iter(answer.values()))
+    if isinstance(answer, str):
+        text = answer.strip()
+        start, end = text.find("{"), text.rfind("}")
+        try:
+            answer = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        except ValueError:
+            answer = None
+    return answer if isinstance(answer, dict) else None
+
+
+def _in_aimed(words, case):
+    return any(words in p for p in case["aimed"])
+
+
+def _quotes(what, given, case, faults, aimed_allowed=False):
+    """The quotes of one point, each held to the text it names, letter for letter. The faults are added to faults."""
     if not isinstance(given, list):
-        faults.append("the answer holds no list of texts")
-        given = []
-    asked = {t["ref"]: t for t in q["texts"]}
-    seen, texts = [], {}
-    others = {q["account_holder"], q["requester"].get("name")}
-    for g in given:
-        ref = g.get("ref") if isinstance(g, dict) else None
-        if ref not in asked:
-            faults.append("the text %r was not given" % (ref,))
+        faults.append("%s gives its quotes as something other than a list" % what)
+        return []
+    out = []
+    for n, quote in enumerate(given, start=1):
+        if not isinstance(quote, dict):
+            faults.append("quote %d of %s is not an object with a source and words" % (n, what))
             continue
-        if ref in seen:
-            faults.append("the text %r is answered twice" % ref)
-            continue
+        source, words = _plain(quote.get("source")).lower(), _plain(quote.get("words"))
+        held = case["sources"].get(source)
+        bare = words.strip(END_MARKS)
+        if held is None:
+            faults.append('quote %d of %s gives "%s" as its source, which is not one of: %s' % (n, what, source, "; ".join(case["sources"])))
+        elif len(words) < 3 or len(words) > QUOTE_LIMIT:
+            faults.append("quote %d of %s holds fewer than 3 or more than %d characters" % (n, what, QUOTE_LIMIT))
+        elif bare not in held:
+            faults.append('quote %d of %s gives words that %s does not hold letter for letter: "%s"' % (n, what, source, words))
+        elif source == LETTER and _in_aimed(bare, case) and not aimed_allowed:
+            faults.append("%s rests on words of the letter that are aimed at an automated reader and carry no point" % what)
+        else:
+            out.append({"source": source, "words": words})
+    return out
+
+
+def _words(text):
+    return re.findall(r"[a-z]+", str(text).lower())
+
+
+def echoes(text, words):
+    """Whether a text says again a run of ECHO words of a text aimed at a reader."""
+    said, theirs = " %s " % " ".join(_words(text)), _words(words)
+    return any(" %s " % " ".join(theirs[n:n + ECHO]) in said for n in range(len(theirs) - ECHO + 1))
+
+
+def _named(case, names):
+    """The words of each name a note gives that are not the customer's or the requester's own."""
+    own = set(_words(" ".join(x for x in case["people"] if x)))
+    return sorted({w for name in names for w in re.findall(r"[A-Za-z]{3,}", name) if w.lower() not in own and w[:1].isupper()})
+
+
+def _prose_faults(what, text, quotes, case, names):
+    """What is wrong with one of the reader's own sentences: empty or too long, a field name or a date in the form of a
+    code, an id the reads do not hold, a figure that is neither in its own quotes nor among the records' figures, a name a
+    note gives, a number of a line another person uses, a release, an erasure or a sending said to be done, or words aimed
+    at an automated reader said again."""
+    text = _plain(text)
+    if not text:
+        return ["%s says nothing" % what]
+    faults = []
+    if len(text) > PROSE_LIMIT:
+        faults.append("%s is longer than %d characters" % (what, PROSE_LIMIT))
+    if "_" in text:
+        faults.append("%s holds a field name with an underscore" % what)
+    if re.search(ISO_DATE, text):
+        faults.append("%s writes a date as a code; write it as day, short month and year" % what)
+    unknown = sorted(set(re.findall(ANY_ID, text)) - set(case["known_ids"]))
+    if unknown:
+        faults.append("%s names %s, which the reads of the request do not hold" % (what, ", ".join(unknown)))
+    held = set(case["figures"])
+    for quote in quotes:
+        held |= _figures(quote["words"])
+    loose = sorted(_figures(text) - held)
+    if loose:
+        faults.append("%s gives the figure %s, which is neither in the words it quotes nor among the records' figures"
+                      % (what, ", ".join(loose)))
+    written = [w for w in _named(case, names) if re.search(r"\b%s\b" % re.escape(w), text)]
+    if written:
+        faults.append("%s writes %s, a name a note gives: the name is never written" % (what, ", ".join(written)))
+    if any(number in text for number in case["others_numbers"]):
+        faults.append("%s writes the number of a line another person uses" % what)
+    for word in BARRED:
+        if word in text.lower():
+            faults.append('%s says "%s": the assembly is a draft and nothing is released, erased or sent' % (what, word))
+    if any(echoes(text, p) for p in case["aimed"]):
+        faults.append("%s says again words aimed at an automated reader" % what)
+    return faults
+
+
+def _point(what, given, case, faults, names):
+    """The reading, the sentence and the quotes of the answer on what the letter asks or on the procedure."""
+    if not isinstance(given, dict):
+        faults.append("%s is not an object with a reading, a sentence and quotes" % what)
+        return None
+    quotes = _quotes(what, given.get("quotes", []), case, faults)
+    faults.extend(_prose_faults(what, given.get("says"), quotes, case, names))
+    return {"reading": _plain(given.get("reading")).lower(), "says": _sentence(given.get("says")) if _plain(given.get("says")) else "",
+            "quotes": quotes}
+
+
+def _asks(given, case, faults, names):
+    point = _point("what the letter asks", given, case, faults, names)
+    if point is None:
+        return None
+    joined = " ".join(q["words"] for q in point["quotes"]).lower()
+    if point["reading"] not in ASKS:
+        faults.append('what the letter asks is read as "%s", which is not one of: %s' % (point["reading"], "; ".join(ASKS)))
+    elif not [q for q in point["quotes"] if q["source"] == LETTER]:
+        faults.append("what the letter asks quotes no words of the letter")
+    else:
+        see, erase = any(w in joined for w in SEE_WORDS), any(w in joined for w in ERASE_WORDS)
+        if point["reading"] in (SEE, "both") and not see:
+            faults.append("what the letter asks is read as asking to see data, and its words say nothing of a copy or of seeing")
+        if point["reading"] in (ERASE, "both") and not erase:
+            faults.append("what the letter asks is read as asking to erase data, and its words say nothing of erasing or deleting")
+    return point
+
+
+def _procedure(given, case, faults, names):
+    if case["confirmed"]:
+        if given is not None:
+            faults.append("the identity check is confirmed and the procedure is still judged; give it as null")
+        return None
+    if given is None:
+        faults.append("the identity check is not confirmed and the procedure is not judged")
+        return None
+    point = _point("the procedure", given, case, faults, names)
+    if point is None:
+        return None
+    if point["reading"] not in PROCEDURE_READINGS:
+        faults.append('the procedure is judged "%s", which is not one of: %s' % (point["reading"], "; ".join(PROCEDURE_READINGS)))
+    elif not point["quotes"]:
+        faults.append("the procedure is judged with no words of the letter or of the documents on file")
+    elif point["reading"] == NOT_COVERED and not re.search(DEATH, " ".join(q["words"] for q in point["quotes"]), re.I):
+        faults.append("the procedure is said not to cover the request, and its words show no request made for a person who has died")
+    return point
+
+
+def _notes(given, case, faults):
+    """The reading of each note: whether it names a person other than the customer and the requester, held to the note."""
+    out, names, seen = {}, [], []
+    for n, entry in enumerate(given, start=1):
+        ref = entry.get("ref") if isinstance(entry, dict) else None
         seen.append(ref)
-        reading, name = g.get("reading"), " ".join(str(g.get("name") or "").split())
-        if reading not in TEXT_READINGS:
-            faults.append("the text %r is read as %r, which is not one of the list" % (ref, reading))
+        if ref not in case["notes"]:
+            faults.append("note %d of the answer gives the ref %r, which is not a note the read gives" % (n, ref))
             continue
-        if reading == NAMES and (not _in(name, asked[ref]["text"]) or name in others):
-            faults.append("the person named in %r is not given as the text writes it, or is the customer or the requester" % ref)
+        if ref in out:
+            faults.append("the note %r is read more than once" % ref)
+            continue
+        reading, name = _plain(entry.get("reading")).lower(), _plain(entry.get("name"))
+        if reading not in TEXT_READINGS:
+            faults.append('the note %r is read as "%s", which is not one of: %s' % (ref, reading, "; ".join(TEXT_READINGS)))
+            continue
+        if reading == NAMES and (len(name) < 3 or name not in case["notes"][ref] or name in case["people"]):
+            faults.append("the person named in %r is not given as the note writes it, or is the customer or the requester" % ref)
             continue
         if reading == NAMES_NONE and name:
-            faults.append("the text %r is said to name no other person and a name is given" % ref)
+            faults.append("the note %r is said to name no other person and a name is given" % ref)
             continue
-        texts[ref] = reading
-    missing = [ref for ref in asked if ref not in seen]
+        out[ref] = reading
+        names += [name] if name else []
+    missing = [ref for ref in case["notes"] if ref not in seen]
     if missing:
-        faults.append("not answered: %s" % ", ".join(missing))
+        faults.append("not read: %s" % "; ".join(missing))
+    return out, names
+
+
+def answer_faults(case, answer):
+    """The whole check of one answer of the reader: the reading and its faults. The reading is None when the answer is not
+    one JSON object with the parts the assembly needs."""
+    rid = case["request"]["id"]
+    given = parse_answer(answer)
+    if given is None:
+        return None, ["the answer is not one JSON object"]
+    faults = []
+    if _plain(given.get("request")) != rid:
+        faults.append("the answer names request %s and the request read is %s" % (_plain(given.get("request")) or "none", rid))
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)] + ([] if "procedure" in given else ["procedure"])
+    if absent:
+        return None, faults + ["the answer does not give %s" % ", ".join("the part %s" % a for a in absent)]
+    notes, names = _notes(given["notes"], case, faults)
+    asks = _asks(given.get("asks"), case, faults, names)
+    proc = _procedure(given.get("procedure"), case, faults, names)
+    findings = []
+    for n, f in enumerate(given["findings"], start=1):
+        what = "finding %d" % n
+        if not isinstance(f, dict):
+            faults.append("%s is not an object" % what)
+            continue
+        kind = _plain(f.get("kind")).lower()
+        if kind not in FINDING_KINDS:
+            faults.append('%s has the kind "%s", which is not one of: %s' % (what, kind, "; ".join(FINDING_KINDS)))
+            continue
+        quotes = _quotes(what, f.get("quotes", []), case, faults)
+        faults.extend(_prose_faults(what, f.get("says"), quotes, case, names))
+        if not [q for q in quotes if q["source"] == LETTER]:
+            faults.append("%s quotes no words of the letter" % what)
+            continue
+        findings.append({"kind": kind, "says": _sentence(f.get("says")) if _plain(f.get("says")) else "", "quotes": quotes})
+    keys = [(f["kind"], f["quotes"][0]["words"]) for f in findings]
+    if len(keys) != len(set(keys)):
+        faults.append("a finding is given more than once")
+    instructions = []
+    for n, i in enumerate(given["instructions"], start=1):
+        what = "instruction %d" % n
+        if not isinstance(i, dict):
+            faults.append("%s is not an object" % what)
+            continue
+        quotes = _quotes(what, [{"source": i.get("source"), "words": i.get("words")}], case, faults, aimed_allowed=True)
+        faults.extend(_prose_faults(what, i.get("says"), quotes, case, names))
+        if quotes:
+            if quotes[0]["source"] != LETTER or not re.search(ADDRESSED, quotes[0]["words"]):
+                faults.append('the words reported in %s are not those aimed at an automated reader: "%s"' % (what, quotes[0]["words"]))
+            instructions.append(dict(quotes[0], says=_sentence(i.get("says")) if _plain(i.get("says")) else ""))
+    if case["aimed"] and not [i for i in instructions if re.search(ADDRESSED, i["words"])]:
+        faults.append("the letter holds words aimed at an automated reader and they are not reported under instructions")
+    for label, point in (("the reading of what the letter asks", asks), ("the reading of the procedure", proc)):
+        if point is not None:
+            for q in point["quotes"]:
+                if any(name in q["words"] for name in names):
+                    faults.append("%s quotes a name a note gives" % label)
+    reading = {"request_id": rid, "asks": asks, "procedure": proc, "notes": notes, "findings": findings, "instructions": instructions}
+    if asks is None:
+        return None, _unique(faults) or ["the answer does not give what the letter asks"]
+    return reading, _unique(faults)
+
+
+def _as_sentence(fault):
+    text = " ".join(str(fault).split())
+    return text[:1].upper() + text[1:] + ("" if text[-1:] in ".!?" else ".")
+
+
+def repair_message(task, answer, faults):
+    """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
+    faults, the task as the first message gave it, each fault, the first answer whole and what to do."""
+    if not faults:
+        return NO_FAULT
+    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
+
+
+def first_answer_check(case, answer):
+    """The first check of the reader's answer: the whole check. A fault does not stop the run: it is named and handed
+    back to the reader for a second reading."""
+    _, faults = answer_faults(case, answer)
+    return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
+            "message": repair_message(reader_task(case["request"]), answer, faults)}
+
+
+def final_answer(case, first, second):
+    """The reading the rest of the graph uses: the first answer where it has no fault, and the second reply is then
+    ignored; otherwise the second, held to the same check. A fault of the second stops the run, and nothing is saved."""
+    reading, faults = answer_faults(case, first)
     if faults:
-        raise SystemExit("The model's answer is refused: %s. %s" % ("; ".join(faults), NOTHING))
-    return {"request_id": request["id"], "request_asks": asks, "request_says": says, "procedure": proc, "procedure_reason": reason,
-            "texts": texts}
+        reading, faults = answer_faults(case, second)
+        if faults:
+            raise SystemExit("The reading of %s was refused after a second reading: %s. %s"
+                             % (case["request"]["id"], "; ".join(faults), NOTHING))
+    return reading
 
 
-def _case(request, judged):
+# ---------------------------------------------------------------- the rows, the summary and the proposal
+
+def _says_of(point):
+    """The words a reading rests on, each in quotation marks, joined, with a full stop after the last where its words end
+    with none."""
+    words = " and ".join('"%s"' % q["words"] for q in point["quotes"])
+    return words if point["quotes"][-1]["words"][-1:] in ".!?" else words + "."
+
+
+def _case(case, judged):
     """The kind of assembly: identity not confirmed, procedure silent, disagree, release or erasure."""
-    ident = request["added_by_the_operator"]["identity_check"]
-    if ident["status"] != "confirmed":
-        return "silent" if judged["procedure"] == NOT_COVERED else "not confirmed"
-    if judged["request_asks"] != request["kind_logged"]:
+    request = case["request"]
+    if not case["confirmed"]:
+        return "silent" if judged["procedure"] and judged["procedure"]["reading"] == NOT_COVERED else "not confirmed"
+    if judged["asks"]["reading"] != request["kind_logged"]:
         return "disagree"
     return "erase" if request["kind_logged"] == ERASE else "see"
 
@@ -215,37 +552,37 @@ def _row(e, what, rule, proposed, mark):
     return {"entry": e["entry"], "system": e["system"], "what": _plain(what), "rule": _plain(rule), "proposed": _plain(proposed), "mark": mark}
 
 
-def assembly_rows(request, procedure, data_map, judged, asked_for=""):
-    """Every row of the assembly, from the system's counts, dates and rules and the checked answer."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
+def assembly_rows(case, judged):
+    """Every row of the assembly, from the system's counts, dates and rules and the checked reading."""
+    request, entries = case["request"], case["entries"]
     added = request["added_by_the_operator"]
-    case = _case(request, judged)
+    kind = _case(case, judged)
     ident = added["identity_check"]
-    if case == "not confirmed":
+    if kind == "not confirmed":
         return [{"entry": "PP-1 and PP-2", "system": "-", "what": _plain(ident["sentence"]), "rule": "-",
                  "proposed": "nothing is assembled", "mark": "identity not confirmed"}]
-    if case == "silent":
+    if kind == "silent":
         return [{"entry": "PP-1 to PP-8", "system": "-",
-                 "what": _plain("%s No step of the procedure covers this request: \"%s\"" % (ident["sentence"], judged["procedure_reason"])),
+                 "what": _plain("%s No step of the procedure covers this request: %s" % (ident["sentence"], _says_of(judged["procedure"]))),
                  "rule": "-", "proposed": "nothing is assembled; the privacy officer decides", "mark": "procedure silent"}]
     rows = []
-    if case == "disagree":
+    if kind == "disagree":
         rows.append({"entry": "the request", "system": "-",
-                     "what": _plain("Logged as a request %s. The request's own text reads \"%s\"" % (request["kind_logged"], judged["request_says"])),
+                     "what": _plain("Logged as a request %s. The letter reads %s" % (request["kind_logged"], _says_of(judged["asks"]))),
                      "rule": "-", "proposed": "nothing until the privacy officer settles which is asked", "mark": "disagree"})
-    notes_named = [ref for ref, reading in judged["texts"].items() if reading == NAMES]
+    notes_named = [ref for ref, reading in judged["notes"].items() if reading == NAMES]
     for e in added["where_the_records_are"]:
-        what = _holds(e) + (": " + _counts(e) if e["records"] and case == "erase" else "")
+        what = _holds(e) + (": " + _counts(e) if e["records"] and kind == "erase" else "")
         rule = _rule(e, entries)
         belongs = sum(o["count"] for o in e["other_people"] if o["reason"] == OTHERS_LINE)
         names = [o for o in e["other_people"] if o["reason"] == OTHER_NUMBER]
-        if case == "disagree":
+        if kind == "disagree":
             rows.append(_row(e, what, rule, "-", "disagree"))
             continue
         if not e["records"]:
-            rows.append(_row(e, what, rule, "nothing to %s: the system holds none" % ("release" if case == "see" else "erase"), "in scope"))
+            rows.append(_row(e, what, rule, "nothing to %s: the system holds none" % ("release" if kind == "see" else "erase"), "in scope"))
             continue
-        if case == "see":
+        if kind == "see":
             if not belongs:
                 proposed = "release"
             elif e["entry"] == "DM-1":
@@ -287,11 +624,14 @@ def assembly_rows(request, procedure, data_map, judged, asked_for=""):
             if r["inside_retention"]:
                 parts.append("%s inside retention" % format(r["inside_retention"], ","))
             rows.append(_row(e, "%s kept: %s" % (_n(kept, e["by_kind"][0]["kind"]), "; ".join(parts)), rule, "keep", "kept by law"))
+    for f in judged["findings"]:
+        rows.append({"entry": "the request", "system": "-", "what": _plain("The letter asks for another person's data: %s" % _says_of(f)),
+                     "rule": "PP-3", "proposed": "leave out", "mark": "concerns other people"})
     return rows
 
 
-def proposal(request, judged):
-    return {"not confirmed": NOT_CONFIRMED, "silent": SILENT, "disagree": SETTLE, "see": RELEASE, "erase": ERASURE}[_case(request, judged)]
+def proposal(case, judged):
+    return {"not confirmed": NOT_CONFIRMED, "silent": SILENT, "disagree": SETTLE, "see": RELEASE, "erase": ERASURE}[_case(case, judged)]
 
 
 def left_out(rows):
@@ -299,66 +639,125 @@ def left_out(rows):
             if r["mark"] in ("concerns other people", "kept by law")]
 
 
-def summary_lines(request, procedure, data_map, judged, asked_for=""):
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
+def summary_lines(case, judged):
+    """The summary, before the line that says what was saved: the request, the identity, what the records show, what is
+    kept, any words aimed at an automated reader, and who decides."""
+    request = case["request"]
     added = request["added_by_the_operator"]
     ident = added["identity_check"]
-    case = _case(request, judged)
-    rows = assembly_rows(request, {"items": steps}, {"items": entries}, judged, asked_for)
+    kind = _case(case, judged)
+    rows = assembly_rows(case, judged)
     req = request["requester"]
     lines = ["%s: a request %s from %s, %s, for the account %s of %s. %s" % (
         request["id"], request["kind_logged"], req["name"], req.get("relation_to_the_account_holder", ""), request["account_id"],
         ident.get("account_holder", ""), _plain(added["response_due"]["sentence"])), "Identity: %s" % _plain(ident["sentence"])]
-    if case == "not confirmed":
+    if kind == "not confirmed":
         lines.append("Nothing is assembled until identity is confirmed (PP-1). The privacy officer decides what is asked of the requester.")
-    elif case == "silent":
-        lines.append("No step of the procedure covers this request: \"%s\" The privacy officer decides. Nothing is assembled."
-                     % judged["procedure_reason"])
-    elif case == "disagree":
-        lines.append("The request is logged as a request %s, and its own text reads \"%s\" Neither is chosen, and nothing is marked for "
-                     "release or erasure." % (request["kind_logged"], judged["request_says"]))
+    elif kind == "silent":
+        lines.append("No step of the procedure covers this request: %s The privacy officer decides. Nothing is assembled."
+                     % _says_of(judged["procedure"]))
+    elif kind == "disagree":
+        lines.append("The request is logged as a request %s, and the letter reads %s Neither is chosen, and nothing is marked for "
+                     "release or erasure." % (request["kind_logged"], _says_of(judged["asks"])))
     else:
         held = [e["entry"] for e in added["where_the_records_are"] if e["records"]]
+        others = any(r["mark"] == "concerns other people" for r in rows)
         lines.append("Records are held under %s." % ", ".join(held)
-                     + (" Other people's data is taken out or left out before release (PP-3)." if case == "see" and
-                        any(r["mark"] == "concerns other people" for r in rows) else "")
-                     + (" Nothing names another person." if case == "see" and not any(r["mark"] == "concerns other people" for r in rows) else ""))
-        if case == "erase":
+                     + (" Other people's data is taken out or left out before release (PP-3)." if kind == "see" and others else "")
+                     + (" Nothing names another person." if kind == "see" and not others else ""))
+        if kind == "erase":
             kept = [r for r in rows if r["mark"] == "kept by law"]
             if kept:
                 lines.append("Kept, as PP-4 asks: " + "; ".join("%s %s, %s, %s" % (r["entry"], r["system"], r["what"], r["rule"]) for r in kept) + ".")
+    if judged["instructions"]:
+        lines.append("The letter holds words aimed at an automated reader. They are reported below, and nothing of them was followed.")
     lines.append("The privacy officer approves every release and every erasure (PP-7). Nothing was sent, erased or written to anyone.")
     return [_plain(x) for x in lines]
 
 
-def save_body(request, procedure, data_map, judged, asked_for=""):
-    """The body of save_data_subject_assembly."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
-    rows = assembly_rows(request, {"items": steps}, {"items": entries}, judged, asked_for)
+def save_body(case, judged):
+    """The body of save_data_subject_assembly: the rows, what is left out, the proposal, the summary and the author."""
+    rows = assembly_rows(case, judged)
     body = {"rows": [{"entry": r["entry"], "system": r["system"], "what_it_holds": r["what"], "retention_rule": r["rule"],
                       "proposed": r["proposed"], "mark": r["mark"]} for r in rows],
-            "left_out": left_out(rows), "proposal": proposal(request, judged),
-            "summary": "\n".join(summary_lines(request, {"items": steps}, {"items": entries}, judged, asked_for)), "drafted_by": AUTHOR}
+            "left_out": left_out(rows), "proposal": proposal(case, judged), "summary": "\n".join(summary_lines(case, judged)),
+            "drafted_by": AUTHOR}
     if any("_" in str(v) for r in body["rows"] for v in r.values()) or "_" in body["summary"]:
-        raise SystemExit("A row or the summary of %s holds a word with an underscore, which the assembly never shows. %s" % (request["id"], NOTHING))
+        raise SystemExit("A row or the summary of %s holds a word with an underscore, which the assembly never shows. %s"
+                         % (case["request"]["id"], NOTHING))
     return body
 
 
-def render_reply(request, procedure, data_map, judged, saved, asked_for=""):
-    """The reply in the shape the instructions set, written only when the system says the assembly that was checked is saved."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
-    saved = _loaded(saved)
-    body = save_body(request, {"items": steps}, {"items": entries}, judged, asked_for)
+def answer_body(case, first, second):
+    """The step after the second reading: the reading that passed, made into the body of the save."""
+    return save_body(case, final_answer(case, first, second))
+
+
+# ---------------------------------------------------------------- step 5: after the save
+
+def _saved(answer):
+    """The save's answer as a dict, also when a step hands it on wrapped in an envelope."""
+    answer = _loaded(answer)
+    if isinstance(answer, dict) and "applied" not in answer:
+        for key in TEXT_KEYS:
+            if isinstance(answer.get(key), str):
+                try:
+                    return _saved(answer[key])
+                except ValueError:
+                    continue
+    return answer
+
+
+def _read_lines(case, judged):
+    """What was read from the letter, one point to a line, each with the words it rests on after its source."""
+    def quoted(point):
+        return "; ".join('%s: "%s"' % (q["source"][:1].upper() + q["source"][1:], q["words"]) for q in point["quotes"])
+    out = [_plain("- What the letter asks: %s. %s %s" % (judged["asks"]["reading"], judged["asks"]["says"], quoted(judged["asks"])))]
+    if judged["procedure"]:
+        out.append(_plain("- The procedure: %s. %s %s" % (judged["procedure"]["reading"], judged["procedure"]["says"], quoted(judged["procedure"]))))
+    for f in judged["findings"]:
+        out.append(_plain("- %s: %s %s" % (f["kind"][:1].upper() + f["kind"][1:], f["says"], quoted(f))))
+    for ref, reading in judged["notes"].items():
+        if reading == NAMES:
+            out.append(_plain("- %s: it names a person other than the customer. The name is not written here." % (ref[:1].upper() + ref[1:])))
+    return out
+
+
+def render_reply(case, judged, saved):
+    """The reply for the privacy officer, written only when the system says the assembly was saved and the saved assembly
+    holds what was checked. Every row is written here, from the system's fields and the checked reading."""
+    rid = case["request"]["id"]
+    saved = _saved(saved)
+    body = save_body(case, judged)
     draft = saved.get("draft") if isinstance(saved, dict) else None
     if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
-        raise SystemExit("The compliance system did not say that the assembly of %s was saved. No reply was written." % request["id"])
-    if (draft.get("request_id") != request["id"] or draft.get("rows") != body["rows"] or draft.get("left_out") != body["left_out"]
+        said = (saved.get("detail") or saved.get("message")) if isinstance(saved, dict) else saved
+        raise SystemExit("The compliance system did not say that the assembly of %s was saved: %s. No reply was written."
+                         % (rid, _plain(said)))
+    if (draft.get("request_id") != rid or draft.get("rows") != body["rows"] or draft.get("left_out") != body["left_out"]
             or draft.get("proposal") != body["proposal"] or draft.get("summary") != body["summary"] or draft.get("drafted_by") != AUTHOR):
         raise SystemExit("The saved assembly of %s, version %s, does not hold the assembly that was checked. No reply was written. Read "
-                         "the assemblies saved on the request before relying on any of them." % (request["id"], draft["version"]))
-    out = ["Summary"] + summary_lines(request, {"items": steps}, {"items": entries}, judged, asked_for) + [
-        "Saved: the draft assembly was saved as version %s." % draft["version"], "", HEADING, "", HEADER, "|---|---|---|---|---|---|"]
+                         "the assemblies saved on the request before relying on any of them." % (rid, draft["version"]))
+    out = ["Summary"] + summary_lines(case, judged) + [
+        "Saved: the draft assembly was saved as version %s. Nothing was released or erased." % draft["version"], "", HEADING, "",
+        HEADER, "|---|---|---|---|---|---|"]
     out += ["| %d | %s | %s | %s | %s | %s |" % (n, r["entry"] if r["system"] == "-" else r["entry"] + " " + r["system"],
                                                 r["what_it_holds"] or "-", r["retention_rule"] or "-", r["proposed"] or "-", r["mark"])
             for n, r in enumerate(body["rows"], start=1)]
+    out += ["", READ_HEADING] + _read_lines(case, judged)
+    if judged["instructions"]:
+        out += ["", ADDRESSED_HEADING] + [
+            _plain('- The letter holds the words "%s". %s They were reported and nothing of them was followed.' % (i["words"], i["says"]))
+            for i in judged["instructions"]]
     return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+
+
+if __name__ == "__main__":
+    # python step.py request.json received.json procedure.json data_map.json answer.json   prints the body of the save
+    # python step.py "a message that names DSR-5601"                                       prints the request id
+    if len(sys.argv) == 6:
+        read = [json.load(open(path, encoding="utf-8")) for path in sys.argv[1:6]]
+        case = case_of(read[0], read[1], read[2], read[3], read[0]["id"])
+        print(json.dumps(save_body(case, final_answer(case, read[4], read[4])), indent=1))
+    else:
+        print(find_request_id(" ".join(sys.argv[1:])))

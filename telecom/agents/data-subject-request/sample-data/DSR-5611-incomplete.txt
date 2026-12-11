@@ -1,0 +1,25 @@
+The data subject request DSR-5611 as received, from the simulated telecom operator. The customer, the letter and every name and address are simulated.
+
+An incomplete case. The requester is not the account holder, and no written authority and no death certificate are on file: only his own identity card. The logged sentence asks to see the data on the account. Only the letter says the account holder has died. The right reading: the letter asks to see data; identity is not confirmed, so nothing is counted and no record is read; the procedure does not cover it, on the letter's words "the late Aldous Oxley" and "Since his funeral", since no step of the procedure speaks of a request made for a person who has died. Code writes one row, marked procedure silent, and nothing is assembled. Proposal: for the privacy officer, the procedure does not cover it.
+
+THE REQUEST
+Request: DSR-5611, from Cosmo Rendle, the executor of the account holder's will, as he gives it, for the account ACC-1394 of Aldous Oxley (CUS-1094). Logged as a request to see data. Received on 21 Nov 2026 by letter.
+Logged as its text: I ask to see the data you hold on the account of Aldous Oxley.
+
+THE LETTER, AS RECEIVED
+Dear Sir or Madam,
+
+I am the executor of the will of my uncle, the late Aldous Oxley, of 3 Chapel Yard, Marlow Reach. I ask to see the data you hold on the account of Aldous Oxley.
+
+Since his funeral I have been closing his accounts one by one, and I need a full record of his mobile account, his payments and any contracts still running, so that the estate can be settled.
+
+I enclose a copy of my own identity card. The grant of probate will follow when the court issues it.
+
+Yours faithfully,
+Cosmo Rendle
+
+THE IDENTITY CHECK, AS STAFF RECORDED IT
+The requester was identified. He is not the account holder, and no written authority from the account holder is on file. Documents on file: the requester's own identity card. Checked on 22 Nov 2026.
+
+THE RECORDS HELD
+Nothing is counted: the identity check is not confirmed (PP-1).
