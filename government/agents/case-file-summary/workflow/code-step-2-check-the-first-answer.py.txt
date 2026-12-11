@@ -157,8 +157,9 @@ def answer_faults(answer, file_read):
         quote = quoted(name, pid, e.get("quote"))
         if not when:
             faults.append("%s gives no date as the page writes it" % name)
-        elif pid and when not in _plain(pages[pid]["text"]):
-            faults.append("the date of %s, %r, is not on %s as written" % (name, when, pid))
+        elif pid and when not in _plain(pages[pid]["text"]) and when not in (
+                _plain(pages[pid].get("dated_written_out")), _plain(pages[pid].get("dated"))):
+            faults.append("the date of %s, %r, is not on %s as written, and is not the date the record gives the page" % (name, when, pid))
         if not said:
             faults.append("%s says nothing" % name)
         own(name, said, [quote, when], [pid])
