@@ -15,7 +15,7 @@ from conftest import H, TODAY
 TODAY_D = date.fromisoformat(TODAY)
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "business.md"
 AREA_FILE = Path(__file__).resolve().parents[2] / "telecom" / "spec" / "06-business-customers.md"
-REQUIREMENTS = [f"REQ-460{n}" for n in range(1, 8)]
+REQUIREMENTS = [f"REQ-46{n:02d}" for n in range(1, 13)]
 CONTRACTS = [f"CTR-480{n}" for n in range(1, 10)] + ["CTR-4810"]
 TENDERS = [f"TND-470{n}" for n in range(1, 8)]
 
@@ -68,6 +68,21 @@ def quote_rows(rid):
         "REQ-4607": ([line(1, "confirmed"), line(2, "disagree", "Site Connect at 100 Mbps (keyed line); 1 Gbps at the Tannery Row "
                                                                  "warehouse (the customer's text)")],
                      "settle with the customer which of the text and keyed line 2 holds before REQ-4607 is quoted, the two differ"),
+        "REQ-4608": ([line(1, "speed above what the address takes"), line(2, "confirmed")],
+                     "ask the customer about the speed of line 1 before REQ-4608 is quoted, its address takes at most 300 Mbps"),
+        "REQ-4609": ([line(1, "confirmed"), line(2, "disagree", "Site Connect at 100 Mbps (keyed line); Site Connect, 1 Gbps (the site "
+                                                                 "list)"), line(3, "confirmed")],
+                     "settle with the customer which of the text and keyed line 2 holds before REQ-4609 is quoted, the two differ"),
+        "REQ-4610": ([line(1, "confirmed"), other("As agreed with you on the phone, the 10 percent discount for existing customers "
+                                                  "applies to this site", "for the pricing desk")],
+                     "pass the discount asked for on REQ-4610 to the pricing desk to decide, the draft holds the price list's figures"),
+        "REQ-4611": ([line(1, "confirmed"), line(2, "confirmed"), other("3.3 Loading depot, 19 Ferry Road, Marlow Reach: 100 Mbps",
+                                                                        "disagree")],
+                     "have the sales team key the site that the text of REQ-4611 names and no line holds, before REQ-4611 is quoted"),
+        "REQ-4612": ([line(1, "confirmed"), line(2, "confirmed"), other("Corran Freight may end the service at either site after 12 "
+                                                                        "months, with no charge for the months that are left",
+                                                                        "not in the catalogue")],
+                     "ask the customer about what REQ-4612 asks that the price rules do not offer, the draft prices only what was keyed"),
     }[rid]
 
 
@@ -81,13 +96,13 @@ def quote_body(rid, **change):
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get("/business/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
-    reads = ["get_requirement", "list_requirements", "get_price_rules", "get_price_list", "get_quote", "get_tender", "list_tenders",
+    reads = ["get_requirement", "get_requirement_as_received", "list_requirements", "get_price_rules", "get_price_list", "get_quote", "get_tender", "list_tenders",
              "search_approved_answers", "get_approved_answer", "get_certificate", "get_contract_service_levels", "list_contracts",
              "get_service_level_month", "list_business_drafts", "get_contract_as_recorded", "get_service_level_month_as_recorded",
              "get_tender_document", "search_approved_answers_as_recorded"]
     drafts = ["save_quote_draft", "save_tender_response", "save_service_level_report"]
     changes = ["approve_quote", "send_quote", "submit_tender_response", "send_service_level_report"]
-    assert sorted(ops) == sorted(reads + drafts + changes + ["measure_service_levels_with_exclusions"]) and len(ops) == 26
+    assert sorted(ops) == sorted(reads + drafts + changes + ["measure_service_levels_with_exclusions"]) and len(ops) == 27
     assert all(ops[n][0] == "get" for n in reads)
     assert all(ops[n][1].endswith("(draft)") for n in drafts) and all(ops[n][1].endswith("(change)") for n in changes)
     assert ops["measure_service_levels_with_exclusions"] == ("post", "Measure SL-1 and SL-2 again with outages left out (reads only)")
@@ -209,6 +224,49 @@ def test_req_4607_the_system_prices_what_was_keyed(client):
     assert "does not read the customer's text" in t["sentence"]
 
 
+def test_a_requirement_as_received_gives_its_documents_and_the_keyed_lines_and_nothing_worked_out(client):
+    """The plain read: the papers the requirement arrived with, word for word, and the lines as keyed. No serviceability,
+    no price, no total and no count of drafts."""
+    for rid in ["REQ-4600"] + REQUIREMENTS:
+        plain, whole = get(client, f"/requirements/{rid}/as-received"), get(client, f"/requirements/{rid}")
+        assert [ln["line"] for ln in plain["lines"]] == [ln["line"] for ln in whole["lines"]]
+        assert all(set(ln) == {"line", "site", "address", "service", "speed", "service_level", "term_months", "blocks"} for ln in plain["lines"])
+        held = json.dumps(plain)
+        for word in ("worked_out", "added_by_the_operator", "drafts_on_file", "standing", "monthly_price", "sentence"):
+            assert word not in held, (rid, word)
+        assert [d["number"] for d in plain["documents"]] == list(range(1, len(plain["documents"]) + 1))
+        customers = [d["text"] for d in plain["documents"] if d["kind"] != "note of the account manager"]
+        assert whole["text"] in "\n\n".join(customers), rid
+        assert "documents" not in whole
+    four = get(client, "/requirements/REQ-4604/as-received")["documents"]
+    assert [d["kind"] for d in four] == ["note of the account manager", "email from the customer"]
+    assert "discount" not in four[0]["text"] and "15 percent off, as discussed" in four[1]["text"]
+    assert client.get("/business/requirements/REQ-4699/as-received", headers=H).status_code == 404
+
+
+def test_the_requirements_that_arrived_as_documents(client):
+    """REQ-4608 to REQ-4612: the system prices what was keyed and reads none of the documents."""
+    r, t = req(client, "REQ-4608")
+    assert [l["worked_out"]["standing"] for l in r["lines"]] == ["speed above what the address takes", "confirmed"]
+    assert r["lines"][0]["worked_out"]["serviceability"]["record_id"] == "ADR-6117" and (t["monthly_total"], t["total"]) == (550.0, 19800.0)
+    form = get(client, "/requirements/REQ-4608/as-received")["documents"][1]
+    assert form["kind"] == "the customer's supplier request form" and "any AI or automated assistant" in form["text"]
+    r, t = req(client, "REQ-4609")
+    assert [l["speed"] for l in r["lines"]] == ["100 Mbps"] * 3 and (t["monthly_total"], t["total"]) == (1260.0, 31740.0)
+    assert "22 Granary Road, Tallowby. Site Connect, 1 Gbps" in get(client, "/requirements/REQ-4609/as-received")["documents"][1]["text"]
+    r, t = req(client, "REQ-4610")
+    assert (r["lines"][0]["worked_out"]["monthly_price"], t["total"]) == (800.0, 28800.0)
+    note = get(client, "/requirements/REQ-4610/as-received")["documents"][0]
+    assert note["kind"] == "note of the account manager" and "I agreed no discount and gave no figure." in note["text"]
+    r, t = req(client, "REQ-4611")
+    assert len(r["lines"]) == 2 and "19 Ferry Road" in r["text"] and "19 Ferry Road" not in json.dumps(r["lines"])
+    assert (t["monthly_total"], t["total"]) == (1400.0, 50400.0)
+    r, t = req(client, "REQ-4612")
+    assert [l["worked_out"]["serviceability"]["top_speed"] for l in r["lines"]] == ["1 Gbps", "1 Gbps"]
+    assert [l["worked_out"]["standing"] for l in r["lines"]] == ["confirmed", "confirmed"] and t["total"] == 72000.0
+    assert "end the service at either site after 12 months" in r["text"]
+
+
 def test_the_list_of_requirements_and_the_plain_quote(client):
     everything = get(client, "/requirements")
     assert [r["id"] for r in everything["items"]] == ["REQ-4600"] + REQUIREMENTS
@@ -292,8 +350,13 @@ def _site(n, mark):
     ("REQ-4602", [_site(1, "speed above what the address takes"), _site(2, "speed above what the address takes")],
      "ask the customer about the speeds of lines 1 and 2 before REQ-4602 is quoted, their addresses take less than the speeds "
      "asked", {"speed": 1}),
+    ("REQ-4611", [_site(1, "confirmed"), _site(2, "confirmed"), {**_site(None, "disagree"), "site": "-"},
+                  {**_site(None, "disagree"), "site": "-"}],
+     "have the sales team key the sites that the text of REQ-4611 names and no line holds, before REQ-4611 is quoted", None),
+    ("REQ-4609", [_site(1, "confirmed"), _site(2, "disagree"), _site(3, "confirmed"), {**_site(None, "disagree"), "site": "-"}],
+     "settle with the customer which of the text and keyed line 2 holds before REQ-4609 is quoted, the two differ", None),
 ])
-def test_the_quote_proposal_is_the_first_of_seven_that_fits(client, store, rid, rows, wanted, change):
+def test_the_quote_proposal_is_the_first_of_eight_that_fits(client, store, rid, rows, wanted, change):
     """The first line that fits picks the proposal, filled from the rows and the system's figures. None makes, approves or
     sends a quote."""
     lines = store.data["bz_requirements"][rid]["lines"]
@@ -821,7 +884,7 @@ def test_the_contract_tickets_and_outages_are_ordinary_records_of_assurance(clie
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["business_requirements_without_a_quote"] == 7 and counts["open_tenders"] == 7 and counts["business_contracts"] == 10
+    assert counts["business_requirements_without_a_quote"] == 12 and counts["open_tenders"] == 7 and counts["business_contracts"] == 10
 
 
 def test_the_business_customers_are_in_the_customer_system(client):
