@@ -392,7 +392,10 @@ def test_the_notice_terms_differ_and_each_has_its_own_id(store):
                                                               **{c: 10 for c in business}}
     assert [c for c, t in terms.items() if t["reduced_resilience_notice"]] == ["CTR-4818"]
     services = store.data["inv_services"]
-    assert all(terms[s["contract_id"]]["customer_id"] == s["customer_id"] for s in services.values() if s["contract_id"])
+    # CTR-4806 to CTR-4810 hold no notice term: no planned work touches their services
+    held = [s for s in services.values() if s["contract_id"] in terms]
+    assert all(terms[s["contract_id"]]["customer_id"] == s["customer_id"] for s in held)
+    assert sorted({s["contract_id"] for s in services.values() if s["contract_id"]} - set(terms)) == [f"CTR-48{n:02d}" for n in range(6, 11)]
 
 
 def test_the_notice_templates(client):

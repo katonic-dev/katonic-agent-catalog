@@ -40,18 +40,18 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: assurance` | 39 | 27 |
 | `Larkstone demo operator: performance` | 14 | 10 |
 | `Larkstone demo operator: change` | 15 | 10 |
-| `Larkstone demo operator: customer` | 15 | 4 |
+| `Larkstone demo operator: customer` | 18 | 8 |
 | `Larkstone demo operator: fraud` | 22 | 14 |
 | `Larkstone demo operator: catalogue` | 8 | 5 |
-| `Larkstone demo operator: care` | 10 | 4 |
+| `Larkstone demo operator: care` | 13 | 8 |
 | `Larkstone demo operator: billing` | 21 | 12 |
 | `Larkstone demo operator: orders` | 12 | 5 |
 | `Larkstone demo operator: field` | 7 | 5 |
-| `Larkstone demo operator: business` | 22 | 11 |
+| `Larkstone demo operator: business` | 24 | 13 |
 | `Larkstone demo operator: wholesale` | 15 | 7 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
-That is 131 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 141 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -146,8 +146,8 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Billing & Revenue](agents/billing-and-revenue/) | billing | `get_revenue_assurance_run`, `sum_revenue_assurance_rows`, `save_revenue_assurance_findings` | the arrival `bill-cycle-closed`, or by hand | Revenue assurance run | `Prepare the revenue assurance findings for run <run_id>.` | 9 |
 | [Change Request Review](agents/change-request-review/) | change | `get_change_request`, `get_change_request_as_raised`, `get_change_rules`, `list_change_requests`, `get_equipment_served`, `save_change_review` | the arrival `change-request`, or by hand | Change request | `Check change request <change_id> against the change rules.` | 16 |
 | [Churn Prediction](agents/churn-prediction/) | customer, catalogue | `list_subscribers_with_leaving_signs`, `save_retention_list`, `list_approved_retention_offers` | a clock (`0 7 * * 1`), or by hand | Segment (not used when a line is given), one of two; Line (leave empty for the whole segment); Day of the list (leave empty for the operator's own date) | `Prepare the retention list for the <segment> segment, for line <line_id>, for <day>.` | 19 |
-| [Complaint Handling](agents/complaint-handling/) | care | `get_complaint`, `get_complaints_code`, `save_complaint_response` | the arrival `complaint`, or by hand | Complaint | `Prepare the draft response to complaint <complaint_id>.` | 14 |
-| [Contact Summary](agents/contact-summary/) | customer | `get_transcript`, `save_contact_summary` | the arrival `contact-ended`, or by hand | Transcript | `Prepare the case note of transcript <transcript_id>.` | 12 |
+| [Complaint Handling](agents/complaint-handling/) | care | `get_complaint`, `get_complaint_as_received`, `list_complaint_contacts`, `list_complaint_bills`, `get_complaints_code`, `calculate_complaint_deadlines`, `save_complaint_response` | the arrival `complaint`, or by hand | Complaint | `Prepare the draft response to complaint <complaint_id>.` | 19 |
+| [Contact Summary](agents/contact-summary/) | customer | `get_transcript`, `list_contact_history`, `get_transcript_as_recorded`, `get_case_as_recorded`, `list_contact_history_as_recorded`, `save_contact_summary` | the arrival `contact-ended`, or by hand | Transcript | `Prepare the case note of transcript <transcript_id>.` | 17 |
 | [Data Subject Request](agents/data-subject-request/) | compliance | `get_data_subject_request`, `get_privacy_procedure`, `get_data_map`, `save_data_subject_assembly` | the arrival `data-subject-request`, or by hand | Data subject request | `Prepare the data subject request <request_id> for the privacy officer.` | 11 |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/) | business, inventory | `get_requirement`, `get_price_rules`, `save_quote_draft`, `check_serviceability` | the arrival `business-requirement`, or by hand | Requirement | `Prepare the quote for requirement <requirement_id>.` | 11 |
 | [Fraud Detection](agents/fraud-detection/) | fraud | `list_flagged_accounts`, `get_fraud_patterns`, `save_fraud_referral` | a clock (`30 2 * * *`), or by hand | Account (leave empty for the whole night's list); Night of the screening (leave empty for the operator's own date) | `Prepare the fraud referral for account <account_id> for the night of <day>.` | 17 |
@@ -162,7 +162,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Regulatory Monitoring](agents/regulatory-monitoring/) | compliance | `list_regulatory_publications`, `get_regulatory_publication`, `list_obligations`, `save_regulatory_impact_note` | a clock (`30 6 * * 1`), or by hand | Date of the last run | `Prepare the regulatory impact note for the publications since <last_run>.` | 8 |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/) | compliance | `get_return_format`, `get_return_data`, `save_regulatory_return`, and `submit_regulatory_return` after approval | a clock (`0 7 15 1,4,7,10 *`), or by hand | Return | `Prepare the regulatory return <return_id> for the compliance officer.` | 10 |
 | [Scam Report Triage](agents/scam-report-triage/) | fraud | `list_scam_reports`, `get_scam_report_groups`, `get_blocking_procedure`, `save_scam_triage` | a clock (`0 7 * * *`), or by hand | Last day of the period | `Prepare the scam report triage for the period to <last_day>.` | 10 |
-| [Service Level Report](agents/service-level-report/) | business | `get_contract_service_levels`, `get_service_level_month`, `measure_service_levels_with_exclusions`, `save_service_level_report`, and `send_service_level_report` after approval | a clock (`0 6 3 * *`), or by hand | Contract; Month | `Prepare the service level report of contract <contract_id> for <month>.` | 10 |
+| [Service Level Report](agents/service-level-report/) | business, assurance | `get_contract_service_levels`, `get_service_level_month`, `get_contract_as_recorded`, `get_service_level_month_as_recorded`, `measure_service_levels_with_exclusions`, `save_service_level_report`, `get_trouble_ticket_as_recorded`, and `send_service_level_report` after approval | a clock (`0 6 3 * *`), or by hand | Contract; Month | `Prepare the service level report of contract <contract_id> for <month>.` | 18 |
 | [Settlement Reconciliation](agents/settlement-reconciliation/) | wholesale | `get_settlement_statement`, `measure_statement_against_own_records`, `save_settlement_differences` | the arrival `settlement-statement`, or by hand | Settlement statement | `Reconcile settlement statement <statement_id> against the operator's own records.` | 8 |
 | [SIM Swap Check](agents/sim-swap-check/) | fraud | `get_sim_swap_request`, `get_sim_swap_request_as_received`, `get_sim_swap_account`, `list_sim_swap_contacts`, `get_identity_procedure`, `check_recent_sim_change`, `save_sim_swap_check` | the arrival `sim-swap-request`, or by hand | SIM swap request | `Check SIM swap request <request_id> against the identity procedure.` | 21 |
 | [Tender Response](agents/tender-response/) | business | `get_tender`, `search_approved_answers`, `save_tender_response` | a call, or by hand | Tender | `Prepare the response to tender <tender_id>.` | 7 |
