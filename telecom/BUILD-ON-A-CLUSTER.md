@@ -47,7 +47,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: billing` | 21 | 12 |
 | `Larkstone demo operator: orders` | 12 | 5 |
 | `Larkstone demo operator: field` | 7 | 5 |
-| `Larkstone demo operator: business` | 22 | 11 |
+| `Larkstone demo operator: business` | 24 | 11 |
 | `Larkstone demo operator: wholesale` | 15 | 7 |
 | `Larkstone demo operator: compliance` | 22 | 14 |
 
