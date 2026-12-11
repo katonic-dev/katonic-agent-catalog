@@ -1,4 +1,4 @@
-# Network Optimization, Code step 3: write the reply once the system says the draft was saved. The same text as render_reply in step.py.
+# Network Optimization, Code step 2: check that the two reads are of the region and the day asked for, and are the same links, before the reader is asked, and print the reader's task. The same text as check_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -7,21 +7,20 @@ from datetime import date, datetime
 ALL_REGIONS = "all regions"
 OVER, HEADING, WITHIN, UNTOLD = "over the threshold", "heading for congestion", "within", "cannot be told"
 STANDINGS = (HEADING, OVER, WITHIN, UNTOLD)
-EXACTLY_ON = "A value exactly on the threshold is not over it"
 NO_REGION = "Larkstone has no region named"
-AUTHOR = "Network Optimization (workflow form)"
-PROPOSALS = ((OVER, "look first at the links over the threshold"), (HEADING, "plan for the links heading for congestion"),
-             (UNTOLD, "check why the readings are missing for the links that cannot be told"))
-NOTHING_TO_ACT = "nothing to act on: every link is within"
 NO_LIST = "No capacity recommendation was written and nothing was saved."
-DECIDES = "For the capacity planning team to decide. An engineer makes every change through the change process."
-ENGINEER = "An engineer makes the change through the change process."
 NOTHING = "Nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 READ_KEYS = ("region", "count", "items", "sentence", "links_at_risk", "links_that_cannot_be_told", "day", "list_held_for_the_day")
 ITEM_KEYS = ("resource_id", "name", "region", "measures_worked_out", "other_path", "other_path_sentence")
 MEASURE_KEYS = ("standing_worked_out", "standing_sentence", "busy_hour_average_percent", "growth_points_per_week",
                 "weeks_until_threshold", "peak", "cannot_be_told_reason")
+PLAIN_KEYS = ("region", "count", "items", "day", "list_held_for_the_day")
+PLAIN_ITEM_KEYS = ("resource_id", "region", "planning_notes")
+ANY_ID = r"\b(?:RES-\d{4}(?: note \d+)?|OUT-\d{4}|CHG-\d{4})\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"\b(?:automated|language model|AI|chatbot)\b"   # words that speak to a machine reader, not to people
 
 
 def _loaded(value):
@@ -42,11 +41,6 @@ def _words(name):
 def _sentence(text):
     text = _plain(text)
     return text if text[-1:] in ".!?" else text + "."
-
-
-def figure(value):
-    """A percentage or a growth as the system gives it, with its one decimal: 90.0 stays 90.0."""
-    return "%.1f" % value
 
 
 def when(iso):
@@ -155,123 +149,83 @@ def checked_read(listing, asked=""):
     return listing
 
 
-def recommendation(item):
-    """What the row recommends, from the link's standing, by the rules of the instructions."""
-    m, other = item["measures_worked_out"], item["other_path"]
-    standing = m["standing_worked_out"]
-    if standing == OVER:
-        has_room = bool(other) and other.get("standing_worked_out") == WITHIN and (other.get("room_points") or 0) > 0
-        first = "Move part of the traffic to %s." % other["resource_id"] if has_room else "A capacity change."
-        return " ".join([first, _sentence(m["standing_sentence"]), _sentence(item["other_path_sentence"]), ENGINEER])
-    if standing == HEADING:
-        parts = ["A capacity change.", _sentence(m["standing_sentence"])]
-        if other:
-            parts.append(_sentence(item["other_path_sentence"]))
-            growth = other.get("growth_points_per_week")
-            if isinstance(growth, (int, float)) and growth > 0:
-                weeks = other.get("weeks_until_threshold")
-                parts.append("The other path is rising too: %s points a week%s." % (
-                    figure(growth), ", %d weeks to its own threshold" % weeks if isinstance(weeks, int) else ""))
-        return " ".join(parts)
-    if standing == WITHIN:
-        parts = ["No action needed."]
-        if EXACTLY_ON in _plain(m["standing_sentence"]):
-            parts.append(_sentence(m["standing_sentence"]))
-        peak = m["peak"] or {}
-        if peak.get("outage_id"):
-            parts.append("One peak of %s percent in the hour from %s is inside outage %s on %s, as recorded, and is left out of the busy-hour average."
-                         % (figure(peak["utilisation_percent"]), when(peak["hour"]), peak["outage_id"], _outage_equipment(peak)))
-        return " ".join(parts)
-    return "No recommendation: readings are absent and nothing is estimated. %s" % _sentence(m["cannot_be_told_reason"])
-
-
-def _trend(m):
-    if m["growth_points_per_week"] is None:
-        return "-"
-    weeks = m["weeks_until_threshold"]
-    return "%s points a week; %s" % (figure(m["growth_points_per_week"]),
-                                     "%d weeks to the threshold" % weeks if isinstance(weeks, int) else "no number of weeks given")
-
-
-def _readings(m):
-    """The figures behind a row, as the system gave them. Empty for a link that cannot be told."""
-    if m["standing_worked_out"] == UNTOLD:
-        return ""
-    parts = ["busy-hour average %s percent" % figure(m["busy_hour_average_percent"]),
-             "growth %s points a week" % figure(m["growth_points_per_week"])]
-    if isinstance(m["weeks_until_threshold"], int):
-        parts.append("%d weeks to the threshold" % m["weeks_until_threshold"])
-    peak = m["peak"] or {}
-    if peak.get("utilisation_percent") is not None:
-        parts.append("peak %s percent in the hour from %s" % (figure(peak["utilisation_percent"]), when(peak["hour"])))
-    return "; ".join(parts)
-
-
-def table_rows(listing):
-    """One row for each link of the region, in the order of the list."""
-    out = []
-    for item in listing["items"]:
-        m = item["measures_worked_out"]
-        average = m["busy_hour_average_percent"]
-        out.append({"link": item["resource_id"], "name": _plain(item["name"]),
-                    "average": "-" if average is None else "%s percent" % figure(average), "trend": _trend(m),
-                    "recommendation": _plain(recommendation(item)), "mark": m["standing_worked_out"], "readings": _readings(m)})
-    return out
-
-
-def _in_a_few_words(item):
-    if item["measures_worked_out"]["standing_worked_out"] == UNTOLD:
-        return "readings absent, nothing estimated"
-    first = recommendation(item).split(". ")[0].rstrip(".")
-    return first[:1].lower() + first[1:]
-
-
-def proposal(rows):
-    """The next step the proposal names: the first of PROPOSALS whose mark a row holds, or nothing to act on."""
-    marks = [r["mark"] for r in rows]
-    return next((words for mark, words in PROPOSALS if mark in marks), NOTHING_TO_ACT)
-
-
-def summary_lines(listing):
-    """The lines under the heading Summary, without the line that says whether the draft was saved."""
+def reader_task(listing, asked=""):
+    """The message the planning notes reader is handed, word for word: the one the tests send."""
+    _, day = _asked(asked)
     region = _plain(listing["region"])
-    named = ["%s, %s" % (item["resource_id"], _in_a_few_words(item)) for item in listing["items"]
-             if item["measures_worked_out"]["standing_worked_out"] in (OVER, HEADING, UNTOLD)]
-    third = "Recommended: %s." % "; ".join(named) if named else "Nothing is recommended: no link of the region is at risk."
-    return ["Capacity recommendations for the %s region." % region, _sentence(listing["sentence"]), third, DECIDES]
+    return ("Prepare the capacity recommendations for the %s region for %s." % (region, when(day)) if day
+            else "Prepare the capacity recommendations for the %s region." % region)
 
 
-def save_body(listing, asked=""):
-    """Check the read, then build the body of save_capacity_recommendation: the region, the summary, one row for each
-    link and the proposal."""
+def _strings(value):
+    """Every text a read holds, whatever its depth, with each date the system gives as a code also in words."""
+    if isinstance(value, dict):
+        return [s for v in value.values() for s in _strings(v)]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v)]
+    text = str(value)
+    return [text] + [when(d) for d in re.findall(ISO_DATE, text)]
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between thousands
+    taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def case_of(listing, recorded, asked=""):
+    """What the checks hold the reader's answer to, from the two fixed reads of the graph: the list of the region's links
+    by headroom, and the same links as recorded with their planning notes. The second must be the same links in the same
+    order, of the same region and day."""
     listing = checked_read(listing, asked)
-    rows = [{"link": r["link"], "mark": r["mark"], "recommendation": r["recommendation"], "readings": r["readings"]}
-            for r in table_rows(listing)]
-    return {"region": _plain(listing["region"]), "summary": "\n".join(summary_lines(listing)), "rows": rows,
-            "proposal": proposal(rows), "drafted_by": AUTHOR}
+    recorded = _loaded(recorded)
+    region = _plain(listing["region"])
+    if not isinstance(recorded, dict) or not isinstance(recorded.get("items"), list):
+        raise SystemExit("The links of %s were not read as recorded, so the planning notes cannot be read. %s" % (region, NOTHING))
+    missing = [key for key in PLAIN_KEYS if key not in recorded]
+    if missing:
+        raise SystemExit("The read of the links of %s as recorded does not hold %s. %s" % (region, ", ".join(missing), NOTHING))
+    if _words(recorded["region"]) != _words(region) or _plain(recorded["day"]) != _plain(listing["day"]):
+        raise SystemExit("The links read as recorded are of %s on %s, and the list is of %s on %s. %s"
+                         % (_plain(recorded["region"]) or "no region", _plain(recorded["day"]) or "no day", region,
+                            _plain(listing["day"]), NOTHING))
+    ids = [i.get("resource_id") if isinstance(i, dict) else None for i in recorded["items"]]
+    if ids != [i["resource_id"] for i in listing["items"]]:
+        raise SystemExit("The links read as recorded are not the links of the list of %s, in its order. %s" % (region, NOTHING))
+    notes = {}
+    for item in recorded["items"]:
+        lacks = [key for key in PLAIN_ITEM_KEYS if key not in item]
+        if lacks or not isinstance(item["planning_notes"], list):
+            raise SystemExit("The read of %s as recorded does not hold %s. %s" % (item["resource_id"], ", ".join(lacks) or "its notes", NOTHING))
+        for n, note in enumerate(item["planning_notes"], start=1):
+            nid = "%s note %d" % (item["resource_id"], n)
+            if not isinstance(note, dict) or _plain(note.get("id")) != nid or not _plain(note.get("text")):
+                raise SystemExit("The planning notes of %s are not given in order, each with its id and its words. %s"
+                                 % (item["resource_id"], NOTHING))
+            notes[nid] = {"note_id": nid, "link": item["resource_id"], "date": _plain(note.get("date")),
+                          "written_by": _plain(note.get("written_by")), "text": _plain(note["text"])}
+    kept = [{k: v for k, v in item.items() if k != "planning_notes"} for item in recorded["items"]]
+    figures = set()
+    for text in _strings(listing) + _strings(kept) + [n["date"] for n in notes.values()]:
+        figures |= _figures(text)
+    figures |= {f for n in notes.values() for f in _figures(when(n["date"]))}
+    known = set(re.findall(ANY_ID, json.dumps(listing) + json.dumps(recorded))) | set(notes)
+    standings = {i["resource_id"]: i["measures_worked_out"]["standing_worked_out"] for i in listing["items"]}
+    return {"listing": listing, "notes": notes, "known_ids": sorted(known), "figures": sorted(figures), "standings": standings,
+            "task": reader_task(listing, asked),
+            "addressed": [nid for nid, n in notes.items() if re.search(ADDRESSED, n["text"], re.I)]}
 
 
-def render_reply(listing, saved, asked=""):
-    """The reply in the shape the instructions set, written only when the system says the draft that was checked was saved."""
-    listing, saved = checked_read(listing, asked), _loaded(saved)
-    body = save_body(listing, asked)
-    draft = saved.get("draft") if isinstance(saved, dict) else None
-    if not isinstance(draft, dict) or saved.get("applied") is not True or not draft.get("version"):
-        raise SystemExit("The performance system did not say that the draft for %s was saved. No reply was written." % body["region"])
-    noted = draft.get("added_by_the_operator") or {}
-    if any(draft.get(k) != v for k, v in body.items()) or noted.get("marks_that_differ") or noted.get("links_outside_the_region"):
-        raise SystemExit("The saved draft for %s, version %s, does not hold the recommendations that were checked. No reply was written. "
-                         "Read the saved capacity recommendations for the region before relying on any of them." % (body["region"], draft["version"]))
-    out = ["Summary"] + summary_lines(listing) + [
-        "Saved: the draft capacity recommendations were saved as version %s." % draft["version"],
-        "", "Draft capacity recommendations. For the capacity planning team. Not issued.", "",
-        "| # | Link | Busy-hour average | Trend | Recommendation | Mark |", "|---|---|---|---|---|---|"]
-    out += ["| %d | %s %s | %s | %s | %s | %s |" % (n, r["link"], r["name"], r["average"], r["trend"], r["recommendation"], r["mark"])
-            for n, r in enumerate(table_rows(listing), start=1)]
-    return "\n".join(out + ["", "Proposal: " + body["proposal"]])
+def check_read(listing, recorded, asked=""):
+    """The step after the two reads: they belong to the region and the day asked for, or the run stops before the reader
+    is asked. It gives the region, the day, the links of the list in the system's order, the notes and the reader's task."""
+    case = case_of(listing, recorded, asked)
+    _, day = _asked(asked)
+    return {"region": _plain(case["listing"]["region"]), "day": day,
+            "links": [i["resource_id"] for i in case["listing"]["items"]], "notes": list(case["notes"]), "task": case["task"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-listing = {{n_list_links_by_headroom}}
-saved = {{n_save_capacity_recommendation}}
-print(render_reply(listing, saved, r'''$n_find_the_region.result'''), end="")
+asked = r'''$n_find_the_region.result'''
+print(json.dumps(check_read({{n_list_links_by_headroom}}, {{n_list_links_as_recorded}}, asked)), end="")

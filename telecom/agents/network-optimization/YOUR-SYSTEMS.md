@@ -13,6 +13,7 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `list_links_by_headroom` | Read | Performance monitoring and capacity planning records, with the outage record and the network inventory behind them. It takes the day of the list |
+| `list_links_as_recorded` | Read | The same systems as the list, with the planning notes beside the links: for the planning notes reader |
 | `get_link_utilisation` | Read | Performance monitoring, kept by the hour for seven days and by the day for ninety |
 | `get_capacity_record` | Read | Capacity planning records, with the network inventory and performance monitoring behind them |
 | `save_capacity_recommendation` | Draft | A store for drafts that you choose. A capacity planning tool may have a place for proposals, or may not |
@@ -36,6 +37,18 @@ Each part is marked one of three ways:
 | The count of saved recommendations for the region | Computed | A count in the draft store |
 | The rules: the threshold, the standing rule, the weeks that count as heading for congestion | Raw | Fixed figures of the operator's planning policy |
 | The day of the list, and whether a list is held for it: the operator date alone | Computed | A rule on the date. For another day no link is listed and the sentence says no list is held for that day |
+
+## What `list_links_as_recorded` returns
+
+The same links, in the same order, for the planning notes reader. None of its parts says what a note means, and it gives no list of links at risk and no sentence on the region or on the other path.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| For each link: its place in the system's order | Computed | The order of the list |
+| For each link: id, name, region, the equipment at its ends, capacity, the planning threshold, the other path the record names | Raw | The capacity planning record |
+| For each link: every measure worked out, as in the list | Computed | The same calculations as the list |
+| For each link: the planning notes, each with an id numbered by its order, its date, the role of who wrote it and its text | Raw | Where your planners and engineers keep notes on a link: a field of the capacity planning tool, a planning wiki, a ticket's comments |
+| The region, the day and whether a list is held for it, and the rules | Computed | The same rules as the list |
 
 ## What `get_link_utilisation` returns
 
@@ -62,7 +75,7 @@ Each part is marked one of three ways:
 
 ## What the agent takes as given
 
-The workflow counts nothing. Every average, growth, number of weeks, headroom, peak and standing, the rank of the links and the lists of links at risk are the system's, and the code step writes every row from those fields and the system's sentences. What a row recommends follows from the standing and from the other path's standing and room. The workflow reads only `list_links_by_headroom`. The two reads of one link are for a later question about it. Your layer returns the same figures and standings. Where it does not return the sentences, change the code step that writes the rows to build them from the figures.
+The workflow counts nothing. Every average, growth, number of weeks, headroom, peak and standing, the rank of the links and the lists of links at risk are the system's, and the code step writes every row from those fields and the system's sentences. What a row recommends follows from the standing and from the other path's standing and room. The workflow's code reads `list_links_by_headroom` and `list_links_as_recorded`. The planning notes reader reads the links as recorded and may read one link's readings or capacity record again beside a note. What a note means is the reader's, and nothing else of the draft is. Your layer returns the same figures and standings. Where it does not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -74,6 +87,8 @@ The workflow counts nothing. Every average, growth, number of weeks, headroom, p
 - one link is named in two rows;
 - the proposal is not the one the marks of the rows call for, the first that holds: look first at the links over the threshold, where a row is over the threshold; plan for the links heading for congestion, where a row is heading for congestion; check why the readings are missing for the links that cannot be told, where a row cannot be told; otherwise nothing to act on: every link is within.
 
+- a note reading names a planning note the system does not hold, or gives a mark that is not one of bears out, explains, disagrees and bears on nothing.
+
 Your layer makes the same checks, or the code step before the save does.
 
 ## Where the draft is kept
@@ -82,8 +97,8 @@ The simulated operator keeps each recommendation under its region, with who wrot
 
 ## What reaches the model
 
-No step calls the model. The workflow takes the region and the day from the message, reads the links, and writes every row and the reply in code.
+The planning notes reader reads, through its tools, the links of one region as recorded, with every measure the system works out and the full text of each planning note, and may read one link's readings or capacity record. It sees no other region. Its answer gives a mark, a sentence and quoted words for each note, and the words of any note aimed at an automated reader. Code holds every quote to its note, every figure and standing to the system's, and writes every row, the summary and the reply.
 
 ## The largest piece of work
 
-A capacity measures service over performance monitoring: the busy-hour average with outage hours left out, eight weekly averages from a daily roll-up, the line through them and the weeks until the threshold, and a standing for each link. It also needs each link's other path held in the capacity records, and outages recorded against the readings by hour.
+A capacity measures service over performance monitoring: the busy-hour average with outage hours left out, eight weekly averages from a daily roll-up, the line through them and the weeks until the threshold, and a standing for each link. It also needs each link's other path held in the capacity records, and outages recorded against the readings by hour. The planning notes are often the easy part: where your planners keep them in a tool, return them by link with a date and the role of who wrote them.
