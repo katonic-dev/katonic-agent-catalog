@@ -306,7 +306,7 @@ def _complaints(today: date) -> dict:
                     "home since " + on(32) + ". He reported it to you on " + on(30) + " and nothing has been done. We are fed up "
                     "with waiting and we want the signal fixed. Imogen Pell"),
         _later("CMP-1513", "CUS-1195", received=d_ago(today, 1), channel="phone", about="home fibre not working",
-               text="My home fibre stopped working this morning and the light on the router is red. I am not complaining, I would "
+               text="My home fibre stopped working on " + on(1) + " and the light on the router is red. I am not complaining, I would "
                     "just like someone to look at it today if possible. Thank you."),
         _later("CMP-1514", "CUS-1196", received=d_ago(today, 31), acknowledged=d_ago(today, 30), channel="web form",
                about="handset price",
