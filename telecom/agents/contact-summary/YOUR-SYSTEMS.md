@@ -46,17 +46,27 @@ Each part is marked one of three ways:
 
 The graph reads it once, for the account of the transcript, so that code can hold a quote of an earlier contact to its note.
 
-## What the three plain reads return
+The transcript reader holds the next three reads and no other. Each gives a record as it was held, with nothing counted, joined or judged.
 
-The transcript reader holds these three and no other. Each gives a record as it was held, with nothing counted, joined or judged.
+## What `get_transcript_as_recorded` returns
 
-| Read | Part of the reply | Mark | What it takes |
-|---|---|---|---|
-| `get_transcript_as_recorded` | The transcript: id, kind, status, start and end, the contact, the case, the account and the line by id, and the care agent | Raw | The contact-centre platform's record |
-| `get_transcript_as_recorded` | Every turn in time order, numbered from 1, with its time, its speaker and its text | Computed | A sort on the turn times, the same numbering as `get_transcript` |
-| `get_case_as_recorded` | The case: id, status, date opened, matter, the customer, account and line by id, its contacts and transcripts by id | Raw | Case management's record |
-| `get_case_as_recorded` | Every confirmed note, oldest first, numbered from 1, with its author's role, its date and its text | Computed | A sort on the note dates. A quote names a note by this number, such as `CAS-1612 note 1` |
-| `list_contact_history_as_recorded` | Every contact of the account, oldest first, as held, with no transcript or case beside it | Raw | The CRM's contact history |
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The transcript: id, kind, status, start and end, the contact, the case, the account and the line by id, and the care agent | Raw | The contact-centre platform's record |
+| Every turn in time order, numbered from 1, with its time, its speaker and its text | Computed | A sort on the turn times, the same numbering as `get_transcript` |
+
+## What `get_case_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The case: id, status, date opened, matter, the customer, account and line by id, its contacts and transcripts by id | Raw | Case management's record |
+| Every confirmed note, oldest first, numbered from 1, with its author's role, its date and its text | Computed | A sort on the note dates. A quote names a note by this number, such as `CAS-1612 note 1` |
+
+## What `list_contact_history_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Every contact of the account, oldest first, as held, with no transcript or case beside it | Raw | The CRM's contact history |
 
 ## What the agent takes as given
 
