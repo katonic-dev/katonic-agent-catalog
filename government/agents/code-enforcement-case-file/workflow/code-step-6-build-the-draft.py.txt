@@ -236,6 +236,8 @@ def answer_faults(answer, report_read, texts):
     for k, s in enumerate(_list(answer, "steps", faults, "steps taken", True), start=1):
         ident, name = _plain(s.get("letter")).upper(), "step %d" % k
         item = record(name, ident, r"ENL-\d{4}")
+        if ident and ident in [x["letter"] for x in steps]:
+            faults.append("%s is given twice among the steps taken: give each letter once" % ident)
         finding, quote, back = _plain(s.get("finding")), _plain(s.get("quote")), _plain(s.get("back"))
         quoted(ident or name, item, ident, quote)
         if item is not None:

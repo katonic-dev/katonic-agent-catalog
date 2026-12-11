@@ -157,3 +157,8 @@ def test_a_draft_that_does_not_hold_to_the_notice_is_refused(client):
     post(client, "/outgoing-notices/ONT-8401/plain-drafts", {**base, "rows": []}, 422)
     post(client, "/outgoing-notices/ONT-8499/plain-drafts", {**base, "rows": [row()]}, 404)
     assert get(client, "/outgoing-notices/ONT-8401/plain-drafts")["count"] == 0
+
+
+def test_the_notice_figures_answer_a_call_with_no_body(client):
+    r = client.post("/cases/outgoing-notices/ONT-8401/figures", headers=H)
+    assert r.status_code == 200 and r.json()["texts"] == []
