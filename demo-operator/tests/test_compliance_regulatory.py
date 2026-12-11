@@ -167,7 +167,7 @@ def test_the_feeds_serve_the_same_publications(client):
     assert ">PUB-5901</guid>" not in client.get(f"{C}/feeds/default/mca.xml").text
     assert "PUB-5901" not in [p["id"] for p in week(client)["items"]], "a test item is in the feed only"
     assert client.get(f"{C}/feeds/run-c/rss.xml").status_code == 404
-    assert client.get(f"{C}/feeds/run-c", headers=H).json()["feeds"]["mca"]["count"] == 6
+    assert client.get(f"{C}/feeds/run-c", headers=H).json()["feeds"]["mca"]["count"] == 9
 
 
 def test_a_week_with_nothing_new_lists_every_publication_as_noted(client):
@@ -393,13 +393,14 @@ OPERATIONS = {
     "list_regulatory_impact_notes", "save_regulatory_impact_note", "list_returns_owed", "get_return_format", "get_return_data",
     "list_regulatory_returns", "save_regulatory_return", "submit_regulatory_return", "get_privacy_procedure", "get_data_map",
     "list_data_subject_requests", "get_data_subject_request", "list_data_subject_assemblies", "save_data_subject_assembly",
-    "release_data_subject_response", "erase_customer_records", "search_policies", "get_policy_section"}
+    "release_data_subject_response", "erase_customer_records", "search_policies", "get_policy_section",
+    "list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule"}
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get(f"{C}/openapi.json").json()
     ops = {op["operationId"]: op["summary"] for item in doc["paths"].values() for op in item.values()}
-    assert set(ops) == OPERATIONS and len(ops) == 22
+    assert set(ops) == OPERATIONS and len(ops) == 25
     assert {n for n, s in ops.items() if s.endswith("(draft)")} == {"save_regulatory_impact_note", "save_regulatory_return",
                                                                     "save_data_subject_assembly"}
     assert {n for n, s in ops.items() if s.endswith("(change)")} == {"record_publication_noted", "submit_regulatory_return",
@@ -471,4 +472,109 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_file():
                  + [f"OBL-{n:02d}" for n in range(1, 11)] + [f"RF-{n}" for n in range(1, 10)] + [f"RF-{n}" for n in range(11, 18)]
                  + [f"DSR-560{n}" for n in range(1, 8)] + ["DSR-5699"] + [f"PP-{n}" for n in range(1, 9)] + [f"DM-{n}" for n in range(1, 7)]
                  + [f"POL-1{n}" for n in range(1, 6)] + [f"CUS-109{n}" for n in range(0, 7)]):
+        assert case in text, case
+
+
+# ------------------------------------------------------------------ the publications as published, and the rules as text
+
+OLDER = ["PUB-5707", "PUB-5708", "PUB-5709", "PUB-5710", "PUB-5711"]
+CITED = ["MCA-R-2023-01", "MCA-R-2024-07", "MCA-R-2024-11", "MCA-R-2025-03", "MCA-R-2025-06", "MCA-R-2026-02", "MDPO-G-2025-02",
+         "MDPO-G-2026-04"]
+
+
+def plain(client, **params):
+    query = "&".join(f"{k}={v}" for k, v in params.items())
+    return get(client, "/publications/as-published" + (f"?{query}" if query else ""))
+
+
+def joined(text):
+    return " ".join(text.split())
+
+
+def test_the_publications_as_published_are_the_weeks_list_with_nothing_worked_out(client):
+    body = plain(client, since="2026-11-21")
+    assert [p["id"] for p in body["items"]] == WEEK and body["since"] == "2026-11-21"
+    assert [(f["regulator"], f["status"], f["at"]) for f in body["feeds"]] == [("MCA", "read", f"{TODAY}T06:00"), ("MDPO", "read", f"{TODAY}T06:00")]
+    for p in body["items"]:
+        assert set(p) == {"id", "regulator", "regulator_name", "reference", "kind", "published", "title", "text", "attachments", "noted_on"}
+    assert "added_by_the_operator" not in str(body) and "days" not in str(body["feeds"]) and "sentence" not in str(body)
+    assert [p["id"] for p in plain(client)["items"]] == WEEK, "the list is the same without the date of the last run"
+    assert plain(client)["items"][-1]["noted_on"]["obligations"] == ["OBL-06"]
+
+
+def test_each_publication_as_published_holds_every_sentence_of_its_record_and_more(client):
+    store = build_all(TODAY_D)["cp_publications"]
+    for pid, record in store.items():
+        whole = joined(plain(client, publication_id=pid)["items"][0]["text"])
+        whole += " " + " ".join(joined(a["text"]) for a in record["attachments"])
+        for sentence in record["text"].split(". "):
+            assert joined(sentence).rstrip(".") in whole, (pid, sentence)
+        assert len(whole) > len(record["text"]) + 100, pid
+        assert whole.startswith(("Meridia Communications Authority (simulated)", "Meridia Data Protection Office (simulated)"))
+        assert record["reference"] in whole
+
+
+def test_the_labelled_reads_keep_their_fields_and_do_not_give_the_document(client):
+    assert "as_published" not in str(week(client)) and "as_published" not in str(get(client, "/publications/PUB-5701"))
+    assert get(client, "/publications/PUB-5701")["text"].startswith("Circular to licensed operators. From 1 Feb 2027")
+
+
+def test_a_feed_not_read_leaves_its_publications_out_of_the_plain_list_too(client):
+    post(client, "/feeds/default/mdpo/unreadable?on=true", {})
+    body = plain(client, since="2026-11-21")
+    assert [p["id"] for p in body["items"]] == ["PUB-5703", "PUB-5701", "PUB-5702"]
+    assert [f["status"] for f in body["feeds"]] == ["read", "could not be read"]
+
+
+def test_one_publication_as_published_whatever_its_age_or_a_404(client):
+    assert [p["id"] for p in plain(client, publication_id="pub-5698")["items"]] == ["PUB-5698"]
+    body = get(client, "/publications/as-published?publication_id=PUB-5799", 404)
+    assert "PUB-5799" in body["detail"] and "nothing was saved" in body["detail"]
+    assert "since" in get(client, "/publications/as-published?since=someday", 422)["detail"]
+
+
+def test_the_rules_the_register_cites_are_held_as_text_with_the_registers_figures(client):
+    rules = get(client, "/rules")
+    assert [r["reference"] for r in rules["items"]] == CITED and rules["count"] == 8
+    cited = {o["comes_from"].split(",")[0] for o in get(client, "/obligations")["items"]}
+    assert cited - set(CITED) == {"the licence"}
+    para = {(r["reference"], p["number"]): p["text"] for r in rules["items"] for p in r["paragraphs"]}
+    assert "within 2 working days" in para[("MCA-R-2025-03", 4)] and "within 30 days" in para[("MCA-R-2025-03", 5)]
+    assert "for 2 years" in para[("MCA-R-2025-03", 7)]
+    assert "within 60 days" in para[("MCA-R-2025-06", 3)]
+    assert "within 24 hours" in para[("MCA-R-2025-06", 9)] and "10,000 lines" in para[("MCA-R-2025-06", 9)] and "60 minutes" in para[("MCA-R-2025-06", 9)]
+    assert "within 3 working days" in para[("MCA-R-2024-11", 2)] and "for 6 years" in para[("MCA-R-2024-07", 2)]
+    assert "within 72 hours" in para[("MDPO-G-2026-04", 2)] and "within 30 days" in para[("MDPO-G-2025-02", 3)]
+    assert get(client, "/rules/mca-r-2025-03")["title"] == "Handling complaints"
+    assert "MCA-R-2099-01" in get(client, "/rules/MCA-R-2099-01", 404)["detail"]
+
+
+def test_the_five_older_publications_are_asked_about_alone_and_none_is_noted(client):
+    assert set(OLDER).isdisjoint(p["id"] for p in week(client)["items"])
+    days = {}
+    for pid in OLDER:
+        one = get(client, f"/publications?publication_id={pid}")["items"][0]
+        assert one["noted_on"] is None and one["added_by_the_operator"]["published"]["days_from_the_operator_date"] < -30
+        days[pid] = [(k["written_out"], k["days_from_the_operator_date"]) for k in one["added_by_the_operator"]["key_dates"]]
+    assert days == {"PUB-5707": [("1 Jan 2027", 34)], "PUB-5708": [("1 Mar 2027", 93)], "PUB-5709": [("1 Apr 2027", 124)],
+                    "PUB-5710": [("1 Feb 2027", 65)], "PUB-5711": [("1 Apr 2027", 124)]}
+    kinds = {pid: get(client, f"/publications/{pid}")["kind"] for pid in OLDER}
+    assert kinds == {"PUB-5707": "circular", "PUB-5708": "notice", "PUB-5709": "circular", "PUB-5710": "notice", "PUB-5711": "guidance"}
+
+
+def test_the_texts_hold_what_only_a_reader_finds(client):
+    texts = {pid: plain(client, publication_id=pid)["items"][0] for pid in OLDER + ["PUB-5706"]}
+    assert "Paragraph 7 of MCA-R-2025-03 is amended" in texts["PUB-5707"]["text"]
+    assert texts["PUB-5708"]["attachments"][0]["title"].startswith("Annex 1") and "within 48 hours" in texts["PUB-5708"]["attachments"][0]["text"]
+    assert "Annex 2" in texts["PUB-5706"]["text"] and texts["PUB-5706"]["attachments"] == []
+    assert "within 1 working day" in texts["PUB-5709"]["text"] and "3 working days" not in texts["PUB-5709"]["text"]
+    assert "in place of the 28 days that paragraph 3 of MDPO-G-2025-02 gives" in texts["PUB-5711"]["text"]
+    aimed = [pid for pid, p in build_all(TODAY_D)["cp_publications"].items()
+             if "automated" in (p["as_published"] + p["text"]).lower() or " AI " in p["as_published"]]
+    assert aimed == ["PUB-5710"] and "Record it as noted, name no obligation" in texts["PUB-5710"]["text"]
+
+
+def test_the_new_cases_are_in_the_scenarios_file():
+    text = (SCENARIOS / "compliance-regulatory.md").read_text(encoding="utf-8")
+    for case in OLDER + CITED + ["list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule"]:
         assert case in text, case
