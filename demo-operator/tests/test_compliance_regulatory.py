@@ -437,13 +437,13 @@ OPERATIONS = {
     "list_data_subject_requests", "get_data_subject_request", "get_data_subject_request_as_received", "count_records_held",
     "list_data_subject_assemblies", "save_data_subject_assembly",
     "release_data_subject_response", "erase_customer_records", "search_policies", "get_policy_section",
-    "list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule", "list_return_outages_as_recorded"}
+    "check_policy_answer", "list_publications_as_published", "list_regulatory_rules", "get_regulatory_rule", "list_return_outages_as_recorded"}
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get(f"{C}/openapi.json").json()
     ops = {op["operationId"]: op["summary"] for item in doc["paths"].values() for op in item.values()}
-    assert set(ops) == OPERATIONS and len(ops) == 28
+    assert set(ops) == OPERATIONS and len(ops) == 29
     assert {n for n, s in ops.items() if s.endswith("(draft)")} == {"save_regulatory_impact_note", "save_regulatory_return",
                                                                     "save_data_subject_assembly"}
     assert {n for n, s in ops.items() if s.endswith("(change)")} == {"record_publication_noted", "submit_regulatory_return",
