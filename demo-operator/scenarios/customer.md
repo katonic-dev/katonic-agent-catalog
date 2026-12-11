@@ -23,6 +23,7 @@ Who is in it, by the area that gave them:
 | Complaints | CUS-1021 to CUS-1027 | ACC-1321 to ACC-1327 | LIN-1221 to LIN-1227 |
 | Transcripts and cases | CUS-1121 to CUS-1126 | ACC-1331 to ACC-1336 | LIN-1331 to LIN-1337 |
 | Signs of leaving | CUS-1111 to CUS-1119 | ACC-1311 to ACC-1319 | LIN-1321 to LIN-1329 |
+| Signs of leaving, the business segment | CUS-1176 to CUS-1179, CUS-1187 | ACC-1341 to ACC-1345 | LIN-1341 to LIN-1345 |
 | Bills and disputes | CUS-1040 to CUS-1052 | from ACC-1140 | from LIN-1240 |
 
 Phone numbers start `+999 555`, a country code no real country uses. A SIM's id has the operator's own form, `LKS-SIM-...`. An identity document number has the form `MID-...`.
