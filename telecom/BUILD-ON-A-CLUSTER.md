@@ -38,7 +38,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 |---|---|---|
 | `Larkstone demo operator: inventory` | 14 | 3 |
 | `Larkstone demo operator: assurance` | 39 | 27 |
-| `Larkstone demo operator: performance` | 14 | 10 |
+| `Larkstone demo operator: performance` | 18 | 13 |
 | `Larkstone demo operator: change` | 15 | 10 |
 | `Larkstone demo operator: customer` | 18 | 8 |
 | `Larkstone demo operator: fraud` | 22 | 14 |
@@ -51,7 +51,7 @@ The agents use all 14 of the operator's systems. In Control Room, Tools, import 
 | `Larkstone demo operator: wholesale` | 17 | 9 |
 | `Larkstone demo operator: compliance` | 27 | 18 |
 
-That is 154 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
+That is 157 operations in all, four of them called only by a workflow step after an approval (step 5). The `needs` block of each agent's `agent.yaml` is the truth for the operations; the tables on this page repeat it. A connection does not learn a new operation by itself: if the operator gains one, import the connection again.
 
 The billing connection also holds `list_own_bills` and `get_own_bill`, the reads of a customer's own bills. No agent attaches them as built, and they answer only a call that carries the signed-in person's identity in the `X-Principal` header. The build guide of [Bill Explanation](agents/bill-explanation/) says how to offer them on a second connection with "Forward caller identity" on, to put that agent in front of customers.
 
@@ -158,7 +158,7 @@ A workflow agent is built as a workflow of fixed steps from its `workflow/` fold
 | [Order Fallout](agents/order-fallout/) | orders | `list_stopped_orders`, `save_fallout_list` | a clock (`5 6 * * *`), or by hand | Order (leave empty for the whole list); Day of the list (leave empty for the operator's own date) | `Prepare the fallout list for order <order_id> for the morning of <day>.` | 15 |
 | [Planned Work Notification](agents/planned-work-notification/) | change | `get_planned_work`, `get_notice_template`, `save_planned_work_notices`, and `send_planned_work_notice` after approval | the arrival `change-approved`, or by hand | Change | `Prepare the notices of planned work for change <change_id>.` | 9 |
 | [Post-incident Review](agents/post-incident-review/) | assurance | `get_incident`, `get_incident_as_recorded`, `get_trouble_ticket_as_recorded`, `get_alarm`, `get_outage`, `get_incident_gaps`, `get_review_format`, `save_incident_review` | a call, or by hand | Incident | `Prepare the post-incident review of incident <incident_id>.` | 14 |
-| [Predictive Maintenance](agents/predictive-maintenance/) | performance | `list_equipment_with_fault_signs`, `get_equipment_readings`, `save_maintenance_proposal` | a clock (`30 5 * * 1`), or by hand | Region, one of four; Day of the list (leave empty for the operator's own date) | `Prepare the maintenance proposal for <region> for <day>.` | 12 |
+| [Predictive Maintenance](agents/predictive-maintenance/) | performance | `list_equipment_with_fault_signs`, `list_changes_at_the_flagged_sites`, `list_flagged_equipment_as_recorded`, `get_equipment_readings_as_recorded`, `list_changes_at_the_equipment_site`, `save_maintenance_proposal` | a clock (`30 5 * * 1`), or by hand | Region, one of four; Day of the list (leave empty for the operator's own date) | `Prepare the maintenance proposal for <region> for <day>.` | 12 |
 | [Regulatory Monitoring](agents/regulatory-monitoring/) | compliance | `list_regulatory_publications`, `list_publications_as_published`, `list_obligations`, `list_regulatory_rules`, `get_regulatory_rule`, `save_regulatory_impact_note` | a clock (`30 6 * * 1`), or by hand | Date of the last run | `Prepare the regulatory impact note for the publications since <last_run>.` | 13 |
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/) | compliance | `get_return_format`, `get_return_data`, `save_regulatory_return`, and `submit_regulatory_return` after approval | a clock (`0 7 15 1,4,7,10 *`), or by hand | Return | `Prepare the regulatory return <return_id> for the compliance officer.` | 10 |
 | [Scam Report Triage](agents/scam-report-triage/) | fraud | `list_scam_reports`, `get_scam_report_groups`, `get_blocking_procedure`, `save_scam_triage` | a clock (`0 7 * * *`), or by hand | Last day of the period | `Prepare the scam report triage for the period to <last_day>.` | 10 |
