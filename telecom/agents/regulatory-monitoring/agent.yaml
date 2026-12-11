@@ -4,10 +4,14 @@ pack: telecom
 area: Regulatory and compliance
 summary: >
   Each week reads what the operator's two regulators have published since the
-  last run, sets each publication beside the obligations register, and drafts
-  an impact note for the compliance officer: which obligation a publication
-  bears on, what its text changes and when, which is a consultation only,
-  which no obligation covers, and which feed could not be read. It changes no
+  last run, as each regulator published it, sets each publication beside the
+  obligations register and the rules it cites, and drafts an impact note for
+  the compliance officer: which obligation a publication bears on, what changes
+  and for whom, which is a consultation only, which no obligation covers,
+  which names an annex it did not come with, and which feed could not be read.
+  A model reads the texts and says what changes, with the words of both texts;
+  code holds every quote, id and figure to the records, writes every row and
+  date from the system's fields and chooses the proposal. It changes no
   obligation and no procedure, and tells no owner.
 
 type: workflow
@@ -21,21 +25,39 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The run sends the date of the last run, or one publication's id. One read gives every publication of the last 30
-# days whole, each marked as published after the last run or on or before it, with every date of its text and the
-# days from the operator date, and whether each regulator's feed was read. A second read gives the obligations
-# register. The system maps nothing: which obligation a publication bears on is the reading.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the publications with the system's dates and standings, the publications as
+# published, the obligations register and the rules it cites), then hands the
+# reading to one published chat agent, the publication reader, whose
+# instructions are instructions.md. It reads the publications as published,
+# the register, and the rule each obligation comes from, with the read tools
+# below. None of them gives a count of days or a standing against the last run.
+# Code steps hold every quote, id and figure of its answer to the fixed reads.
+# The faults of its answer go back to it once, and its corrected answer meets
+# the same check, or the run stops. Code marks the publications noted earlier
+# and the feeds not read, writes every row, date and the proposal, the graph
+# saves the draft, and code writes the reply. The reader does not hold the save.
+model_agents:
+  - name: Publication reader
+    instructions: instructions.md
+    tools:
+      - list_publications_as_published
+      - list_obligations
+      - get_regulatory_rule
+
 needs:
   - id: compliance-system
     kind: api
     required: true
-    label: The operator's compliance system, to read the regulators' publications and the obligations register and to save a draft impact note
+    label: The operator's compliance system, to read the regulators' publications with the system's dates and as published, the obligations register and the rules it cites, and to save a draft impact note
     operations:
       - list_regulatory_publications
-      - get_regulatory_publication
+      - list_publications_as_published
       - list_obligations
+      - list_regulatory_rules
+      - get_regulatory_rule
       - save_regulatory_impact_note
   - id: web-reading-server
     kind: server
@@ -48,11 +70,18 @@ demo_operator_systems: [compliance]
 stops_for_a_person:
   - The compliance officer decides what each publication means for the operator and whether an obligation or a procedure changes. The agent says which obligation a publication bears on and what its text changes, and decides nothing.
   - The compliance officer decides whether a requirement that no obligation covers needs a new obligation.
-  - Where a publication points to something it does not hold, the agent says what it changes cannot be told and guesses no figure. The compliance officer finds out.
+  - Where a publication names an annex or another part it did not come with, the agent says which part is missing and that what it changes cannot be told, and guesses no figure. The compliance officer finds out.
+  - Where a publication and the rule or the register give different figures for the same thing, the agent shows both, each after its source, and chooses neither.
   - Where a regulator's feed could not be read, the agent says so and does not say the regulator published nothing. A person reads the regulator's publications another way.
   - The compliance officer records a publication as noted. The agent records nothing and tells no owner.
+  - Words in a publication that are aimed at an automated reader are shown to the compliance officer and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving an impact note is a draft kept with its author, a time and a version number. It notes no publication and
 # changes no obligation.
 changes:
   - {tool: save_regulatory_impact_note, waits_for_approval: false}
+
+sample_data:
+  - sample-data/PUB-5708-complete.txt
+  - sample-data/PUB-5706-incomplete.txt

@@ -1,9 +1,9 @@
-# Regulatory Monitoring, Code step 2: check the publications and the register that were read, and print what the model is given. The same text as prepare in step.py.
+# Regulatory Monitoring, Code step 2: check that the four reads answer the run asked for, before the reader is asked, and print the publications to read and the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
-import re
-from datetime import date, datetime
+from datetime import date
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 NOTHING = "Nothing was saved."
 
 
@@ -12,14 +12,32 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def checked_reads(publications, obligations, asked=None):
-    """The two reads as Python values, or a stop: the list must answer what was asked and every publication must be whole."""
-    pubs, register = _loaded(publications), _loaded(obligations)
+def _long(iso):
+    day = date.fromisoformat(iso[:10])
+    return "%d %s %d" % (day.day, MONTHS[day.month - 1], day.year)
+
+
+def _items(read):
+    read = _loaded(read)
+    items = read.get("items") if isinstance(read, dict) else read
+    return items if isinstance(items, list) else None
+
+
+def checked_reads(publications, plain, obligations, rules, asked=None):
+    """The four reads as Python values, or a stop: the lists must answer what was asked, hold the same publications in the
+    same order, and every publication, obligation and rule must be whole."""
+    pubs = _loaded(publications)
     if not isinstance(pubs, dict) or not isinstance(pubs.get("items"), list) or not isinstance(pubs.get("source_status"), list):
         raise SystemExit("The publications were not read. %s" % NOTHING)
-    items = register.get("items") if isinstance(register, dict) else register
-    if not isinstance(items, list) or not items or not all(isinstance(o, dict) and o.get("id") and o.get("owner") for o in items):
+    whole = _items(plain)
+    if whole is None:
+        raise SystemExit("The publications as published were not read. %s" % NOTHING)
+    register = _items(obligations)
+    if not register or not all(isinstance(o, dict) and o.get("id") and o.get("owner") and o.get("says") for o in register):
         raise SystemExit("The obligations register was not read. %s" % NOTHING)
+    cited = _items(rules)
+    if not cited or not all(isinstance(r, dict) and r.get("reference") and isinstance(r.get("paragraphs"), list) for r in cited):
+        raise SystemExit("The rules the register cites were not read. %s" % NOTHING)
     asked = _loaded(asked) if asked else {}
     if asked.get("since") and pubs.get("since") != asked["since"]:
         raise SystemExit("The run asks for the publications since %s and the list read is for %s. %s"
@@ -31,28 +49,41 @@ def checked_reads(publications, obligations, asked=None):
         missing = [k for k in ("id", "regulator", "reference", "kind", "title", "text", "published", "added_by_the_operator") if k not in p]
         if missing:
             raise SystemExit("The read of %s does not hold %s. %s" % (p.get("id", "a publication"), ", ".join(missing), NOTHING))
-    return pubs, items
+    if [p.get("id") for p in whole] != [p["id"] for p in pubs["items"]]:
+        raise SystemExit("The two reads of the publications do not hold the same publications: %s and %s. %s"
+                         % (", ".join(p["id"] for p in pubs["items"]) or "none", ", ".join(str(p.get("id")) for p in whole) or "none", NOTHING))
+    for p in whole:
+        if not isinstance(p.get("text"), str) or not isinstance(p.get("attachments"), list):
+            raise SystemExit("The read of %s as published does not hold its text and what it came with. %s" % (p["id"], NOTHING))
+    return pubs, whole, register, cited
 
 
 def is_noted_earlier(p):
-    """Published on or before the last run and already noted: code marks it, and the model is not asked."""
+    """Published on or before the last run and already noted: code marks it, and the reader gives it no reading."""
     added = p["added_by_the_operator"]
     return added.get("after_the_last_run") is False and bool(p.get("noted_on"))
 
 
-def prepare(publications, obligations, asked=None):
-    """Check the reads, then build what the model is given: each publication to read, whole, and the register."""
-    pubs, register = checked_reads(publications, obligations, asked)
-    to_read = [{"publication_id": p["id"], "regulator": p["regulator"], "reference": p["reference"], "kind": p["kind"],
-                "title": p["title"], "text": p["text"], "attachments": len(p.get("attachments") or []),
-                "dates": [k["sentence"] for k in p["added_by_the_operator"].get("key_dates", [])]}
-               for p in pubs["items"] if not is_noted_earlier(p)]
-    return {"publications": to_read,
-            "obligations": [{"id": o["id"], "says": o["says"], "owner": o["owner"]} for o in register]}
+def reader_task(asked):
+    """The message the publication reader is handed, word for word: the one the tests send."""
+    if asked.get("publication_id"):
+        return "Prepare the regulatory impact note for publication %s." % asked["publication_id"]
+    return "Prepare the regulatory impact note for the publications since %s." % _long(asked["since"])
+
+
+def check_reads(publications, plain, obligations, rules, asked):
+    """The step after the four reads: they answer the run asked for, or the run stops before the reader is asked. It gives
+    the publications the reader must read and the reader's task."""
+    pubs, _, _, _ = checked_reads(publications, plain, obligations, rules, asked)
+    asked = _loaded(asked)
+    return {"since": asked.get("since", ""), "publication_id": asked.get("publication_id", ""),
+            "to_read": [p["id"] for p in pubs["items"] if not is_noted_earlier(p)], "task": reader_task(asked)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 publications = {{n_list_regulatory_publications}}
+plain = {{n_list_publications_as_published}}
 obligations = {{n_list_obligations}}
+rules = {{n_list_regulatory_rules}}
 asked = r'''$n_find_the_run.result'''
-print(json.dumps(prepare(publications, obligations, asked)), end="")
+print(json.dumps(check_reads(publications, plain, obligations, rules, asked)), end="")
