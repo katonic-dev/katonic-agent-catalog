@@ -16,7 +16,7 @@ IDS = sorted(docs.FILES)
 
 
 def test_there_is_one_document_for_every_runbook_and_every_manual():
-    assert IDS == sorted(library()) == ["MAN-21", "MAN-22", "MAN-23", "RB-11", "RB-12", "RB-13", "RB-14", "RB-15"]
+    assert IDS == sorted(library()) == ["MAN-21", "MAN-22", "MAN-23", "RB-11", "RB-12", "RB-13", "RB-14", "RB-15", "RB-16"]
     on_disk = sorted(p.name for p in docs.OUT.glob("*.md") if p.name != "README.md")
     assert on_disk == sorted(f"{name}.md" for name in docs.FILES.values()), "a file is on disk that the script does not write"
 
