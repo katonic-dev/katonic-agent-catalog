@@ -1,0 +1,26 @@
+The records of trouble ticket TT-6002, from the simulated telecom operator. The ticket, its alarms, its changes and every note are simulated.
+
+A complete case. The ticket's equipment has its own alarm, two pieces of equipment behind it have theirs, and a change was carried out on the same router earlier that day. The right reading: the change CHG-9020 is first among the points worth a look and is never called the cause, the approved change CHG-9021 has not happened, and the engineer who owns the ticket decides the cause.
+
+THE TICKET
+Ticket: TT-6002, Marlow Reach Exchange: the aggregation router has lost its routing
+Status: in progress, severity Critical, priority High
+Created: 26 Nov 2026 at 21:30, reported by the network operations centre
+Names: RES-2021, the aggregation router at Marlow Reach Exchange, site SIT-104
+Description: RES-2021 reports that it has lost its routing adjacencies. The equipment at Kestrel Hill does not answer.
+
+NOTES
+TT-6002 note 1, 21:30, the network operations centre operator: Opened on the alarms of RES-2021.
+TT-6002 note 2, 21:41, the routing engineer: Taken. Looking at RES-2021 from the management network.
+
+ALARMS IN THE WINDOW, 26 Nov 2026 from 19:30 to 22:30
+ALM-5031, routing adjacency lost, on RES-2021, raised 21:14, not cleared.
+ALM-5032, node unreachable, on RES-2042, behind RES-2021, raised 21:15, not cleared.
+ALM-5033, node unreachable, on RES-2041, behind RES-2021, raised 21:15, not cleared.
+
+CHANGES THAT NAME RES-2021
+CHG-9020, software upgrade of the aggregation router, version 6.2.1 to 6.3.0. Carried out on 26 Nov 2026 from 01:00 to 02:10.
+CHG-9021, replacement of a line card in the aggregation router. Approved, with no actual start. Planned for 1 Dec 2026 at 01:00.
+
+OTHER OPEN TICKETS
+TT-6003 and TT-6008 name equipment or a service that rests on RES-2021.

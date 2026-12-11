@@ -13,7 +13,16 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_trouble_ticket` | Read | Trouble ticketing, with fault and alarm management, the network and service inventory and change management behind it |
+| `get_trouble_ticket_as_recorded` | Read | Trouble ticketing: the ticket and its notes as recorded, and for a closed ticket its recorded cause and fix |
+| `list_alarms_as_raised` | Read | Fault and alarm management, asked by equipment, link or site and by time |
+| `get_alarm` | Read | Fault and alarm management: one alarm as the network sent it |
+| `list_changes_on_equipment` | Read | Change management, asked by equipment |
+| `get_equipment_as_recorded` | Read | The network and service inventory: the equipment and the services whose path holds it |
+| `list_trouble_tickets` | Read | Trouble ticketing, asked by equipment, service, status or words |
+| `count_time_between` | Read | A small function of your layer: the minutes and whole hours between two times |
 | `save_ticket_enrichment` | Draft | A store for drafts that you choose. A ticketing system has no enrichment draft of its own |
+
+The graph holds `get_trouble_ticket` and `save_ticket_enrichment`. The ticket reader, the model agent, holds the seven plain reads. Each gives records as they are, with no placing, standing or sentence of the system, so most of them are reads your systems already answer.
 
 ## What `get_trouble_ticket` returns
 
@@ -41,11 +50,58 @@ Each part is marked one of three ways:
 | The other open tickets that name the same equipment or a service that rests on it | Joined | Ticketing, asked by the ids worked out above |
 | Up to five similar closed tickets, matched on the equipment's model and the alarm's probable cause, each with its recorded cause and fix | Computed | A match over closed tickets. It needs the model and the probable cause recorded when a ticket is closed |
 
+## What `get_trouble_ticket_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The ticket as stored: its id, name, description, status, severity, priority, the equipment or service it names, the site it names where it names one, who reported it, its notes with their ids, authors and times, its status history, and for a closed ticket the cause and fix it recorded on closing | Raw | Trouble ticketing, by the ticket's id |
+
+## What `list_alarms_as_raised` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The alarms raised on a piece of equipment, a link or the equipment of a site between two times, oldest first, each as the network sent it | Raw | The alarm system, asked by the alarmed object or the site and by time |
+| A sentence that says what was asked and how many alarms were found | Computed | A count of the list |
+
+## What `get_alarm` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The alarm as the network sent it: its id, the equipment it is on, its specific problem and details, its severity, the times it was raised and cleared, and how many times it fired | Raw | The alarm system, by the alarm's id |
+
+## What `list_changes_on_equipment` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Every change request that names the equipment or the link, each with its summary, status, planned times and actual start and end where it has them | Raw | Change management, asked by equipment |
+
+## What `get_equipment_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The equipment or the link as the inventory records it: its name, role, model, site and region, and the ends of a link | Raw | The network inventory, by the equipment's id |
+| The services whose path holds it, each with its kind, its customer by name and id or its counts of home and mobile lines, and its path | Joined | The service inventory and the customer record, by the equipment's id on each path |
+
+## What `list_trouble_tickets` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The tickets that match the status, the equipment or service named, or the words asked for, each as stored with its notes and, for a closed ticket, its recorded cause and fix | Raw | Trouble ticketing, asked by status, by entity and by words |
+| Whether each ticket is open | Computed | A rule on the status |
+
+## What `count_time_between` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The minutes and the whole hours from one time to another, with a sentence | Computed | A time difference |
+
 ## What the agent takes as given
 
-The agent adds up nothing and counts no time. Every count, every number of minutes or hours, every place of an alarm and every standing of a service in its reply is the system's. Most parts of the read also carry a sentence written by the system, and the reply is written from those sentences. Your layer returns the same figures and marks. Where you do not return the sentences, change the code step that writes the reply to build them from the figures.
+The agent adds up nothing, and the reader asks for a time between two times through the read that counts it. Every count, every number of minutes or hours, every place of an alarm and every standing of a service in its reply is the system's. Most parts of the read also carry a sentence written by the system, and the reply is written from those sentences. Your layer returns the same figures and marks. Where you do not return the sentences, change the code step that writes the reply to build them from the figures.
 
 ## What the save refuses
+
+The save also takes the reader's points, each with its kind, what it says, the ids of its records and the words it quotes, and the notes on words aimed at an automated reader. Both are optional, and are stored as they are sent.
 
 `save_ticket_enrichment` stores nothing and answers with a reason when:
 
@@ -63,7 +119,7 @@ The simulated operator keeps each draft on the ticket, with who wrote it, a time
 
 ## What reaches the model
 
-One step calls the model. It is given the ticket's id and the ticket's notes, each with its id, its author and its text, and nothing else. The alarms, the changes, the services and the customers are not sent to it.
+The ticket reader is handed the ticket's id, and reads what it chooses through its seven plain reads: the ticket and its notes as recorded, the alarms on a piece of equipment, a link or a site, one alarm, the changes that name a piece of equipment, the inventory record of a piece of equipment with the services whose path holds it and their customers, other tickets, and the time between two times. It is not given the system's placing of the alarms, the standings of the services or the system's sentences: code writes those from the read of the ticket. A customer's name and the words a caller gave reach the model where a ticket or the inventory holds them. Choose a model and a guardrail profile that your rules allow for that.
 
 ## The largest piece of work
 
