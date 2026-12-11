@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 computed.
+Across the 32 agents the pages list 767 parts: 249 raw, 107 joined and 411 computed.
 
 ## Agent by agent
 
@@ -22,7 +22,7 @@ Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 compu
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
 | [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 2 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
-| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 1 | 4 | 4 | 4 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
+| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 5 | 8 | 5 | 7 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
 | [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A personal data index. |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 3 | 8 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
