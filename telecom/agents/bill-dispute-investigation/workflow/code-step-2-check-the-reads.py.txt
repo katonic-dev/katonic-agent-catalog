@@ -1,9 +1,8 @@
-# Bill Dispute Investigation, Code step 2: check the dispute and the adjustment rules that were read, and print what the model is given. The same text as prepare in step.py.
+# Bill Dispute Investigation, Code step 2: check that the dispute, the dispute as recorded and the adjustment rules that were read belong together and to the dispute asked for, before the reader is asked. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
 NOTHING = "Nothing was investigated or saved."
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 THIRD_PARTY = "third party charge"
 EARLY_TERMINATION = "early termination charge"
 RULE_IDS = tuple("ADJ-%d" % n for n in range(1, 9))
@@ -12,6 +11,7 @@ RULE_WORDS = {"ADJ-1": "credited in full", "ADJ-2": "credited in part", "ADJ-3":
 MARKER_KEYS = ("recorded_as_vulnerable", "sentence")
 DISPUTE_KEYS = ("id", "status", "opened", "raised_by", "customer_says", "account_id", "line_id", "bill_id", "disputed_lines", "outcome",
                 "customer", "bill", "usage_records", "tariffs", "rating_rules", "earlier_bills", "contacts", "figures_worked_out_by_billing")
+RECORDED_KEYS = ("id", "customer_says", "letter", "bill_id", "disputed")
 FIGURE_KEYS = ("disputed_amount", "charge_age_days", "amount_against_limit", "usage_check", "duplicate_check", "addon_cover",
                "goodwill_credits_12_months", "minimum_term_and_cease")
 
@@ -29,17 +29,6 @@ def _plain(value):
 def _listed(items):
     items = [str(x) for x in items]
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
-
-
-def _day(iso):
-    """A date the system gives as 2026-11-23, written as its own sentences write it: 23 Nov 2026."""
-    year, month, day = str(iso)[:10].split("-")
-    return "%d %s %s" % (int(day), MONTHS[int(month) - 1], year)
-
-
-def money(amount):
-    """An amount the system gave, written as the system's sentences write it: USD 18.40."""
-    return "USD {:,.2f}".format(amount)
 
 
 def _items(value):
@@ -86,10 +75,11 @@ def basis_of(dispute):
                      "person reads it. %s" % (dispute["id"], kinds[0], NOTHING))
 
 
-def checked_reads(dispute, rules, asked_for=""):
-    """The two reads as Python values, or a stop: the dispute must be the one asked for and hold every part the investigation
-    is written from, and the rules must be ADJ-1 to ADJ-8, each once, with the words the code was written for."""
-    dispute, items = _loaded(dispute), _rules_list(rules)
+def checked_reads(dispute, recorded, rules, asked_for=""):
+    """The three reads as Python values, or a stop: the dispute must be the one asked for and hold every part the
+    investigation is written from, the read as recorded must be the same dispute, and the rules must be ADJ-1 to ADJ-8,
+    each once, with the words the code was written for."""
+    dispute, recorded, items = _loaded(dispute), _loaded(recorded), _rules_list(rules)
     if not isinstance(dispute, dict) or not dispute.get("id"):
         raise SystemExit("The bill dispute was not read. %s" % NOTHING)
     if asked_for and dispute["id"] != asked_for:
@@ -99,6 +89,9 @@ def checked_reads(dispute, rules, asked_for=""):
     if missing:
         raise SystemExit("The read of %s does not hold %s, so the investigation cannot be written from it. %s"
                          % (dispute["id"], ", ".join(missing), NOTHING))
+    if not isinstance(recorded, dict) or any(key not in recorded for key in RECORDED_KEYS) or recorded["id"] != dispute["id"] \
+            or _plain(recorded["customer_says"]) != _plain(dispute["customer_says"]) or recorded["bill_id"] != dispute["bill_id"]:
+        raise SystemExit("The dispute as recorded that was read is not %s as the whole read gives it. %s" % (dispute["id"], NOTHING))
     who = dispute.get("customer") or {}
     marker = who.get("vulnerable")
     if who.get("customer_id") and (not isinstance(marker, dict) or any(k not in marker for k in MARKER_KEYS)
@@ -119,7 +112,15 @@ def checked_reads(dispute, rules, asked_for=""):
             raise SystemExit("The text of %s is not the text the code is written for: it does not say \"%s\". %s"
                              % (r["id"], RULE_WORDS[r["id"]], NOTHING))
     basis_of(dispute)
-    return dispute, {r["id"]: r for r in items}
+    return dispute, recorded, {r["id"]: r for r in items}
+
+
+def check_reads(dispute, recorded, rules, asked_for):
+    """The step after the three reads: they belong together and to the dispute asked for, or the run stops before the
+    reader is asked."""
+    dispute, recorded, _ = checked_reads(dispute, recorded, rules, asked_for)
+    return {"dispute_id": dispute["id"], "letter": isinstance(recorded["letter"], dict),
+            "earlier_contacts": [c["id"] for c in earlier_contacts(dispute)]}
 
 
 def earlier_contacts(dispute):
@@ -128,16 +129,5 @@ def earlier_contacts(dispute):
     return [c for c in _items(dispute["contacts"].get("items")) if str(c.get("date", "")) < str(dispute["opened"])]
 
 
-def prepare(dispute, rules, asked_for=""):
-    """Check the reads, then build what the model is given: the customer's words, the disputed lines in short, and the notes
-    of the contacts from before the dispute was opened. Nothing else: every row is written by code from the system's figures."""
-    dispute, _ = checked_reads(dispute, rules, asked_for)
-    return {"dispute_id": dispute["id"], "customer_says": _plain(dispute["customer_says"]),
-            "disputed": [{"description": ln["description"], "amount": money(ln["amount"])} for ln in _lines(dispute)],
-            "contacts": [{"contact_id": c["id"], "date": _day(c["date"]), "note": _plain(c["note"])} for c in earlier_contacts(dispute)]}
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-dispute = {{n_get_bill_dispute}}
-rules = {{n_get_adjustment_rules}}
-print(json.dumps(prepare(dispute, rules, "$n_find_the_dispute.result")), end="")
+print(json.dumps(check_reads({{n_get_bill_dispute}}, {{n_get_bill_dispute_as_recorded}}, {{n_get_adjustment_rules}}, "$n_find_the_dispute.result")), end="")

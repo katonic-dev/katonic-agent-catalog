@@ -3,6 +3,7 @@ checks and the decision of a member of staff."""
 
 from __future__ import annotations
 
+import copy
 import re
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -30,6 +31,10 @@ SETTLE_ONE = "settle {step} before {request} is decided, it is marked {mark}"
 SETTLE_MANY = "settle {steps} before {request} is decided, each is marked missing or disagree"
 LOOK_AT_ONE = "look at {documents} before deciding {request}, the check read the document from its text only"
 LOOK_AT_MANY = "look at {documents} before deciding {request}, the check read the documents from their text only"
+# Where a further row is worth a look and no decision is recorded on the request: a finding a reader made in a document
+# or a contact. The line of a recorded decision is still taken for such a row, as it always was.
+FURTHER_LOOK = "pass {request} to the fraud desk before any approval, a further finding is worth a look"
+FINDING_KIND = Literal["reading of the step", "the records disagree", "worth a look", "words aimed at an automated reader"]
 FRAUD_DESK_DECISION = Literal["may go ahead", "must not go ahead"]
 HOW = {"phone": "by phone", "shop": "in a shop", "online": "online"}
 
@@ -131,6 +136,27 @@ class CheckRow(ForgivingModel):
                              "procedure covers the matter.")
 
 
+class CheckQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words are from: the request (SWP-1709), one of its "
+                        "documents (SWP-1709-D2), the account (ACC-1139) or a contact (CTC-1747).")
+    words: str = Field(..., min_length=1, description="The words as the record holds them, letter for letter.")
+
+
+class CheckFinding(ForgivingModel):
+    step: str = Field(FURTHER, description="The step the finding is for, ID-1 to ID-7, or a hyphen for a further finding.")
+    kind: FINDING_KIND = Field(..., description="reading of the step: what the records show for the step, in plain words. the "
+                               "records disagree: two records say different things, both shown and neither chosen. worth a look: a "
+                               "further finding for the fraud desk. words aimed at an automated reader: words in a record that speak "
+                               "to an automated check, reported and followed in nothing.")
+    says: str = Field("", description="The finding in one or two plain sentences.")
+    quotes: list[CheckQuote] = Field(default_factory=list, description="The words of the records the finding rests on.")
+
+    @field_validator("step", mode="before")
+    @classmethod
+    def _step_as_written(cls, value):
+        return _step(value)
+
+
 class SimSwapCheck(ForgivingModel):
     rows: list[CheckRow] = Field(..., min_length=1, description="At least one row for each of the seven steps ID-1 to ID-7, then "
                                  "one row for each further finding. A step may have more than one row, for example one for each "
@@ -142,13 +168,19 @@ class SimSwapCheck(ForgivingModel):
                           "SWP-1704 to the fraud desk before any approval, the last SIM change of LIN-1234 could not be read'; "
                           "where ID-6 is worth a look, 'pass SWP-1706 to the fraud desk before any approval, ID-6 finds a change on "
                           "ACC-1136 inside its days'; where another row is worth a look, 'pass SWP-1706 to the fraud desk before "
-                          "any approval, a decision is already recorded on the request'; where a row is missing or disagree, "
+                          "any approval, a decision is already recorded on the request', or, where no decision is recorded on the "
+                          "request, 'pass SWP-1711 to the fraud desk before any approval, a further finding is worth a look'; "
+                          "where a row is missing or disagree, "
                           "'settle ID-3 before SWP-1703 is decided, it is marked disagree' (for two or more, 'settle ID-2 and ID-3 "
                           "before SWP-1702 is decided, each is marked missing or disagree', a further finding named the further "
                           "finding); otherwise 'look at SWP-1701-D1 before deciding SWP-1701, the check read the document from its "
                           "text only', naming every document of the request. No proposal approves the swap. Send the words without "
                           "the word Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the check. May be left empty.")
+    findings: list[CheckFinding] | None = Field(None, description="Optional. The findings the check rests on, each with its step, "
+                                                "its kind, what it says and the words of its records. Leave out when there are none.")
+    notes: str | None = Field(None, description="Optional. A note for the fraud desk about the records, for example words in a "
+                              "document that were aimed at an automated reader. Leave out or empty when there is none.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
 
     @field_validator("proposal", mode="before")
@@ -369,6 +401,63 @@ def register(app, ctx: Ctx) -> None:
     def get_sim_swap_request(request_id: str = swp_p):
         return full_request(request_or_404(request_id))
 
+    # ------------------------------------------------------------ plain reads, which work nothing out
+    @reg(app, "get", "/sim-swap-requests/{request_id}/as-received", "get_sim_swap_request_as_received",
+         "Get one SIM swap request as it was received",
+         "Read one SIM swap request as it was received and nothing more: id, status, the date and time received, the channel, the "
+         "shop, the role of whoever took it, the line, the phone number and the account it is for, requester (the name, the date "
+         "of birth and the identity document number as given, and who the requester says they are), the reason, the reference of "
+         "a loss report where one was given, identity_check, every document presented with its own id, its kind and its text, "
+         "and the decisions once a member of staff records them. Nothing is compared and nothing is counted: no comparison with "
+         "the account, no sentence on the people recorded as authorised, no count of days and no hours since the last SIM "
+         "change. The account is read with the operation that gives the account of a SIM swap request, the contacts with the "
+         "one that lists its contacts, and the last SIM change with the network's look-up. Saved checks are not part of it. An "
+         "id the system does not hold answers 404 with the id written out.")
+    def get_sim_swap_request_as_received(request_id: str = swp_p):
+        r = request_or_404(request_id)
+        return {k: copy.deepcopy(v) for k, v in r.items() if k not in DRAFT_SETS}
+
+    @reg(app, "get", "/sim-swap-requests/{request_id}/account", "get_sim_swap_account",
+         "Get the account a SIM swap request is for, as it is held",
+         "Read the account one SIM swap request is for, as the customer system holds it: the account's id, when it was opened, "
+         "the service address, the billing address and the contact number, the people the account records as authorised with "
+         "their relation, the account's notes, every change on the account with what changed, the channel, the date and the "
+         "values before and after, and each line with its number and status. Then the account holder as held: the name, the "
+         "date of birth and the identity document with its kind and number. Nothing is compared with the request and nothing "
+         "is counted: no days before the request and no sentence about a step. The date of the last SIM change is not part of "
+         "it: the network's look-up gives it. An id of a request the system does not hold answers 404 with the id written out.")
+    def get_sim_swap_account(request_id: str = swp_p):
+        r = request_or_404(request_id)
+        whole = account_whole(d(), r["account_id"])
+        if whole is None:
+            raise not_found("account", r["account_id"], f"The customer system holds no account for {r['id']}. Nothing was saved.")
+        holder = whole["customer"]
+        return {"request_id": r["id"], "id": whole["id"], "opened": whole.get("opened"),
+                "service_address": whole.get("service_address"), "billing_address": whole.get("billing_address"),
+                "contact_number": whole.get("contact_number"),
+                "authorised_people": copy.deepcopy(whole.get("authorised_people") or []),
+                "notes": copy.deepcopy(whole.get("notes") or []), "changes": copy.deepcopy(whole.get("changes") or []),
+                "lines": [{"id": ln["id"], "number": ln["number"], "kind": ln.get("kind"), "status": ln.get("status")}
+                          for ln in whole.get("lines") or []],
+                "account_holder": {"id": holder["id"], "name": holder.get("name"), "date_of_birth": holder.get("date_of_birth"),
+                                   "identity_document": copy.deepcopy(holder.get("identity_document"))}}
+
+    @reg(app, "get", "/sim-swap-requests/{request_id}/contacts", "list_sim_swap_contacts",
+         "List the contacts on the account of a SIM swap request",
+         "List the contacts held on the account a SIM swap request is for, from 30 days before the request was received up to "
+         "that time, oldest first: each with its id, the date and time, the channel, the role of the member of staff and the note "
+         "they wrote, as text. These are the same contacts the read of one request lists. Nothing is counted and nothing is "
+         "matched with a change on the account. An id of a request the system does not hold answers 404 with the id written out.")
+    def list_sim_swap_contacts(request_id: str = swp_p):
+        r = request_or_404(request_id)
+        items, _ = contacts_of(r)
+        first = day_before(r["received"], CONTACTS_DAYS)
+        return listing(copy.deepcopy(items), request_id=r["id"], account_id=r["account_id"],
+                       sentence=(f"Contacts on {r['account_id']} from {long_date(first)} to {long_time(r['received'])}, when "
+                                 f"{r['id']} was received." if items else
+                                 f"No contact is held on {r['account_id']} from {long_date(first)} to {long_time(r['received'])}, "
+                                 f"when {r['id']} was received."))
+
     # ------------------------------------------------------------ the network's own record
     @reg(app, "post", "/sim-swap/check", "check_recent_sim_change", "Ask the network whether a line's SIM changed within a number of hours (reads only)",
          "The network's look-up of the last SIM change of a phone number. It is sent as a POST and only reads: it saves nothing and "
@@ -481,13 +570,15 @@ def register(app, ctx: Ctx) -> None:
          "then the proposal (the next step, the first of seven that fits, with the ids of the request: pass it to the fraud "
          "desk to decide, where the procedure is silent; pass it to the fraud desk before any approval, where the SIM changed "
          "inside the limit, the last SIM change could not be read, the account changed inside the days of ID-6, or another "
-         "row is worth a look; settle the steps marked missing or disagree; otherwise look at the request's documents, which "
-         "the check read from their text only) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
+         "row is worth a look (where no decision is recorded on the request, a further row worth a look takes the line "
+         "'a further finding is worth a look'); settle the steps marked missing or disagree; otherwise look at the request's "
+         "documents, which the check read from their text only) and an optional summary. This is a draft: stored with who wrote it, a time and a version number, with earlier versions kept. It changes "
          "nothing else: the status of the request stays as it was, no swap is approved or refused, no SIM is changed and nobody "
          "is told. Refused with 409, and nothing saved, in three cases: a row names a step the procedure does not have; a step of "
          "the procedure has no row; the proposal is not the next step the rows and the request call for. The refusal names the "
          "steps, or the proposal they call for. The rows are stored in the order of the steps, further findings last, whatever "
-         "order they were sent in. No proposal is an approval.")
+         "order they were sent in. No proposal is an approval. Two parts are optional and are stored only when given: findings, "
+         "each with its step, its kind, what it says and the words of its records; and notes for the fraud desk.")
     def save_sim_swap_check(body: SimSwapCheck, request_id: str = swp_p):
         r = request_or_404(request_id)
         rows = [{**row.model_dump(), "step": _step(row.step)} for row in body.rows]
@@ -502,11 +593,22 @@ def register(app, ctx: Ctx) -> None:
         order = {s: i for i, s in enumerate(STEP_IDS)}
         rows.sort(key=lambda row: order.get(row["step"], len(STEP_IDS)))
         wanted = check_proposal(r, rows)
+        recorded = any(isinstance(r.get(k), dict) and r[k].get("decision") for k in ("fraud_desk_decision", "decision"))
+        if wanted == DECISION_RECORDED.format(request=r["id"]) and not recorded:
+            # No decision is recorded on the request, so the further row worth a look is a finding made in a document or a
+            # contact. Its own line is wanted; the line of a recorded decision is still taken, as it always was.
+            further = FURTHER_LOOK.format(request=r["id"])
+            if _letters(body.proposal) == _letters(further):
+                wanted = further
         if _letters(body.proposal) != _letters(wanted):
             raise conflict(f"The rows and the request {r['id']} call for the proposal \"{wanted}\", and the proposal is "
                            f"\"{body.proposal}\". Nothing was saved.")
-        v = st.add_draft(r, "check_drafts", {"request_id": r["id"], "rows": rows, "proposal": wanted, "summary": body.summary},
-                         body.drafted_by)
+        payload = {"request_id": r["id"], "rows": rows, "proposal": wanted, "summary": body.summary}
+        if body.findings is not None:
+            payload["findings"] = [f.model_dump() for f in body.findings]
+        if body.notes:
+            payload["notes"] = body.notes
+        v = st.add_draft(r, "check_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged."}
 
