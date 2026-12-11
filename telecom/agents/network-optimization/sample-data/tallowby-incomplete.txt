@@ -1,0 +1,32 @@
+The records of the Tallowby region for the week ending 28 Nov 2026, from the simulated telecom operator. The links, the readings, the capacity records, the planning notes and every person named are simulated.
+
+An incomplete case. The readings of RES-2105 are absent for three days, and the capacity record of RES-2106 does not say what its planning note says. The right reading: RES-2106 note 1 disagrees with the capacity record, since from 9 Dec 2026 to 16 Dec 2026 the link runs at 1 Gbit/s, not 10, and the team reads it before any traffic of RES-2102 is moved to RES-2106; RES-2105 note 1 explains why the readings are absent, and RES-2105 still cannot be told, with nothing estimated. Proposal: look first at the links over the threshold.
+
+THE LINKS, IN THE SYSTEM'S ORDER
+
+RES-2102 Port Ilvane Core North to Tallowby Exchange, Tallowby, 10 Gbit/s. Place in the system's list: 1.
+  The busy-hour average of RES-2102 is 86.0 percent, which is more than the planning threshold of 80 percent by 6.0 points. Standing: over the threshold.
+  The highest hourly reading of the last seven days is 86.6 percent, in the hour from 21 Nov 2026 at 20:00.
+  The last eight weekly busy-hour averages run from 79.0 to 86.0 percent. The busy-hour average of 86.0 percent is already over the threshold of 80 percent, so no number of weeks is given.
+  RES-2106 is the other link from RES-2051 (TLB-AGG-01, aggregation router) to the core.
+  No planning note is held for this link.
+
+RES-2113 Tallowby Exchange to Orchard Road, Tallowby, 1 Gbit/s. Place in the system's list: 2.
+  The busy-hour average of RES-2113 is 48.0 percent and the planning threshold is 80 percent. The line through the weekly averages does not rise. Standing: within.
+  The highest hourly reading of the last seven days is 48.6 percent, in the hour from 23 Nov 2026 at 20:00.
+  The last eight weekly busy-hour averages run from 48.0 to 48.0 percent. A straight line through them does not rise (0.0 points a week), so it does not reach the threshold of 80 percent and no number of weeks is given.
+  The capacity record names no other path for RES-2113.
+  No planning note is held for this link.
+
+RES-2106 Port Ilvane Core South to Tallowby Exchange, Tallowby, 10 Gbit/s. Place in the system's list: 3.
+  The busy-hour average of RES-2106 is 38.0 percent and the planning threshold is 80 percent. The line through the weekly averages reaches the threshold in 210 weeks, which is more than 12. Standing: within.
+  The highest hourly reading of the last seven days is 38.6 percent, in the hour from 22 Nov 2026 at 20:00.
+  The last eight weekly busy-hour averages run from 36.6 to 38.0 percent. A straight line through them rises 0.2 points a week and stands at 38.0 percent in the latest week. It needs 42.0 more points to reach the threshold of 80 percent: 42.0 divided by 0.2 is 210.0, so the line reaches the threshold in week 210 from now.
+  RES-2102 is the other link from RES-2051 (TLB-AGG-01, aggregation router) to the core.
+  RES-2106 note 1 (fibre planner, 24 Nov 2026): The council relines the duct under the Copper Lane rail bridge from 9 Dec 2026 to 16 Dec 2026. For that week this link is moved onto a spare fibre pair through the old Tallowby duct, and the equipment on that route runs it at 1 Gbit/s, not 10. Traffic moved onto it in that week would not fit.
+
+RES-2105 Tallowby Exchange to Tallowby Down, Tallowby, 1 Gbit/s. Place in the system's list: 4.
+  The readings of RES-2105 are absent for 3 of the last seven days (24 Nov 2026, 25 Nov 2026, 26 Nov 2026): 72 hourly readings never arrived. With readings absent the busy-hour average, the peak, the growth and the weeks until the threshold cannot be told, and no figure is given for them. An absent reading is not a reading of zero.
+  Not worked out: readings of the last seven days are absent.
+  The capacity record names no other path for RES-2105.
+  RES-2105 note 1 (field technician, 27 Nov 2026): The monitoring probe at the Tallowby Down end lost power when its breaker tripped on 24 Nov 2026, and it was reset on 26 Nov 2026 at 15:10. The link stayed up and carried traffic all that time. The probe cleared its store when it was reset, so the readings of those days cannot be sent again.
