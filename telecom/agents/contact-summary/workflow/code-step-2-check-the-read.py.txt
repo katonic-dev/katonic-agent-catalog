@@ -1,9 +1,9 @@
-# Contact Summary, Code step 2: check the transcript that was read, and print what the model is given. The same text as prepare in step.py.
+# Contact Summary, Code step 2: check that the transcript that was read is the one asked for and whole, before anything else is read, and hand on its account. The same text as check_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
 NOTHING = "Nothing was summarised or saved."
-READ_KEYS = ("id", "kind", "started", "ended", "case_id", "account_id", "care_agent", "turns", "added_by_the_operator")
+READ_KEYS = ("id", "kind", "started", "ended", "contact_id", "case_id", "account_id", "care_agent", "turns", "added_by_the_operator")
 ADDED_KEYS = ("turn_count", "length_minutes", "customer", "account", "case")
 
 
@@ -28,20 +28,18 @@ def checked_read(transcript, asked_for=""):
     numbers = [turn.get("turn") for turn in transcript["turns"] or []]
     if not numbers or numbers != list(range(1, len(numbers) + 1)):
         raise SystemExit("The turns of %s are not numbered 1 to %d in order. %s" % (transcript["id"], len(numbers), NOTHING))
-    if not transcript["added_by_the_operator"].get("case"):
-        raise SystemExit("The read of %s gives no case. %s" % (transcript["id"], NOTHING))
+    added = transcript["added_by_the_operator"]
+    if not added.get("case") or not added.get("account"):
+        raise SystemExit("The read of %s gives no case or no account. %s" % (transcript["id"], NOTHING))
     return transcript
 
 
-def prepare(transcript, asked_for=""):
-    """Check the read, then build what the model is given: the transcript's id, whether it was a call or a chat, and its
-    turns, each with its number, its speaker and its text. It is given nothing else: not the account, not the case and
-    not the notes on the case, so that no figure of theirs can reach a row."""
+def check_read(transcript, asked_for):
+    """The step after the read of the transcript: it is the one asked for and whole, or the run stops before anything
+    else is read. It hands on the account whose contact history the next step reads."""
     transcript = checked_read(transcript, asked_for)
-    return {"transcript_id": transcript["id"], "kind": transcript["kind"],
-            "turns": [{"turn": t["turn"], "speaker": t.get("speaker", ""), "text": t.get("text", "")} for t in transcript["turns"]]}
+    return {"transcript_id": transcript["id"], "account_id": transcript["account_id"], "case_id": transcript["case_id"]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-transcript = {{n_get_transcript}}
-print(json.dumps(prepare(transcript, "$n_find_the_transcript.result")), end="")
+print(json.dumps(check_read({{n_get_transcript}}, "$n_find_the_transcript.result")), end="")
