@@ -45,7 +45,7 @@ This read gives the records as they are, for the fraud reader. It measures nothi
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
-| The list: its id, the date of the screening, the night asked for and whether a list is held for it, with a sentence | Raw, with a rule on the date | The night's screening output |
+| The list: its id, the date of the screening, the night asked for and whether a list is held for it, with a sentence | Computed | The night's screening output, with a rule on the date |
 | For each account: its id, kind, opening date, service address and any block of numbers for its own use | Raw | The CRM's account record |
 | For each account: the customer's id, name and kind, with no marker | Joined | Account to customer, by the customer's id |
 | For each account: every line with its number, kind, opening date and status | Joined | Account to line provisioning |
