@@ -17,7 +17,8 @@ from conftest import H, TODAY, make_env
 TODAY_D = date.fromisoformat(TODAY)
 A = "/assurance"
 # Records later areas add to this system, in the ranges left free for them. The tests of the first group leave them out.
-LATER = {"TT-6741", "OUT-7701", "OUT-7702", "OUT-7703", "OUT-7704"}  # area 9, regulatory and compliance
+LATER = {"TT-6741", "OUT-7701", "OUT-7702", "OUT-7703", "OUT-7704",  # area 9, regulatory and compliance
+         "TT-6742", "TT-6743", "TT-6744", "TT-6745", "TT-6746", "OUT-7706", "OUT-7707"}
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "assurance.md"
 CASE_IDS = ["TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6999",
             "INC-8001", "INC-8002", "INC-8003", "INC-8004", "INC-8005", "INC-8006", "INC-8007", "INC-8008", "INC-8009"]
@@ -310,7 +311,7 @@ def test_the_ticket_list_gives_whole_records_and_a_search_matches_any_word(clien
         "TT-6001", "TT-6002", "TT-6003", "TT-6004", "TT-6005", "TT-6006", "TT-6007", "TT-6008", "TT-6011"] + FIELD_AREA_TICKETS + [
         f"TT-{n}" for n in range(6814, 6819)]
     assert [t["id"] for t in get(client, f"{A}/tickets?status=inprogress")["items"]] == ["TT-6002", "TT-6006", "TT-6814", "TT-6815", "TT-6817"] + FIELD_AREA_TICKETS
-    assert [t["id"] for t in get(client, f"{A}/tickets?entity_id=res-2051")["items"]] == ["TT-6004", "TT-6007"]
+    assert [t["id"] for t in get(client, f"{A}/tickets?entity_id=res-2051")["items"]] == ["TT-6004", "TT-6007", "TT-6744"]   # TT-6744: area 9
     assert [t["id"] for t in get(client, f"{A}/tickets?text=Quayside zebra")["items"]] == ["TT-6005"]
     none = get(client, f"{A}/tickets?text=zebra")
     assert none["count"] == 0 and none["items"] == [] and "zebra" in none["sentence"]
