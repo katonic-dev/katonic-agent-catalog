@@ -1,13 +1,15 @@
-# SIM Swap Check, Code step 2: check the request and the procedure that were read, and print the look-up's arguments and what the model is given. The same text as prepare in step.py.
+# SIM Swap Check, Code step 2: check that the SIM swap request and the identity procedure that were read belong together and to the request asked for, and print the arguments of the network's look-up. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
+import re
 
 STEP_IDS = ("ID-1", "ID-2", "ID-3", "ID-4", "ID-5", "ID-6", "ID-7")
 NOTHING = "Nothing was checked or saved."
 READ_KEYS = ("id", "status", "received", "channel", "shop", "line_id", "phone_number", "account_id", "requester", "reason",
              "loss_report_reference", "identity_check", "documents", "fraud_desk_decision", "decision", "added_by_the_operator")
-ADDED_KEYS = ("received_written_out", "line", "account", "matches", "authorised_sentence", "requester_is_recorded_as_authorised",
-              "account_changes", "account_changes_sentence", "contacts_of_the_last_30_days", "last_sim_change")
+ADDED_KEYS = ("received_written_out", "line", "account", "customer", "matches", "authorised_sentence",
+              "requester_is_recorded_as_authorised", "account_changes", "account_changes_sentence", "contacts_of_the_last_30_days",
+              "last_sim_change")
 
 
 def _loaded(value):
@@ -58,21 +60,13 @@ def limit_hours(steps):
     return next(s for s in steps if s["id"] == "ID-5")["limit"]["value"]
 
 
-def prepare(request, procedure, asked_for=""):
-    """Check the reads, then build what the next steps are given: the three arguments of the network's look-up, and what
-    the model reads, which is the requester's name, the account holder's name, the reason and each document with its kind
-    and its text. Nothing else: every row is written by code from the system's fields."""
+def check_reads(request, procedure, asked_for):
+    """The step after the two reads: they belong together and to the request asked for, or the run stops before the
+    network is asked and before the reader is asked. It gives the three arguments of the network's look-up: the phone
+    number of the request, the hours of ID-5 and the request's id."""
     request, steps = checked_reads(request, procedure, asked_for)
-    added = request["added_by_the_operator"]
-    return {"request_id": request["id"], "phoneNumber": request["phone_number"], "maxAge": limit_hours(steps),
-            "requester_name": (request["requester"] or {}).get("name") or "",
-            "account_holder_name": (added.get("customer") or {}).get("name") or "",
-            "reason": request["reason"] or "",
-            "documents": [{"document_id": d["id"], "kind": d.get("kind") or "", "shows": d.get("shows") or ""}
-                          for d in request["documents"] or []]}
+    return {"request_id": request["id"], "phoneNumber": request["phone_number"], "maxAge": limit_hours(steps)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-request = {{n_get_sim_swap_request}}
-procedure = {{n_get_identity_procedure}}
-print(json.dumps(prepare(request, procedure, "$n_find_the_request.result")), end="")
+print(json.dumps(check_reads({{n_get_sim_swap_request}}, {{n_get_identity_procedure}}, "$n_find_the_request.result")), end="")
