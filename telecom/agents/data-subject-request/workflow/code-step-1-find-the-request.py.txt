@@ -1,4 +1,4 @@
-# Data Subject Request, Code step 1: the one request id in the message. The same text as find_request_id in step.py.
+# Data Subject Request, Code step 1: the one data subject request id in the message. The same text as find_request_id in step.py.
 import re
 
 REQUEST_ID = r"\bDSR-\d{4}\b"

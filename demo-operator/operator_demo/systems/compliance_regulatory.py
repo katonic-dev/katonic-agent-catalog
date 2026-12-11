@@ -158,7 +158,7 @@ def register(app, ctx: Ctx) -> None:
                     + ("Dates in its text: " + "; ".join(f"{k['written_out']}, {days_words(k['days_from_the_operator_date'])}" for k in key) + ". "
                        if key else "Its text gives no date. ")
                     + attach)
-        return {**p, "regulator_name": regulator_name(p["regulator"]),
+        return {**{k: v for k, v in p.items() if k != "as_published"}, "regulator_name": regulator_name(p["regulator"]),
                 "added_by_the_operator": {"published": published, "against_the_last_run": standing, "after_the_last_run": after,
                                           "noted": bool(noted), "noted_sentence": noted_sentence, "key_dates": key,
                                           "attachments_sentence": attach, "sentence": sentence}}
@@ -219,6 +219,42 @@ def register(app, ctx: Ctx) -> None:
         return listing(items, since=since_iso, window={"first": first, "last": today().isoformat()}, source_status=statuses,
                        regulators_not_read=unread, after_the_last_run=after, sentence=" ".join(parts))
 
+    def as_published(p: dict) -> dict:
+        """A publication as its regulator published it: nothing worked out, and no sentence of the system."""
+        keep = ("id", "regulator", "reference", "kind", "published", "title")
+        return {**{k: p[k] for k in keep}, "regulator_name": regulator_name(p["regulator"]), "text": p.get("as_published") or p["text"],
+                "attachments": [{"number": a.get("number", n), "title": a["title"], "text": a.get("text", "")}
+                                for n, a in enumerate(p["attachments"], start=1)],
+                "noted_on": p.get("noted_on")}
+
+    @reg(app, "get", "/publications/as-published", "list_publications_as_published",
+         "List the regulators' publications as they were published",
+         "Read the publications of the two regulators as each regulator published them, and nothing more. Without "
+         "publication_id: every publication of the 30 days up to and including the operator date, newest first, from each "
+         "regulator whose feed was read. With publication_id: that one publication, whatever its age, or 404 with the id written "
+         "out when the system does not hold it. Each gives its id, the regulator and its name, the regulator's own reference, "
+         "its kind (circular, consultation paper, guidance or notice), the date published as 2026-11-24, its title, text: the "
+         "whole document with its heading and numbered paragraphs, word for word, and attachments: each document it came with, "
+         "by number, with its title and its text word for word (an empty list when it came with none). noted_on is the "
+         "compliance officer's record where the publication has been dealt with (the date, the obligations recorded against it "
+         "and by whom), and empty where it has not. feeds gives each regulator's feed as the system's log has it: read or could "
+         "not be read, and when. since, the date of the last run, may be sent and is given back. Nothing is worked out: no "
+         "count of days, no standing against the last run, no date picked out of the text and no sentence. Which obligation a "
+         "publication bears on, and what it changes, is for a reader.")
+    def list_publications_as_published(
+            since: str = Query("", description="The date of the last run, for example 2026-11-21. May be left empty: the list is the same."),
+            publication_id: str = Query("", description="One publication's id, for example PUB-5701. Leave empty to list the 30 days.")):
+        since_iso = parse_day(since, "since") if since.strip() else ""
+        feeds = [{"regulator": rid, "name": regulator_name(rid), "status": d()["cp_source_status"][rid]["status"],
+                  "at": d()["cp_source_status"][rid]["at"]} for rid in ("MCA", "MDPO")]
+        if publication_id.strip():
+            return listing([as_published(pub_or_404(publication_id))], since=since_iso, feeds=feeds)
+        first = (today() - timedelta(days=WINDOW_DAYS)).isoformat()
+        unread = [f["regulator"] for f in feeds if f["status"] != "read"]
+        pubs = sorted((p for p in d()["cp_publications"].values() if p["published"] >= first and p["regulator"] not in unread),
+                      key=lambda p: (p["published"], p["id"]), reverse=True)
+        return listing([as_published(p) for p in pubs], since=since_iso, feeds=feeds)
+
     @reg(app, "get", "/publications/{publication_id}", "get_regulatory_publication", "Get one publication of a regulator",
          "Read one publication whole, whatever its age: its id, the regulator, the regulator's own reference, its kind (circular, "
          "consultation paper, guidance or notice), the date published, its title, its whole text, its attachments, and noted_on "
@@ -229,6 +265,32 @@ def register(app, ctx: Ctx) -> None:
          "with the id written out.")
     def get_regulatory_publication(publication_id: str = pub_p):
         return view(pub_or_404(publication_id), None)
+
+    rule_p = Path(..., description="The rule's own reference, for example MCA-R-2025-03.")
+
+    def rule_or_404(reference: str) -> dict:
+        r = d()["cp_rules"].get(reference.strip().upper())
+        if r is None:
+            raise not_found("rule", reference, "The compliance system holds the rules the obligations register cites, by their "
+                                               "references. Nothing else was looked up and nothing was saved.")
+        return r
+
+    @reg(app, "get", "/rules", "list_regulatory_rules", "List the rules the obligations register cites, as text",
+         "Read every rule of the two regulators that the obligations register cites, whole: for each, its reference (for "
+         "example MCA-R-2025-03), the regulator (MCA or MDPO), its title and its paragraphs, each with its number and its text "
+         "word for word, as the rule stands in the operator's records. The licence, which one obligation cites, is not a rule "
+         "of either regulator and is not held. Nothing is worked out, and the system does not say which publication changes a "
+         "rule.")
+    def list_regulatory_rules():
+        items = sorted(d()["cp_rules"].values(), key=lambda r: r["reference"])
+        return listing(items)
+
+    @reg(app, "get", "/rules/{reference}", "get_regulatory_rule", "Get one rule the obligations register cites, as text",
+         "Read one rule of the two regulators by its own reference, for example MCA-R-2025-03 or MDPO-G-2026-04: the regulator, "
+         "its title and its paragraphs, each with its number and its text word for word, as the rule stands in the operator's "
+         "records. A reference the system does not hold answers 404 with the reference written out.")
+    def get_regulatory_rule(reference: str = rule_p):
+        return rule_or_404(reference)
 
     @reg(app, "post", "/publications/{publication_id}/noted", "record_publication_noted",
          "Record that the compliance officer has dealt with a publication (change)",
