@@ -50,7 +50,7 @@ NOTHING = "Nothing was summarised or saved."
 AUTHOR = "Contact Summary"
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 TEXT_KEYS = ("text", "result", "output", "content", "response")
-LISTS = ("reasons", "agreed", "to_do", "further", "instructions")
+LISTS = ("reasons", "agreed", "todo", "further", "instructions")
 CUSTOMER = "customer"
 CARE_AGENT = "care agent"
 WHY = "why the customer made contact"
@@ -381,7 +381,7 @@ def _reasons(given, case, faults):
         if not isinstance(row, dict):
             faults.append("%s is not an object" % what)
             continue
-        matter, first, final = _matter(row.get("matter")), row.get("first_turn"), row.get("last_turn")
+        matter, first, final = _matter(row.get("matter")), row.get("first"), row.get("last")
         if not 3 <= len(matter) <= MATTER_LIMIT or INAUDIBLE in matter:
             faults.append("%s names its matter in fewer than 3 or more than %d characters, or with the mark %s"
                           % (what, MATTER_LIMIT, INAUDIBLE))
@@ -408,11 +408,11 @@ def _reasons(given, case, faults):
 
 def _row(name, marks, i, row, case, matters, faults):
     """One row of what was agreed or of what is still to do, checked. None when it cannot be used."""
-    what = "%s row %d" % (name.replace("_", " "), i)
+    what = "%s row %d" % ("to do" if name == "todo" else name, i)
     if not isinstance(row, dict):
         faults.append("%s is not an object" % what)
         return None
-    matter, mark, unread = _matter(row.get("matter")), _plain(row.get("mark")).lower(), _plain(row.get("cannot_be_read")).lower()
+    matter, mark, unread = _matter(row.get("matter")), _plain(row.get("mark")).lower(), _plain(row.get("unreadable")).lower()
     if matter.lower() not in [m.lower() for m in matters]:
         faults.append('%s is on the matter "%s", which is not one of the reasons given' % (what, matter))
     if mark not in marks:
@@ -440,7 +440,7 @@ def _row(name, marks, i, row, case, matters, faults):
     if mark == "worth a look" and quotes[0]["speaker"] != CARE_AGENT:
         faults.append("%s is marked worth a look and does not first quote the care agent" % what)
     who = _plain(row.get("who")).lower()
-    if name == "to_do" and who not in WHO:
+    if name == "todo" and who not in WHO:
         faults.append('%s says who does it as "%s", which is not one of: %s' % (what, row.get("who"), ", ".join(WHO)))
     if mark == "not agreed":
         timed = [q["turn"] for q in said if re.search(A_TIME, case["turns"][q["turn"]].get("text", ""), re.I)]
@@ -450,7 +450,7 @@ def _row(name, marks, i, row, case, matters, faults):
             faults.append("%s is marked not agreed and its own words name a day or a time" % what)
     return {"matter": next((m for m in matters if m.lower() == matter.lower()), matter), "mark": mark, "who": who,
             "says": _sentence(row.get("says") or ""), "quotes": quotes, "turns": sorted({q["turn"] for q in said}),
-            "cannot_be_read": unread if mark == "unclear" else "", "unread_turn": inaudible[0]["turn"] if inaudible else None}
+            "unreadable": unread if mark == "unclear" else "", "unread_turn": inaudible[0]["turn"] if inaudible else None}
 
 
 def _further(given, case, faults):
@@ -494,11 +494,11 @@ def answer_faults(case, answer):
     reasons = _reasons(given["reasons"], case, faults)
     matters = [r["matter"] for r in reasons]
     lists = {}
-    for name, marks in (("agreed", AGREED_MARKS), ("to_do", TO_DO_MARKS)):
+    for name, marks in (("agreed", AGREED_MARKS), ("todo", TO_DO_MARKS)):
         lists[name] = [r for r in (_row(name, marks, i, row, case, matters, faults) for i, row in enumerate(given[name], start=1)) if r]
     promised = {n for row in lists["agreed"] if row["mark"] == "worth a look" for n in row["turns"]}
-    untimed = {n for row in lists["to_do"] if row["mark"] == "not agreed" for n in row["turns"]}
-    for n in sorted(promised & {n for row in lists["to_do"] for n in row["turns"]}):
+    untimed = {n for row in lists["todo"] if row["mark"] == "not agreed" for n in row["turns"]}
+    for n in sorted(promised & {n for row in lists["todo"] for n in row["turns"]}):
         faults.append("the promise of turn %d is also given as something still to do" % n)
     for n in sorted(untimed & {n for row in lists["agreed"] for n in row["turns"]}):
         faults.append("turn %d is given as not agreed, with no time, and also as agreed" % n)
@@ -527,7 +527,7 @@ def answer_faults(case, answer):
             faults.append("instruction from %s says again words aimed at an automated reader: say what they ask in your own "
                           "words, and repeat none of them" % i["source"])
     rows = ([("reason %d" % n, r) for n, r in enumerate(reasons, start=1)] + [("agreed row %d" % n, r) for n, r in enumerate(lists["agreed"], start=1)]
-            + [("to do row %d" % n, r) for n, r in enumerate(lists["to_do"], start=1)] + [("further finding %d" % n, r) for n, r in enumerate(further, start=1)])
+            + [("to do row %d" % n, r) for n, r in enumerate(lists["todo"], start=1)] + [("further finding %d" % n, r) for n, r in enumerate(further, start=1)])
     for what, row in rows:
         for q in row["quotes"]:
             mine = _span(case, q)
@@ -538,7 +538,7 @@ def answer_faults(case, answer):
         if any(echoes(row["says"], words) for words in held):
             faults.append("%s says again words aimed at an automated reader: say what they ask in your own words, and repeat none "
                           "of them" % what)
-    reading = {"transcript_id": transcript["id"], "reasons": reasons, "agreed": lists["agreed"], "to_do": lists["to_do"],
+    reading = {"transcript_id": transcript["id"], "reasons": reasons, "agreed": lists["agreed"], "todo": lists["todo"],
                "further": further, "instructions": instructions}
     return reading, _unique(faults)
 
@@ -603,7 +603,7 @@ def _after(row):
     if row["mark"] == "worth a look":
         return "Recorded as said. Whether it stands is not settled."
     if row["mark"] == "unclear":
-        return "The %s could not be made out at turn %d." % (row["cannot_be_read"], row["unread_turn"])
+        return "The %s could not be made out at turn %d." % (row["unreadable"], row["unread_turn"])
     if row["mark"] == "not agreed":
         return "No time was agreed."
     return ""
@@ -625,11 +625,11 @@ def rows_of(case, judged):
                          "what_was_said": _on(judged, matter, "%s %s" % (_with_words(row["says"], row["quotes"]), _after(row)))})
     if not judged["agreed"] and len(judged["reasons"]) == 1:
         rows.append({"point": AGREED, "turns": [], "mark": "nothing", "what_was_said": "nothing"})
-    for row in judged["to_do"]:
+    for row in judged["todo"]:
         rows.append({"point": TO_DO, "turns": row["turns"], "mark": row["mark"],
                      "what_was_said": _on(judged, row["matter"], "%s %s Who does it: %s." % (
                          _with_words(row["says"], row["quotes"]), _after(row), row["who"]))})
-    if not judged["to_do"]:
+    if not judged["todo"]:
         rows.append({"point": TO_DO, "turns": [], "mark": "nothing", "what_was_said": "nothing"})
     for row in judged["further"]:
         rows.append({"point": FURTHER, "turns": row["turns"], "mark": "disagree", "sources": _others(row),
@@ -671,7 +671,7 @@ def case_note(case, judged):
             agreed.append("Nothing was agreed on the matter %s." % matter)
         agreed += [_plain("%s %s. %s" % (row["says"].rstrip("."), _at(row), _after(row))) for row in mine]
     todo = [_plain("%s (%s, %s does it). %s" % (row["says"].rstrip("."), _turns_phrase(row["turns"]), row["who"], _after(row)))
-            for row in judged["to_do"]]
+            for row in judged["todo"]]
     return "\n".join(["Why the customer made contact: " + " ".join(why), "What was agreed: " + (" ".join(agreed) or "nothing."),
                       "Still to do: " + (" ".join(todo) or "nothing.")])
 
@@ -711,7 +711,7 @@ def summary_lines(case, judged):
         if not mine and many:
             agreed.append("nothing on the matter %s" % matter)
     todo = ["%s, by %s%s" % (_turns_phrase(row["turns"]), row["who"], ", with no time agreed" if row["mark"] == "not agreed" else "")
-            for row in judged["to_do"]]
+            for row in judged["todo"]]
     lines.append(_plain("Why: %s. Agreed: %s. Still to do: %s." % (why, "; ".join(agreed) or "nothing", "; ".join(todo) or "nothing")))
     settle = [_settle_words(r) for r in rows_of(case, judged) if r["mark"] in TO_SETTLE]
     lines.append("To settle before the note is saved: %s." % "; ".join(settle) if settle
