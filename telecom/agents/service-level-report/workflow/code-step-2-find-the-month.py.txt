@@ -1,5 +1,4 @@
 # Service Level Report, Code step 2: the one month in the message, as the system takes it. The same text as find_month in step.py.
-# The names of other steps are placeholders: put the ids of your own steps in their place.
 import re
 
 MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
