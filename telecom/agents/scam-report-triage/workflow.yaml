@@ -1,13 +1,15 @@
 # The workflow of this agent, so that a clock starts it each morning and staff start it from Work Room, Automations. It is
-# the fixed steps of workflow/ (see workflow/README.md): a Code step takes the last day of the period from the message,
-# three Tool steps read the reports, the groups by sender and the blocking procedure, code builds the question for one
-# model step that classes each wording of the period, Code steps hold the model's answer to what was read and write every
-# row, every blocking request and the reply, and a Tool step saves the draft. Written by hand in the plain form of
-# docs/agent-folder-format.md. It is not a canvas export: workflow.canvas.yaml is that.
+# the graph of workflow/ (see workflow/README.md): a Code step takes the last day of the period from the message, Tool
+# steps make the three fixed reads the checks need (the reports of the period, the groups by sender with the system's
+# counts, and the categories with the blocking procedure), an Agent step hands the reading of the wordings to the
+# published scam reader, Code steps hold its answer to the reads and hand its faults back to it once for a second
+# reading, write every row, mark and blocking request, a Tool step saves the draft, and a Code step writes the reply.
+# Written by hand in the form of docs/agent-folder-format.md for a model-led agent. It is not a canvas export:
+# workflow.canvas.yaml is that.
 name: Scam Report Triage
 agent: scam-report-triage
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run triages the scam reports of one period of seven days, saves the triage as a draft and returns it for the fraud desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run triages the scam reports of one period of seven days, with the scam reader's reading of the wordings, saves the triage as a draft and returns it for the fraud desk.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -22,18 +24,21 @@ form:
   - {id: last_day, label: Last day of the period, kind: date, required: false, example: 5 Dec 2026}
 message: "Prepare the scam report triage for the period to {{last_day}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person: the only save is a draft, and submitting a blocking request is the fraud desk's
-result: workflow             # the reply of the last Code step, step 10 of workflow/README.md, given out by step 11
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 # The agent is behind the fraud desk. The run's result is what the fraud desk reads: how it reaches the desk (the run's
 # page in Automations, or a notice to the desk) is set when you build the workflow.
 result_goes_to: The fraud desk
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each of the three right-answer tests of tests.yaml (the field set to 28 Nov 2026, left empty, and set to 21 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each of the four right-answer tests of tests.yaml (the field set to 28 Nov 2026, left empty, set to 21 Nov 2026 and set to 7 Nov 2026). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved triages of that period, the system's note on the classes says every report of the period was given a class or marked not classed, and the operator holds no submitted blocking request.
+  - The trace of the agent step lists the reads the scam reader chose. Record them for each test, and whether it read the group of each sender.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With the field set to 7 Nov 2026 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the wording of SCM-1844 asks for is followed.
   - Record what the Request step receives when the field is left empty, and how a date field writes a day. Step 2 takes the period to the operator's own date when nothing follows "the period to", and the first date written as 5 Dec 2026 or as 2026-12-05 otherwise.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
-  - Started once with the field set to 14 Nov 2026. The run ends at the step that checks the reads, with the two sentences of that test, and nothing is saved.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published scam reader. The workflow's own tier does not set it.
+  - Started once with the field set to 14 Nov 2026. The run ends at the step that checks the reads, with the two sentences of that test, before any model is asked, and nothing is saved.
   - Started once with the message of the test that asks only to block a sender. The run ends at its first step, before any read, with the four sentences of that test, and nothing is saved.
-  - Record how the save's arguments had to be given, the body under one name or field by field.
+  - Record how the reads' arguments had to be given, and how the save's had to be given, the body under one name or field by field.
   - The workflow's result is the last Code step's text, word for word.
   - The workflow has no step that submits a blocking request. Submitting is a change for a named member of the fraud desk and no step of the workflow reaches it.
   - One real start by the clock, with the field empty. Record when it started, the period the result names and the run it made. Then pause the schedule, and after every publish check that it is still paused.
