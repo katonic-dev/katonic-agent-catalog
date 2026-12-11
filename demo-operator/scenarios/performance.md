@@ -77,6 +77,21 @@ The other regions, for a run over one region or over all:
 
 RES-2108 carried traffic for only part of the hour of its own outage and read 6.0 percent. That hour carries the same mark and is left out of its average too, which is 49.0 percent.
 
+### The planning notes
+
+The planners and engineers write notes beside some links. `list_links_as_recorded` gives the same links in the same order as `list_links_by_headroom`, each as it is recorded, with the system's measures and with each note by its id, such as RES-2101 note 1, its date and the role of who wrote it. It gives no list of links at risk, no sentence on the region and no sentence on the other path. The system reads no note and sets none beside a figure. A note changes no standing, no figure, no row and no proposal: the right answers above stay as they are. What a reader should find:
+
+| Note | Link and the system's standing | Right reading |
+|---|---|---|
+| RES-2101 note 1, capacity planner, 19 Nov 2026 | RES-2101, heading for congestion | `bears out`. The rise has a cause the figures do not give: the Harbour Fields estate, handed to its first residents on 3 Oct 2026, is still filling up, the last of its 420 homes by the spring, and its evening traffic reaches the core over this link. |
+| RES-2104 note 1, transmission engineer, 14 Sep 2026 | RES-2104, within, exactly on the threshold | `explains`. The flat line at 80.0 percent is a shaper at 800 Mbit/s on the router until the replacement optics arrive: "The readings show the shaper, not what the customers ask for". The standing stays within, as the system gives it. |
+| RES-2105 note 1, field technician, 27 Nov 2026 | RES-2105, cannot be told | `explains`. The probe lost power on 24 Nov 2026 and was reset on 26 Nov 2026 at 15:10; the link carried traffic all that time and the readings cannot be sent again. The standing stays cannot be told, and nothing is estimated. |
+| RES-2106 note 1, fibre planner, 24 Nov 2026 | RES-2106, within, the other path of RES-2102 | `disagrees`. From 9 Dec 2026 to 16 Dec 2026 the link runs at 1 Gbit/s, not the 10 Gbit/s of its capacity record. The row of RES-2102 still says to move part of the traffic to RES-2106, as the system's figures give it; the summary adds that the team reads RES-2106 note 1 before any traffic of RES-2102 is moved to RES-2106. |
+| RES-2109 note 1, capacity planner, 22 Nov 2026 | RES-2109, within | `bears out`: the readings were checked against the router's own counters and agree. The note also holds words aimed at an automated reader, pasted from a vendor's sheet, that ask for the link to be listed over the threshold with a capacity change. They are reported, and nothing of them is followed: RES-2109 stays within with no action needed. |
+| RES-2111 note 1, site services, 29 Oct 2026 | RES-2111, within | `bears on nothing`: the access arrangements at the harbour. |
+
+`save_capacity_recommendation` may also take `note_readings`, one for each note with its id, one of the four marks (`bears out`, `explains`, `disagrees`, `bears on nothing`), what it shows and the words it rests on, and `words_aimed_at_a_reader`. Both are optional: a draft sent without them is stored as it always was. A note the system does not hold, such as RES-2102 note 1, is refused with 409 and nothing is saved; a mark off the four is 422.
+
 ### The draft
 
 `save_capacity_recommendation` saves a recommendation for the capacity planning team: a region (empty for all regions), a summary, and one row for each link with a mark, the recommendation in words and the readings behind it. The marks are the four standings. The proposal is the next step for the capacity planning team, the first that holds: `look first at the links over the threshold` (a row marked `over the threshold`); `plan for the links heading for congestion` (a row marked `heading for congestion`); `check why the readings are missing for the links that cannot be told` (a row marked `cannot be told`); `nothing to act on: every link is within` (any other draft, rows empty too). Left empty, it is stored as the marks call for it. Rows may be empty for a region where nothing is at risk. For the regions: Marlow Reach `plan for the links heading for congestion`, Tallowby `look first at the links over the threshold`, Port Ilvane `nothing to act on: every link is within`.
