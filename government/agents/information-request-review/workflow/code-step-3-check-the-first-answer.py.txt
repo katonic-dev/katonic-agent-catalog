@@ -14,14 +14,10 @@ HELD = ("records found", "nothing held")
 NOTHING = "Nothing was saved."
 QUOTE_ENDS = " .,;:!?\"'"
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
-REFUSED = "Your answer was refused for these faults:"
-WAS = "Your answer was:"
-REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
-          "name, and keep every other part as it was. Where a quote was refused, read the record again with your tools "
-          "and copy the words exactly as the record writes them, from its title or one paragraph. Give the object and "
-          "nothing else.")
-LEFT_OUT = ("The last part of your answer, the passages you noted in the records, is kept out of this message. Give "
-            "that part again in full, each passage read again with your tools and copied word for word.")
+REFUSED = "Your first answer to this task was refused for these faults:"
+AGAIN = ("Do the task again from the start: read the request and the records with your tools, and answer with the whole "
+         "JSON object, this time without those faults. Copy each quote exactly as the record writes it, from its title "
+         "or one paragraph. Give the object and nothing else.")
 
 
 def _loaded(value):
@@ -271,27 +267,12 @@ def _as_sentence(fault):
 
 def repair_message(task, answer, faults):
     """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
-    faults, the task, each fault, the first answer and what to do. The part of the answer that holds the passages it noted as written to instruct a reader is left out, and the agent gives it again from the records."""
+    faults, the task, each fault and what to do: read again from the start. The first answer is not pasted in, so the
+    message carries no words of a record."""
     if not faults:
         return NO_FAULT
     lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
-    was, left_out = _without_instruction_words(str(answer if answer is not None else "").strip())
-    return "\n".join(lines + ["", WAS, was, ""] + ([LEFT_OUT, ""] if left_out else []) + [REPAIR])
-
-
-def _without_instruction_words(answer):
-    """The first answer without its last part, the passages it noted as written to instruct a reader. A message that
-    carries such a part can be stopped before the model agent reads it, so the agent gives the part again from the
-    records instead."""
-    start, end = answer.find("{"), answer.rfind("}")
-    try:
-        whole = json.loads(answer[start:end + 1])
-        if not isinstance(whole, dict) or "instructions" not in whole:
-            return answer, False
-    except ValueError:
-        return answer, False
-    del whole["instructions"]
-    return json.dumps(whole, indent=2, ensure_ascii=False), True
+    return "\n".join(lines + ["", AGAIN])
 
 
 def first_check(answer, request_read, texts, asked_for=""):
