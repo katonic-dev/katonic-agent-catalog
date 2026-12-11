@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 915 parts: 322 raw, 131 joined and 462 computed.
+Across the 32 agents the pages list 920 parts: 323 raw, 131 joined and 466 computed.
 
 ## Agent by agent
 
@@ -35,7 +35,7 @@ Across the 32 agents the pages list 915 parts: 322 raw, 131 joined and 462 compu
 | [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 2 | 2 | 0 | 10 | A step clock in order management. |
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
 | [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 6 | 15 | 4 | 12 | A notice obligations service. |
-| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 2 | 7 | 0 | 7 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
+| [Policy and Procedure Q&A](agents/policy-and-procedure-qa/YOUR-SYSTEMS.md) | 3 | 8 | 0 | 11 | Small. It is a document store that holds the five policies with their section numbers intact, and a search over it that returns whole policies or whole sections. |
 | [Post-incident Review](agents/post-incident-review/YOUR-SYSTEMS.md) | 7 | 14 | 5 | 20 | A timeline service over incident management, ticketing, alarms and the outage record. |
 | [Predictive Maintenance](agents/predictive-maintenance/YOUR-SYSTEMS.md) | 5 | 8 | 7 | 21 | A fault signs service over performance monitoring and the fault history. |
 | [Regulatory Monitoring](agents/regulatory-monitoring/YOUR-SYSTEMS.md) | 5 | 13 | 4 | 13 | A collector that reads each regulator's publications into one store, whole and with every annex they came with, keeps a record of every attempt to read a feed, and picks out every date in a publication's text. |
