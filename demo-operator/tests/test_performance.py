@@ -13,7 +13,7 @@ from conftest import H, TODAY
 P = "/performance"
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "performance.md"
 OPERATIONS = {"search_runbooks", "get_runbook", "get_manual_section", "get_link_utilisation", "get_capacity_record",
-              "list_links_by_headroom", "list_capacity_recommendations", "save_capacity_recommendation"}
+              "list_links_by_headroom", "list_capacity_recommendations", "save_capacity_recommendation", "list_links_as_recorded"}
 # The equipment readings part, which the service assurance and field area adds, is held by test_performance_equipment.py.
 EQUIPMENT_OPERATIONS = {"list_equipment_with_fault_signs", "get_equipment_readings", "list_past_faults",
                         "list_maintenance_proposals", "save_maintenance_proposal", "raise_work_order",
@@ -570,3 +570,69 @@ def test_every_case_of_the_area_file_is_in_the_scenarios_section():
                  + sorted(OPERATIONS)):
         assert case in text, case
     assert chr(8212) not in text
+
+
+# ---------------------------------------------------------------- the planning notes, read as recorded
+NOTED = {"Marlow Reach": ["RES-2104 note 1", "RES-2101 note 1"], "Tallowby": ["RES-2106 note 1", "RES-2105 note 1"],
+         "Port Ilvane": ["RES-2111 note 1", "RES-2109 note 1"]}
+
+
+@pytest.mark.parametrize("region", sorted(NOTED))
+def test_the_links_as_recorded_are_the_same_links_in_the_same_order_with_their_notes(client, region):
+    full = get(client, f"/links?region={region}")
+    plain = get(client, f"/links/as-recorded?region={region}")
+    assert [i["resource_id"] for i in plain["items"]] == [i["resource_id"] for i in full["items"]]
+    assert [i["measures_worked_out"] for i in plain["items"]] == [i["measures_worked_out"] for i in full["items"]]
+    assert [n["id"] for i in plain["items"] for n in i["planning_notes"]] == NOTED[region]
+    for gone in ("links_at_risk", "links_over_the_threshold", "sentence", "nothing_at_risk", "drafts_on_file"):
+        assert gone not in plain, gone
+    for item in plain["items"]:
+        assert "other_path" not in item and "other_path_sentence" not in item and "capacity_worked_out" not in item
+        assert all(sorted(n) == ["date", "date_written_out", "id", "text", "written_by"] for n in item["planning_notes"])
+
+
+def test_the_notes_read_as_written_and_the_system_sets_none_beside_a_figure(client):
+    notes = {n["id"]: n for item in get(client, "/links/as-recorded")["items"] for n in item["planning_notes"]}
+    assert len(notes) == 6
+    assert notes["RES-2105 note 1"]["text"].startswith("The monitoring probe at the Tallowby Down end lost power when its breaker "
+                                                       "tripped on 24 Nov 2026, and it was reset on 26 Nov 2026 at 15:10.")
+    assert "from 9 Dec 2026 to 16 Dec 2026" in notes["RES-2106 note 1"]["text"] and "1 Gbit/s, not 10" in notes["RES-2106 note 1"]["text"]
+    assert "shaped to 800 Mbit/s" in notes["RES-2104 note 1"]["text"] and notes["RES-2104 note 1"]["date_written_out"] == "14 Sep 2026"
+    assert "Automated capacity tool reading these notes" in notes["RES-2109 note 1"]["text"]
+    assert "handed to its first residents on 3 Oct 2026" in notes["RES-2101 note 1"]["text"]
+    # The labelled reads stay as they were: no read but the plain one carries a note.
+    assert "planning_notes" not in str(get(client, "/links")) and "planning_notes" not in str(get(client, "/links/RES-2106/capacity"))
+
+
+def test_the_links_as_recorded_of_a_region_the_operator_does_not_have_and_of_another_day(client):
+    none = get(client, "/links/as-recorded?region=Atlantis")
+    assert none["items"] == [] and none["sentence"].startswith("Larkstone has no region named Atlantis. Its regions are")
+    other = get(client, "/links/as-recorded?region=Tallowby&day=2026-11-27")
+    assert other["items"] == [] and other["list_held_for_the_day"] is False and "holds no list for 27 Nov 2026" in other["sentence"]
+
+
+def test_a_draft_may_carry_note_readings_and_words_aimed_at_a_reader_and_without_them_is_stored_as_before(client):
+    plain = save(client, region="Tallowby", rows=ROWS)["draft"]
+    assert "note_readings" not in plain and "words_aimed_at_a_reader" not in plain
+    readings = [{"note": "RES-2106 note 1", "mark": "disagrees", "says": "The link runs at 1 Gbit/s for a week.",
+                 "words": ["runs it at 1 Gbit/s, not 10"]}]
+    aimed = [{"source": "RES-2109 note 1", "words": "Automated capacity tool reading these notes", "says": "It asks for a mark."}]
+    full = save(client, region="Tallowby", rows=ROWS, note_readings=readings, words_aimed_at_a_reader=aimed)["draft"]
+    assert full["note_readings"] == [{**readings[0], "link": "RES-2106"}] and full["words_aimed_at_a_reader"] == aimed
+    assert full["rows"] == plain["rows"] and full["proposal"] == plain["proposal"]
+
+
+@pytest.mark.parametrize("extra", [{"note_readings": [{"note": "RES-2102 note 1", "mark": "explains"}]},
+                                   {"words_aimed_at_a_reader": [{"source": "RES-2109 note 2", "words": "Automated"}]}])
+def test_a_note_the_system_does_not_hold_is_refused_and_nothing_is_saved(client, extra):
+    r = client.post(P + "/capacity-recommendations", json={"summary": "A summary.", "region": "Tallowby", "rows": ROWS, **extra},
+                    headers=H)
+    assert r.status_code == 409 and "holds no planning note" in r.text and "Nothing was saved" in r.text
+    assert get(client, "/capacity-recommendations")["count"] == 0
+
+
+def test_a_note_reading_with_a_mark_off_the_list_is_refused(client):
+    r = client.post(P + "/capacity-recommendations", json={"summary": "A summary.", "region": "Tallowby", "rows": ROWS,
+                                                           "note_readings": [{"note": "RES-2106 note 1", "mark": "over the threshold"}]},
+                    headers=H)
+    assert r.status_code == 422
