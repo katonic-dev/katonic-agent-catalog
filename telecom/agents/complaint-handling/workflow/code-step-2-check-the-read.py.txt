@@ -1,7 +1,7 @@
-# Complaint Handling, Code step 2: check the complaint that was read, and print what the model is given. The same text as prepare in step.py.
+# Complaint Handling, Code step 2: check that the complaint read is the one asked for, is with no outside body and holds every part the draft is written from, before any model is asked. The same text as check_read in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
-from datetime import date
+from datetime import date, datetime
 
 NOTHING = "Nothing was drafted or saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -72,17 +72,13 @@ def _contacts(complaint):
     return complaint["added_by_the_operator"]["contact_history"].get("items") or []
 
 
-def prepare(complaint, asked_for=""):
-    """Check the read, then build what the model is given: the customer's own text, the matter in the words of the log,
-    and every contact of the history with its note. It is given nothing else: no date the system counted and no id but
-    the complaint's and the contacts'."""
+def check_read(complaint, asked_for=""):
+    """Step 4: the read is of the complaint asked for, is with no outside body and holds every part, before any model is
+    asked. What it hands on: the complaint's id, the customer's id and the ids of the contacts."""
     complaint = checked_read(complaint, asked_for)
-    return {"complaint_id": complaint["id"], "matter_in_the_log": complaint.get("about", ""), "text": complaint.get("text", ""),
-            "contacts": [{"contact_id": c["id"], "date": when(c.get("date")), "channel": c.get("channel", ""),
-                          "author_role": c.get("author_role", ""), "about": c.get("about", ""), "note": c.get("note", "")}
-                         for c in _contacts(complaint)]}
+    return {"complaint_id": complaint["id"], "customer_id": complaint["customer_id"],
+            "contacts": [c["id"] for c in _contacts(complaint)]}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-complaint = {{n_get_complaint}}
-print(json.dumps(prepare(complaint, "$n_find_the_complaint.result")), end="")
+print(json.dumps(check_read({{n_get_complaint}}, "$n_find_the_complaint.result")), end="")
