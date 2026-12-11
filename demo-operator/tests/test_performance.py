@@ -16,7 +16,9 @@ OPERATIONS = {"search_runbooks", "get_runbook", "get_manual_section", "get_link_
               "list_links_by_headroom", "list_capacity_recommendations", "save_capacity_recommendation"}
 # The equipment readings part, which the service assurance and field area adds, is held by test_performance_equipment.py.
 EQUIPMENT_OPERATIONS = {"list_equipment_with_fault_signs", "get_equipment_readings", "list_past_faults",
-                        "list_maintenance_proposals", "save_maintenance_proposal", "raise_work_order"}
+                        "list_maintenance_proposals", "save_maintenance_proposal", "raise_work_order",
+                        "list_flagged_equipment_as_recorded", "get_equipment_readings_as_recorded", "list_changes_at_the_equipment_site",
+                        "list_changes_at_the_flagged_sites"}
 
 
 def get(client, path, status=200):
