@@ -1,4 +1,4 @@
-# Inventory Reconciliation, Code step 2: check the reconciliation that was read, and print what the model is given. The same text as prepare in step.py.
+# Inventory Reconciliation, Code step 2: check that the reconciliation and the notes are of what was asked for and whole before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -7,9 +7,6 @@ NOT_ON_NETWORK = "in the inventory, not on the network"
 NOT_IN_INVENTORY = "on the network, not in the inventory"
 FIELD_DIFFERS = "both, with a field that differs"
 KINDS = (NOT_ON_NETWORK, NOT_IN_INVENTORY, FIELD_DIFFERS)
-CANCELLED_CAUSE = "An order cancelled after provisioning: the service is still on the network"
-NO_CAUSE = "The records show no cause"
-OPEN_CAUSE = "An order still in progress: not a difference to correct yet"
 NOTHING = "Nothing was compared and nothing was saved."
 NO_LIST = "No finding was written and nothing was saved."
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -17,6 +14,7 @@ READ_KEYS = ("region", "report", "counted", "counted_sentence", "count", "items"
              "list_held_for_the_day")
 ROW_KEYS = ("id", "kind", "field_that_differs", "differs", "resource_id", "service_id", "sentence", "inventory", "network",
             "records_behind_it")
+NOTE_KEYS = ("id", "resource_id", "port_number", "heading", "text")
 
 
 def _loaded(value):
@@ -146,39 +144,57 @@ def checked_read(listing, asked=None):
     return listing
 
 
-def _settled_by_the_fields(row):
-    """The likely cause of a row where the system's fields settle it, or None where what an order asked must be read."""
-    behind = row["records_behind_it"]
-    if behind["open_orders"]:
-        return OPEN_CAUSE
-    if not behind["orders"] and not behind["changes"]:
-        return NO_CAUSE
-    if row["kind"] == NOT_IN_INVENTORY and any(
-            o.get("state") == "cancelled" and any(s.get("name") == "provisioning" and s.get("ended") for s in o.get("steps") or [])
-            for o in behind["orders"]):
-        return CANCELLED_CAUSE
-    return None
+def checked_notes(notes, listing, asked=None):
+    """The read of the notes as a Python value, or a stop: it must be of the region and the row read, hold each note
+    with its id, its equipment and its text once, and only notes on the equipment of the read."""
+    notes, want = _loaded(notes), _asked(asked or {})
+    region = listing["region"]
+    if not isinstance(notes, dict) or not isinstance(notes.get("items"), list):
+        raise SystemExit("The field and engineer notes of %s were not read. %s" % (region, NOTHING))
+    if _words(notes.get("region")) != _words(region) or _plain(notes.get("asked_for")).upper() != want["row_id"]:
+        raise SystemExit("The notes that were read are of %s, %s, and the reconciliation read is of %s, %s. %s" % (
+            _plain(notes.get("region")) or "no region", _plain(notes.get("asked_for")) or "every row", region,
+            want["row_id"] or "every row", NOTHING))
+    resources = [r["resource_id"] for r in listing["items"]] if want["row_id"] else list(listing["report"].get("expected_from") or [])
+    faults = []
+    for n, note in enumerate(notes["items"], start=1):
+        lacks = [key for key in NOTE_KEYS if key not in note] if isinstance(note, dict) else list(NOTE_KEYS)
+        if lacks or not _plain(note.get("text")):
+            faults.append("note %d of the list does not hold %s" % (n, ", ".join(lacks) or "its text"))
+        elif note["resource_id"] not in resources:
+            faults.append("%s is on %s, which is not equipment of the read" % (note["id"], note["resource_id"]))
+    ids = [note.get("id") for note in notes["items"] if isinstance(note, dict)]
+    if len(ids) != len(set(ids)):
+        faults.append("a note is given twice")
+    if not _plain(notes.get("sentence")):
+        faults.append("it has no sentence")
+    if faults:
+        raise SystemExit("The read of the notes of %s was not accepted: %s. %s" % (region, "; ".join(faults), NOTHING))
+    return notes
 
 
-def _to_read(listing):
-    """The completed orders the model reads: those behind a row whose likely cause the fields do not settle."""
-    out = []
-    for row in listing["items"]:
-        if _settled_by_the_fields(row) is None:
-            out += [{"row_id": row["id"], "order_id": o["order_id"], "what_the_order_asked": _plain(o.get("asked_of_this_record"))}
-                    for o in row["records_behind_it"]["orders"] if o.get("state") == "completed"]
-    return out
+def reader_task(asked):
+    """The message the inventory reader is handed, word for word, as its agent step gives it."""
+    want = _asked(asked)
+    if want["row_id"]:
+        return ("Read row %s of the inventory reconciliation for the %s region, the orders behind it and the field and "
+                "engineer notes on its equipment." % (want["row_id"], want["region"]))
+    return ("Read the inventory reconciliation for the %s region, the orders behind its rows and the field and engineer "
+            "notes on its equipment." % want["region"])
 
 
-def prepare(listing, asked=None):
-    """Check the read, then build what the model is given: for each completed order behind a row whose likely cause
-    the fields do not settle, the row's id, the order's id and what the order asked of the record, in its own words.
-    It is given nothing else: every cell is written by code from the system's fields."""
+def check_reads(listing, notes, asked):
+    """The step after the two reads: they belong together and to what was asked for, or the run stops before the reader
+    is asked. It hands on the region, the row, the ids of the rows and of the notes, and the reader's task."""
     listing = checked_read(listing, asked)
-    return {"region": listing["region"], "orders": _to_read(listing)}
+    notes = checked_notes(notes, listing, asked)
+    want = _asked(asked)
+    return {"region": listing["region"], "row_id": want["row_id"], "rows": [r["id"] for r in listing["items"]],
+            "notes": [n["id"] for n in notes["items"]], "task": reader_task({**want, "region": listing["region"]})}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_get_inventory_reconciliation}}
+notes = {{n_get_reconciliation_notes}}
 asked = r'''$n_find_the_region.result'''
-print(json.dumps(prepare(listing, asked)), end="")
+print(json.dumps(check_reads(listing, notes, asked)), end="")
