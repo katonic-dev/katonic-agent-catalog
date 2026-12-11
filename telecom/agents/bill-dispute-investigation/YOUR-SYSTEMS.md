@@ -1,6 +1,6 @@
 # Bill Dispute Investigation: what your systems must give
 
-The simulated operator answers one read of a dispute with the whole investigation file: the dispute, the bill with what is behind every line, the usage records, the tariffs and rating rules, the three bills before, the contacts, and every figure the adjustment rules turn on, already measured with a standing and a sentence. A billing system does not. It holds the dispute and the bill, while usage, purchases, credits, contacts and the line's term sit in several systems, and nothing measures the age of a charge or checks a second billing. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
+The simulated operator answers one read of a dispute with the whole investigation file: the dispute, the bill with what is behind every line, the usage records, the tariffs and rating rules, the three bills before, the contacts, and every figure the adjustment rules turn on, already measured with a standing and a sentence. A billing system does not. It holds the dispute and the bill, while usage, purchases, credits, contacts and the line's term sit in several systems, and nothing measures the age of a charge or checks a second billing. The model agent of this workflow, the dispute reader, reads the dispute plainly, as it was recorded, with three reads that work nothing out or give the figures alone, and with the reads of a bill, a tariff and a rating rule. This page lists what each read returns, so that you can see what your own systems hold as they are and what you build in a layer between them and the agent.
 
 Each part is marked one of three ways:
 
@@ -13,6 +13,12 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_bill_dispute` | Read | Rating and billing with its dispute records, the rated usage, purchase and credit records behind it, and the CRM's customer, line and contact history |
+| `get_bill_dispute_as_recorded` | Read | Rating and billing with its dispute records, and the document store or case system where a customer's letter or email is kept with the dispute |
+| `list_bill_dispute_contacts` | Read | The CRM's contact history of the dispute's account |
+| `get_bill_dispute_figures` | Read | The same layer that works out the figures of `get_bill_dispute` |
+| `get_bill` | Read | Rating and billing, with the tariff and rating rule tables and the rated usage and purchase records behind each line |
+| `get_tariff` | Read | The tariff table, with the published terms as numbered clauses |
+| `get_rating_rule` | Read | The rating rule table |
 | `get_adjustment_rules` | Read | The operator's adjustment rules, kept as a document or in a GRC and obligations register |
 | `save_dispute_investigation` | Draft | A store for drafts that you choose. A dispute record has no investigation draft of its own |
 
@@ -41,6 +47,38 @@ Each part is marked one of three ways:
 | The goodwill credits on the account in the 12 months before the dispute was opened | Joined, then Computed | Account to the credit records, filtered and counted |
 | The line's minimum term, its status, the day it was ceased and the days between | Joined, then Computed | Line to the CRM's status history, then a date difference |
 
+## What `get_bill_dispute_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The dispute: id, status, the day opened, the channel, who raised it as the record gives it, the contact, the account, the line, the bill and the outcome | Raw | The billing system's dispute record |
+| What the customer says, in the customer's words | Raw | The same record |
+| The letter or email that came with the dispute: its id, the day it was received, the channel, who signed it and its text, or the words no letter on record | Joined | Dispute to the document store or case system that keeps the letter |
+| The customer's id and name, and the bill's date | Joined | Dispute to the CRM's customer and to the bill |
+| The disputed lines with description, kind and amount | Joined | Dispute to the bill's lines |
+| A sentence on the dispute as recorded | Computed | A sentence from the fields above |
+
+## What `list_bill_dispute_contacts` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each contact on the account: id, date, channel, line, the role of who wrote it and the note as written | Joined | Dispute to the CRM's contact history of its account |
+| The count of contacts, with a sentence | Computed | A count |
+
+## What `get_bill_dispute_figures` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The figures of the dispute, the same as under the figures of `get_bill_dispute`: the disputed amount, the age of the charge, the amount against the limit, the usage check, the check for a second billing, the add-ons bought on the line, the goodwill credits and the minimum term, each with a sentence | Computed | The same measures as the whole read, with no rule applied |
+
+## What `get_bill`, `get_tariff` and `get_rating_rule` return
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The bill whole, with what is behind every line and the previous bill beside it | Joined, then Computed | The bill read the Bill Explanation agent uses |
+| A tariff with its prices and its numbered terms | Raw | The tariff table and the published terms |
+| A rating rule with its rate, its dates and its status | Raw | The rating rule table |
+
 ## What `get_adjustment_rules` returns
 
 | Part of the reply | Mark | What it takes |
@@ -50,7 +88,7 @@ Each part is marked one of three ways:
 
 ## What the agent takes as given
 
-The agent counts nothing. The disputed amount, the age of the charge and its standing, the amount against the limit, the usage check, the second billing check, the time between usage and purchase, the count of goodwill credits and the days between the end of the term and the cease are all the system's, with the system's sentences. Code sets the rules against those standings and chooses the proposal from them, so the standings must arrive as fields with the same values. It takes the customer's marker from the customer record as it is: code places the row of the marker first, the words in the first line of the summary and the words on the operator's procedure for vulnerable customers in the proposal. Your layer returns the same figures and standings, with exactly 90 days in time, exactly the limit within and exactly 48 hours inside. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent counts nothing. The disputed amount, the age of the charge and its standing, the amount against the limit, the usage check, the second billing check, the time between usage and purchase, the count of goodwill credits and the days between the end of the term and the cease are all the system's, with the system's sentences. Code sets the rules against those standings and chooses the proposal from them, so the standings must arrive as fields with the same values. The model reads the customer's words, the letter and the notes, writes its findings in its own words, and quotes the texts' words; code holds every quote, id and figure to the reads, and the rules it gives to the rules code finds. It takes the customer's marker from the customer record as it is: code places the row of the marker first, the words in the first line of the summary and the words on the operator's procedure for vulnerable customers in the proposal. Your layer returns the same figures and standings, with exactly 90 days in time, exactly the limit within and exactly 48 hours inside. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -69,8 +107,8 @@ The simulated operator keeps each investigation on the dispute, with who wrote i
 
 ## What reaches the model
 
-One step calls the model. It is given the dispute's id, what the customer says in the customer's words, the disputed lines with description and amount only, and the notes of the contacts from before the dispute was opened, each with its id and date. The customer's name, the account and line, the phone numbers, the usage records, the bill and every figure are not sent. The customer's marker is not sent either: code places it, so no answer of the model can add it or take it away. The customer's words and the notes are free text and may hold personal data.
+Two agent steps call the model agent, the dispute reader. Its message names the dispute's id, and on a second reading it also holds the faults of its first answer and that answer. It reads with its own tools: the dispute as recorded with the customer's words and the letter, the contacts on the account with their notes, the figures, the bill, the tariffs, the rating rules and the adjustment rules. The customer's name, the account, the line and its number reach it with the bill and the letter. The customer's marker does not: none of its reads holds it, code places it, and no answer of the model can add it or take it away. The customer's words, the letter and the notes are free text and may hold personal data. The rows, the proposal and the save are not given to it.
 
 ## The largest piece of work
 
-A dispute case service on top of rating and billing: gather the bill, the usage, the purchases, the earlier bills, the credits, the contacts and the line's term for one dispute, and measure each figure the adjustment rules turn on, with the operator's rules for a value on the limit. It includes the bill explanation service of the read of a bill.
+A dispute case service on top of rating and billing: gather the bill, the usage, the purchases, the earlier bills, the credits, the contacts and the line's term for one dispute, and measure each figure the adjustment rules turn on, with the operator's rules for a value on the limit. It includes the bill explanation service of the read of a bill. Keeping the customer's letter or email with the dispute record, with an id of its own, is a smaller piece.
