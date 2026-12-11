@@ -15,7 +15,7 @@ check_facts(file, answer)                          holds the reader's facts to t
 first_facts_check(file, answer)                    the first check of the reader's answer, and the message of its second
                                                    reading
 final_facts(file, first, second)                   the checked facts of the first answer where it passed, else the second's
-checker_message(checked)                           the message the criteria checker is handed
+checker_message(checked, figures)                  the message the criteria checker is handed
 finding_faults(file, checked, answer, figures)     the checker's finding held to the records, and the faults
 check_finding(file, checked, answer, figures)      holds the checker's finding to the records, the quotes and the figures
 first_finding_check(file, checked, answer, figures)  the first check of the checker's answer, and the message of its
@@ -82,6 +82,10 @@ REPAIR = ("Answer again with the whole corrected JSON object, in the same shape 
 FILE_KEYS = ("id", "round_id", "status", "applicant_id", "applicant_name", "title", "description", "project_sites",
              "planned_dates", "project_cost_usd", "amount_applied_for_usd", "match_funding", "budget_lines",
              "amount_awarded_usd", "submitted_written_out", "documents")
+
+
+FIGURES_HANDED = ("The system's figures for these facts are in this JSON object. They are the system's figures: use "
+                  "them as they stand and ask the system for no other figures.")
 
 
 def _loaded(value):
@@ -343,12 +347,15 @@ def check_facts(file, answer, again=False):
     return checked
 
 
-def checker_message(checked):
-    """The message the criteria checker is handed: the application form and the facts that were held."""
-    checked = _loaded(checked)
+def checker_message(checked, figures=None):
+    """The message the criteria checker is handed: the application form and the facts that were held, then the system's
+    figures for those facts, as the system gave them, so that the checker works from the same figures as the check."""
+    checked, figures = _loaded(checked), _loaded(figures) if figures else None
     if not isinstance(checked, dict) or not checked.get("message"):
         raise SystemExit("The facts of the documents were not handed on. %s" % NOTHING)
-    return checked["message"]
+    if not isinstance(figures, dict):
+        return checked["message"]
+    return "%s\n\n%s\n%s" % (checked["message"], FIGURES_HANDED, json.dumps(figures))
 
 
 def _declarations(figures):
@@ -634,7 +641,7 @@ def first_finding_check(file, checked, answer, figures):
     it is named and handed back to the checker for a second reading, with the message it was first handed."""
     _, faults = finding_faults(file, checked, answer, figures)
     return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
-            "message": repair_message(checker_message(checked), answer, faults)}
+            "message": repair_message(checker_message(checked, figures), answer, faults)}
 
 
 def final_finding(file, checked, first, second, figures):

@@ -24,17 +24,20 @@ platform:
 # Every ratio, trend, premium change and credibility figure is worked out by
 # the simulated insurer's portfolio system under its pricing method, and comes
 # back with its working. The agent sends the question's own values and reads
-# the answer. It does no sum of its own.
+# the answer. It does no sum of its own. Before it gives an answer it sends it
+# to the system's check, which runs the same reads again and refuses a figure,
+# a date or an id that they do not give. The check only reads.
 needs:
   - id: portfolio-system
     kind: api
     required: true
-    label: The insurer's portfolio system, to read the pricing method and the pricing segments, the experience and loss ratios of a segment, and the system's calculation of the premium change that holds a target loss ratio, and to save a question for a person as a draft
+    label: The insurer's portfolio system, to read the pricing method and the pricing segments, the experience and loss ratios of a segment, and the system's calculation of the premium change that holds a target loss ratio, to check an answer against those reads before it is given, and to save a question for a person as a draft
     operations:
       - get_pricing_method
       - list_pricing_segments
       - get_segment_experience
       - calculate_premium_change_for_target_loss_ratio
+      - check_portfolio_answer
       - save_portfolio_question_for_a_person
 
 demo_insurer_systems: [portfolio]

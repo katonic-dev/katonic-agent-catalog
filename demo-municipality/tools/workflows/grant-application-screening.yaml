@@ -73,7 +73,8 @@ nodes:
     does: print the message the criteria checker is handed
     runs: [checker_message]
     tail: |
-      print(checker_message(r'''$n_check_the_facts.result'''), end="")
+      figures = {{n_work_out_grant_figures}}
+      print(checker_message(r'''$n_check_the_facts.result''', figures), end="")
   - id: n_criteria_checker
     kind: agent
     title: Criteria checker
