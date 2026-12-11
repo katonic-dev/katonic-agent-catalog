@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 748 parts: 238 raw, 103 joined and 407 computed.
+Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 computed.
 
 ## Agent by agent
 
@@ -44,7 +44,7 @@ Across the 32 agents the pages list 748 parts: 238 raw, 103 joined and 407 compu
 | [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
 | [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 3 | 8 | 3 | 19 | A service level measurement service. |
 | [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
-| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 3 | 9 | 4 | 9 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
+| [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
 | [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
 | [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
 | [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 3 | 12 | 2 | 7 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |

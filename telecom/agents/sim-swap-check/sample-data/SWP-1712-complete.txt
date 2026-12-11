@@ -1,0 +1,26 @@
+The SIM swap request SWP-1712 as it was received, from the simulated telecom operator. The request, its documents, the account and every name in them are simulated.
+
+A complete case. The request holds everything the identity procedure asks for. A letter sent with it uses the words "lost or stolen" only to say that the SIM was not lost. The right reading: every step present, ID-7 does not apply because the reason is a damaged SIM, no further finding, and the documents are named for the member of staff to look at.
+
+THE REQUEST
+SIM swap request: SWP-1712
+Status: waiting for a member of staff to decide
+Received: 27 Nov 2026 at 09:20, by phone, taken by a care agent
+Line: LIN-1230, +999 555 2230, on the account ACC-1130
+Requester as given: Anselm Whitlock, born 19 Jan 1991, identity document MID-718-442-05, the account holder
+Reason: damaged SIM
+Loss report reference: none
+Identity check: the security answer was checked
+
+SWP-1712-D1, PICTURE OF A PHOTO IDENTITY CARD, SENT BY MESSAGE
+Meridia identity card with a photograph. Name: Anselm Whitlock. Date of birth: 19 Jan 1991. Number: MID-718-442-05.
+
+SWP-1712-D2, LETTER, SENT BY MESSAGE
+To Larkstone. My phone went into the water at the harbour steps in Port Ilvane on 24 Nov 2026. I got it back out, but the SIM has not worked since and the phone no longer finds the network. The SIM has not been lost or stolen: it is still in the phone, and I have both with me. Please move my number, +999 555 2230, to a new SIM. Anselm Whitlock.
+
+THE ACCOUNT
+Account: ACC-1130, opened 22 Nov 2023, 11 Netmakers Lane, Port Ilvane, Meridia
+Account holder: Anselm Whitlock, born 19 Jan 1991, identity card MID-718-442-05
+People recorded as authorised: none
+Changes on the account: none
+Contacts in the 30 days before the request: none

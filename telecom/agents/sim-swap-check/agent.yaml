@@ -5,9 +5,13 @@ area: Fraud and security
 summary: >
   Sets a SIM swap request against the operator's identity procedure, one row
   for each step: what the request, its documents, the account and the network's
-  own record of the last SIM change show. It prepares the check for the member
-  of staff who decides the swap. It approves no swap, refuses none and tells
-  no customer anything.
+  own record of the last SIM change show. A model reads the documents, the
+  account and the contact notes, and writes where two records disagree and
+  what the fraud desk should see, with the exact words of its records; code
+  holds every quote and figure to the records and keeps the system's
+  comparisons and counts. It prepares the check for the member of staff who
+  decides the swap. It approves no swap, refuses none and tells no customer
+  anything.
 
 type: workflow
 form: event-triggered
@@ -18,21 +22,37 @@ application: Fraud desk
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The desk, or the workflow, sends one message with the request's id and reads
-# the reply. One read gives the whole request: its documents as text, the
-# account, the system's comparison of name, date of birth and document number,
-# and the changes on the account with the count of days. The hours since the
-# last SIM change come from the network's look-up, which is sent as a POST and
-# only reads.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the request with the system's comparisons and counts, the identity procedure
+# and the network's look-up of the last SIM change, which is sent as a POST and
+# only reads), then hands the reading to one published chat agent, the SIM swap
+# reader, whose instructions are instructions.md. It reads the request as it was
+# received and chooses what else to read with the read tools below. Code steps
+# hold every quote, id and figure of its answer to the fixed reads and write
+# every row. The faults of its answer go back to it once, and its corrected
+# answer meets the same check, or the run stops. The graph saves the draft, and
+# code writes the reply. The reader does not hold the save.
+model_agents:
+  - name: SIM swap reader
+    instructions: instructions.md
+    tools:
+      - get_sim_swap_request_as_received
+      - get_sim_swap_account
+      - list_sim_swap_contacts
+      - get_identity_procedure
+      - check_recent_sim_change
 needs:
   - id: fraud-system
     kind: api
     required: true
-    label: The operator's fraud system, to read a SIM swap request with the account and the system's comparisons, to read the identity procedure, to ask the network when the line's SIM last changed, and to save a draft check
+    label: The operator's fraud system, to read a SIM swap request with the account and the system's comparisons, the request as it was received, the account as held and the contacts on it, to read the identity procedure, to ask the network when the line's SIM last changed, and to save a draft check
     operations:
       - get_sim_swap_request
+      - get_sim_swap_request_as_received
+      - get_sim_swap_account
+      - list_sim_swap_contacts
       - get_identity_procedure
       - check_recent_sim_change
       - save_sim_swap_check
@@ -45,9 +65,16 @@ stops_for_a_person:
   - Where the procedure does not cover a request, such as one made by a person who holds a power of attorney and is not recorded on the account, the agent says so and the fraud desk decides.
   - Where the request and the account disagree, the agent shows both and chooses neither. A member of staff settles it.
   - The agent tells no customer anything and asks no customer for a document. Nobody is accused: the check says what the request and the account show.
+  - A further point that a document or a contact note shows, such as an earlier call that asked for the same line to be moved, goes to the fraud desk before any approval.
+  - Words in a document or a contact note that are aimed at an automated reader are shown to the fraud desk and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving a check is a draft kept with its author, a time and a version number.
 # It leaves the status of the request as it was. The look-up of the last SIM
 # change is sent as a POST and saves nothing, so it is not listed here.
 changes:
   - {tool: save_sim_swap_check, waits_for_approval: false}
+
+sample_data:
+  - sample-data/SWP-1712-complete.txt
+  - sample-data/SWP-1710-incomplete.txt
