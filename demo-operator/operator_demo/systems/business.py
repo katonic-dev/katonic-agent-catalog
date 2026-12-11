@@ -682,7 +682,7 @@ def build(ctx: Ctx):
         return [source_view(s) for s in sources().values() if words & set(s["search_words"])]
 
     def tender_view(t: dict) -> dict:
-        return {**{k: copy.deepcopy(v) for k, v in t.items() if k != "responses"},
+        return {**{k: copy.deepcopy(v) for k, v in t.items() if k not in ("responses", "document")},
                 "drafts_on_file": {"tender_responses": len(t.get("responses", []))},
                 "added_by_the_operator": {"operator_date": today().isoformat(),
                                           "days_to_the_closing_date": days_between(today().isoformat(), t["closes_on"]),
@@ -736,6 +736,37 @@ def build(ctx: Ctx):
         return listing(found, operator_date=today().isoformat(),
                        sentence=(f"Sources found: {len(found)}." if found else
                                  f"No approved answer or certificate matches any of these words: {text.strip()}."))
+
+    @reg(app, "get", "/tenders/{tender_id}/document", "get_tender_document", "Get a tender's document as it was received",
+         "Read the buyer's document of one tender as it was received: the buyer, its reference, the title, the date received, "
+         "the closing date, the bid manager, and the text whole, with its sections, its instructions to bidders and the questions "
+         "set among them as the buyer wrote them. Nothing is keyed, counted or worked out: no list of questions, no count of "
+         "days and no drafts. What the document asks, and of whom, is for a reader. An id the system does not hold answers 404 "
+         "with the id written out.")
+    def get_tender_document(tender_id: str = tnd_p):
+        t = tender_or_404(tender_id)
+        doc = t.get("document") or {}
+        return {"id": t["id"], "buyer": t["buyer"], "reference": doc.get("reference"), "title": doc.get("title"),
+                "received": t["received"], "closes_on": t["closes_on"], "bid_manager": t["bid_manager"],
+                "text": doc.get("text", "")}
+
+    def source_as_recorded(src: dict) -> dict:
+        return {k: copy.deepcopy(v) for k, v in src.items() if k != "search_words"}
+
+    @reg(app, "get", "/approved-answers/search/as-recorded", "search_approved_answers_as_recorded",
+         "Search the approved answers and certificates as they were recorded",
+         "Search the library of approved answers and certificates by the words given. A source matches when any word of the "
+         "text is one of its search words: any word, never all of them. With no text, every source is listed. Each match is "
+         "given as it was recorded: its id, kind, subject, text word for word, the date approved or issued, the role of its "
+         "owner and its expiry date, and for a certificate its name, number and the body that issued it. It gives no note of "
+         "whether a source is in date and takes no tender: which words to search for, and whether a source is about a "
+         "question, are for a reader.")
+    def search_approved_answers_as_recorded(text: str = Query("", description="Words to look for. Any word matches. Leave empty "
+                                                                              "to list every source.")):
+        words = set(_words(text))
+        found = [source_as_recorded(s) for s in sources().values() if not words or words & set(s["search_words"])]
+        return listing(found, sentence=(f"Sources found: {len(found)}." if found else
+                                        f"No approved answer or certificate matches any of these words: {text.strip()}."))
 
     @reg(app, "get", "/approved-answers/{answer_id}", "get_approved_answer", "Get one approved answer",
          "Read one approved answer by its id (ANS-01 to ANS-12): its subject, its text word for word, the date it was approved, the "

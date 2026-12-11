@@ -222,29 +222,9 @@ def _certificates(today: date) -> dict:
 # ------------------------------------------------------------------ tenders
 
 def _tenders(today: date) -> dict:
-    def tender(tid, buyer, closes, questions, received_days_ago):
-        return {"id": tid, "buyer": buyer, "received": d_ago(today, received_days_ago), "closes_on": closes,
-                "bid_manager": BID_MANAGER, "status": "open",
-                "questions": [{"number": n, "text": q} for n, q in enumerate(questions, 1)], "responses": [], "submitted": []}
-    return {
-        "TND-4701": tender("TND-4701", "Marlow Reach District Council", shifted(today, "2026-12-11"), [
-            "Describe your coverage in the three regions.",
-            "Do you hold a certificate for information security management?",
-            "What availability do you commit to for a single access line?",
-            "How do you manage a major incident?",
-            "Do you hold a business continuity certificate?",
-            "Where is our data stored?",
-            "Do you offer a managed firewall service?",
-            "What are the hours of your support desk?",
-            "Give three public sector customers as references.",
-        ], 6),
-        "TND-4702": tender("TND-4702", "the Tallowby Harbour Board", shifted(today, "2026-12-18"), [
-            "Describe your coverage in the three regions.",
-            "Do you hold a certificate for information security?",
-            "How are major incidents managed?",
-            "Describe your energy use and your environmental policy.",
-        ], 4),
-    }
+    """The tenders, with their questions as keyed and the buyer's document as received: seed_business_tenders.py."""
+    from .seed_business_tenders import build_tenders
+    return build_tenders(today)
 
 
 # ------------------------------------------------------------------ contracts and service levels
