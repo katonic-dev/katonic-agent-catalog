@@ -13,6 +13,8 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_data_subject_request` | Read | A privacy case tool, with an index of the person's records from the CRM, rating and billing, usage records, complaints handling, order management and trouble ticketing |
+| `get_data_subject_request_as_received` | Read | The privacy case tool's record of the request, with the letter or email it arrived as, kept as text |
+| `count_records_held` | Read | The same index of the person's records as the first read, counted, with nothing judged |
 | `get_privacy_procedure` | Read | A document store or knowledge source that holds the privacy procedure |
 | `get_data_map` | Read | The register of processing: which system holds which personal data, and for how long |
 | `save_data_subject_assembly` | Draft | A store for drafts that you choose, kept on the request |
@@ -42,6 +44,27 @@ Each part is marked one of three ways:
 
 The simulated operator counts from an index that each system reports for every customer: one entry for each bill, complaint, order and ticket, and one for each line and month of call and usage records, with the date its rule runs from and whether the line is used by another person. The records themselves stay in their systems.
 
+## What `get_data_subject_request_as_received` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The request: the requester and the relation to the account holder as given, the customer and the account by id, the kind as logged, the sentence logged as its text, the date received, the channel, the status | Raw | The privacy case record |
+| The letter or email the request arrived as, word for word | Raw | The message as it arrived, kept as text. A letter that came on paper needs its text typed or scanned first |
+| The identity check as staff recorded it: whether the requester was identified, is the account holder, or holds written authority on file, the documents on file, the date checked | Raw | The case record, filled in by the person who checked |
+
+Nothing in this read is worked out: no identity status, no sentence, no response date and no record.
+
+## What `count_records_held` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Whether anything was counted, and the operator date | Computed | The identity gate of the first read. Where identity is not confirmed nothing is counted, and the reply says so in one sentence |
+| For each entry of the data map: the system, what it holds, the rule and why, the records by kind, the counts by standing of retention, the latest date kept until, and the groups that name or belong to another person | Joined, then Computed | The same counts as the first read, without its sentences |
+| Each line of the account: its number, status, who uses it, and whether that is the account holder | Joined, then Computed | The CRM's lines, then a comparison of names |
+| The notes of the customer's complaints, word for word, each with a reference, the author's role and the date | Joined | The complaints index |
+
+It is the part of the first read that the model may see: counts and texts, and no sentence that judges them.
+
 ## What `get_privacy_procedure` returns
 
 | Part of the reply | Mark | What it takes |
@@ -60,7 +83,7 @@ This is a document store. Most of the work is to keep the procedure in numbered 
 
 ## What the agent takes as given
 
-The agent counts nothing and dates nothing. Whether identity is confirmed, every count by kind and by standing, the latest date kept until, the groups that concern other people and the response date are the system's, and code writes every row of the assembly from those fields and the data map's rules. The model reads only the request's words, the identity sentence and the complaint notes. Your layer returns the same counts and the same rule for the last day of retention. Where you do not return the sentences, change the code steps that write the rows and the reply to build them from the counts and dates.
+The agent counts nothing and dates nothing. Whether identity is confirmed, every count by kind and by standing, the latest date kept until, the groups that concern other people and the response date are the system's, and code writes every row of the assembly from those fields and the data map's rules. The model reads the letter, the identity check as recorded and the complaint notes. Your layer returns the same counts and the same rule for the last day of retention. Where you do not return the sentences, change the code steps that write the rows and the reply to build them from the counts and dates.
 
 ## What the save refuses
 
@@ -79,7 +102,7 @@ The simulated operator keeps each assembly on the request, with who wrote it, a 
 
 ## What reaches the model
 
-One step calls the model. It is given the request's id, the kind as logged, the request's own words, the requester's name and relation as given, the account holder's name, the identity status with its sentence and the documents on file, the procedure's steps with their ids and texts, and the notes of the customer's complaints with their references. No count, no date, no data map, no line and no number is sent. Personal data does reach it: the names of the requester and the account holder, and the complaint notes, which can name another person, such as a neighbour.
+The request reader reads the request as received, whole: the requester's name and relation as given, the letter or email word for word, and the identity check as staff recorded it. It reads the procedure and the data map, and, where identity is confirmed, the records held: the counts, the lines with the names of the people who use them and their numbers, and the notes of the customer's complaints word for word. The identity status and the system's sentences are not sent to it. Personal data reaches it: the names of the requester, the account holder and the people who use the lines, the line numbers, and the complaint notes, which can name another person, such as a neighbour. A letter can hold words aimed at an automated reader: the code steps hold the reader's answer to the records, and a guardrail profile that screens for prompt injection can stop the run first.
 
 ## The largest piece of work
 

@@ -1,10 +1,10 @@
-# Data Subject Request, Code step 2: check the request, the procedure and the data map that were read, and print what the model is given. The same text as prepare in step.py.
+# Data Subject Request, Code step 2: check that the request, the request as received, the privacy procedure and the data map that were read are the ones asked for, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 
-NOTHING = "Nothing was saved."
 ENTRIES = ("DM-1", "DM-2", "DM-3", "DM-4", "DM-5", "DM-6")
+NOTHING = "Nothing was saved."
 
 
 def _loaded(value):
@@ -12,17 +12,25 @@ def _loaded(value):
     return json.loads(value) if isinstance(value, str) else value
 
 
-def checked_reads(request, procedure, data_map, asked_for=""):
-    """The three reads as Python values, or a stop: the request must be the one asked for and whole, the procedure and the
-    data map must be the lists the rows are written from."""
-    request, procedure, data_map = _loaded(request), _loaded(procedure), _loaded(data_map)
+def _plain(value):
+    """One line of text: no line break, no run of spaces, no vertical bar."""
+    return " ".join(str(value if value is not None else "").replace("|", "/").split())
+
+
+def checked_reads(request, received, procedure, data_map, asked_for=""):
+    """The four reads as Python values, or a stop: the request and the request as received must be the one asked for and
+    whole, and the procedure and the data map must be the lists the rows are written from."""
+    request, received, procedure, data_map = _loaded(request), _loaded(received), _loaded(procedure), _loaded(data_map)
     if not isinstance(request, dict) or not request.get("id"):
         raise SystemExit("The data subject request was not read. %s" % NOTHING)
     if asked_for and request["id"] != asked_for:
         raise SystemExit("The message names %s and the request that was read is %s. %s" % (asked_for, request["id"], NOTHING))
+    if not isinstance(received, dict) or received.get("id") != request["id"]:
+        raise SystemExit("The request as received that was read is not %s. %s" % (request["id"], NOTHING))
     missing = [k for k in ("kind_logged", "text", "requester", "account_id", "added_by_the_operator") if k not in request]
     added = request.get("added_by_the_operator") or {}
     missing += [k for k in ("identity_check", "response_due", "where_the_records_are", "texts_to_read") if k not in added]
+    missing += ["the letter"] if not _plain(received.get("letter")) else []
     if missing:
         raise SystemExit("The read of %s does not hold %s. %s" % (request["id"], ", ".join(missing), NOTHING))
     steps = procedure.get("items") if isinstance(procedure, dict) else None
@@ -36,24 +44,22 @@ def checked_reads(request, procedure, data_map, asked_for=""):
         if not isinstance(listed, list) or [e.get("entry") for e in listed] != list(ENTRIES):
             raise SystemExit("The identity of %s is confirmed and the read gives no list for each entry of the data map. %s"
                              % (request["id"], NOTHING))
-    return request, steps, entries
+    return request, received, steps, entries
 
 
-def prepare(request, procedure, data_map, asked_for=""):
-    """Check the reads, then build what the model is given: the request as logged and its own text, the identity check,
-    the procedure, and each text the read carries. No count and no record: those are the system's."""
-    request, steps, entries = checked_reads(request, procedure, data_map, asked_for)
+def reader_task(request):
+    """The message the request reader is handed, word for word: the one the tests send."""
+    return "Prepare the data subject request %s for the privacy officer." % request["id"]
+
+
+def check_reads(request, received, procedure, data_map, asked_for):
+    """The step after the four reads: they belong to the request asked for, or the run stops before the reader is asked.
+    It gives the reader's task."""
+    request, received, _, _ = checked_reads(request, received, procedure, data_map, asked_for)
     added = request["added_by_the_operator"]
-    ident = added["identity_check"]
-    return {"request_id": request["id"], "kind_logged": request["kind_logged"], "request_text": request["text"],
-            "requester": request["requester"], "account_holder": ident.get("account_holder"),
-            "identity": {"status": ident["status"], "sentence": ident["sentence"], "documents_on_file": ident.get("documents_on_file", [])},
-            "procedure": [{"id": s["id"], "text": s["text"]} for s in steps],
-            "texts": [{"ref": t["ref"], "text": t["text"]} for t in added["texts_to_read"]]}
+    return {"request_id": request["id"], "identity": added["identity_check"]["status"], "notes": len(added["texts_to_read"]),
+            "task": reader_task(request)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-request = {{n_get_data_subject_request}}
-procedure = {{n_get_privacy_procedure}}
-data_map = {{n_get_data_map}}
-print(json.dumps(prepare(request, procedure, data_map, "$n_find_the_request.result")), end="")
+print(json.dumps(check_reads({{n_get_data_subject_request}}, {{n_get_data_subject_request_as_received}}, {{n_get_privacy_procedure}}, {{n_get_data_map}}, "$n_find_the_request.result")), end="")

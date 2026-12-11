@@ -13,6 +13,10 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_porting_request` | Read | Number portability, with the losing operator's response, the CRM and order management behind it |
+| `get_porting_request_as_received` | Read | Number portability, with the losing operator's response as received |
+| `get_porting_authorisation` | Read | The document store that holds the letter of authorisation a request arrived with, as text |
+| `list_porting_contacts` | Read | The CRM's notes and contact history, by account |
+| `count_porting_days` | Read | A working-day calendar with weekends and public holidays, beside the request |
 | `get_porting_rules` | Read | The operator's written porting rules, a document store or a policy register |
 | `save_porting_check` | Draft | A store for drafts that you choose. A portability system has no check draft of its own |
 
@@ -36,6 +40,38 @@ Each part is marked one of three ways:
 | The open orders that name a number of the request, each with its state and open step, with a sentence | Joined | Order management, matched by number |
 | The operator date and the time received written out | Computed | A rule on the dates |
 
+## What `get_porting_request_as_received` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The request as received: id, status, time received, losing operator, customer and account | Raw | The portability system's request record |
+| The request's content: the number or the range, the name, the reference number, the authorisation as the request gives it, the port date asked for and any free text | Raw | The portability system's request record |
+| The losing operator's record as it was received, and the decision, empty until recorded | Raw | The losing operator's response and the request record |
+
+## What `get_porting_authorisation` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Each document of authorisation the request arrived with: its own id, its kind and its whole text | Raw | The document store, with a scanned letter held as text |
+| A sentence that says how many arrived, or that none did | Computed | A count over the documents |
+
+## What `list_porting_contacts` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The account holder's id and name | Joined | The request's account to the customer record |
+| The account's notes, each with its date, the role of who wrote it and its text | Joined | Request to the CRM, by the account's id |
+| Every contact on the account, oldest first: id, date, channel, the role of who handled it, what it was about and its note | Joined | Contact history by account |
+| A sentence with the count of notes and contacts | Computed | A count |
+
+## What `count_porting_days` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The days from the authorisation on the request and from the last port of any number to the day received | Computed | A count of days, with no limit set against it |
+| The dates 2 and 30 working days after the day received, and the working days to the date asked for | Computed | A working-day calendar with weekends and public holidays |
+| A sentence that gives each figure | Computed | Written from the figures |
+
 ## What `get_porting_rules` returns
 
 This read is a policy document. Most parts are Raw.
@@ -47,7 +83,7 @@ This read is a policy document. Most parts are Raw.
 
 ## What the agent takes as given
 
-The agent compares no value and counts no day. Same, different and missing for each field, the numbers of a range not on the losing account, the days since the authorisation and since the last port, and the earliest and latest dates in working days are the system's, each with a sentence. A mark in a row follows from the system's result by a fixed rule in the code step. Your layer returns the same results, and it needs a working-day calendar that knows the public holidays. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent compares no value and counts no day. Same, different and missing for each field, the numbers of a range not on the losing account, the days since the authorisation and since the last port, and the earliest and latest dates in working days are the system's, each with a sentence. A mark in a row follows from the system's result by a fixed rule in the code step. The porting reader reads the words: who signed the letter of authorisation and whether that is the account holder, whether a note or a contact bears on a name or a reference number that differs, a matter no rule speaks of, and words aimed at an automated reader. Code holds each of its quotes to the records the graph read, requires every note and contact to be judged against a value that differs, and keeps a letter it reads as signed by the account holder to words that give the account holder's name after the word sign. Your layer returns the same results, and it needs a working-day calendar that knows the public holidays. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -58,18 +94,18 @@ The agent compares no value and counts no day. Same, different and missing for e
 - a rule PR-1 to PR-8 has no row;
 - a mark says the opposite of the system's own comparison or count, such as met where the name is different or the last port is too recent, or not met where the figure meets the limit;
 - the proposal is not the one the rows and the read call for: what holds for a rule marked rules silent; otherwise the numbers of a range not on the losing operator's record; otherwise whether the note settles a name or reference number; otherwise the rules marked not met or missing; otherwise a decision on the request, with the dates the rules allow;
-- a mark is not one of the fixed choices.
+- a mark is not one of the fixed choices, or a finding's kind is not one of its fixed choices.
 
 Your layer makes the same checks, or the code step before the save does. The check against the system's own result needs your layer to keep the comparisons and counts, not only to return them.
 
 ## Where the draft is kept
 
-The simulated operator keeps each check on the porting request, with who wrote it, a time and a version number, and keeps earlier versions. It stores the rows in the order of the rules and keeps its own earliest and latest date beside the draft. It leaves the status of the request as it was, moves no date and lets no held order go on. Choose where checks live in your estate: a table beside the portability system, or a field of the request that only a draft may fill. The desk reads them with `list_order_drafts`. Recording the porting desk's decision is a separate change for a named person, which no agent holds.
+The simulated operator keeps each check on the porting request, with who wrote it, a time and a version number, and keeps earlier versions. It stores the rows in the order of the rules and keeps its own earliest and latest date beside the draft. The findings, each with its rule, its kind, what it says and the words of its records, and the notes for the porting desk are stored only when they are sent, so a check of the earlier shape is kept as it was. It leaves the status of the request as it was, moves no date and lets no held order go on. Choose where checks live in your estate: a table beside the portability system, or a field of the request that only a draft may fill. The desk reads them with `list_order_drafts`. Recording the porting desk's decision is a separate change for a named person, which no agent holds.
 
 ## What reaches the model
 
-One step calls the model. It is given the request's id, the id and title of each rule, the authorisation's words where the request carries one, each value the system gives as different with both sides, and the request's free text and each note on the account. These carry personal data: a customer's name as given on the request and on the losing operator's record, a reference number, and whatever a note or the free text says. The numbers, the dates, the counts, the account record and the open orders are not sent.
+Two agent steps call the published porting reader, which holds five reads: the request as it was received, its letter of authorisation, the notes and contacts on its account, the porting rules and the day counts. Its first message is one sentence with the request's id. Its second message is either one fixed sentence that asks for the word unchanged, or the first message, the faults code found in its answer and that answer. The system's comparisons and its judgement of each count against a limit are not sent to it, and none of its reads gives them. Its reads hold personal data: the names on the request, on the losing operator's record and on the letter, the reference numbers, and whatever a note or a contact says, such as the death of an account holder. Run the reader on a model your data may go to.
 
 ## The largest piece of work
 
-A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. The save then needs the same comparisons kept on the server side, so that a mark that contradicts them is refused.
+A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. The save then needs the same comparisons kept on the server side, so that a mark that contradicts them is refused. Beside it, the letters of authorisation held as text, which a scanned letter is not until it is read.

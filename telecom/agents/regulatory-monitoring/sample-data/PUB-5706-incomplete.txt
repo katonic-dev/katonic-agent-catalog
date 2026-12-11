@@ -1,0 +1,19 @@
+The publication PUB-5706 as published, from the simulated telecom operator's compliance system. The regulator, the notice and the obligation are simulated.
+
+An incomplete case. The notice says the times for answering a request to see or erase personal data are revised as set out in Annex 2, and it came with no attachment. The right reading: what it changes cannot be told. It may bear on OBL-07, owner the Privacy Officer. The reading says that Annex 2 is named and was not attached, quotes the words that name it, and guesses no figure. In the week's run the proposal is to review the obligations the new publications bear on; asked about alone, it is to look at the publications whose effect cannot be told.
+
+THE PUBLICATION
+Meridia Data Protection Office (simulated)
+Notice MDPO-N-2026-12: Revised times for answering requests
+Issued on 26 Nov 2026. To every controller.
+
+1. Notice to controllers. A person may ask a controller to see the personal data it keeps on them, or to erase it.
+
+2. The times within which a controller answers a person's request to see or to erase their data are revised as set out in Annex 2 to this notice.
+
+3. Controllers bring their procedures into line with Annex 2.
+
+4. The Office will publish answers to the questions controllers ask about the revised times.
+
+ATTACHMENTS
+None.
