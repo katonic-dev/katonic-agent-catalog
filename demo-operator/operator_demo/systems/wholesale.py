@@ -303,7 +303,7 @@ def build(ctx: Ctx):
         partner = d()["wh_partners"][a["partner_id"]]
         missing = not_on_file(a)
         n_sched = len(a["schedules_on_file"])
-        sentence = (f"{a['id']} is a {a['kind']} agreement with {a['partner_name']}, {a['status']}"
+        sentence = (f"{a['id']} is {'an' if a['kind'][0] in 'aeiou' else 'a'} {a['kind']} agreement with {a['partner_name']}, {a['status']}"
                     + (f", received on {long_date(a['received_on'])}" if a["status"] == PROPOSED else
                        f", signed on {long_date(a['signed_on'])}" if a.get("signed_on") else "")
                     + f". It has {len(a['clauses'])} clauses and {n_sched} {'schedule' if n_sched == 1 else 'schedules'} on file"
@@ -405,7 +405,7 @@ def build(ctx: Ctx):
                 "status": a["status"], "received_on": a["received_on"], "sent_by": a["sent_by"],
                 "clauses": [{"number": c["number"], "ref": c["ref"], "title": c["title"], "text": c["text"]} for c in a["clauses"]],
                 "schedules_sent_with_it": sent,
-                "sentence": (f"{a['id']} is a {a['kind']} agreement with {a['partner_name']}, {a['status']}"
+                "sentence": (f"{a['id']} is {'an' if a['kind'][0] in 'aeiou' else 'a'} {a['kind']} agreement with {a['partner_name']}, {a['status']}"
                              + (f", received on {long_date(a['received_on'])}" if a["status"] == PROPOSED else "")
                              + f". It has {len(a['clauses'])} clauses. "
                              + (f"Sent with it: {in_a_row([s['name'] for s in sent])}." if sent else "No schedule was sent with it."))}
