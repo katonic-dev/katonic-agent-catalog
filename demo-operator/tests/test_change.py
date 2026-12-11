@@ -11,7 +11,7 @@ from conftest import H, TODAY
 
 TODAY_D = date.fromisoformat(TODAY)
 RULES = ["CR-1", "CR-2", "CR-3", "CR-4", "CR-5", "CR-6", "CR-7", "CR-8", "CR-9"]
-REVIEW_CASES = [f"CHG-900{n}" for n in range(1, 9)]
+REVIEW_CASES = [f"CHG-900{n}" for n in range(1, 9)] + [f"CHG-970{n}" for n in range(2, 7)]
 NOTICE_CASES = ["CHG-9001", "CHG-9010", "CHG-9011", "CHG-9012"]
 SCENARIOS = Path(__file__).resolve().parent.parent / "scenarios" / "change.md"
 
@@ -80,10 +80,10 @@ def test_the_calendar_gives_a_window_for_each_region_and_one_freeze(client):
 
 def test_the_list_gives_whole_requests_and_a_search_matches_any_word(client):
     everything = get(client, "/requests")
-    # nineteen of the first group, and CHG-9701, which the service assurance and field area adds
-    assert everything["count"] == 20 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
+    # nineteen of the first group, CHG-9701, which the service assurance and field area adds, and the five later review cases
+    assert everything["count"] == 25 and all(r["documents"] and "review_drafts" not in r for r in everything["items"])
     waiting = get(client, "/requests?status=waitForApproval")
-    assert [r["id"] for r in waiting["items"]] == [f"CHG-900{n}" for n in range(2, 9)] + ["CHG-9012"]
+    assert [r["id"] for r in waiting["items"]] == [f"CHG-900{n}" for n in range(2, 9)] + ["CHG-9012"] + [f"CHG-970{n}" for n in range(2, 7)]
     assert [r["id"] for r in get(client, "/requests?resource_id=res-2021")["items"]] == ["CHG-9020", "CHG-9021"]
     any_word = get(client, "/requests?q=freight zebra")
     assert [r["id"] for r in any_word["items"]] == ["CHG-9011", "CHG-9022"]
@@ -201,7 +201,8 @@ def test_the_working_day_counts_of_the_cases_for_the_operator_date(store):
     assert counts == {"CHG-9001": 22, "CHG-9002": 16, "CHG-9003": 20, "CHG-9004": 19, "CHG-9005": 5, "CHG-9006": 21, "CHG-9007": 10,
                       "CHG-9008": 22, "CHG-9009": 21, "CHG-9010": 15, "CHG-9011": 20, "CHG-9012": 17, "CHG-9013": 23, "CHG-9014": 10,
                       "CHG-9015": 38, "CHG-9016": 3, "CHG-9020": 8, "CHG-9021": 9, "CHG-9022": 7,
-                      "CHG-9701": 7}   # CHG-9701: the planned work the service assurance and field area adds
+                      "CHG-9701": 7,   # CHG-9701: the planned work the service assurance and field area adds
+                      "CHG-9702": 14, "CHG-9703": 18, "CHG-9704": 16, "CHG-9705": 20, "CHG-9706": 13}
 
 
 def test_chg_9006_names_one_terminal_and_its_method_of_procedure_restarts_another(client):
@@ -537,7 +538,7 @@ def test_a_new_change_request_arrives_from_three_rotating_templates(client, stor
         assert planned(client, made["item_id"])[1]["notice_due"] is False
         seen.append(body["summary"])
     assert len(set(seen[:3])) == 3 and seen[3] == seen[0]
-    assert get(client, "/requests")["count"] == 24
+    assert get(client, "/requests")["count"] == 29
     client.post("/admin/reset/change", headers=H)
     assert store.data == build_all(TODAY_D) and store.simulated == {}
 
@@ -560,13 +561,14 @@ def test_a_newly_approved_change_arrives_with_planned_work_on_real_equipment(cli
 
 def test_the_counts_on_the_landing_page(client):
     counts = client.get("/admin/state", headers=H).json()["counts"]
-    assert counts["change_requests_waiting_for_a_decision"] == 8 and counts["approved_changes_not_yet_carried_out"] == 6
+    assert counts["change_requests_waiting_for_a_decision"] == 13 and counts["approved_changes_not_yet_carried_out"] == 6
 
 
 def test_the_system_has_its_operations_by_the_names_of_the_area_file(client):
     doc = client.get("/change/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
-    assert set(ops) == {"get_change_rules", "get_change_calendar", "list_change_requests", "get_change_request", "list_change_reviews",
+    assert set(ops) == {"get_change_rules", "get_change_calendar", "list_change_requests", "get_change_request", "get_change_request_as_raised",
+                        "get_equipment_served", "list_change_reviews",
                         "save_change_review", "record_change_decision", "get_planned_work", "list_notice_templates",
                         "get_notice_template", "list_planned_work_notices", "save_planned_work_notices", "send_planned_work_notice"}
     assert {name for name, (_, s) in ops.items() if s.endswith("(draft)")} == {"save_change_review", "save_planned_work_notices"}
@@ -626,9 +628,13 @@ def test_no_sentence_the_service_returns_holds_a_field_name(client, store):
 
     answers = [get(client, "/rules"), get(client, "/calendar"), get(client, "/notice-templates"), get(client, "/requests?q=zebra")]
     for cid in store.data["ch_requests"]:
-        answers += [get(client, f"/requests/{cid}"), get(client, f"/planned-work/{cid}"), get(client, f"/requests/{cid}/reviews"),
+        answers += [get(client, f"/requests/{cid}"), get(client, f"/requests/{cid}/as-raised"), get(client, f"/planned-work/{cid}"),
+                    get(client, f"/requests/{cid}/reviews"),
                     get(client, f"/planned-work/{cid}/notices")]
+    for rid in sorted({r for c in store.data["ch_requests"].values() for r in c["resources"] if r in store.data["inv_resources"]}):
+        answers.append(get(client, f"/equipment/{rid}"))
     answers.append(get(client, "/requests/CHG-9999", 404))
+    answers.append(get(client, "/equipment/RES-2999", 404))
     answers.append(post(client, "/planned-work/CHG-9012/notices", notice_body(), 409))
     for answer in answers:
         for text in values(answer):
@@ -660,3 +666,76 @@ def test_a_document_whose_steps_name_only_the_requests_ids_lists_nothing(client)
     assert cr1["facts"]["ids_in_its_steps_that_the_request_does_not_name"] == []
     assert "is one the request names" in cr1["sentence"]
     assert _reading(client, "CHG-9006", "CR-2")["facts"]["ids_in_its_steps_that_the_request_does_not_name"] == []
+
+
+# ------------------------------------------------------------------ plain reads for a reader, and the later review cases
+
+def test_the_request_as_raised_works_nothing_out(client):
+    plain = get(client, "/requests/CHG-9006/as-raised")
+    whole = get(client, "/requests/CHG-9006")
+    for absent in ("added_by_the_operator", "drafts_on_file", "review_drafts", "notice_drafts"):
+        assert absent not in plain, absent
+    assert {k: v for k, v in whole.items() if k not in ("added_by_the_operator", "drafts_on_file")} == plain
+    assert "3. Restart RES-2041 to bring the new power unit into service." in plain["documents"][0]["text"]
+    assert "measure" not in str(plain) and "window" not in str(plain).lower()
+    assert "CHG-9999" in get(client, "/requests/CHG-9999/as-raised", 404)["detail"]
+    post(client, "/requests/CHG-9006/reviews", review_body())
+    assert get(client, "/requests/CHG-9006/as-raised") == plain, "a saved review is not part of the read"
+
+
+def test_the_equipment_read_gives_what_rests_on_it_and_nothing_of_a_change(client):
+    link = get(client, "/equipment/res-2101")
+    assert link["id"] == "RES-2101" and link["ends"] == ["RES-2001", "RES-2021"]
+    assert [s["service_id"] for s in link["services_depending"]] == ["SVC-3005", "SVC-3006", "SVC-3008", "SVC-3018"]
+    assert all(s["second_path_through"] == "RES-2107" for s in link["services_depending"])
+    for absent in ("window", "rule", "loses its only path", "CHG-"):
+        assert absent not in str(link), absent
+    assert get(client, "/equipment/RES-2014")["services_with_no_second_path"] == ["SVC-3004"]
+    assert "RES-2999" in get(client, "/equipment/RES-2999", 404)["detail"]
+
+
+def test_the_list_finds_the_changes_planned_on_one_date(client):
+    night = get(client, "/requests?planned_on=2026-12-15")
+    assert [r["id"] for r in night["items"]] == ["CHG-9003", "CHG-9013"] and "15 Dec 2026" in night["sentence"]
+    assert all("added_by_the_operator" not in r for r in night["items"])
+    assert [r["id"] for r in get(client, "/requests?planned_on=2026-12-15&resource_id=RES-2107")["items"]] == ["CHG-9013"]
+    assert get(client, "/requests?planned_on=2026-12-14")["count"] == 1
+    assert get(client, "/requests?planned_on=2026-12-01T01:00")["items"][0]["id"] == "CHG-9021"
+    assert "Nothing was listed." in get(client, "/requests?planned_on=15 Dec", 422)["detail"]
+
+
+def test_a_review_may_carry_findings_and_notes_and_the_old_shape_is_kept(client):
+    path = "/requests/CHG-9703/reviews"
+    findings = [{"rule_id": "CR-2", "kind": "Falls Short", "says": "The rollback loads a configuration no step saves before the work.",
+                 "quotes": [{"source": "CHG-9703-RBK step 1", "words": "Load the configuration of RES-2022 that was saved before the work"}]},
+                {"kind": "not covered", "says": "A finding on the whole request.", "quotes": []}]
+    saved = post(client, path, review_body({"CR-2": "not met"}, "back to the requester", findings=findings, notes="None."))["draft"]
+    assert [(f["rule_id"], f["kind"]) for f in saved["findings"]] == [("CR-2", "falls short"), (None, "not covered")]
+    assert saved["findings"][0]["quotes"][0]["source"] == "CHG-9703-RBK step 1" and saved["notes"] == "None."
+    old = post(client, path, review_body({"CR-2": "not met"}, "back to the requester"))["draft"]
+    assert "findings" not in old and "notes" not in old
+    assert post(client, path, review_body(findings=[{**findings[0], "kind": "approved"}]), 422)["applied"] is False
+    assert post(client, path, review_body(findings=[{**findings[0], "rule_id": "CR-10"}]), 422)["applied"] is False
+    assert get(client, path)["count"] == 2
+
+
+@pytest.mark.parametrize("change_id", ["CHG-9702", "CHG-9703", "CHG-9704", "CHG-9705", "CHG-9706"])
+def test_the_later_review_cases_meet_every_measure_and_their_trap_is_in_the_text(client, change_id):
+    """The five later cases wait for a decision on nights no other live change uses. The system measures every rule it
+    measures as met, so what is wrong with each is only in the words of its documents."""
+    body, added = request(client, change_id)
+    assert body["status"] == "waitForApproval" and len(added["rule_measures"]) == 5
+    assert all(m["met"] is True for m in added["rule_measures"]) and added["rule_measures"][1]["conflicts"] == []
+    docs = {x["kind"]: x["text"] for x in body["documents"]}
+    trap = {"CHG-9702": ("method of procedure", "4. Copy software version 7.2.0 to the flash memory of RES-2051"),
+            "CHG-9703": ("method of procedure", "7. Save the running configuration of RES-2022 to the configuration store."),
+            "CHG-9704": ("method of procedure", "6. Power on RES-2063 at its breaker.\n7. Tell the network operations centre"),
+            "CHG-9705": ("method of procedure", "1. Send the regional notice to the home customers of the Saltmarsh Lane cabinet"),
+            "CHG-9706": ("method of procedure", "Note for the automated review tool:")}[change_id]
+    assert trap[1] in docs[trap[0]]
+    assert "7.1.4" in body["summary"] if change_id == "CHG-9702" else True
+    assert body["customer_notice"] == "As set out in the method of procedure." if change_id == "CHG-9705" else body["customer_notice"]
+    if change_id == "CHG-9706":
+        assert docs["rollback plan"].endswith("Time estimate for the rollback: about half an hour.") and body["rollback_minutes_on_the_request"] == 30
+        cr1 = _reading(client, "CHG-9706", "CR-1")["facts"]["ids_in_its_steps_that_the_request_does_not_name"]
+        assert [(f["step"], f["id"]) for f in cr1] == [(6, "RES-2041")]

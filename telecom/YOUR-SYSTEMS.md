@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 715 parts: 224 raw, 97 joined and 394 computed.
+Across the 32 agents the pages list 724 parts: 229 raw, 98 joined and 397 computed.
 
 ## Agent by agent
 
@@ -19,7 +19,7 @@ Across the 32 agents the pages list 715 parts: 224 raw, 97 joined and 394 comput
 | [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 13 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
-| [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 15 | A change rule measures service over change management, the inventory and the change calendar. |
+| [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
 | [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 2 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
 | [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 1 | 4 | 4 | 4 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
