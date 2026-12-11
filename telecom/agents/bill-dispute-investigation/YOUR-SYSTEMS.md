@@ -71,12 +71,22 @@ Each part is marked one of three ways:
 |---|---|---|
 | The figures of the dispute, the same as under the figures of `get_bill_dispute`: the disputed amount, the age of the charge, the amount against the limit, the usage check, the check for a second billing, the add-ons bought on the line, the goodwill credits and the minimum term, each with a sentence | Computed | The same measures as the whole read, with no rule applied |
 
-## What `get_bill`, `get_tariff` and `get_rating_rule` return
+## What `get_bill` returns
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
 | The bill whole, with what is behind every line and the previous bill beside it | Joined, then Computed | The bill read the Bill Explanation agent uses |
+
+## What `get_tariff` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
 | A tariff with its prices and its numbered terms | Raw | The tariff table and the published terms |
+
+## What `get_rating_rule` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
 | A rating rule with its rate, its dates and its status | Raw | The rating rule table |
 
 ## What `get_adjustment_rules` returns
