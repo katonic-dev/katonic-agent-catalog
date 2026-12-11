@@ -1,13 +1,13 @@
-# The workflow of this agent, so that a weekly clock starts it and staff start it from Work Room, Automations. It is built
-# once, as the fixed steps of workflow/ (see workflow/README.md): a Code step takes the region and the day of the list from the message, a Tool
-# step reads the equipment with fault signs, code builds the question for one model step that reads only the site notes
-# and the planned work set beside a reading in a range, Code steps hold the model's answer to what was read and write every
-# row and the reply, and a Tool step saves the draft. It is not a chat agent with a workflow that wraps it. Written by hand
-# in the plain form of docs/agent-folder-format.md. It is not a canvas export.
+# The workflow of this agent, so that a weekly clock starts it and staff start it from Work Room, Automations. It is the
+# graph of workflow/ (see workflow/README.md): a Code step takes the region and the day of the list from the message, Tool
+# steps make the two fixed reads the checks need, an Agent step hands the reading of the site notes and the changes at
+# the sites to the published maintenance reader, Code steps hold its answer to the reads and hand its faults back to it
+# once for a second reading, a Code step writes every row from the system's sentences, a Tool step saves the draft, and a
+# last Code step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Predictive Maintenance
 agent: predictive-maintenance
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prepares the maintenance proposal for one region or for all regions, saves it as a draft and returns it for the maintenance planners.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run prepares the maintenance proposal for one region or for all regions from the system's measures, with the maintenance reader's reading of the site notes and the changes at the sites, saves it as a draft and returns it for the maintenance planners.
 trigger:
   kind: clock
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -23,20 +23,22 @@ form:
 # "Prepare the maintenance proposal for all regions for ."
 message: "Prepare the maintenance proposal for {{region}} for {{day}}."
 steps: []                    # no change waits for a person: the only save is a draft, and the work order is the planners'
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 11 of workflow/README.md, given out by step 12
 # The agent is not behind a desk. The run's result is what the maintenance planners read: how it reaches them (the run's
 # page in Automations, or a notice to the team) is set when the workflow is built, and is not set up yet.
 result_goes_to: The maintenance planners
 checks_on_a_cluster:
   - Started from Work Room, Automations with the form, five runs for each of the four values of the form, which are the four right-answer tests of tests.yaml (all regions, Marlow Reach, Port Ilvane, Tallowby). A test passes at five passes in a row when each result passes that test's checks.
-  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved maintenance proposals for that region, its findings in the order of the list, and the operator's own note on the draft says every finding names equipment of the list.
+  - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the saved maintenance proposals for that region, its findings in the order of the list, each with what the notes and the work show, and the operator's own note on the draft says every finding names equipment of the list.
   - No work order is raised by any run, and no reading or record of the equipment changes.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
+  - The trace of the agent step lists the reads the reader chose. Record them for each test, and whether it read the changes at every site.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With Tallowby on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the card in RES-2062 note 1 asks for is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published maintenance reader. The workflow's own tier does not set it.
   - Started from the form for Tallowby with the day 28 Nov 2026, five runs, which is the test for the operator date written out. Started once for all regions with the day 27 Nov 2026: the run ends at the step that checks the read with two sentences, and nothing is saved.
   - Started once with the message of the test for Harrow Sound. The run ends at the step that checks the read, with the three sentences of that test, and nothing is saved.
   - Started once with the message that names no region. The run ends at its first step, before any read, with the two sentences of that test, and nothing is saved.
-  - For the Tallowby region the model is given an empty list of equipment to read. Record that its answer is an empty list and that the run goes on.
-  - Record how the read's arguments had to be given, the JSON of step 2 as the whole arguments, and how the save's had to be given, the body under one name or as the whole arguments.
+  - Record how the reads' arguments had to be given, the JSON of step 2 as the whole arguments, and how the save's had to be given, each field at the top level or the body under one name.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the clock. Record when it started, the region it carried and the run it made. Then pause the schedule, and after every publish check that it is still paused.
   - Record how the result reached the maintenance planners, or that it did not.
