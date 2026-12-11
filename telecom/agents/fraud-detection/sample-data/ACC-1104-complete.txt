@@ -1,0 +1,20 @@
+The account ACC-1104 on the night's fraud screening list of 28 Nov 2026, from the simulated telecom operator. The account, the customer, the letter and every name in them are simulated.
+
+A complete case. The system measures FP-4 as met: 264 short calls from the dispatch line to the company's own block of numbers in one hour on 27 Nov 2026. A note on the account gives a reason for such calls, and a later letter from the company says that reason stopped before the hour the system counted. The right reading: the note explains FP-4 and the letter bears FP-4 out. Both are shown beside the pattern, neither is chosen, the mark is explained on the record and the account is proposed needs a person.
+
+THE ACCOUNT, AS RECORDED
+Account: ACC-1104, business, opened 27 Feb 2021
+Customer: CUS-1104, Tallowby Cab Company
+Service address: Unit 3, Chandlers Yard, Tallowby, Meridia
+Own block of numbers: +999 555 4200 to +999 555 4299, the handsets of the company's drivers
+Line: LIN-1308, +999 555 3308, business voice, active
+
+ACC-1104 note 1, by the business account manager, 14 Sep 2026
+The dispatch line rings the drivers' handsets as a signal that a job is waiting. The drivers do not answer, so each call lasts a few seconds. The handsets are the numbers of the account's own block.
+
+FDD-8404, A CUSTOMER'S LETTER, FROM THE OPERATIONS MANAGER OF TALLOWBY CAB COMPANY, RECEIVED 8 NOV 2026, A LETTER TO THE BUSINESS ACCOUNT MANAGER
+Tallowby Cab Company, Unit 3, Chandlers Yard, Tallowby. From 2 Nov 2026 our drivers take their jobs through the new dispatch app on their handsets. The dispatch line no longer rings the drivers' handsets to signal a job, and we have asked the drivers to tell us if it does. The handsets keep their numbers in our block.
+
+WHAT THE SYSTEM MEASURED
+FP-4 Bursts of short calls: 264 calls against 200 calls or more, met. 264 calls of 6 seconds or shorter went out from LIN-1308 between 10:00 and 11:00 on 27 Nov 2026 to numbers in the range +999 555 4200 to +999 555 4299. The range is the same as the account's own block of numbers. Record: SCB-4502.
+Every other pattern is not met.
