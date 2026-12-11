@@ -1,4 +1,4 @@
-# Predictive Maintenance, Code step 1: the region the message names, or all regions, and the day of the list, as the arguments of the read. The same text as find_the_list in step.py.
+# Predictive Maintenance, Code step 1: the region the message names, or all regions, and the day of the list, as the arguments of the reads. The same text as find_the_list in step.py.
 import json
 import re
 
@@ -108,7 +108,7 @@ def find_day(message):
 
 
 def find_the_list(message):
-    """The arguments of the read: the region the message names, or all regions, and the day of the list ("" for the
+    """The arguments of the reads: the region the message names, or all regions, and the day of the list ("" for the
     operator's own date)."""
     day = find_day(message)
     return {"region": find_region(message), "day": day}

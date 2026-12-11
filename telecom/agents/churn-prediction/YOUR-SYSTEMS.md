@@ -13,6 +13,9 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `list_subscribers_with_leaving_signs` | Read | The customer record and CRM, with usage records from rating and billing, complaints from the care system, service-quality measurements and porting enquiries behind it. Given a line's id, the same read for that one line |
+| `get_leaving_measures` | Read | The written definitions of the six measures, kept by the retention team. The reader's tool |
+| `get_line_leaving_measures_as_measured` | Read | The same measures as the list gives them, for one line, with the records counted behind them. The reader's tool |
+| `get_line_notes_as_recorded` | Read | The CRM: the line with its status history, the account's notes and the contacts of the last 90 days, as they were recorded, with no customer, marker or measure. The reader's tool |
 | `save_retention_list` | Draft | A store for drafts that you choose. A customer system has no retention list of its own |
 | `list_approved_retention_offers` | Read | The product catalogue, or the register where marketing keeps its approved retention offers |
 
@@ -56,6 +59,33 @@ The system can also read the leaving measures of one line by its id in a fuller 
 | The porting enquiries counted, each with the id of the contact | Joined | Porting enquiries to the contact history |
 | A sentence naming the measures met, and the count of lists on file | Computed | A count and a fixed wording |
 
+## What `get_leaving_measures` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The six measures, CH-1 to CH-6: each with its name, its test, its threshold and its period | Raw | The written definitions the retention team keeps |
+| What the system does not do, as a sentence | Raw | A fixed text |
+
+## What `get_line_leaving_measures_as_measured` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The line's id and the operator's date | Raw | The line record and the system's date |
+| The six measures, each with its value, threshold, whether it is met and a sentence with the figures and the ids of the records counted | Computed | The same measures as the list, for one line |
+| The ids of the measures met | Computed | A rule on the measures |
+| The records behind the measures: the monthly usage, the complaints, the days with dropped calls or below half the plan speed, and the porting enquiries, each enquiry with the id of the contact it was recorded from | Joined | Rating, the care system, service-quality records and porting enquiries to the contact history, by line |
+| For a line the system does not measure, a refusal and no measure | Computed | The same rule as the list |
+
+## What `get_line_notes_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The line: its id, number, kind, plan with its name, status, status history and the day the minimum term ends | Raw | The line record and the plan catalogue |
+| The account's id | Raw | The line record |
+| The account's notes, each named by the account's id, the word note and its place, with the role of who wrote it, its date and its text | Joined | The CRM's account notes, by the line's account |
+| The contacts of the last 90 days, each with its id, date, channel, the role of who handled it, what it was about and its note | Joined | Contact history by account, within a window |
+| No customer, no marker, no balance and no measure | Raw | Left out by design: this is the read a model is given |
+
 ## What `list_approved_retention_offers` returns
 
 | Part of the reply | Mark | What it takes |
@@ -90,7 +120,7 @@ The simulated operator keeps each list for its segment, with who wrote it, a tim
 
 ## What reaches the model
 
-One step calls the model. It is given the segment and, for each line whose customer record allows marketing contact, with a measure met that is not set aside and with a note or a contact: the line's id, one set sentence naming the customer's id, and the account's notes and the contacts of the last 90 days, each with its name, date, the author's role and its text. Lines whose customer may not be contacted, lines whose customer is recorded as vulnerable, and lines whose only measure is set aside, are not sent. The marker is not sent for any line: code places it in the row and the summary, and no answer of the model can add it or take it away. The customer's name, the phone number, the measures, the balance, the tenure and the offers are not sent. The notes and contacts are staff's free text and may hold personal detail about the customer.
+Two agent steps call one published chat agent, the retention reader: its first answer and one second reading. Its message names the segment, the day and the lines it is to read: each line whose customer record allows marketing contact, does not record the customer as vulnerable, has a measure met that a suspension does not set aside, and has a note or a contact. It then reads with its own three tools: the written measures, each line's measures as measured, and each line's notes and contacts as recorded. These give the line's number, plan and status history, the account's notes and the contacts of the last 90 days, each with its id or name, date, the author's role and its text, and the measures with their figures and the records behind them. The customer's name and id, the marker, the balance, the tenure, the marketing record and the offers are given as no field of any of them, though a note's text may name a person. No answer of the model can add or take away the marker, choose an offer or change a figure: code writes every row. The notes and contacts are staff's free text and may hold personal detail about the customer, and words in them aimed at an automated reader reach the model: the row shows them and nothing of them is followed.
 
 ## The largest piece of work
 

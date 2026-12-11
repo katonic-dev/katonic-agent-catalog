@@ -13,6 +13,8 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `list_flagged_accounts` | Read | Fraud management, with the CRM, network registration records, line provisioning, call detail records and rating and billing behind it. Given an account's id, the same read for that one account |
+| `list_flagged_accounts_as_recorded` | Read | The night's screening output with the CRM's accounts, lines and notes, and the store where letters and statements from customers and dealers are filed. Given an account's id, the same read for that one account |
+| `get_fraud_account_measures` | Read | Fraud management: the measures of one account alone, as `list_flagged_accounts` gives them |
 | `get_fraud_patterns` | Read | The operator's written fraud patterns, a document store or a rules register |
 | `save_fraud_referral` | Draft | A store for drafts that you choose. A fraud management system has no referral draft of its own |
 
@@ -36,6 +38,27 @@ Each part is marked one of three ways:
 | The fraud desk's decision on the account, where one is recorded | Joined | The decision record, by the account's id |
 | The accounts with a pattern met, the count of saved drafts and the list's sentence | Computed | Counts over the measured accounts and the draft store |
 | Given an account's id: that one account as the list gives it, or no account and a sentence that it is not on the list, and a refusal with the id written out for an account the operator does not hold | Computed | A look-up in the screening output and the CRM |
+
+## What `list_flagged_accounts_as_recorded` returns
+
+This read gives the records as they are, for the fraud reader. It measures nothing.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The list: its id, the date of the screening, the night asked for and whether a list is held for it, with a sentence | Computed | The night's screening output, with a rule on the date |
+| For each account: its id, kind, opening date, service address and any block of numbers for its own use | Raw | The CRM's account record |
+| For each account: the customer's id, name and kind, with no marker | Joined | Account to customer, by the customer's id |
+| For each account: every line with its number, kind, opening date and status | Joined | Account to line provisioning |
+| For each account: the notes, each with an id of the account and its place, such as ACC-1104 note 1, its author's role, its date and its text | Raw | The CRM's notes |
+| For each account: the letters and statements on file, each with its own id, its kind, who it is from, the day it was received, how it came in and its whole text | Raw | The store where the fraud desk and the care team file letters, statements and emails from customers and dealers. Many operators keep these as attachments to a case or a note |
+| Given an account's id: that one account, or no account and a sentence that it is not on the list, and a refusal with the id written out for an account the operator does not hold | Computed | A look-up in the screening output and the CRM |
+
+## What `get_fraud_account_measures` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The seven patterns of one account, the patterns met and a sentence, as the list gives them | Joined, then Computed | The same measures as `list_flagged_accounts` (see the next table) |
+| The calls by day and the two addresses compared, whether the account is on the night's list, and the period | Computed | Sums, a comparison and a look-up |
 
 ## How each pattern is measured
 
@@ -65,7 +88,7 @@ This read is a rules register: the operator's written patterns. Most parts are R
 
 ## What the agent takes as given
 
-The agent measures nothing. Every standing, every distance, count, sum and ratio, and every sentence that says which way a limit falls is the system's, as is the comparison of the two addresses. The code steps write each row from the system's sentences and read no figure of their own. Code gives the account of a customer recorded as vulnerable a row of its own and proposes needs a person for it where a pattern is met, so the marker must arrive with every customer, true or false, and never inferred. Your layer returns the same standings and figures. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
+The agent measures nothing. Every standing, every distance, count, sum and ratio, and every sentence that says which way a limit falls is the system's, as is the comparison of the two addresses. The code steps write each row from the system's sentences and read no figure of their own. The fraud reader reads the letters and statements as text and gives no measure of its own: what it says of each is held by code to the records. Code gives the account of a customer recorded as vulnerable a row of its own and proposes needs a person for it where a pattern is met, so the marker must arrive with every customer, true or false, and never inferred. Your layer returns the same standings and figures. Where you do not return the sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -87,7 +110,7 @@ The simulated operator keeps each draft of the referral list with who wrote it, 
 
 ## What reaches the model
 
-One step calls the model, and only where an account of the run holds a note. For each such account it is given the account's id, each line's id and status, each pattern's standing and the system's sentence, the system's sentence on calls by day, and each note with its date, its author's role and its text. It is also given every written pattern with its title and test. The pattern sentences can carry personal data: an identity document number, a service address, a line's number and the sites where a line registered. The customer's name, the account record, the customer's marker, the address comparison and the records behind each measure are not sent. Code places the marker in the row and the summary, and no answer of the model can add it or take it away.
+The fraud reader is one published chat agent, called twice by the graph: once with its task, and once for its second reading. It is given a task that names the night and the account, or the whole list, and reads with its own three tools: the list as recorded, the measures of one account, and the written patterns. Through them it sees, for each account of the run, the account record with its service address and any block of numbers, the customer's name, each line with its number and status, every note whole, every letter or statement whole, and the system's measures with their sentences. These carry personal data: names, service and home addresses, line numbers, an identity document number and the sites where a line registered. The customer's marker and the fraud desk's decisions are not in any of its reads. Code places the marker in the row and the summary, and no answer of the model can add it or take it away. On its second reading it is handed its own first answer and the faults code found in it.
 
 ## The largest piece of work
 

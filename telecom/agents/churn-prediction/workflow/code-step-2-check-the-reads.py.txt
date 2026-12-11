@@ -1,13 +1,19 @@
-# Churn Prediction, Code step 2: check the reads of the subscribers and the offers, and print the question for the model. The same text as checked_read, checked_offers and prepare in step.py.
+# Churn Prediction, Code step 2: check the read of the subscribers and the read of the approved offers, and print the lines the reader reads and its message. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
 
+ANY_ID = r"\b[A-Z]{2,4}(?:-[A-Z]?\d+)+\b"
+NUMBER = r"\d+(?:[.,:]\d+)*"
+ISO_DATE = r"\b\d{4}-\d{2}-\d{2}\b"
+ADDRESSED = r"(?i:\bautomated\b|\blanguage model\b|\bchatbot\b)|\bAI\b"   # words that speak to a machine reader, not to people
 RULE = "the offer with the lowest number is proposed"
 NOTHING = "Nothing was saved."
 EMPTY = "No retention list was written and nothing was saved."
 NO_ENTRY = "No retention entry was written and nothing was saved."
 NOT_HELD = "The customer system holds no line with the id %s. Nothing else was read and nothing was saved."
+TASK = "Read the notes and the contacts beside the leaving measures met on %s, for the retention list of the %s segment of %s."
+NONE_TO_READ = "No line is to be read for this list. Reply with the one word none, and make no look-ups."
 USAGE_DOWN = "CH-1"
 SPAN = r"\(([A-Z][a-z]{2}) (\d{4}) to ([A-Z][a-z]{2}) (\d{4})\)"
 READ_KEYS = ("segment", "count", "items", "sentence", "lines_measured", "day", "list_held_for_the_day")
@@ -212,25 +218,61 @@ def _to_read(item):
             and bool(_records(item)))
 
 
-def prepare(listing, offers, asked=None):
-    """The question for the model: each line whose customer record allows marketing contact and does not record the customer
-    as vulnerable, with a measure met that is a sign, and with a note or a contact, given with the account's notes and the
-    contacts. The rest is marked by code. The marker recorded as vulnerable is not sent."""
-    listing = checked_read(listing, asked)
-    checked_offers(offers)
-    out = []
-    for item in listing["items"]:
-        if not _to_read(item):
-            continue
-        out.append({"line": item["line"]["id"],
-                    "customer_record": "The customer record of %s says marketing contact is allowed." % item["customer"]["id"],
-                    "records": [{"record": rid, "date": _date(r["date"]), "written_by": r["written_by"], "text": r["text"]}
-                                for rid, r in _records(item).items()]})
-    return {"segment": _plain(listing["segment"]), "lines": out}
+def _listed(items):
+    items = [str(x) for x in items]
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1] if items else ""
+
+
+def _figures(text):
+    """The figures a text gives, ids left out: whole numbers, decimals and times of day, with a comma between
+    thousands taken away."""
+    return {n.replace(",", "") if re.fullmatch(r"\d{1,3}(?:,\d{3})+", n) else n
+            for n in re.findall(NUMBER, re.sub(ANY_ID, " ", str(text or "")))}
+
+
+def system_figures(*reads):
+    """Every figure the reads give: the figures of their records and sentences, and the day and year of each date they
+    hold, as the reply writes them."""
+    out = set()
+    for read in reads:
+        text = json.dumps(read, ensure_ascii=False)
+        out |= _figures(text)
+        for iso in re.findall(ISO_DATE, text):
+            out |= _figures(_date(iso))
+    return out
+
+
+def case_of(listing, offers, asked=None):
+    """What the checks hold the reader's answer to, from the two reads of the graph: the lines the reader reads, the
+    measures met on each that a reading is owed for, the notes and contacts of each by their names, the records whose
+    words are aimed at an automated reader, and the ids and figures the read gives."""
+    listing, asked = checked_read(listing, asked), _asked(asked)
+    offers = checked_offers(offers)
+    read = [item for item in listing["items"] if _to_read(item)]
+    records = {item["line"]["id"]: {rid: _plain(r["text"]) for rid, r in _records(item).items()} for item in read}
+    addressed = {lid: sorted(rid for rid, text in texts.items() if re.search(ADDRESSED, text)) for lid, texts in records.items()}
+    return {"listing": listing, "offers": offers, "asked": asked, "segment": _plain(listing["segment"]).lower(),
+            "lines": [item["line"]["id"] for item in read], "records": records, "addressed": addressed,
+            "measures": {item["line"]["id"]: [m["id"] for m in _left(item)] for item in read},
+            "known_ids": sorted(set(re.findall(ANY_ID, json.dumps(read)))), "figures": sorted(system_figures(read))}
+
+
+def reader_task(case):
+    """The message the retention reader is handed, word for word, as its agent step gives it."""
+    if not case["lines"]:
+        return NONE_TO_READ
+    return TASK % (_listed(case["lines"]), case["segment"], _date(case["listing"]["day"]))
+
+
+def check_reads(listing, offers, asked=None):
+    """The step after the two reads: they are the ones asked for and whole, or the run stops before the reader is asked.
+    It gives the segment, the line asked for or none, the lines the reader reads and the reader's message."""
+    case = case_of(listing, offers, asked)
+    return {"segment": case["segment"], "line_id": case["asked"]["line_id"], "lines": case["lines"], "message": reader_task(case)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
 listing = {{n_list_subscribers_with_leaving_signs}}
 offers = {{n_list_approved_retention_offers}}
 asked = r'''$n_find_the_segment.result'''
-print(json.dumps(prepare(listing, offers, asked)), end="")
+print(json.dumps(check_reads(listing, offers, asked)), end="")
