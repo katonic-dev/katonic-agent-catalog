@@ -13,6 +13,9 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_revenue_assurance_run` | Read | Revenue assurance, set over rating and billing, the mediation load log, the tariff and rating rule tables, the plan change history of order management and the discount records |
+| `get_revenue_assurance_run_as_recorded` | Read | The same revenue assurance store, the rows and their records as they were recorded, without the checks |
+| `list_billing_notes` | Read | The change tickets of the billing and pricing teams and the notes of the rating team, from a ticketing tool or a wiki, filtered to the ones linked to the run |
+| `get_rating_rule` | Read | The rating rule table: one rule with its rate and its dates, as the reader needs it |
 | `sum_revenue_assurance_rows` | Read | The same revenue assurance store, asked for a total of chosen rows |
 | `save_revenue_assurance_findings` | Draft | A store for drafts that you choose. A billing system has no findings draft of its own |
 
@@ -40,6 +43,32 @@ Each part is marked one of three ways:
 | The rated side and the billed side in words | Computed | A wording of the sums above |
 | A correction recorded on the row, where there is one | Raw | The correction records |
 
+## What `get_revenue_assurance_run_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The run: id, the day it was made, the number of bills compared, the cycle with a sentence, whether the comparison is complete with the usage files not loaded and a sentence, the tolerance rule | Raw, then Computed | The run's own record and the same check of the load log as the whole read |
+| For each row: its number, the account, the kind of charge, the plan at the close, the rated side, the billed side, the difference, within or over tolerance, and a sentence on the difference | Joined, then Computed | The same sums as the whole read |
+| Every usage record: date, what, where, quantity, unit, rule, rated amount and the day it was loaded, each date also written out | Joined | Account to the rated usage records and their load dates |
+| Any change of plan, the billed lines with the rule each names, the discounts on record and the discounts applied on the bill | Joined | Account to the plan change history, the bill and the discount records |
+| A sentence that the system does not say why a row differs | Raw | A fixed answer |
+
+It leaves out what the whole read works out from the records: whether a rule was in force on the usage date, whether a record was loaded by the close, and the working for part of a period. The reader reads the records as they are; the code holds its answer to the whole read.
+
+## What `list_billing_notes` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The run asked for, or none for every note | Raw | What was asked |
+| Each note: its id, its kind (billing change ticket or rating rule note), its title, the day it was written, who wrote it, as a team, the runs it is linked to and its text as written | Raw | The ticket or the note, with the link a person made to the run |
+| A heading for each note, naming its kind, its title, the day and the team, and the read's sentence with the count | Computed | A sentence from the fields and a count |
+
+The read of the notes judges nothing and ties no note to a row. Which row a note bears on, and how, is the reader's reading, held by code to the rows of the run and their kind. A run the system does not hold is refused with its id written out.
+
+## What `get_rating_rule` returns
+
+The rating rule table's own record: the rule's id, what it charges, its rate, the day it came into force and any end date, with a sentence. Raw, from the rating rule table.
+
 ## What `sum_revenue_assurance_rows` returns
 
 | Part of the reply | Mark | What it takes |
@@ -61,7 +90,9 @@ The agent adds up nothing. Every rated and billed amount, every difference, ever
 - a row is in more than one group;
 - the proposal is not the one that follows from the run and the groups sent, the first of five that fits, with the run's dates and the groups' rows and cause;
 - a mark is not one of the fixed choices, there is no proposal, there is no group, or a group has no row;
-- the system holds no such run.
+- the system holds no such run;
+- a reading of a note names a note not linked to the run, a quote its note does not hold, a row the run does not have, a row whose group's mark does not go with the reading, or a reading that bears on nothing and still names a row or quotes words;
+- words reported as aimed at an automated reader are not in their note.
 
 The system does not check a likely cause or a mark against the records. Your layer makes the same checks, or the code step before the save does.
 
@@ -71,8 +102,8 @@ The simulated operator keeps the findings on the run, with who wrote them, a tim
 
 ## What reaches the model
 
-No step calls the model. Every cause follows from the system's fields by code, and the reply is written by code. Nothing of the run, the accounts or the usage is sent to a model.
+The note reader reads through its tools: the run as it was recorded, with the account ids, the plans, the usage records, the billed lines and the discounts; the billing change tickets and rating rule notes linked to the run as they were written; and, where it asks, a rating rule. That text names accounts by id and no customer by name. No customer record is sent. A note can carry words aimed at an automated reader: code requires them reported, and they change nothing. Every cause of the groups still follows from the system's fields by code.
 
 ## The largest piece of work
 
-A revenue assurance comparison engine: after each cycle closes, set the rated usage beside the billed amounts for every account, check each usage record against the rating rule's dates and the close, work the pro-rata charge of every change of plan, and know whether every usage file of the period was loaded. Many operators own such a tool already. The work is then to give each row its records as fields.
+A revenue assurance comparison engine: after each cycle closes, set the rated usage beside the billed amounts for every account, check each usage record against the rating rule's dates and the close, work the pro-rata charge of every change of plan, and know whether every usage file of the period was loaded. Many operators own such a tool already. The work is then to give each row its records as fields, and to link the change tickets and rating notes of each cycle to its run, which a person does when the ticket is written.
