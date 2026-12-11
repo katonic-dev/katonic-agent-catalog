@@ -1,0 +1,53 @@
+The planned work of the change CHG-9710, from the simulated telecom operator. The operator, the change, the customers, the contracts and every clause are simulated.
+
+An incomplete case. The term the system holds for CTR-4811 is not the whole of its clause: the clause also sends a copy to the harbour office, and Variation 1 sets a longer period for work at the depot in winter. The term of 7 days is already missed by 2 days. The notice is still written, the last day to send stays the system's, and the service manager decides who gets the notice and which period holds. Proposal: read the notice to CUS-1127 Garnock Marine Supplies first, NT-4811 is missed by 2 days, its last day to send was 26 Nov 2026.
+
+THE CHANGE
+CHG-9710: Software upgrade of the access switch at Lantern Wharf, version 4.0.7 to 4.1.2. Status: approved. Equipment: RES-2012.
+Planned on 3 Dec 2026 from 00:30 to 02:30.
+What the customer will notice: Every service at Lantern Wharf and at Saltmarsh Lane is out of service while the switch restarts, for up to 20 minutes.
+
+WHO IS TO BE TOLD, AS THE SYSTEM WORKED IT OUT
+CUS-1127 Garnock Marine Supplies. Notice term NT-4811. Mark: term missed. Last day to send: 26 Nov 2026.
+CUS-1128 Ilvane Cold Stores. Notice term NT-4812. Mark: no notice needed. No last day to send.
+Home and mobile customers in Port Ilvane. Notice term TPL-N2. Mark: inside the term. Last day to send: 30 Nov 2026.
+
+THE NOTICE CLAUSES, AS THE CONTRACTS WRITE THEM
+
+CTR-4811, clause 8, with CUS-1127 Garnock Marine Supplies:
+8. Planned work
+
+8.1 Larkstone may carry out planned work on the network that carries the Service. Where planned work will interrupt the Service, Larkstone shall give the Customer notice of it not less than seven (7) days before the work starts.
+
+8.2 Notice under this clause shall be given by email to the service contact named in the contract, with a copy by email to the harbour office of the Customer at Lantern Wharf, which runs the depot at night.
+
+8.3 A notice of planned work shall state:
+(a) Larkstone's reference for the work;
+(b) the date of the work and the times at which it starts and ends;
+(c) the Service affected;
+(d) what the Customer will notice while the work is carried out; and
+(e) whom the Customer may call with questions.
+
+8.4 Work that takes away a second path of the Service while the Service stays up on its first path does not interrupt the Service, and no notice of it is owed under this clause.
+
+8.5 A notice sent on the last day of the period in 8.1 is in time.
+
+8.6 Variation 1, agreed in writing and signed by both parties, replaces the period in 8.1 with fourteen (14) days for planned work at the Lantern Wharf depot from the first day of December to the last day of February. Every other part of this clause is unchanged.
+
+CTR-4812, clause 9, with CUS-1128 Ilvane Cold Stores:
+9. Planned work
+
+9.1 Larkstone may carry out planned work on the network that carries the Service. Where planned work will interrupt the Service, Larkstone shall give the Customer notice of it not less than five (5) days before the work starts.
+
+9.2 Notice under this clause shall be given by email and by a phone call to the site manager.
+
+9.3 A notice of planned work shall state:
+(a) Larkstone's reference for the work;
+(b) the date of the work and the times at which it starts and ends;
+(c) the Service affected;
+(d) what the Customer will notice while the work is carried out; and
+(e) whom the Customer may call with questions.
+
+9.4 Work that takes away a second path of the Service while the Service stays up on its first path does not interrupt the Service, and no notice of it is owed under this clause.
+
+9.5 A notice sent on the last day of the period in 9.1 is in time.

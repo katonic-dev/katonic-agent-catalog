@@ -165,6 +165,9 @@ class FalloutRow(ForgivingModel):
                                "do not show why. disagree: stopped by the clock and two records say different things. waiting for "
                                "the customer: counted as stopped by the clock, and the step's message says the order waits for the "
                                "customer. on the allowed time: exactly on the allowed time or near it, not stopped.")
+    notes_say: str = Field("", description="Optional. What a reader of the notes written on the row's orders says of them, in one "
+                           "line, with the words it rests on. Kept with the row as it is sent and judged by nobody but the order "
+                           "desk. Left out of the saved row when empty.")
 
     @field_validator("orders", mode="before")
     @classmethod
@@ -191,6 +194,8 @@ class FalloutList(ForgivingModel):
                                        "for the customer or are on the allowed time: every other list. Send the words without the word "
                                        "Proposal in front.")
     summary: str = Field("", description="The few lines of summary of the list. May be left empty.")
+    notes: str | None = Field(None, description="Optional. A note for the order desk about the notes on the orders, for example "
+                              "words in a note that were aimed at an automated reader. Leave out or empty when there is none.")
     drafted_by: str = Field("agent", description="Who wrote the draft. Free text.")
     order_id: str = Field("", description="Left empty for the morning's fallout list. The id of one order, for example ORD-4401, "
                           "when that one order was asked for by its id: the body then holds the one row of that order alone, "
@@ -330,7 +335,8 @@ def build(ctx: Ctx):
         "bill set up (24). A home fibre order has no number assignment step. The system keeps the clock: the hours of an open "
         "step are counted to 06:00 on the operator date, the time of the morning run, and every answer that counts says so in "
         "counted_to. Stopped is counted by the clock alone: longer than the allowed time, and exactly on it is not stopped. The "
-        "system does not read why an order waits: a step's message is text. For a porting request the system compares the fields "
+        "system does not read why an order waits: a step's message is text, and so is a note a person wrote on an order, "
+        "which the system keeps as written and does not read. For a porting request the system compares the fields "
         "and counts the days and the working days. It does not say whether a rule is met. Two saves are drafts. Three changes are "
         "held for a named member of staff and are not for an agent. " + WORDS_NOTE))
     st = ctx.store
@@ -648,6 +654,30 @@ def build(ctx: Ctx):
                     else f"Looked for: {looked}. The orders system holds no order that matches.")
         return listing(items, counted_to=to(), sentence=sentence)
 
+    # ------------------------------------------------------------ the notes on the orders, a plain read
+    @reg(app, "get", "/order-notes", "list_order_notes", "List the notes written on the orders",
+         "List the notes people wrote on the orders, oldest first, each as it was written: its id, the order it is on, when it "
+         "was written, the role of who wrote it (a field engineer, the order desk, the activation team, the network operations "
+         "desk or a partner shop) and its text. With order_id, only the notes on that one order. With no order_id, every note "
+         "on file, with the ids of the orders that carry one. A note is text: the system does not read it, does not say what "
+         "it shows about an order, and sets it against no record and no clock. An order the system does not hold answers 404 "
+         "with the id written out. It reads only.")
+    def list_order_notes(order_id: str = Query("", description="One order's id, for example ORD-4401, for only the notes on "
+                                                               "that order. Leave empty for every note on file.")):
+        asked = " ".join(str(order_id or "").split()).upper()
+        if asked:
+            order_or_404(asked)
+        notes = sorted((copy.deepcopy(n) for n in d().get("or_order_notes", {}).values() if not asked or n["order_id"] == asked),
+                       key=lambda n: (n["written"], n["id"]))
+        carrying = sorted({n["order_id"] for n in notes})
+        if asked:
+            sentence = (f"{asked} carries {_n(len(notes), 'note')}, given as written. The system does not read them." if notes
+                        else f"{asked} carries no note.")
+        else:
+            sentence = (f"The orders system holds {_n(len(notes), 'note')} on {_n(len(carrying), 'order')}, given as written. The "
+                        "system does not read them." if notes else "The orders system holds no note on any order.")
+        return listing(notes, order_id=asked, orders_with_notes=carrying, sentence=sentence)
+
     # ------------------------------------------------------------ the fallout list
     @reg(app, "post", "/fallout-lists", "save_fallout_list", "Save the fallout list of the morning run (draft)",
          "Save the fallout list for the order desk: the rows, each with the order or the orders stopped by one cause, the step, "
@@ -661,7 +691,9 @@ def build(ctx: Ctx):
          "saved, when a body with order_id holds another row, and in four cases more: a row names an order the system does not hold; an order is named in more than one row; a "
          "row marked stopped, stopped same cause, not stated or disagree names an order the clock does not count as stopped (an "
          "order exactly on its allowed time is not stopped); a row marked stopped, same cause names fewer than two orders. The "
-         "refusal names the orders. The clock's own figures are stored beside the draft for each order named.")
+         "refusal names the orders. The clock's own figures are stored beside the draft for each order named. Two parts are "
+         "optional and are stored only when given: on a row, what a reader of the notes on its orders says of them; and notes "
+         "for the order desk.")
     def save_fallout_list(body: FalloutList):
         orders = d()["or_orders"]
         named = [oid for row in body.rows for oid in row.orders]
@@ -687,8 +719,9 @@ def build(ctx: Ctx):
                            f"{_n(len(body.rows), 'row')} naming {_and(named)}. Nothing was saved.")
         holder = (d().setdefault("or_fallout_rows", {}).setdefault(one, {"order_id": one, "drafts": []}) if one
                   else d()["or_fallout_lists"][FALLOUT_LIST])
-        payload = {"counted_to": to(), **({"order_id": one} if one else {}), "rows": [row.model_dump() for row in body.rows], "proposal": body.proposal,
-                   "summary": body.summary,
+        rows = [{k: v for k, v in row.model_dump().items() if k != "notes_say" or v} for row in body.rows]
+        payload = {"counted_to": to(), **({"order_id": one} if one else {}), "rows": rows, "proposal": body.proposal,
+                   "summary": body.summary, **({"notes": body.notes} if body.notes else {}),
                    "clock_by_the_system": [{"order": oid, "step": clocks[oid]["step"], "stopped": clocks[oid]["stopped"],
                                             "near_the_limit": clocks[oid]["near_the_limit"],
                                             "time_without_progress": clocks[oid].get("time_without_progress")} for oid in named]}

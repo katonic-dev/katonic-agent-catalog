@@ -200,15 +200,15 @@ def test_an_id_in_small_letters_is_read_as_the_same_id(client):
     assert get(client, "/resources/res-2114")["id"] == "RES-2114" and get(client, "/services/svc-3001")["id"] == "SVC-3001"
 
 
-# ------------------------------------------------------------------ twelve reads, one draft, one held change
+# ------------------------------------------------------------------ thirteen reads, one draft, one held change
 
-def test_the_inventory_has_fourteen_operations_twelve_read_one_saves_a_draft_and_one_is_a_held_change(client):
+def test_the_inventory_has_fifteen_operations_thirteen_read_one_saves_a_draft_and_one_is_a_held_change(client):
     doc = client.get("/inventory/openapi.json").json()
     ops = {op["operationId"]: (method, op["summary"]) for item in doc["paths"].values() for method, op in item.items()}
     first_group = ["get_resource", "get_service", "get_site", "list_resources_at_site", "list_services_on_resource",
                    "list_sites", "search_resources", "search_services"]
-    orders_area = ["correct_inventory_record", "get_inventory_reconciliation", "list_inventory_drafts", "list_ports_on_resource",
-                   "save_reconciliation_findings"]
+    orders_area = ["correct_inventory_record", "get_inventory_reconciliation", "get_reconciliation_notes", "list_inventory_drafts",
+                   "list_ports_on_resource", "save_reconciliation_findings"]
     business_area = ["check_serviceability"]
     assert sorted(ops) == sorted(first_group + orders_area + business_area)
     assert all(ops[name][0] == "get" for name in first_group)   # the eight operations of the first group still only read

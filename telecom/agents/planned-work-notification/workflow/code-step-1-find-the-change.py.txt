@@ -1,4 +1,4 @@
-# Planned Work Notification, Code step 1: the one change id in the message. The same text as find_change_id in step.py.
+# Planned Work Notification, Code step 1: the one change the message names. The same text as find_change_id in step.py.
 import re
 
 CHANGE_ID = r"\bCHG-\d{4}\b"
