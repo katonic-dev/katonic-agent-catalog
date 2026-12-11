@@ -14,7 +14,10 @@ Each part is marked one of three ways:
 |---|---|---|
 | `get_return_format` | Read | GRC and obligations register, with the register of returns owed and the regulator's reporting formats |
 | `get_return_data` | Read | A return calculation over extracts of trouble ticketing, fault and outage management, complaints handling, the CRM contact history and performance management |
+| `list_return_outages_as_recorded` | Read | Fault and outage management and trouble ticketing, asked by the outages of the return, with change management asked by their equipment and time |
 | `save_regulatory_return` | Draft | A store for drafts that you choose, kept on the return |
+
+The graph holds `get_return_format`, `get_return_data`, `list_return_outages_as_recorded` and `save_regulatory_return`. The return reader, the model agent, holds the two reads of the return and the read of the outages as recorded.
 
 ## What `get_return_format` returns
 
@@ -50,9 +53,22 @@ Each part is marked one of three ways:
 | For each outage the return rests on: its record, how it is recorded, and how many tickets of the quarter are linked to it | Joined | Outage record to the quarter's extract of tickets |
 | For each such outage: the notes of every linked ticket the ticketing system still holds whole, word for word, with the author and the time | Joined | Outage to tickets to their notes, by the link on each ticket |
 
+## What `list_return_outages_as_recorded` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The return's id, kind and title | Raw | The register of returns owed |
+| The outages the return rests on: for the quarter's return those its tickets are linked to, for the report of an outage that one | Joined | The return to the outage, or the quarter's extract of tickets to their outages |
+| For each outage: id, description, equipment, regions, start and end, whether it was recorded as planned or unplanned and by whom, and the change it names, if any | Raw | The outage record of fault and outage management |
+| For each outage: the start and the end written out | Computed | A date written as words |
+| For each outage: each ticket linked to it, with its notes word for word, each with its id, author, time and text | Joined | Outage to tickets by the link on each ticket, then the ticketing system's notes |
+| For each outage: the change records that name its equipment and whose planned or carried out time falls between 24 hours before its start and its end, each with summary, description, category, status, equipment, expected effect on service, customer notice, decision and times | Joined, then Computed | Change management asked by the outage's equipment, then a comparison of times |
+
+It gives no figure of the return, no measure of a major outage and no reading of whether an outage belongs in the return: that is the reader's reading.
+
 ## What the agent takes as given
 
-The agent adds up nothing and counts no day. Every count, percentage, average, figure without an outage's tickets, standing and measure is the system's, and code writes each row of the return from the figure as it goes into the return and the system's working sentence, word for word. The model reads only the ticket notes. Your layer returns the same figures and standings, and the rule of what is within a limit must be the same: exactly 2 working days, day 30, exactly 10,000 lines and exactly 60 minutes. Where you do not return the working sentences, change the code step that writes the rows to build them from the figures.
+The agent adds up nothing and counts no day. Every count, percentage, average, figure without an outage's tickets, standing and measure is the system's, and code writes each row of the return from the figure as it goes into the return and the system's working sentence, word for word. The model reads only the notes and the change records. Your layer returns the same figures and standings, and the rule of what is within a limit must be the same: exactly 2 working days, day 30, exactly 10,000 lines and exactly 60 minutes. Where you do not return the working sentences, change the code step that writes the rows to build them from the figures.
 
 ## What the save refuses
 
@@ -75,7 +91,7 @@ The simulated operator keeps each draft on the return, with who wrote it, a time
 
 ## What reaches the model
 
-One step calls the model. It is given the return's id and, for each outage the return rests on, the outage's id, whether it is recorded as planned or unplanned, its description, and the notes of its tickets, each with a reference, its author, its time and its whole text. No figure, no item of the format and no measure is sent to it. The notes are staff notes on faults, each with its author by role. No customer's data is sent.
+Two agent steps call the return reader. Its task names the return. It reads the format, and the outages the return rests on as recorded: for each outage its times, equipment and regions, whether it is recorded as planned or unplanned, the notes of its tickets, each with its id, author, time and whole text, and the change records on its equipment close to its time. It also holds the read of the figures, for a question afterwards. The notes and change records are staff records on faults and work, each with its author or approver by role. No customer's data is sent.
 
 ## The largest piece of work
 
