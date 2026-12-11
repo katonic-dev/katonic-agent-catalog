@@ -698,7 +698,7 @@ def _run_of_day_5(cal: Cycle) -> dict:
                    [_ra_usage("USG-6321", cal.on(28), 30, "minutes", "RR-06", 6.00, cal.on(29), "international calls", "calling zone A")],
                    [("International calls, zone A", 7.50)], billed_rule="RR-08"),
         _twice_row("ACC-1188", "DSC-5321", cal.start(2).isoformat(), cal.after(92)),
-        data(("USG-6322", "ACC-1189", "TF-11"), cal.on(30), 0.611, 1.23),
+        data(("USG-6322", "ACC-1193", "TF-11"), cal.on(30), 0.611, 1.23),
         data(("USG-6323", "ACC-1192", "TF-12"), cal.on(2), 2.4, 5.30),
     ]
     return _run("RA-4321", close, "business accounts whose bill cycle closes on day 5 of the month", 812,
