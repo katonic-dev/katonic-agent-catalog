@@ -47,7 +47,7 @@ Each part is marked one of three ways:
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
-| The run: id, the day it was made, the number of bills compared, the cycle with a sentence, whether the comparison is complete with the usage files not loaded and a sentence, the tolerance rule | Raw, then Computed | The run's own record and the same check of the load log as the whole read |
+| The run: id, the day it was made, the number of bills compared, the cycle with a sentence, whether the comparison is complete with the usage files not loaded and a sentence, the tolerance rule | Computed | The run's own record, and the same check of the load log as the whole read |
 | For each row: its number, the account, the kind of charge, the plan at the close, the rated side, the billed side, the difference, within or over tolerance, and a sentence on the difference | Joined, then Computed | The same sums as the whole read |
 | Every usage record: date, what, where, quantity, unit, rule, rated amount and the day it was loaded, each date also written out | Joined | Account to the rated usage records and their load dates |
 | Any change of plan, the billed lines with the rule each names, the discounts on record and the discounts applied on the bill | Joined | Account to the plan change history, the bill and the discount records |
@@ -67,7 +67,10 @@ The read of the notes judges nothing and ties no note to a row. Which row a note
 
 ## What `get_rating_rule` returns
 
-The rating rule table's own record: the rule's id, what it charges, its rate, the day it came into force and any end date, with a sentence. Raw, from the rating rule table.
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The rule: its id, what it charges, its rate, the day it came into force, any end date, the rule it replaced or that replaced it | Raw | The rating rule table |
+| Whether the rule is in force on the operator date, and its dates and rate in words | Computed | The rule's dates against the date, and a sentence |
 
 ## What `sum_revenue_assurance_rows` returns
 
