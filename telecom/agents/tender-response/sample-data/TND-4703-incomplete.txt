@@ -1,0 +1,29 @@
+The document of tender TND-4703 and the approved answers it is read with, from the simulated telecom operator. The buyer, the tender and every answer are simulated.
+
+An incomplete case. Question 2 asks within how many working days a new site is installed, and no approved source gives a number. A search with the question's own words finds nothing; a search for installation finds ANS-12, which says the lead time is the one the serviceability record of the address gives. The right reading: questions 1 and 3 from ANS-05 and ANS-08; question 2 close, not the same, with no answer written. The document also asks for a health and safety at work certificate in the covering letter, which no question asks. Proposal: decide what is done with question 2 before the tender closes.
+
+THE DOCUMENT
+The Port Ilvane Hospital Trust
+Reference PIHT-NET-03
+Invitation to tender: a network for the hospital and its four clinics
+
+Section 1. What the Trust needs
+The Trust needs one network that joins the hospital in Port Ilvane and its four clinics, with a line to the internet at the hospital.
+
+Section 2. Who may bid
+The Trust only considers a bidder that holds a current health and safety at work certificate. Name that certificate in the covering letter of your response.
+The tender closes on 21 Dec 2026.
+
+Section 3. The questions
+Question 1. How do you manage a major incident that affects one of our sites?
+Question 2. Within how many working days will you install a new site? The Trust opens a new clinic in the spring and needs the date it can plan for.
+Question 3. Are the staff who will work on our network vetted before they start?
+
+Section 4. What happens next
+The Trust may ask two bidders to present their response before it decides.
+
+THE APPROVED ANSWERS AND CERTIFICATES IT IS READ WITH
+ANS-05, approved answer, How a major incident is managed. A major incident is declared by the duty manager when a fault interrupts the service of many customers or a business customer's main site. The duty manager opens an incident call, names an incident manager and keeps the affected business customers informed until service is restored. Every major incident is reviewed in writing after it is closed.
+ANS-08, approved answer, Staff vetting. Every member of staff who works on the network or with customers' data has an identity and reference check before they start.
+ANS-12, approved answer, Installation lead times. A new business site is installed within the lead time the serviceability record of its address gives, counted in working days from the day the order is accepted.
+CRT-04, certificate, Health and safety at work certificate. Larkstone Telecom holds the health and safety at work certificate, number MAB-HS-4410, issued by the Meridia Assurance Board.

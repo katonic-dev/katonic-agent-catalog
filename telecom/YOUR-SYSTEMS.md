@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 785 parts: 256 raw, 111 joined and 418 computed.
+Across the 32 agents the pages list 804 parts: 271 raw, 111 joined and 422 computed.
 
 ## Agent by agent
 
@@ -24,7 +24,7 @@ Across the 32 agents the pages list 785 parts: 256 raw, 111 joined and 418 compu
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
 | [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 5 | 8 | 5 | 7 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
 | [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A personal data index. |
-| [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 3 | 8 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
+| [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 4 | 11 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
 | [Field Operations](agents/field-operations/YOUR-SYSTEMS.md) | 4 | 10 | 0 | 16 | A dispatch measurement service. |
 | [Fraud Detection](agents/fraud-detection/YOUR-SYSTEMS.md) | 2 | 4 | 5 | 10 | A fraud measurement service that gathers, for each account, registrations, line openings across all accounts, call detail records and bills, and measures the seven patterns with the records behind each value. |
@@ -45,9 +45,9 @@ Across the 32 agents the pages list 785 parts: 256 raw, 111 joined and 418 compu
 | [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 6 | 12 | 5 | 21 | A service level measurement service. |
 | [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
 | [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
-| [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
+| [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 4 | 13 | 1 | 7 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be read whole in one call and searched by words, and that marks each source in date against today. |
 | [Trouble Ticket Enrichment](agents/trouble-ticket-enrichment/YOUR-SYSTEMS.md) | 8 | 8 | 8 | 15 | A correlation read across ticketing, alarms, inventory and change management. |
-| [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 3 | 12 | 2 | 7 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
+| [Wholesale Agreement Review](agents/wholesale-agreement-review/YOUR-SYSTEMS.md) | 5 | 19 | 2 | 9 | An agreement register that keeps each agreement as numbered clauses and schedule paragraphs, with the figures of each part held as named records and the schedules each clause refers to, beside the standard terms and the checklist kept the same way. |
 
 ## The systems
 

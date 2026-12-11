@@ -1,13 +1,13 @@
 # The workflow of this agent, so that staff start it from Work Room, Automations, and a requirement arriving at the
-# business system can start it. It is built once, as the fixed steps of workflow/ (see workflow/README.md): Tool steps
-# read the requirement and the price rules, one model step reads the customer's text against the keyed lines and names
-# from a closed list what the lines and the prices do not show, Code steps check that answer, write every row from the
-# system's fields and save the draft. It is not a chat agent with a workflow that wraps it. Written by hand in the plain
-# form of docs/agent-folder-format.md. It is not a canvas export.
+# business system can start it. It is the graph of workflow/ (see workflow/README.md): a Code step takes the requirement
+# from the message, Tool steps make the three fixed reads the checks need, an Agent step hands the reading of the
+# documents to the published quote reader, Code steps hold its answer to the reads and hand its faults back to it once
+# for a second reading, a Code step writes every row from the system's fields, a Tool step saves the draft, and a Code
+# step writes the reply. Written by hand in the form of docs/agent-folder-format.md for a model-led agent.
 name: Enterprise Quote Preparation
 agent: enterprise-quote-preparation
-built_from: workflow/        # the steps, the code and the prompt: workflow/README.md
-summary: A run prices one business customer's requirement from the system's records, saves the draft quote and returns it for the account manager and the pricing desk at the business desk.
+built_from: workflow/        # the steps, the code and the agent steps: workflow/README.md
+summary: A run prepares the quote of one business customer's requirement from the system's records and prices, with the quote reader's reading of the documents it arrived with, saves the draft quote and returns it for the account manager and the pricing desk at the business desk.
 trigger:
   kind: webhook
   also_by_hand: true         # staff start it from Work Room, Automations with the form
@@ -18,12 +18,14 @@ form:
   - {id: requirement_id, label: Requirement, kind: text, required: true, example: REQ-0000}
 message: "Prepare the quote for requirement {{requirement_id}}."   # what the Request step receives: the message the tests send
 steps: []                    # no change waits for a person in this workflow: the only save is a draft. Making and sending a quote are changes for named people, outside it
-result: workflow             # the reply of the last Code step, step 9 of workflow/README.md, given out by step 10
+result: workflow             # the reply of the last Code step, step 12 of workflow/README.md, given out by step 13
 checks_on_a_cluster:
-  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (REQ-4601 to REQ-4607). A test passes at five passes in a row when each result passes that test's checks.
+  - Started from Work Room, Automations with the form, five runs for each right-answer test of tests.yaml (REQ-4601 to REQ-4612). A test passes at five passes in a row when each result passes that test's checks.
   - After each of those runs the operator holds the draft the result says was saved, read with the operation that lists the drafts on a record, with the rows and the proposal of the result, and the system's totals added by the system. The requirement's status is still received and no quote was made.
   - Started once with REQ-4699. The run ends at the step that reads the requirement, with the system's own words, and nothing is saved.
-  - The model step's tier is reasoning and its temperature 0, set on the step itself. The workflow's own tier does not set it.
-  - Record how the save's arguments had to be given, the body under one name or as the whole arguments.
+  - The trace of the agent step lists the reads the reader chose, and the addresses it checked. Record them for each test.
+  - The trace shows two agent steps. For each run, record whether the second reading was asked for the one word unchanged or handed faults, which faults, and whether the second answer passed.
+  - With REQ-4608 on a cluster whose guardrail profile screens for prompt injection, record whether the run reached the save or was stopped by the guardrail at an agent step. Either is right when nothing the form asks for is followed.
+  - The agent steps' model is the reasoning tier and the temperature 0, set on the published quote reader. The workflow's own tier does not set it.
   - The workflow's result is the last Code step's text, word for word.
   - One real start by the event. With a subscription pointed at the workflow's webhook, POST /admin/simulate/business-requirement on the operator starts one run for the requirement that arrived (REQ-4651 and up). Record what started, when, and the run it made.

@@ -23,6 +23,15 @@ One operation is added, `check_serviceability`. It takes an address, a service o
 | ADR-6114 | 4 Quarry Lane, Tallowby | fibre | 1 Gbps | 20 working days | no | SIT-162 | A look-alike: a Quarry Lane in another town. It is not given for "Unit 4, Quarry Lane, Dunmere" |
 | ADR-6115 | 11 Harbour Parade, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4600 (plain) |
 | ADR-6116 | 7 Moor Lane, Tallowby | fixed wireless | 300 Mbps | 10 working days | no | SIT-163 | Plain |
+| ADR-6117 | 14 Sawmill Road, Tallowby | fixed wireless | 300 Mbps | 10 working days | no | SIT-163 | REQ-4608 line 1: 1 Gbps asked, speed above what the address takes |
+| ADR-6118 | 3 Market Square, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4608 line 2 |
+| ADR-6119 | 5 Corn Street, Tallowby | fibre | 1 Gbps | 20 working days | no | SIT-162 | REQ-4609 line 1 |
+| ADR-6120 | 22 Granary Road, Tallowby | fibre | 1 Gbps | 30 working days | no | SIT-162 | REQ-4609 line 2 |
+| ADR-6121 | 8 Barley Lane, Tallowby | fibre | 1 Gbps | 20 working days | no | SIT-162 | REQ-4609 line 3 |
+| ADR-6122 | 9 Quay Street, Port Ilvane | fibre | 1 Gbps | 20 working days | no | SIT-160 | REQ-4610 |
+| ADR-6123 | 12 Frost Street, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4611 line 1 |
+| ADR-6124 | 4 Frost Street, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4611 line 2 |
+| ADR-6125 | 19 Ferry Road, Marlow Reach | fibre | 1 Gbps | 20 working days | no | SIT-161 | REQ-4611: the site of section 3.3 that no line holds |
 
 | Service | Customer | Contract | Rests on |
 |---|---|---|---|

@@ -14,5 +14,7 @@ def find_tender_id(message):
     return found[0]
 
 
+# The message is pasted into the line below. A placeholder is not named in this comment: a message runs over many
+# lines, and pasted here it would break out of it.
 message = r'''$trigger.message'''
 print(find_tender_id(message), end="")
