@@ -1,4 +1,4 @@
-# Enterprise Quote Preparation, Code step 2: check the requirement and the price rules that were read, and print what the model is given. The same text as prepare in step.py.
+# Enterprise Quote Preparation, Code step 2: check that the requirement, the requirement as received and the price rules that were read are the ones asked for, before the reader is asked, and print the reader's task. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 
@@ -21,14 +21,17 @@ def _rules_by_id(rules):
     return {r.get("id"): r for r in items or [] if isinstance(r, dict)}
 
 
-def checked_reads(requirement, rules, asked_for=""):
-    """The two reads as Python values, or a stop: the requirement must be the one asked for and hold every part the quote is
-    written from, and the price rules must hold the rules on the term and the service level."""
-    requirement, by_id = _loaded(requirement), _rules_by_id(rules)
+def checked_reads(requirement, received, rules, asked_for=""):
+    """The three reads as Python values, or a stop: the requirement and the requirement as received must be the one asked
+    for, hold the same keyed lines and every part the quote is written from, and the price rules must hold the rules on
+    the term and the service level."""
+    requirement, received, by_id = _loaded(requirement), _loaded(received), _rules_by_id(rules)
     if not isinstance(requirement, dict) or not requirement.get("id"):
         raise SystemExit("The requirement was not read. %s" % NOTHING)
     if asked_for and requirement["id"] != asked_for:
         raise SystemExit("The message names %s and the requirement that was read is %s. %s" % (asked_for, requirement["id"], NOTHING))
+    if not isinstance(received, dict) or received.get("id") != requirement["id"]:
+        raise SystemExit("The requirement as received that was read is not %s. %s" % (requirement["id"], NOTHING))
     missing = [k for k in READ_KEYS if k not in requirement]
     totals = requirement.get("added_by_the_operator") or {}
     missing += ["added_by_the_operator.%s" % k for k in TOTAL_KEYS if k not in totals]
@@ -38,30 +41,33 @@ def checked_reads(requirement, rules, asked_for=""):
         wo = line.get("worked_out") or {}
         if not all(k in wo for k in ("priced", "standing", "serviceability", "sentence", "asked")):
             missing.append("the worked out price of line %s" % line.get("line"))
+    if not received.get("documents"):
+        missing.append("the documents")
     if missing:
         raise SystemExit("The read of %s lacks what the quote is written from: %s. %s" % (requirement["id"], ", ".join(missing), NOTHING))
+    if [ln.get("line") for ln in received.get("lines") or []] != [ln["line"] for ln in requirement["lines"]]:
+        raise SystemExit("The two reads of %s do not hold the same keyed lines. %s" % (requirement["id"], NOTHING))
     unknown = [str(line["line"]) for line in requirement["lines"] if line["worked_out"]["standing"] not in MARK_OF_STANDING]
     if unknown:
         raise SystemExit("The serviceability of line %s of %s is not one the code knows how to write. %s"
                          % (", ".join(unknown), requirement["id"], NOTHING))
     if "PX-2" not in by_id or "PX-4" not in by_id:
         raise SystemExit("The price rules that were read hold no %s. %s" % (" and no ".join(x for x in ("PX-2", "PX-4") if x not in by_id), NOTHING))
-    return requirement, by_id
+    return requirement, received, by_id
 
 
-def prepare(requirement, rules, asked_for=""):
-    """The question for the model: the customer's text, the keyed lines, and what the price rules offer. The prices, the
-    serviceability and the totals are not put to the model: code writes them from the system's fields."""
-    requirement, by_id = checked_reads(requirement, rules, asked_for)
-    return {"requirement_id": requirement["id"], "text": requirement["text"],
-            "keyed_lines": [{"line": ln["line"], "site": ln["site"], "address": ln["address"], "service": ln["service"],
-                             "speed": ln["speed"], "service_level": ln["service_level"], "term_months": ln["term_months"]}
-                            for ln in requirement["lines"]],
-            "price_rules_offer": {"service levels": "%s %s" % (by_id["PX-4"]["text"], by_id["PX-4"].get("note") or ""),
-                                  "terms": by_id["PX-2"]["text"], "discounts": by_id.get("PX-6", {}).get("text", "")}}
+def reader_task(requirement):
+    """The message the quote reader is handed, word for word: the one the tests send."""
+    return "Prepare the quote for requirement %s." % requirement["id"]
+
+
+def check_reads(requirement, received, rules, asked_for):
+    """The step after the three reads: they belong to the requirement asked for, or the run stops before the reader is
+    asked. It gives the reader's task."""
+    requirement, received, _ = checked_reads(requirement, received, rules, asked_for)
+    return {"requirement_id": requirement["id"], "lines": [ln["line"] for ln in requirement["lines"]],
+            "documents": len(received["documents"]), "task": reader_task(requirement)}
 
 
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-requirement = {{n_get_requirement}}
-rules = {{n_get_price_rules}}
-print(json.dumps(prepare(requirement, rules, "$n_find_the_requirement.result")), end="")
+print(json.dumps(check_reads({{n_get_requirement}}, {{n_get_requirement_as_received}}, {{n_get_price_rules}}, "$n_find_the_requirement.result")), end="")
