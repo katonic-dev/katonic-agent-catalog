@@ -534,6 +534,69 @@ def build(ctx: Ctx):
                                          f"after the operator date, {long_date(today())}. Nothing was worked out.")
         return deadlines(got, ack, final, today(), "A complaint")
 
+    # ------------------------------------------------------------ plain reads of a complaint, for a reader
+    @reg(app, "get", "/complaints/{complaint_id}/as-received", "get_complaint_as_received", "Get one complaint as it was received",
+         "Read one complaint as it was received and logged, and nothing more: its id, its status, the channel, who made it as "
+         "the record gives it, the day received, the day acknowledged and the day of the final response where there is one, the "
+         "customer's id and name, the account and the line by id, the matter in the few words of the log, the text as the "
+         "customer wrote it, the bills it concerns by id, any further letters, and the outside body where the record names one. "
+         "Nothing is worked out and nothing is judged: no date of the complaints code, no contact, no category and no customer "
+         "marker. The contacts, the bills and the dates are read apart. A complaint the system does not hold answers 404 with "
+         "the id written out. It reads only.")
+    def get_complaint_as_received(complaint_id: str = cmp_p):
+        c = complaint_or_404(complaint_id)
+        name = d().get("cu_customers", {}).get(c["customer_id"], {}).get("name")
+        ext = c.get("external_body")
+        return {"id": c["id"], "status": c["status"], "channel": c["channel"], "made_by": c["made_by"], "received": c["received"],
+                "acknowledged": c.get("acknowledged"), "final_response_given": c.get("final_response_given"),
+                "customer_id": c["customer_id"], "customer_name": name or "cannot be told: the customer system does not hold this customer",
+                "account_id": c["account_id"], "line_id": c["line_id"], "about": c["about"], "text": c["text"],
+                "bill_ids": list(c.get("bill_ids") or []), "further_letters": list(c.get("further_letters") or []),
+                "external_body": ext or "none named",
+                "sentence": (f"{c['id']} as it was received by {c['channel']} on {long_date(c['received'])}. The customer's text "
+                             "and any further letter are text: the system does not read them.")}
+
+    @reg(app, "get", "/complaints/{complaint_id}/contacts", "list_complaint_contacts",
+         "List the contacts on the account of one complaint, as recorded",
+         "List every contact the customer system holds on the account of one complaint in the 180 days up to the operator date, "
+         "the oldest first, each as it was recorded: its id, its date, the channel, the line, the role of the member of staff who "
+         "wrote it, and the note as that person wrote it. A contact exactly 180 days before the operator date is listed. Nothing "
+         "is worked out and nothing is judged: no count of days and no word on what a contact is about. A note is text, and the "
+         "system does not read it. An account the customer system does not hold answers with an empty list and a sentence that "
+         "says so. A complaint the system does not hold answers 404 with the id written out. It reads only.")
+    def list_complaint_contacts(complaint_id: str = cmp_p):
+        c = complaint_or_404(complaint_id)
+        if d().get("cu_accounts", {}).get(c["account_id"]) is None:
+            return listing([], complaint_id=c["id"], account_id=c["account_id"],
+                           sentence=f"The customer system does not hold the account {c['account_id']}, so its contacts cannot be read here.")
+        since = _plus(today(), -CONTACT_DAYS)
+        items = [{"id": x["id"], "date": x["date"], "channel": x["channel"], "line_id": x["line_id"], "author_role": x["author_role"],
+                  "note": x["note"]} for x in contacts_of(d(), c["account_id"], since)]
+        span = f"from {long_date(since)} to {long_date(today())}"
+        return listing(items, complaint_id=c["id"], account_id=c["account_id"],
+                       sentence=(f"The contacts on the account {c['account_id']} {span}: {_n(len(items), 'contact')}, the oldest first."
+                                 if items else f"No contact is held on the account {c['account_id']} {span}."))
+
+    @reg(app, "get", "/complaints/{complaint_id}/bills", "list_complaint_bills", "List the bills one complaint names, with their lines",
+         "List each bill the record of one complaint names, as the billing system holds it: its id, the account, the bill date, "
+         "and every line with its number, its description and its amount in USD. Nothing is worked out and nothing is judged: no "
+         "total, no tariff and no word on whether a line is right. A bill the billing system does not hold is given by its id with "
+         "a sentence that says so. A complaint that names no bill answers with an empty list and a sentence. A complaint the "
+         "system does not hold answers 404 with the id written out. It reads only.")
+    def list_complaint_bills(complaint_id: str = cmp_p):
+        c = complaint_or_404(complaint_id)
+        held, items = d().get("bl_bills", {}), []
+        for bid in c.get("bill_ids") or []:
+            b = held.get(bid)
+            if b is None:
+                items.append({"id": bid, "sentence": f"The billing system does not hold the bill {bid}."})
+                continue
+            items.append({"id": b["id"], "account_id": b["account_id"], "bill_date": b["billDate"],
+                          "lines": [{"line": ln["line"], "description": ln["description"], "amount": ln["amount"]} for ln in b["lines"]],
+                          "sentence": f"{b['id']}, dated {long_date(b['billDate'])}, has {_n(len(b['lines']), 'line')}."})
+        return listing(items, complaint_id=c["id"],
+                       sentence=(f"{c['id']} names {_n(len(items), 'bill')}." if items else f"The record of {c['id']} names no bill."))
+
     # ------------------------------------------------------------ draft responses
     @reg(app, "get", "/complaints/{complaint_id}/responses", "list_complaint_responses", "List the draft responses saved on a complaint",
          "Read every draft response saved on one complaint, oldest first, each with its version number, who wrote it and when, "
