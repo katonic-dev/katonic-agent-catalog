@@ -31,17 +31,21 @@ platform:
 # The README says how to try the agent with them.
 # The search returns each record on sale whole. The read of one plan is the
 # only read that gives a withdrawn plan. The roaming read finds the zone and
-# does every sum. The read of the terms gives the twelve clauses.
+# does every sum. The read of the terms gives the twelve clauses. The check of an
+# answer holds every id, quote and figure of a reply to the records and roaming
+# reads it rests on before the reply is given. It is sent as a POST, reads only
+# and saves nothing.
 needs:
   - id: catalogue-system
     kind: api
     required: true
-    label: The operator's catalogue, to search what is on sale, to read one plan (also a withdrawn one), to get the roaming zone, rates and worked cost for a country, and to read the published terms
+    label: The operator's catalogue, to search what is on sale, to read one plan (also a withdrawn one), to get the roaming zone, rates and worked cost for a country, to read the published terms, and to check an answer against them before it is given
     operations:
       - search_catalogue
       - get_plan
       - get_roaming_rates
       - get_published_terms
+      - check_catalogue_answer
 
 demo_operator_systems: [catalogue]
 
@@ -52,6 +56,8 @@ stops_for_a_person:
   - Where the catalogue and the published terms do not say, the agent says so and adds nothing from general knowledge. A member of staff decides.
   - A fact about the customer that the catalogue does not hold, such as a date of delivery, is confirmed by a member of staff.
   - A question about a person's own bill, account or usage goes to the care team.
+  - Where the catalogue's check refuses a reply and the corrected reply too, no answer is given and a member of staff answers.
 
-# It saves nothing and changes nothing. All four operations read.
+# It saves nothing and changes nothing. All five operations read: the check is a
+# POST that reads only.
 changes: []

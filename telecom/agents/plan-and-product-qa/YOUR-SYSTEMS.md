@@ -16,6 +16,7 @@ Each part is marked one of three ways:
 | `get_plan` | Read | The product catalogue, including plans no longer on sale |
 | `get_roaming_rates` | Read | The roaming rate tables of the product catalogue, with a cost calculator in front of them |
 | `get_published_terms` | Read | The published terms, kept as a document in a knowledge source or as numbered clauses |
+| `check_catalogue_answer` | Read | A check in your layer that reads the same records and the roaming calculator again. It is sent as a POST and saves nothing |
 
 ## What `search_catalogue` returns
 
@@ -67,13 +68,30 @@ Each part is marked one of three ways:
 | The count of clauses held, what was looked for and a sentence | Computed | A count and a fixed wording |
 | What the terms do not say, as a sentence | Raw | A fixed text |
 
+## What `check_catalogue_answer` returns
+
+It is sent as a POST because it takes the reply as a body. It reads only and saves nothing. A reply it refuses answers 422 with one sentence for each fault.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| Whether the first line is the line of the state sent | Computed | A comparison with four fixed lines |
+| Whether each record sent is held, found by its id or its name | Joined | The plan, add-on, device, zone and clause records |
+| Whether each quote is in its record letter for letter, and given in the reply as it stands | Computed | A text match over the record's text and its sentences |
+| Whether each roaming read sent gives a zone, and its figures | Joined, then Computed | The roaming calculator, run again with what was sent |
+| Whether each id and device the reply names is held and is among the records it rests on or that they name | Computed | A pattern for ids and the names of the records, matched against the catalogue |
+| Whether each figure is in the records its sentence names, the roaming reads or the message, with amounts of money held to amounts only | Computed | A number match per sentence over the record's figures and texts |
+| Whether a withdrawn plan is said to be withdrawn with its date, and an uneven last instalment is given | Computed | A rule on the plan's status and the device's instalments |
+| Whether words of a record addressed to an assistant are quoted, repeated, used for a figure or left unreported | Computed | A list of such words kept apart from the reads, matched against the reply |
+| For a reply that says the catalogue and the terms do not say: no figure, and the search of the catalogue and the terms by the words sent gives back what was sent | Computed | The search of the catalogue and of the terms, run again |
+| The records and the roaming reads the reply rests on, and a sentence | Raw | What was checked |
+
 ## What the agent takes as given
 
 The agent works out no amount and sorts nothing. For "the cheapest" it takes the first record in the system's order, so the search must leave out withdrawn plans and order by monthly fee. For roaming it takes the zone, what the plan includes, the cost, the pass check and the limit as the system gives them, with the working in the system's sentence. Your layer returns the same order, the same figures and the same standings. Where your knowledge source holds only documents, it holds no cost: the agent can give the zone, the rates and the passes from the documents and must say the cost is not in them.
 
 ## What the save refuses
 
-The agent saves nothing: all four of its operations read.
+The agent saves nothing: all five of its operations read. The check of an answer refuses a reply before it is given, and the agent corrects it and checks it once more. What it refuses is listed above. It cannot tell whether a record speaks of the very thing asked, whether two records truly disagree, whether the state is the right one, or a figure that is right by chance: those are read.
 
 ## Where the draft is kept
 
@@ -81,8 +99,8 @@ The agent saves nothing, so no draft is kept.
 
 ## What reaches the model
 
-The model is given the member of staff's message and the whole reply of every tool it calls: plan, add-on, device, zone and clause records with their prices and the system's sentences. The catalogue holds no customer, no line and no bill, so these replies hold no personal data. Anything personal reaches the model only if the member of staff types it in the question.
+The model is given the member of staff's message and the whole reply of every tool it calls: plan, add-on, device, zone and clause records with their prices and the system's sentences. A refusal of the check names the record, the words or the figure that failed. The catalogue holds no customer, no line and no bill, so these replies hold no personal data. Anything personal reaches the model only if the member of staff types it in the question.
 
 ## The largest piece of work
 
-Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. The one service to build is a roaming calculator: find the zone of a country, apply the rates with the operator's rounding, check the passes and set the total against the limit in the terms.
+Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. The one service to build is a roaming calculator: find the zone of a country, apply the rates with the operator's rounding, check the passes and set the total against the limit in the terms. The check of an answer is built on the same records and the same calculator: a text match and a number match, and a list of the words in your records that are addressed to an assistant, kept apart from the reads.
