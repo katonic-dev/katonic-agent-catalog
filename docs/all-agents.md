@@ -96,11 +96,11 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 396 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 399 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
-| [Bill Dispute Investigation](../telecom/agents/bill-dispute-investigation/README.md) | Billing and revenue | When a customer disputes a charge, reads the dispute with its bill, its usage, the tariff's terms, the earlier bills, the contacts and the billing system's figures, sets them against the operator's adjustment rules point by point, and proposes an outcome under the rules for billing staff. | Workflow, event-triggered |
+| [Bill Dispute Investigation](../telecom/agents/bill-dispute-investigation/README.md) | Billing and revenue | When a customer disputes a charge, reads the dispute as it was recorded, with the customer's letter, the contacts on the account, the bill, the tariff's terms and the billing system's figures, sets them against the operator's adjustment rules point by point, and proposes an outcome for billing staff. | Workflow, event-triggered |
 | [Billing & Revenue](../telecom/agents/billing-and-revenue/README.md) | Billing and revenue | After a bill cycle closes, reads the run that sets what the rating gives beside what was billed, reads from each row's records why it differs, puts the rows that share a likely cause in one group, and prepares draft findings for the revenue assurance team. | Workflow, event-triggered |
 | [Enterprise Quote Preparation](../telecom/agents/enterprise-quote-preparation/README.md) | Business customers | When a business customer's requirement arrives, reads the customer's text and the site lines keyed from it, sets each line beside the serviceability record of its address and the system's price, lists what the text asks that the price rules do not offer, and prepares a draft quote for the account manager and the pricing desk. | Workflow, event-triggered |
 | [Service Level Report](../telecom/agents/service-level-report/README.md) | Business customers | Each month, for one business contract, sets the system's figures for the month beside the contract's service levels, reads the notes of each outage against the two exclusions, has the system measure again where an outage is left out, and prepares the draft report for the service manager with each target marked and its evidence. | Workflow, scheduled |
