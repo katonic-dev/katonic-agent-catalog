@@ -73,6 +73,8 @@ WAS = "Your answer was:"
 REPAIR = ("Answer again with the whole corrected JSON object, in the same shape as before. Change only what the faults "
           "name, and keep every other part as it was. Where a quote or a value was refused, read the record again with "
           "your tools and copy the words exactly as the record writes them. Give the object and nothing else.")
+PAIR = ("The alert pairs customer %s with list entry %s. Read the alert first, then those two records, and no other "
+        "customer or entry.")
 
 
 def _loaded(value):
@@ -276,7 +278,8 @@ def answer_faults(answer, alert, entry, customer, contacts, notes):
         if theirs and not _is_in(theirs, held[eid]):
             faults.append("the value %r given for the entry's %s is not in %s" % (theirs, name, eid))
         if mark in FIELD_MARKS and mark != "not on the entry" and not (mine and theirs):
-            faults.append("the field %s is marked %s and does not quote a value from both records" % (name, mark))
+            faults.append("the field %s is marked %s and does not quote a value from both records: where a record holds no "
+                          "value for a field, its mark is not on the entry" % (name, mark))
         faults += _figure_faults("the finding on the %s" % name, finding, [mine, theirs] + held[cid] + held[eid])
         fields[name] = {"field": name, "mark": mark, "customer": mine, "entry": theirs, "finding": finding}
     for name in FIELDS:
@@ -339,12 +342,15 @@ def task_line(aid):
     return "Read screening alert %s." % aid
 
 
-def repair_message(task, answer, faults):
+def repair_message(task, answer, faults, customer_id="", entry_id=""):
     """The message of the second reading. With no fault, the fixed sentence that asks for the one word unchanged. With
-    faults, the task, each fault, the first answer whole and what to do."""
+    faults, the task, the customer and the list entry the alert pairs, each fault, the first answer whole and what to
+    do. The alert reader keeps no memory between the two calls, so the two ids are said again: without them a second
+    reading has been seen to read another customer's record."""
     if not faults:
         return NO_FAULT
-    lines = [task, "", REFUSED] + ["- " + _as_sentence(f) for f in faults]
+    pair = [PAIR % (customer_id, entry_id)] if customer_id and entry_id else []
+    lines = [task] + pair + ["", REFUSED] + ["- " + _as_sentence(f) for f in faults]
     return "\n".join(lines + ["", WAS, str(answer if answer is not None else "").strip(), "", REPAIR])
 
 
@@ -354,7 +360,8 @@ def first_check(answer, alert, entry, customer, contacts, notes, asked_for=""):
     alert, entry, customer, contacts, notes = checked_reads(alert, entry, customer, contacts, notes, asked_for)
     _, faults = answer_faults(answer, alert, entry, customer, contacts, notes)
     return {"passed": not faults, "faults": [_as_sentence(f) for f in faults],
-            "message": repair_message(task_line(alert["alert_id"]), answer, faults)}
+            "message": repair_message(task_line(alert["alert_id"]), answer, faults, alert["customer_id"],
+                                       entry["entry_id"])}
 
 
 def final_answer(first, second, alert, entry, customer, contacts, notes, asked_for=""):
