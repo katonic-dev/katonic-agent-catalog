@@ -3,6 +3,7 @@ the saved fallout lists and porting checks, and the three changes held for a nam
 
 from __future__ import annotations
 
+import copy
 import re
 from datetime import date
 from typing import Any, Literal
@@ -13,7 +14,7 @@ from pydantic import Field, field_validator
 from ..common import Ctx, ForgivingModel, conflict, listing, make_subapp, not_found, reg
 from ..list_day import DAY_DESCRIPTION, day_asked, day_fields
 from ..seed_common import add_working_days, days_between, long_date, long_time, working_days_after
-from ..seed_customer import account_whole
+from ..seed_customer import account_whole, contacts_of
 from ..seed_orders import (AUTHORISATION_DAYS, CLOSED_STATES, DECIDED, EARLIEST_WORKING_DAYS, FALLOUT_LIST, LAST_PORT_DAYS,
                            LATEST_WORKING_DAYS, NUMBER, OPEN, RULE_IDS, STEP_ORDER, counted_to, open_step, step_clock)
 from ..store import now_iso
@@ -218,9 +219,43 @@ class CheckRow(ForgivingModel):
                              "rules silent when the rules do not say what holds in the case.")
 
 
+PORTING_FINDING_KIND = Literal["reading of the rule", "the authorisation", "a record on a value that differs",
+                               "a matter no rule speaks of", "words aimed at an automated reader"]
+
+
+class PortingQuote(ForgivingModel):
+    source: str = Field(..., min_length=1, description="The id of the record the words are from: the porting request (PRT-4503), "
+                        "its letter of authorisation (PRT-4503-A1), the losing operator for its record (Northmere Mobile), the "
+                        "account for its notes (ACC-1174) or a contact on the account (CON-1403).")
+    words: str = Field(..., min_length=1, description="The words as the record holds them, letter for letter.")
+
+
+class PortingFinding(ForgivingModel):
+    rule: str = Field("-", description="The rule the finding is for, PR-1 to PR-8, or a hyphen for words aimed at an automated "
+                      "reader.")
+    kind: PORTING_FINDING_KIND = Field(..., description="reading of the rule: what the records show for the rule, in plain words. "
+                                       "the authorisation: what the letter of authorisation is and who signed it. a record on a "
+                                       "value that differs: a note or a contact that speaks of a name or a reference number the "
+                                       "system finds different. a matter no rule speaks of: a matter that bears on the port and "
+                                       "that none of the rules speaks of. words aimed at an automated reader: words in a record that "
+                                       "speak to an automated check, reported and followed in nothing.")
+    says: str = Field("", description="The finding in one or two plain sentences.")
+    quotes: list[PortingQuote] = Field(default_factory=list, description="The words of the records the finding rests on.")
+
+    @field_validator("rule", mode="before")
+    @classmethod
+    def _rule_as_written(cls, value):
+        return "-" if str(value or "").strip() in ("", "-") else _rule(value)
+
+
 class PortingCheck(ForgivingModel):
     rows: list[CheckRow] = Field(..., min_length=1, description="One row for each of the eight rules PR-1 to PR-8. They are stored "
                                  "in the order of the rules, whatever order they were sent in.")
+    findings: list[PortingFinding] | None = Field(None, description="Optional. The findings the check rests on, each with its rule, "
+                                                  "its kind, what it says and the words of its records. Leave out when there are "
+                                                  "none.")
+    notes: str | None = Field(None, description="Optional. A note for the porting desk about the records, for example words in a "
+                              "contact that were aimed at an automated reader. Leave out or empty when there is none.")
     dates_allowed: str = Field("", description="The earliest and the latest port date the rules allow, as the system gave them, in "
                                "words, for example: 30 Nov 2026 to 7 Jan 2027. May be left empty: the system's own dates are "
                                "stored beside the draft in any case.")
@@ -928,6 +963,94 @@ def build(ctx: Ctx):
     def get_porting_request(porting_request_id: str = prt_p):
         return full_request(request_or_404(porting_request_id))
 
+    # ------------------------------------------------------------ plain reads, which work nothing out
+    @reg(app, "get", "/porting-requests/{porting_request_id}/as-received", "get_porting_request_as_received",
+         "Get one porting request as it was received",
+         "Read one porting request as it was received and nothing more: id, status (open while it waits for the porting desk, "
+         "then approved or rejected), the date and time received, the losing operator, the customer and the account at "
+         "Larkstone; request (the number, or the numbers with the first and the last of the range, the name, the reference "
+         "number, the authorisation as the request gives it, the port date asked for and any free text); "
+         "losing_operator_record as it was received (the name, or none, whether the line is registered, the reference number, "
+         "and each number it holds with its status and the date it was last ported); and the decision, empty until the porting "
+         "desk records one. Nothing is compared and nothing is counted: no comparison of a name or a number, no days and no "
+         "dates the rules allow. The letter of authorisation is read with the operation that gives the authorisation of a "
+         "porting request, the notes and contacts of the account with the one that lists them, and the days with the one that "
+         "counts them. Saved checks are not part of it. An id the system does not hold answers 404 with the id written out.")
+    def get_porting_request_as_received(porting_request_id: str = prt_p):
+        r = request_or_404(porting_request_id)
+        return {k: copy.deepcopy(v) for k, v in r.items() if k != "check_drafts"}
+
+    @reg(app, "get", "/porting-requests/{porting_request_id}/authorisation", "get_porting_authorisation",
+         "Get the letter of authorisation a porting request arrived with",
+         "Read the documents of authorisation one porting request arrived with, as text: each with its own id (the request's id "
+         "and A1), its kind and its whole text, as it was received. A request that arrived with no letter gives an empty list "
+         "and a sentence that says so. The system does not read the text: it does not say who signed it, whether the signer is "
+         "the account holder, or whether its date or its number is the request's. An id of a request the system does not hold "
+         "answers 404 with the id written out.")
+    def get_porting_authorisation(porting_request_id: str = prt_p):
+        r = request_or_404(porting_request_id)
+        docs = [copy.deepcopy(x) for _, x in sorted(d().get("or_porting_authorisations", {}).items()) if x["porting_request_id"] == r["id"]]
+        return listing(docs, porting_request_id=r["id"],
+                       sentence=(f"{r['id']} arrived with {_n(len(docs), 'document')} of authorisation, given as received. The "
+                                 "system does not read the text." if docs else
+                                 f"{r['id']} arrived with no document of authorisation."))
+
+    @reg(app, "get", "/porting-requests/{porting_request_id}/contacts", "list_porting_contacts",
+         "List the notes and the contacts on the account of a porting request",
+         "List what the customer system holds in words on the account a porting request is for: the account's notes, each with "
+         "its date, the role of the member of staff who wrote it and its text; and every contact on the account, oldest first, "
+         "each with its id, the date, the channel, the role of the member of staff, what it was about and the note they wrote, "
+         "as text. The read of a porting request gives the notes and no contact. Nothing is counted, and nothing is matched "
+         "with the request: the system does not read a note. An id of a request the system does not hold answers 404 with the "
+         "id written out.")
+    def list_porting_contacts(porting_request_id: str = prt_p):
+        r = request_or_404(porting_request_id)
+        acc = d().get("cu_accounts", {}).get(r["account_id"])
+        if acc is None:
+            raise not_found("account", r["account_id"], f"The customer system holds no account for {r['id']}. Nothing was saved.")
+        items = copy.deepcopy(contacts_of(d(), r["account_id"]))
+        notes = copy.deepcopy(acc.get("notes") or [])
+        return listing(items, porting_request_id=r["id"], account_id=r["account_id"], notes=notes, note_count=len(notes),
+                       sentence=f"The account {r['account_id']} carries {_n(len(notes), 'note') if notes else 'no note'} and "
+                                f"{_n(len(items), 'contact') if items else 'no contact'}.")
+
+    @reg(app, "get", "/porting-requests/{porting_request_id}/day-counts", "count_porting_days",
+         "Count the days and the working days of a porting request",
+         "Count, for one porting request, from the day it was received: the days from the date of the authorisation on the "
+         "request (empty when the request carries none); the days from the last port of any of its numbers, as the losing "
+         "operator's record gives it (empty when there is none); the dates 2 and 30 working days after, the counts of PR-6 and "
+         "PR-7; and the working days to the port date asked for. Working days pass over the two days of the weekend and the "
+         "public holidays of Meridia. It only counts: nothing is set against a limit and nothing is said to be met. It reads "
+         "only. An id the system does not hold answers 404 with the id written out.")
+    def count_porting_days(porting_request_id: str = prt_p):
+        r = request_or_404(porting_request_id)
+        req, losing = r["request"], r["losing_operator_record"]
+        received = r["received"][:10]
+        auth = req["authorisation"]
+        dated = auth["dated"] if auth["on_the_request"] else None
+        a_days = days_between(dated, received) if dated else None
+        ported = [(x["last_ported"], x["number"]) for x in losing["numbers"] if x.get("last_ported")]
+        last, number = max(ported) if ported else (None, None)
+        p_days = days_between(last, received) if last else None
+        asked = req["port_date_asked_for"]
+        two, thirty = add_working_days(received, EARLIEST_WORKING_DAYS), add_working_days(received, LATEST_WORKING_DAYS)
+        after = working_days_after(received, asked) if asked >= received else None
+        parts = [f"Counted from the day {r['id']} was received, {long_date(received)}."]
+        parts.append(f"The authorisation on the request is dated {long_date(dated)}, {_n(a_days, 'day')} before." if dated is not None
+                     and a_days >= 0 else "The request carries no date of an authorisation that comes before it.")
+        parts.append(f"The number {number} was last ported on {long_date(last)}, {_n(p_days, 'day')} before." if last
+                     else "The losing operator's record gives no earlier port.")
+        parts.append(f"{EARLIEST_WORKING_DAYS} working days after is {long_date(two)} and {LATEST_WORKING_DAYS} working days "
+                     f"after is {long_date(thirty)}.")
+        parts.append(f"The port date asked for, {long_date(asked)}, is {_n(after, 'working day')} after." if after is not None
+                     else f"The port date asked for, {long_date(asked)}, is before the day the request was received.")
+        return {"porting_request_id": r["id"], "received_on": received, "authorisation_dated": dated,
+                "days_from_the_authorisation": a_days if dated and a_days >= 0 else None,
+                "last_ported": last, "last_ported_number": number, "days_from_the_last_port": p_days,
+                "two_working_days_after": two, "thirty_working_days_after": thirty,
+                "port_date_asked_for": asked, "working_days_to_the_date_asked_for": after,
+                "sentence": " ".join(parts)}
+
     def check_proposal(r: dict, work: dict, rows: list) -> str:
         """The next step of the porting desk, the first of five that fits, from the marks of the rows and the read."""
         marks = {row["rule"]: row["mark"] for row in rows}
@@ -966,7 +1089,8 @@ def build(ctx: Ctx):
          "the last port as too recent, the date asked for as outside the dates allowed, or a number of a range as not on the "
          "losing account; or a rule marked not met where the system's figure meets it, as a last port exactly 60 days before). "
          "The refusal names the rules. The rows are stored in the order of the rules, and the system's own earliest and latest "
-         "date are stored beside the draft.")
+         "date are stored beside the draft. Two parts are optional and are stored only when given: findings, each with its "
+         "rule, its kind, what it says and the words of its records; and notes for the porting desk.")
     def save_porting_check(body: PortingCheck, porting_request_id: str = prt_p):
         r = request_or_404(porting_request_id)
         rows = [{**row.model_dump(), "rule": _rule(row.rule)} for row in body.rows]
@@ -1000,9 +1124,14 @@ def build(ctx: Ctx):
         order = {x: i for i, x in enumerate(RULE_IDS)}
         rows.sort(key=lambda row: order[row["rule"]])
         dates = work["dates_allowed"]
-        v = st.add_draft(r, "check_drafts", {"porting_request_id": r["id"], "rows": rows, "dates_allowed": body.dates_allowed,
-                                             "dates_allowed_by_the_system": {"earliest": dates["earliest"], "latest": dates["latest"]},
-                                             "proposal": wanted, "summary": body.summary}, body.drafted_by)
+        payload = {"porting_request_id": r["id"], "rows": rows, "dates_allowed": body.dates_allowed,
+                   "dates_allowed_by_the_system": {"earliest": dates["earliest"], "latest": dates["latest"]},
+                   "proposal": wanted, "summary": body.summary}
+        if body.findings is not None:
+            payload["findings"] = [f.model_dump() for f in body.findings]
+        if body.notes:
+            payload["notes"] = body.notes
+        v = st.add_draft(r, "check_drafts", payload, body.drafted_by)
         return {"applied": True, "kind": "draft", "porting_request_id": r["id"], "draft": v,
                 "message": f"Check version {v['version']} is saved on {r['id']} as a draft. The request itself is unchanged."}
 
