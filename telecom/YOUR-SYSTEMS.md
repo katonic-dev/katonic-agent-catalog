@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 computed.
+Across the 32 agents the pages list 785 parts: 256 raw, 111 joined and 418 computed.
 
 ## Agent by agent
 
@@ -21,8 +21,8 @@ Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 compu
 | [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
 | [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 2 | 7 | 3 | 16 | A churn feature pipeline. |
-| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 2 | 11 | 2 | 7 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
-| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 1 | 4 | 4 | 4 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
+| [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
+| [Contact Summary](agents/contact-summary/YOUR-SYSTEMS.md) | 5 | 8 | 5 | 7 | A transcript service that gives every contact as numbered turns with speakers told apart, joined to the CRM's account with its lines and to the case by id. |
 | [Data Subject Request](agents/data-subject-request/YOUR-SYSTEMS.md) | 3 | 6 | 3 | 13 | A personal data index. |
 | [Enterprise Quote Preparation](agents/enterprise-quote-preparation/YOUR-SYSTEMS.md) | 3 | 8 | 5 | 12 | A requirement read that sets each keyed line beside the serviceability record of its address and prices it by the rules with its working. |
 | [Fault Diagnosis](agents/fault-diagnosis/YOUR-SYSTEMS.md) | 2 | 9 | 2 | 8 | A fault view service that joins ticketing, the fault report, the service inventory, the outage record and the test systems, and works out each test's age against the time of handover and its place against the customer's hours. |
@@ -42,7 +42,7 @@ Across the 32 agents the pages list 759 parts: 245 raw, 106 joined and 408 compu
 | [Regulatory Return Preparation](agents/regulatory-return-preparation/YOUR-SYSTEMS.md) | 2 | 5 | 2 | 17 | A quarter-end return service. |
 | [Runbook Q&A](agents/runbook-qa/YOUR-SYSTEMS.md) | 3 | 12 | 0 | 8 | The work is small: a document store that keeps each runbook and manual as numbered sections. |
 | [Scam Report Triage](agents/scam-report-triage/YOUR-SYSTEMS.md) | 3 | 5 | 3 | 13 | A grouping and counting service over the scam reports of a period. |
-| [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 3 | 8 | 3 | 19 | A service level measurement service. |
+| [Service Level Report](agents/service-level-report/YOUR-SYSTEMS.md) | 6 | 12 | 5 | 21 | A service level measurement service. |
 | [Settlement Reconciliation](agents/settlement-reconciliation/YOUR-SYSTEMS.md) | 2 | 7 | 5 | 19 | A settlement reconciliation service. |
 | [SIM Swap Check](agents/sim-swap-check/YOUR-SYSTEMS.md) | 6 | 16 | 7 | 10 | A request read that joins SIM swap intake to the CRM, line provisioning and contact history, compares the requester's details to the customer record and counts the days of each account change before the request. |
 | [Tender Response](agents/tender-response/YOUR-SYSTEMS.md) | 2 | 8 | 1 | 5 | Small. A library of approved answers and certificates, each with its approval date, its owner and its expiry date, that can be searched for every question of a tender in one call and that marks each source in date against today. |
@@ -56,7 +56,7 @@ The simulated operator has fourteen systems. Each stands for a class of system a
 | System | Stands for | Agents that read it |
 |---|---|---|
 | `inventory` | Network and service inventory, topology, network discovery, address serviceability | Enterprise Quote Preparation, Inventory Reconciliation |
-| `assurance` | Trouble ticketing, fault and alarm management, incident management, security monitoring, line test | Fault Diagnosis, Network Security, Post-incident Review, Trouble Ticket Enrichment |
+| `assurance` | Trouble ticketing, fault and alarm management, incident management, security monitoring, line test | Fault Diagnosis, Network Security, Post-incident Review, Service Level Report, Trouble Ticket Enrichment |
 | `performance` | Performance management, capacity planning, equipment readings, the runbook store | Network Optimization, Predictive Maintenance, Runbook Q&A |
 | `change` | Change management, customer notification | Change Request Review, Planned Work Notification |
 | `customer` | The customer record, contact-centre transcripts, the measures of customers who may leave | Churn Prediction, Contact Summary |

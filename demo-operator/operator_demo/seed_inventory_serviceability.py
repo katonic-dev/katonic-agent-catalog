@@ -118,6 +118,11 @@ def _services() -> dict:
         ("SVC-3552", "Tallowby Grain Exchange: internet access", B_NET, "CUS-1078", "Tallowby Grain Exchange", "CTR-4803", "RES-2562"),
         ("SVC-3553", "Ilvane Port Logistics: depot to head office", B_S2S, "CUS-1079", "Ilvane Port Logistics", "CTR-4804", "RES-2560"),
         ("SVC-3554", "Pellmoor Dairies: internet access", B_NET, "CUS-1069", "Pellmoor Dairies", "CTR-4805", "RES-2560"),
+        ("SVC-3555", "Harrowgate Print Works: internet access", B_NET, "CUS-1070", "Harrowgate Print Works", "CTR-4806", "RES-2561"),
+        ("SVC-3556", "Tessaly and Vane Solicitors: internet access", B_NET, "CUS-1071", "Tessaly and Vane Solicitors", "CTR-4807", "RES-2561"),
+        ("SVC-3557", "Ostler and Wray Laboratories: internet access", B_NET, "CUS-1073", "Ostler and Wray Laboratories", "CTR-4808", "RES-2560"),
+        ("SVC-3558", "Fennimore Cold Storage: internet access", B_NET, "CUS-1074", "Fennimore Cold Storage", "CTR-4809", "RES-2560"),
+        ("SVC-3559", "Halewood Brewing: internet access", B_NET, "CUS-1075", "Halewood Brewing", "CTR-4810", "RES-2561"),
     ]
     return {sid: {"id": sid, "name": name, "kind": kind, "state": "active", "customer_id": cus, "customer_name": cus_name,
                   "contract_id": contract, "home_lines": 0, "mobile_lines": 0, "path": [resource], "second_way_in": None}

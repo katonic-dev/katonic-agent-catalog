@@ -96,7 +96,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 409 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 427 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -108,7 +108,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Bill Explanation](../telecom/agents/bill-explanation/README.md) | Customer care | For care staff. Explains one bill line by line to the care agent who has the customer on the line. | Conversational, answering |
 | [Churn Prediction](../telecom/agents/churn-prediction/README.md) | Customer care | Each week, for one segment, reads the lines on which the operator's customer system gives one leaving measure or more as met, sets the notes and the records of each line beside what the system measured, reads the conditions of the approved retention offers against the system's facts, and prepares a draft retention list for the retention team. | Workflow, scheduled |
 | [Complaint Handling](../telecom/agents/complaint-handling/README.md) | Customer care | Prepares the draft response to a complaint for the complaints officer. | Workflow, event-triggered |
-| [Contact Summary](../telecom/agents/contact-summary/README.md) | Customer care | Reads the transcript of a call or a chat when it ends and prepares the draft case note for the care agent who took the contact: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on. | Workflow, event-triggered |
+| [Contact Summary](../telecom/agents/contact-summary/README.md) | Customer care | Reads the transcript of a call or a chat when it ends and prepares the draft case note for the care agent who took the contact. | Workflow, event-triggered |
 | [Plan and Product Q&A](../telecom/agents/plan-and-product-qa/README.md) | Customer care | For care and shop staff. Answers a member of staff's question about plans, add-ons, roaming, devices and the published terms, from the operator's own catalogue, with the id of the record or the clause after every statement. | Conversational, answering |
 | [Fraud Detection](../telecom/agents/fraud-detection/README.md) | Fraud and security | Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns, sets the notes on each account beside what the system measured, and prepares a draft referral list for the fraud desk. | Workflow, scheduled |
 | [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it writes the alert up for the security team: what the logs show, what a past incident like it turned out to be, and what the records do not show, with the system's urgency mark. | Workflow, API |

@@ -14,6 +14,8 @@ def find_complaint_id(message):
     return found[0]
 
 
-# The note a person types reaches the step as $trigger.message, the form's field as $trigger.complaint_id: read both.
+# The note a person types reaches the step as the message, and the form's field as the complaint's id: both are
+# pasted into the line below. A placeholder is not named in this comment: a message of many lines pasted here would
+# break out of it.
 message = r'''$trigger.message $trigger.complaint_id'''
 print(find_complaint_id(message), end="")

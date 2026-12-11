@@ -1,6 +1,6 @@
 ### Serviceability by address
 
-The business customers area adds to the inventory five access sites, SIT-160 to SIT-164, each with one piece of equipment (RES-2560 to RES-2564) and a link of its own to each core router (RES-2570 to RES-2579), the five services of the business contracts, SVC-3550 to SVC-3554, and a serviceability record for each address a business customer may ask a quote for. Nothing that was there before depends on anything added here: a contract service's path names the equipment of its own access site alone.
+The business customers area adds to the inventory five access sites, SIT-160 to SIT-164, each with one piece of equipment (RES-2560 to RES-2564) and a link of its own to each core router (RES-2570 to RES-2579), the ten services of the business contracts, SVC-3550 to SVC-3559, and a serviceability record for each address a business customer may ask a quote for. Nothing that was there before depends on anything added here: a contract service's path names the equipment of its own access site alone.
 
 One operation is added, `check_serviceability`. It takes an address, a service of the business price list (Business Internet, Site Connect, Voice Lines) and, optionally, a speed. The match is on the number, the street and the town: capital letters, commas and spacing do not matter, and "Meridia" at the end may be left out. Where the inventory holds the address it gives the access, the top speed, the lead time in working days, whether the address has a second path, the access site and the standing: `confirmed`, or `speed above what the address takes`. A speed exactly at the top speed is within it. Where it does not, it answers 200 with "address not found", the address exactly as given and nothing else. It never gives a nearby address in its place.
 
@@ -31,5 +31,10 @@ One operation is added, `check_serviceability`. It takes an address, a service o
 | SVC-3552 | CUS-1078 Tallowby Grain Exchange, internet access | CTR-4803 | RES-2562, Granary Road cabinet |
 | SVC-3553 | CUS-1079 Ilvane Port Logistics, depot to head office | CTR-4804 | RES-2560, Creamery Lane cabinet |
 | SVC-3554 | CUS-1069 Pellmoor Dairies, internet access | CTR-4805 | RES-2560, Creamery Lane cabinet |
+| SVC-3555 | CUS-1070 Harrowgate Print Works, internet access | CTR-4806 | RES-2561, Mill Race cabinet |
+| SVC-3556 | CUS-1071 Tessaly and Vane Solicitors, internet access | CTR-4807 | RES-2561, Mill Race cabinet |
+| SVC-3557 | CUS-1073 Ostler and Wray Laboratories, internet access | CTR-4808 | RES-2560, Creamery Lane cabinet |
+| SVC-3558 | CUS-1074 Fennimore Cold Storage, internet access | CTR-4809 | RES-2560, Creamery Lane cabinet |
+| SVC-3559 | CUS-1075 Halewood Brewing, internet access | CTR-4810 | RES-2561, Mill Race cabinet |
 
 `get_requirement` in the business system gives the same records for its site lines, so an agent asks `check_serviceability` only for an address a follow-up question names. An unknown service or a speed not written in Mbps or Gbps is refused with 422.
