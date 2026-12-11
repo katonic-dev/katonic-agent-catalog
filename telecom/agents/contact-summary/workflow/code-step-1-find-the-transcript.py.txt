@@ -14,6 +14,7 @@ def find_transcript_id(message):
     return found[0]
 
 
-# The note a person types reaches the step as $trigger.message, the form's field as $trigger.transcript_id: read both.
-message = r'''$trigger.message $trigger.transcript_id'''
+# The message is pasted into the line below. A placeholder is not named in this comment: a message runs over many
+# lines, and pasted here it would break out of it.
+message = r'''$trigger.message'''
 print(find_transcript_id(message), end="")
