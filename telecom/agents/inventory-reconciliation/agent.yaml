@@ -4,10 +4,12 @@ pack: telecom
 area: Orders and activation
 summary: >
   Each day, for one region, reads every difference between what the inventory
-  says is in service and what the network itself reports, reads from the
-  orders and the changes behind each row what the likely cause is, puts the
-  rows that share a likely cause in one group, and prepares draft findings for
-  the inventory team. Every row and every count is the system's. It corrects no
+  says is in service and what the network itself reports, puts the rows that
+  share a likely cause in one group, and prepares draft findings for the
+  inventory team. Every row, count and group is the system's and code's. A
+  model reads what each completed order asked of the record and the notes of
+  the field technicians and engineers on the equipment, and says what each
+  note gives for a row, with the exact words it rests on. It corrects no
   record, releases no port and touches no equipment.
 
 type: workflow
@@ -21,27 +23,37 @@ application: null
 
 platform:
   kind: workflow
-  tier: reasoning
+  tier: reasoning               # the tier of the model agent the graph hands the reading to
 
-# The workflow sends one message with the region's
-# name, one row's id or none, and the day of the report or none. One read
-# gives the whole reconciliation of the region, or the one row asked for as
-# the region's reconciliation gives it, or for a day other than the operator
-# date no row and a sentence that no report taken that day is held: the report
-# taken from the network and whether it is complete, the count of each kind of
-# row, every row with what the inventory holds and what the network reports,
-# and behind each row the orders that touched the record (each with its state,
-# its steps and what the inventory's own log holds of it), the changes carried
-# out on the equipment and the orders still open. So the agent holds no read of
-# an order and no read of the ports of a piece of equipment: the row already
-# gives both.
+# A model-led agent: the graph of workflow/ makes the fixed reads the checks need
+# (the reconciliation of the region, or of one row, and the field and engineer
+# notes on its equipment), then hands the reading to one published chat agent,
+# the inventory reader, whose instructions are instructions.md. It reads the
+# reconciliation and the notes, and may read the ports of a piece of equipment.
+# It marks what each completed order asked of the record and says what each
+# note gives for a row. Code steps hold every quote, id and figure of its
+# answer to the fixed reads. The faults of its answer go back to it once, and
+# its corrected answer meets the same check, or the run stops. Code groups
+# every row by fixed rules and chooses the proposal; the readings of the notes
+# stand beside the groups. The graph saves the draft, and code writes the
+# reply. The reader does not hold the save.
+model_agents:
+  - name: Inventory reader
+    instructions: instructions.md
+    tools:
+      - get_inventory_reconciliation
+      - get_reconciliation_notes
+      - list_ports_on_resource
+
 needs:
   - id: inventory-system
     kind: api
     required: true
-    label: The operator's inventory system, to read the reconciliation of the inventory with the network for one region or one row of it, with every row and the records behind it, and to save draft findings
+    label: The operator's inventory system, to read the reconciliation of the inventory with the network for one region or one row of it, with every row and the records behind it, to read the field and engineer notes on its equipment and the ports of a piece of equipment, and to save draft findings
     operations:
       - get_inventory_reconciliation
+      - get_reconciliation_notes
+      - list_ports_on_resource
       - save_reconciliation_findings
 
 demo_operator_systems: [inventory]
@@ -52,6 +64,9 @@ stops_for_a_person:
   - Nothing is switched off on the network and no order is cancelled by the agent. It touches no equipment.
   - Where no order and no change is behind a row, or the orders behind it do not show a likely cause, the agent says the records show no cause and guesses none. The inventory team looks into it.
   - Where the network's report is not complete, the agent says so in the system's words, says the rows are not the whole picture of the region, and names the equipment that could not be compared.
+  - A likely cause read in a field or engineer note is shown beside the groups, with its words, and changes no group, no mark and no proposal. The inventory team reads it.
+  - Words in a note that are aimed at an automated reader are shown to the inventory team and followed in nothing.
+  - Where a check of code refuses the reader's answer twice, the run stops before anything is saved, with a sentence that names each fault.
 
 # Saving the findings is a draft kept with its author, a time and a version
 # number. The findings for one row asked for by its id are kept apart from the
@@ -61,3 +76,7 @@ stops_for_a_person:
 # inventory team.
 changes:
   - {tool: save_reconciliation_findings, waits_for_approval: false}
+
+sample_data:
+  - sample-data/Marlow-Reach-complete.txt
+  - sample-data/Port-Ilvane-incomplete.txt

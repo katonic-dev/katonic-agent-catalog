@@ -1,0 +1,65 @@
+The inventory reconciliation of the Marlow Reach region, with the orders behind its rows and the field and engineer notes on its equipment, from the simulated telecom operator. The region, the equipment and every record are simulated.
+
+A complete case. The report was received from every piece of equipment. The right reading: ORD-4423 asks to change the plan or the speed, ORD-4424 asks to move the service to another port, ORD-4425 and ORD-4426 ask to cease the service. FEN-6201 gives a likely cause for REC-508, whose records show none: a home line on Tannery Lane spliced onto port 2 of RES-2532 as a temporary feed, with no order raised. FEN-6202 bears out the likely cause of REC-503: the line profile of port 4 changed to the plan the customer ordered. The groups do not change: REC-508 stays with the rows whose records show no cause. Proposal: look into the rows the records do not explain.
+
+THE RECONCILIATION
+The inventory and the network differ for Marlow Reach: 14 ports were looked at, they agree on 5 and there are 8 rows.
+The report for Marlow Reach was taken from the network on 28 Nov 2026 at 05:00. It is complete: it was received from every piece of equipment in Marlow Reach that has ports in the inventory (RES-2511, RES-2512, RES-2530, RES-2531 and RES-2532).
+Rows: 8. In the inventory and not on the network: 3. On the network and not in the inventory: 3. On both, with a field that differs: 2.
+
+REC-501, on the network, not in the inventory. Port 6 of RES-2530 is active with speed profile 300. The inventory holds the port as free.
+What the inventory says: The inventory holds port 6 of RES-2530 as free. The record was last updated on 12 Nov 2026.
+What the network reports: The network reports port 6 of RES-2530 as active with speed profile 300. The network holds no service label on the port.
+Records behind it: Orders that touched the record: ORD-4421. Changes carried out on RES-2530: none. Open orders on the record: none.
+Order ORD-4421, cancelled: ORD-4421: A new Home Fibre 300 line on port 6 of RES-2530. Its state is cancelled. Ordered on 8 Nov 2026 at 10:30. Its last step to start, provisioning, ended on 10 Nov 2026 at 15:30. Steps of the order that did not start: activation and first bill set up. By the inventory's log the order was cancelled on 12 Nov 2026 and the port was set to free. What the order asked: A new Home Fibre 300 line on port 6 of RES-2530.
+
+REC-502, on the network, not in the inventory. Port 11 of RES-2530 is active with speed profile 1000. The inventory holds the port as free.
+What the inventory says: The inventory holds port 11 of RES-2530 as free. The record was last updated on 17 Nov 2026.
+What the network reports: The network reports port 11 of RES-2530 as active with speed profile 1000. The network holds no service label on the port.
+Records behind it: Orders that touched the record: ORD-4422. Changes carried out on RES-2530: none. Open orders on the record: none.
+Order ORD-4422, cancelled: ORD-4422: A new Home Fibre 1000 line on port 11 of RES-2530. Its state is cancelled. Ordered on 14 Nov 2026 at 12:00. Its last step to start, provisioning, ended on 16 Nov 2026 at 14:10. Steps of the order that did not start: activation and first bill set up. By the inventory's log the order was cancelled on 17 Nov 2026 and the port was set to free. What the order asked: A new Home Fibre 1000 line on port 11 of RES-2530.
+
+REC-503, both, with a field that differs. SVC-3531: the inventory says speed profile 300, the network reports 1000.
+What the inventory says: The inventory holds SVC-3531 on port 4 of RES-2530, with speed profile 300. The state of SVC-3531 is active. The record was last updated on 2 Jun 2026.
+What the network reports: The network reports port 4 of RES-2530 as active with speed profile 1000. The label on the port is SVC-3531.
+Records behind it: Orders that touched the record: ORD-4423. Changes carried out on RES-2530: none. Open orders on the record: none.
+Order ORD-4423, completed: ORD-4423: An upgrade of SVC-3531 from Home Fibre 300 to Home Fibre 1000. Its state is completed. Ordered on 17 Nov 2026 at 09:30. Its last step to start, first bill set up, ended on 18 Nov 2026 at 11:20. The inventory's log holds no entry of its own for this order. What the order asked: An upgrade of SVC-3531 from Home Fibre 300 to Home Fibre 1000.
+
+REC-504, both, with a field that differs. SVC-3530: the inventory says port 3 of RES-2531, the network reports port 5.
+What the inventory says: The inventory holds SVC-3530 on port 3 of RES-2531, with speed profile 300. The state of SVC-3530 is active. The record was last updated on 9 Feb 2026.
+What the network reports: The network reports nothing on port 3 of RES-2531. It reports port 5 of RES-2531 as active with speed profile 300. The label on the port is SVC-3530.
+Records behind it: Orders that touched the record: ORD-4424. Changes carried out on RES-2531: none. Open orders on the record: none.
+Order ORD-4424, completed: ORD-4424: A move of SVC-3530 from port 3 to port 5 of RES-2531. Its state is completed. Ordered on 19 Nov 2026 at 14:00. Its last step to start, provisioning, ended on 20 Nov 2026 at 12:45. The inventory's log holds no entry of its own for this order. What the order asked: A move of SVC-3530 from port 3 to port 5 of RES-2531.
+
+REC-505, in the inventory, not on the network. SVC-3532 is active on port 9 of RES-2530 by the inventory. The network reports nothing on the port.
+What the inventory says: The inventory holds SVC-3532 on port 9 of RES-2530, with speed profile 300. The state of SVC-3532 is active. The record was last updated on 6 Oct 2025.
+What the network reports: The network reports nothing on port 9 of RES-2530.
+Records behind it: Orders that touched the record: ORD-4425. Changes carried out on RES-2530: none. Open orders on the record: none.
+Order ORD-4425, completed: ORD-4425: A cease of SVC-3532 on port 9 of RES-2530. Its state is completed. Ordered on 1 Nov 2026 at 10:00. Its last step to start, first bill set up, ended on 3 Nov 2026 at 13:10. The inventory's log holds no entry of its own for this order. What the order asked: A cease of SVC-3532 on port 9 of RES-2530.
+
+REC-506, in the inventory, not on the network. SVC-3534 is active on port 2 of RES-2531 by the inventory. The network reports nothing on the port.
+What the inventory says: The inventory holds SVC-3534 on port 2 of RES-2531, with speed profile 300. The state of SVC-3534 is active. The record was last updated on 13 Jun 2025.
+What the network reports: The network reports nothing on port 2 of RES-2531.
+Records behind it: Orders that touched the record: ORD-4426. Changes carried out on RES-2531: none. Open orders on the record: none.
+Order ORD-4426, completed: ORD-4426: A cease of SVC-3534 on port 2 of RES-2531. Its state is completed. Ordered on 4 Nov 2026 at 15:20. Its last step to start, first bill set up, ended on 6 Nov 2026 at 12:00. The inventory's log holds no entry of its own for this order. What the order asked: A cease of SVC-3534 on port 2 of RES-2531.
+
+REC-507, in the inventory, not on the network. SVC-3533 is designed on port 4 of RES-2532 by the inventory. The network reports nothing on the port.
+What the inventory says: The inventory holds SVC-3533 on port 4 of RES-2532, with speed profile 1000. The state of SVC-3533 is designed. The record was last updated on 28 Nov 2026.
+What the network reports: The network reports nothing on port 4 of RES-2532.
+Records behind it: Orders that touched the record: ORD-4427. Changes carried out on RES-2532: none. Open orders on the record: ORD-4427.
+Order ORD-4427, in progress: ORD-4427: A new Home Fibre 1000 line, SVC-3533, on port 4 of RES-2532. It is open: its state is in progress. Ordered on 26 Nov 2026 at 11:40. Its provisioning step started on 28 Nov 2026 at 05:00 and has not ended. Steps of the order that did not start: activation and first bill set up. The inventory's log holds an installation appointment on 28 Nov 2026 at 11:00. What the order asked: A new Home Fibre 1000 line, SVC-3533, on port 4 of RES-2532.
+
+REC-508, on the network, not in the inventory. Port 2 of RES-2532 is active with speed profile 300. The inventory holds the port as free.
+What the inventory says: The inventory holds port 2 of RES-2532 as free. The record was last updated on 28 Mar 2025.
+What the network reports: The network reports port 2 of RES-2532 as active with speed profile 300. The network holds no service label on the port.
+Records behind it: No order and no change touched the port.
+
+
+THE FIELD AND ENGINEER NOTES
+Field and engineer notes held on the equipment of the report for Marlow Reach, RES-2511, RES-2512, RES-2530, RES-2531 and RES-2532: 2, as written. The system ties none of them to a row.
+
+FEN-6201. Note of 19 Nov 2026 by the field technician, on port 2 of RES-2532 (ABY-FLT-05)
+Called to the Abbots Yard cabinet for a home line on Tannery Lane that had dropped. Its own port on the terminal next door would not come up, so the drop fibre to that house is spliced onto port 2 of ABY-FLT-05 for now, as a temporary feed. The line came back at the speed of its plan. No order was raised for the move and I did not change any record. The feed is to go back to its own port when that terminal is looked at.
+
+FEN-6202. Note of 18 Nov 2026 by the network engineer, on port 4 of RES-2530 (ABY-FLT-03)
+Changed the line profile of port 4 on ABY-FLT-03 to the faster plan the customer ordered, and tested it with the customer on the phone. The line syncs at the new profile. Updating the record in the inventory is left to the back office, as usual.

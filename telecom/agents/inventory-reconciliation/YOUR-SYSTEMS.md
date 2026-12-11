@@ -13,6 +13,8 @@ Each part is marked one of three ways:
 | Operation | Effect | In your estate |
 |---|---|---|
 | `get_inventory_reconciliation` | Read | Network and service inventory, the network's discovery of active ports, with order management and change management behind it. Given a row's id, the same read for that one row |
+| `get_reconciliation_notes` | Read | The notes field technicians and engineers keep on the equipment: a field service or work log, or the notes of a trouble ticket or a work order, filtered to the equipment of the region or of one row |
+| `list_ports_on_resource` | Read | Network inventory: the ports of one piece of equipment, as the reader needs them |
 | `save_reconciliation_findings` | Draft | A store for drafts that you choose. An inventory has no findings draft of its own |
 
 ## What `get_inventory_reconciliation` returns
@@ -37,9 +39,20 @@ Each part is marked one of three ways:
 | The equipment that could not be compared, each with the ports the inventory holds on it and those in service, and a sentence | Joined, then Computed | Missing equipment to the inventory's ports, then a count |
 | The count of findings saved for the region, and the read's sentence | Computed | A count in the draft store and a summary of the counts |
 
+## What `get_reconciliation_notes` returns
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| The region, and the row asked for or none | Raw | What was asked |
+| The equipment the notes are held on: the equipment of the region's report, or the equipment of the one row | Joined | The report's expected equipment, or the row's equipment |
+| Each note: its id, the equipment and its name, the port it was written on, the day, who wrote it, as a role, and its text as written | Raw | The field service or work log |
+| A heading for each note, naming the day, the role and the port, and the read's sentence with the count | Computed | A sentence from the fields and a count |
+
+The read judges nothing and ties no note to a row. Which row a note bears on, and how, is the reader's reading, held by code to the note's equipment and port.
+
 ## What the agent takes as given
 
-The agent matches no port and counts no row. The kind of each row, the field that differs, the counts of each kind, whether the report is complete and the open orders on each row are the system's. The code steps choose each group and mark from those fields, and the model is asked only what an order asked of the record. Your layer returns the same rows and counts. Where you do not return the sentences, change the code step that writes the groups to build them from the figures.
+The agent matches no port and counts no row. The kind of each row, the field that differs, the counts of each kind, whether the report is complete and the open orders on each row are the system's. The code steps choose each group and mark from those fields, and the model is asked only what an order asked of the record and what each note says. Your layer returns the same rows and counts. Where you do not return the sentences, change the code step that writes the groups to build them from the figures.
 
 ## What the save refuses
 
@@ -53,7 +66,8 @@ The agent matches no port and counts no row. The kind of each row, the field tha
 - a group is marked cannot be told and the report is complete, or the report is not complete and no group is marked cannot be told;
 - the proposal is not the one the marks call for, the first that holds of: a group marked cannot be told, no cause shown, likely cause shown, explained by an open order, and no group at all;
 - findings for one row asked for alone hold more than one group, another row or equipment;
-- a mark or the proposal is not one of the fixed choices.
+- a mark or the proposal is not one of the fixed choices;
+- a reading of a note names a note not held on the equipment of the findings, quotes words the note does not hold, names a row the findings do not hold or a row on other equipment, gives a likely cause for a row whose group is not marked no cause shown, or bears out the likely cause of a row whose group is marked neither likely cause shown nor explained by an open order; a note reported for words aimed at an automated reader is not held, or does not hold the words.
 
 Your layer makes the same checks, or the code step before the save does. The checks need the reconciliation worked out again at the time of the save.
 
@@ -63,7 +77,7 @@ The simulated operator keeps each version of the findings on the region, with wh
 
 ## What reaches the model
 
-One step calls the model, and only for completed orders behind a row whose likely cause the fields do not settle. For each it is given the region, the row's id, the order's id and what the order asked of the record in the orders system's own words. That text can name a service or a plan. No customer record, equipment record, network report or count is sent. For a region where the fields settle every row, the model is given an empty list.
+The inventory reader reads through its tools: the whole reconciliation of the region or of one row, with what the inventory holds, what the network reports and the orders behind each row in the orders system's own words; the field and engineer notes on the equipment as they were written; and, where it asks, the ports of a piece of equipment. That text can name a service, a plan, a street or a site. No customer record is sent. A note can carry words aimed at an automated reader: code requires them reported, and they change nothing.
 
 ## The largest piece of work
 
