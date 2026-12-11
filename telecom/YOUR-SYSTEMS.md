@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 computed.
+Across the 32 agents the pages list 907 parts: 319 raw, 131 joined and 457 computed.
 
 ## Agent by agent
 
@@ -18,7 +18,7 @@ Across the 32 agents the pages list 900 parts: 316 raw, 129 joined and 455 compu
 |---|---|---|---|---|---|
 | [Bill Dispute Investigation](agents/bill-dispute-investigation/YOUR-SYSTEMS.md) | 8 | 8 | 9 | 17 | A dispute case service on top of rating and billing. |
 | [Bill Explanation](agents/bill-explanation/YOUR-SYSTEMS.md) | 1 | 2 | 6 | 9 | A bill explanation service on top of rating and billing. |
-| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 2 | 4 | 6 | 13 | A revenue assurance comparison engine. |
+| [Billing & Revenue](agents/billing-and-revenue/YOUR-SYSTEMS.md) | 5 | 7 | 8 | 15 | A revenue assurance comparison engine. |
 | [Change Request Review](agents/change-request-review/YOUR-SYSTEMS.md) | 5 | 14 | 3 | 18 | A change rule measures service over change management, the inventory and the change calendar. |
 | [Churn Prediction](agents/churn-prediction/YOUR-SYSTEMS.md) | 5 | 13 | 6 | 19 | A churn feature pipeline. |
 | [Complaint Handling](agents/complaint-handling/YOUR-SYSTEMS.md) | 6 | 14 | 4 | 12 | A working-day calendar with the operator's public holidays, and a deadline service on top of the complaints log that counts every date of the code from the day received and gives each a status on the operator date. |
