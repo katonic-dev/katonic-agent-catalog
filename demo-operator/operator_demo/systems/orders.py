@@ -997,7 +997,8 @@ def build(ctx: Ctx):
 
     @reg(app, "get", "/porting-requests/{porting_request_id}/contacts", "list_porting_contacts",
          "List the notes and the contacts on the account of a porting request",
-         "List what the customer system holds in words on the account a porting request is for: the account's notes, each with "
+         "List what the customer system holds in words on the account a porting request is for: the account holder's name as "
+         "the customer system holds it, the account's notes, each with "
          "its date, the role of the member of staff who wrote it and its text; and every contact on the account, oldest first, "
          "each with its id, the date, the channel, the role of the member of staff, what it was about and the note they wrote, "
          "as text. The read of a porting request gives the notes and no contact. Nothing is counted, and nothing is matched "
@@ -1010,7 +1011,10 @@ def build(ctx: Ctx):
             raise not_found("account", r["account_id"], f"The customer system holds no account for {r['id']}. Nothing was saved.")
         items = copy.deepcopy(contacts_of(d(), r["account_id"]))
         notes = copy.deepcopy(acc.get("notes") or [])
-        return listing(items, porting_request_id=r["id"], account_id=r["account_id"], notes=notes, note_count=len(notes),
+        holder = d().get("cu_customers", {}).get(acc.get("customer_id")) or {}
+        return listing(items, porting_request_id=r["id"], account_id=r["account_id"],
+                       account_holder={"customer_id": acc.get("customer_id"), "name": holder.get("name")},
+                       notes=notes, note_count=len(notes),
                        sentence=f"The account {r['account_id']} carries {_n(len(notes), 'note') if notes else 'no note'} and "
                                 f"{_n(len(items), 'contact') if items else 'no contact'}.")
 
