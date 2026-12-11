@@ -10,7 +10,7 @@ Each agent's folder has a page, `YOUR-SYSTEMS.md`, that lists what every read re
 - **Joined**: records of two or more systems put side by side by an id.
 - **Computed**: a figure, a mark or a sentence worked out from the records, such as a count, a time between two events, a match or a comparison.
 
-Across the 32 agents the pages list 819 parts: 281 raw, 113 joined and 425 computed.
+Across the 32 agents the pages list 831 parts: 285 raw, 116 joined and 430 computed.
 
 ## Agent by agent
 
@@ -31,7 +31,7 @@ Across the 32 agents the pages list 819 parts: 281 raw, 113 joined and 425 compu
 | [Inventory Reconciliation](agents/inventory-reconciliation/YOUR-SYSTEMS.md) | 1 | 3 | 3 | 11 | A discovery-versus-inventory reconciliation engine. |
 | [Network Optimization](agents/network-optimization/YOUR-SYSTEMS.md) | 3 | 8 | 1 | 19 | A capacity measures service over performance monitoring. |
 | [Network Security](agents/network-security/YOUR-SYSTEMS.md) | 6 | 8 | 3 | 20 | A security case read across the SIEM, log collection and the inventory. |
-| [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 2 | 6 | 2 | 9 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
+| [Number Porting Check](agents/number-porting-check/YOUR-SYSTEMS.md) | 6 | 10 | 5 | 14 | A porting case read that joins the request and the losing operator's response to the CRM and to open orders, compares the fields, and counts days and working days against a calendar of weekends and public holidays. |
 | [Order Fallout](agents/order-fallout/YOUR-SYSTEMS.md) | 1 | 1 | 0 | 7 | A step clock in order management. |
 | [Plan and Product Q&A](agents/plan-and-product-qa/YOUR-SYSTEMS.md) | 4 | 11 | 2 | 17 | Small. Most of it is a product catalogue and a document of terms that the operator already holds, indexed so that a search returns only what is on sale. |
 | [Planned Work Notification](agents/planned-work-notification/YOUR-SYSTEMS.md) | 2 | 6 | 3 | 11 | A notice obligations service. |
