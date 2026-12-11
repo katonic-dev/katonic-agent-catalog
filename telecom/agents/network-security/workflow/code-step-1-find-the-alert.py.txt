@@ -1,10 +1,9 @@
-# Network Security, Code step 1: the one alert id in the message, or a stop before any read. The same text as form_words and find_alert_id in step.py.
+# Network Security, Code step 1: the one security alert id in the message. The same text as find_alert_id in step.py.
 import json
 import re
 
 ALERT_ID = r"\bSEC-\d{4}\b"
 EXAMPLE_ID = "SEC-0000"
-ANY_ID = r"\b[A-Z]{2,4}-\d+\b"
 NOTHING_READ = "Nothing was read or saved."
 
 
@@ -50,7 +49,7 @@ def find_alert_id(message):
     for alert_id in re.findall(ALERT_ID, text, re.I):
         if alert_id.upper() not in found and alert_id.upper() != EXAMPLE_ID:
             found.append(alert_id.upper())
-    others = [x for x in re.findall(ANY_ID, text.upper()) if not re.fullmatch(ALERT_ID, x)]
+    others = [x for x in re.findall(r"\b[A-Z]{2,4}-\d+\b", text.upper()) if not re.fullmatch(ALERT_ID, x)]
     if not found and others:
         raise SystemExit("The message names no security alert: %s is not the id of a security alert, which is written SEC- "
                          "and four digits, for example SEC-1901. %s" % (others[0], NOTHING_READ))
@@ -63,5 +62,7 @@ def find_alert_id(message):
     return found[0]
 
 
+# The message and the form's field alert_id are both pasted into the line below. A placeholder is not named in
+# this comment: the desk's message runs over many lines, and pasted here it would break out of it.
 message = r'''$trigger.message'''
 print(find_alert_id(message), end="")

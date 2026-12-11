@@ -321,6 +321,45 @@ def test_the_message_a_workflow_builds_is_a_message_the_tests_send(folder):
         f"no test sends a message of the form {message!r}"
 
 
+# ---- Model-led folders: an agent.yaml with model_agents, the published chat agents its workflow's graph calls.
+
+MODEL_FILES = [p for p in AGENT_FILES if (load(p) or {}).get("model_agents")]
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agent_has_its_instructions_and_holds_only_reads_the_folder_needs(path, operator_ops):
+    agent = load(path)
+    needed = set(named_operations(agent))
+    names = [m.get("name") for m in agent["model_agents"]]
+    assert all(names) and len(names) == len(set(names)), names
+    for reader in agent["model_agents"]:
+        assert (path.parent / reader["instructions"]).is_file(), reader
+        tools = reader.get("tools") or []
+        assert tools and len(tools) == len(set(tools)), f"{reader['name']} holds no tool or a tool twice"
+        assert set(tools) <= needed, f"{reader['name']} holds {sorted(set(tools) - needed)}, which needs does not list"
+        assert not [t for t in tools if operator_ops[t]["writes"]], f"{reader['name']} holds a tool that writes: the graph saves"
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_agents_instructions_name_no_operation_and_carry_no_secrecy_wording(path, operator_ops):
+    for reader in load(path)["model_agents"]:
+        text = (path.parent / reader["instructions"]).read_text(encoding="utf-8")
+        named = [op for op in operator_ops if re.search(rf"\b{re.escape(op)}\b", text)]
+        assert not named, f"{reader['instructions']} names {named}: the instructions say what to read, the tools are picked in the builder"
+        assert not FIELD_NAME.findall(text) and not leak_problems(text), leak_problems(text)
+        assert chr(0x2014) not in text, "an em dash"
+
+
+@pytest.mark.parametrize("path", MODEL_FILES, ids=lambda p: p.parent.name)
+def test_a_model_led_folder_has_a_canvas_with_its_agent_steps_and_simulated_sample_data(path):
+    canvas = path.parent / "workflow.canvas.yaml"
+    assert canvas.is_file() and [n for n in load(canvas)["nodes"] if n["kind"] == "agent"]
+    samples = sorted((path.parent / "sample-data").glob("*.txt"))
+    assert samples, "a model-led folder carries sample-data/ with a complete case and an incomplete case"
+    for sample in samples:
+        assert "simulated" in sample.read_text(encoding="utf-8").splitlines()[0].lower(), f"{sample.name}: the first line says simulated"
+
+
 # ---- the index
 
 def test_the_index_links_every_folder_and_nothing_that_is_not_there():
