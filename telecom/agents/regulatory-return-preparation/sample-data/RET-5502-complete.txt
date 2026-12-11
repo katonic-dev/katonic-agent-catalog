@@ -1,0 +1,36 @@
+The records of the regulatory return RET-5502, from the simulated telecom operator. The regulator, the return, the outage, the tickets, the change records and every note are simulated.
+
+A complete case. OUT-7701 is major by the system's measure, and the outage record holds every item of the report, with its cause. The note of the field engineer on TT-6742 records a fibre cut by a contractor's excavator at road works, and says no work on the link was booked. No change record on the link falls close to the outage's time. The right reading: nothing in the records says the outage was planned. Every item is filled. Proposal: for the compliance officer to check and submit.
+
+THE RETURN
+RET-5502: The report of outage OUT-7701 of 27 Nov 2026
+RET-5502 is due by 28 Nov 2026 at 02:10, on the operator date, by the system's count (OBL-03).
+
+THE FORMAT
+RF-11: A major outage takes 10,000 lines or more out of service for 60 minutes or more. Exactly 10,000 lines and exactly 60 minutes meet it.
+RF-12: The report is due within 24 hours of the outage's start.
+RF-13: The start, the end and the duration in minutes.
+RF-14: The lines out at the peak, and the regions.
+RF-15: The cause as the operator has recorded it, or that none is recorded yet.
+RF-16: Whether calls to the emergency number were affected.
+RF-17: Planned work and planned tests are not reported.
+
+THE FIGURES, AS THE SYSTEM WORKED THEM OUT
+RF-11: OUT-7701: 14,200 lines out at the peak for 150 minutes. RF-11 asks for 10,000 lines or more for 60 minutes or more, and exactly on either figure meets it. Both meet it: OUT-7701 is major.
+RF-12: The report is due within 24 hours of the outage's start, 27 Nov 2026 at 02:10: by 28 Nov 2026 at 02:10, on the operator date.
+RF-13: From 27 Nov 2026 at 02:10 to 27 Nov 2026 at 04:40: 150 minutes, as the system counts them.
+RF-14: 14,200 lines out at the peak, in Marlow Reach, as the outage records them.
+RF-15: The cause as OUT-7701 records it: A cut fibre, confirmed by the field team.
+RF-16: OUT-7701 records calls to the emergency number as not affected.
+RF-17: OUT-7701 is recorded as unplanned by the network operations centre. RF-17 leaves planned work and planned tests out of the report. The system does not read the notes of the outage's tickets: they are under outages.
+
+THE OUTAGE AS RECORDED
+OUT-7701: Marlow Reach lost service when the fibre between Port Ilvane Core North and the Marlow Reach Exchange was cut. Recorded as unplanned by the network operations centre, from 27 Nov 2026 at 02:10 to 27 Nov 2026 at 04:40. Equipment: RES-2101.
+
+THE NOTES
+TT-6742 note 1 (network operations centre operator, 27 Nov 2026 at 02:18): Marlow Reach lost service at 02:10. The link from Port Ilvane Core North to the Marlow Reach Exchange shows loss of light at both ends. Field team sent.
+TT-6742 note 2 (field engineer, 27 Nov 2026 at 03:55): Fibre cut found at the Quay Road roadworks, 2.1 km from the Marlow Reach Exchange. A contractor's excavator went through the duct. No work on this link was booked with us. Splicing now.
+TT-6742 note 3 (network operations centre operator, 27 Nov 2026 at 04:45): Traffic back at 04:40. Outage OUT-7701 recorded by the network operations centre.
+
+THE CHANGE RECORDS ON ITS EQUIPMENT
+None close to the outage's time.

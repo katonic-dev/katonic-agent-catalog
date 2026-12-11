@@ -1,0 +1,35 @@
+The records of the regulatory return RET-5506, from the simulated telecom operator. The regulator, the return, the outage, the tickets, the change records and every note are simulated.
+
+An incomplete case. OUT-7706 is major by the figures and recorded as unplanned, and the notes of TT-6745 say only that both uplinks went down and came back. The change record CHG-9707, carried out the same night on both uplinks, says every service behind the exchange is out of service while they are moved, and its customer notice says planned. The right reading: the records say the outage was planned work. RF-17 gives both records, marked disagree, and the compliance officer decides whether a report is owed. Proposal: for the compliance officer, with items to settle first.
+
+THE RETURN
+RET-5506: The report of outage OUT-7706 of 19 Nov 2026
+RET-5506 is due by 20 Nov 2026 at 01:20, 8 days before the operator date, by the system's count (OBL-03).
+
+THE FORMAT
+RF-11: A major outage takes 10,000 lines or more out of service for 60 minutes or more. Exactly 10,000 lines and exactly 60 minutes meet it.
+RF-12: The report is due within 24 hours of the outage's start.
+RF-13: The start, the end and the duration in minutes.
+RF-14: The lines out at the peak, and the regions.
+RF-15: The cause as the operator has recorded it, or that none is recorded yet.
+RF-16: Whether calls to the emergency number were affected.
+RF-17: Planned work and planned tests are not reported.
+
+THE FIGURES, AS THE SYSTEM WORKED THEM OUT
+RF-11: OUT-7706: 11,600 lines out at the peak for 75 minutes. RF-11 asks for 10,000 lines or more for 60 minutes or more, and exactly on either figure meets it. Both meet it: OUT-7706 is major.
+RF-12: The report is due within 24 hours of the outage's start, 19 Nov 2026 at 01:20: by 20 Nov 2026 at 01:20, 8 days before the operator date.
+RF-13: From 19 Nov 2026 at 01:20 to 19 Nov 2026 at 02:35: 75 minutes, as the system counts them.
+RF-14: 11,600 lines out at the peak, in Port Ilvane, as the outage records them.
+RF-15: The cause as OUT-7706 records it: Both uplinks of the Port Ilvane East Exchange were down at the same time.
+RF-16: OUT-7706 records calls to the emergency number as not affected.
+RF-17: OUT-7706 is recorded as unplanned by the network operations centre. RF-17 leaves planned work and planned tests out of the report. The system does not read the notes of the outage's tickets: they are under outages.
+
+THE OUTAGE AS RECORDED
+OUT-7706: Port Ilvane East lost service when both uplinks of the Port Ilvane East Exchange went down. Recorded as unplanned by the network operations centre, from 19 Nov 2026 at 01:20 to 19 Nov 2026 at 02:35. Equipment: RES-2109, RES-2110.
+
+THE NOTES
+TT-6745 note 1 (network operations centre operator, 19 Nov 2026 at 01:24): Customers in Port Ilvane East report no service. Both uplinks of the Port Ilvane East Exchange, RES-2109 and RES-2110, show down from 01:20.
+TT-6745 note 2 (network operations centre operator, 19 Nov 2026 at 02:38): Both uplinks back at 02:35 and traffic restored. Outage OUT-7706 recorded by the network operations centre.
+
+THE CHANGE RECORDS ON ITS EQUIPMENT
+CHG-9707 (completed, carried out from 19 Nov 2026 at 01:15 to 19 Nov 2026 at 02:40): Move of both uplinks of the Port Ilvane East Exchange to the new fibre route on Dock Road. Both uplinks of the Port Ilvane East Exchange, RES-2109 and RES-2110, are moved from the old duct on Harbour Approach to the new fibre route on Dock Road. The two are cut over in the same window, so the exchange has no uplink while the fibres are spliced. Effect on service: Every service behind the Port Ilvane East Exchange is out of service while both uplinks are moved, for up to 90 minutes. Customer notice: Planned. The business customers and the home and mobile customers behind the Port Ilvane East Exchange were told.
