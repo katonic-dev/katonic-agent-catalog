@@ -1,6 +1,6 @@
 # All agents in the catalog
 
-591 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
+593 agents in 22 packs: 12 industries and 10 departments. Each name opens the agent's folder, with its build guide, its instructions and its tests.
 
 This page is written by `tools/catalog_index/write_index.py` from every `agent.yaml`. Do not edit it by hand.
 
@@ -10,7 +10,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Insurance](#insurance) | 31 | [HR](#hr) | 18 |
 | [Telecom](#telecom) | 32 | [Procurement](#procurement) | 18 |
 | [Healthcare](#healthcare) | 18 | [Sales](#sales) | 18 |
-| [Government and public sector](#government-and-public-sector) | 39 | [Customer service](#customer-service) | 18 |
+| [Government and public sector](#government-and-public-sector) | 41 | [Customer service](#customer-service) | 18 |
 | [Retail and restaurants](#retail-and-restaurants) | 36 | [Legal](#legal) | 18 |
 | [Manufacturing](#manufacturing) | 30 | [IT](#it) | 37 |
 | [Oil, gas and energy](#oil-gas-and-energy) | 30 | [Security](#security) | 35 |
@@ -58,7 +58,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Insurance
 
-31 agents and 403 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
+31 agents and 407 tests, built against Thornmere Mutual Insurance, a simulated insurer. [The pack](../insurance/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -96,11 +96,11 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Telecom
 
-32 agents and 381 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
+32 agents and 409 tests, built against Larkstone Telecom, a simulated operator. [The pack](../telecom/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
-| [Bill Dispute Investigation](../telecom/agents/bill-dispute-investigation/README.md) | Billing and revenue | When a customer disputes a charge, reads the dispute with its bill, its usage, the tariff's terms, the earlier bills, the contacts and the billing system's figures, sets them against the operator's adjustment rules point by point, and proposes an outcome under the rules for billing staff. | Workflow, event-triggered |
+| [Bill Dispute Investigation](../telecom/agents/bill-dispute-investigation/README.md) | Billing and revenue | When a customer disputes a charge, reads the dispute as it was recorded, with the customer's letter, the contacts on the account, the bill, the tariff's terms and the billing system's figures, sets them against the operator's adjustment rules point by point, and proposes an outcome for billing staff. | Workflow, event-triggered |
 | [Billing & Revenue](../telecom/agents/billing-and-revenue/README.md) | Billing and revenue | After a bill cycle closes, reads the run that sets what the rating gives beside what was billed, reads from each row's records why it differs, puts the rows that share a likely cause in one group, and prepares draft findings for the revenue assurance team. | Workflow, event-triggered |
 | [Enterprise Quote Preparation](../telecom/agents/enterprise-quote-preparation/README.md) | Business customers | When a business customer's requirement arrives, reads the customer's text and the site lines keyed from it, sets each line beside the serviceability record of its address and the system's price, lists what the text asks that the price rules do not offer, and prepares a draft quote for the account manager and the pricing desk. | Workflow, event-triggered |
 | [Service Level Report](../telecom/agents/service-level-report/README.md) | Business customers | Each month, for one business contract, sets the system's figures for the month beside the contract's service levels, reads the notes of each outage against the two exclusions, has the system measure again where an outage is left out, and prepares the draft report for the service manager with each target marked and its evidence. | Workflow, scheduled |
@@ -111,7 +111,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Contact Summary](../telecom/agents/contact-summary/README.md) | Customer care | Reads the transcript of a call or a chat when it ends and prepares the draft case note for the care agent who took the contact: why the customer made contact, what was agreed and what is still to do, each with the turn it rests on. | Workflow, event-triggered |
 | [Plan and Product Q&A](../telecom/agents/plan-and-product-qa/README.md) | Customer care | For care and shop staff. Answers a member of staff's question about plans, add-ons, roaming, devices and the published terms, from the operator's own catalogue, with the id of the record or the clause after every statement. | Conversational, answering |
 | [Fraud Detection](../telecom/agents/fraud-detection/README.md) | Fraud and security | Each night, reads the accounts the screening put up, each already measured against the operator's written fraud patterns, sets the notes on each account beside what the system measured, and prepares a draft referral list for the fraud desk. | Workflow, scheduled |
-| [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it reads the alert with the log lines around it, the system's readings, the coverage of each log, the system's urgency mark and the past security incidents like it, and writes the alert up for the security team. | Workflow, API |
+| [Network Security](../telecom/agents/network-security/README.md) | Fraud and security | Started with a security alert's id, it writes the alert up for the security team: what the logs show, what a past incident like it turned out to be, and what the records do not show, with the system's urgency mark. | Workflow, API |
 | [SIM Swap Check](../telecom/agents/sim-swap-check/README.md) | Fraud and security | Sets a SIM swap request against the operator's identity procedure, one row for each step: what the request, its documents, the account and the network's own record of the last SIM change show. | Workflow, event-triggered |
 | [Scam Report Triage](../telecom/agents/scam-report-triage/README.md) | Fraud and security | Each morning, reads the reports customers made of a suspicious call or message in the last seven days, classes each from its wording, sets each sender against the blocking procedure with the system's own counts, and drafts a blocking request for each sender the procedure allows one for. | Workflow, scheduled |
 | [Change Request Review](../telecom/agents/change-request-review/README.md) | Network operations | Sets a change request against the operator's change rules, one row for each rule: what the request, its documents and the system's own measures show, and whether the rule is met. | Workflow, event-triggered |
@@ -160,7 +160,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 
 ## Government and public sector
 
-39 agents and 512 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
+41 agents and 536 tests, built against Port Ilvane Municipality, a simulated city authority. [The pack](../government/README.md).
 
 | Agent | Area | What it does | Type and form |
 |---|---|---|---|
@@ -168,6 +168,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Case File Summary](../government/agents/case-file-summary/README.md) | Citizen services | Reads the whole file of a request for review, fifteen to twenty-five pages from many hands, and writes the summary the reviewing officer starts from. | Workflow, event-triggered |
 | [Citizen Case Triage](../government/agents/citizen-case-triage/README.md) | Citizen services | Reads a resident's message in their own words, by email, the contact form, a letter or a voicemail, and sets out for the case officer who sent it, each matter it raises with its service, the details the words give and lack, any sign of danger or of a vulnerable resident, and any open request it repeats or follows, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Citizen Correspondence Reply](../government/agents/citizen-correspondence-reply/README.md) | Citizen services | For a case ready for a reply, reads the resident's letters and the records and drafts the reply sentence by sentence, each sentence with the records it rests on and the words it quotes. | Workflow, event-triggered |
+| [Contact Adviser Assist](../government/agents/contact-adviser-assist/README.md) | Citizen services | Helps an adviser of the authority's contact centre while a resident is on a call or a chat. | Conversational, answering |
 | [Council Complaints Annual Report](../government/agents/council-complaints-annual-report/README.md) | Citizen services | For one calendar year, reads every complaint with its final reply and its lesson note and prepares the yearly complaints report for the complaints manager. | Workflow, acting |
 | [Inbound Post Triage](../government/agents/inbound-post-triage/README.md) | Citizen services | Reads each item the post room scans or a shared mailbox receives, a letter, an email or a paper handed in, and sets out for the post room supervisor what kind of paper it is, the case or cases it belongs to anywhere in the authority and how each was matched, each date it gives, any sign of urgency or of a vulnerable person, what it encloses and any text that tries to instruct its reader, each point with the words or the record it rests on. | Workflow, event-triggered |
 | [Member Enquiry Briefing](../government/agents/member-enquiry-briefing/README.md) | Citizen services | For one enquiry a councillor has sent about a matter in their ward, gathers what the authority's records say into a briefing for the officer named on it, with a draft reply. | Workflow, event-triggered |
@@ -202,6 +203,7 @@ This page is written by `tools/catalog_index/write_index.py` from every `agent.y
 | [Licensed Premises Complaint Review](../government/agents/licensed-premises-complaint-review/README.md) | Licensing | Reads the residents' complaints about a licensed premises in their own words, beside the licence's conditions and hours, its history, the noise readings, the notes of other bodies and the licensing policy on reviews, and sets out for the licensing officer what each complaint says happened, the condition or policy section it touches, the records that bear on it and what each shows, what each complaint adds, the complaints and records that disagree and any words aimed at a reader, each with its words quoted exactly. | Workflow, acting |
 | [Permit Drawing Figures Extraction](../government/agents/permit-drawing-figures-extraction/README.md) | Licensing | Reads the drawing sheets submitted with a building permit application and drafts the figures they show (plot area, footprint, height, storeys, setbacks, parking), each with the sheet and the sentence it comes from, set beside the figure the applicant gave on the form. | Workflow, acting |
 | [Premises Pre-Inspection Brief](../government/agents/premises-pre-inspection-brief/README.md) | Licensing | Before a booked inspection, reads the history of the premises as an inspector would: the earlier inspection reports in the inspectors' own words, the letters sent after a visit and the replies, the complaints and the file notes. | Workflow, event-triggered |
+| [Business Setup Team](../government/agents/business-setup-team/README.md) | Permits and licensing | Four model agents work as a team on one enquiry from a resident who wants to open a business. | Workflow, acting |
 | [Permit Pre-Application Adviser](../government/agents/permit-pre-application-adviser/README.md) | Permits and licensing | Answers a person who plans building work or a change of use, before any application, in their own words: an extension, a fence, a sign, a loft conversion, a cafe in a shop, a business run from home. | Conversational, answering |
 
 ## Retail and restaurants

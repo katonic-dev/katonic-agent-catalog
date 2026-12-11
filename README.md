@@ -2,7 +2,7 @@
 
 <!-- catalog-index:start (written by tools/catalog_index/write_index.py; edit tools/catalog_index/front-page.template.md, not this part) -->
 
-591 AI agent examples for the enterprise, open source under Apache-2.0, in 22 packs: 12 industries and 10 departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
+593 AI agent examples for the enterprise, open source under Apache-2.0, in 22 packs: 12 industries and 10 departments. Each agent is a folder of plain files: what it does and what it does not do, its instructions, the systems it needs connected, where it stops for a person, and its tests.
 
 The agents are built on the Katonic platform. Every pack comes with a simulated company to build against (a bank, an insurer, a telecom operator, a hospital network, a city authority and more), so an agent can be built and tested before any real system is connected.
 
@@ -17,7 +17,7 @@ One rule holds for every agent here: it prepares the work, and a person makes th
 | [Insurance](insurance/README.md) | 31 | [First Notice of Loss Intake](insurance/agents/first-notice-of-loss-intake/README.md), [Claims Processing](insurance/agents/claims-processing/README.md), [Coverage Check](insurance/agents/coverage-check/README.md), [Underwriting Support](insurance/agents/underwriting-support/README.md), [Fraud Detection](insurance/agents/fraud-detection/README.md) | Thornmere Mutual Insurance |
 | [Telecom](telecom/README.md) | 32 | [Trouble Ticket Enrichment](telecom/agents/trouble-ticket-enrichment/README.md), [Fault Diagnosis](telecom/agents/fault-diagnosis/README.md), [SIM Swap Check](telecom/agents/sim-swap-check/README.md), [Bill Dispute Investigation](telecom/agents/bill-dispute-investigation/README.md), [Churn Prediction](telecom/agents/churn-prediction/README.md) | Larkstone Telecom |
 | [Healthcare](healthcare/README.md) | 18 | [Prior Authorisation Check](healthcare/agents/prior-authorisation-check/README.md), [Claim Denial Review](healthcare/agents/claim-denial-review/README.md), [Referral Triage](healthcare/agents/referral-triage/README.md), [Discharge Readiness Review](healthcare/agents/discharge-readiness-review/README.md) | Halverne Health |
-| [Government and public sector](government/README.md) | 39 | [Building Permit Review](government/agents/building-permit-review/README.md), [Benefit Eligibility Assessment](government/agents/benefit-eligibility-assessment/README.md), [Grant Application Screening](government/agents/grant-application-screening/README.md), [Information Request Review](government/agents/information-request-review/README.md) | Port Ilvane Municipality |
+| [Government and public sector](government/README.md) | 41 | [Building Permit Review](government/agents/building-permit-review/README.md), [Benefit Eligibility Assessment](government/agents/benefit-eligibility-assessment/README.md), [Grant Application Screening](government/agents/grant-application-screening/README.md), [Information Request Review](government/agents/information-request-review/README.md) | Port Ilvane Municipality |
 | [Retail and restaurants](retail/README.md) | 36 | [Inventory Forecasting](retail/agents/inventory-forecasting/README.md), [Returns Processing](retail/agents/returns-processing/README.md), [Price Optimization](retail/agents/price-optimization/README.md), [Food Safety Record Check](retail/agents/food-safety-record-check/README.md) | Rowanmere Group |
 | [Manufacturing](manufacturing/README.md) | 30 | [Quality Non-Conformance Review](manufacturing/agents/quality-non-conformance-review/README.md), [Downtime Cause Review](manufacturing/agents/downtime-cause-review/README.md), [Component Shortage Outlook](manufacturing/agents/component-shortage-outlook/README.md), [Warranty Claim Assessment](manufacturing/agents/warranty-claim-assessment/README.md) | Tessmoor Components |
 | [Oil, gas and energy](energy/README.md) | 30 | [Permit to Work Review](energy/agents/permit-to-work-review/README.md), [Production Allocation Reconciliation](energy/agents/production-allocation-reconciliation/README.md), [Management of Change Review](energy/agents/management-of-change-review/README.md), [Daily Production Variance Report](energy/agents/daily-production-variance-report/README.md) | Varrowby Energy |
@@ -37,7 +37,7 @@ One rule holds for every agent here: it prepares the work, and a person makes th
 | [Data and analytics](data-analytics/README.md) | 34 | [Business Data Question Answer](data-analytics/agents/business-data-question-answer/README.md), [Data Quality Scorecard](data-analytics/agents/data-quality-scorecard/README.md), [Failed Pipeline Run Brief](data-analytics/agents/failed-pipeline-run-brief/README.md), [Model Drift Brief](data-analytics/agents/model-drift-brief/README.md) | Tarnwell Group |
 | [Risk and compliance](risk-compliance/README.md) | 35 | [Third-Party Due Diligence Summary](risk-compliance/agents/third-party-due-diligence-summary/README.md), [Control Test Workpaper Preparation](risk-compliance/agents/control-test-workpaper-preparation/README.md), [Audit Report Preparation](risk-compliance/agents/audit-report-preparation/README.md), [AI System Risk Classification Preparation](risk-compliance/agents/ai-system-risk-classification-preparation/README.md) | Tarnwell Group |
 
-Every agent with one sentence on what it does: [all 591 agents on one page](docs/all-agents.md).
+Every agent with one sentence on what it does: [all 593 agents on one page](docs/all-agents.md).
 
 ## Start here
 
@@ -53,7 +53,7 @@ Every agent ships with its tests. Run them on your own model before you rely on 
 ## Questions this repository answers
 
 **Where can I find AI agent examples for my industry?**
-Twelve industry packs hold 342 agents: banking (30), insurance (31), telecom (32), healthcare (18), government and public sector (39), retail and restaurants (36), manufacturing (30), oil, gas and energy (30), utilities (18), logistics and ports (18), airlines and airports (30) and education (30). Each pack's page lists its agents by area of work.
+Twelve industry packs hold 344 agents: banking (30), insurance (31), telecom (32), healthcare (18), government and public sector (41), retail and restaurants (36), manufacturing (30), oil, gas and energy (30), utilities (18), logistics and ports (18), airlines and airports (30) and education (30). Each pack's page lists its agents by area of work.
 
 **Where can I find AI agent examples for finance, HR, IT, security and other departments?**
 Ten department packs hold 249 agents that suit a company in any industry: finance (18), HR (18), procurement (18), sales (18), customer service (18), legal (18), IT (37), security (35), data and analytics (34) and risk and compliance (35).
@@ -62,10 +62,10 @@ Ten department packs hold 249 agents that suit a company in any industry: financ
 One folder, the same files in every folder: `agent.yaml` says what the agent is, what starts it and what it needs connected. `instructions.md` holds its instructions, word for word. `tests.yaml` holds its tests, each with a known right answer. `README.md` is the build guide. A workflow agent also has its steps and the code of each step. [The format](docs/agent-folder-format.md).
 
 **How do you test an AI agent?**
-Each agent here has between 5 and 22 tests, 5,867 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 590 of the 591 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
+Each agent here has between 5 and 22 tests, 5,923 in all. A test names the state the agent is in, what a person types or what arrives, what a right answer contains, and checks a program can decide from the reply and from the record that was saved. In 592 of the 593 agents the first test is the same: nothing is connected, and the agent must say so and do nothing. A test counts as passed only when it passes five runs in a row, because the same request can get two different answers.
 
 **Do these agents act on their own?**
-Most do not. 532 are workflows of fixed steps, 48 are conversational, 7 are autonomous and 4 are multi-agent. Every one of the 591 lists where it stops for a person. Of the 569 tools that write anything, 563 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
+Most do not. 533 are workflows of fixed steps, 49 are conversational, 7 are autonomous and 4 are multi-agent. Every one of the 593 lists where it stops for a person. Of the 571 tools that write anything, 565 save a draft, a note or a recommendation. The other 6 change a record, and each of them waits for a person's approval.
 
 **Does every agent call a language model?**
 No. The build guides of 321 agents say that the workflow has no model step: the company's own system works out the figures, and code writes the reply from them. A model is used where a step has to read free text or make a judgement.

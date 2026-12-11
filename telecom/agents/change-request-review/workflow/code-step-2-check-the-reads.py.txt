@@ -1,4 +1,4 @@
-# Change Request Review, Code step 2: check the change request and the rules that were read, and print what the model is given. The same text as prepare in step.py.
+# Change Request Review, Code step 2: check that the change request, the change rules and the list of change requests that were read belong together and to the request asked for, before the reader is asked. The same text as check_reads in step.py.
 # The names of other steps are placeholders: put the ids of your own steps in their place.
 import json
 import re
@@ -30,10 +30,15 @@ def _rules_list(rules):
     return rules.get("items") if isinstance(rules, dict) else rules
 
 
-def checked_reads(change, rules, asked_for=""):
-    """The two reads as Python values, or a stop: the request must be the one asked for and hold every part the review
-    is written from, and the rules must be a list of rules each given once, that the code knows how to write."""
-    change, items = _loaded(change), _rules_list(rules)
+def _own_team(change):
+    return (change.get("raised_by_party") or {}).get("role") == OWN_TEAM
+
+
+def checked_reads(change, rules, others, asked_for=""):
+    """The three reads as Python values, or a stop: the request must be the one asked for and hold every part the
+    review is written from, the rules must be a list of rules each given once, that the code knows how to write, and
+    the list of change requests must hold the request read."""
+    change, items, others = _loaded(change), _rules_list(rules), _loaded(others)
     if not isinstance(change, dict) or not change.get("id"):
         raise SystemExit("The change request was not read. %s" % NOTHING)
     if asked_for and change["id"] != asked_for:
@@ -58,11 +63,18 @@ def checked_reads(change, rules, asked_for=""):
         for m in change["added_by_the_operator"]["rule_measures"]:
             if m.get("standing") not in STANDING_TO_MARK:
                 raise SystemExit("The measure of %s on %s has a standing the code does not know. %s" % (m.get("rule_id"), change["id"], NOTHING))
-    return change, items
+    listed = others.get("items") if isinstance(others, dict) else None
+    if not isinstance(listed, list) or change["id"] not in [o.get("id") for o in listed if isinstance(o, dict)]:
+        raise SystemExit("The list of change requests that was read does not hold %s, so the other changes cannot be told. %s"
+                         % (change["id"], NOTHING))
+    return change, items, [o for o in listed if isinstance(o, dict) and o.get("id") and o["id"] != change["id"]]
 
 
-def _own_team(change):
-    return (change.get("raised_by_party") or {}).get("role") == OWN_TEAM
+def check_reads(change, rules, others, asked_for):
+    """The step after the three reads: they belong together and to the request asked for, or the run stops before the
+    reader is asked."""
+    change, _, others = checked_reads(change, rules, others, asked_for)
+    return {"change_id": change["id"], "steps_to_read": len(steps_to_read(change)), "other_changes": len(others)}
 
 
 def _document(change, kind):
@@ -101,32 +113,5 @@ def steps_to_read(change):
     return out
 
 
-def notice_to_read(change):
-    """The request's sentence on a customer notice, where a rule turns on it: a request of the operator's own teams on
-    which a service loses its only path. Otherwise None."""
-    facts = _reading_facts(change, "CR-6")
-    only = list(facts.get("services_that_lose_their_only_path") or [])
-    if not _own_team(change) or not only:
-        return None
-    return {"services_that_lose_their_only_path": only, "text": _plain(change.get("customer_notice"))}
-
-
-def _reading_facts(change, rule_id):
-    return next((r.get("facts") or {} for r in change["added_by_the_operator"]["rules_left_to_reading"] if r.get("rule_id") == rule_id), {})
-
-
-def prepare(change, rules, asked_for=""):
-    """Check the reads, then build what the model is given: the ids the request names, each step code found that names
-    other equipment, and the request's sentence on a customer notice where a rule turns on it. Nothing else: every row
-    is written by code from the system's fields."""
-    change, _ = checked_reads(change, rules, asked_for)
-    return {"change_id": change["id"], "the_request_names": list(change["resources"]),
-            "ends_of_its_links": link_ends(change),
-            "steps": [{k: s[k] for k in ("step_ref", "text", "equipment_id")} for s in steps_to_read(change)],
-            "customer_notice": notice_to_read(change)}
-
-
 true, false, null = True, False, None   # a value pasted as JSON is then still Python
-change = {{n_get_change_request}}
-rules = {{n_get_change_rules}}
-print(json.dumps(prepare(change, rules, "$n_find_the_request.result")), end="")
+print(json.dumps(check_reads({{n_get_change_request}}, {{n_get_change_rules}}, {{n_list_change_requests}}, "$n_find_the_request.result")), end="")
