@@ -52,9 +52,18 @@ This read is a document: one of the operator's notice templates. Most parts are 
 | The list of the parts to fill in | Raw | The same template |
 | For the regional template: the notice term of a regional notice, with the days ahead, the means and what the notice must hold | Raw | The same template |
 
-## What `list_notice_clauses` and `get_notice_clause` return
+## What `list_notice_clauses` returns
 
-This read is a document: the notice clause of a contract, as the contract writes it. The list gives every contract that holds a notice term, and the single read gives one. Every part is Raw.
+This read is a document: the notice clause of every contract that holds a notice term, as each contract writes it. Every part is Raw.
+
+| Part of the reply | Mark | What it takes |
+|---|---|---|
+| For each contract: the contract's id, the customer's id and name | Raw | The contract record |
+| For each: the clause's number, title and whole text, with every variation agreed in writing and any note kept in the file copy | Raw | The contract as signed and its variations, in the contract store |
+
+## What `get_notice_clause` returns
+
+This read is a document: the notice clause of one contract, as the contract writes it. Every part is Raw.
 
 | Part of the reply | Mark | What it takes |
 |---|---|---|
