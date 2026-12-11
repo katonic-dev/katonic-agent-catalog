@@ -28,7 +28,7 @@ CLAUSES = tuple("CC-%d" % n for n in range(1, 10))
 READ_KEYS = ("id", "status", "customer_id", "line_id", "made_by", "channel", "received", "about", "text", "bill_ids",
              "external_body", "further_letters", "added_by_the_operator")
 ADDED_KEYS = ("customer", "account", "contact_history", "deadlines")
-LISTS = ("contacts", "disagreements", "not_in_the_records", "outside_the_code", "instructions")
+LISTS = ("contacts", "disagreements", "not in the records", "outside the code", "instructions")
 BARRED = ("is wrong", "mistaken", "untrue", "not true", "is false", "lying", "upheld", "agreed a refund", "been refunded",
           "refund has been made", "in the customer's favour", "vulnerable")
 NO_FAULT = "No fault was found in your earlier answer. Reply with the one word unchanged, and make no look-ups."
@@ -354,7 +354,7 @@ def answer_faults(case, answer):
     faults = []
     if _plain(given.get("complaint")) != cid:
         faults.append("the answer names complaint %s and the complaint read is %s" % (_plain(given.get("complaint")) or "none", cid))
-    absent = [name.replace("_", " ") for name in LISTS if not isinstance(given.get(name), list)]
+    absent = [name for name in LISTS if not isinstance(given.get(name), list)]
     record = given.get("record") if isinstance(given.get("record"), dict) else None
     category = given.get("category") if isinstance(given.get("category"), dict) else {}
     device = given.get("device") if isinstance(given.get("device"), dict) else None
@@ -402,8 +402,8 @@ def answer_faults(case, answer):
     device_quote = None
     if kind in (A_QUESTION, A_FAULT):
         anyway = [name for name, value in (("a category", main or second), ("a disagreement", given["disagreements"]),
-                                           ("a point the records do not hold", given["not_in_the_records"]),
-                                           ("a point the code does not cover", given["outside_the_code"]),
+                                           ("a point the records do not hold", given["not in the records"]),
+                                           ("a point the code does not cover", given["outside the code"]),
                                            ("a device", _plain(device.get("quote")))) if value]
         if anyway:
             faults.append("it says the record is not a complaint and still gives %s" % ", ".join(anyway))
@@ -412,17 +412,17 @@ def answer_faults(case, answer):
         if main not in categories:
             faults.append('the main category "%s" is not one of the code\'s: %s' % (main, ", ".join(categories)))
         else:
-            main_quote = _own("the main category", category.get("main_quote"), case, faults, cid)
+            main_quote = _own("the main category", category.get("main quote"), case, faults, cid)
             if main_quote:
                 kept_quotes.append(("the main category", main_quote))
         if second:
             if second not in categories or second == main:
                 faults.append('the second category "%s" is not one of the code\'s other than the main one' % second)
             else:
-                second_quote = _own("the second category", category.get("second_quote"), case, faults, cid)
+                second_quote = _own("the second category", category.get("second quote"), case, faults, cid)
                 if second_quote:
                     kept_quotes.append(("the second category", second_quote))
-        elif _plain(category.get("second_quote")):
+        elif _plain(category.get("second quote")):
             faults.append("no second category is given and still words are quoted for one")
 
         seen = []
@@ -439,8 +439,8 @@ def answer_faults(case, answer):
                 faults.append("contact %s has two disagreements" % x)
                 continue
             seen.append(x)
-            mine = _own(what, d.get("customer_quote"), case, faults, cid)
-            theirs = _quote("the note of %s in %s" % (x, what), x, d.get("note_quote"), case, faults)
+            mine = _own(what, d.get("customer words"), case, faults, cid)
+            theirs = _quote("the note of %s in %s" % (x, what), x, d.get("note words"), case, faults)
             quotes = [q for q in (mine, theirs) if q]
             kept_quotes += [(what, q) for q in quotes]
             faults.extend(_prose_faults(what, d.get("says"), quotes, case))
@@ -448,7 +448,7 @@ def answer_faults(case, answer):
                 disagreements.append({"contact": x, "customer_quote": mine["words"], "note_quote": theirs["words"],
                                       "says": _sentence(d.get("says")) if _plain(d.get("says")) else ""})
 
-        for n, p in enumerate(given["not_in_the_records"], start=1):
+        for n, p in enumerate(given["not in the records"], start=1):
             what = "point %d not in the records" % n
             if not isinstance(p, dict):
                 faults.append("%s is not an object" % what)
@@ -465,7 +465,7 @@ def answer_faults(case, answer):
                 continue
             not_held.append({"quote": q["words"], "says": _sentence(p.get("says")) if _plain(p.get("says")) else "", "date": day})
 
-        for n, p in enumerate(given["outside_the_code"], start=1):
+        for n, p in enumerate(given["outside the code"], start=1):
             what = "point %d the code does not cover" % n
             if not isinstance(p, dict):
                 faults.append("%s is not an object" % what)
