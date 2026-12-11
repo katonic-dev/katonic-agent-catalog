@@ -1,4 +1,4 @@
-# Network Optimization, Code step 1: the region the message names and the day of the list, as the arguments of the read. The same text as find_the_list in step.py.
+# Network Optimization, Code step 1: the region the message names and the day of the list, as the arguments of the reads. The same text as find_the_list in step.py.
 import json
 import re
 
