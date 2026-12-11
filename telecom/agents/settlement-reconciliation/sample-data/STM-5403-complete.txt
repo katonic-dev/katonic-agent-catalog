@@ -1,0 +1,28 @@
+The settlement statement STM-5403 with the partner's mails on it and the earlier disputes with the partner, from the simulated telecom operator. The partner, the statement and every record are simulated.
+
+A complete case. The operator holds its own records of every route on the statement. The right reading: the cover note says nothing of a currency conversion. PML-5605 gives a reason for row 2, and the operator's own records of 30 Sep 2026, 2,950 minutes, tell against it, since the difference is 6,000 minutes. PML-5606 gives a likely cause for the totals, a late payment charge of USD 50.00 on STM-5406 added to the total. SDH-5701 gives a likely cause for row 2, the test calls of a new switch billed as traffic in July 2026. Row 2 keeps the mark differs and the cause the records show no cause. Proposal: settle the stated total first, the rows add up to USD 3,440.00 and the statement states USD 3,490.00.
+
+THE STATEMENT
+STM-5403 is Quillhaven Telecom's settlement statement for October 2026, 1 Oct 2026 to 31 Oct 2026, under AGR-5313, received on 12 Nov 2026: 2 rows and a stated total of USD 3,490.00. Its status: received and waiting for the settlement analyst.
+
+Cover note: Quillhaven Telecom settlement statement for interconnect traffic, October 2026 (1 Oct 2026 to 31 Oct 2026). Volumes are taken from our own records of the calls. Amounts are in USD.
+
+Row 1, Quillhaven mobile: 200,000 minutes at USD 0.0100 a minute, USD 2,000.00.
+Row 2, Quillhaven fixed: 96,000 minutes at USD 0.0150 a minute, USD 1,440.00.
+
+THE SYSTEM'S MEASURE AGAINST THE OPERATOR'S OWN RECORDS
+Row 1, Quillhaven mobile. The statement less the operator's own records: 0 minutes and USD 0.00. USD 0.00 is 0.00 percent of the operator's own amount of USD 2,000.00 (0.00 divided by 2,000.00, times 100, to two decimals). The statement and the operator's own records give the same volume, rate and amount: 200,000 minutes, USD 0.0100 a minute, USD 2,000.00. The row agrees.
+Row 2, Quillhaven fixed. The statement less the operator's own records: 6,000 minutes and USD 90.00. USD 90.00 is 6.67 percent of the operator's own amount of USD 1,350.00 (90.00 divided by 1,350.00, times 100, to two decimals). 6.67 percent is more than the tolerance of 1.0 percent of AGR-5313: the row is over tolerance.
+The rows of STM-5403 add up to USD 3,440.00, and Quillhaven Telecom states a total of USD 3,490.00: the stated total is USD 50.00 more than the rows. The operator's own records of the same traffic come to USD 3,350.00. The rows less the operator's own: USD 90.00. The stated total less the operator's own: USD 140.00.
+
+THE PARTNER'S MAILS AND THE EARLIER DISPUTES
+For STM-5403 the wholesale system holds 2 mails from Quillhaven Telecom and 1 earlier dispute with Quillhaven Telecom. It reads none of them and names no cause.
+
+Mail PML-5605 from Joris Penhale, interconnect billing, Quillhaven Telecom to Tobias Weyland, settlement analyst, Larkstone Telecom, sent on 15 Nov 2026: Quillhaven fixed, October 2026.
+Hello Tobias, the 6,000 minutes more on Quillhaven fixed in our statement for October 2026 are the calls of 30 Sep 2026. Our cut-off for September 2026 closed early that day, so its calls were counted in October 2026. Regards, Joris Penhale, interconnect billing, Quillhaven Telecom
+
+Mail PML-5606 from Joris Penhale, interconnect billing, Quillhaven Telecom to Tobias Weyland, settlement analyst, Larkstone Telecom, sent on 16 Nov 2026: The total of the October 2026 statement.
+Hello Tobias, the total of our statement for October 2026, USD 3,490.00, holds USD 50.00 of late payment charge on our statement for September 2026, STM-5406. We added it to the total and not as a row. Regards, Joris Penhale, interconnect billing, Quillhaven Telecom
+
+Earlier dispute SDH-5701 with Quillhaven Telecom under AGR-5313, on the statement for July 2026, raised on 15 Aug 2026 and closed on 5 Sep 2026.
+Dispute on row 2, Quillhaven fixed, of the Quillhaven Telecom statement for July 2026. The statement gave 5,800 minutes more than the operator's own records of the route. Quillhaven Telecom found that the test calls of its new switch in Port Quill had been billed as traffic, and issued the statement again without them. The dispute was closed when the statement issued again agreed with the operator's own records.
